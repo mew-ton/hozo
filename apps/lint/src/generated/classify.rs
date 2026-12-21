@@ -12,7 +12,6 @@ pub enum Rule {
     DocReq2,
     NsReq6,
     NsReq4,
-    DecReq1,
     DecReq11,
     DecReq7,
     DecReq13,
@@ -94,7 +93,6 @@ impl Rule {
             Rule::DocReq2 => "DOC_REQ2",
             Rule::NsReq6 => "NS_REQ6",
             Rule::NsReq4 => "NS_REQ4",
-            Rule::DecReq1 => "DEC_REQ1",
             Rule::DecReq11 => "DEC_REQ11",
             Rule::DecReq7 => "DEC_REQ7",
             Rule::DecReq13 => "DEC_REQ13",
@@ -192,10 +190,6 @@ pub trait RuleCases {
     /// ns_req4 はケース NS_REQ4 の述語。
     fn ns_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NS_REQ4"))
-    }
-    /// dec_req1 はケース DEC_REQ1 の述語。
-    fn dec_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ1"))
     }
     /// dec_req11 はケース DEC_REQ11 の述語。
     fn dec_req11(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -489,7 +483,6 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("DOC_REQ2", Rule::DocReq2, c.doc_req2(v)),
             ("NS_REQ6", Rule::NsReq6, c.ns_req6(v)),
             ("NS_REQ4", Rule::NsReq4, c.ns_req4(v)),
-            ("DEC_REQ1", Rule::DecReq1, c.dec_req1(v)),
             ("DEC_REQ11", Rule::DecReq11, c.dec_req11(v)),
             ("DEC_REQ7", Rule::DecReq7, c.dec_req7(v)),
             ("DEC_REQ13", Rule::DecReq13, c.dec_req13(v)),

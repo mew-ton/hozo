@@ -563,10 +563,10 @@ fn head_span(content: &str, needle: &str, width: i64) -> Span {
     Span { end, ..whole }
 }
 
-/// `needle` の頭の `@tag()` の、指す宣言のない適用。
-fn unbound(content: &str, needle: &str) -> Application {
+/// `needle` の頭の `@tag()` の、デコレータ `decorator` の適用。
+fn tagged(decorator: &str, content: &str, needle: &str) -> Application {
     Application {
-        decorator: MISSING_DECORATOR.to_string(),
+        decorator: decorator.to_string(),
         via: None,
         args: Vec::new(),
         span: head_span(content, needle, 6),
@@ -8518,7 +8518,7 @@ impl Requirements for Analyzer {
         );
         t.case("節と、デコレータの適用に書いた名前でも、同じ", || {
             assert_diagnostics(
-                "namespace a {\n  fn x(): void;\n  namespace x {\n    exception Y;\n    decorator fn mark();\n  }\n}\n@a.x.mark\nfn f(): void throws a.x.Y;\n",
+                "namespace a {\n  fn x(): void;\n  namespace x {\n    exception Y;\n    decorator mark for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n  }\n}\n@a.x.mark\nfn f(): void throws a.x.Y;\n",
                 &[spans(AMBIGUOUS, 8, 2, 8), spans(AMBIGUOUS, 9, 21, 5)],
             );
         });
@@ -8830,11 +8830,11 @@ impl Requirements for Analyzer {
                 assert_references(
                     &[(
                         PATH,
-                        "exception Broken;\nstate rows: int;\ndecorator fn mark();\n@mark\nfn f(): void throws Broken reads rows effects rows.put;\nread fn all(): int reads rows;\neffect fn add(): throws Broken effects rows.post;\nnamespace store {\n}\nbind rows to store.*;\n",
+                        "exception Broken;\nstate rows: int;\ndecorator mark for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n@mark\nfn f(): void throws Broken reads rows effects rows.put;\nread fn all(): int reads rows;\neffect fn add(): throws Broken effects rows.post;\nnamespace store {\n}\nbind rows to store.*;\n",
                     )],
                     &[],
                     &[
-                        reference((PATH, "mark", 4, 2), (PATH, "", "mark", 3, 14)),
+                        reference((PATH, "mark", 4, 2), (PATH, "", "mark", 3, 11)),
                         reference((PATH, "Broken", 5, 21), (PATH, "", "Broken", 1, 11)),
                         reference((PATH, "rows", 5, 34), (PATH, "", "rows", 2, 7)),
                         reference((PATH, "rows", 6, 26), (PATH, "", "rows", 2, 7)),
@@ -9500,7 +9500,7 @@ impl Requirements for Analyzer {
         t.case(
             "`span`: 最初のデコレータか、`export`、`ambient` から。説明のコメントは、入らない",
             || {
-                let content = "decorator fn tag();\n/** 説明 */\n@tag()\nexport scalar S extends string;\n/** 説明 */ export ambient scalar A;\n/** 説明 */\n  ambient scalar C;\n";
+                let content = "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n/** 説明 */\n@tag()\nexport scalar S extends string;\n/** 説明 */ export ambient scalar A;\n/** 説明 */\n  ambient scalar C;\n";
                 let got = ir(content);
                 let found = scalars(&got, "");
                 assert_eq!(found[0].span, span_of(PATH, content, "@tag()\nexport scalar S extends string;"));
@@ -9528,13 +9528,13 @@ impl Requirements for Analyzer {
         t.case(
             "`extends` を書かなければ、`base` を持たない。`project` は、持たない",
             || {
-                let content = "decorator fn tag();\n/** 説明 */\n@tag()\nambient scalar S;\n";
+                let content = "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n/** 説明 */\n@tag()\nambient scalar S;\n";
                 let got = ir(content);
                 assert_eq!(
                     scalars(&got, ""),
                     [&Scalar {
                         ambient: Some(true),
-                        decorators: vec![unbound(content, "@tag()\nambient scalar S;")],
+                        decorators: vec![tagged("tag", content, "@tag()\nambient scalar S;")],
                         description: Some(prose("説明", "説明")),
                         ..plain_scalar(
                             "S",
@@ -10056,19 +10056,19 @@ impl Requirements for Analyzer {
         t.case(
             "フィールドだけの model: `name`、`span`、`exported`、`fields`。`index`、`extends`、`project`、`synthesizedFrom` は、持たない",
             || {
-                let content = "decorator fn tag();\nnamespace a {\n  /** 説明 */\n  @tag()\n  export model M {\n    /** 説明 */\n    @tag() id: string;\n    name: Nope?;\n  }\n}\n";
+                let content = "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nnamespace a {\n  /** 説明 */\n  @tag()\n  export model M {\n    /** 説明 */\n    @tag() id: string;\n    name: Nope?;\n  }\n}\n";
                 let got = ir(content);
                 assert_eq!(
                     models(&got, "a"),
                     [&Model {
                         name: "a.M".to_string(),
                         description: Some(prose("説明", "説明")),
-                        decorators: vec![unbound(content, "@tag()\n  export model M")],
+                        decorators: vec![tagged("tag", content, "@tag()\n  export model M")],
                         span: span_of(PATH, content, "@tag()\n  export model M {\n    /** 説明 */\n    @tag() id: string;\n    name: Nope?;\n  }"),
                         project: None,
                         exported: true,
                         fields: vec![
-                            Field { description: Some(prose("説明", "説明")), decorators: vec![unbound(content, "@tag() id: string;")], ..field("id", core_type(CoreName::String), span_of(PATH, content, "@tag() id: string;")) },
+                            Field { description: Some(prose("説明", "説明")), decorators: vec![tagged("tag", content, "@tag() id: string;")], ..field("id", core_type(CoreName::String), span_of(PATH, content, "@tag() id: string;")) },
                             field("name", optional_type(ref_type(MISSING_TYPE)), span_of(PATH, content, "name: Nope?;")),
                         ],
                         index: None,
@@ -10169,13 +10169,13 @@ impl Requirements for Analyzer {
         t.case(
             "ほかの `override` は、`span` を替え、型を書いていれば、`type` も、説明のコメントを付けていれば、`description` も替え、`overridden` に入れる。並びの場所は、元のまま",
             || {
-                let content = "decorator fn tag();\nscalar Email extends string;\nmodel B { id: string; email: string; name: string; }\nmodel D extends B {\n  /** 説明 */\n  override name: Email;\n  @tag() override id;\n}\n";
+                let content = "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nscalar Email extends string;\nmodel B { id: string; email: string; name: string; }\nmodel D extends B {\n  /** 説明 */\n  override name: Email;\n  @tag() override id;\n}\n";
                 let got = ir(content);
                 let found = models(&got, "")[1];
                 assert_eq!(
                     found.fields,
                     [
-                        Field { decorators: vec![unbound(content, "@tag() override id;")], ..field("id", core_type(CoreName::String), span_of(PATH, content, "@tag() override id;")) },
+                        Field { decorators: vec![tagged("tag", content, "@tag() override id;")], ..field("id", core_type(CoreName::String), span_of(PATH, content, "@tag() override id;")) },
                         field("email", core_type(CoreName::String), span_of(PATH, content, "email: string;")),
                         Field { description: Some(prose("説明", "説明")), ..field("name", ref_type("Email"), span_of(PATH, content, "override name: Email;")) },
                     ]
@@ -10296,7 +10296,7 @@ impl Requirements for Analyzer {
             "`extends` を書かない model の `override`: 位置は、`override` したフィールドの名前",
             || {
                 assert_diagnostics(
-                    "decorator fn mark();\nmodel Plain {\n  id: string;\n  @mark() override id;\n  override nope: never;\n}\n",
+                    "decorator mark for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nmodel Plain {\n  id: string;\n  @mark() override id;\n  override nope: never;\n}\n",
                     &[spans(INHERIT, 4, 20, 2), spans(INHERIT, 5, 12, 4)],
                 );
             },
@@ -10541,7 +10541,7 @@ impl Requirements for Analyzer {
             "アームを持つ union: `name`、`span`、`exported`、`variant`、`arms`。`members` は、空で、`project` は、持たない。その場で書いた model は、union のすぐ後ろ",
             || {
                 let union = "@tag()\n  export union Page {\n    /** 説明 */\n    Ready: M;\n    Empty: { x: M; override y: never; };\n    Many: Nope[];\n  }";
-                let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {union}\n}}\n");
+                let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {union}\n}}\n");
                 let got = ir(&content);
                 let space = got.namespaces.iter().find(|space| space.name == "a").expect("namespace a");
                 assert_eq!(
@@ -10550,7 +10550,7 @@ impl Requirements for Analyzer {
                         Decl::Union(Union {
                             name: "a.Page".to_string(),
                             description: Some(prose("説明", "説明")),
-                            decorators: vec![unbound(&content, union)],
+                            decorators: vec![tagged("tag", &content, union)],
                             span: span_of(PATH, &content, union),
                             project: None,
                             exported: true,
@@ -10866,7 +10866,7 @@ impl Requirements for Analyzer {
             "`CaseType` は、`on` の有無か、ケースの集まりが違えば、等しくない。ケースの順だけが違えば、等しい（union のアームの型とも）。代わりの `classify` を持つ型は、診断にしない",
             || {
                 assert_diagnostics(
-                    "decorator fn tag();\nclassify Stage of Order { Open; Closed; }\nmodel Order { }\nunion Wide { Opened: Order on Stage.Closed | Stage.Open; Other: string; }\nmodel U { a: Order; b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; }\nmodel D extends U {\n  override a: Order on Stage.Open;\n  override b: Order;\n  override c: Order on Stage.Open;\n}\nmodel E extends U {\n  override a: Order on Nope.Open;\n  override b: Order on Stage.Closed;\n  override c: Wide;\n}\nmodel F extends U {\n  @tag() override c: Order on Stage.Closed | Stage.Open;\n}\n",
+                    "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nclassify Stage of Order { Open; Closed; }\nmodel Order { }\nunion Wide { Opened: Order on Stage.Closed | Stage.Open; Other: string; }\nmodel U { a: Order; b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; }\nmodel D extends U {\n  override a: Order on Stage.Open;\n  override b: Order;\n  override c: Order on Stage.Open;\n}\nmodel E extends U {\n  override a: Order on Nope.Open;\n  override b: Order on Stage.Closed;\n  override c: Wide;\n}\nmodel F extends U {\n  @tag() override c: Order on Stage.Closed | Stage.Open;\n}\n",
                     &[
                         spans(CHANGE, 7, 15, 5),
                         spans(CHANGE, 8, 15, 5),
@@ -10881,7 +10881,7 @@ impl Requirements for Analyzer {
             "変えられる型: 変えない、広げる、差し替える（model と scalar。一つ以上辿る）、中を変える",
             || {
                 assert_diagnostics(
-                    "decorator fn tag();\nscalar Email extends string;\nscalar WorkEmail extends Email;\nmodel Other { name: string; }\nmodel Profile { nick: string; }\nmodel Wide extends Profile { extra: string; }\nmodel Wider extends Wide { }\nunion Status { Active: Profile; Pending: Other; }\nunion IdOrEmail { Id: string; Mail: Email; }\nunion Maybe { Some: Profile?; None: Other; }\nmodel User { id: string; email: Email; profile: Profile; maybe: Profile?; list1: Profile[]; name: string; nested: Profile[]?; }\nmodel D extends User {\n  override id: IdOrEmail;\n  override profile: Status;\n  override email: WorkEmail;\n  override maybe: Wide?;\n  override list1: Wider[];\n  override name: WorkEmail;\n  override nested: Status[]?;\n}\nmodel E extends User {\n  override maybe: Maybe;\n  override list1: Status[];\n  @tag() override id: string;\n  override profile: Wide;\n}\n",
+                    "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nscalar Email extends string;\nscalar WorkEmail extends Email;\nmodel Other { name: string; }\nmodel Profile { nick: string; }\nmodel Wide extends Profile { extra: string; }\nmodel Wider extends Wide { }\nunion Status { Active: Profile; Pending: Other; }\nunion IdOrEmail { Id: string; Mail: Email; }\nunion Maybe { Some: Profile?; None: Other; }\nmodel User { id: string; email: Email; profile: Profile; maybe: Profile?; list1: Profile[]; name: string; nested: Profile[]?; }\nmodel D extends User {\n  override id: IdOrEmail;\n  override profile: Status;\n  override email: WorkEmail;\n  override maybe: Wide?;\n  override list1: Wider[];\n  override name: WorkEmail;\n  override nested: Status[]?;\n}\nmodel E extends User {\n  override maybe: Maybe;\n  override list1: Status[];\n  @tag() override id: string;\n  override profile: Wide;\n}\n",
                     &[],
                 );
             },
@@ -10900,7 +10900,7 @@ impl Requirements for Analyzer {
             "見るのは、当てた `override` だけ: 元にない名前、二度目からの `override`、受け継がない model の `override` は、見ない",
             || {
                 let got = parse_with(
-                    &[(PATH, "decorator fn tag();\nmodel U { a: string; }\nmodel D extends U { override nope: int; @tag() override a; override a: int; }\nmodel P { override a: int; }\nmodel S extends T { s: string; override t: int; }\nmodel T extends S { t: string; override s: int; }\n")],
+                    &[(PATH, "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nmodel U { a: string; }\nmodel D extends U { override nope: int; @tag() override a; override a: int; }\nmodel P { override a: int; }\nmodel S extends T { s: string; override t: int; }\nmodel T extends S { t: string; override s: int; }\n")],
                     &[],
                 );
                 assert_eq!(codes(&got), [INHERIT, INHERIT, INHERIT, INHERIT, SHAPE]);
@@ -11027,7 +11027,7 @@ impl Requirements for Analyzer {
             "二度書いた、なくすフィールドに足した、何も変えない: 位置は、`override` したフィールドの名前",
             || {
                 assert_diagnostics(
-                    "decorator fn mark();\nscalar Email extends string;\nmodel User {\n  id: string;\n  email: Email;\n  name: string;\n  hash: string;\n  salt: string;\n}\nmodel D extends User {\n  override id;\n  override email: Email;\n  /** 新しい説明 */\n  override name;\n  @mark()\n  override hash: never;\n  /** もう要らない */\n  override salt: never;\n}\nmodel D2 extends User {\n  /** 説明だけ */\n  override name: string;\n  @mark() override id;\n  override id: Email;\n  override hash: never;\n  override hash: never;\n  override email: single<Email>;\n}\n",
+                    "decorator mark for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nscalar Email extends string;\nmodel User {\n  id: string;\n  email: Email;\n  name: string;\n  hash: string;\n  salt: string;\n}\nmodel D extends User {\n  override id;\n  override email: Email;\n  /** 新しい説明 */\n  override name;\n  @mark()\n  override hash: never;\n  /** もう要らない */\n  override salt: never;\n}\nmodel D2 extends User {\n  /** 説明だけ */\n  override name: string;\n  @mark() override id;\n  override id: Email;\n  override hash: never;\n  override hash: never;\n  override email: single<Email>;\n}\n",
                     &[
                         spans(SHAPE, 11, 12, 2),
                         spans(SHAPE, 12, 12, 5),
@@ -11046,7 +11046,7 @@ impl Requirements for Analyzer {
             "誤りでない形: デコレータを足す、型を変える（説明のコメントを付けてもよい）、何も付けずになくす",
             || {
                 assert_diagnostics(
-                    "decorator fn mark();\nscalar Email extends string;\nmodel User { id: string; email: string; name: string; hash: string; }\nmodel D extends User {\n  @mark() override id;\n  /** 連絡先 */\n  override email: Email;\n  /** 表示名 */\n  @mark() override name: string;\n  override hash: never;\n}\n",
+                    "decorator mark for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nscalar Email extends string;\nmodel User { id: string; email: string; name: string; hash: string; }\nmodel D extends User {\n  @mark() override id;\n  /** 連絡先 */\n  override email: Email;\n  /** 表示名 */\n  @mark() override name: string;\n  override hash: never;\n}\n",
                     &[],
                 );
             },
@@ -11264,14 +11264,14 @@ impl Requirements for Analyzer {
             "state: `name`、`span`、`type`、`shape`、`element`。`project` は、持たない",
             || {
                 let state = "@tag()\n  state orders: M[];";
-                let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {state}\n}}\n");
+                let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {state}\n}}\n");
                 let got = ir(&content);
                 assert_eq!(
                     states(&got, "a"),
                     [&State {
                         name: "a.orders".to_string(),
                         description: Some(prose("説明", "説明")),
-                        decorators: vec![unbound(&content, state)],
+                        decorators: vec![tagged("tag", &content, state)],
                         span: span_of(PATH, &content, state),
                         project: None,
                         type_: array_type(ref_type("a.M")),
@@ -11383,14 +11383,14 @@ impl Requirements for Analyzer {
             "exception: `name`、`span`、`exported`、`params`、`shape`。`project` は、持たない",
             || {
                 let exception = "@tag()\n  export exception Gone(@tag() id: string, rest: Nope[]): M { return { id: id }; }";
-                let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {exception}\n}}\n");
+                let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {exception}\n}}\n");
                 let got = ir(&content);
                 assert_eq!(
                     exceptions(&got, "a"),
                     [&Exception {
                         name: "a.Gone".to_string(),
                         description: Some(prose("説明", "説明")),
-                        decorators: vec![unbound(&content, exception)],
+                        decorators: vec![tagged("tag", &content, exception)],
                         span: span_of(PATH, &content, exception),
                         project: None,
                         exported: true,
@@ -11398,7 +11398,7 @@ impl Requirements for Analyzer {
                             OpParam {
                                 name: "id".to_string(),
                                 type_: core_type(CoreName::String),
-                                decorators: vec![unbound(&content, "@tag() id: string")],
+                                decorators: vec![tagged("tag", &content, "@tag() id: string")],
                                 span: span_of(PATH, &content, "@tag() id: string"),
                             },
                             OpParam {
@@ -11615,14 +11615,14 @@ impl Requirements for Analyzer {
             "classify: `name`、`span`、`exported`、`subject`、`cases`、`decidedBy`、`absent`。`project` は、持たない",
             || {
                 let classify = "@tag()\n  export classify Life of M? {\n    /** あり */\n    @tag() Has: M? as M;\n    Lacks: M? as none;\n  }";
-                let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {classify}\n}}\n");
+                let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {classify}\n}}\n");
                 let got = ir(&content);
                 assert_eq!(
                     classify_named(&got, "a.Life"),
                     &Classify {
                         name: "a.Life".to_string(),
                         description: Some(prose("説明", "説明")),
-                        decorators: vec![unbound(&content, classify)],
+                        decorators: vec![tagged("tag", &content, classify)],
                         span: span_of(PATH, &content, classify),
                         project: None,
                         exported: true,
@@ -11631,7 +11631,7 @@ impl Requirements for Analyzer {
                             ClassifyCase {
                                 name: "Has".to_string(),
                                 description: Some(prose("あり", "あり")),
-                                decorators: vec![unbound(&content, "@tag() Has: M? as M;")],
+                                decorators: vec![tagged("tag", &content, "@tag() Has: M? as M;")],
                                 as_: vec![CaseTyping {
                                     state: None,
                                     type_: m(),
@@ -13037,7 +13037,7 @@ impl Requirements for Analyzer {
             "デコレータを付けた宣言の `span` は、最初のデコレータから。`decorators` は、空",
             || {
                 let ambient = "@tag()\nambient label: string;";
-                let content = format!("decorator fn tag();\n/** 説明 */\n{ambient}\n");
+                let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n/** 説明 */\n{ambient}\n");
                 let got = ir(&content);
                 let found = ambients(&got, "");
                 assert_eq!(found[0].span, span_of(PATH, &content, ambient));
@@ -13075,7 +13075,7 @@ impl Requirements for Analyzer {
             || {
                 let read = "read fn byId(key: string, @tag() row: M): M? reads rows;";
                 let content = format!(
-                    "namespace a {{\n  decorator fn tag();\n  model M {{ id: string; }}\n  state rows: list<M>;\n  /** 説明 */\n  {read}\n}}\n"
+                    "namespace a {{\n  decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n  model M {{ id: string; }}\n  state rows: list<M>;\n  /** 説明 */\n  {read}\n}}\n"
                 );
                 let got = ir(&content);
                 assert_eq!(
@@ -13097,7 +13097,7 @@ impl Requirements for Analyzer {
                             OpParam {
                                 name: "row".to_string(),
                                 type_: ref_type("a.M"),
-                                decorators: vec![unbound(&content, "@tag() row: M")],
+                                decorators: vec![tagged("a.tag", &content, "@tag() row: M")],
                                 span: span_of(PATH, &content, "@tag() row: M"),
                             },
                         ],
@@ -13124,7 +13124,7 @@ impl Requirements for Analyzer {
             "デコレータを付けた宣言の `span` は、最初のデコレータから",
             || {
                 let read = "@tag()\nread fn all(): string[] reads rows;";
-                let content = format!("decorator fn tag();\nstate rows: list<string>;\n{read}\n");
+                let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nstate rows: list<string>;\n{read}\n");
                 let got = ir(&content);
                 assert_eq!(reads(&got, "")[0].span, span_of(PATH, &content, read));
             },
@@ -13281,7 +13281,7 @@ impl Requirements for Analyzer {
         );
         t.case("デコレータを付けた宣言の `span` は、最初のデコレータから。`export` を書かなければ、`exported` は、偽", || {
             let union = "@tag()\nunion Errors { }";
-            let content = format!("decorator fn tag();\n{union}\n");
+            let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n{union}\n");
             let got = ir(&content);
             let found = unions(&got, "");
             assert_eq!(found[0].span, span_of(PATH, &content, union));
@@ -13382,7 +13382,7 @@ impl Requirements for Analyzer {
             || {
                 let effect = "effect fn add(key: string, @tag() row: M): throws Gone effects rows.post;";
                 let content = format!(
-                    "namespace a {{\n  decorator fn tag();\n  model M {{ id: string; }}\n  exception Gone;\n  state rows: list<M>;\n  /** 説明 */\n  {effect}\n}}\n"
+                    "namespace a {{\n  decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n  model M {{ id: string; }}\n  exception Gone;\n  state rows: list<M>;\n  /** 説明 */\n  {effect}\n}}\n"
                 );
                 let got = ir(&content);
                 assert_eq!(
@@ -13404,7 +13404,7 @@ impl Requirements for Analyzer {
                             OpParam {
                                 name: "row".to_string(),
                                 type_: ref_type("a.M"),
-                                decorators: vec![unbound(&content, "@tag() row: M")],
+                                decorators: vec![tagged("a.tag", &content, "@tag() row: M")],
                                 span: span_of(PATH, &content, "@tag() row: M"),
                             },
                         ],
@@ -13438,7 +13438,7 @@ impl Requirements for Analyzer {
             "デコレータを付けた宣言の `span` は、最初のデコレータから",
             || {
                 let effect = "@tag()\neffect fn add(): effects rows.post;";
-                let content = format!("decorator fn tag();\nstate rows: list<string>;\n{effect}\n");
+                let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nstate rows: list<string>;\n{effect}\n");
                 let got = ir(&content);
                 assert_eq!(effects(&got, "")[0].span, span_of(PATH, &content, effect));
             },
@@ -13733,7 +13733,7 @@ impl Requirements for Analyzer {
             || {
                 let op = "fn find(key: string, @tag() row: M): M throws Gone reads rows effects add calls leaf;";
                 let content = format!(
-                    "namespace a {{\n  decorator fn tag();\n  model M {{ id: string; }}\n  exception Gone;\n  state rows: list<M>;\n  effect fn add(m: M): effects rows.post;\n  fn leaf(): void;\n  /** 説明 */\n  {op}\n}}\n"
+                    "namespace a {{\n  decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n  model M {{ id: string; }}\n  exception Gone;\n  state rows: list<M>;\n  effect fn add(m: M): effects rows.post;\n  fn leaf(): void;\n  /** 説明 */\n  {op}\n}}\n"
                 );
                 let got = ir(&content);
                 assert_eq!(
@@ -13757,7 +13757,7 @@ impl Requirements for Analyzer {
                             OpParam {
                                 name: "row".to_string(),
                                 type_: ref_type("a.M"),
-                                decorators: vec![unbound(&content, "@tag() row: M")],
+                                decorators: vec![tagged("a.tag", &content, "@tag() row: M")],
                                 span: span_of(PATH, &content, "@tag() row: M"),
                             },
                         ],
@@ -13792,7 +13792,7 @@ impl Requirements for Analyzer {
                 let exported = "export fn c(): void;";
                 let implicit = "implicit fn d(): void;";
                 let content = format!(
-                    "decorator fn tag();\n/** 説明 */\n{decorated}\n/** 説明 */\n{located}\n/** 説明 */\n{exported}\n/** 説明 */\n{implicit}\n"
+                    "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n/** 説明 */\n{decorated}\n/** 説明 */\n{located}\n/** 説明 */\n{exported}\n/** 説明 */\n{implicit}\n"
                 );
                 let got = ir(&content);
                 let found: Vec<(Span, bool, bool, Option<&str>)> = ops(&got, "")
@@ -14062,7 +14062,7 @@ impl Requirements for Analyzer {
                 let plain = "decorator d = tag();";
                 let implicit = "implicit decorator fn e();";
                 let content = format!(
-                    "decorator fn tag();\n/** 説明 */\n{decorated}\n/** 説明 */\n{marked}\n/** 説明 */\n{exported}\n/** 説明 */\n{plain}\n/** 説明 */\n{implicit}\n"
+                    "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n/** 説明 */\n{decorated}\n/** 説明 */\n{marked}\n/** 説明 */\n{exported}\n/** 説明 */\n{plain}\n/** 説明 */\n{implicit}\n"
                 );
                 let got = ir(&content);
                 let found: Vec<(Span, bool, [bool; 4])> = decorators(&got, "")
@@ -14546,9 +14546,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前付きデコレータを指す適用: `decorator` は、その `alias.target`、`via` は、その `name`、`args` は、その `alias.args`。名前付きデコレータは、どの種類にも当たり、値の名前は、名前付きデコレータの名前空間から探す。名前付きデコレータを元にした名前付きデコレータの `alias.args` は、名前を書いた引数だけ。同じ名前の宣言が、いくつもある元は、先頭の宣言の引数",
+            "名前付きデコレータを指す適用: `decorator` は、その `alias.target`、`via` は、その `name`、`args` は、その `alias.args`。値の名前は、名前付きデコレータの名前空間から探す。名前付きデコレータを元にした名前付きデコレータの `alias.args` は、名前を書いた引数だけ。同じ名前の宣言が、いくつもある元は、先頭の宣言の引数",
             || {
-                let content = "namespace b {\n  model T { }\n  decorator tag(label: string, what: any model) for state;\n  export decorator short = tag(\"x\", T);\n  export decorator lost = nope(\"x\", n: 1);\n  export decorator twice = short(\"y\", extra: 1);\n  decorator many(first: string) for scalar;\n  decorator many(second: string) for model;\n  export decorator first = many(\"z\");\n}\nnamespace a {\n  model T { }\n  @b.short(\"ignored\")\n  @b.lost\n  @b.twice\n  @b.first\n  model M { }\n}\n";
+                let content = "namespace b {\n  model T { }\n  decorator tag(label: string, what: any model) for model;\n  export decorator short = tag(\"x\", T);\n  export decorator lost = nope(\"x\", n: 1);\n  export decorator twice = short(\"y\", extra: 1);\n  decorator many(first: string) for model;\n  decorator many(second: string) for scalar;\n  export decorator first = many(\"z\");\n}\nnamespace a {\n  model T { }\n  @b.short(\"ignored\")\n  @b.lost\n  @b.twice\n  @b.first\n  model M { }\n}\n";
                 let got = ir(content);
                 let found = applications(&got, "a", "a.M");
                 assert_eq!(
@@ -14566,6 +14566,69 @@ impl Requirements for Analyzer {
                     .find(|decorator| decorator.name == "b.short")
                     .and_then(|decorator| decorator.alias.clone());
                 assert_eq!(alias.map(|alias| (alias.target, alias.args)), Some(("b.tag".to_string(), found[0].args.clone())));
+            },
+        );
+        t.case(
+            "名前付きデコレータは、元の、先頭の宣言が当たる要素に、当たる。元が、名前付きデコレータか、ないときは、どの要素にも当たる。当たらない適用は、代わりで、`via` を持たない",
+            || {
+                let content = "namespace a {\n  decorator tag(label: string) for state;\n  decorator short = tag(\"x\");\n  decorator many(first: string) for scalar;\n  decorator many(second: string) for model;\n  decorator first = many(\"z\");\n  decorator twice = short();\n  decorator lost = nope(\"x\");\n  @short @first @twice @lost\n  model M { }\n  @short\n  state s: single<int>;\n  @first\n  scalar S extends string;\n}\n";
+                let got = ir(content);
+                assert_eq!(
+                    bound(applications(&got, "a", "a.M")),
+                    [
+                        format!("{MISSING_DECORATOR}()"),
+                        format!("{MISSING_DECORATOR}()"),
+                        "a.short via a.twice()".to_string(),
+                        format!("{MISSING_DECORATOR} via a.lost()"),
+                    ]
+                );
+                assert_eq!(bound(applications(&got, "a", "a.s")), ["a.tag via a.short(label: \"x\")"]);
+                assert_eq!(bound(applications(&got, "a", "a.S")), ["a.many via a.first(first: \"z\")"]);
+            },
+        );
+        t.case(
+            "classify のケースに付けた適用は、`caseTargets` のどれかが、その classify に当たる、先頭の宣言に結ぶ: classify の名前、対象の型、絞りのない `case`。どれも当たらなければ、代わり",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  model N { id: string; }\n  state rows: list<M>;\n  decorator byName(n: string) for case of Size;\n  decorator byType(t: string) for case of M;\n  decorator byNever(v: string) for case of never;\n  decorator anyCase(a: string) for case of any;\n  decorator bare(b: string) for case;\n  decorator mixed(m: string) for op, case of never, case of Size;\n  classify Size of M { @byName(\"v\") @byType(\"v\") @byNever(\"v\") @anyCase(\"v\") @bare(\"v\") @mixed(\"v\") Small; Large; }\n  classify Actor of never { @byName(\"v\") @byType(\"v\") @byNever(\"v\") @anyCase(\"v\") @bare(\"v\") @mixed(\"v\") Customer; }\n  classify Other of N { @byName(\"v\") @byType(\"v\") @byNever(\"v\") @mixed(\"v\") A; B; }\n  classify Maybe of M? { @byType(\"v\") @bare(\"v\") Here: M? as M; Gone: M? as else; }\n  classify Load of rows { @byType(\"v\") @byNever(\"v\") @anyCase(\"v\") Idle; Busy; }\n}\n";
+                let got = ir(content);
+                let first = |name: &str| bound(&classify_named(&got, name).cases[0].decorators);
+                let lost = format!("{MISSING_DECORATOR}()");
+                assert_eq!(
+                    first("a.Size"),
+                    [
+                        "a.byName(n: \"v\")".to_string(),
+                        "a.byType(t: \"v\")".to_string(),
+                        lost.clone(),
+                        "a.anyCase(a: \"v\")".to_string(),
+                        "a.bare(b: \"v\")".to_string(),
+                        "a.mixed(m: \"v\")".to_string(),
+                    ]
+                );
+                assert_eq!(
+                    first("a.Actor"),
+                    [
+                        lost.clone(),
+                        lost.clone(),
+                        "a.byNever(v: \"v\")".to_string(),
+                        "a.anyCase(a: \"v\")".to_string(),
+                        "a.bare(b: \"v\")".to_string(),
+                        "a.mixed(m: \"v\")".to_string(),
+                    ]
+                );
+                assert_eq!(first("a.Other"), vec![lost.clone(); 4]);
+                assert_eq!(first("a.Maybe"), [lost.clone(), "a.bare(b: \"v\")".to_string()]);
+                assert_eq!(first("a.Load"), [lost.clone(), lost, "a.anyCase(a: \"v\")".to_string()]);
+            },
+        );
+        t.case(
+            "同じ名前の、ケースのデコレータの宣言は、その classify に当たる、先頭のものに結ぶ。対象の型が、代わりを含めば、どの classify にも当たる",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  decorator d(byType: string) for case of M;\n  decorator d(onModel: string) for model;\n  decorator lost(l: string) for case of Nope;\n  classify Size of M { @d(\"v\") @lost(\"v\") Small; Large; }\n  classify Actor of never { @d(\"v\") @lost(\"v\") Customer; }\n  classify Gone of Missing { @d(\"v\") A; B; }\n}\n";
+                let got = ir(content);
+                let first = |name: &str| bound(&classify_named(&got, name).cases[0].decorators);
+                assert_eq!(first("a.Size"), ["a.d(byType: \"v\")", "a.lost(l: \"v\")"]);
+                assert_eq!(first("a.Actor"), [format!("{MISSING_DECORATOR}()"), "a.lost(l: \"v\")".to_string()]);
+                assert_eq!(first("a.Gone"), ["a.d(byType: \"v\")"]);
             },
         );
         t.case(
@@ -14694,17 +14757,13 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "同じ種類を `targets` に持つ宣言が、いくつもあれば、先頭。名前が、頭に誤りのある宣言を指せば、指す宣言は、ない。ケースの絞りは、見ない",
+            "同じ種類を `targets` に持つ宣言が、いくつもあれば、先頭。名前が、頭に誤りのある宣言を指せば、指す宣言は、ない",
             || {
-                let content = "namespace a {\n  decorator b(broken: string) for nope;\n  decorator b(first: string) for scalar;\n  @b(\"v\") scalar T extends string;\n  decorator k(first: string) for scalar;\n  decorator k(second: string) for scalar, model;\n  decorator c(only: string) for case of Known;\n  @k(\"v\") scalar S extends string;\n  @k(\"v\") model M { }\n  classify Known of int { Low; High; }\n  classify Other of int { @c(\"v\") Small; Large; }\n}\n";
+                let content = "namespace a {\n  decorator b(broken: string) for nope;\n  decorator b(first: string) for scalar;\n  @b(\"v\") scalar T extends string;\n  decorator k(first: string) for scalar;\n  decorator k(second: string) for scalar, model;\n  @k(\"v\") scalar S extends string;\n  @k(\"v\") model M { }\n}\n";
                 let got = ir(content);
                 assert_eq!(bound(applications(&got, "a", "a.S")), ["a.k(first: \"v\")"]);
                 assert_eq!(bound(applications(&got, "a", "a.T")), [format!("{MISSING_DECORATOR}()")]);
                 assert_eq!(bound(applications(&got, "a", "a.M")), ["a.k(second: \"v\")"]);
-                assert_eq!(
-                    bound(&classify_named(&got, "a.Other").cases[0].decorators),
-                    ["a.c(only: \"v\")"]
-                );
             },
         );
         t.case(
@@ -14942,10 +15001,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "運ぶ宣言は、適用の指す宣言: 同じ名前の宣言は、付けた要素の種類を `targets` に持つ、先頭のもの。名前付きデコレータを指す適用では、種類によらず、先頭のもの。同じ `name` の宣言が、いくつもあれば、名前の指す宣言は、先頭",
+            "運ぶ宣言は、適用の指す宣言: 同じ名前の宣言は、付けた要素の種類を `targets` に持つ、先頭のもの。名前付きデコレータを指す適用では、元の、先頭のもの。同じ `name` の宣言が、いくつもあれば、名前の指す宣言は、先頭",
             || {
                 let content = format!(
-                    "namespace a {{\n  {STATES}  {HOOKS}  decorator k for param: implicit calls hook;\n  decorator k for read: implicit calls peek;\n  decorator k for read, op: implicit calls check;\n  decorator k for effect: implicit calls log;\n  decorator viaK = k();\n  decorator fn takes(next: fn, table: any state, write: any effect): reads table effects write;\n  @k\n  read fn byId(@k id: int): int reads other;\n  @k\n  fn o(): void;\n  @k\n  effect fn e(): effects rows.put;\n  @viaK\n  fn viaAlias(): void;\n  model peek2 {{ }}\n  implicit read fn peek2(): int;\n  decorator late for read: implicit calls peek2;\n  @late\n  read fn byKey(): int reads other;\n  model twin {{ }}\n  state twin: single<int>;\n  effect fn twin(): effects rows.post;\n  @takes(twin, twin)\n  fn p(): void;\n}}\n"
+                    "namespace a {{\n  {STATES}  {HOOKS}  decorator k for param: implicit calls hook;\n  decorator k for read: implicit calls peek;\n  decorator k for read, op: implicit calls check;\n  decorator k for effect: implicit calls log;\n  decorator viaK = k();\n  decorator fn takes(next: fn, table: any state, write: any effect): reads table effects write;\n  @k\n  read fn byId(@k id: int): int reads other;\n  @k\n  fn o(): void;\n  @k\n  effect fn e(): effects rows.put;\n  fn viaAlias(@viaK id: int): void;\n  model peek2 {{ }}\n  implicit read fn peek2(): int;\n  decorator late for read: implicit calls peek2;\n  @late\n  read fn byKey(): int reads other;\n  model twin {{ }}\n  state twin: single<int>;\n  effect fn twin(): effects rows.post;\n  @takes(twin, twin)\n  fn p(): void;\n}}\n"
                 );
                 let got = ir(&content);
                 let read = reads(&got, "a").into_iter().find(|read| read.name == "a.byId").expect("read byId");
@@ -14959,7 +15018,7 @@ impl Requirements for Analyzer {
                 assert_eq!(late.carried.calls[0].state, None);
                 let effect = effects(&got, "a").into_iter().find(|effect| effect.name == "a.e").expect("effect e");
                 assert_eq!(told(&effect.carried.calls), ["a.log decl[0] - target a.rows"]);
-                assert_eq!(told(&op_carried(&content, "a.viaAlias").calls), ["a.hook decl[0] - - -"]);
+                assert_eq!(told(&op_carried(&content, "a.viaAlias").calls), ["a.hook id[0] - - -"]);
                 assert_eq!(
                     op_carried(&content, "a.p"),
                     Carried {
@@ -15812,7 +15871,7 @@ impl Requirements for Analyzer {
             "元から写したフィールドは、元のフィールドのコメント。コメントを付けた `override` は、替える",
             || {
                 let got = clean_ir(concat!(
-                    "decorator fn tag();\n",
+                    "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n",
                     "model B { /** 元 a */ a: string; /** 元 b */ b: string; c: string; }\n",
                     "model D extends B {\n",
                     "  /** 替えた */ @tag() override a;\n",
@@ -17294,7 +17353,7 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req72(&self, t: &mut Suite) {
-        const A: &str = "  model M { id: string; }\n  state s1: list<M>;\n  exception X1;\n  decorator fn tag();\n  effect fn add(m: M): effects s1.post;\n  read fn first(): M? reads s1;\n  fn leaf(m: M): M throws X1;\n  @tag fn tagged(): void;\n  fn reading(): void reads s1;\n  fn writing(): void effects add;";
+        const A: &str = "  model M { id: string; }\n  state s1: list<M>;\n  exception X1;\n  decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n  effect fn add(m: M): effects s1.post;\n  read fn first(): M? reads s1;\n  fn leaf(m: M): M throws X1;\n  @tag fn tagged(): void;\n  fn reading(): void reads s1;\n  fn writing(): void effects add;";
         let pure = |decls: &str, name: &str| {
             let content = format!("namespace a {{\n{A}\n{decls}\n}}\n");
             let found = signed_of(&ir(&content), "a", name);
@@ -17785,11 +17844,20 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "ケースの絞りの違う、同じ名前の宣言（RES_REQ6）は、ケースの classify に当たる宣言の引数に当てる",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  classify K of int { @c(\"x\") @c(1) Low; High; }\n  classify L of int { @c(\"y\") @c(2) Small; Large; }\n  decorator c(n: int) for case of K;\n  decorator c(s: string) for case of L;\n}\n"),
+                    marks(&[("RES_REQ6", "c"), ("TYPE_REQ4", "\"x\""), ("TYPE_REQ4", "2")]),
+                );
+            },
+        );
+        t.case(
             "付け先ごとに重ねた宣言は、付けた要素の種類に当たる宣言の引数に当てる。指す宣言のない適用と、付け先の種類に当たらない適用は、見ない。修飾した名前の適用も、見る",
             || {
                 assert_eq!(
                     marked("namespace a {\n  model M { id: string; }\n  state rows: M[];\n  decorator fn s(x: string);\n  decorator t(x: int) for model;\n  decorator t(x: string) for read;\n  @t(\"x\") @t(1) model T1 { id: string; }\n  @t(2) @t(\"y\") read fn rd(): M[] reads rows;\n  @nope(3) @a.s(4) fn f(): void;\n  @s(5) model T2 { }\n}\n"),
-                    marks(&[(MISSING, "nope"), ("TYPE_REQ4", "\"x\""), ("TYPE_REQ4", "2"), ("TYPE_REQ4", "4")]),
+                    marks(&[(MISSING, "nope"), ("DEC_REQ1", "s"), ("TYPE_REQ4", "\"x\""), ("TYPE_REQ4", "2"), ("TYPE_REQ4", "4")]),
                 );
             },
         );
@@ -18023,6 +18091,110 @@ impl Requirements for Analyzer {
                 &[in_file(spans("WIRE_REQ16", 9, 11, 1), HTTP), in_file(spans("WIRE_REQ16", 10, 11, 6), HTTP), in_file(spans("WIRE_REQ16", 11, 13, 1), HTTP)],
             );
         });
+    }
+
+    fn analyzer_req86(&self, t: &mut Suite) {
+        t.case(
+            "付け先の種類に当たる宣言のない適用は、DEC_REQ1。位置は、適用の名前。宣言、フィールド、引数、ケースのどれに付けても。一つの宣言の中は、書いた順",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  decorator fn onlyOp();\n  decorator onlyModel for model;\n  decorator onlyField for field;\n  @onlyModel\n  fn f(@onlyOp x: string);\n  @onlyOp\n  model N { @onlyModel id: string; @onlyField ok: string; }\n  @onlyOp scalar S extends string;\n  @onlyOp union U { Ready: M; }\n  @onlyOp state other: list<M>;\n  @onlyOp exception E;\n  @onlyOp effect fn add(m: M): effects rows.post;\n  @onlyOp read fn all(): M[] reads rows;\n  @onlyOp classify K of M { @onlyOp A; B; }\n  @onlyOp decorator fn wrap();\n  @onlyOp @onlyModel\n  fn g();\n  @onlyModel\n  model O { id: string; }\n}\n"),
+                    marks(&[("DEC_REQ1", "onlyModel"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyModel"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyOp"), ("DEC_REQ1", "onlyModel")]),
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言が、いくつもあれば、どの宣言も、付けた要素に当たらない適用だけを、DEC_REQ1 にする。修飾した名前の位置は、名前の全体",
+            || {
+                assert_eq!(
+                    marked("namespace x {\n  decorator only for model;\n  decorator pair(a: string) for read;\n  decorator pair(b: string) for param;\n}\nnamespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  @x.only\n  fn f();\n  @x.pair(\"v\")\n  fn g(@x.pair(\"v\") id: string);\n  @x.pair(\"v\")\n  read fn all(@x.pair(\"v\") id: string): M[] reads rows;\n}\n"),
+                    marks(&[("DEC_REQ1", "x.only"), ("DEC_REQ1", "x.pair")]),
+                );
+            },
+        );
+        t.case(
+            "classify のケースに付けた適用は、絞りが、その classify に当たらなければ、DEC_REQ1 にする: classify の名前、対象の型（省略可能な型と、状態の分類は、別）、`never`",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  model N { id: string; }\n  state rows: list<M>;\n  decorator anyCase for case;\n  decorator bySubject for case of never;\n  decorator byType for case of M;\n  decorator byName for case of Size;\n  decorator mixed for op, case of never, case of Size;\n  classify Size of M { @anyCase @byName @byType @mixed @bySubject Small; Large; }\n  classify Actor of never { @anyCase @bySubject @mixed @byName @byType Customer; }\n  classify Other of N { @byType A; B; }\n  classify Maybe of M? { @byType Here: M? as M; Gone: M? as else; }\n  classify Load of rows { @anyCase @byType @bySubject Idle; Busy; }\n}\n"),
+                    marks(&[("DEC_REQ1", "bySubject"), ("DEC_REQ1", "byName"), ("DEC_REQ1", "byType"), ("DEC_REQ1", "byType"), ("DEC_REQ1", "byType"), ("DEC_REQ1", "byType"), ("DEC_REQ1", "bySubject")]),
+                );
+            },
+        );
+        t.case(
+            "絞りの型か、classify の対象の型が、代わりを含めば、DEC_REQ1 にしない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  decorator byLost for case of Nope;\n  decorator byType for case of M;\n  classify K of M { @byLost A; B; }\n  classify L of Gone { @byType A; @byLost B; }\n}\n"),
+                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Gone")]),
+                );
+            },
+        );
+        t.case(
+            "名前付きデコレータは、元の、先頭の宣言が、付けた要素に当たらなければ、DEC_REQ1 にする。元が、名前付きデコレータか、ないときは、DEC_REQ1 にしない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  decorator tag(label: string) for state;\n  decorator short = tag(\"x\");\n  decorator many(first: string) for scalar;\n  decorator many(second: string) for model;\n  decorator first = many(\"z\");\n  decorator twice = short();\n  decorator lost = nope(\"x\");\n  @short @first @twice @lost\n  model M { }\n  @short\n  state s: single<int>;\n  @first\n  scalar S extends string;\n}\n"),
+                    marks(&[("RES_REQ1", "nope"), ("DEC_REQ1", "short"), ("DEC_REQ1", "first")]),
+                );
+            },
+        );
+        t.case(
+            "名前付きデコレータの元が、ケースを絞っていれば、ケースの classify で決める",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  classify K of int { @viaK Low; High; }\n  classify L of int { @viaK Small; Large; }\n  decorator c(n: int) for case of K;\n  decorator viaK = c(1);\n}\n"),
+                    marks(&[("DEC_REQ1", "viaK")]),
+                );
+                let got = ir("namespace a {\n  classify K of int { @viaK Low; High; }\n  classify L of int { @viaK Small; Large; }\n  decorator c(n: int) for case of K;\n  decorator viaK = c(1);\n}\n");
+                assert_eq!(bound(&classify_named(&got, "a.K").cases[0].decorators), ["a.c via a.viaK(n: 1)"]);
+                assert_eq!(bound(&classify_named(&got, "a.L").cases[0].decorators), [format!("{MISSING_DECORATOR}()")]);
+            },
+        );
+        t.case(
+            "説明のコメントの、デコレータのタグも、見る。位置は、タグの名前",
+            || {
+                assert_eq!(
+                    marked("namespace note {\n  @hint\n  decorator context(text: string) for case of never;\n}\nnamespace a {\n  /**\n   * 注文\n   * @note.context model には、付けられない\n   */\n  model Order { id: string; }\n  classify Actor of never {\n    /** @note.context 客 */\n    Customer;\n  }\n}\n"),
+                    marks(&[("DEC_REQ1", "note.context")]),
+                );
+            },
+        );
+        t.case(
+            "一つの要素では、説明のコメントのタグが先で、書いた適用が後ろ",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  decorator fn onlyOp();\n  decorator onCase(text: string) for case;\n  /** @a.onCase 文章 */\n  @onlyOp\n  model M { }\n}\n"),
+                    marks(&[("DEC_REQ1", "a.onCase"), ("DEC_REQ1", "onlyOp")]),
+                );
+            },
+        );
+        t.case(
+            "名前が、デコレータの宣言を指さない適用は、DEC_REQ1 にしない",
+            || {
+                assert_eq!(
+                    marked(
+                        "namespace a {\n  model M { id: string; }\n  @nope\n  @M\n  fn f();\n}\n"
+                    ),
+                    marks(&[("RES_REQ1", "nope"), ("RES_REQ4", "M")]),
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、配線の本体の診断の後ろ、適用の引数の値の診断の前。語彙のファイルの適用も、見る",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  decorator fn d(x: string);\n  decorator onModel for model;\n  fn g(n: int);\n  @d(1)\n  @onModel\n  fn f() { g(\"s\"); }\n}\n"),
+                    marks(&[("TYPE_REQ4", "\"s\""), ("DEC_REQ1", "onModel"), ("TYPE_REQ4", "1")]),
+                );
+                let found = parse_with(
+                    &[(PATH, "namespace a {\n  fn f();\n}\n")],
+                    &[(HTTP, "namespace http {\n  decorator onModel for model;\n  @onModel\n  fn g();\n}\n")],
+                );
+                let got: Vec<(&str, Option<&str>)> = found.iter().map(|d| (d.code.as_str(), d.file.as_deref())).collect();
+                assert_eq!(got, [("DEC_REQ1", Some(HTTP))]);
+            },
+        );
     }
 
     fn analyzer_req82(&self, t: &mut Suite) {

@@ -11,7 +11,7 @@ use hozo_ir::generated::{
 use crate::ambient::hozo::analyzer::{
     self as tree, ClassifyDecl, OpDecl, Tree, TypeExpr, TypeOrKeyword, TypePrefix, ValueTyping,
 };
-use crate::applied::applied;
+use crate::applied::{applied, applied_to_case, Classified};
 use crate::built::{
     first_token, fqn, lowered, missing, ordered, same, span, state, state_of, target, written,
     Written, MISSING_STATE, MISSING_TYPE,
@@ -351,6 +351,14 @@ impl<'a> Subjects<'a> {
             })
             .map(|(case, _)| case.name.text.clone());
         let place = (written.file, written.namespace);
+        let name = fqn(written.namespace, &decl.name.text);
+        let of = Classified {
+            name: &name,
+            subject: match &subject {
+                ClassifySubject::Type(subject) => Some(&subject.type_),
+                _ => None,
+            },
+        };
         let cases = decl
             .cases
             .iter()
@@ -379,7 +387,7 @@ impl<'a> Subjects<'a> {
                 ClassifyCase {
                     name: case.name.text.clone(),
                     description: described(self.names, written.namespace, &case.modifiers),
-                    decorators: applied(self.names, place, "case", &[], &case.modifiers),
+                    decorators: applied_to_case(self.names, place, of, &case.modifiers),
                     as_: typings.into_iter().map(|typed| typed.typing).collect(),
                     exceptions,
                     rest,
@@ -388,7 +396,7 @@ impl<'a> Subjects<'a> {
             })
             .collect();
         Classify {
-            name: fqn(written.namespace, &decl.name.text),
+            name,
             description: described(self.names, written.namespace, &decl.modifiers),
             decorators: applied(self.names, place, "classify", &[], &decl.modifiers),
             span: span(written.file, written.start, &decl.range.end),

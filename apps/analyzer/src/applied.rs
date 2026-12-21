@@ -1,19 +1,21 @@
-//! デコレータの適用の IR（ANALYZER_REQ62）。
+//! デコレータの適用の IR（ANALYZER_REQ62）と、付けた要素に当たる宣言のない適用（ANALYZER_REQ86）。
 
 use std::collections::HashMap;
 
 use hozo_ir::generated::{
-    Application, Arg, ArgValue, CaseValue, DurationLiteral, ListValue, Literal, LiteralValue,
-    RefValue, RefsValue, Span, StringLiteral, VariantValue,
+    Application, Arg, ArgValue, CaseValue, Classify, ClassifySubject, Decl, DurationLiteral,
+    ListValue, Literal, LiteralValue, RefValue, RefsValue, Span, StringLiteral, Type, VariantValue,
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, DecoratorDecl, Modifiers, Tree};
-use crate::built::{fqn, literal, span, target};
-use crate::decorators::MISSING_DECORATOR;
+use crate::built::{fqn, literal, missing, span, target};
+use crate::classifies;
+use crate::decorators::{case_kind, MISSING_DECORATOR};
 use crate::docs::MISSING_DECL;
-use crate::generated::Token;
+use crate::generated::{ParseError, Rule, Token};
 use crate::headed::{targets, Entry, Sort};
 use crate::lexeme::{duration_nanos, lexeme, Lexeme};
+use crate::message::{error, shown};
 use crate::names::Names;
 use crate::resolve::Place;
 use crate::tags::decorator_tags;
@@ -23,12 +25,26 @@ enum Shape {
     Plain {
         /// 付け先の種類。
         targets: Vec<String>,
+        /// 付け先に書いた、ケースの絞りと、書いた名前空間。
+        cases: Vec<tree::CaseKind>,
+        namespace: String,
         /// 残りの引数を除く、引数の名前。
         params: Vec<String>,
         rest: Option<String>,
     },
     /// 名前付きデコレータの、`=` の後ろの適用と、書いた名前空間。
     Alias(tree::Decorator, String),
+}
+
+fn narrowings(decl: &DecoratorDecl) -> Vec<tree::CaseKind> {
+    let DecoratorDecl::For(decl) = decl else {
+        return Vec::new();
+    };
+    let cases = decl.targets.iter().filter_map(|target| match target {
+        tree::KindRef::Case(kind) => Some(kind.clone()),
+        _ => None,
+    });
+    cases.collect()
 }
 
 /// デコレータの宣言（完全な名前ごとに、書いた順）。
@@ -47,6 +63,8 @@ impl Decorations {
             let plain = |params: &[tree::DecoratorParam], rest: &Option<tree::DecoratorParam>| {
                 Shape::Plain {
                     targets: targets(tree).unwrap_or_default(),
+                    cases: narrowings(decl),
+                    namespace: namespace.to_string(),
                     params: listed(params),
                     rest: rest.as_ref().map(|param| param.name.text.clone()),
                 }
@@ -68,6 +86,25 @@ impl Decorations {
     }
 }
 
+/// ケースを持つ classify の、`name` と、対象の型（`TypeSubject` のときだけ）。
+#[derive(Clone, Copy)]
+pub(crate) struct Classified<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) subject: Option<&'a Type>,
+}
+
+impl<'a> Classified<'a> {
+    pub(crate) fn new(classify: &'a Classify) -> Classified<'a> {
+        Classified {
+            name: &classify.name,
+            subject: match &classify.subject {
+                ClassifySubject::Type(subject) => Some(&subject.type_),
+                _ => None,
+            },
+        }
+    }
+}
+
 /// 適用を付けた要素。
 pub(crate) struct Site<'a> {
     pub(crate) names: &'a Names,
@@ -77,6 +114,8 @@ pub(crate) struct Site<'a> {
     pub(crate) kind: &'a str,
     /// 値に、名前を書ける、宣言の引数の名前。
     pub(crate) own: &'a [String],
+    /// 付けた要素が、ケースなら、その classify。
+    pub(crate) of: Option<Classified<'a>>,
 }
 
 /// 書いた引数一つの、名前（位置の引数は、`None`）と値。
@@ -230,14 +269,73 @@ impl Site<'_> {
         Some((pointed, shapes))
     }
 
+    /// ケースの絞り `kind`（書いた名前空間は `namespace`）が、classify `of` に当たるか。
+    fn narrowed_to(&self, kind: &tree::CaseKind, namespace: &str, of: Classified<'_>) -> bool {
+        let kind = case_kind(self.names, namespace, kind);
+        match (kind.classify, kind.subject) {
+            (Some(classify), _) => classify == of.name,
+            (None, Some(subject)) => {
+                let same = |type_: &Type| missing(type_) || *type_ == subject;
+                missing(&subject) || of.subject.is_some_and(same)
+            }
+            (None, None) => true,
+        }
+    }
+
+    /// 宣言 `shape` が、付けた要素に当たるか。
+    fn fits(&self, shape: &Shape) -> bool {
+        match shape {
+            Shape::Plain {
+                targets,
+                cases,
+                namespace,
+                ..
+            } => {
+                let narrowed = |of| {
+                    let fits = |kind| self.narrowed_to(kind, namespace, of);
+                    cases.iter().any(fits)
+                };
+                targets.iter().any(|kind| kind == self.kind) && self.of.is_none_or(narrowed)
+            }
+            Shape::Alias(target, namespace) => {
+                let alias = Site {
+                    names: self.names,
+                    file: self.file,
+                    namespace,
+                    kind: "decorator",
+                    own: &[],
+                    of: None,
+                };
+                match alias.original(&target.name) {
+                    Some((_, shape @ Shape::Plain { .. })) => self.fits(shape),
+                    _ => true,
+                }
+            }
+        }
+    }
+
     /// 要素の前の適用 `name` の指す宣言の、完全な名前と、同じ名前の宣言の中の番号。
     pub(crate) fn hit(&self, name: &Token) -> Option<(String, usize)> {
         let (name, shapes) = self.declared(name)?;
-        let at = shapes.iter().position(|shape| match shape {
-            Shape::Plain { targets, .. } => targets.iter().any(|kind| kind == self.kind),
-            Shape::Alias(..) => true,
-        })?;
+        let at = shapes.iter().position(|shape| self.fits(shape))?;
         Some((name, at))
+    }
+
+    /// 適用の名前 `name` が、デコレータの宣言を指すのに、付けた要素に当たる宣言がないか。
+    fn unfit(&self, name: &Token) -> bool {
+        let fits = |(_, shapes): (String, &[Shape])| shapes.iter().any(|shape| self.fits(shape));
+        self.declared(name).is_some_and(|declared| !fits(declared))
+    }
+
+    /// 名前付きデコレータの、`=` の後ろの名前 `name` の指す、先頭のデコレータの宣言と、その完全な名前。
+    fn original(&self, name: &Token) -> Option<(String, &Shape)> {
+        let entry = self.pointed(name)?;
+        if entry.sort != Some(Sort::Decorator) {
+            return None;
+        }
+        let name = named(entry);
+        let shapes = self.names.decorations().0.get(&name)?;
+        Some((name, &shapes[0]))
     }
 
     /// 名前付きデコレータの、`=` の後ろの名前 `name` の指す宣言の、完全な名前。
@@ -247,15 +345,7 @@ impl Site<'_> {
 
     /// 名前付きデコレータの、`=` の後ろの適用の、元のデコレータの `name` と、引数。
     pub(crate) fn alias_target(&self, target: &tree::Decorator) -> (String, Vec<Arg>) {
-        let origin = self
-            .pointed(&target.name)
-            .filter(|entry| entry.sort == Some(Sort::Decorator))
-            .and_then(|entry| {
-                let name = named(entry);
-                let shapes = self.names.decorations().0.get(&name)?;
-                Some((name, &shapes[0]))
-            });
-        let Some((name, shape)) = origin else {
+        let Some((name, shape)) = self.original(&target.name) else {
             return (MISSING_DECORATOR.to_string(), Vec::new());
         };
         let written = self.lowered(&target.args);
@@ -268,10 +358,7 @@ impl Site<'_> {
 
     fn application(&self, name: &Token, written: Vec<Written>, span: Span) -> Application {
         let hit = self.declared(name).and_then(|(name, shapes)| {
-            let shape = shapes.iter().find(|shape| match shape {
-                Shape::Plain { targets, .. } => targets.iter().any(|kind| kind == self.kind),
-                Shape::Alias(..) => true,
-            })?;
+            let shape = shapes.iter().find(|shape| self.fits(shape))?;
             Some((name, shape))
         });
         match hit {
@@ -288,6 +375,7 @@ impl Site<'_> {
                     namespace,
                     kind: "decorator",
                     own: &[],
+                    of: None,
                 };
                 let (decorator, args) = alias.alias_target(target);
                 Application {
@@ -351,6 +439,142 @@ pub(crate) fn applied(
         namespace,
         kind,
         own,
+        of: None,
     };
     site.applied(modifiers.doc.as_ref(), &modifiers.decorators)
+}
+
+/// classify `of` のケースの、修飾に書いた適用の IR。
+pub(crate) fn applied_to_case(
+    names: &Names,
+    (file, namespace): (&str, &str),
+    of: Classified<'_>,
+    modifiers: &Modifiers,
+) -> Vec<Application> {
+    let site = Site {
+        names,
+        file,
+        namespace,
+        kind: "case",
+        own: &[],
+        of: Some(of),
+    };
+    site.applied(modifiers.doc.as_ref(), &modifiers.decorators)
+}
+
+/// 適用を書ける所: 付け先の種類と、そこに書いた、説明のコメントと、適用。
+pub(crate) type Placed<'a> = (&'static str, Option<&'a Token>, &'a [tree::Decorator]);
+
+fn members<'a>(members: &'a [tree::Member], found: &mut Vec<Placed<'a>>) {
+    for member in members {
+        let modifiers = match member {
+            tree::Member::Field(field) => &field.modifiers,
+            tree::Member::Override(field) => &field.modifiers,
+            tree::Member::Index(_) => continue,
+        };
+        found.push(("field", modifiers.doc.as_ref(), &modifiers.decorators));
+    }
+}
+
+fn params<'a>(params: &'a [tree::Param], found: &mut Vec<Placed<'a>>) {
+    for param in params {
+        found.push(("param", None, &param.decorators));
+    }
+}
+
+fn head<'a>(kind: &'static str, modifiers: &'a Modifiers) -> Placed<'a> {
+    (kind, modifiers.doc.as_ref(), &modifiers.decorators)
+}
+
+/// 宣言一つに書いた適用（書いた順）。
+pub(crate) fn sites(tree: &Tree) -> Vec<Placed<'_>> {
+    let mut found = Vec::new();
+    match tree {
+        Tree::Model(decl) => {
+            found.push(head("model", &decl.modifiers));
+            members(&decl.members, &mut found);
+        }
+        Tree::Scalar(decl) => found.push(head("scalar", &decl.modifiers)),
+        Tree::Union(decl) => {
+            found.push(head("union", &decl.modifiers));
+            for member in &decl.members {
+                if let Some(tree::ArmType::Inline(inline)) = &member.type_ {
+                    members(&inline.members, &mut found);
+                }
+            }
+        }
+        Tree::State(decl) => found.push(head("state", &decl.modifiers)),
+        Tree::Exception(decl) => {
+            found.push(head("exception", &decl.modifiers));
+            params(&decl.params, &mut found);
+        }
+        Tree::Effect(decl) => {
+            found.push(head("effect", &decl.modifiers));
+            params(&decl.params, &mut found);
+        }
+        Tree::Read(decl) => {
+            found.push(head("read", &decl.modifiers));
+            params(&decl.params, &mut found);
+        }
+        Tree::Classify(decl) => {
+            found.push(head("classify", &decl.modifiers));
+            for case in &decl.cases {
+                found.push(head("case", &case.modifiers));
+            }
+        }
+        Tree::Op(decl) => {
+            found.push(head("op", &decl.modifiers));
+            params(&decl.params, &mut found);
+        }
+        Tree::Decorator(decl) => {
+            let modifiers = match decl {
+                DecoratorDecl::Fn(decl) => &decl.modifiers,
+                DecoratorDecl::For(decl) => &decl.modifiers,
+                DecoratorDecl::Alias(decl) => &decl.modifiers,
+            };
+            found.push(head("decorator", modifiers));
+        }
+        Tree::Ambient(_) | Tree::Bind(_) => {}
+    }
+    found
+}
+
+/// 宣言の並びの番号ごとの、classify。
+pub(crate) fn classified<'a>(decls: &'a [(usize, &str, Decl)]) -> HashMap<usize, &'a Classify> {
+    let classifies = decls.iter().filter_map(|(order, _, decl)| match decl {
+        Decl::Classify(classify) => Some((*order, classify)),
+        _ => None,
+    });
+    classifies.collect()
+}
+
+/// ANALYZER_REQ86
+pub(crate) fn unfit(names: &Names) -> Vec<ParseError> {
+    let classifies = classifies::built(names);
+    let classified = classified(&classifies);
+    let mut found = Vec::new();
+    for (order, (file, placed)) in names.trees().enumerate() {
+        let of = classified
+            .get(&order)
+            .map(|classify| Classified::new(classify));
+        for (kind, doc, written) in sites(&placed.tree) {
+            let site = Site {
+                names,
+                file,
+                namespace: &placed.namespace,
+                kind,
+                own: &[],
+                of: of.filter(|_| kind == "case"),
+            };
+            let tags = doc.map(decorator_tags).unwrap_or_default();
+            let tagged = tags.iter().map(|(name, _)| name);
+            for name in tagged.chain(written.iter().map(|decorator| &decorator.name)) {
+                if site.unfit(name) {
+                    let message = format!("{} には、{kind} に付けられる宣言がない", shown(name));
+                    found.push(error(Rule::DecReq1, file, name.clone(), message));
+                }
+            }
+        }
+    }
+    found
 }

@@ -265,6 +265,10 @@ impl generated::Leaves for Analyzer {
         built::valid_placed_values(calls, names)
     }
 
+    fn valid_application_targets(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(built::valid_application_targets(names))
+    }
+
     fn valid_applied_values(
         &self,
         calls: &dyn ValidAppliedValuesCalls,
@@ -349,6 +353,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn wire_req16(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::WireReq16)
+    }
+    fn dec_req1(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq1)
     }
     fn type_req12(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq12)

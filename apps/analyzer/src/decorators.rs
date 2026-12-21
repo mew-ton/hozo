@@ -37,6 +37,38 @@ fn bind_of(tree: &Tree) -> Option<&BindDecl> {
     }
 }
 
+/// 名前空間 `namespace` に書いた、ケースの絞り `kind` の IR。
+pub(crate) fn case_kind(names: &Names, namespace: &str, kind: &tree::CaseKind) -> CaseKind {
+    let (classify, subject) = match &kind.subject {
+        None => (None, None),
+        Some(TypeOrKeyword::Keyword(word)) if word.text == "never" => {
+            (None, Some(Type::Never(NeverType {})))
+        }
+        Some(TypeOrKeyword::Keyword(_)) => (None, None),
+        Some(TypeOrKeyword::Typed(expr)) => {
+            let classify = match &expr.prefix {
+                tree::TypePrefix::Named(name) if bare(expr) => {
+                    let entry = target(names, name, namespace, Place::Unjudged);
+                    entry
+                        .filter(|entry| {
+                            matches!(
+                                entry.sort,
+                                Some(Sort::Classify | Sort::Raised | Sort::States)
+                            )
+                        })
+                        .map(|entry| fqn(&entry.namespace, &entry.name.text))
+                }
+                _ => None,
+            };
+            let subject = classify
+                .is_none()
+                .then(|| lowered(names, expr, namespace, Place::Type, MISSING_TYPE));
+            (classify, subject)
+        }
+    };
+    CaseKind { classify, subject }
+}
+
 /// 宣言一つの、名前を読む所。
 struct Site<'a> {
     names: &'a Names,
@@ -50,45 +82,14 @@ impl Site<'_> {
         self.clauses.namespace
     }
 
-    fn case_kind(&self, kind: &tree::CaseKind) -> CaseKind {
-        let (classify, subject) = match &kind.subject {
-            None => (None, None),
-            Some(TypeOrKeyword::Keyword(word)) if word.text == "never" => {
-                (None, Some(Type::Never(NeverType {})))
-            }
-            Some(TypeOrKeyword::Keyword(_)) => (None, None),
-            Some(TypeOrKeyword::Typed(expr)) => {
-                let classify = match &expr.prefix {
-                    tree::TypePrefix::Named(name) if bare(expr) => {
-                        match self.clauses.pointed(name) {
-                            Some((Sort::Classify | Sort::Raised | Sort::States, classify)) => {
-                                Some(classify)
-                            }
-                            _ => None,
-                        }
-                    }
-                    _ => None,
-                };
-                let subject = classify.is_none().then(|| {
-                    lowered(
-                        self.names,
-                        expr,
-                        self.namespace(),
-                        Place::Type,
-                        MISSING_TYPE,
-                    )
-                });
-                (classify, subject)
-            }
-        };
-        CaseKind { classify, subject }
-    }
-
     fn param(&self, param: &DecoratorParam, rest: bool) -> Param {
         let (type_, optional) = match &param.type_ {
             tree::ParamType::Any(any) => {
                 let (of, case) = match &any.kind {
-                    KindRef::Case(kind) => (AnyOf::Case, Some(self.case_kind(kind))),
+                    KindRef::Case(kind) => (
+                        AnyOf::Case,
+                        Some(case_kind(self.names, self.namespace(), kind)),
+                    ),
                     KindRef::Word(word) | KindRef::Function(word, _) => {
                         let of = match word.text.as_str() {
                             "exception" => AnyOf::Exception,
@@ -311,6 +312,7 @@ fn decorator(
                 namespace: written.namespace,
                 kind: "decorator",
                 own: &[],
+                of: None,
             };
             let (target, args) = applying.alias_target(&decl.target);
             found.alias = Some(DecoratorAlias { target, args });
@@ -322,14 +324,15 @@ fn decorator(
             (&decl.marks, &decl.params, decl.rest.as_ref(), &decl.clauses)
         }
         DecoratorDecl::For(decl) => {
-            let site = site(Vec::new());
             for target in &decl.targets {
                 found.targets.push(match target {
                     KindRef::Word(word) | KindRef::Function(word, _) => {
                         decorator_target(&word.text)
                     }
                     KindRef::Case(kind) => {
-                        found.case_targets.push(site.case_kind(kind));
+                        found
+                            .case_targets
+                            .push(case_kind(names, written.namespace, kind));
                         DecoratorTarget::Case
                     }
                 });

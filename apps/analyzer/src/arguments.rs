@@ -11,7 +11,7 @@ use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
-use crate::applied::Site;
+use crate::applied::{classified, sites, Classified, Site};
 use crate::bodies::{bare, firsts, missing_type, optional, seen, Body, Position, Put, Subset};
 use crate::built::literal;
 use crate::generated::{ParseError, Rule, Token};
@@ -20,78 +20,6 @@ use crate::names::Names;
 
 /// 型を持たない値として読む名前の、`NameAtom.path`: 字句にならない綴りなので、見えている名前に、当たらない。
 const UNTYPED: &str = "$untyped";
-
-/// 適用を書ける所: 付け先の種類と、そこに書いた適用。
-type Applied<'a> = (&'static str, &'a [tree::Decorator]);
-
-fn members<'a>(members: &'a [tree::Member], found: &mut Vec<Applied<'a>>) {
-    for member in members {
-        match member {
-            tree::Member::Field(field) => found.push(("field", &field.modifiers.decorators)),
-            tree::Member::Override(field) => found.push(("field", &field.modifiers.decorators)),
-            tree::Member::Index(_) => {}
-        }
-    }
-}
-
-fn params<'a>(params: &'a [tree::Param], found: &mut Vec<Applied<'a>>) {
-    for param in params {
-        found.push(("param", &param.decorators));
-    }
-}
-
-/// 宣言一つに書いた適用（書いた順）。
-fn applied(tree: &Tree) -> Vec<Applied<'_>> {
-    let mut found = Vec::new();
-    match tree {
-        Tree::Model(decl) => {
-            found.push(("model", &decl.modifiers.decorators[..]));
-            members(&decl.members, &mut found);
-        }
-        Tree::Scalar(decl) => found.push(("scalar", &decl.modifiers.decorators)),
-        Tree::Union(decl) => {
-            found.push(("union", &decl.modifiers.decorators));
-            for member in &decl.members {
-                if let Some(tree::ArmType::Inline(inline)) = &member.type_ {
-                    members(&inline.members, &mut found);
-                }
-            }
-        }
-        Tree::State(decl) => found.push(("state", &decl.modifiers.decorators)),
-        Tree::Exception(decl) => {
-            found.push(("exception", &decl.modifiers.decorators));
-            params(&decl.params, &mut found);
-        }
-        Tree::Effect(decl) => {
-            found.push(("effect", &decl.modifiers.decorators));
-            params(&decl.params, &mut found);
-        }
-        Tree::Read(decl) => {
-            found.push(("read", &decl.modifiers.decorators));
-            params(&decl.params, &mut found);
-        }
-        Tree::Classify(decl) => {
-            found.push(("classify", &decl.modifiers.decorators));
-            for case in &decl.cases {
-                found.push(("case", &case.modifiers.decorators));
-            }
-        }
-        Tree::Op(decl) => {
-            found.push(("op", &decl.modifiers.decorators));
-            params(&decl.params, &mut found);
-        }
-        Tree::Decorator(decl) => {
-            let modifiers = match decl {
-                DecoratorDecl::Fn(decl) => &decl.modifiers,
-                DecoratorDecl::For(decl) => &decl.modifiers,
-                DecoratorDecl::Alias(decl) => &decl.modifiers,
-            };
-            found.push(("decorator", &modifiers.decorators));
-        }
-        Tree::Ambient(_) | Tree::Bind(_) => {}
-    }
-    found
-}
 
 /// 書いた値の、初めから終わりまでを、字句一つにしたもの。
 fn token(written: &tree::ArgValue) -> Token {
@@ -282,6 +210,7 @@ pub(crate) fn wrongly_applied(
         };
         taking.insert(*order, params);
     }
+    let classified = classified(decls);
     let mut mistakes = Vec::new();
     for (order, (file, placed)) in names.trees().enumerate() {
         let namespace = placed.namespace.as_str();
@@ -296,14 +225,18 @@ pub(crate) fn wrongly_applied(
             own: &own,
             firsts: &firsts,
         };
+        let of = classified
+            .get(&order)
+            .map(|classify| Classified::new(classify));
         let site = |kind| Site {
             names,
             file,
             namespace,
             kind,
             own: &own,
+            of: of.filter(|_| kind == "case"),
         };
-        for (kind, written) in applied(&placed.tree) {
+        for (kind, _, written) in sites(&placed.tree) {
             for decorator in written {
                 let declared = site(kind)
                     .hit(&decorator.name)

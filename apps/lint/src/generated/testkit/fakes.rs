@@ -11,7 +11,6 @@ pub struct LeavesFake {
     pub valid_doc_once: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_exported: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_exported_arguments: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
-    pub valid_targets: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_arguments: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_argument_contents: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_repeats: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
@@ -122,10 +121,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_exported_arguments.call("LeavesFake.valid_exported_arguments", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_exported_arguments(program, unit)))
-    }
-
-    fn valid_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_targets.call("LeavesFake.valid_targets", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_targets(program, unit)))
     }
 
     fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

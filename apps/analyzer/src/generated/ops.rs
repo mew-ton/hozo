@@ -267,6 +267,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validPlacedValues"))
     }
 
+    /// valid_application_targets はデコレータの適用のうち、付けた要素に当たる宣言のないものを探す
+    fn valid_application_targets(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validApplicationTargets"))
+    }
+
     /// valid_applied_values はデコレータの適用の引数の値の、型の誤りを探す
     fn valid_applied_values(&self, calls: &dyn ValidAppliedValuesCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAppliedValues"))
@@ -573,6 +578,11 @@ impl Impl {
     /// valid_placed_values は配線の本体の、値と式の、型の誤りと、要素を辿れない値、名前の誤りを探す
     pub(crate) fn valid_placed_values(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_placed_values(self, names)
+    }
+
+    /// valid_application_targets はデコレータの適用のうち、付けた要素に当たる宣言のないものを探す
+    pub(crate) fn valid_application_targets(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_application_targets(names)
     }
 
     /// valid_applied_values はデコレータの適用の引数の値の、型の誤りを探す

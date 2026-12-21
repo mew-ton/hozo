@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR22）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR27）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR22 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR27 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -793,5 +793,42 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR26;
+
+    /**
+     * デコレータの適用が、どの宣言を指すかは、付けた要素で決める。付けた要素に当たる宣言が、一つもない適用は、IR 生成が
+     * 診断にし（`DEC_REQ1`）、IR では、代わり `$missing:decorator` を指す（要求 ANALYZER_REQ62、ANALYZER_REQ86）。
+     *
+     * ```hozo
+     * namespace a {
+     *   model M { id: string; }
+     *   decorator fn onlyOp();
+     *   decorator byType for case of M;
+     *   decorator plain(name: string) for model;
+     *   decorator named = plain("x");
+     *   @onlyOp
+     *   model N { id: string; }
+     *   classify Actor of never { @byType Guest; }
+     *   @named
+     *   fn f();
+     * }
+     * ```
+     *
+     * - `@onlyOp` は、model に当たる宣言がない。`@byType` は、対象が `M` の classify のケースにだけ当たる。`@named` は、元の
+     *   `plain` が、op に当たらない。三つとも、`DEC_REQ1`。
+     * - 当たるかは、付け先の種類と、classify のケースの絞りで決まる。名前付きデコレータは、元の宣言で決まる。
+     *
+     * @adr.context 同じ名前のデコレータは、付け先ごとに、いくつも宣言でき、引数の並びも、宣言ごとに違う。IR の `Application` は、
+     *   解決の済んだ宣言の名前と、その宣言の引数に対応付けた値だけを持つ。当たる宣言がなければ、対応付ける先がなく、書いた
+     *   ままの適用は、IR に残らない。リンターは、IR だけを読む（決定 LINT_ADR1）。
+     * @adr.consequence `DEC_REQ1` は、リンターの規則（`hozo.lint.Rule`）から外れ、IR 生成の規則（`hozo.analyzer.Rule`）になる。
+     *   代わりを指す適用に触れる検査は、黙る。classify のケースに付けた適用は、絞りに合う宣言だけを指すので、IR を読む側は、
+     *   絞りを、確かめ直さなくてよい。
+     * @adr.alternative 当たる宣言がなくても、名前の指す、先頭の宣言を IR に書き、リンターが、付け先を確かめる: 付け先ごとに
+     *   いくつも宣言があるとき、先頭の宣言の引数に、対応付けることになり、IR が、書いた仕様と食い違う
+     * @adr.alternative ケースの絞りだけは、宣言を選ぶときに見ず、リンターが確かめる: 一つの規則の持ち主が、二つのツールに
+     *   分かれ、絞りごとに宣言を並べた名前で、絞りに合わない宣言を指す
+     */
+    @adr.proposed
+    ANALYZER_ADR27;
   }
 }
