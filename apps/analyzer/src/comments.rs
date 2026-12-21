@@ -66,17 +66,11 @@ fn element<'a>(decl: Option<&&'a Decl>, outside: Option<&'a Vec<String>>) -> Ele
     }
 }
 
-/// 宣言一つに書いた、説明のコメント（書いた順。先頭は、宣言のもの）と、デコレータのタグを書ける所なら、付け先の種類。
+/// 宣言一つに書いた、説明のコメント（書いた順）と、デコレータのタグを書ける所なら、付け先の種類。
 fn commented(tree: &Tree) -> Vec<(Option<&'static str>, Option<&Token>)> {
-    let placed = |tree| {
-        sites(tree)
-            .into_iter()
-            .filter(|(kind, ..)| *kind != "param")
-    };
     let Tree::Union(decl) = tree else {
-        return placed(tree)
-            .map(|(kind, doc, _)| (Some(kind), doc))
-            .collect();
+        let placed = sites(tree).into_iter();
+        return placed.map(|(kind, doc, _)| (Some(kind), doc)).collect();
     };
     let mut found = vec![(Some("union"), decl.modifiers.doc.as_ref())];
     for member in &decl.members {
@@ -226,8 +220,7 @@ pub(crate) fn mistagged(
         let of = classified
             .get(&order)
             .map(|classify| Classified::new(classify));
-        let comments = commented(&placed.tree).into_iter().enumerate();
-        for (at, (kind, doc)) in comments {
+        for (kind, doc) in commented(&placed.tree) {
             let Some(doc) = doc else { continue };
             let site = kind.map(|kind| Site {
                 names,
@@ -237,9 +230,7 @@ pub(crate) fn mistagged(
                 own: &[],
                 of: of.filter(|_| kind == "case"),
             });
-            let inner = Element::default();
-            let element = if at == 0 { &head } else { &inner };
-            tags.comment((file, &placed.namespace), doc, element, site.as_ref());
+            tags.comment((file, &placed.namespace), doc, &head, site.as_ref());
         }
     }
     tags.found
