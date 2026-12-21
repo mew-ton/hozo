@@ -247,7 +247,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validRemainderCases"))
     }
 
-    /// valid_exception_cases は例外の分類の、`any exception as …` の数が合わないケースと、前のケースの例外を指す名前と、ほかの分類の `any exception as …` を探す
+    /// valid_exception_cases は例外の分類の、`any exception as …` の数が合わないケースと、前に書いた名前と同じ例外を指す名前と、ほかの分類の `any exception as …` を探す
     fn valid_exception_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validExceptionCases"))
     }
@@ -586,7 +586,7 @@ impl Impl {
         self.leaves.valid_remainder_cases(names)
     }
 
-    /// valid_exception_cases は例外の分類の、`any exception as …` の数が合わないケースと、前のケースの例外を指す名前と、ほかの分類の `any exception as …` を探す
+    /// valid_exception_cases は例外の分類の、`any exception as …` の数が合わないケースと、前に書いた名前と同じ例外を指す名前と、ほかの分類の `any exception as …` を探す
     pub(crate) fn valid_exception_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_exception_cases(names)
     }
