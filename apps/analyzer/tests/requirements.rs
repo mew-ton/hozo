@@ -16904,14 +16904,14 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "持たない呼び出し: read、効果、指す先のない呼び出し、例外の本体の中の呼び出し。`decorator fn` の本体の中の、op の呼び出しは、持つ",
+            "持たない呼び出し: read、効果、指す先のない呼び出し。例外と `decorator fn` の本体の中の、op の呼び出しは、持つ",
             || {
                 let content = format!("namespace a {{\n{A}\n  bind cur to a.*;\n  read fn get(t: Tok): Tok? reads cur;\n  effect fn set(t: Tok): effects cur.put;\n  fn run(t: Tok): void {{\n    leaf(\"x\");\n    get();\n    set();\n    cur.put();\n    nope(\"x\");\n  }}\n  exception Ex(t: Tok): In {{\n    val x = pub(\"x\");\n    return {{ token: t, name: \"x\" }};\n  }}\n  decorator fn wrap(next: fn) {{\n    pub(\"x\");\n    next();\n  }}\n}}\n");
                 let got = ir(&content);
                 assert_eq!(bound_of(&got, "a", "a.run"), ["t <- a.cur", "", "", "", ""]);
                 let exception = exceptions(&got, "a").into_iter().find(|decl| decl.name == "a.Ex");
                 let body = exception.and_then(|decl| decl.body.clone()).expect("a body");
-                assert_eq!(bounds_in(&body.statements), [""]);
+                assert_eq!(bounds_in(&body.statements), ["t <- a.cur"]);
                 let decorator = decorators(&got, "a").into_iter().find(|decl| decl.name == "a.wrap");
                 let body = decorator.and_then(|decl| decl.body.clone()).expect("a body");
                 assert_eq!(bounds_in(&body.statements), ["t <- a.cur", ""]);
@@ -17912,11 +17912,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`decorator fn` の本体の呼び出しは、宣言した名前空間の `bind` が埋める。例外の本体の呼び出しは、埋めない",
+            "`decorator fn` と、例外の本体の呼び出しも、宣言した名前空間の `bind` が埋める",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  fn audit(label: string, t: Token);\n  exception Late(t: Token): Shape {\n    audit(\"y\");\n    return { t };\n  }\n  model Shape { t: Token; }\n  decorator fn audited(next: fn) {\n    audit(\"x\");\n    audit();\n    next();\n  }\n}\n"),
-                    marks(&[("BIND_REQ4", "audit(\"y\")"), ("BIND_REQ4", "audit()")]),
+                    marked("namespace a {\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  fn audit(label: string, t: Token);\n  exception Late(t: Token): Shape {\n    audit(\"y\");\n    audit();\n    return { t };\n  }\n  model Shape { t: Token; }\n  decorator fn audited(next: fn) {\n    audit(\"x\");\n    audit();\n    next();\n  }\n}\n"),
+                    marks(&[("BIND_REQ4", "audit()"), ("BIND_REQ4", "audit()")]),
                 );
             },
         );

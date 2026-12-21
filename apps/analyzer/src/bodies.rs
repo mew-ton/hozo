@@ -462,7 +462,7 @@ pub(crate) struct Body<'a> {
     narrowed: Vec<Narrowed>,
     /// `return` の式の、受ける側の型。
     returns: Option<Type>,
-    /// op か `decorator fn` の本体なら、`bind` の位置を決めるもの。
+    /// 配線の本体なら、`bind` の位置を決めるもの。
     binding: Option<Binding<'a>>,
     /// 本体を直に書いたアームの、`match` の対象（値の対象で、絞り込めるもの）。
     subject: Option<Key>,
@@ -2755,7 +2755,7 @@ pub(crate) fn wire(
             }),
             _ => None,
         };
-        body.binding = matches!(decl, Decl::Op(_) | Decl::Decorator(_)).then_some(Binding {
+        body.binding = Some(Binding {
             binds,
             firsts: &firsts,
             spaces: &spaces,
