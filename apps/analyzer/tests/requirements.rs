@@ -18371,6 +18371,15 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case(
+            "`any effect on 状態.操作` の引数: 代わりのメンバーを持つ union と、`on` の状態が、代わりの引数は、DEC_REQ7 にしない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  state s: single<string>;\n  state t: list<string>;\n  effect fn post(): effects t.post;\n  union Holed { post; Nope; }\n  decorator fn onPut(e: any effect on s.put);\n  decorator fn lostOn(e: any effect on nope.put);\n  @onPut(Holed) @lostOn(post)\n  fn f();\n}\n"),
+                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "nope.put")]),
+                );
+            },
+        );
         t.case("語彙のファイルの適用も、見る", || {
             let found = parse_with(
                 &[(PATH, "namespace a {\n  fn f();\n}\n")],
