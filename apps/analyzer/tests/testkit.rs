@@ -763,6 +763,19 @@ impl ValidAppliedValuesCalls for Disjoint {
     }
 }
 
+impl ValidApplicationTargetsCases for Cases {
+    /// model に付けた、op のデコレータと、付けられるデコレータ: 前のものだけが、DEC_REQ1。
+    fn ok(&self) -> ValidApplicationTargetsCase {
+        ValidApplicationTargetsCase {
+            names: names(
+                "decorator fn onlyOp();\ndecorator onModel for model;\n@onlyOp\n@onModel\nmodel M { }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "DEC_REQ1", PATH)), (3, "onlyOp"))),
+        }
+    }
+}
+
 impl ValidAppliedValuesCases for Cases {
     /// 口が、部分集合でないと答える: 葉は、引数の型と等しい型の値も、TYPE_REQ4 にする。
     fn ok(&self) -> ValidAppliedValuesCase {
@@ -995,6 +1008,9 @@ impl LeafCases for Cases {
     fn valid_placed_values(&self) -> &dyn ValidPlacedValuesCases {
         self
     }
+    fn valid_application_targets(&self) -> &dyn ValidApplicationTargetsCases {
+        self
+    }
     fn valid_applied_values(&self) -> &dyn ValidAppliedValuesCases {
         self
     }
@@ -1140,6 +1156,9 @@ impl RuleExamples for Cases {
     }
     fn wire_req16(&self) -> ParseError {
         error("WIRE_REQ16")
+    }
+    fn dec_req1(&self) -> ParseError {
+        error("DEC_REQ1")
     }
     fn type_req16(&self) -> ParseError {
         error("TYPE_REQ16")
