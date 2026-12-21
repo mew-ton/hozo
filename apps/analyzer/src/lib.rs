@@ -234,6 +234,10 @@ impl generated::Leaves for Analyzer {
         Ok(classifies::valid_remainder_cases(names))
     }
 
+    fn valid_exception_cases(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(classifies::valid_exception_cases(names))
+    }
+
     fn valid_exception_shapes(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(exceptions::valid_exception_shapes(names))
     }
@@ -463,6 +467,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn cls_req8(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq8)
+    }
+    fn cls_req10(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq10)
     }
     fn cls_req11(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq11)
