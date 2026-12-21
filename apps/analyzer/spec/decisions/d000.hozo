@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR29）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR30）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR29 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR30 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -892,5 +892,20 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR29;
+
+    /**
+     * 説明のコメントのタグの確かめ（`DOC_REQ1`、`DOC_REQ2`、`DEC_REQ25`）は、IR 生成が行う。診断の位置は、タグの後ろの名前
+     * （デコレータのタグは、`@` の後ろの名前）。確かめる中身は、要求 ANALYZER_REQ89。
+     *
+     * @adr.context IR の `language.ir.Doc` は、タグの位置を持たない。`@throws` と `@see` の名前は、宣言を指さなければ、代わりの
+     *   名前になり、書いた名前は、IR に残らない。デコレータのタグは、IR では、要素の前に書いた適用と、見分けがつかない。
+     * @adr.consequence 三つの規則は、リンターの規則（`hozo.lint.Rule`）から外れ、IR 生成の規則（`hozo.analyzer.Rule`）になる。
+     *   op の `@throws` に書ける例外は、ほかの名前空間から見た op の例外: 外から見たときだけ加わる例外
+     *   （`outer throws`）も、書ける。op と effect のほかの要素の `@throws` は、例外を指すかだけを確かめる。
+     * @adr.alternative リンターが、IR の `Doc` から確かめる: 診断の位置が、宣言までしか絞れず、宣言を指さない名前は、
+     *   どのタグのものか、言えない。デコレータのタグを、適用と見分けるために、確かめにだけ使う項目を、IR に足すことになる
+     */
+    @adr.proposed
+    ANALYZER_ADR30;
   }
 }
