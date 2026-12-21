@@ -23,7 +23,8 @@ use crate::message::error;
 use crate::names::Names;
 use crate::ops::op_of;
 use crate::resolve::{bare, Lookup, Place};
-use crate::unions::{arm_types, Opened};
+use crate::unions::{arm_types, Opened, MISSING_EXCEPTION};
+use hozo_common::generated::Range;
 use hozo_runtime::Error;
 
 fn classify_of(tree: &Tree) -> Option<&ClassifyDecl> {
@@ -810,4 +811,79 @@ pub(crate) fn valid_case_types(
         }
     }
     Ok(ordered(found))
+}
+
+/// ANALYZER_REQ90
+pub(crate) fn valid_exception_cases(names: &Names) -> Vec<ParseError> {
+    let opened = Opened::new(names);
+    let mut found = Vec::new();
+    for written in written(names, classify_of) {
+        let decl = written.decl;
+        let name = &decl.name.text;
+        let exceptional = matches!(decl.subject, tree::ClassifySubject::AnyException(_));
+        let mut seen: HashSet<String> = HashSet::new();
+        for case in &decl.cases {
+            let typed: Vec<&tree::ExceptionTyping> = case
+                .typings
+                .iter()
+                .filter_map(|typing| match typing {
+                    tree::CaseTyping::Exception(typing) => Some(typing),
+                    tree::CaseTyping::Value(_) => None,
+                })
+                .collect();
+            if !exceptional {
+                for typing in typed {
+                    let mut end = typing.range.start.clone();
+                    end.col += "any".len() as i64;
+                    let any = Token {
+                        text: "any".to_string(),
+                        range: Range {
+                            start: typing.range.start.clone(),
+                            end,
+                        },
+                    };
+                    let message = format!(
+                        "classify {name} は、例外の分類（of any exception）でないので、ケース {} に any exception as … は書けない",
+                        case.name.text
+                    );
+                    found.push(error(Rule::ClsReq10, written.file, any, message));
+                }
+                continue;
+            }
+            if typed.len() != 1 || typed.len() != case.typings.len() {
+                let message = format!(
+                    "classify {name} は、例外の分類（of any exception）なので、ケース {} は、any exception as … を、ちょうど一つだけ持つ",
+                    case.name.text
+                );
+                found.push(error(
+                    Rule::ClsReq10,
+                    written.file,
+                    case.name.clone(),
+                    message,
+                ));
+                continue;
+            }
+            for exception in &typed[0].exceptions {
+                let pointed: Vec<String> = opened
+                    .exceptions(exception, written.namespace)
+                    .into_iter()
+                    .filter(|pointed| pointed != MISSING_EXCEPTION)
+                    .collect();
+                if pointed.iter().any(|pointed| seen.contains(pointed)) {
+                    let message = format!(
+                        "classify {name} のケース {}: {} の指す例外は、前に書いた名前も指す（同じ例外は、二つの名前に書けない）",
+                        case.name.text, exception.text
+                    );
+                    found.push(error(
+                        Rule::ClsReq10,
+                        written.file,
+                        exception.clone(),
+                        message,
+                    ));
+                }
+                seen.extend(pointed);
+            }
+        }
+    }
+    found
 }

@@ -96,7 +96,6 @@ namespace hozo.lint {
     CLS_REQ1;
     CLS_REQ2;
     CLS_REQ9;
-    CLS_REQ10;
 
     // 段 `decorated`
     @configurable("cancelling-catch", "warning")
@@ -215,14 +214,11 @@ namespace hozo.lint {
   /** 対象のない分類（`of never`）の、`as` を持つケースを探す */
   fn validBareCases(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ9>;
 
-  /** `any exception as …` の数が合わないケースと、二つのケースにある例外を探す */
-  fn validExceptionCases(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ10>;
-
   /** 段: 分類の宣言ごとに、ケースを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn classified(program: language.ir.Program): list<LintError on
-    Rule.CLS_REQ1 | Rule.CLS_REQ2 | Rule.CLS_REQ9 | Rule.CLS_REQ10>
-    calls validCaseNames, validCaseCount, validBareCases, validExceptionCases;
+    Rule.CLS_REQ1 | Rule.CLS_REQ2 | Rule.CLS_REQ9>
+    calls validCaseNames, validCaseCount, validBareCases;
 
   // ---- 段 `decorated`: デコレータの宣言一つ ----
 

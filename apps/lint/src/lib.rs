@@ -3,15 +3,16 @@
 use std::rc::Rc;
 
 use hozo_common::generated::Diagnostic;
-use hozo_ir::generated::{Decl, Program};
+use hozo_ir::generated::{Classify, Decl, Program};
 use hozo_runtime::Error;
 
-use generated::{DeclaredCalls, LintError, Rule, Setting};
+use generated::{ClassifiedCalls, DeclaredCalls, LintError, Rule, Setting};
 
 #[rustfmt::skip]
 pub mod generated;
 
 mod carried;
+mod classified;
 mod declared;
 mod exported;
 mod find;
@@ -55,6 +56,26 @@ impl generated::Leaves for Lint {
         declared::declared(calls, program)
     }
 
+    fn valid_case_names(&self, _: &Program, unit: &Classify) -> Result<Vec<LintError>, Error> {
+        Ok(classified::repeated(unit))
+    }
+
+    fn valid_case_count(&self, _: &Program, unit: &Classify) -> Result<Vec<LintError>, Error> {
+        Ok(classified::empty(unit))
+    }
+
+    fn valid_bare_cases(&self, _: &Program, unit: &Classify) -> Result<Vec<LintError>, Error> {
+        Ok(classified::typed(unit))
+    }
+
+    fn classified(
+        &self,
+        calls: &dyn ClassifiedCalls,
+        program: &Program,
+    ) -> Result<Vec<LintError>, Error> {
+        classified::classified(calls, program)
+    }
+
     fn reported(
         &self,
         errors: &Vec<LintError>,
@@ -84,6 +105,15 @@ impl generated::RuleCases for Lint {
     }
     fn dec_req28(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::DecReq28)
+    }
+    fn cls_req1(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq1)
+    }
+    fn cls_req2(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq2)
+    }
+    fn cls_req9(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq9)
     }
 }
 

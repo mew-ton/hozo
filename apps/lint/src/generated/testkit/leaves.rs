@@ -128,20 +128,6 @@ pub struct ValidBareCasesCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidExceptionCasesCases は、op hozo.lint.validExceptionCases の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidExceptionCasesCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidExceptionCasesCase;
-}
-
-/// ValidExceptionCasesCase は、op hozo.lint.validExceptionCases の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidExceptionCasesCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Classify,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ClassifiedCases は、op hozo.lint.classified の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ClassifiedCases {
     /// ok は、正常に終わるケース。
@@ -1165,7 +1151,6 @@ pub trait LeafCases {
     fn valid_case_names(&self) -> &dyn ValidCaseNamesCases;
     fn valid_case_count(&self) -> &dyn ValidCaseCountCases;
     fn valid_bare_cases(&self) -> &dyn ValidBareCasesCases;
-    fn valid_exception_cases(&self) -> &dyn ValidExceptionCasesCases;
     fn classified(&self) -> &dyn ClassifiedCases;
     fn valid_net_throws(&self) -> &dyn ValidNetThrowsCases;
     fn valid_proceed_place(&self) -> &dyn ValidProceedPlaceCases;
@@ -1327,16 +1312,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validBareCases/OK", || {
         let k = c.valid_bare_cases().ok();
         let got = leaves.valid_bare_cases(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validExceptionCases/OK", || {
-        let k = c.valid_exception_cases().ok();
-        let got = leaves.valid_exception_cases(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

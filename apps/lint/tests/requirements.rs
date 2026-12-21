@@ -53,6 +53,12 @@ fn declared(program: &Program) -> Vec<LintError> {
         .unwrap_or_else(|err| panic!("declared: want no error, got {err}"))
 }
 
+/// 段 `classified` の誤り。
+fn classified(program: &Program) -> Vec<LintError> {
+    Lint.classified(&hozo_lint::ops(), program)
+        .unwrap_or_else(|err| panic!("classified: want no error, got {err}"))
+}
+
 /// `content` の中の、ちょうど一度だけ現れる `needle` の頭の位置。行と列は 1 始まりで、列は、コードポイントで数える。
 fn head(content: &str, needle: &str) -> Pos {
     let mut found = content.match_indices(needle);
@@ -80,8 +86,32 @@ fn assert_declared_with(
     codes: &[&str],
     wants: &[(&str, &str)],
 ) {
-    let program = program_with(content, vocabulary, codes);
-    let got: Vec<(String, String, Pos)> = declared(&program)
+    assert_stage(
+        declared,
+        program_with(content, vocabulary, codes),
+        content,
+        wants,
+    );
+}
+
+/// 仕様 `content` の、IR 生成の診断のコードが `codes` で、段 `classified` の誤りが、`wants` であることを確かめる。
+fn assert_classified(content: &str, codes: &[&str], wants: &[(&str, &str)]) {
+    assert_stage(
+        classified,
+        program_with(content, None, codes),
+        content,
+        wants,
+    );
+}
+
+/// 段 `stage` が、`content` の IR `program` から返す誤りが、`wants`（コードと、位置の頭の綴り）であることを確かめる。
+fn assert_stage(
+    stage: fn(&Program) -> Vec<LintError>,
+    program: Program,
+    content: &str,
+    wants: &[(&str, &str)],
+) {
+    let got: Vec<(String, String, Pos)> = stage(&program)
         .into_iter()
         .map(|error| (error.code, error.at.file, error.at.start))
         .collect();
@@ -504,6 +534,61 @@ impl Requirements for Cases {
                 ],
             );
         });
+        t.case(
+            "CLS_REQ1: 重なるケース名の位置は、二つ目からのケース（付けたデコレータを含む）。二つ目からの `as else` と `as none` も。位置は、その `X as …`",
+            || {
+                assert_classified(
+                    "namespace a {\n  model M { id: string; }\n  decorator d for case;\n  \
+                     classify C of M { A; @d A; B; }\n  \
+                     classify Rest of M? {\n    Has: M? as M;\n    Left: M? as else;\n    Again: M? as else;\n    Third: M? as else;\n  }\n  \
+                     classify Life of M? {\n    Has: M? as M;\n    Gone: M? as none;\n    Lost: M? as none;\n  }\n}\n",
+                    &[],
+                    &[
+                        ("CLS_REQ1", "@d A"),
+                        ("CLS_REQ1", "M? as else;\n    Third"),
+                        ("CLS_REQ1", "M? as else;\n  }"),
+                        ("CLS_REQ1", "M? as none;\n  }"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "CLS_REQ1: 例外の分類の、二つ目からの `any exception as else` の位置は、そのケース",
+            || {
+                assert_classified(
+                    "namespace a {\n  exception Failed;\n  classify Why of any exception {\n    \
+                     Soft: any exception as Failed;\n    Left: any exception as else;\n    Again: any exception as else;\n  }\n}\n",
+                    &[],
+                    &[("CLS_REQ1", "Again")],
+                );
+            },
+        );
+        t.case(
+            "CLS_REQ2: 位置は、分類の宣言（付けたデコレータを含む）。例外の分類と、状態の分類も",
+            || {
+                assert_classified(
+                    "namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  decorator d for classify;\n  \
+                     @d classify Empty of M { }\n  classify Why of any exception { }\n  classify Held of rows { }\n}\n",
+                    &[],
+                    &[
+                        ("CLS_REQ2", "@d classify"),
+                        ("CLS_REQ2", "classify Why"),
+                        ("CLS_REQ2", "classify Held"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "CLS_REQ9: 対象のない分類の、`as` を持つケースごとに一つ。位置は、ケースの最初の `as`",
+            || {
+                assert_classified(
+                    "namespace a {\n  model M { id: string; }\n  model N { id: string; }\n  \
+                     classify Actor of never {\n    One: M as M, N as N;\n    Two: N as N;\n    Bare;\n  }\n}\n",
+                    &[],
+                    &[("CLS_REQ9", "M as M"), ("CLS_REQ9", "N as N;\n    Bare")],
+                );
+            },
+        );
     }
 
     fn lint_req2(&self, t: &mut Suite) {
@@ -619,6 +704,24 @@ impl Requirements for Cases {
                 ],
             );
         });
+        t.case(
+            "段 `classified`: 名前空間の順、宣言の順。一つの分類の中は、判定の順",
+            || {
+                assert_classified(
+                    "namespace b {\n  classify Late of never { }\n}\n\
+                 namespace a {\n  model M { id: string; }\n  \
+                 classify Actor of never {\n    Customer: M as M;\n    Customer;\n  }\n  \
+                 classify First of never { }\n}\n",
+                    &[],
+                    &[
+                        ("CLS_REQ2", "classify Late"),
+                        ("CLS_REQ1", "Customer;"),
+                        ("CLS_REQ9", "M as M"),
+                        ("CLS_REQ2", "classify First"),
+                    ],
+                );
+            },
+        );
     }
 }
 

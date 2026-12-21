@@ -2367,6 +2367,20 @@ pub trait Requirements {
     ///   書いた順で、一つのコメントの中は、タグを書いた順。
     /// 指している設計: hozo.analyzer.validCommentTags、hozo.analyzer.commentDiagnostics
     fn analyzer_req89(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req90 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ90: classify のケースの書き方のうち、次の表に当たるものを、診断にする: 重さは error、コードは `CLS_REQ10`。
+    ///
+    /// | classify | 当たるもの | 位置 |
+    /// |---|---|---|
+    /// | 対象が `any exception` | `any exception as …` を、持たないか、二つ以上持つか、`X as …` も持つケース | ケースの名前 |
+    /// | 対象が `any exception` | `any exception as A \| B` の名前のうち、指す例外（`Requirement.ANALYZER_REQ43` の、ケースの表の `exceptions` と同じ決まりで並べた例外）のどれかを、前に書いた名前（同じケースと、前のケースの名前）が、指すもの | その名前 |
+    /// | ほか | `any exception as …` | その `any` |
+    ///
+    /// - 名前の指す例外のうち、代わり `$missing:exception` は、比べず、前に書いた名前が指す例外にも数えない。
+    /// - 一つ目の行に当たるケースの名前は、二つ目の行で、見ない。
+    /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。一つの classify の中は、書いた順。
+    ///   どの classify の `Requirement.ANALYZER_REQ47` と `Requirement.ANALYZER_REQ48` の診断よりも、後ろ。
+    /// 指している設計: hozo.analyzer.validExceptionCases、hozo.analyzer.caseDiagnostics
+    fn analyzer_req90(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2786,6 +2800,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ89", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req89(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ90", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req90(&mut t);
         t.finish();
     });
     s.finish();

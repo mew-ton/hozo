@@ -48,13 +48,19 @@ passing! {
     ns_req4 => "NS_REQ4",
     dec_req13 => "DEC_REQ13",
     dec_req28 => "DEC_REQ28",
+    cls_req1 => "CLS_REQ1",
+    cls_req2 => "CLS_REQ2",
+    cls_req9 => "CLS_REQ9",
 }
 
 /// 段の葉一つ: IR から、その段の誤りを返す。
 type Stage = fn(&Impl, &Program) -> Result<Vec<LintError>, Error>;
 
 /// 書いてある段の葉。段の順。
-const STAGES: &[Stage] = &[|ops, program| Lint.declared(ops, program)];
+const STAGES: &[Stage] = &[
+    |ops, program| Lint.declared(ops, program),
+    |ops, program| Lint.classified(ops, program),
+];
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
 const PENDING: &[(&str, i64, &str)] = &[

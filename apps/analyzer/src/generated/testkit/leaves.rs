@@ -491,6 +491,19 @@ pub struct ValidRemainderCasesCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidExceptionCasesCases は、op hozo.analyzer.validExceptionCases の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidExceptionCasesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidExceptionCasesCase;
+}
+
+/// ValidExceptionCasesCase は、op hozo.analyzer.validExceptionCases の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidExceptionCasesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// ValidNarrowedTypesCases は、op hozo.analyzer.validNarrowedTypes の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidNarrowedTypesCases {
     /// ok は、正常に終わるケース。
@@ -678,6 +691,7 @@ pub trait LeafCases {
     fn subset(&self) -> &dyn SubsetCases;
     fn valid_case_types(&self) -> &dyn ValidCaseTypesCases;
     fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases;
+    fn valid_exception_cases(&self) -> &dyn ValidExceptionCasesCases;
     fn valid_narrowed_types(&self) -> &dyn ValidNarrowedTypesCases;
     fn valid_results(&self) -> &dyn ValidResultsCases;
     fn valid_transitions(&self) -> &dyn ValidTransitionsCases;
@@ -1058,6 +1072,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validRemainderCases/OK", || {
         let k = c.valid_remainder_cases().ok();
         let got = leaves.valid_remainder_cases(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validExceptionCases/OK", || {
+        let k = c.valid_exception_cases().ok();
+        let got = leaves.valid_exception_cases(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -70,6 +70,7 @@ passing! {
     cls_req6 => "CLS_REQ6",
     cls_req7 => "CLS_REQ7",
     cls_req8 => "CLS_REQ8",
+    cls_req10 => "CLS_REQ10",
     cls_req11 => "CLS_REQ11",
     union_req1 => "UNION_REQ1",
     union_req2 => "UNION_REQ2",

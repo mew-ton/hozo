@@ -2570,6 +2570,22 @@ namespace hozo.analyzer {
      *   書いた順で、一つのコメントの中は、タグを書いた順。
      */
     ANALYZER_REQ89;
+
+    /**
+     * classify のケースの書き方のうち、次の表に当たるものを、診断にする: 重さは error、コードは `CLS_REQ10`。
+     *
+     * | classify | 当たるもの | 位置 |
+     * |---|---|---|
+     * | 対象が `any exception` | `any exception as …` を、持たないか、二つ以上持つか、`X as …` も持つケース | ケースの名前 |
+     * | 対象が `any exception` | `any exception as A \| B` の名前のうち、指す例外（`Requirement.ANALYZER_REQ43` の、ケースの表の `exceptions` と同じ決まりで並べた例外）のどれかを、前に書いた名前（同じケースと、前のケースの名前）が、指すもの | その名前 |
+     * | ほか | `any exception as …` | その `any` |
+     *
+     * - 名前の指す例外のうち、代わり `$missing:exception` は、比べず、前に書いた名前が指す例外にも数えない。
+     * - 一つ目の行に当たるケースの名前は、二つ目の行で、見ない。
+     * - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。一つの classify の中は、書いた順。
+     *   どの classify の `Requirement.ANALYZER_REQ47` と `Requirement.ANALYZER_REQ48` の診断よりも、後ろ。
+     */
+    ANALYZER_REQ90;
   }
 
   // ---- 外に見せる値 ----
@@ -2679,6 +2695,8 @@ namespace hozo.analyzer {
     CLS_REQ8;
     /** `Requirement.ANALYZER_REQ51` */
     CLS_REQ11;
+    /** `Requirement.ANALYZER_REQ90` */
+    CLS_REQ10;
     /** `Requirement.ANALYZER_REQ35` */
     UNION_REQ1;
     /** `Requirement.ANALYZER_REQ36` */
@@ -3202,20 +3220,26 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ47, Requirement.ANALYZER_REQ48)
   fn validRemainderCases(names: Names): list<ParseError on Rule.CLS_REQ7 | Rule.CLS_REQ8>;
 
-  /** classify のケースの誤りの診断: `as` の前、`as` の後ろの型、残りのケースと `as none` の順 */
+  /** 例外の分類の、`any exception as …` の数が合わないケースと、前に書いた名前と同じ例外を指す名前と、ほかの分類の `any exception as …` を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ90)
+  fn validExceptionCases(names: Names): list<ParseError on Rule.CLS_REQ10>;
+
+  /** classify のケースの誤りの診断: `as` の前、`as` の後ろの型、残りのケースと `as none`、`any exception as …` の順 */
   @prd.satisfies(
     Requirement.ANALYZER_REQ46,
     Requirement.ANALYZER_REQ47,
     Requirement.ANALYZER_REQ48,
     Requirement.ANALYZER_REQ50,
-    Requirement.ANALYZER_REQ51
+    Requirement.ANALYZER_REQ51,
+    Requirement.ANALYZER_REQ90
   )
   fn caseDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val subjects = validCaseSubjects(names);
     val types = validCaseTypes(names);
     val remainders = validRemainderCases(names);
+    val exceptions = validExceptionCases(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [subjects, types, remainders]) {
+    for (val part of [subjects, types, remainders, exceptions]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }
