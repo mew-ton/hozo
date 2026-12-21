@@ -12,7 +12,6 @@ pub enum Rule {
     DocReq2,
     NsReq6,
     NsReq4,
-    DecReq11,
     DecReq7,
     DecReq13,
     DecReq25,
@@ -22,7 +21,6 @@ pub enum Rule {
     ClsReq9,
     ClsReq10,
     DecReq6,
-    DecReq12,
     DecReq15,
     DecReq16,
     DecReq17,
@@ -93,7 +91,6 @@ impl Rule {
             Rule::DocReq2 => "DOC_REQ2",
             Rule::NsReq6 => "NS_REQ6",
             Rule::NsReq4 => "NS_REQ4",
-            Rule::DecReq11 => "DEC_REQ11",
             Rule::DecReq7 => "DEC_REQ7",
             Rule::DecReq13 => "DEC_REQ13",
             Rule::DecReq25 => "DEC_REQ25",
@@ -103,7 +100,6 @@ impl Rule {
             Rule::ClsReq9 => "CLS_REQ9",
             Rule::ClsReq10 => "CLS_REQ10",
             Rule::DecReq6 => "DEC_REQ6",
-            Rule::DecReq12 => "DEC_REQ12",
             Rule::DecReq15 => "DEC_REQ15",
             Rule::DecReq16 => "DEC_REQ16",
             Rule::DecReq17 => "DEC_REQ17",
@@ -191,10 +187,6 @@ pub trait RuleCases {
     fn ns_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NS_REQ4"))
     }
-    /// dec_req11 はケース DEC_REQ11 の述語。
-    fn dec_req11(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ11"))
-    }
     /// dec_req7 はケース DEC_REQ7 の述語。
     fn dec_req7(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ7"))
@@ -230,10 +222,6 @@ pub trait RuleCases {
     /// dec_req6 はケース DEC_REQ6 の述語。
     fn dec_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ6"))
-    }
-    /// dec_req12 はケース DEC_REQ12 の述語。
-    fn dec_req12(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ12"))
     }
     /// dec_req15 はケース DEC_REQ15 の述語。
     fn dec_req15(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -483,7 +471,6 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("DOC_REQ2", Rule::DocReq2, c.doc_req2(v)),
             ("NS_REQ6", Rule::NsReq6, c.ns_req6(v)),
             ("NS_REQ4", Rule::NsReq4, c.ns_req4(v)),
-            ("DEC_REQ11", Rule::DecReq11, c.dec_req11(v)),
             ("DEC_REQ7", Rule::DecReq7, c.dec_req7(v)),
             ("DEC_REQ13", Rule::DecReq13, c.dec_req13(v)),
             ("DEC_REQ25", Rule::DecReq25, c.dec_req25(v)),
@@ -493,7 +480,6 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("CLS_REQ9", Rule::ClsReq9, c.cls_req9(v)),
             ("CLS_REQ10", Rule::ClsReq10, c.cls_req10(v)),
             ("DEC_REQ6", Rule::DecReq6, c.dec_req6(v)),
-            ("DEC_REQ12", Rule::DecReq12, c.dec_req12(v)),
             ("DEC_REQ15", Rule::DecReq15, c.dec_req15(v)),
             ("DEC_REQ16", Rule::DecReq16, c.dec_req16(v)),
             ("DEC_REQ17", Rule::DecReq17, c.dec_req17(v)),

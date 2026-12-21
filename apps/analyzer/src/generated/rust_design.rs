@@ -1174,7 +1174,7 @@ pub trait Requirements {
     /// | 位置の引数で、同じ位置に、宣言の引数がないもの | 並べない |
     ///
     /// - 並びは、書いた順。位置の引数は、名前を書いた引数より前に並ぶ（`main/spec/grammar.hozo`）。
-    /// - 引数の数と名前が、宣言の引数に合うかは、見ない。
+    /// - 引数の数と名前が、宣言の引数に合わない適用の診断は、`Requirement.ANALYZER_REQ87`。
     ///
     /// 値の表（`language.ir.ArgValue`）:
     ///
@@ -2285,6 +2285,29 @@ pub trait Requirements {
     ///   （`Requirement.ANALYZER_REQ62`）と同じ順。
     /// 指している設計: hozo.analyzer.validApplicationTargets、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
     fn analyzer_req86(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req87 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ87: 要素に付けた適用と、名前付きデコレータの宣言の、`=` の後ろの適用に書いた引数のうち、数か名前が、宣言の引数
+    /// （`Requirement.ANALYZER_REQ62` の引数の表の「宣言の引数」）に合わないものは、診断にする: 重さは error。コードは、
+    /// 要素に付けた適用では `DEC_REQ11`、名前付きデコレータの宣言では `DEC_REQ12`。
+    ///
+    /// | 合わないもの | 位置 |
+    /// |---|---|
+    /// | 位置の引数で、同じ位置に、宣言の引数がなく、宣言が、残りの引数（`rest`）も持たないもの | その値（`Requirement.ANALYZER_REQ83` の値の位置） |
+    /// | 名前を書いた引数で、その名前の、残りの引数でない宣言の引数が、ないもの | 書いた名前 |
+    /// | 名前を書いた引数で、同じ宣言の引数に、それより前の引数も渡しているもの | 書いた名前 |
+    /// | 省けない宣言の引数（`optional` でも `rest` でもない）のうち、どの引数も渡していないもの。いくつあっても、適用一つに、診断は一つ | 適用の名前 |
+    ///
+    /// 名前付きデコレータを指す適用は、上の表を見ない。引数を一つでも書いていれば、診断にする: コードは `DEC_REQ11`、位置は、
+    /// 最初の引数の頭（名前を書いていれば、その名前）から、最後の引数の値の終わりまで。
+    ///
+    /// 名前付きデコレータの宣言で、`=` の後ろの名前が指す、先頭のデコレータの宣言が、名前付きデコレータなら、診断にする:
+    /// コードは `DEC_REQ12`、位置は、`=` の後ろの名前。その引数は、見ない。
+    ///
+    /// - 指す宣言のない適用と、説明のコメントのタグは、見ない。
+    /// - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ86` の診断の後ろ、
+    ///   `Requirement.ANALYZER_REQ83` の診断の前。適用を書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、適用を
+    ///   書いた順。一つの適用の中は、引数を書いた順で、渡していない引数の診断は、その後ろ。
+    /// 指している設計: hozo.analyzer.validApplicationArguments、hozo.analyzer.wiringDiagnostics
+    fn analyzer_req87(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2689,6 +2712,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ86", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req86(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ87", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req87(&mut t);
         t.finish();
     });
     s.finish();

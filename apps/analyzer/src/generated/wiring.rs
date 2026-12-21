@@ -271,13 +271,14 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// wiring_diagnostics は配線の本体と、デコレータの適用の誤りの診断: 配線の本体、適用の付け先、適用の引数の順
+    /// wiring_diagnostics は配線の本体と、デコレータの適用の誤りの診断: 配線の本体、適用の付け先、適用の引数の数と名前、適用の引数の値の順
     pub(crate) fn wiring_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let placed: Vec<ParseError> = self.valid_placed_values(&names)?;
         let targeted: Vec<ParseError> = self.valid_application_targets(&names)?;
+        let counted: Vec<ParseError> = self.valid_application_arguments(&names)?;
         let applied: Vec<ParseError> = self.valid_applied_values(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<ParseError>>::clone(&placed), <Vec<ParseError>>::clone(&targeted), <Vec<ParseError>>::clone(&applied)].iter() {
+        for part in vec![<Vec<ParseError>>::clone(&placed), <Vec<ParseError>>::clone(&targeted), <Vec<ParseError>>::clone(&counted), <Vec<ParseError>>::clone(&applied)].iter() {
             for error in part.iter() {
                 diagnostics.push(self.diagnostic(&error)?);
             }

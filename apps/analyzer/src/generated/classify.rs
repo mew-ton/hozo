@@ -111,6 +111,10 @@ pub enum Rule {
     WireReq16,
     /// `Requirement.ANALYZER_REQ86`
     DecReq1,
+    /// `Requirement.ANALYZER_REQ87`
+    DecReq11,
+    /// `Requirement.ANALYZER_REQ87`
+    DecReq12,
 }
 
 impl Rule {
@@ -169,6 +173,8 @@ impl Rule {
             Rule::BindReq4 => "BIND_REQ4",
             Rule::WireReq16 => "WIRE_REQ16",
             Rule::DecReq1 => "DEC_REQ1",
+            Rule::DecReq11 => "DEC_REQ11",
+            Rule::DecReq12 => "DEC_REQ12",
         }
     }
 }
@@ -385,6 +391,14 @@ pub trait RuleCases {
     fn dec_req1(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ1"))
     }
+    /// dec_req11 はケース DEC_REQ11 の述語。
+    fn dec_req11(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ11"))
+    }
+    /// dec_req12 はケース DEC_REQ12 の述語。
+    fn dec_req12(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ12"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -444,6 +458,8 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("BIND_REQ4", Rule::BindReq4, c.bind_req4(v)),
             ("WIRE_REQ16", Rule::WireReq16, c.wire_req16(v)),
             ("DEC_REQ1", Rule::DecReq1, c.dec_req1(v)),
+            ("DEC_REQ11", Rule::DecReq11, c.dec_req11(v)),
+            ("DEC_REQ12", Rule::DecReq12, c.dec_req12(v)),
         ],
     )
 }

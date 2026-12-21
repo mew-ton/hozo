@@ -72,20 +72,6 @@ pub struct ValidExportedArgumentsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidArgumentsCases は、op hozo.lint.validArguments の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidArgumentsCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidArgumentsCase;
-}
-
-/// ValidArgumentsCase は、op hozo.lint.validArguments の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidArgumentsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Decl,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidArgumentContentsCases は、op hozo.lint.validArgumentContents の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidArgumentContentsCases {
     /// ok は、正常に終わるケース。
@@ -234,20 +220,6 @@ pub trait ValidNetThrowsCases {
 
 /// ValidNetThrowsCase は、op hozo.lint.validNetThrows の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidNetThrowsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Decorator,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
-/// ValidAliasTargetCases は、op hozo.lint.validAliasTarget の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidAliasTargetCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidAliasTargetCase;
-}
-
-/// ValidAliasTargetCase は、op hozo.lint.validAliasTarget の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidAliasTargetCase {
     pub program: hozo_ir::generated::Program,
     pub unit: hozo_ir::generated::Decorator,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
@@ -1245,7 +1217,6 @@ pub trait LeafCases {
     fn valid_doc_once(&self) -> &dyn ValidDocOnceCases;
     fn valid_exported(&self) -> &dyn ValidExportedCases;
     fn valid_exported_arguments(&self) -> &dyn ValidExportedArgumentsCases;
-    fn valid_arguments(&self) -> &dyn ValidArgumentsCases;
     fn valid_argument_contents(&self) -> &dyn ValidArgumentContentsCases;
     fn valid_repeats(&self) -> &dyn ValidRepeatsCases;
     fn valid_doc_tags(&self) -> &dyn ValidDocTagsCases;
@@ -1257,7 +1228,6 @@ pub trait LeafCases {
     fn valid_exception_cases(&self) -> &dyn ValidExceptionCasesCases;
     fn classified(&self) -> &dyn ClassifiedCases;
     fn valid_net_throws(&self) -> &dyn ValidNetThrowsCases;
-    fn valid_alias_target(&self) -> &dyn ValidAliasTargetCases;
     fn valid_proceed_place(&self) -> &dyn ValidProceedPlaceCases;
     fn valid_proceed_once(&self) -> &dyn ValidProceedOnceCases;
     fn valid_no_return(&self) -> &dyn ValidNoReturnCases;
@@ -1384,16 +1354,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.lint.validArguments/OK", || {
-        let k = c.valid_arguments().ok();
-        let got = leaves.valid_arguments(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
     s.case("hozo.lint.validArgumentContents/OK", || {
         let k = c.valid_argument_contents().ok();
         let got = leaves.valid_argument_contents(&k.program, &k.unit);
@@ -1497,16 +1457,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validNetThrows/OK", || {
         let k = c.valid_net_throws().ok();
         let got = leaves.valid_net_throws(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validAliasTarget/OK", || {
-        let k = c.valid_alias_target().ok();
-        let got = leaves.valid_alias_target(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
