@@ -17844,6 +17844,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "ケースの絞りの違う、同じ名前の宣言（RES_REQ6）は、ケースの classify に当たる宣言の引数に当てる",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  classify K of int { @c(\"x\") @c(1) Low; High; }\n  classify L of int { @c(\"y\") @c(2) Small; Large; }\n  decorator c(n: int) for case of K;\n  decorator c(s: string) for case of L;\n}\n"),
+                    marks(&[("RES_REQ6", "c"), ("TYPE_REQ4", "\"x\""), ("TYPE_REQ4", "2")]),
+                );
+            },
+        );
+        t.case(
             "付け先ごとに重ねた宣言は、付けた要素の種類に当たる宣言の引数に当てる。指す宣言のない適用と、付け先の種類に当たらない適用は、見ない。修飾した名前の適用も、見る",
             || {
                 assert_eq!(
@@ -18136,6 +18145,15 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     marked("namespace note {\n  @hint\n  decorator context(text: string) for case of never;\n}\nnamespace a {\n  /**\n   * 注文\n   * @note.context model には、付けられない\n   */\n  model Order { id: string; }\n  classify Actor of never {\n    /** @note.context 客 */\n    Customer;\n  }\n}\n"),
                     marks(&[("DEC_REQ1", "note.context")]),
+                );
+            },
+        );
+        t.case(
+            "一つの要素では、説明のコメントのタグが先で、書いた適用が後ろ",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  decorator fn onlyOp();\n  decorator onCase(text: string) for case;\n  /** @a.onCase 文章 */\n  @onlyOp\n  model M { }\n}\n"),
+                    marks(&[("DEC_REQ1", "a.onCase"), ("DEC_REQ1", "onlyOp")]),
                 );
             },
         );
