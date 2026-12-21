@@ -2478,7 +2478,8 @@ namespace hozo.analyzer {
      * - 名前が、デコレータの宣言を指さない適用は、ここでは、診断にしない。
      * - 見るのは、仕様のファイルと、語彙のファイルの、`Requirement.ANALYZER_REQ62` の表の要素に付けた適用。
      * - 診断の並びは、`Requirement.ANALYZER_REQ74` の診断の後ろ、`Requirement.ANALYZER_REQ83` の診断の前。適用を
-     *   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
+     *   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、要素を書いた順。一つの要素の中は、`decorators` の並び
+     *   （`Requirement.ANALYZER_REQ62`）と同じ順。
      */
     ANALYZER_REQ86;
   }
