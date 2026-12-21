@@ -1046,7 +1046,10 @@ impl Body<'_> {
                         }
                         None => {
                             let filled = bound.iter().any(|position| position.path == path);
-                            if !filled && !matches!(field.type_, Type::Optional(_)) {
+                            if !filled
+                                && !missing(&field.type_)
+                                && !matches!(field.type_, Type::Optional(_))
+                            {
                                 found.push(path.join("."));
                             }
                         }
@@ -1059,9 +1062,8 @@ impl Body<'_> {
                 };
                 for (at, item) in list.items.iter().enumerate() {
                     let mut path = path.to_vec();
-                    match path.last_mut() {
-                        Some(last) => last.push_str(&format!("[{at}]")),
-                        None => path.push(format!("[{at}]")),
+                    if let Some(last) = path.last_mut() {
+                        last.push_str(&format!("[{at}]"));
                     }
                     self.lacking(&item.value, &inner.of, &path, bound, found);
                 }
