@@ -18607,6 +18607,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "`try` の中の `for` の中の呼び出しは、`for` の行にだけ当たり、診断は一つ",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  fn ids(): string[];\n  decorator fn d(next: fn) {\n    try {\n      val all = ids();\n      for (val id of all) {\n        next();\n      }\n    } catch (e) {\n      throw e;\n    }\n  }\n}\n", "DEC_REQ15"),
+                    marks(&[("DEC_REQ15", "next()")]),
+                );
+            },
+        );
+        t.case(
             "引数を書いた呼び出しが、`for` の中にもあれば、診断は二つで、引数の診断が、先",
             || {
                 assert_eq!(
