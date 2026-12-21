@@ -2559,7 +2559,8 @@ namespace hozo.analyzer {
      * | ほかの宣言、名前空間、model のフィールド、union のアームと、名前だけのメンバー、classify のケース | なし | 見ない |
      *
      * タグに書けるデコレータは、`hint` が真の、`decorator fn` か `decorator … for` で、`params` が、`rest` でない引数一つで、
-     * その `type` が、`types` に `string` の `CoreType` 一つだけを持つ `TypeParam` のもの。名前付きデコレータは、書けない。
+     * その `type` が、`types` に `string` の `CoreType` 一つだけを持つ `TypeParam` のもの。その引数の `optional` は、
+     * 問わない。名前付きデコレータは、書けない。
      *
      * - op の `throws` の節か、effect の `throws` に、代わりの例外があれば、投げる例外は、見ない。
      * - 指す宣言のないデコレータのタグは、見ない。
