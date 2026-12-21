@@ -1323,7 +1323,7 @@ namespace hozo.analyzer {
      * | 位置の引数で、同じ位置に、宣言の引数がないもの | 並べない |
      *
      * - 並びは、書いた順。位置の引数は、名前を書いた引数より前に並ぶ（`main/spec/grammar.hozo`）。
-     * - 引数の数と名前が、宣言の引数に合うかは、見ない。
+     * - 引数の数と名前が、宣言の引数に合わない適用の診断は、`Requirement.ANALYZER_REQ87`。
      *
      * 値の表（`language.ir.ArgValue`）:
      *
@@ -2383,7 +2383,7 @@ namespace hozo.analyzer {
      * | 名前を書いた引数 | 同じ `name` の、残りの引数でない、宣言の引数。なければ、なし |
      * | 位置の引数 | `Requirement.ANALYZER_REQ62` の引数の表で、`param` になる `name` の、宣言の引数。並べないものは、なし |
      *
-     * 受ける宣言の引数のない値は、診断にしない。
+     * 受ける宣言の引数のない値の型は、見ない（数と名前の診断は、`Requirement.ANALYZER_REQ87`）。
      *
      * `type` が `TypeParam` の引数が受ける値。受ける側の型は、`types` の型ごとに、その型（`optional` が真なら、その型の
      * `OptionalType`）。上の行が、先:
@@ -2482,6 +2482,31 @@ namespace hozo.analyzer {
      *   （`Requirement.ANALYZER_REQ62`）と同じ順。
      */
     ANALYZER_REQ86;
+
+    /**
+     * 要素に付けた適用と、名前付きデコレータの宣言の、`=` の後ろの適用に書いた引数のうち、数か名前が、宣言の引数
+     * （`Requirement.ANALYZER_REQ62` の引数の表の「宣言の引数」）に合わないものは、診断にする: 重さは error。コードは、
+     * 要素に付けた適用では `DEC_REQ11`、名前付きデコレータの宣言では `DEC_REQ12`。
+     *
+     * | 合わないもの | 位置 |
+     * |---|---|
+     * | 位置の引数で、同じ位置に、宣言の引数がなく、宣言が、残りの引数（`rest`）も持たないもの | その値（`Requirement.ANALYZER_REQ83` の値の位置） |
+     * | 名前を書いた引数で、その名前の、残りの引数でない宣言の引数が、ないもの | 書いた名前 |
+     * | 名前を書いた引数で、同じ宣言の引数に、それより前の引数も渡しているもの | 書いた名前 |
+     * | 省けない宣言の引数（`optional` でも `rest` でもない）のうち、どの引数も渡していないもの。いくつあっても、適用一つに、診断は一つ | 適用の名前 |
+     *
+     * 要素に付けた適用のうち、名前付きデコレータを指すものは、上の表を見ない。引数を一つでも書いていれば、診断にする: コードは `DEC_REQ11`、位置は、
+     * 最初の引数の頭（名前を書いていれば、その名前）から、最後の引数の値の終わりまで。
+     *
+     * 名前付きデコレータの宣言で、`=` の後ろの名前が指す、先頭のデコレータの宣言が、名前付きデコレータなら、診断にする:
+     * コードは `DEC_REQ12`、位置は、`=` の後ろの名前。その引数は、見ない。
+     *
+     * - 指す宣言のない適用と、説明のコメントのタグは、見ない。
+     * - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ86` の診断の後ろ、
+     *   `Requirement.ANALYZER_REQ83` の診断の前。適用を書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、適用を
+     *   書いた順。一つの適用の中は、引数を書いた順で、渡していない引数の診断は、その後ろ。
+     */
+    ANALYZER_REQ87;
   }
 
   // ---- 外に見せる値 ----
@@ -2638,6 +2663,10 @@ namespace hozo.analyzer {
     WIRE_REQ16;
     /** `Requirement.ANALYZER_REQ86` */
     DEC_REQ1;
+    /** `Requirement.ANALYZER_REQ87` */
+    DEC_REQ11;
+    /** `Requirement.ANALYZER_REQ87` */
+    DEC_REQ12;
   }
 
   /**
@@ -3239,12 +3268,16 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ86)
   fn validApplicationTargets(names: Names): list<ParseError on Rule.DEC_REQ1>;
 
+  /** デコレータの適用の引数のうち、数か名前が、宣言の引数に合わないものを探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ87)
+  fn validApplicationArguments(names: Names): list<ParseError on Rule.DEC_REQ11 | Rule.DEC_REQ12>;
+
   /** デコレータの適用の引数の値の、型の誤りを探す */
   @prd.satisfies(Requirement.ANALYZER_REQ83)
   fn validAppliedValues(names: Names): list<ParseError on Rule.TYPE_REQ1 | Rule.TYPE_REQ4 | Rule.TYPE_REQ19>
     calls subset;
 
-  /** 配線の本体と、デコレータの適用の誤りの診断: 配線の本体、適用の付け先、適用の引数の順 */
+  /** 配線の本体と、デコレータの適用の誤りの診断: 配線の本体、適用の付け先、適用の引数の数と名前、適用の引数の値の順 */
   @prd.satisfies(
     Requirement.ANALYZER_REQ74,
     Requirement.ANALYZER_REQ75,
@@ -3253,14 +3286,16 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ83,
     Requirement.ANALYZER_REQ84,
     Requirement.ANALYZER_REQ85,
-    Requirement.ANALYZER_REQ86
+    Requirement.ANALYZER_REQ86,
+    Requirement.ANALYZER_REQ87
   )
   fn wiringDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val placed = validPlacedValues(names);
     val targeted = validApplicationTargets(names);
+    val counted = validApplicationArguments(names);
     val applied = validAppliedValues(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [placed, targeted, applied]) {
+    for (val part of [placed, targeted, counted, applied]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }

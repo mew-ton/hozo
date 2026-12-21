@@ -15,8 +15,6 @@ pub trait RuleExamples {
     fn ns_req6(&self) -> crate::generated::LintError;
     /// ns_req4 は、ケース NS_REQ4 に当たる値。
     fn ns_req4(&self) -> crate::generated::LintError;
-    /// dec_req11 は、ケース DEC_REQ11 に当たる値。
-    fn dec_req11(&self) -> crate::generated::LintError;
     /// dec_req7 は、ケース DEC_REQ7 に当たる値。
     fn dec_req7(&self) -> crate::generated::LintError;
     /// dec_req13 は、ケース DEC_REQ13 に当たる値。
@@ -35,8 +33,6 @@ pub trait RuleExamples {
     fn cls_req10(&self) -> crate::generated::LintError;
     /// dec_req6 は、ケース DEC_REQ6 に当たる値。
     fn dec_req6(&self) -> crate::generated::LintError;
-    /// dec_req12 は、ケース DEC_REQ12 に当たる値。
-    fn dec_req12(&self) -> crate::generated::LintError;
     /// dec_req15 は、ケース DEC_REQ15 に当たる値。
     fn dec_req15(&self) -> crate::generated::LintError;
     /// dec_req16 は、ケース DEC_REQ16 に当たる値。
@@ -196,13 +192,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case NS_REQ4, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/DEC_REQ11", || {
-        match crate::generated::classify_rule(cases, &x.dec_req11()) {
-            Ok(crate::generated::Rule::DecReq11) => {}
-            Ok(kind) => panic!("want case DEC_REQ11, got {}", kind.name()),
-            Err(err) => panic!("want case DEC_REQ11, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/DEC_REQ7", || {
         match crate::generated::classify_rule(cases, &x.dec_req7()) {
             Ok(crate::generated::Rule::DecReq7) => {}
@@ -264,13 +253,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::DecReq6) => {}
             Ok(kind) => panic!("want case DEC_REQ6, got {}", kind.name()),
             Err(err) => panic!("want case DEC_REQ6, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/DEC_REQ12", || {
-        match crate::generated::classify_rule(cases, &x.dec_req12()) {
-            Ok(crate::generated::Rule::DecReq12) => {}
-            Ok(kind) => panic!("want case DEC_REQ12, got {}", kind.name()),
-            Err(err) => panic!("want case DEC_REQ12, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/DEC_REQ15", || {

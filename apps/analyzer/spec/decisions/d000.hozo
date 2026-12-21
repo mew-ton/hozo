@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR27）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR28）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR27 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR28 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -830,5 +830,35 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR27;
+
+    /**
+     * デコレータの適用に書いた引数の、数と名前が、宣言の引数に合うかは、IR 生成が確かめる（`DEC_REQ11`、`DEC_REQ12`。要求
+     * ANALYZER_REQ87）。
+     *
+     * ```hozo
+     * namespace a {
+     *   decorator fn d(code: int, name: string?);
+     *   decorator fixed = d(1);
+     *   @d(1, "x", true)
+     *   fn tooMany();
+     *   @fixed(2)
+     *   fn fixedAgain();
+     * }
+     * ```
+     *
+     * - `@d(1, "x", true)` の `true` は、受ける宣言の引数がない。IR の `Application.args` には、並ばない。
+     * - `@fixed(2)` の `2` は、名前付きデコレータが、引数を固定しているので、渡せない。IR の `args` は、`fixed` の固定した引数。
+     *
+     * @adr.context IR の `Application.args` は、書いた引数を、宣言の引数に対応付けた表で、対応付ける先のない引数と、
+     *   名前付きデコレータを指す適用に書いた引数は、残らない。元が名前付きデコレータの、名前付きデコレータは、`alias.target` が、
+     *   代わりになり、IR からは、元が何だったかを、見分けられない。リンターは、IR だけを読む
+     *   （決定 LINT_ADR1）。
+     * @adr.consequence `DEC_REQ11` と `DEC_REQ12` は、リンターの規則（`hozo.lint.Rule`）から外れ、IR 生成の規則
+     *   （`hozo.analyzer.Rule`）になる。
+     * @adr.alternative 書いたままの引数を、IR にも残し、リンターが確かめる: IR に、確かめにしか使わない項目が増え、IR を読む
+     *   トランスパイラが、対応付けの済んだ表と、書いたままの並びの、二つを見分けることになる
+     */
+    @adr.proposed
+    ANALYZER_ADR28;
   }
 }

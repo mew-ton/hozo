@@ -48,6 +48,7 @@ pub struct LeavesFake {
     pub valid_transitions: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_placed_values: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_application_targets: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_application_arguments: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_applied_values: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_known_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_inspectable_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
@@ -226,6 +227,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_application_targets(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_application_targets.call("LeavesFake.valid_application_targets", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_application_targets(names)))
+    }
+
+    fn valid_application_arguments(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_application_arguments.call("LeavesFake.valid_application_arguments", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_application_arguments(names)))
     }
 
     fn valid_applied_values(&self, calls: &dyn crate::generated::ValidAppliedValuesCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {

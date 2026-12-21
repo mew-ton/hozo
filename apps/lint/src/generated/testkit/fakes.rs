@@ -11,7 +11,6 @@ pub struct LeavesFake {
     pub valid_doc_once: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_exported: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_exported_arguments: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
-    pub valid_arguments: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_argument_contents: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_repeats: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_doc_tags: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
@@ -23,7 +22,6 @@ pub struct LeavesFake {
     pub valid_exception_cases: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub classified: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
     pub valid_net_throws: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
-    pub valid_alias_target: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
     pub valid_proceed_place: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
     pub valid_proceed_once: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
     pub valid_no_return: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
@@ -123,10 +121,6 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.valid_exported_arguments.call("LeavesFake.valid_exported_arguments", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_exported_arguments(program, unit)))
     }
 
-    fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_arguments.call("LeavesFake.valid_arguments", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_arguments(program, unit)))
-    }
-
     fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_argument_contents.call("LeavesFake.valid_argument_contents", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_argument_contents(program, unit)))
     }
@@ -169,10 +163,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_net_throws.call("LeavesFake.valid_net_throws", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decorator>::clone(unit)), Some(&|| self.real.valid_net_throws(program, unit)))
-    }
-
-    fn valid_alias_target(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_alias_target.call("LeavesFake.valid_alias_target", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decorator>::clone(unit)), Some(&|| self.real.valid_alias_target(program, unit)))
     }
 
     fn valid_proceed_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

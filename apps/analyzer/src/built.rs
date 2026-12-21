@@ -496,6 +496,11 @@ pub(crate) fn valid_application_targets(names: &Names) -> Vec<ParseError> {
     applied::unfit(names)
 }
 
+/// ANALYZER_REQ87
+pub(crate) fn valid_application_arguments(names: &Names) -> Vec<ParseError> {
+    arguments::miscounted_applications(names, &declared(names))
+}
+
 /// ANALYZER_REQ83
 pub(crate) fn valid_applied_values(
     calls: &dyn ValidAppliedValuesCalls,

@@ -269,6 +269,10 @@ impl generated::Leaves for Analyzer {
         Ok(built::valid_application_targets(names))
     }
 
+    fn valid_application_arguments(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(built::valid_application_arguments(names))
+    }
+
     fn valid_applied_values(
         &self,
         calls: &dyn ValidAppliedValuesCalls,
@@ -356,6 +360,12 @@ impl generated::RuleCases for Analyzer {
     }
     fn dec_req1(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::DecReq1)
+    }
+    fn dec_req11(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq11)
+    }
+    fn dec_req12(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq12)
     }
     fn type_req12(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq12)

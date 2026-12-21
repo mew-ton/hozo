@@ -109,6 +109,10 @@ pub trait RuleExamples {
     fn wire_req16(&self) -> crate::generated::ParseError;
     /// dec_req1 は、ケース DEC_REQ1 に当たる値。
     fn dec_req1(&self) -> crate::generated::ParseError;
+    /// dec_req11 は、ケース DEC_REQ11 に当たる値。
+    fn dec_req11(&self) -> crate::generated::ParseError;
+    /// dec_req12 は、ケース DEC_REQ12 に当たる値。
+    fn dec_req12(&self) -> crate::generated::ParseError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -477,6 +481,20 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::DecReq1) => {}
             Ok(kind) => panic!("want case DEC_REQ1, got {}", kind.name()),
             Err(err) => panic!("want case DEC_REQ1, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/DEC_REQ11", || {
+        match crate::generated::classify_rule(cases, &x.dec_req11()) {
+            Ok(crate::generated::Rule::DecReq11) => {}
+            Ok(kind) => panic!("want case DEC_REQ11, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ11, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/DEC_REQ12", || {
+        match crate::generated::classify_rule(cases, &x.dec_req12()) {
+            Ok(crate::generated::Rule::DecReq12) => {}
+            Ok(kind) => panic!("want case DEC_REQ12, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ12, got error {}", err),
         }
     });
     s.finish();

@@ -44,11 +44,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExportedArguments"))
     }
 
-    /// valid_arguments は付けたデコレータに渡した引数のうち、数か名前が、デコレータの宣言の引数に合わないものを探す
-    fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validArguments"))
-    }
-
     /// valid_argument_contents は付けたデコレータに渡した引数のうち、中身が、宣言の引数の型が受けるものに合わないものを探す
     fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validArgumentContents"))
@@ -102,11 +97,6 @@ pub trait Leaves {
     /// valid_net_throws は `throws` と `catches` が、打ち消し合う例外を探す
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNetThrows"))
-    }
-
-    /// valid_alias_target は別名のうち、相手が別名のものと、引数が、相手の引数に合わないものを探す
-    fn valid_alias_target(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validAliasTarget"))
     }
 
     /// valid_proceed_place は本体の、包んだ関数の引数のうち、書けない所に書いたものと、引数を取るものを探す
@@ -164,7 +154,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validDecoratorRelationKind"))
     }
 
-    /// decorated は段: デコレータの宣言ごとに、節、別名、本体を確かめる
+    /// decorated は段: デコレータの宣言ごとに、節、本体を確かめる
     fn decorated(&self, calls: &dyn DecoratedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.decorated"))
     }
@@ -472,8 +462,6 @@ pub trait DeclaredCalls {
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exported_arguments は op hozo.lint.validExportedArguments を呼ぶ。
     fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_arguments は op hozo.lint.validArguments を呼ぶ。
-    fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_argument_contents は op hozo.lint.validArgumentContents を呼ぶ。
     fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_repeats は op hozo.lint.validRepeats を呼ぶ。
@@ -500,8 +488,6 @@ pub trait ClassifiedCalls {
 pub trait DecoratedCalls {
     /// valid_net_throws は op hozo.lint.validNetThrows を呼ぶ。
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_alias_target は op hozo.lint.validAliasTarget を呼ぶ。
-    fn valid_alias_target(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_proceed_place は op hozo.lint.validProceedPlace を呼ぶ。
     fn valid_proceed_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_proceed_once は op hozo.lint.validProceedOnce を呼ぶ。
@@ -688,11 +674,6 @@ impl Impl {
         self.leaves.valid_exported_arguments(program, unit)
     }
 
-    /// valid_arguments は付けたデコレータに渡した引数のうち、数か名前が、デコレータの宣言の引数に合わないものを探す
-    pub(crate) fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_arguments(program, unit)
-    }
-
     /// valid_argument_contents は付けたデコレータに渡した引数のうち、中身が、宣言の引数の型が受けるものに合わないものを探す
     pub(crate) fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_argument_contents(program, unit)
@@ -746,11 +727,6 @@ impl Impl {
     /// valid_net_throws は `throws` と `catches` が、打ち消し合う例外を探す
     pub(crate) fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_net_throws(program, unit)
-    }
-
-    /// valid_alias_target は別名のうち、相手が別名のものと、引数が、相手の引数に合わないものを探す
-    pub(crate) fn valid_alias_target(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_alias_target(program, unit)
     }
 
     /// valid_proceed_place は本体の、包んだ関数の引数のうち、書けない所に書いたものと、引数を取るものを探す
@@ -808,7 +784,7 @@ impl Impl {
         self.leaves.valid_decorator_relation_kind(program, unit)
     }
 
-    /// decorated は段: デコレータの宣言ごとに、節、別名、本体を確かめる
+    /// decorated は段: デコレータの宣言ごとに、節、本体を確かめる
     pub(crate) fn decorated(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.decorated(self, program)
     }
@@ -1131,10 +1107,6 @@ impl DeclaredCalls for Impl {
         self.valid_exported_arguments(program, unit)
     }
 
-    fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_arguments(program, unit)
-    }
-
     fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_argument_contents(program, unit)
     }
@@ -1173,10 +1145,6 @@ impl ClassifiedCalls for Impl {
 impl DecoratedCalls for Impl {
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_net_throws(program, unit)
-    }
-
-    fn valid_alias_target(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_alias_target(program, unit)
     }
 
     fn valid_proceed_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
