@@ -446,14 +446,11 @@ pub(crate) fn misdirected_applications(
     }
     let mut mistakes = Vec::new();
     applications(names, decls, &mut |site, applied, declared, _| {
-        if declared.alias.is_some() {
-            return;
-        }
         for (arg, param) in received(&applied.args, &declared.params) {
             let tree::ArgValue::Terms(terms) = &arg.value else {
                 continue;
             };
-            for term in terms.iter().filter(|term| !is_literal(term)) {
+            for term in terms {
                 if let Some(reason) = pointed.refused(&site.reference(term), param) {
                     let message = format!(
                         "{} は、引数 `{}` に渡せない: {reason}",
