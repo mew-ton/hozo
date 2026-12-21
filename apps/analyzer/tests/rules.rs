@@ -21,8 +21,7 @@ use hozo_runtime::testing::Suite;
 mod examples;
 
 use examples::{
-    annotations, examples, found, names_in, reads_elsewhere, rules_dir, vocabulary_of, Example,
-    Found, PLUGINS,
+    annotations, examples, found, names_in, rules_dir, vocabulary_of, Example, Found, PLUGINS,
 };
 
 /// 通すエラーコードの一覧と、コードごとのテスト。`<テストの名前> => "<エラーコード>"` を並べる。
@@ -185,6 +184,45 @@ fn ok_examples_have_no_diagnostics() {
         }
     }
     suite.finish();
+}
+
+/// 通る例の、外す鍵: 表 `[hozo]` の、別の場所の定義を読む鍵。テストは、その定義を `parse` に渡さない（#251）。
+const ELSEWHERE: &[&str] = &["projects", "imports"];
+
+/// 例の設定が、表 `[hozo]` に、`ELSEWHERE` の鍵のどれかを書く。鍵は、表 `[hozo]` の中の鍵（`projects = …`）か、表の外の、
+/// 点でつないだ鍵（`hozo.projects = …`）。鍵と表の名前は、引用符（`"projects"`、`'projects'`）で囲んでもよい。
+fn reads_elsewhere(example: &Example) -> bool {
+    let Some(config) = example.config.as_deref() else {
+        return false;
+    };
+    let unquoted = |part: &str| part.trim().trim_matches(['"', '\'']).to_string();
+    let dotted = |text: &str| text.split('.').map(unquoted).collect::<Vec<String>>();
+    let mut table: Vec<String> = Vec::new();
+    for line in config.lines() {
+        let line = line.trim();
+        if let Some(header) = line.strip_prefix('[') {
+            let name = header
+                .trim_start_matches('[')
+                .split(']')
+                .next()
+                .unwrap_or_default();
+            table = if line.starts_with("[[") {
+                vec!["[[array]]".to_string()]
+            } else {
+                dotted(name)
+            };
+            continue;
+        }
+        let Some((key, _)) = line.split_once('=') else {
+            continue;
+        };
+        let mut path = table.clone();
+        path.extend(dotted(key));
+        if path.len() == 2 && path[0] == "hozo" && ELSEWHERE.contains(&path[1].as_str()) {
+            return true;
+        }
+    }
+    false
 }
 
 /// 外す例の見分け方: 表 `[hozo]` の鍵 `projects` と `imports`（引用符の鍵、点でつないだ鍵、見出しの空白とコメントを含む）を書く
