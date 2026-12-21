@@ -7,6 +7,6 @@ namespace a {
    *
    * @throws Other どこからも出ない
    */
-  @http.get("/m")                      // ERROR: DOC_REQ1
+  @http.get("/m")                      // ERROR(-2): DOC_REQ1
   fn fetch(): M;
 }

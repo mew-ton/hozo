@@ -7,5 +7,5 @@ namespace a {
    *
    * @throws F 投げない例外
    */
-  fn f(): throws E;                     // ERROR: DOC_REQ1
+  fn f(): throws E;                     // ERROR(-2): DOC_REQ1
 }
