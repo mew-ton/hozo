@@ -6,6 +6,8 @@ use hozo_ir::generated::{
     Param, ParamType, ReadRef, ThrowsClause, Type, TypeParam,
 };
 
+use std::collections::BTreeSet;
+
 use crate::ambient::hozo::analyzer::{
     self as tree, BindDecl, Clause, DecoratorDecl, DecoratorParam, KindRef, Tree, TypeOrKeyword,
 };
@@ -427,13 +429,94 @@ fn wrapping(decl: &tree::FnDecorator, file: &str) -> Option<ParseError> {
     }
 }
 
+/// 本体の道ごとの、包む相手を呼ぶ回数（0、1、2 以上は 2）の集合。
+type Counts = BTreeSet<u8>;
+
+/// DEC_REQ16: 本体に、包む相手を、ちょうど一度呼ばずに終わる道。包む相手を受ける引数のない宣言は、見ない。
+fn unproceeded(decl: &tree::FnDecorator, file: &str) -> Option<ParseError> {
+    let (Some(body), Some(wrapped)) = (&decl.body, &decl.wrapped) else {
+        return None;
+    };
+    let counts = counts(&body.statements, body.closing.is_some(), &wrapped.text)?;
+    let why = if counts.contains(&0) {
+        "呼ばずに終わる道がある"
+    } else if counts.contains(&2) {
+        "二度以上呼ぶ道がある"
+    } else {
+        return None;
+    };
+    let message = format!(
+        "デコレータ {} の本体に、包んだ関数 {}() を{why}。どの道も、ちょうど一度呼ぶか、例外を投げる",
+        decl.name.text, wrapped.text
+    );
+    Some(error(Rule::DecReq16, file, decl.name.clone(), message))
+}
+
+/// 文の並びの、道ごとの回数。`thrown` は、並びが `throw` の文で終わるか。どの道も例外を投げて終われば、ない。
+/// `try` の文は、`try` のブロックの中で数える。
+fn counts(statements: &[tree::Stmt], thrown: bool, wrapped: &str) -> Option<Counts> {
+    if thrown {
+        return None;
+    }
+    let mut paths = Counts::from([0]);
+    for statement in statements {
+        let next = match &statement.form {
+            tree::StmtForm::Call(call) => Counts::from([u8::from(call.name.text == wrapped)]),
+            tree::StmtForm::Try(tried) => counts(
+                &tried.body.statements,
+                tried.body.closing.is_some(),
+                wrapped,
+            )?,
+            tree::StmtForm::Match(matched)
+            | tree::StmtForm::Val(tree::ValDecl {
+                value: Some(tree::Expr::Match(matched)),
+                ..
+            })
+            | tree::StmtForm::Assign(tree::Assign {
+                value: tree::Expr::Match(matched),
+                ..
+            })
+            | tree::StmtForm::Collect(tree::Collect {
+                value: tree::Expr::Match(matched),
+                ..
+            }) => arms(&matched.body, wrapped)?,
+            _ => continue,
+        };
+        paths = paths
+            .iter()
+            .flat_map(|have| next.iter().map(move |add| (have + add).min(2)))
+            .collect();
+    }
+    Some(paths)
+}
+
+/// `match` のアームの、回数の和集合。どのアームも例外を投げて終われば、ない。
+fn arms(arms: &tree::MatchArms, wrapped: &str) -> Option<Counts> {
+    let bodies = arms.arms.iter().map(|arm| &arm.body);
+    let mut found = Counts::new();
+    for body in bodies.chain(arms.rest.iter().map(|rest| &rest.body)) {
+        match body {
+            tree::ArmBody::Call(call) => found.insert(u8::from(call.name.text == wrapped)),
+            tree::ArmBody::Atom(_) => found.insert(0),
+            tree::ArmBody::Throw(_) => continue,
+            tree::ArmBody::Block(block) => {
+                let thrown = block.closing.is_some();
+                found.extend(counts(&block.statements, thrown, wrapped).unwrap_or_default());
+                continue;
+            }
+        };
+    }
+    (!found.is_empty()).then_some(found)
+}
+
 /// ANALYZER_REQ93
-pub(crate) fn valid_decorator_clauses(names: &Names) -> Vec<ParseError> {
+pub(crate) fn valid_decorator_decls(names: &Names) -> Vec<ParseError> {
     let mut found = Vec::new();
     for written in written(names, decorator_of) {
         // holds: implicit calls の節を持てるか
         let (name, clauses, targets, holds) = match written.decl {
             DecoratorDecl::Fn(decl) => {
+                found.extend(unproceeded(decl, written.file));
                 found.extend(wrapping(decl, written.file));
                 let targets = vec!["op".to_string()];
                 (&decl.name.text, &decl.clauses, targets, decl.body.is_none())
