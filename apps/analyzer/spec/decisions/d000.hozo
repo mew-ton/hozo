@@ -710,7 +710,7 @@ namespace hozo.decisions.analyzer {
      *   組は、`bind` が埋める位置を足しても、`g` の引数の組でない。型システムが見つける矛盾は、op `hozo.analyzer.parse` が
      *   診断にする。`bind` が埋める位置（`Call.bound`）も、この op が計算する（要求 ANALYZER_REQ69）。
      * @adr.consequence `BIND_REQ4` は、値の型の診断（要求 ANALYZER_REQ74）と同じ op が、同じ所で出す。IR を見る検査は、
-     *   `BIND_REQ4` を持たない。並びの要素のレコードの欠けも、見る。
+     *   `BIND_REQ4` を持たない。
      * @adr.alternative IR を見る検査が、`Call.bound` と `args` から、欠けを見つける: 呼び出しの引数の外のレコードは、受ける側の
      *   型が IR になく、値を型に当てはめる計算を、もう一度持つことになる
      * @adr.alternative レコードの欠けと、呼び出しの引数の欠けを、別の検査に分ける: 一つのエラーコードを、二つの検査が出す
