@@ -1,0 +1,275 @@
+// Hozo 例外設計表（配線・境界設定のラストに行う異常系設計・総点検：ユースケース軸↔例外軸のシンプルな 3 列切替表、PdM もメンテできる自由記述の対処方針、それを元手にした配線図ノードへの D&D による `try-catch` 書き写し、例外軸での境界 `fn` 対象＋境界デコレータ一括適用、`.hozo` の doc コメントへの正本保存）のユースケース（採用・表構造・配線図 D&D・`.hozo` 保存先は決定 WEBIDE_ADR21、系統 prefix 規則は決定 WEBIDE_ADR11、境界 `fn` 判定は決定 WEBIDE_ADR17、語彙属性設定は決定 WEBIDE_ADR14、IFML 連動は決定 WEBIDE_ADR15、3 アクター統一は決定 WEBIDE_ADR19、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// 正常系配線（`hozo-wiring.hozo`）および C4・語彙・IFML の境界設定を終え、全ドメイン例外と外部・通信由来の `outer throws` が各ユースケース入口まで出揃ったラスト工程で、次の 2 軸を切り替えて異常系を設計・総点検する。
+// - **表の見た目（PdM もメンテできる最小構成）**: 表の上には `try-catch`・`@decorator`・`prevents/keeps` といった Hozo のコード記法や「対処する場所」「途中への影響」列を出さない。例外名（例: `http.NetworkError`）はそのまま示し、PdM が管理するのは **自由記述の対処方針（1 テキストフィールド）** だけとする。
+// - **ユースケース軸**: 行は `ユースケース × 到達例外` の 3 列（ユースケース / 例外 / 対処方針）。行を選ぶと横の配線図（`hozo_wiring`）上で例外の通り道がハイライトされ、設計者は自由記述を元手に配線図上の握りつぶしたい／捕捉したい `fn` ノードへ D&D して `try-catch` ロジックへ書き写す。
+// - **例外軸**: 行は `例外（または例外グループ） × 対象の境界` の 3 列（例外 / 対象の境界 / 共通の対処方針）。対象はおおよそ境界線となる `fn`（入口 `export fn`・始端 `fn`・外部呼び出し境界 `fn` 等）のみとし、設計者は自由記述を元手に境界へデコレータ（`decorator` / `decorator fn`）を用意して一括付与する。
+// - **`.hozo` への保存**: 自由記述の対処方針は Web IDE 専用メモにせず、すべて `.hozo` 正本の doc コメント（例外軸は境界デコレータ宣言の `/** ... */`、ユースケース軸は書き写し前は入口 `fn` の `@throws`、書き写し後は `classify` ケース・回復 `fn`・捕捉 `fn` の `/** ... */`）として残し、開発時にも直接参照できるようにする。
+// 表ベースの手法であり、自由配置ボード（`board`）は持たない。
+
+namespace hozo.ide {
+  /** 記述の場（例外グループ編集、例外軸での共通対処方針記述と境界デコレータ一括適用、ユースケース軸での自由記述方針と配線図ノード D&D による `try-catch` 書き写し、経路・境界照会、MCP 経由の起案） */
+  namespace authoring.hozo_exception_table {
+    /** 例外対処の対象（個別の例外 `hozo_type_modeling.Exception`、またはそれらを束ねた例外グループ `ExceptionGroup` の総称） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export ambient scalar FaultTarget;
+
+    /** 意味の近い例外を束ねて同じ方針を当てるための例外グループ（Hozo の例外分類 `classify ... of any exception` と正本を共有する） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export ambient scalar ExceptionGroup;
+
+    /** 例外グループ内の 1 ケース（例: `Expected: HoldExpired | NetworkError | ServerError`、`Other: else`） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export ambient scalar ExceptionGroupCase;
+
+    /** 例外軸で境界（名前空間等）に用意し、おおよそ境界線となる `fn` 群へ一括付与する例外対処デコレータ（Hozo の `decorator` / `decorator fn` と正本共有。自由記述の共通方針は宣言自身の doc コメントとして `.hozo` に残る） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export ambient scalar BoundaryDecorator;
+
+    /** ユースケース軸の 1 行（`ユースケース × 到達例外`）に紐づく対処。表では自由記述 1 フィールド（`.hozo` では入口 `fn` の `@throws` または書き写し先 `try-catch` 側の doc コメント）として管理され、配線図ノードへの D&D で対処先 `fn` の `try-catch`（`hozo_wiring.ErrorHandling`）へ書き写される */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export ambient scalar UsecaseHandling;
+
+    // ---- 例外グループ（`classify ... of any exception`）の編集（UI: Designer） ----
+
+    /** 意味の近い例外を束ねる例外グループ（例外分類）を新しく作る */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn addExceptionGroup(
+      name: string,
+      description: string,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?
+    ): ExceptionGroup;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn renameExceptionGroup(group: ExceptionGroup, name: string): ExceptionGroup;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn editExceptionGroupDescription(group: ExceptionGroup, description: string): ExceptionGroup;
+
+    /** 例外グループへ 1 ケース（束ねる例外群、または残りを受ける `else` ケース）を追加する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn addGroupCase(
+      group: ExceptionGroup,
+      name: string,
+      faults: hozo.ide.authoring.hozo_type_modeling.Exception[],
+      isElse: boolean
+    ): ExceptionGroupCase;
+
+    /** 例外グループ内のケースに含まれる例外群や名前を変更する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn editGroupCase(
+      groupCase: ExceptionGroupCase,
+      name: string?,
+      faults: hozo.ide.authoring.hozo_type_modeling.Exception[]?
+    ): ExceptionGroupCase;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn removeGroupCase(groupCase: ExceptionGroupCase);
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn removeExceptionGroup(group: ExceptionGroup);
+
+    // ---- 例外軸: 共通対処方針の自由記述と境界デコレータの一括適用（UI: Designer） ----
+
+    /** 例外軸で、同じ例外（複数直接指定または例外グループ）に対する共通の対処方針（自由記述）と、それに対応する境界デコレータを定義する（自由記述はデコレータ宣言の doc コメントとして `.hozo` に残る） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn addBoundaryDecorator(
+      name: string,
+      targets: FaultTarget[],
+      note: string,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?
+    ): BoundaryDecorator;
+
+    /** 境界デコレータの名前・対象例外（群）・自由記述の共通方針（doc コメント）を編集する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn editBoundaryDecorator(
+      policyDecorator: BoundaryDecorator,
+      name: string?,
+      targets: FaultTarget[]?,
+      note: string?
+    ): BoundaryDecorator;
+
+    /** 例外軸で、境界デコレータをおおよそ境界線となる `fn` 群（指定した境界の境界 `fn` 群または選択した境界 `fn` 群）へ一括付与する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn applyBoundaryDecorator(
+      policyDecorator: BoundaryDecorator,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?,
+      functions: hozo.ide.authoring.hozo_wiring.Function[]
+    );
+
+    /** 指定した境界または境界 `fn` 群から境界デコレータの付与を外す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn unapplyBoundaryDecorator(
+      policyDecorator: BoundaryDecorator,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?,
+      functions: hozo.ide.authoring.hozo_wiring.Function[]
+    );
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn removeBoundaryDecorator(policyDecorator: BoundaryDecorator);
+
+    // ---- ユースケース軸: 自由記述の対処方針（表）と配線図ノードへの D&D による `try-catch` 書き写し（UI: Designer） ----
+
+    /** ユースケース軸の表（`ユースケース × 到達例外` の 1 行）へ、自由記述の対処方針を設定・更新する（書き写し前は入口 `fn` の `@throws` doc コメント、書き写し後は対処先 `try-catch` 側の doc コメントとして `.hozo` に残る） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn setUsecasePolicyNote(
+      entry: hozo.ide.authoring.hozo_wiring.Function,
+      fault: hozo.ide.authoring.hozo_type_modeling.Exception,
+      note: string
+    ): UsecaseHandling;
+
+    /** ユースケース軸で、表の自由記述方針を元手に配線図上の `fn` ノード（`handler`）へ D&D し、その `fn` に `try-catch` ロジックを配置・移動して設計へ書き写す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn placeTryCatchOnFunction(
+      handling: UsecaseHandling,
+      handler: hozo.ide.authoring.hozo_wiring.Function
+    ): UsecaseHandling;
+
+    /** ユースケース軸で設定した個別対処（方針および対応する `try-catch`）を削除する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn removeUsecaseHandling(handling: UsecaseHandling);
+
+    // ---- 検索・一覧・経路／境界照会・関連ジャンプ（UI の人 ＋ MCP 経由の AI） ----
+
+    /** 指定したユースケース・入口 `fn` へ配下配線・境界設定から到達する例外の一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn throwableExceptionsOf(
+      entry: hozo.ide.authoring.hozo_wiring.Function
+    ): hozo.ide.authoring.hozo_type_modeling.Exception[];
+
+    /** ある例外の発生源から指定ユースケース入口までの伝播経路上の `fn` 列を取得する（表の行を選んだときに配線図上でハイライトし、D&D 先候補として見せる通り道） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn propagationPathOf(
+      entry: hozo.ide.authoring.hozo_wiring.Function,
+      fault: hozo.ide.authoring.hozo_type_modeling.Exception
+    ): hozo.ide.authoring.hozo_wiring.Function[];
+
+    /** 例外軸で境界デコレータの対象となるおおよそ境界線上の `fn` 群（入口 `export fn`・始端 `fn`・外部呼び出し境界 `fn` 等）を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn boundaryFunctionsOf(
+      scope: hozo.ide.review.Scope
+    ): hozo.ide.authoring.hozo_wiring.Function[];
+
+    /** スコープ内の例外グループ一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn listExceptionGroups(scope: hozo.ide.review.Scope): ExceptionGroup[];
+
+    /** スコープ内の境界デコレータ一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn listBoundaryDecorators(scope: hozo.ide.review.Scope): BoundaryDecorator[];
+
+    /** 指定ユースケースに設定されているユースケース軸の個別対処一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn listUsecaseHandlings(
+      entry: hozo.ide.authoring.hozo_wiring.Function
+    ): UsecaseHandling[];
+
+    /** ユースケース軸の対処から、書き写した先の `try-catch` 配線や連動する IFML コンポーネントエラー状態等の設計要素へジャンプ・参照する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn toHandlingDesign(handling: UsecaseHandling): hozo.ide.authoring.DesignElement[];
+
+    /** 例外軸の境界デコレータから、デコレータ定義本体や連動する語彙・IFML フォールバック等の設計要素へジャンプ・参照する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn toDecoratorDesign(policyDecorator: BoundaryDecorator): hozo.ide.authoring.DesignElement[];
+
+    // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+
+    /** 例外グループ（`classify ... of any exception`）追加の案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn proposeAddExceptionGroup(
+      name: string,
+      description: string,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 例外軸での境界デコレータ作成案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn proposeAddBoundaryDecorator(
+      name: string,
+      targets: FaultTarget[],
+      note: string,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 境界デコレータを境界 `fn` 群へ一括付与する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn proposeApplyBoundaryDecorator(
+      policyDecorator: BoundaryDecorator,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?,
+      functions: hozo.ide.authoring.hozo_wiring.Function[]
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** ユースケース軸の自由記述対処方針を設定する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn proposeSetUsecasePolicyNote(
+      entry: hozo.ide.authoring.hozo_wiring.Function,
+      fault: hozo.ide.authoring.hozo_type_modeling.Exception,
+      note: string
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** ユースケース軸の対処方針を配線上の指定 `fn` へ `try-catch` として書き写す案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn proposePlaceTryCatchOnFunction(
+      handling: UsecaseHandling,
+      handler: hozo.ide.authoring.hozo_wiring.Function
+    ): hozo.ide.authoring.drafting.Proposal;
+  }
+
+  /** レビューの場（ユースケース軸↔例外軸のシンプルな 3 列切替表、未対処／不整合／危険副作用の検出） */
+  namespace review.hozo_exception_table {
+    /** ユースケース軸の例外設計表を閲覧・参照する（コード記法・対処場所列・途中影響列は出さず、`ユースケース × 到達例外 × 自由記述の対処方針` の 3 列で一覧し、行選択で横の配線図と連動する） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn usecaseAxisTable(
+      scope: hozo.ide.review.Scope,
+      entry: hozo.ide.authoring.hozo_wiring.Function?
+    ): hozo.ide.review.ReviewDiagram;
+
+    /** 例外軸の例外設計表を閲覧・参照する（コード記法は出さず、`例外（または例外グループ） × 対象の境界（おおよそ境界線 fn 群） × 自由記述の共通方針` の 3 列で一覧する） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn exceptionAxisTable(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+    /** ユースケースへ到達するのに方針も対処も未設定の例外（考慮漏れ）、および自由記述の方針だけ書かれて `try-catch` や境界デコレータへまだ書き写されていない箇所を機械検出する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn findUnaddressedExceptions(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+
+    /** 記録された対処方針と実際の `try-catch`／境界デコレータの扱いの食い違い、および下流の `try-catch` で先捕捉されて到達しない境界デコレータ等を検出する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn findHandlingMismatches(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+
+    /** 例外発生時に注意すべき箇所（先行副作用が残る `keeps` 関係、外部呼び出しの成否が不明な箇所、呼び出し元のない定期実行等の入口へ想定障害が未捕捉のまま漏れている箇所）を設計レビュー向けに横串検出する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
+    export fn findUncertainFailureImpacts(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+  }
+}

@@ -354,5 +354,24 @@ namespace hozo.decisions.web_ide {
     @adr.amends(Decision000.WEBIDE_ADR10)
     @adr.accepted
     WEBIDE_ADR20;
+
+    /**
+     * 正常系配線（`hozo-wiring.hozo`）および境界設定（C4・語彙・IFML）を終えて全ドメイン例外・外部例外・通信由来 `outer throws` が各ユースケース入口まで出揃った **設計のラスト工程（異常系設計・総点検フェーズ）** として、独立手法 **Hozo 例外設計表（`methods/hozo-exception-table.hozo`、`hozo.ide.authoring.hozo_exception_table` / `hozo.ide.review.hozo_exception_table`）** を採用する（系統 prefix は決定 WEBIDE_ADR11 準拠、表ベースのため自由配置ボードは持たない）。
+     *
+     * - **表の最小構成（PdM もメンテできる要件ビュー）**: エラーの分類と対処方針は要件の一部として PdM がメンテしうるため、表の上には `try-catch`・`@decorator`・`prevents/keeps` といった Hozo のコード記法や「対処する場所」「途中への影響」列を出さない。例外名（例: `http.NetworkError`）はそのまま示し、表で編集するのは **自由記述の対処方針（1 テキストフィールド）** に絞る。設計者はその自由記述を元手にして Hozo の設計（`try-catch` や境界デコレータ）へ書き写す。
+     * - **2 軸切替と Hozo 正本への 1 対 1 書き写し**:
+     *   1. **ユースケース軸（`usecaseAxisTable`）**: `ユースケース × 到達例外 × 対処方針（自由記述）` の 3 列で行は `ユースケース × 例外` の数だけ並ぶ（`setUsecasePolicyNote`）。行を選ぶと横の配線図（`hozo_wiring`）上で伝播経路（`propagationPathOf`）がハイライトされ、リスト選択ではなく **配線図上の握りつぶしたい／捕捉したい `fn` ノードへ D&D** して対処位置を決め、その `fn` 内の **`try-catch` ロジック（`hozo_wiring.ErrorHandling`）** へ書き写す（`placeTryCatchOnFunction`）。
+     *   2. **例外軸（`exceptionAxisTable`）**: `例外（または例外グループ ExceptionGroup = classify ... of any exception） × 対象の境界 × 共通の対処方針（自由記述）` の 3 列。対象は **おおよそ境界線となる `fn` 群のみ**（`boundaryFunctionsOf`：決定 WEBIDE_ADR17 の Boundary と同じく入口 `export fn`・始端 `fn`・外部呼び出し境界 `fn` 等）とし、自由記述を元手に **境界へデコレータ（`BoundaryDecorator` = `decorator` / `decorator fn`）を用意して一括付与** する（`addBoundaryDecorator` / `applyBoundaryDecorator`）。
+     * - **自由記述方針の `.hozo` 正本への保存**: 開発時にも参照できるよう Web IDE 独自の浮いたメモは持たず、自由記述はすべて Hozo 現行の doc コメント（本文および `@throws` タグ）として `.hozo` へ残す（例外軸＝境界デコレータ宣言の doc コメント、ユースケース軸＝書き写し前は入口 `fn` の `@throws`、書き写し後は `classify` ケース・回復 `fn` スタブ・捕捉 `fn` の doc コメント）。
+     * - **機械検出（3 種）**: 表の列から外した設計観点も含め、方針・対処の考慮漏れおよび自由記述の未書き写し（`findUnaddressedExceptions`）、方針と実配線・デコレータの食い違いや下流先捕捉による不達デコレータ（`findHandlingMismatches`）、先行副作用が残る `keeps`・外部成否不明・定期実行入口への未捕捉漏れ（`findUncertainFailureImpacts`）をレビュー時に横串検出する。
+     *
+     * @adr.context これまで Web IDE には配線＋境界設定のラストに出揃う全例外を受け止めて異常系を網羅設計する場がなかった。実サンプル（`tests/samples/order-app`）の約 40 例外を検討した結果、表にコード記法・伝播経路・対処場所・途中影響まで詰め込むと直感性が失われ PdM も扱えない一方、表を「ユースケース軸（3 列）↔ 例外軸（3 列）」の自由記述 1 フィールド管理へ絞り、対処ノード決定は配線図ノードへの D&D、方針メモ保存は `.hozo` の doc コメントへ委ねることで、要件管理と Hozo 設計（`try-catch` / 境界 `decorator`）が無理なく繋がる。
+     * @adr.consequence PdM はシンプルな 3 列の表で自由記述の例外対処方針をメンテでき、設計者・エンジニアはそれを元手に配線図 D&D（`try-catch`）や境界デコレータへ書き写しつつ、`.hozo` 正本に方針と実装を一貫して残せる。
+     * @adr.alternative 表のセルへ `try-catch`・`@decorator`・伝播経路プルダウン・副作用影響列まで詰め込む: 表が肥大化して直感性を欠き、PdM が要件としてメンテできる範囲を超えてしまう
+     * @adr.alternative 自由記述メモを Web IDE 独自の別ストレージに保存する: `.hozo` 正本に残らず開発時にエンジニアや AI が参照できない
+     */
+    @adr.amends(Decision000.WEBIDE_ADR5)
+    @adr.accepted
+    WEBIDE_ADR21;
   }
 }
