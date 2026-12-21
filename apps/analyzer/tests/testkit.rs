@@ -1138,6 +1138,9 @@ impl RuleExamples for Cases {
     fn bind_req4(&self) -> ParseError {
         error("BIND_REQ4")
     }
+    fn wire_req16(&self) -> ParseError {
+        error("WIRE_REQ16")
+    }
     fn type_req16(&self) -> ParseError {
         error("TYPE_REQ16")
     }

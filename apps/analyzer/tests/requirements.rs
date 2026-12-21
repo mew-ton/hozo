@@ -17528,9 +17528,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "どの位置の値も見る: レコードの項目、並びの要素、`??` の左と右、`val`、`for` の `of`、`match` の対象、`return`。アームの中は、絞り込んだ型から辿る。受けた例外は、引数の型から辿る。辿れない要素の診断は、その値を中に持つ値と式の診断の前（`match` の対象も）。`for` の変数と、対象より長い要素の絞り込みも。診断にしない: 型を持たない名前、代わりを含む型の先、受けた例外の、型の決まらない引数",
+            "どの位置の値も見る: レコードの項目、並びの要素、`??` の左と右、`val`、`for` の `of`、`match` の対象、`return`。アームの中は、絞り込んだ型から辿る。受けた例外は、形の型から辿る。辿れない要素の診断は、その値を中に持つ値と式の診断の前（`match` の対象も）。`for` の変数と、対象より長い要素の絞り込みも。診断にしない: 型を持たない名前、代わりを含む型の先。受けた例外の、型の決まらない値は、`WIRE_REQ16`",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; sub: N; opt: N?; subs: N[]; bad: Nope; }\n  model N { n: int; }\n  model Idx { [k: string]: N; }\n  scalar Email extends string;\n  ambient scalar Tree;\n  union U { One: M; Two: N; }\n  classify K of M { A; B; }\n  classify W of U { IsM: U as M; IsN: U as N; }\n  exception Lost(m: M);\n  exception Gone(m: M);\n  exception Odd(m: N);\n  classify Why of any exception { L: any exception as Lost | Gone; O: any exception as Lost | Odd; Rest: any exception as else; }\n  state rows: list<M>;\n  state cur: nullable<M>;\n  ambient root: M;\n  fn one(m: M): M;\n  fn bad(): Nope;\n  fn raw(): unknown;\n  fn tree(): Tree;\n  fn take(x: unknown): void;\n  fn takeO(x: unknown?): void;\n  fn three(a: unknown, s: string, b: unknown): void;\n  fn run(m: M, u: U, x: Nope): int {\n    take({ a: m.zz });\n    take([m.zz]);\n    take(m.zz ?? m.yy);\n    val y = m.zz;\n    for (val q of m.zz) {\n      take(q);\n    }\n    match (m.zz by K) {\n      A => none;\n      B => none;\n    };\n    match (u by W) {\n      IsM => take(u.id);\n      IsN => take(u.id);\n    };\n    take(x.zz);\n    take(m.bad.zz);\n    val v = bad();\n    take(v.zz);\n    take(y.zz);\n    try {\n      take(m);\n    } catch (ex by Why) {\n      L => take(ex.m.zz);\n      O => take(ex.m.zz);\n      Rest => take(ex.m.zz);\n    }\n    try {\n      take(m);\n    } catch (ex) {\n      match (ex by Why) {\n        L => take(ex.nope.zz);\n        O => none;\n        Rest => none;\n      };\n      take(ex.m.zz);\n    }\n    three(m.zz, 1, m.yy);\n    val k = match (m.zz by K) { A => 1; B => \"s\"; };\n    match (m.opt by nullable) {\n      Some => take(m.opt.zz);\n      None => take(m.opt.zz);\n    };\n    for (val each of m.subs) {\n      take(each.zz);\n    }\n    return m.zz;\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "{ a: m.zz }"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "[m.zz]"), ("RES_REQ3", "zz"), ("RES_REQ3", "yy"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "id"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "1"), ("RES_REQ3", "yy"), ("RES_REQ3", "zz"), ("TYPE_REQ8", "match (m.zz by K) { A => 1; B => \"s\"; }"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; sub: N; opt: N?; subs: N[]; bad: Nope; }\n  model N { n: int; }\n  model Idx { [k: string]: N; }\n  scalar Email extends string;\n  ambient scalar Tree;\n  union U { One: M; Two: N; }\n  classify K of M { A; B; }\n  classify W of U { IsM: U as M; IsN: U as N; }\n  exception Lost(m: M);\n  exception Gone(m: M);\n  exception Odd(m: N);\n  classify Why of any exception { L: any exception as Lost | Gone; O: any exception as Lost | Odd; Rest: any exception as else; }\n  state rows: list<M>;\n  state cur: nullable<M>;\n  ambient root: M;\n  fn one(m: M): M;\n  fn bad(): Nope;\n  fn raw(): unknown;\n  fn tree(): Tree;\n  fn take(x: unknown): void;\n  fn takeO(x: unknown?): void;\n  fn three(a: unknown, s: string, b: unknown): void;\n  fn run(m: M, u: U, x: Nope): int {\n    take({ a: m.zz });\n    take([m.zz]);\n    take(m.zz ?? m.yy);\n    val y = m.zz;\n    for (val q of m.zz) {\n      take(q);\n    }\n    match (m.zz by K) {\n      A => none;\n      B => none;\n    };\n    match (u by W) {\n      IsM => take(u.id);\n      IsN => take(u.id);\n    };\n    take(x.zz);\n    take(m.bad.zz);\n    val v = bad();\n    take(v.zz);\n    take(y.zz);\n    try {\n      take(m);\n    } catch (ex by Why) {\n      L => take(ex.m.zz);\n      O => take(ex.m.zz);\n      Rest => take(ex.m.zz);\n    }\n    try {\n      take(m);\n    } catch (ex) {\n      match (ex by Why) {\n        L => take(ex.nope.zz);\n        O => none;\n        Rest => none;\n      };\n      take(ex.m.zz);\n    }\n    three(m.zz, 1, m.yy);\n    val k = match (m.zz by K) { A => 1; B => \"s\"; };\n    match (m.opt by nullable) {\n      Some => take(m.opt.zz);\n      None => take(m.opt.zz);\n    };\n    for (val each of m.subs) {\n      take(each.zz);\n    }\n    return m.zz;\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "{ a: m.zz }"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "[m.zz]"), ("RES_REQ3", "zz"), ("RES_REQ3", "yy"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "id"), ("RES_REQ3", "zz"), ("WIRE_REQ16", "ex.m.zz"), ("WIRE_REQ16", "ex.m.zz"), ("WIRE_REQ16", "ex.nope.zz"), ("WIRE_REQ16", "ex.m.zz"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "1"), ("RES_REQ3", "yy"), ("RES_REQ3", "zz"), ("TYPE_REQ8", "match (m.zz by K) { A => 1; B => \"s\"; }"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz")]));
             },
         );
     }
@@ -17910,6 +17910,73 @@ impl Requirements for Analyzer {
         });
     }
 
+    fn analyzer_req85(&self, t: &mut Suite) {
+        t.case(
+            "`catch` の名前だけの値は、どの値の位置でも、当たる。位置は、その名前。`match` の対象と、`throw` の名前は、当たらない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model Body { status: int; note: string; }\n  model Other { status: string; }\n  model Deep { body: Body; }\n  exception Missing(status: int);\n  exception Gone: Body { return { status: 410, note: \"gone\" }; }\n  exception Shaped(code: int): Body { return { status: code, note: \"n\" }; }\n  exception Wrong: Other { return { status: \"x\" }; }\n  exception Nested(body: Body);\n  exception Plain;\n  classify Lost of any exception { Found: any exception as Missing | Gone; Rest: any exception as else; }\n  classify Mixed of any exception { Found: any exception as Missing | Wrong; Rest: any exception as else; }\n  classify Bare of any exception { Found: any exception as Plain | Gone; Rest: any exception as else; }\n  classify Form of any exception { Found: any exception as Shaped; Deep: any exception as Nested; Rest: any exception as else; }\n  classify Kind of Body { A; B; }\n  fn send(): throws Missing, Gone, Shaped, Wrong, Nested, Plain;\n  fn use(code: int);\n  fn note(text: string);\n  fn two(text: string, code: int);\n  fn f(maybe: int?): int {\n    try {\n      send();\n    } catch (e) {\n      use(e);\n      val x = e;\n      val xs: int[] = [1, e];\n      val b: Body = { status: e, note: \"n\" };\n      for (val each of e) {\n        note(\"n\");\n      }\n      use(e ?? 1);\n      use(maybe ?? e);\n      match (e by Lost) {\n        Found => note(\"f\");\n        Rest => throw e;\n      };\n    }\n    return 1;\n  }\n}\n"),
+                    marks(&[("WIRE_REQ16", "e"), ("WIRE_REQ16", "e"), ("WIRE_REQ16", "e"), ("WIRE_REQ16", "e"), ("WIRE_REQ16", "e"), ("WIRE_REQ16", "e"), ("WIRE_REQ16", "e")]),
+                );
+            },
+        );
+        t.case(
+            "`throw` に引数を書いた、受けた例外は、当たる。位置は、`throw` の名前。引数の中の診断は、その後ろ",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model Body { status: int; note: string; }\n  model Other { status: string; }\n  model Deep { body: Body; }\n  exception Missing(status: int);\n  exception Gone: Body { return { status: 410, note: \"gone\" }; }\n  exception Shaped(code: int): Body { return { status: code, note: \"n\" }; }\n  exception Wrong: Other { return { status: \"x\" }; }\n  exception Nested(body: Body);\n  exception Plain;\n  classify Lost of any exception { Found: any exception as Missing | Gone; Rest: any exception as else; }\n  classify Mixed of any exception { Found: any exception as Missing | Wrong; Rest: any exception as else; }\n  classify Bare of any exception { Found: any exception as Plain | Gone; Rest: any exception as else; }\n  classify Form of any exception { Found: any exception as Shaped; Deep: any exception as Nested; Rest: any exception as else; }\n  classify Kind of Body { A; B; }\n  fn send(): throws Missing, Gone, Shaped, Wrong, Nested, Plain;\n  fn use(code: int);\n  fn note(text: string);\n  fn two(text: string, code: int);\n  fn f() {\n    try {\n      send();\n    } catch (e) {\n      throw e(1, nope);\n    }\n    try {\n      send();\n    } catch (e) {\n      throw e;\n    }\n  }\n}\n"),
+                    marks(&[("WIRE_REQ16", "e"), ("RES_REQ1", "nope")]),
+                );
+            },
+        );
+        t.case(
+            "受けた例外の値: `by` のない `catch`、残りのケースのアーム、形に持たない例外、型の等しくない例外は、当たる。位置は、名前の全体",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model Body { status: int; note: string; }\n  model Other { status: string; }\n  model Deep { body: Body; }\n  exception Missing(status: int);\n  exception Gone: Body { return { status: 410, note: \"gone\" }; }\n  exception Shaped(code: int): Body { return { status: code, note: \"n\" }; }\n  exception Wrong: Other { return { status: \"x\" }; }\n  exception Nested(body: Body);\n  exception Plain;\n  classify Lost of any exception { Found: any exception as Missing | Gone; Rest: any exception as else; }\n  classify Mixed of any exception { Found: any exception as Missing | Wrong; Rest: any exception as else; }\n  classify Bare of any exception { Found: any exception as Plain | Gone; Rest: any exception as else; }\n  classify Form of any exception { Found: any exception as Shaped; Deep: any exception as Nested; Rest: any exception as else; }\n  classify Kind of Body { A; B; }\n  fn send(): throws Missing, Gone, Shaped, Wrong, Nested, Plain;\n  fn use(code: int);\n  fn note(text: string);\n  fn two(text: string, code: int);\n  fn f() {\n    try {\n      send();\n    } catch (e) {\n      use(e.status);\n      throw e;\n    }\n    try {\n      send();\n    } catch (e by Lost) {\n      Found => { use(e.status); note(e.note); };\n      Rest => use(e.status);\n    }\n    try {\n      send();\n    } catch (e by Mixed) {\n      Found => use(e.status);\n      Rest => throw e;\n    }\n    try {\n      send();\n    } catch (e by Bare) {\n      Found => use(e.status);\n      Rest => throw e;\n    }\n  }\n}\n"),
+                    marks(&[("WIRE_REQ16", "e.status"), ("WIRE_REQ16", "e.note"), ("WIRE_REQ16", "e.status"), ("WIRE_REQ16", "e.status"), ("WIRE_REQ16", "e.status")]),
+                );
+            },
+        );
+        t.case(
+            "例外の形は、形を書いた例外では、その model のフィールド。受ける例外は、最も内側のアームが決める。先の要素が辿れないだけなら、当たらない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model Body { status: int; note: string; }\n  model Other { status: string; }\n  model Deep { body: Body; }\n  exception Missing(status: int);\n  exception Gone: Body { return { status: 410, note: \"gone\" }; }\n  exception Shaped(code: int): Body { return { status: code, note: \"n\" }; }\n  exception Wrong: Other { return { status: \"x\" }; }\n  exception Nested(body: Body);\n  exception Plain;\n  classify Lost of any exception { Found: any exception as Missing | Gone; Rest: any exception as else; }\n  classify Mixed of any exception { Found: any exception as Missing | Wrong; Rest: any exception as else; }\n  classify Bare of any exception { Found: any exception as Plain | Gone; Rest: any exception as else; }\n  classify Form of any exception { Found: any exception as Shaped; Deep: any exception as Nested; Rest: any exception as else; }\n  classify Kind of Body { A; B; }\n  fn send(): throws Missing, Gone, Shaped, Wrong, Nested, Plain;\n  fn use(code: int);\n  fn note(text: string);\n  fn two(text: string, code: int);\n  fn f() {\n    try {\n      send();\n    } catch (e by Form) {\n      Found => { use(e.status); use(e.code); };\n      Deep => { use(e.body.status); use(e.body.zz); use(e.zz.status); };\n      Rest => {\n        match (e by Form) {\n          Found => use(e.status);\n          Deep, Rest => use(e.status);\n        };\n      };\n    }\n  }\n}\n"),
+                    marks(&[("WIRE_REQ16", "e.code"), ("RES_REQ3", "zz"), ("WIRE_REQ16", "e.zz.status"), ("WIRE_REQ16", "e.status")]),
+                );
+            },
+        );
+        t.case(
+            "見つからない分類、分類にないケースのアーム、代わりの例外を受けるアームの中は、当たらない。例外の分類でない分類のアームの中は、当たる",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model Body { status: int; note: string; }\n  model Other { status: string; }\n  model Deep { body: Body; }\n  exception Missing(status: int);\n  exception Gone: Body { return { status: 410, note: \"gone\" }; }\n  exception Shaped(code: int): Body { return { status: code, note: \"n\" }; }\n  exception Wrong: Other { return { status: \"x\" }; }\n  exception Nested(body: Body);\n  exception Plain;\n  classify Lost of any exception { Found: any exception as Missing | Gone; Rest: any exception as else; }\n  classify Mixed of any exception { Found: any exception as Missing | Wrong; Rest: any exception as else; }\n  classify Bare of any exception { Found: any exception as Plain | Gone; Rest: any exception as else; }\n  classify Form of any exception { Found: any exception as Shaped; Deep: any exception as Nested; Rest: any exception as else; }\n  classify Kind of Body { A; B; }\n  fn send(): throws Missing, Gone, Shaped, Wrong, Nested, Plain;\n  fn use(code: int);\n  fn note(text: string);\n  fn two(text: string, code: int);\n  classify Loose of any exception { Found: any exception as Missing | Nope; Rest: any exception as else; }\n  fn f() {\n    try {\n      send();\n    } catch (e) {\n      match (e by Nowhere) {\n        Found => use(e.status);\n        Rest => throw e;\n      };\n      match (e by Lost) {\n        Found, Zzz => use(e.status);\n        Rest => throw e;\n      };\n      match (e by Loose) {\n        Found => use(e.status);\n        Rest => throw e;\n      };\n      match (e by Kind) {\n        A => use(e.status);\n        B => throw e;\n      };\n    }\n  }\n}\n"),
+                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nowhere"), ("WIRE_REQ16", "e.status")]),
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、型の診断と合わせて、書いた順",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model Body { status: int; note: string; }\n  model Other { status: string; }\n  model Deep { body: Body; }\n  exception Missing(status: int);\n  exception Gone: Body { return { status: 410, note: \"gone\" }; }\n  exception Shaped(code: int): Body { return { status: code, note: \"n\" }; }\n  exception Wrong: Other { return { status: \"x\" }; }\n  exception Nested(body: Body);\n  exception Plain;\n  classify Lost of any exception { Found: any exception as Missing | Gone; Rest: any exception as else; }\n  classify Mixed of any exception { Found: any exception as Missing | Wrong; Rest: any exception as else; }\n  classify Bare of any exception { Found: any exception as Plain | Gone; Rest: any exception as else; }\n  classify Form of any exception { Found: any exception as Shaped; Deep: any exception as Nested; Rest: any exception as else; }\n  classify Kind of Body { A; B; }\n  fn send(): throws Missing, Gone, Shaped, Wrong, Nested, Plain;\n  fn use(code: int);\n  fn note(text: string);\n  fn two(text: string, code: int);\n  fn f() {\n    try {\n      send();\n    } catch (e by Lost) {\n      Found => two(e.status, e.note);\n      Rest => two(e.note, 1);\n    }\n  }\n}\n"),
+                    marks(&[("TYPE_REQ4", "e.status"), ("WIRE_REQ16", "e.note"), ("WIRE_REQ16", "e.note")]),
+                );
+            },
+        );
+        t.case("語彙のファイルの本体も、見る", || {
+            assert_with(
+                &[],
+                &[(
+                    HTTP,
+                    "namespace http {\n  exception Down;\n  fn send(): throws Down;\n  fn use(code: int);\n  fn f() {\n    try {\n      send();\n    } catch (e) {\n      use(e);\n    }\n  }\n}\n",
+                )],
+                &[in_file(spans("WIRE_REQ16", 9, 11, 1), HTTP)],
+            );
+        });
+    }
+
     fn analyzer_req82(&self, t: &mut Suite) {
         t.case(
             "配線の本体の `val` の型の式の、宣言の先を辿る名前と、`on` の後ろのケースも、同じ",
@@ -18162,9 +18229,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "引数を確かめない `throw`: 指す例外のないものと、`catch` の名前を投げるもの",
+            "引数を確かめない `throw`: 指す例外のないものと、`catch` の名前を投げるもの（引数を書けば、`WIRE_REQ16`）",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(m: M): void {\n    match (m by K) {\n      A => throw Nope(1, 2);\n      B => none;\n    };\n    try {\n      takeM(m);\n    } catch (e) {\n      match (m by K) {\n        A => throw e(1);\n        B => none;\n      };\n    }\n  }\n}\n"), marks(&[("RES_REQ1", "Nope")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(m: M): void {\n    match (m by K) {\n      A => throw Nope(1, 2);\n      B => none;\n    };\n    try {\n      takeM(m);\n    } catch (e) {\n      match (m by K) {\n        A => throw e(1);\n        B => none;\n      };\n    }\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("WIRE_REQ16", "e")]));
             },
         );
         t.case(
