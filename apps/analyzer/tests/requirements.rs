@@ -16890,6 +16890,20 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "`decorator fn` の本体の呼び出しを埋めるのは、その `decorator fn` を宣言した名前空間の `bind`",
+            || {
+                let wrapped = |others: &str| {
+                    let content = format!("namespace a {{\n{A}\n  bind cur to a.*;\n}}\nnamespace b {{\n{others}\n  decorator fn wrap(next: fn) {{\n    a.pub(\"x\");\n    next();\n  }}\n}}\n");
+                    let got = ir(&content);
+                    let decorator = decorators(&got, "b").into_iter().find(|decl| decl.name == "b.wrap");
+                    let body = decorator.and_then(|decl| decl.body.clone()).expect("a body");
+                    bounds_in(&body.statements)
+                };
+                assert_eq!(wrapped(""), ["", ""]);
+                assert_eq!(wrapped("  state mine: single<a.Tok>;\n  bind mine to a.*;"), ["t <- b.mine", ""]);
+            },
+        );
+        t.case(
             "持たない呼び出し: read、効果、指す先のない呼び出し、例外の本体の中の呼び出し。`decorator fn` の本体の中の、op の呼び出しは、持つ",
             || {
                 let content = format!("namespace a {{\n{A}\n  bind cur to a.*;\n  read fn get(t: Tok): Tok? reads cur;\n  effect fn set(t: Tok): effects cur.put;\n  fn run(t: Tok): void {{\n    leaf(\"x\");\n    get();\n    set();\n    cur.put();\n    nope(\"x\");\n  }}\n  exception Ex(t: Tok): In {{\n    val x = pub(\"x\");\n    return {{ token: t, name: \"x\" }};\n  }}\n  decorator fn wrap(next: fn) {{\n    pub(\"x\");\n    next();\n  }}\n}}\n");
@@ -17027,6 +17041,13 @@ impl Requirements for Analyzer {
                 assert_eq!(reads(decls, "a.bare"), ["a.s4"]);
                 assert_eq!(reads("  fn both(): void calls leafReads { val a = s3; }", "a.both"), ["a.s3"]);
                 assert_eq!(reads(decls, "a.listed"), ["a.s2", "a.s1", "a.s4", "a.s3"]);
+            },
+        );
+        t.case(
+            "本体を持つデコレータの本体の呼び出しの、`bind` が埋める位置の state も、付けた op が読む",
+            || {
+                let decls = "  bind s3 to a.*;\n  fn needs(m: M): void;\n  decorator fn filled(next: fn) { needs(); next(); }\n  @filled fn worn(): void;";
+                assert_eq!(reads(decls, "a.worn"), ["a.s3"]);
             },
         );
         t.case(
@@ -17894,8 +17915,8 @@ impl Requirements for Analyzer {
             "`decorator fn` の本体の呼び出しは、宣言した名前空間の `bind` が埋める。例外の本体の呼び出しは、埋めない",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  fn audit(label: string, t: Token);\n  exception Late(t: Token): Shape {\n    audit(\"x\");\n    return { t };\n  }\n  model Shape { t: Token; }\n  decorator fn audited(next: fn) {\n    audit(\"x\");\n    audit();\n    next();\n  }\n}\n"),
-                    marks(&[("BIND_REQ4", "audit(\"x\")"), ("BIND_REQ4", "audit()")]),
+                    marked("namespace a {\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  fn audit(label: string, t: Token);\n  exception Late(t: Token): Shape {\n    audit(\"y\");\n    return { t };\n  }\n  model Shape { t: Token; }\n  decorator fn audited(next: fn) {\n    audit(\"x\");\n    audit();\n    next();\n  }\n}\n"),
+                    marks(&[("BIND_REQ4", "audit(\"y\")"), ("BIND_REQ4", "audit()")]),
                 );
             },
         );
