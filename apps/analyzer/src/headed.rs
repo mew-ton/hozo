@@ -131,17 +131,18 @@ fn sort(tree: &Tree) -> Option<Sort> {
 pub(crate) fn targets(tree: &Tree) -> Option<Vec<String>> {
     match tree {
         Tree::Decorator(DecoratorDecl::Fn(_)) => Some(vec!["op".to_string()]),
-        Tree::Decorator(DecoratorDecl::For(decl)) => Some(
-            decl.targets
-                .iter()
-                .map(|target| match target {
-                    KindRef::Word(word) | KindRef::Function(word, _) => word.text.clone(),
-                    KindRef::Case(_) => "case".to_string(),
-                })
-                .collect(),
-        ),
+        Tree::Decorator(DecoratorDecl::For(decl)) => Some(kinds(&decl.targets)),
         _ => None,
     }
+}
+
+/// `for` の後ろの付け先の種類。`read fn` は `read`、`effect fn` は `effect`。
+pub(crate) fn kinds(targets: &[KindRef]) -> Vec<String> {
+    let kinds = targets.iter().map(|target| match target {
+        KindRef::Word(word) | KindRef::Function(word, _) => word.text.clone(),
+        KindRef::Case(_) => "case".to_string(),
+    });
+    kinds.collect()
 }
 
 fn field_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {

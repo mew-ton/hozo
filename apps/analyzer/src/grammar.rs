@@ -495,9 +495,9 @@ fn clause(r: &mut Reader<'_>, at: ClauseAt) -> Checked<Option<Clause>> {
     } else if at == ClauseAt::Op && r.eat("calls")? {
         Clause::Calls(names(r)?)
     } else if decorator && r.is("implicit") && r.ahead(1).text == "calls" {
+        let implicit = r.bump()?.clone();
         r.bump()?;
-        r.bump()?;
-        Clause::ImplicitCalls(names(r)?)
+        Clause::ImplicitCalls(implicit, names(r)?)
     } else if decorator && r.eat("catches")? {
         let exceptions = names(r)?;
         let handling = r.peek();

@@ -51,6 +51,12 @@ passing! {
     cls_req1 => "CLS_REQ1",
     cls_req2 => "CLS_REQ2",
     cls_req9 => "CLS_REQ9",
+    dec_req6 => "DEC_REQ6",
+    dec_req17 => "DEC_REQ17",
+    dec_req18 => "DEC_REQ18",
+    dec_req22 => "DEC_REQ22",
+    rel_req1 => "REL_REQ1",
+    rel_req4 => "REL_REQ4",
 }
 
 /// 段の葉一つ: IR から、その段の誤りを返す。
@@ -60,6 +66,7 @@ type Stage = fn(&Impl, &Program) -> Result<Vec<LintError>, Error>;
 const STAGES: &[Stage] = &[
     |ops, program| Lint.declared(ops, program),
     |ops, program| Lint.classified(ops, program),
+    |ops, program| Lint.decorated(ops, program),
 ];
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
@@ -70,6 +77,12 @@ const PENDING: &[(&str, i64, &str)] = &[
     ("NS_REQ4/ng_1.hozo", 10, "NS_REQ4"),
     ("NS_REQ4/ng_1.hozo", 14, "NS_REQ4"),
     ("NS_REQ4/ng_1.hozo", 22, "NS_REQ4"),
+    // op と効果の REL_REQ1 と REL_REQ4 は、段 `stated` と `signed` の判定
+    ("REL_REQ1/ng_1.hozo", 5, "REL_REQ1"),
+    ("REL_REQ1/ng_2.hozo", 6, "REL_REQ1"),
+    ("REL_REQ1/ng_4.hozo", 6, "REL_REQ1"),
+    ("REL_REQ4/ng_1.hozo", 8, "REL_REQ4"),
+    ("REL_REQ4/ng_1.hozo", 9, "REL_REQ4"),
 ];
 
 /// エラーコード `code` の例を、一つずつ、ケースにして走らせる。

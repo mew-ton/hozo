@@ -163,7 +163,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                     .for_each(|name| once(&mut calls, clauses.callee(name))),
                 Clause::Throws(clause) => throws.push(clauses.throws(clause)),
                 // op の節には、ない
-                Clause::Catches(_) | Clause::ImplicitCalls(_) => {}
+                Clause::Catches(_) | Clause::ImplicitCalls(..) => {}
             }
         }
         let place = (written.file, written.namespace);

@@ -2586,6 +2586,58 @@ namespace hozo.analyzer {
      *   どの classify の `Requirement.ANALYZER_REQ47` と `Requirement.ANALYZER_REQ48` の診断よりも、後ろ。
      */
     ANALYZER_REQ90;
+
+    /**
+     * `decorator fn` の本体の、値の位置の名前と、呼び出しの名前（`Requirement.ANALYZER_REQ81` の表の名前）のうち、次の表に
+     * 当たるものを、診断にする: 重さは error、位置は、名前の最初の要素。
+     *
+     * | 名前 | コード |
+     * |---|---|
+     * | 値の位置の名前で、包む相手を受ける引数の名前で始まる | `DEC_REQ15` |
+     * | 値の位置の名前か、呼び出しの名前で、型を持たない `decorator fn` の引数（`Requirement.ANALYZER_REQ66` の、名前の型の表）の名前で始まる | `DEC_REQ19` |
+     *
+     * - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
+     */
+    ANALYZER_REQ91;
+
+    /**
+     * `decorator fn` の本体の、包む相手の呼び出し（包む相手を受ける引数の名前を呼ぶもの）のうち、次の表に当たるものを、
+     * 診断にする: 重さは error、コードは `DEC_REQ15`。
+     *
+     * | 呼び出し | 位置 |
+     * |---|---|
+     * | 引数を書いた | 最初の引数 |
+     * | `for` の本体か、`disjoint` のアームの中にある | 呼び出し |
+     * | 前の行に当たらず、囲む `try` のどれかについて、その `catch` のブロックの中にあるか、その `try` のブロックの中にあって、そのブロックの最初の文でない | 呼び出し |
+     *
+     * - 一つ目の行と、ほかの行の両方に当たれば、診断は二つで、一つ目の行の診断が、先。
+     * - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
+     */
+    ANALYZER_REQ92;
+
+    /**
+     * デコレータの宣言のうち、次の表に当たるものを、診断にする: 重さは error。
+     *
+     * | 宣言 | 当たるもの | コード | 位置 |
+     * |---|---|---|---|
+     * | `decorator fn` | 本体を持ち、包む相手を受ける引数を持たない | `DEC_REQ24` | 宣言の名前 |
+     * | `decorator fn` | 本体を持たず、包む相手を受ける引数を持つ | `DEC_REQ24` | 包む相手を受ける引数の名前 |
+     * | `decorator fn` | 本体を持ち、包む相手を受ける引数と同じ名前の引数（残りの引数を含む）を持つ | `DEC_REQ24` | 包む相手を受ける引数の名前 |
+     * | `decorator fn` | 本体と、包む相手を受ける引数を持ち、本体に、包む相手の呼び出しを、ちょうど一度呼ばずに終わる道がある | `DEC_REQ16` | 宣言の名前 |
+     * | `decorator fn` | 本体と、`implicit calls` の節を持つ | `DEC_REQ26` | 最初の `implicit calls` の節の `implicit` |
+     * | `decorator … for` | 付け先（`Requirement.ANALYZER_REQ59` の `targets`）に、`op`、`read`、`effect`、`param` でないものを持ち、`implicit calls` の節を持つ | `DEC_REQ26` | 最初の `implicit calls` の節の `implicit` |
+     * | どれも | `implicit calls` の節の名前で、`implicit` の `read fn` を指し、付け先が、`read` だけでない | `DEC_REQ27` | その名前 |
+     * | どれも | `implicit calls` の節の名前で、`implicit` の `effect fn` を指し、付け先が、`effect` だけでない | `DEC_REQ27` | その名前 |
+     *
+     * - `DEC_REQ27` は、同じ名前を二度書けば、書いた名前ごとに、一つ。
+     * - `DEC_REQ16` の道は、`match` のアームごとに分かれる。`throw` のアームと、`throw` で終わるアームのブロックで終わる道は、
+     *   数えない。`try` の文は、`try` のブロックの中の呼び出しだけを数える。`for` の本体と、`disjoint` のアームの中の呼び出しは、
+     *   数えない（`Requirement.ANALYZER_REQ92`）。
+     * - `DEC_REQ16` は、一度も呼ばない道と、二度以上呼ぶ道の両方があっても、宣言ごとに、一つ。
+     * - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ89` の診断の後ろ。宣言を、op
+     *   `trees` と同じ順で、一つの宣言の中は、書いた順。
+     */
+    ANALYZER_REQ93;
   }
 
   // ---- 外に見せる値 ----
@@ -2756,6 +2808,18 @@ namespace hozo.analyzer {
     DOC_REQ2;
     /** `Requirement.ANALYZER_REQ89` */
     DEC_REQ25;
+    /** `Requirement.ANALYZER_REQ91`、`Requirement.ANALYZER_REQ92` */
+    DEC_REQ15;
+    /** `Requirement.ANALYZER_REQ93` */
+    DEC_REQ16;
+    /** `Requirement.ANALYZER_REQ91` */
+    DEC_REQ19;
+    /** `Requirement.ANALYZER_REQ93` */
+    DEC_REQ24;
+    /** `Requirement.ANALYZER_REQ93` */
+    DEC_REQ26;
+    /** `Requirement.ANALYZER_REQ93` */
+    DEC_REQ27;
   }
 
   /**
@@ -3350,13 +3414,15 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ79,
     Requirement.ANALYZER_REQ81,
     Requirement.ANALYZER_REQ84,
-    Requirement.ANALYZER_REQ85
+    Requirement.ANALYZER_REQ85,
+    Requirement.ANALYZER_REQ91,
+    Requirement.ANALYZER_REQ92
   )
   fn validPlacedValues(names: Names): list<ParseError on
     Rule.TYPE_REQ1 | Rule.TYPE_REQ3 | Rule.TYPE_REQ4 | Rule.TYPE_REQ5 | Rule.TYPE_REQ6 | Rule.TYPE_REQ19 | Rule.MATCH_REQ4
     | Rule.TYPE_REQ7 | Rule.TYPE_REQ8 | Rule.TYPE_REQ16 | Rule.TYPE_REQ22 | Rule.TYPE_REQ23 | Rule.RES_REQ3 | Rule.RES_REQ1
     | Rule.RES_REQ4 | Rule.RES_REQ5 | Rule.RES_REQ9 | Rule.RES_REQ10 | Rule.BIND_REQ4
-    | Rule.WIRE_REQ16>
+    | Rule.WIRE_REQ16 | Rule.DEC_REQ15 | Rule.DEC_REQ19>
     calls subset;
 
   /** デコレータの適用のうち、付けた要素に当たる宣言のないものを探す */
@@ -3432,15 +3498,36 @@ namespace hozo.analyzer {
   }
 
   /**
-   * 配線の本体と、デコレータの適用と、説明のコメントのタグの誤りの診断: 配線の本体（配線 `placedDiagnostics`）、
-   * デコレータの適用（配線 `applicationDiagnostics`）、説明のコメントのタグ（配線 `commentDiagnostics`）の順
+   * デコレータの宣言のうち、包む相手を受ける引数が本体に合わないものと、本体の道が包む相手をちょうど一度呼ばないものと、
+   * `implicit calls` の節と相手が付け先に合わないものを探す
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ93)
+  fn validDecoratorDecls(names: Names): list<ParseError on
+    Rule.DEC_REQ24 | Rule.DEC_REQ16 | Rule.DEC_REQ26 | Rule.DEC_REQ27>;
+
+  /** デコレータの宣言の誤りの診断 */
+  @prd.satisfies(Requirement.ANALYZER_REQ93)
+  fn decoratorDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val clauses = validDecoratorDecls(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val error of clauses) {
+      diagnostics collect diagnostic(error);
+    }
+    return diagnostics;
+  }
+
+  /**
+   * 配線の本体と、デコレータの適用と、説明のコメントのタグと、デコレータの宣言の誤りの診断: 配線の本体（配線
+   * `placedDiagnostics`）、デコレータの適用（配線 `applicationDiagnostics`）、説明のコメントのタグ（配線 `commentDiagnostics`）、
+   * デコレータの宣言（配線 `decoratorDiagnostics`）の順
    */
   fn wiringDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val placed = placedDiagnostics(names);
     val applied = applicationDiagnostics(names);
     val commented = commentDiagnostics(names);
+    val decorated = decoratorDiagnostics(names);
     val found: hozo.common.Diagnostic[];
-    for (val part of [placed, applied, commented]) {
+    for (val part of [placed, applied, commented, decorated]) {
       for (val mistake of part) {
         found collect mistake;
       }

@@ -450,6 +450,13 @@ pub(crate) struct Body<'a> {
     namespace: &'a str,
     /// `decorator fn` の、包む相手を受ける引数の名前。
     wrapped: Option<&'a str>,
+    /// `decorator fn` の引数のうち、型を持たないもの（ANALYZER_REQ66）。
+    untyped: Vec<String>,
+    /// 囲む `for` の本体と、`disjoint` のアームの数。
+    confined: usize,
+    /// 囲む `try` ごとの、その `try` のブロックの最初の文が呼び出しなら、その範囲（外側から）。
+    /// `catch` のブロックの呼び出しは、どれとも一致しない。
+    tries: Vec<Option<Range>>,
     firsts: &'a HashMap<String, Decl>,
     subset: Subset<'a>,
     /// `subset` の、最初の失敗。
@@ -496,6 +503,9 @@ impl<'a> Body<'a> {
             file,
             namespace,
             wrapped: None,
+            untyped: Vec::new(),
+            confined: 0,
+            tries: Vec::new(),
             firsts,
             subset,
             failed: RefCell::new(None),
@@ -1612,10 +1622,62 @@ impl Body<'_> {
         self.mistake(Rule::ResReq4, token.clone(), &message);
     }
 
+    /// DEC_REQ19: 型を持たない `decorator fn` の引数で始まる名前か。
+    fn untyped(&self, head: &str, token: &Token) -> bool {
+        if !self.untyped.iter().any(|name| name == head) {
+            return false;
+        }
+        let message = format!(
+            "デコレータの引数 {head} は、型を一つ書いた値の引数でないので、本体では読めない"
+        );
+        self.mistake(Rule::DecReq19, piece(token, 0, 1), &message);
+        true
+    }
+
+    /// ANALYZER_REQ92: 包む相手の呼び出しの、引数と、書いた所。
+    fn proceeded(&self, call: &tree::Call) {
+        if let Some(first) = call.args.first() {
+            let message = format!(
+                "包んだ関数の呼び出し {}() に、引数は書かない",
+                call.name.text
+            );
+            self.mistake(Rule::DecReq15, value_token(first), &message);
+        }
+        let at = Token {
+            text: call.name.text.clone(),
+            range: call.range.clone(),
+        };
+        if self.confined > 0 {
+            let message = format!(
+                "包んだ関数の呼び出し {}() は、for と disjoint の中には書けない",
+                call.name.text
+            );
+            return self.mistake(Rule::DecReq15, at, &message);
+        }
+        let misplaced = self
+            .tries
+            .iter()
+            .any(|first| first.as_ref() != Some(&call.range));
+        if misplaced {
+            let message = format!(
+                "包んだ関数の呼び出し {}() は、catch のブロックには書けず、try のブロックなら、その最初の文",
+                call.name.text
+            );
+            self.mistake(Rule::DecReq15, at, &message);
+        }
+    }
+
     /// ANALYZER_REQ81 の、値の位置の名前。
     fn value_name(&self, token: &Token) {
         let path: Vec<String> = elements(&token.text).map(str::to_string).collect();
-        if self.local(&path[0]).is_some() || self.wrapped == Some(path[0].as_str()) {
+        if self.wrapped == Some(path[0].as_str()) {
+            let message = format!("包んだ関数の引数 {} は、呼び出しとしてだけ書ける", path[0]);
+            return self.mistake(Rule::DecReq15, piece(token, 0, 1), &message);
+        }
+        if self.untyped(&path[0], token) {
+            return;
+        }
+        if self.local(&path[0]).is_some() {
             return;
         }
         let (pointed, taken) = match self.declared(token, &path) {
@@ -1661,7 +1723,7 @@ impl Body<'_> {
     /// ANALYZER_REQ81 の、呼び出しの名前。
     fn called_name(&self, token: &Token) {
         let path: Vec<String> = elements(&token.text).map(str::to_string).collect();
-        if self.wrapped == Some(path[0].as_str()) {
+        if self.wrapped == Some(path[0].as_str()) || self.untyped(&path[0], token) {
             return;
         }
         if self.local(&path[0]).is_some() {
@@ -1977,6 +2039,9 @@ impl Body<'_> {
 
     fn call(&self, call: &tree::Call) -> Call {
         let (callee, params) = self.callee(&call.name);
+        if matches!(callee, Callee::Proceed(_)) {
+            self.proceeded(call);
+        }
         let taken = |param: &str| match &callee {
             Callee::Op(callee) => self.taken(&callee.op, param),
             Callee::Read(callee) => self.taken(&callee.read, param),
@@ -2571,6 +2636,7 @@ impl Body<'_> {
                 span,
             })),
             tree::StmtForm::Disjoint(disjoint) => {
+                self.confined += 1;
                 let arms = disjoint.arms.iter().map(|arm| match arm {
                     tree::Arm::Block(block) => Arm {
                         block: true,
@@ -2590,6 +2656,7 @@ impl Body<'_> {
                     }
                 });
                 let arms = arms.collect();
+                self.confined -= 1;
                 found.push(Statement::Disjoint(DisjointStmt { arms, span }));
             }
             tree::StmtForm::For(looped) => {
@@ -2616,7 +2683,9 @@ impl Body<'_> {
                     written: false,
                     first: None,
                 });
+                self.confined += 1;
                 let body = self.statements(&looped.body);
+                self.confined -= 1;
                 self.locals.pop();
                 found.push(Statement::For(ForStmt {
                     var: looped.variable.text.clone(),
@@ -2628,6 +2697,11 @@ impl Body<'_> {
                 }));
             }
             tree::StmtForm::Try(tried) => {
+                let first = match tried.body.statements.first().map(|first| &first.form) {
+                    Some(tree::StmtForm::Call(call)) => Some(call.range.clone()),
+                    _ => None,
+                };
+                self.tries.push(first);
                 let body = self.statements(&tried.body);
                 let name = tried.caught.text.clone();
                 let catching = self.span(&tried.catching);
@@ -2673,6 +2747,7 @@ impl Body<'_> {
                 };
                 self.caught.pop();
                 self.locals.pop();
+                self.tries.pop();
                 let catch = Catch {
                     name,
                     never: self.never(&handled),
@@ -2733,19 +2808,29 @@ pub(crate) fn wire(
             }
             _ => None,
         };
-        let typed = own.into_iter().map(|name| {
-            let type_ = type_of(&name);
-            (name, type_)
-        });
+        let typed: Vec<(String, Option<Type>)> = own
+            .into_iter()
+            .map(|name| {
+                let type_ = type_of(&name);
+                (name, type_)
+            })
+            .collect();
         let mut body = Body::new(
             names,
             &seen,
             (file, namespace),
             &firsts,
             subset,
-            typed.collect(),
+            typed.clone(),
         );
         body.wrapped = wrapped.map(|name| name.text.as_str());
+        if let Decl::Decorator(_) = &*decl {
+            body.untyped = typed
+                .iter()
+                .filter(|(_, type_)| type_.is_none())
+                .map(|(name, _)| name.clone())
+                .collect();
+        }
         body.returns = match &*decl {
             Decl::Op(decl) => decl.returns.clone(),
             Decl::Exception(decl) => decl.shape.as_ref().map(|shape| {

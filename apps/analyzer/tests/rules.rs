@@ -100,6 +100,12 @@ passing! {
     doc_req1 => "DOC_REQ1",
     doc_req2 => "DOC_REQ2",
     dec_req25 => "DEC_REQ25",
+    dec_req15 => "DEC_REQ15",
+    dec_req16 => "DEC_REQ16",
+    dec_req19 => "DEC_REQ19",
+    dec_req24 => "DEC_REQ24",
+    dec_req26 => "DEC_REQ26",
+    dec_req27 => "DEC_REQ27",
 }
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。

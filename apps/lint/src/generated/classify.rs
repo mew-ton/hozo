@@ -16,15 +16,9 @@ pub enum Rule {
     ClsReq2,
     ClsReq9,
     DecReq6,
-    DecReq15,
-    DecReq16,
     DecReq17,
     DecReq18,
-    DecReq19,
     DecReq22,
-    DecReq24,
-    DecReq26,
-    DecReq27,
     RelReq1,
     RelReq4,
     StateReq3,
@@ -90,15 +84,9 @@ impl Rule {
             Rule::ClsReq2 => "CLS_REQ2",
             Rule::ClsReq9 => "CLS_REQ9",
             Rule::DecReq6 => "DEC_REQ6",
-            Rule::DecReq15 => "DEC_REQ15",
-            Rule::DecReq16 => "DEC_REQ16",
             Rule::DecReq17 => "DEC_REQ17",
             Rule::DecReq18 => "DEC_REQ18",
-            Rule::DecReq19 => "DEC_REQ19",
             Rule::DecReq22 => "DEC_REQ22",
-            Rule::DecReq24 => "DEC_REQ24",
-            Rule::DecReq26 => "DEC_REQ26",
-            Rule::DecReq27 => "DEC_REQ27",
             Rule::RelReq1 => "REL_REQ1",
             Rule::RelReq4 => "REL_REQ4",
             Rule::StateReq3 => "STATE_REQ3",
@@ -193,14 +181,6 @@ pub trait RuleCases {
     fn dec_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ6"))
     }
-    /// dec_req15 はケース DEC_REQ15 の述語。
-    fn dec_req15(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ15"))
-    }
-    /// dec_req16 はケース DEC_REQ16 の述語。
-    fn dec_req16(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ16"))
-    }
     /// dec_req17 はケース DEC_REQ17 の述語。
     fn dec_req17(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ17"))
@@ -209,25 +189,9 @@ pub trait RuleCases {
     fn dec_req18(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ18"))
     }
-    /// dec_req19 はケース DEC_REQ19 の述語。
-    fn dec_req19(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ19"))
-    }
     /// dec_req22 はケース DEC_REQ22 の述語。
     fn dec_req22(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ22"))
-    }
-    /// dec_req24 はケース DEC_REQ24 の述語。
-    fn dec_req24(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ24"))
-    }
-    /// dec_req26 はケース DEC_REQ26 の述語。
-    fn dec_req26(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ26"))
-    }
-    /// dec_req27 はケース DEC_REQ27 の述語。
-    fn dec_req27(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ27"))
     }
     /// rel_req1 はケース REL_REQ1 の述語。
     fn rel_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -445,15 +409,9 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("CLS_REQ2", Rule::ClsReq2, c.cls_req2(v)),
             ("CLS_REQ9", Rule::ClsReq9, c.cls_req9(v)),
             ("DEC_REQ6", Rule::DecReq6, c.dec_req6(v)),
-            ("DEC_REQ15", Rule::DecReq15, c.dec_req15(v)),
-            ("DEC_REQ16", Rule::DecReq16, c.dec_req16(v)),
             ("DEC_REQ17", Rule::DecReq17, c.dec_req17(v)),
             ("DEC_REQ18", Rule::DecReq18, c.dec_req18(v)),
-            ("DEC_REQ19", Rule::DecReq19, c.dec_req19(v)),
             ("DEC_REQ22", Rule::DecReq22, c.dec_req22(v)),
-            ("DEC_REQ24", Rule::DecReq24, c.dec_req24(v)),
-            ("DEC_REQ26", Rule::DecReq26, c.dec_req26(v)),
-            ("DEC_REQ27", Rule::DecReq27, c.dec_req27(v)),
             ("REL_REQ1", Rule::RelReq1, c.rel_req1(v)),
             ("REL_REQ4", Rule::RelReq4, c.rel_req4(v)),
             ("STATE_REQ3", Rule::StateReq3, c.state_req3(v)),

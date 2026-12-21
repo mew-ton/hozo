@@ -6,6 +6,8 @@ use hozo_ir::generated::{
     Param, ParamType, ReadRef, ThrowsClause, Type, TypeParam,
 };
 
+use std::collections::BTreeSet;
+
 use crate::ambient::hozo::analyzer::{
     self as tree, BindDecl, Clause, DecoratorDecl, DecoratorParam, KindRef, Tree, TypeOrKeyword,
 };
@@ -13,9 +15,10 @@ use crate::applied::{applied, Site as Applying};
 use crate::built::{fqn, lowered, span, target, written, Written, MISSING_STATE, MISSING_TYPE};
 use crate::docs::described;
 use crate::effects::operated;
-use crate::generated::Token;
-use crate::headed::Sort;
+use crate::generated::{ParseError, Rule, Token};
+use crate::headed::{kinds, Sort};
 use crate::lexeme::elements;
+use crate::message::error;
 use crate::names::Names;
 use crate::ops::{once, relations, Clauses};
 use crate::resolve::{bare, Place};
@@ -228,7 +231,7 @@ fn carried(site: &Site<'_>, clauses: &[Clause]) -> Carried {
                         None => site.clauses.effects(name),
                     }))
             }
-            Clause::ImplicitCalls(listed) => listed
+            Clause::ImplicitCalls(_, listed) => listed
                 .iter()
                 .for_each(|name| once(&mut found.implicit_calls, site.clauses.callee(name))),
             // デコレータの節には、ない
@@ -392,4 +395,162 @@ pub(crate) fn binds(names: &Names) -> Vec<Bind> {
             }
         })
         .collect()
+}
+
+/// DEC_REQ24: 包む相手を受ける引数が、本体の有無に合わないか、ほかの引数と同じ名前。
+fn wrapping(decl: &tree::FnDecorator, file: &str) -> Option<ParseError> {
+    let name = &decl.name.text;
+    match (&decl.body, &decl.wrapped) {
+        (Some(_), None) => {
+            let message = format!(
+                "本体のあるデコレータ {name} は、包んだ関数を、最初の引数で受け取る（decorator fn {name}(next: fn) {{ next(); … }}）"
+            );
+            Some(error(Rule::DecReq24, file, decl.name.clone(), message))
+        }
+        (None, Some(wrapped)) => {
+            let message = format!(
+                "本体のないデコレータ {name} は、包んだ関数の引数 {}: fn を持てない",
+                wrapped.text
+            );
+            Some(error(Rule::DecReq24, file, wrapped.clone(), message))
+        }
+        (Some(_), Some(wrapped)) => {
+            let mut params = decl.params.iter().chain(&decl.rest);
+            if !params.any(|param| param.name.text == wrapped.text) {
+                return None;
+            }
+            let message = format!(
+                "包んだ関数の引数 {} は、デコレータ {name} の、ほかの引数と同じ名前",
+                wrapped.text
+            );
+            Some(error(Rule::DecReq24, file, wrapped.clone(), message))
+        }
+        (None, None) => None,
+    }
+}
+
+/// 本体の道ごとの、包む相手を呼ぶ回数（0、1、2 以上は 2）の集合。
+type Counts = BTreeSet<u8>;
+
+/// DEC_REQ16: 本体に、包む相手を、ちょうど一度呼ばずに終わる道。包む相手を受ける引数のない宣言は、見ない。
+fn unproceeded(decl: &tree::FnDecorator, file: &str) -> Option<ParseError> {
+    let (Some(body), Some(wrapped)) = (&decl.body, &decl.wrapped) else {
+        return None;
+    };
+    let counts = counts(body, &wrapped.text);
+    let why = if counts.contains(&0) {
+        "呼ばずに終わる道がある"
+    } else if counts.contains(&2) {
+        "二度以上呼ぶ道がある"
+    } else {
+        return None;
+    };
+    let message = format!(
+        "デコレータ {} の本体に、包んだ関数 {}() を{why}。どの道も、ちょうど一度呼ぶか、例外を投げる",
+        decl.name.text, wrapped.text
+    );
+    Some(error(Rule::DecReq16, file, decl.name.clone(), message))
+}
+
+/// ブロックの、例外を投げずに終わる道ごとの回数。`try` の文は、`try` のブロックの中で数える。
+fn counts(block: &tree::Block, wrapped: &str) -> Counts {
+    if block.closing.is_some() {
+        return Counts::new();
+    }
+    let mut paths = Counts::from([0]);
+    for statement in &block.statements {
+        let next = match &statement.form {
+            tree::StmtForm::Call(call) => Counts::from([u8::from(call.name.text == wrapped)]),
+            tree::StmtForm::Try(tried) => counts(&tried.body, wrapped),
+            tree::StmtForm::Match(matched)
+            | tree::StmtForm::Val(tree::ValDecl {
+                value: Some(tree::Expr::Match(matched)),
+                ..
+            })
+            | tree::StmtForm::Assign(tree::Assign {
+                value: tree::Expr::Match(matched),
+                ..
+            }) => arms(&matched.body, wrapped),
+            _ => continue,
+        };
+        paths = paths
+            .iter()
+            .flat_map(|have| next.iter().map(move |add| (have + add).min(2)))
+            .collect();
+    }
+    paths
+}
+
+/// `match` のアームの、例外を投げずに終わる道ごとの回数の和集合。
+fn arms(arms: &tree::MatchArms, wrapped: &str) -> Counts {
+    let bodies = arms.arms.iter().map(|arm| &arm.body);
+    let mut found = Counts::new();
+    for body in bodies.chain(arms.rest.iter().map(|rest| &rest.body)) {
+        match body {
+            tree::ArmBody::Call(call) => found.insert(u8::from(call.name.text == wrapped)),
+            tree::ArmBody::Atom(_) => found.insert(0),
+            tree::ArmBody::Throw(_) => continue,
+            tree::ArmBody::Block(block) => {
+                found.extend(counts(block, wrapped));
+                continue;
+            }
+        };
+    }
+    found
+}
+
+/// デコレータの宣言の、包む相手を受ける引数、本体の道ごとの呼び出しの数、`implicit calls` の節と相手の誤り
+/// （DEC_REQ24、DEC_REQ16、DEC_REQ26、DEC_REQ27。ANALYZER_REQ93）。
+pub(crate) fn valid_decorator_decls(names: &Names) -> Vec<ParseError> {
+    let mut found = Vec::new();
+    for written in written(names, decorator_of) {
+        let (name, clauses, targets, may_hold_implicit) = match written.decl {
+            DecoratorDecl::Fn(decl) => {
+                found.extend(unproceeded(decl, written.file));
+                found.extend(wrapping(decl, written.file));
+                let targets = vec!["op".to_string()];
+                (&decl.name.text, &decl.clauses, targets, decl.body.is_none())
+            }
+            DecoratorDecl::For(decl) => {
+                let targets = kinds(&decl.targets);
+                let may_hold_implicit = targets
+                    .iter()
+                    .all(|kind| matches!(kind.as_str(), "op" | "read" | "effect" | "param"));
+                (&decl.name.text, &decl.clauses, targets, may_hold_implicit)
+            }
+            DecoratorDecl::Alias(_) => continue,
+        };
+        let implicit = clauses.iter().filter_map(|clause| match clause {
+            Clause::ImplicitCalls(word, listed) => Some((word, listed)),
+            _ => None,
+        });
+        for (at, (word, listed)) in implicit.enumerate() {
+            if at == 0 && !may_hold_implicit {
+                let message = format!(
+                    "デコレータ {name} に、implicit calls の節は書けない（持てるのは、本体のない decorator fn と、付け先が、どれも op、read fn、effect fn、param のもの）"
+                );
+                found.push(error(Rule::DecReq26, written.file, word.clone(), message));
+            }
+            for callee in listed {
+                let Some(entry) = target(names, callee, written.namespace, Place::ImplicitCalled)
+                else {
+                    continue;
+                };
+                let wanted = match entry.sort {
+                    Some(Sort::Read) if entry.implicit => "read",
+                    Some(Sort::Effect) if entry.implicit => "effect",
+                    _ => continue,
+                };
+                if targets.iter().all(|kind| kind == wanted) {
+                    continue;
+                }
+                let message = format!(
+                    "デコレータ {name} の implicit calls に、implicit {wanted} fn {} は書けない（書けるのは、付け先が {wanted} fn だけのデコレータ）",
+                    callee.text
+                );
+                found.push(error(Rule::DecReq27, written.file, callee.clone(), message));
+            }
+        }
+    }
+    found
 }

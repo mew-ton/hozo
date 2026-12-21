@@ -59,6 +59,12 @@ fn classified(program: &Program) -> Vec<LintError> {
         .unwrap_or_else(|err| panic!("classified: want no error, got {err}"))
 }
 
+/// 段 `decorated` の誤り。
+fn decorated(program: &Program) -> Vec<LintError> {
+    Lint.decorated(&hozo_lint::ops(), program)
+        .unwrap_or_else(|err| panic!("decorated: want no error, got {err}"))
+}
+
 /// `content` の中の、ちょうど一度だけ現れる `needle` の頭の位置。行と列は 1 始まりで、列は、コードポイントで数える。
 fn head(content: &str, needle: &str) -> Pos {
     let mut found = content.match_indices(needle);
@@ -98,6 +104,16 @@ fn assert_declared_with(
 fn assert_classified(content: &str, codes: &[&str], wants: &[(&str, &str)]) {
     assert_stage(
         classified,
+        program_with(content, None, codes),
+        content,
+        wants,
+    );
+}
+
+/// 仕様 `content` の、IR 生成の診断のコードが `codes` で、段 `decorated` の誤りが、`wants` であることを確かめる。
+fn assert_decorated(content: &str, codes: &[&str], wants: &[(&str, &str)]) {
+    assert_stage(
+        decorated,
         program_with(content, None, codes),
         content,
         wants,
@@ -487,13 +503,15 @@ impl Requirements for Cases {
             },
         );
         t.case("DEC_REQ28: `implicit` の効果と read のうち、誤りは、`read fn` に運んだ `implicit` の効果だけ", || {
-            assert_declared(
+            assert_declared_with(
                 "namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  \
                  implicit effect fn stamp();\n  implicit read fn peek(): M?;\n  \
                  decorator stamped for read fn, effect fn: implicit calls stamp;\n  \
                  decorator peeked for read fn, effect fn: implicit calls peek;\n  \
                  @stamped /* read */\n  @peeked\n  read fn all(): M[] reads rows;\n  \
                  @stamped\n  @peeked /* effect */\n  effect fn add(m: M): effects rows.post;\n}\n",
+                None,
+                &["DEC_REQ27", "DEC_REQ27"],
                 &[("DEC_REQ28", "@stamped /* read */")],
             );
         });
@@ -586,6 +604,102 @@ impl Requirements for Cases {
                      classify Actor of never {\n    One: M as M, N as N;\n    Two: N as N;\n    Bare;\n  }\n}\n",
                     &[],
                     &[("CLS_REQ9", "M as M"), ("CLS_REQ9", "N as N;\n    Bare")],
+                );
+            },
+        );
+        t.case(
+            "DEC_REQ6: 位置は、デコレータの宣言（付けた印を含む）。同じ例外がいくつあっても、宣言ごとに一つ",
+            || {
+                assert_decorated(
+                    "namespace a {\n  exception E;\n  exception F;\n  \
+                     @repeatable decorator fn both(): catches E, F recovers throws F, E;\n  \
+                     decorator fn other(): catches E recovers throws F;\n}\n",
+                    &[],
+                    &[("DEC_REQ6", "@repeatable")],
+                );
+            },
+        );
+        t.case(
+            "DEC_REQ17: `return` ごとに一つ。位置は、その文。`try` と `catch` のブロック、アームのブロック、`for` の本体、`disjoint` のアーム、値の `match` のアームのブロックの中の文も",
+            || {
+                assert_decorated(
+                    "namespace a {\n  model T { ok: boolean; }\n  fn ticket(): T;\n  fn ids(): string[];\n  classify Gate of T { Open; Closed; }\n  fn label(): string;\n  fn note();\n  \
+                     decorator fn d(next: fn) {\n    try {\n      next();\n      return label();\n    } catch (e) {\n      return \"caught\";\n    }\n    \
+                     val t = ticket();\n    match (t by Gate) {\n      Open => {\n        return \"open\";\n      };\n      Closed => label();\n    }\n    \
+                     val all = ids();\n    for (val id of all) {\n      return \"loop\";\n    }\n    \
+                     disjoint {\n      note();\n      {\n        note();\n        return \"arm\";\n      }\n    }\n    \
+                     val s = match (t by Gate) {\n      Open => {\n        match (t by Gate) {\n          Open => {\n            return \"inner\";\n          };\n          Closed => note();\n        }\n        return label();\n      };\n      Closed => label();\n    };\n  }\n}\n",
+                    &[],
+                    &[
+                        ("DEC_REQ17", "return label();\n    }"),
+                        ("DEC_REQ17", "return \"caught\""),
+                        ("DEC_REQ17", "return \"open\""),
+                        ("DEC_REQ17", "return \"loop\""),
+                        ("DEC_REQ17", "return \"arm\""),
+                        ("DEC_REQ17", "return \"inner\""),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "DEC_REQ18: 位置は、デコレータの宣言。`catches` の節がいくつあっても、宣言ごとに一つ。本体のない宣言は、当たらない",
+            || {
+                assert_decorated(
+                    "namespace a {\n  exception E;\n  exception F;\n  \
+                     decorator fn bodied(next: fn): catches E recovers catches F ignores {\n    next();\n  }\n  \
+                     decorator fn bare(): catches E recovers;\n}\n",
+                    &[],
+                    &[("DEC_REQ18", "decorator fn bodied")],
+                );
+            },
+        );
+        t.case(
+            "DEC_REQ22: 位置は、デコレータの宣言（付けた印を含む）。節と本体と `@entry` のどれでも、宣言ごとに一つ",
+            || {
+                assert_decorated(
+                    "namespace a {\n  exception E;\n  fn note();\n  \
+                     @hint decorator fn thrower(): throws E;\n  \
+                     @hint decorator fn many(next: fn): throws E outer throws E {\n    next();\n  }\n  \
+                     @entry @hint decorator fn door();\n  \
+                     decorator fn carrier(): implicit calls note;\n  \
+                     @hint decorator fn carried(): implicit calls note;\n  \
+                     @hint decorator fn plain(text: string);\n}\n",
+                    &[],
+                    &[
+                        ("DEC_REQ22", "@hint decorator fn thrower"),
+                        ("DEC_REQ22", "@hint decorator fn many"),
+                        ("DEC_REQ22", "@entry @hint"),
+                        ("DEC_REQ22", "@hint decorator fn carried"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "REL_REQ1: 二度目からの例外ごとに一つ。位置は、デコレータの宣言。`throws` と `outer throws` は、別に数える",
+            || {
+                assert_decorated(
+                    "namespace a {\n  exception E;\n  exception F;\n  \
+                     decorator fn d(): throws E, F throws E, E outer throws F, F;\n  \
+                     decorator fn split(): throws E outer throws E;\n}\n",
+                    &[],
+                    &[
+                        ("REL_REQ1", "decorator fn d"),
+                        ("REL_REQ1", "decorator fn d"),
+                        ("REL_REQ1", "decorator fn d"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "REL_REQ4: `prevents` と `keeps` を両方持つ節（`outer throws` も）ごとに一つ。位置は、デコレータの宣言",
+            || {
+                assert_decorated(
+                    "namespace a {\n  exception E;\n  exception F;\n  \
+                     decorator fn d(): throws E keeps effects prevents effects throws F prevents effects keeps effects;\n  \
+                     decorator fn outside(): outer throws E keeps effects prevents effects;\n  \
+                     decorator fn split(): throws E prevents effects throws F keeps effects;\n}\n",
+                    &[],
+                    &[("REL_REQ4", "decorator fn d"), ("REL_REQ4", "decorator fn d"), ("REL_REQ4", "decorator fn outside")],
                 );
             },
         );
@@ -718,6 +832,26 @@ impl Requirements for Cases {
                         ("CLS_REQ1", "Customer;"),
                         ("CLS_REQ9", "M as M"),
                         ("CLS_REQ2", "classify First"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "段 `decorated`: 名前空間の順、宣言の順。一つの宣言の中は、判定の順",
+            || {
+                assert_decorated(
+                    "namespace b {\n  exception Late;\n  decorator fn late(): catches Late recovers throws Late;\n}\n\
+                 namespace a {\n  exception E;\n  \
+                 @hint decorator fn all(next: fn): catches E recovers throws E, E keeps effects prevents effects {\n    next();\n    return \"x\";\n  }\n}\n",
+                    &[],
+                    &[
+                        ("DEC_REQ6", "decorator fn late"),
+                        ("DEC_REQ6", "@hint"),
+                        ("DEC_REQ17", "return"),
+                        ("DEC_REQ18", "@hint"),
+                        ("DEC_REQ22", "@hint"),
+                        ("REL_REQ1", "@hint"),
+                        ("REL_REQ4", "@hint"),
                     ],
                 );
             },

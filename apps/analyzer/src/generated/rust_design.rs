@@ -2381,6 +2381,52 @@ pub trait Requirements {
     ///   どの classify の `Requirement.ANALYZER_REQ47` と `Requirement.ANALYZER_REQ48` の診断よりも、後ろ。
     /// 指している設計: hozo.analyzer.validExceptionCases、hozo.analyzer.caseDiagnostics
     fn analyzer_req90(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req91 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ91: `decorator fn` の本体の、値の位置の名前と、呼び出しの名前（`Requirement.ANALYZER_REQ81` の表の名前）のうち、次の表に
+    /// 当たるものを、診断にする: 重さは error、位置は、名前の最初の要素。
+    ///
+    /// | 名前 | コード |
+    /// |---|---|
+    /// | 値の位置の名前で、包む相手を受ける引数の名前で始まる | `DEC_REQ15` |
+    /// | 値の位置の名前か、呼び出しの名前で、型を持たない `decorator fn` の引数（`Requirement.ANALYZER_REQ66` の、名前の型の表）の名前で始まる | `DEC_REQ19` |
+    ///
+    /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
+    /// 指している設計: hozo.analyzer.validPlacedValues
+    fn analyzer_req91(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req92 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ92: `decorator fn` の本体の、包む相手の呼び出し（包む相手を受ける引数の名前を呼ぶもの）のうち、次の表に当たるものを、
+    /// 診断にする: 重さは error、コードは `DEC_REQ15`。
+    ///
+    /// | 呼び出し | 位置 |
+    /// |---|---|
+    /// | 引数を書いた | 最初の引数 |
+    /// | `for` の本体か、`disjoint` のアームの中にある | 呼び出し |
+    /// | 前の行に当たらず、囲む `try` のどれかについて、その `catch` のブロックの中にあるか、その `try` のブロックの中にあって、そのブロックの最初の文でない | 呼び出し |
+    ///
+    /// - 一つ目の行と、ほかの行の両方に当たれば、診断は二つで、一つ目の行の診断が、先。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
+    /// 指している設計: hozo.analyzer.validPlacedValues
+    fn analyzer_req92(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req93 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ93: デコレータの宣言のうち、次の表に当たるものを、診断にする: 重さは error。
+    ///
+    /// | 宣言 | 当たるもの | コード | 位置 |
+    /// |---|---|---|---|
+    /// | `decorator fn` | 本体を持ち、包む相手を受ける引数を持たない | `DEC_REQ24` | 宣言の名前 |
+    /// | `decorator fn` | 本体を持たず、包む相手を受ける引数を持つ | `DEC_REQ24` | 包む相手を受ける引数の名前 |
+    /// | `decorator fn` | 本体を持ち、包む相手を受ける引数と同じ名前の引数（残りの引数を含む）を持つ | `DEC_REQ24` | 包む相手を受ける引数の名前 |
+    /// | `decorator fn` | 本体と、包む相手を受ける引数を持ち、本体に、包む相手の呼び出しを、ちょうど一度呼ばずに終わる道がある | `DEC_REQ16` | 宣言の名前 |
+    /// | `decorator fn` | 本体と、`implicit calls` の節を持つ | `DEC_REQ26` | 最初の `implicit calls` の節の `implicit` |
+    /// | `decorator … for` | 付け先（`Requirement.ANALYZER_REQ59` の `targets`）に、`op`、`read`、`effect`、`param` でないものを持ち、`implicit calls` の節を持つ | `DEC_REQ26` | 最初の `implicit calls` の節の `implicit` |
+    /// | どれも | `implicit calls` の節の名前で、`implicit` の `read fn` を指し、付け先が、`read` だけでない | `DEC_REQ27` | その名前 |
+    /// | どれも | `implicit calls` の節の名前で、`implicit` の `effect fn` を指し、付け先が、`effect` だけでない | `DEC_REQ27` | その名前 |
+    ///
+    /// - `DEC_REQ27` は、同じ名前を二度書けば、書いた名前ごとに、一つ。
+    /// - `DEC_REQ16` の道は、`match` のアームごとに分かれる。`throw` のアームと、`throw` で終わるアームのブロックで終わる道は、
+    ///   数えない。`try` の文は、`try` のブロックの中の呼び出しだけを数える。`for` の本体と、`disjoint` のアームの中の呼び出しは、
+    ///   数えない（`Requirement.ANALYZER_REQ92`）。
+    /// - `DEC_REQ16` は、一度も呼ばない道と、二度以上呼ぶ道の両方があっても、宣言ごとに、一つ。
+    /// - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ89` の診断の後ろ。宣言を、op
+    ///   `trees` と同じ順で、一つの宣言の中は、書いた順。
+    /// 指している設計: hozo.analyzer.validDecoratorDecls、hozo.analyzer.decoratorDiagnostics
+    fn analyzer_req93(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2805,6 +2851,21 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ90", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req90(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ91", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req91(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ92", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req92(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ93", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req93(&mut t);
         t.finish();
     });
     s.finish();

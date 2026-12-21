@@ -326,7 +326,7 @@ fn clauses(clauses: &[Clause], own: &[&str], found: &mut Found) {
             Clause::Reads(elements) => (elements, Place::Read),
             Clause::Effects(elements) => (elements, Place::Effect),
             Clause::Calls(called) => (called, Place::Called),
-            Clause::ImplicitCalls(called) => (called, Place::ImplicitCalled),
+            Clause::ImplicitCalls(_, called) => (called, Place::ImplicitCalled),
         };
         names.extend(tokens.iter().map(|name| (name, place)));
     }
