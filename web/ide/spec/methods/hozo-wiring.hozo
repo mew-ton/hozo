@@ -478,7 +478,7 @@ namespace hozo.ide {
     export fn proposeRemoveEffect(effectOp: EffectOp): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（全体俯瞰・シーケンス図・アクティビティ図・ICONIX ロバストネス図・分類逆算表・未配線や契約不整合／ロバストネス違反の検出） */
+  /** レビューの場（全体俯瞰・シーケンス図・アクティビティ図・ICONIX ロバストネス図・分類逆算表・Hozo Read/Effect 表・未配線や契約不整合／ロバストネス違反の検出） */
   namespace review.hozo_wiring {
     /** 操作から伝播しうる例外とその出どころ・副作用関係の追跡結果 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
@@ -521,6 +521,11 @@ namespace hozo.ide {
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn branchInferenceTable(func: hozo.ide.authoring.hozo_wiring.Function): hozo.ide.review.ReviewDiagram;
+
+    /** ユースケース（行）× 名前空間（列）の表で、各セルにその名前空間内の状態（`state`）と `Read`（`read fn`・配線内直接参照）／`Effect`（全 `effects`）の組を一覧する Hozo Read/Effect 表を閲覧・参照する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR20)
+    export fn readEffectTable(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
 
     /** 処理から伝播しうる例外の出どころと副作用関係（`prevents` / `keeps`）を追跡する */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
