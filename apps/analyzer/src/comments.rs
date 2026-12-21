@@ -68,6 +68,9 @@ fn element<'a>(decl: Option<&&'a Decl>, outside: Option<&'a Vec<String>>) -> Ele
 
 /// 宣言一つに書いた、説明のコメント（書いた順）と、デコレータのタグを書ける所なら、付け先の種類。
 fn commented(tree: &Tree) -> Vec<(Option<&'static str>, Option<&Token>)> {
+    if let Tree::Ambient(decl) = tree {
+        return vec![(None, decl.modifiers.doc.as_ref())];
+    }
     let Tree::Union(decl) = tree else {
         let placed = sites(tree).into_iter();
         return placed.map(|(kind, doc, _)| (Some(kind), doc)).collect();
