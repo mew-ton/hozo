@@ -833,6 +833,19 @@ impl ValidCommentTagsCases for Cases {
     }
 }
 
+impl ValidExceptionCasesCases for Cases {
+    /// 例外の分類の、`any exception as …` を持たないケース: CLS_REQ10。
+    fn ok(&self) -> ValidExceptionCasesCase {
+        ValidExceptionCasesCase {
+            names: names(
+                "exception Failed;\nclassify C of any exception {\n  Soft;\n  Hard: any exception as Failed;\n}\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "CLS_REQ10", PATH)), (3, "Soft"))),
+        }
+    }
+}
+
 impl ValidRemainderCasesCases for Cases {
     /// ほかのケースのない classify の、残りのケースと `as none`: `else` が CLS_REQ7、`none` が CLS_REQ8。
     fn ok(&self) -> ValidRemainderCasesCase {
@@ -1066,6 +1079,9 @@ impl LeafCases for Cases {
     fn valid_comment_tags(&self) -> &dyn ValidCommentTagsCases {
         self
     }
+    fn valid_exception_cases(&self) -> &dyn ValidExceptionCasesCases {
+        self
+    }
     fn valid_applied_values(&self) -> &dyn ValidAppliedValuesCases {
         self
     }
@@ -1259,6 +1275,9 @@ impl RuleExamples for Cases {
     }
     fn cls_req8(&self) -> ParseError {
         error("CLS_REQ8")
+    }
+    fn cls_req10(&self) -> ParseError {
+        error("CLS_REQ10")
     }
     fn cls_req11(&self) -> ParseError {
         error("CLS_REQ11")
