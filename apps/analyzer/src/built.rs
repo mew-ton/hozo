@@ -501,6 +501,11 @@ pub(crate) fn valid_application_arguments(names: &Names) -> Vec<ParseError> {
     arguments::miscounted_applications(names, &declared(names))
 }
 
+/// ANALYZER_REQ88
+pub(crate) fn valid_applied_names(names: &Names) -> Vec<ParseError> {
+    arguments::misdirected_applications(names, &declared(names))
+}
+
 /// ANALYZER_REQ83
 pub(crate) fn valid_applied_values(
     calls: &dyn ValidAppliedValuesCalls,

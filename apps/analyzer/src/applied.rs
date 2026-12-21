@@ -3,8 +3,9 @@
 use std::collections::HashMap;
 
 use hozo_ir::generated::{
-    Application, Arg, ArgValue, CaseValue, Classify, ClassifySubject, Decl, DurationLiteral,
-    ListValue, Literal, LiteralValue, RefValue, RefsValue, Span, StringLiteral, Type, VariantValue,
+    Application, Arg, ArgValue, CaseKind, CaseValue, Classify, ClassifySubject, Decl,
+    DurationLiteral, ListValue, Literal, LiteralValue, RefValue, RefsValue, Span, StringLiteral,
+    Type, VariantValue,
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, DecoratorDecl, Modifiers, Tree};
@@ -103,6 +104,18 @@ impl<'a> Classified<'a> {
             },
         }
     }
+
+    /// ケースの絞り `kind` が、この classify に当たるか。
+    pub(crate) fn taken_by(&self, kind: &CaseKind) -> bool {
+        match (&kind.classify, &kind.subject) {
+            (Some(classify), _) => classify == self.name,
+            (None, Some(subject)) => {
+                let same = |type_: &Type| missing(type_) || type_ == subject;
+                missing(subject) || self.subject.is_some_and(same)
+            }
+            (None, None) => true,
+        }
+    }
 }
 
 /// 適用を付けた要素。
@@ -165,7 +178,8 @@ impl Site<'_> {
         target(self.names, name, self.namespace, Place::Unjudged)
     }
 
-    fn reference(&self, name: &Token) -> ArgValue {
+    /// 値に書いた名前 `name` の、値。
+    pub(crate) fn reference(&self, name: &Token) -> ArgValue {
         let text = name.text.as_str();
         if self.own.iter().any(|own| own == text) {
             return ArgValue::Ref(RefValue {
@@ -271,15 +285,7 @@ impl Site<'_> {
 
     /// ケースの絞り `kind`（書いた名前空間は `namespace`）が、classify `of` に当たるか。
     fn narrowed_to(&self, kind: &tree::CaseKind, namespace: &str, of: Classified<'_>) -> bool {
-        let kind = case_kind(self.names, namespace, kind);
-        match (kind.classify, kind.subject) {
-            (Some(classify), _) => classify == of.name,
-            (None, Some(subject)) => {
-                let same = |type_: &Type| missing(type_) || *type_ == subject;
-                missing(&subject) || of.subject.is_some_and(same)
-            }
-            (None, None) => true,
-        }
+        of.taken_by(&case_kind(self.names, namespace, kind))
     }
 
     /// 宣言 `shape` が、付けた要素に当たるか。
