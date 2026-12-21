@@ -347,7 +347,7 @@ struct Caught {
     exceptions: Vec<String>,
     /// アームが、残りのケースを含むか。
     rest: bool,
-    /// 受ける例外が、決まらないか: アームのケースに、分類にないものがある。
+    /// 受ける例外が、決まらないか: 分類が、見つからないか、アームのケースに、分類にないものがある。
     unsettled: bool,
 }
 
@@ -616,7 +616,7 @@ impl Body<'_> {
         }
     }
 
-    /// 受けた例外の値 `atom` の、引数 `param` の型: 受ける例外の、どれもが持ち、型が、どれも等しいもの。
+    /// 受けた例外の値 `atom` の、形の要素 `param` の型: 受ける例外の、どれもが持ち、型が、どれも等しいもの。
     fn thrown(&self, atom: &CaughtAtom, param: &str) -> Option<Type> {
         let inner = self
             .caught
@@ -653,8 +653,21 @@ impl Body<'_> {
         Some(type_.clone())
     }
 
-    /// 受けた例外の値 `atom` の、最初の要素までの型が、決まらない誤り（WIRE_REQ16）。`written` は、その名前の字句。
-    fn unread(&self, written: &Token, atom: &CaughtAtom) {
+    /// 値の位置に書いた名前 `written`（IR は `atom`）が、受けた例外の名前か、型の決まらない、その値である誤り
+    /// （WIRE_REQ16）。
+    fn unread(&self, written: &Token, atom: &Atom) {
+        let atom = match atom {
+            Atom::Caught(atom) => atom,
+            Atom::Name(name) if name.path.len() == 1 && self.local(&name.path[0]) == Some(true) => {
+                let message = format!(
+                    "受けた例外 {} は、型を持たないので、値に書けない",
+                    name.path[0]
+                );
+                self.mistake(Rule::WireReq16, written.clone(), &message);
+                return;
+            }
+            _ => return,
+        };
         let Some(first) = atom.path.first() else {
             return;
         };
@@ -1724,15 +1737,9 @@ impl Body<'_> {
                     path: path[1..].to_vec(),
                     span,
                 };
-                self.unread(token, &atom);
                 return Atom::Caught(atom);
             }
-            Some(true) => {
-                let message = format!("受けた例外 {} は、型を持たないので、値に書けない", path[0]);
-                self.mistake(Rule::WireReq16, token.clone(), &message);
-                return written(path);
-            }
-            Some(false) => return written(path),
+            Some(_) => return written(path),
             None => {}
         }
         let spaced = path.len() > 1 && self.names.index().is_namespace(&path[0]);
@@ -1774,6 +1781,7 @@ impl Body<'_> {
             tree::Primary::Path(token) => {
                 self.value_name(token);
                 let atom = self.name_atom(token);
+                self.unread(token, &atom);
                 self.reach(token, &atom);
                 atom
             }
@@ -1800,7 +1808,9 @@ impl Body<'_> {
                             Some(value) => self.atom(value),
                             None => {
                                 self.value_name(&field.name);
-                                self.name_atom(&field.name)
+                                let atom = self.name_atom(&field.name);
+                                self.unread(&field.name, &atom);
+                                atom
                             }
                         },
                         arm: None,
@@ -2170,9 +2180,10 @@ impl Body<'_> {
                     name: name.clone(),
                     exceptions: exceptions.collect(),
                     rest: cases.iter().any(|case| rests.contains(&case.as_str())),
-                    unsettled: cases
-                        .iter()
-                        .any(|case| !declared.iter().any(|(known, _)| known == case)),
+                    unsettled: classify == MISSING_CLASSIFY
+                        || cases
+                            .iter()
+                            .any(|case| !declared.iter().any(|(known, _)| known == case)),
                 });
             }
             let outer = self.narrowed.len();
