@@ -182,13 +182,14 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// case_diagnostics は classify のケースの誤りの診断: `as` の前、`as` の後ろの型、残りのケースと `as none` の順
+    /// case_diagnostics は classify のケースの誤りの診断: `as` の前、`as` の後ろの型、残りのケースと `as none`、`any exception as …` の順
     pub(crate) fn case_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let subjects: Vec<ParseError> = self.valid_case_subjects(&names)?;
         let types: Vec<ParseError> = self.valid_case_types(&names)?;
         let remainders: Vec<ParseError> = self.valid_remainder_cases(&names)?;
+        let exceptions: Vec<ParseError> = self.valid_exception_cases(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<ParseError>>::clone(&subjects), <Vec<ParseError>>::clone(&types), <Vec<ParseError>>::clone(&remainders)].iter() {
+        for part in vec![<Vec<ParseError>>::clone(&subjects), <Vec<ParseError>>::clone(&types), <Vec<ParseError>>::clone(&remainders), <Vec<ParseError>>::clone(&exceptions)].iter() {
             for error in part.iter() {
                 diagnostics.push(self.diagnostic(&error)?);
             }

@@ -65,11 +65,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validBareCases"))
     }
 
-    /// valid_exception_cases は `any exception as …` の数が合わないケースと、二つのケースにある例外を探す
-    fn valid_exception_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validExceptionCases"))
-    }
-
     /// classified は段: 分類の宣言ごとに、ケースを確かめる
     fn classified(&self, calls: &dyn ClassifiedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.classified"))
@@ -453,8 +448,6 @@ pub trait ClassifiedCalls {
     fn valid_case_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_bare_cases は op hozo.lint.validBareCases を呼ぶ。
     fn valid_bare_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_exception_cases は op hozo.lint.validExceptionCases を呼ぶ。
-    fn valid_exception_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error>;
 }
 
 /// DecoratedCalls は、op hozo.lint.decorated の calls に書いた相手。Leaves::decorated の中身が呼べるのは、これだけ。Impl が実装する。
@@ -666,11 +659,6 @@ impl Impl {
     /// valid_bare_cases は対象のない分類（`of never`）の、`as` を持つケースを探す
     pub(crate) fn valid_bare_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_bare_cases(program, unit)
-    }
-
-    /// valid_exception_cases は `any exception as …` の数が合わないケースと、二つのケースにある例外を探す
-    pub(crate) fn valid_exception_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_exception_cases(program, unit)
     }
 
     /// classified は段: 分類の宣言ごとに、ケースを確かめる
@@ -1073,10 +1061,6 @@ impl ClassifiedCalls for Impl {
 
     fn valid_bare_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_bare_cases(program, unit)
-    }
-
-    fn valid_exception_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_exception_cases(program, unit)
     }
 }
 
