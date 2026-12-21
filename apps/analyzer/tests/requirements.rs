@@ -18448,6 +18448,24 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case(
+            "アームに、その場で書いた model のフィールドのコメントも、見る。名前空間のブロックのコメントの名前は、ブロックを書いた所から探す。ケースのタグは、そのケースに当たる宣言で確かめる: 当たる宣言がなければ、DEC_REQ1 だけ",
+            || {
+                assert_eq!(
+                    marked("/** @see inner */\nnamespace a {\n  model M { id: string; }\n  fn inner();\n  union U {\n    X: {\n      /** @param z フィールド */\n      f: string;\n    };\n  }\n  classify K of M {\n    /** @a.plainK 印がない */\n    A;\n  }\n  classify J of M {\n    /** @a.plainK 当たらない */\n    B;\n  }\n  decorator plainK(text: string) for case of K;\n}\n"),
+                    marks(&[("DEC_REQ1", "a.plainK"), ("DOC_REQ1", "inner"), ("DOC_REQ1", "z"), ("DEC_REQ25", "a.plainK")]),
+                );
+            },
+        );
+        t.case(
+            "同じ名前の op の、後ろの宣言（RES_REQ6）の `@throws` は、その宣言の例外で確かめる",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  exception E;\n  exception Net;\n  decorator fn door(): outer throws Net;\n  fn fetch(m: M): M throws E;\n  /**\n   * @throws Net 外から見たときだけ\n   * @throws E 投げない\n   */\n  @door\n  fn fetch(m: M): M;\n}\n"),
+                    marks(&[("RES_REQ6", "fetch"), ("DOC_REQ1", "E")]),
+                );
+            },
+        );
         t.case("語彙のファイルのコメントも、見る。一つのコメントの中は、タグを書いた順", || {
             let found = parse_with(
                 &[(PATH, "namespace a {\n  fn f();\n}\n")],
