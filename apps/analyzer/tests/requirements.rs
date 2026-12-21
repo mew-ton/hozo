@@ -18520,6 +18520,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "例外の分類: union の指す例外の一部が代わり `$missing:exception` でも、残りの例外は、前に書いた名前と比べる",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  exception Failed;\n  model M { id: string; }\n  union Part { M; Failed; }\n  classify C of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Part;\n  }\n}\n", "CLS_REQ10"),
+                    marks(&[("CLS_REQ10", "Part")]),
+                );
+            },
+        );
+        t.case(
             "例外の分類でない classify の `any exception as …` は CLS_REQ10。位置は、その `any`。対象が `never` の classify も",
             || {
                 assert_eq!(
@@ -18529,13 +18538,12 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "診断の並び: CLS_REQ10 は、classify を書いた順で、`as else`（CLS_REQ7）と `as none`（CLS_REQ8）の診断の後ろ",
+            "診断の並び: CLS_REQ10 は、どの classify の `as else`（CLS_REQ7）と `as none`（CLS_REQ8）の診断よりも後ろで、classify を書いた順",
             || {
-                let codes: Vec<String> = marked("namespace a {\n  exception Failed;\n  model M { id: string; }\n  classify C of any exception {\n    A;\n  }\n  classify D of M {\n    A: M as else;\n  }\n  classify E of M {\n    A: any exception as Failed;\n  }\n}\n")
-                    .into_iter()
-                    .map(|(code, _)| code)
-                    .collect();
-                assert_eq!(codes, ["CLS_REQ7", "CLS_REQ10", "CLS_REQ10"]);
+                assert_eq!(
+                    marked("namespace a {\n  exception Failed;\n  model M { id: string; }\n  classify C of any exception {\n    A;\n  }\n  classify D of M {\n    A: M as else;\n  }\n  classify E of M {\n    A: any exception as Failed;\n  }\n}\n"),
+                    marks(&[("CLS_REQ7", "else"), ("CLS_REQ10", "A"), ("CLS_REQ10", "any")]),
+                );
             },
         );
     }
