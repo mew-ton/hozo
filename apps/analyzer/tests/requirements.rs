@@ -17863,6 +17863,33 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case(
+            "代わりを含む型のフィールドと引数は、書いていなくても、欠けに数えない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model U { id: string; x: Nope; }\n  fn take(u: U, n: Nope);\n  fn mk(): U {\n    return { id: \"a\" };\n  }\n  fn f() {\n    take({ id: \"b\" });\n    take({ });\n  }\n}\n"),
+                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("BIND_REQ4", "take({ })")]),
+                );
+            },
+        );
+        t.case(
+            "同じ名前の項目（`TYPE_REQ6`）は、最初のものを見る",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model U { id: string; name: string; }\n  model W { u: U; }\n  fn wrap(w: W);\n  fn f() {\n    wrap({ u: { id: \"a\", name: \"n\" }, u: { id: \"b\" } });\n    wrap({ u: { id: \"c\" }, u: { id: \"d\", name: \"n\" } });\n  }\n}\n"),
+                    marks(&[("TYPE_REQ6", "u"), ("TYPE_REQ6", "u"), ("BIND_REQ4", "wrap({ u: { id: \"c\" }, u: { id: \"d\", name: \"n\" } })")]),
+                );
+            },
+        );
+        t.case(
+            "アームのブロックの `return` の値も、見る。`??` の右の値は、見ない呼び出しの引数の中でも、見る。`decorator fn` の本体の `throw` は、見ない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model U { id: string; name: string; }\n  classify K of U { A; B; }\n  exception Busy(wait: duration);\n  state rows: list<U>;\n  fn put(u: U, n: int);\n  fn g(u: U): U {\n    return match (u by K) {\n      A => u;\n      B => {\n        return { id: \"b\" };\n      };\n    };\n  }\n  fn f(maybe: U?) {\n    nope(maybe ?? { id: \"c\" });\n    rows.put(maybe ?? { id: \"d\" });\n  }\n  decorator fn stamped(next: fn, maybe: U?): throws Busy {\n    put(maybe ?? { id: \"e\" });\n    match (maybe by nullable) {\n      None => throw Busy;\n      Some => next();\n    };\n  }\n}\n"),
+                    marks(&[("BIND_REQ4", "{ id: \"b\" }"), ("RES_REQ1", "nope"), ("BIND_REQ4", "{ id: \"c\" }"), ("BIND_REQ4", "{ id: \"d\" }"), ("BIND_REQ4", "{ id: \"e\" }")]),
+                );
+            },
+        );
         t.case("診断の文は、欠けている道を、`.` でつないで、並べる", || {
             let got = parse_with(
                 &[(PATH, "model U { id: string; name: string; }\nmodel W { u: U; tag: string; us: U[]; }\nfn take(w: W, n: int);\nfn f() {\n  take({ u: { id: \"x\" }, us: [{ id: \"y\" }] });\n}\n")],
