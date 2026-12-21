@@ -18104,7 +18104,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "同じ名前の宣言が、いくつもあれば、どれも当たらない適用だけが、当たる。修飾した名前の位置は、名前の全体",
+            "同じ名前の宣言が、いくつもあれば、どの宣言も、付けた要素に当たらない適用だけを、DEC_REQ1 にする。修飾した名前の位置は、名前の全体",
             || {
                 assert_eq!(
                     marked("namespace x {\n  decorator only for model;\n  decorator pair(a: string) for read;\n  decorator pair(b: string) for param;\n}\nnamespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  @x.only\n  fn f();\n  @x.pair(\"v\")\n  fn g(@x.pair(\"v\") id: string);\n  @x.pair(\"v\")\n  read fn all(@x.pair(\"v\") id: string): M[] reads rows;\n}\n"),
@@ -18113,7 +18113,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "classify のケースに付けた適用は、絞りが、その classify に当たらなければ、当たる: classify の名前、対象の型（省略可能な型と、状態の分類は、別）、`never`",
+            "classify のケースに付けた適用は、絞りが、その classify に当たらなければ、DEC_REQ1 にする: classify の名前、対象の型（省略可能な型と、状態の分類は、別）、`never`",
             || {
                 assert_eq!(
                     marked("namespace a {\n  model M { id: string; }\n  model N { id: string; }\n  state rows: list<M>;\n  decorator anyCase for case;\n  decorator bySubject for case of never;\n  decorator byType for case of M;\n  decorator byName for case of Size;\n  decorator mixed for op, case of never, case of Size;\n  classify Size of M { @anyCase @byName @byType @mixed @bySubject Small; Large; }\n  classify Actor of never { @anyCase @bySubject @mixed @byName @byType Customer; }\n  classify Other of N { @byType A; B; }\n  classify Maybe of M? { @byType Here: M? as M; Gone: M? as else; }\n  classify Load of rows { @anyCase @byType @bySubject Idle; Busy; }\n}\n"),
@@ -18122,7 +18122,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "絞りの型か、classify の対象の型が、代わりを含めば、当たらない",
+            "絞りの型か、classify の対象の型が、代わりを含めば、DEC_REQ1 にしない",
             || {
                 assert_eq!(
                     marked("namespace a {\n  model M { id: string; }\n  decorator byLost for case of Nope;\n  decorator byType for case of M;\n  classify K of M { @byLost A; B; }\n  classify L of Gone { @byType A; @byLost B; }\n}\n"),
@@ -18131,12 +18131,24 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前付きデコレータは、元の、先頭の宣言が当たらなければ、当たる。元が、名前付きデコレータか、ないときは、当たらない",
+            "名前付きデコレータは、元の、先頭の宣言が、付けた要素に当たらなければ、DEC_REQ1 にする。元が、名前付きデコレータか、ないときは、DEC_REQ1 にしない",
             || {
                 assert_eq!(
                     marked("namespace a {\n  decorator tag(label: string) for state;\n  decorator short = tag(\"x\");\n  decorator many(first: string) for scalar;\n  decorator many(second: string) for model;\n  decorator first = many(\"z\");\n  decorator twice = short();\n  decorator lost = nope(\"x\");\n  @short @first @twice @lost\n  model M { }\n  @short\n  state s: single<int>;\n  @first\n  scalar S extends string;\n}\n"),
                     marks(&[("RES_REQ1", "nope"), ("DEC_REQ1", "short"), ("DEC_REQ1", "first")]),
                 );
+            },
+        );
+        t.case(
+            "名前付きデコレータの元が、ケースを絞っていれば、ケースの classify で決める",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  classify K of int { @viaK Low; High; }\n  classify L of int { @viaK Small; Large; }\n  decorator c(n: int) for case of K;\n  decorator viaK = c(1);\n}\n"),
+                    marks(&[("DEC_REQ1", "viaK")]),
+                );
+                let got = ir("namespace a {\n  classify K of int { @viaK Low; High; }\n  classify L of int { @viaK Small; Large; }\n  decorator c(n: int) for case of K;\n  decorator viaK = c(1);\n}\n");
+                assert_eq!(bound(&classify_named(&got, "a.K").cases[0].decorators), ["a.c via a.viaK(n: 1)"]);
+                assert_eq!(bound(&classify_named(&got, "a.L").cases[0].decorators), [format!("{MISSING_DECORATOR}()")]);
             },
         );
         t.case(
@@ -18161,7 +18173,9 @@ impl Requirements for Analyzer {
             "名前が、デコレータの宣言を指さない適用は、DEC_REQ1 にしない",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  model M { id: string; }\n  @nope\n  @M\n  fn f();\n}\n"),
+                    marked(
+                        "namespace a {\n  model M { id: string; }\n  @nope\n  @M\n  fn f();\n}\n"
+                    ),
                     marks(&[("RES_REQ1", "nope"), ("RES_REQ4", "M")]),
                 );
             },
