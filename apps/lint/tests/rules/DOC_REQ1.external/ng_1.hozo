@@ -2,11 +2,6 @@
 namespace a {
   model M { id: string; }
   exception Other;
-  /**
-   * 取ってくる。
-   *
-   * @throws Other どこからも出ない
-   */
-  @http.get("/m")                      // ERROR(-2): DOC_REQ1
+  /** @throws Other どこからも出ない */ @http.get("/m") // ERROR: DOC_REQ1
   fn fetch(): M;
 }
