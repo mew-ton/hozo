@@ -18,12 +18,14 @@ use crate::arguments;
 use crate::bodies;
 use crate::carried;
 use crate::classifies;
+use crate::comments;
 use crate::decorators;
 use crate::docs::{described, doc_of};
 use crate::effects::{self, MISSING_CLASSIFY};
 use crate::exceptions;
 use crate::generated::{
-    BuiltCalls, ParseError, Rule, Token, ValidAppliedValuesCalls, ValidPlacedValuesCalls,
+    BuiltCalls, ParseError, Rule, Token, ValidAppliedValuesCalls, ValidCommentTagsCalls,
+    ValidPlacedValuesCalls,
 };
 use crate::headed::{Entry, Sort};
 use crate::lexeme::elements;
@@ -504,6 +506,21 @@ pub(crate) fn valid_application_arguments(names: &Names) -> Vec<ParseError> {
 /// ANALYZER_REQ88
 pub(crate) fn valid_applied_names(names: &Names) -> Vec<ParseError> {
     arguments::misdirected_applications(names, &declared(names))
+}
+
+/// ANALYZER_REQ89
+pub(crate) fn valid_comment_tags(
+    calls: &dyn ValidCommentTagsCalls,
+    names: &Names,
+) -> Result<Vec<ParseError>, Error> {
+    let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
+    let mut decls = declared(names);
+    bodies::wire(&subset, names, &decorators::binds(names), &mut decls)?;
+    Ok(comments::mistagged(
+        names,
+        &decls,
+        &signed::thrown_outside(&decls),
+    ))
 }
 
 /// ANALYZER_REQ83

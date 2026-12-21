@@ -12,6 +12,30 @@ pub(crate) struct Tag<'a> {
     pub(crate) rest: &'a str,
 }
 
+/// コメントの字句 `comment` の中の、バイト位置 `at` から始まる語 `text` の字句。
+fn word(comment: &Token, at: usize, text: &str) -> Token {
+    let start = advance(&comment.range.start, &comment.text[..at]);
+    let end = advance(&start, text);
+    Token {
+        text: text.to_string(),
+        range: Range { start, end },
+    }
+}
+
+impl Tag<'_> {
+    /// デコレータのタグの、`@` の後ろの名前。
+    pub(crate) fn decorator(&self, comment: &Token) -> Token {
+        word(comment, self.offset + 1, &self.word[1..])
+    }
+
+    /// タグの後ろの、最初の語。
+    pub(crate) fn name(&self, comment: &Token) -> Option<Token> {
+        let name = self.rest.split_whitespace().next()?;
+        let gap = self.rest.len() - self.rest.trim_start().len();
+        Some(word(comment, self.offset + self.word.len() + gap, name))
+    }
+}
+
 pub(crate) enum Line<'a> {
     Tag(Tag<'a>),
     /// 頭の空白・`*`・空白 1 つと、終わりの空白を除いた行。
@@ -129,18 +153,9 @@ pub(crate) fn decorator_tags(token: &Token) -> Vec<(Token, String)> {
         if !is_decorator_tag(tag.word) || tag.rest.trim().is_empty() {
             continue;
         }
-        let name = &tag.word[1..];
-        let start = advance(&token.range.start, &comment[..tag.offset + 1]);
-        let end = advance(&start, name);
         let mut text = vec![tag.rest];
         text.extend(texts(&lines[at + 1..]));
-        found.push((
-            Token {
-                text: name.to_string(),
-                range: Range { start, end },
-            },
-            text.join("\n").trim().to_string(),
-        ));
+        found.push((tag.decorator(token), text.join("\n").trim().to_string()));
     }
     found
 }

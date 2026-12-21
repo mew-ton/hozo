@@ -1125,20 +1125,50 @@ impl<'a> Signing<'a> {
     }
 }
 
+impl<'a> Signing<'a> {
+    fn new(
+        decls: &[(usize, &str, Decl)],
+        firsts: &'a HashMap<String, Decl>,
+        known: &'a Known,
+    ) -> Signing<'a> {
+        let mut signing = Signing {
+            firsts,
+            cyclic: HashSet::new(),
+            reads: HashMap::new(),
+            spaces: spaces(decls),
+            known,
+            outcomes: HashMap::new(),
+            pure: HashMap::new(),
+        };
+        signing.cycles();
+        signing
+    }
+}
+
+/// op の宣言の番号ごとの、op の名前空間でない名前空間から見た、その宣言の例外。
+pub(crate) fn thrown_outside(decls: &[(usize, &str, Decl)]) -> HashMap<usize, Vec<String>> {
+    let firsts = firsts(decls);
+    let known = Known::new(decls);
+    let mut signing = Signing::new(decls, &firsts, &known);
+    let mut first = HashSet::new();
+    let mut found = HashMap::new();
+    for (order, space, decl) in decls {
+        let leading = first.insert(name_of(decl).clone());
+        let Decl::Op(op) = decl else { continue };
+        let outcome = match (leading, signing.op(&op.name)) {
+            (true, Some(pointed)) => signing.named_outcome(pointed, true),
+            _ => signing.op_outcome(op, space, true, false),
+        };
+        found.insert(*order, outcome.exceptions);
+    }
+    found
+}
+
 /// op の宣言に、`signature` を入れる。
 pub(crate) fn sign(decls: &mut [(usize, &str, Decl)]) {
     let firsts = firsts(decls);
     let known = Known::new(decls);
-    let mut signing = Signing {
-        firsts: &firsts,
-        cyclic: HashSet::new(),
-        reads: HashMap::new(),
-        spaces: spaces(decls),
-        known: &known,
-        outcomes: HashMap::new(),
-        pure: HashMap::new(),
-    };
-    signing.cycles();
+    let mut signing = Signing::new(decls, &firsts, &known);
     let mut first = HashSet::new();
     for (_, space, decl) in decls.iter_mut() {
         let leading = first.insert(name_of(decl).clone());
