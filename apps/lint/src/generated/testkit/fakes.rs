@@ -85,7 +85,6 @@ pub struct LeavesFake {
     pub valid_own_calls: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_operations: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_list_writes: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_filled: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub wired: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, crate::generated::Limits), Vec<crate::generated::LintError>>,
     pub valid_exhaustive: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_subject_type: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
@@ -420,10 +419,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_list_writes(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_list_writes.call("LeavesFake.valid_list_writes", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_list_writes(program, unit)))
-    }
-
-    fn valid_filled(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_filled.call("LeavesFake.valid_filled", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_filled(program, unit)))
     }
 
     fn wired(&self, calls: &dyn crate::generated::WiredCalls, program: &hozo_ir::generated::Program, limits: &crate::generated::Limits) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

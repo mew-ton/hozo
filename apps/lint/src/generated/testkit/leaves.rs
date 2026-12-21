@@ -1110,20 +1110,6 @@ pub struct ValidListWritesCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidFilledCases は、op hozo.lint.validFilled の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidFilledCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidFilledCase;
-}
-
-/// ValidFilledCase は、op hozo.lint.validFilled の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidFilledCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// WiredCases は、op hozo.lint.wired の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait WiredCases {
     /// ok は、正常に終わるケース。
@@ -1361,7 +1347,6 @@ pub trait LeafCases {
     fn valid_own_calls(&self) -> &dyn ValidOwnCallsCases;
     fn valid_operations(&self) -> &dyn ValidOperationsCases;
     fn valid_list_writes(&self) -> &dyn ValidListWritesCases;
-    fn valid_filled(&self) -> &dyn ValidFilledCases;
     fn wired(&self) -> &dyn WiredCases;
     fn valid_exhaustive(&self) -> &dyn ValidExhaustiveCases;
     fn valid_subject_type(&self) -> &dyn ValidSubjectTypeCases;
@@ -2162,16 +2147,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validListWrites/OK", || {
         let k = c.valid_list_writes().ok();
         let got = leaves.valid_list_writes(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validFilled/OK", || {
-        let k = c.valid_filled().ok();
-        let got = leaves.valid_filled(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
