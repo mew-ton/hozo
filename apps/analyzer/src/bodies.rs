@@ -442,14 +442,6 @@ fn collects(name: &str, statements: &[tree::Stmt]) -> bool {
     false
 }
 
-/// 囲む `try` 一つ。
-struct Tried {
-    /// `catch` のブロックの中か。
-    catching: bool,
-    /// `try` のブロックの、最初の文が、呼び出しなら、その範囲。
-    first: Option<Range>,
-}
-
 /// 本体一つを写す間の、見えている名前と、囲むアーム。
 pub(crate) struct Body<'a> {
     names: &'a Names,
@@ -462,8 +454,9 @@ pub(crate) struct Body<'a> {
     untyped: Vec<String>,
     /// 囲む `for` の本体と、`disjoint` のアームの数。
     confined: usize,
-    /// 囲む `try`（外側から）。
-    tries: Vec<Tried>,
+    /// 囲む `try` ごとの、その `try` のブロックの最初の文が呼び出しなら、その範囲（外側から）。
+    /// `catch` のブロックの呼び出しは、どれとも一致しない。
+    tries: Vec<Option<Range>>,
     firsts: &'a HashMap<String, Decl>,
     subset: Subset<'a>,
     /// `subset` の、最初の失敗。
@@ -1664,7 +1657,7 @@ impl Body<'_> {
         let misplaced = self
             .tries
             .iter()
-            .any(|tried| tried.catching || tried.first.as_ref() != Some(&call.range));
+            .any(|first| first.as_ref() != Some(&call.range));
         if misplaced {
             let message = format!(
                 "包んだ関数の呼び出し {}() は、catch のブロックには書けず、try のブロックなら、その最初の文",
@@ -2708,14 +2701,8 @@ impl Body<'_> {
                     Some(tree::StmtForm::Call(call)) => Some(call.range.clone()),
                     _ => None,
                 };
-                self.tries.push(Tried {
-                    catching: false,
-                    first,
-                });
+                self.tries.push(first);
                 let body = self.statements(&tried.body);
-                if let Some(tried) = self.tries.last_mut() {
-                    tried.catching = true;
-                }
                 let name = tried.caught.text.clone();
                 let catching = self.span(&tried.catching);
                 self.locals.push(Local {
