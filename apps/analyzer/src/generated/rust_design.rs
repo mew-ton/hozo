@@ -1636,13 +1636,13 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ75`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req68(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req69 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ69: `Call.bound` は、その呼び出しで、`bind` が埋める位置（`language.ir.BoundPosition`）。op の本体の中の、op の呼び出し
-    /// （`OpCallee`）が、持つ。ほかの `Call`（read、効果、包む相手の呼び出し、`op` が、代わり `$missing:fn` の `OpCallee`、例外と
-    /// `decorator fn` の本体の中の呼び出し）は、空（`decorator fn` の本体は、未決: #737）。
+    /// analyzer_req69 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ69: `Call.bound` は、その呼び出しで、`bind` が埋める位置（`language.ir.BoundPosition`）。op と `decorator fn` の本体の中の、
+    /// op の呼び出し（`OpCallee`）が、持つ。ほかの `Call`（read、効果、包む相手の呼び出し、`op` が、代わり `$missing:fn` の
+    /// `OpCallee`、例外の本体の中の呼び出し）は、空。
     ///
-    /// 名前空間 `N` の op の本体の中で、op `O` を呼ぶ `Call` の `bound` は、`Program.binds` の順に、`namespace` が `N` の
-    /// `Bind` `b` ごとに、`b` が `O` に当たる位置を、その順に並べたもの。`path` は、その位置、`state` は、`b` の `state`。次の位置は、
-    /// 入らない。
+    /// 名前空間 `N` の op か `decorator fn` の本体の中で、op `O` を呼ぶ `Call` の `bound` は、`Program.binds` の順に、
+    /// `namespace` が `N` の `Bind` `b` ごとに、`b` が `O` に当たる位置を、その順に並べたもの。`path` は、その位置、`state` は、
+    /// `b` の `state`。次の位置は、入らない。
     ///
     /// - 呼び出しが、明示した位置。
     /// - 前に並べた位置と、同じ `path` の位置。一方の `path` が、他方の頭に当たる位置は、どちらも入る。
@@ -2238,9 +2238,8 @@ pub trait Requirements {
     ///
     /// - 欠けているものが、一つでもあれば、見る所一つに、診断は、一つ。最も外の `RecordAtom` は、並びの要素なら、要素ごとに、
     ///   見る。
-    /// - 引数を確かめない呼び出し（`Requirement.ANALYZER_REQ74`）と、`decorator fn` の本体の中の `Call` と `ThrowBody` は、
-    ///   見ない。`decorator fn` の本体の、呼び出しの引数の外の値は、見る。`??` の右の値は、
-    ///   見ない呼び出しの引数の中でも、見る。
+    /// - 引数を確かめない呼び出し（`Requirement.ANALYZER_REQ74`）は、見ない。`??` の右の値は、見ない呼び出しの引数の中でも、
+    ///   見る。
     /// - 受ける側の型を持たない位置と、受ける側の型が、代わり（`language.IRSpec.Missing`）を含む位置は、見ない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、`Requirement.ANALYZER_REQ74` と同じ決まりで、
     ///   見る所の診断は、その中の値の、型の診断の後ろ。

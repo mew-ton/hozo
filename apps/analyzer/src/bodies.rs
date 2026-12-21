@@ -462,10 +462,8 @@ pub(crate) struct Body<'a> {
     narrowed: Vec<Narrowed>,
     /// `return` の式の、受ける側の型。
     returns: Option<Type>,
-    /// op の本体なら、`bind` の位置を決めるもの。
+    /// op か `decorator fn` の本体なら、`bind` の位置を決めるもの。
     binding: Option<Binding<'a>>,
-    /// `decorator fn` の本体か: `bind` の埋める位置が、付け先で決まるので、呼び出しの BIND_REQ4 を見ない。
-    decorating: bool,
     /// 本体を直に書いたアームの、`match` の対象（値の対象で、絞り込めるもの）。
     subject: Option<Key>,
     /// 型の誤り。
@@ -506,7 +504,6 @@ impl<'a> Body<'a> {
             narrowed: Vec::new(),
             returns: None,
             binding: None,
-            decorating: false,
             subject: None,
             mistakes: RefCell::new(Vec::new()),
         }
@@ -1160,9 +1157,6 @@ impl Body<'_> {
         bound: &[BoundPosition],
         at: Token,
     ) {
-        if self.decorating {
-            return;
-        }
         let mut found = Vec::new();
         for param in params {
             let Some(type_) = taken(param) else { continue };
@@ -2752,7 +2746,6 @@ pub(crate) fn wire(
             typed.collect(),
         );
         body.wrapped = wrapped.map(|name| name.text.as_str());
-        body.decorating = matches!(decl, Decl::Decorator(_));
         body.returns = match &*decl {
             Decl::Op(decl) => decl.returns.clone(),
             Decl::Exception(decl) => decl.shape.as_ref().map(|shape| {
@@ -2762,7 +2755,7 @@ pub(crate) fn wire(
             }),
             _ => None,
         };
-        body.binding = matches!(decl, Decl::Op(_)).then_some(Binding {
+        body.binding = matches!(decl, Decl::Op(_) | Decl::Decorator(_)).then_some(Binding {
             binds,
             firsts: &firsts,
             spaces: &spaces,
