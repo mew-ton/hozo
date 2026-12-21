@@ -1149,9 +1149,19 @@ pub trait Requirements {
     /// | `span` | `@` から、引数の `)` まで。引数を書かなければ、名前まで。タグは、`@` から、名前まで |
     ///
     /// 適用の指す宣言は、適用の名前を `Requirement.ANALYZER_REQ21` の決まりで探した先の、名前空間と名前を持つ、デコレータの
-    /// 宣言のうち、付けた要素の、付け先の種類に当たる、先頭のもの。`decorator fn` と `decorator … for` は、`targets`
-    /// （`Requirement.ANALYZER_REQ59`）に、その種類を持てば、当たる。名前付きデコレータは、どの種類にも当たる。名前が、
-    /// 頭に誤りのある宣言を指せば（`Requirement.ANALYZER_REQ25`）、指す宣言は、ない。ケースの絞り（`caseTargets`）は、見ない（未決: #737）。
+    /// 宣言のうち、付けた要素に当たる、先頭のもの。名前が、頭に誤りのある宣言を指せば（`Requirement.ANALYZER_REQ25`）、
+    /// 指す宣言は、ない。当たる宣言のない適用の診断は、`Requirement.ANALYZER_REQ86`。
+    ///
+    /// | デコレータの宣言 | 付けた要素に当たるとき |
+    /// |---|---|
+    /// | `decorator fn`、`decorator … for` | `targets`（`Requirement.ANALYZER_REQ59`）に、付け先の種類を持つ。付けた要素が、classify のケースなら、加えて、`caseTargets` のどれかが、その classify に当たる（下の表） |
+    /// | 名前付きデコレータ | `=` の後ろの名前が指す、先頭のデコレータの宣言が、上の行で当たる。その宣言が、名前付きデコレータか、ないときは、どの要素にも当たる |
+    ///
+    /// | `caseTargets` の要素（`language.ir.CaseKind`） | 当たる classify |
+    /// |---|---|
+    /// | `classify` を持つ | `name` が、その `classify` と同じもの |
+    /// | `subject` を持つ | `subject` が `TypeSubject` で、その `type` が、`CaseKind.subject` と等しいもの。どちらかの型が、代わりを含めば、どの classify も |
+    /// | どちらも持たない | どの classify も |
     ///
     /// 引数の表（`language.ir.Arg`）。「宣言の引数」は、適用の指す宣言の `params`。名前付きデコレータの `alias.args` では、
     /// `=` の後ろの名前が指す、先頭のデコレータの宣言の `params`。
@@ -2265,6 +2275,15 @@ pub trait Requirements {
     ///   合わせて、書いた順。`throw` の診断は、その引数の中の診断の前。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
     fn analyzer_req85(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req86 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ86: デコレータの適用（`Requirement.ANALYZER_REQ62`）のうち、名前が、デコレータの宣言を指すのに、付けた要素に当たる宣言が、
+    /// 一つもないものは、診断にする: 重さは error、コードは `DEC_REQ1`、位置は、適用の名前（`@` の後ろ。タグも、同じ）。
+    ///
+    /// - 名前が、デコレータの宣言を指さない適用は、ここでは、診断にしない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの、`Requirement.ANALYZER_REQ62` の表の要素に付けた適用。
+    /// - 診断の並びは、`Requirement.ANALYZER_REQ74` の診断の後ろ、`Requirement.ANALYZER_REQ83` の診断の前。適用を
+    ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
+    /// 指している設計: hozo.analyzer.validApplicationTargets、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
+    fn analyzer_req86(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2664,6 +2683,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ85", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req85(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ86", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req86(&mut t);
         t.finish();
     });
     s.finish();

@@ -72,20 +72,6 @@ pub struct ValidExportedArgumentsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidTargetsCases は、op hozo.lint.validTargets の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidTargetsCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidTargetsCase;
-}
-
-/// ValidTargetsCase は、op hozo.lint.validTargets の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidTargetsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Decl,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidArgumentsCases は、op hozo.lint.validArguments の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidArgumentsCases {
     /// ok は、正常に終わるケース。
@@ -1259,7 +1245,6 @@ pub trait LeafCases {
     fn valid_doc_once(&self) -> &dyn ValidDocOnceCases;
     fn valid_exported(&self) -> &dyn ValidExportedCases;
     fn valid_exported_arguments(&self) -> &dyn ValidExportedArgumentsCases;
-    fn valid_targets(&self) -> &dyn ValidTargetsCases;
     fn valid_arguments(&self) -> &dyn ValidArgumentsCases;
     fn valid_argument_contents(&self) -> &dyn ValidArgumentContentsCases;
     fn valid_repeats(&self) -> &dyn ValidRepeatsCases;
@@ -1392,16 +1377,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validExportedArguments/OK", || {
         let k = c.valid_exported_arguments().ok();
         let got = leaves.valid_exported_arguments(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validTargets/OK", || {
-        let k = c.valid_targets().ok();
-        let got = leaves.valid_targets(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -44,11 +44,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExportedArguments"))
     }
 
-    /// valid_targets は付けたデコレータのうち、宣言が決める付け先に、この宣言が当たらないものを探す
-    fn valid_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validTargets"))
-    }
-
     /// valid_arguments は付けたデコレータに渡した引数のうち、数か名前が、デコレータの宣言の引数に合わないものを探す
     fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validArguments"))
@@ -477,8 +472,6 @@ pub trait DeclaredCalls {
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exported_arguments は op hozo.lint.validExportedArguments を呼ぶ。
     fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_targets は op hozo.lint.validTargets を呼ぶ。
-    fn valid_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_arguments は op hozo.lint.validArguments を呼ぶ。
     fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_argument_contents は op hozo.lint.validArgumentContents を呼ぶ。
@@ -693,11 +686,6 @@ impl Impl {
     /// valid_exported_arguments は付けたデコレータの引数に渡した op のうち、別の名前空間の、`export` のないものを探す
     pub(crate) fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exported_arguments(program, unit)
-    }
-
-    /// valid_targets は付けたデコレータのうち、宣言が決める付け先に、この宣言が当たらないものを探す
-    pub(crate) fn valid_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_targets(program, unit)
     }
 
     /// valid_arguments は付けたデコレータに渡した引数のうち、数か名前が、デコレータの宣言の引数に合わないものを探す
@@ -1141,10 +1129,6 @@ impl DeclaredCalls for Impl {
 
     fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_exported_arguments(program, unit)
-    }
-
-    fn valid_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_targets(program, unit)
     }
 
     fn valid_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
