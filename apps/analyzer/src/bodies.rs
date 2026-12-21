@@ -1028,9 +1028,6 @@ impl Body<'_> {
         bound: &[BoundPosition],
         found: &mut Vec<String>,
     ) {
-        if missing(to) {
-            return;
-        }
         let target = match self.slot(&Put::Atom(atom), Some(to)) {
             Some((_, arm)) => &arm.type_,
             None => to,
