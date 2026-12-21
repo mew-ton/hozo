@@ -15,8 +15,6 @@ pub trait RuleExamples {
     fn ns_req6(&self) -> crate::generated::LintError;
     /// ns_req4 は、ケース NS_REQ4 に当たる値。
     fn ns_req4(&self) -> crate::generated::LintError;
-    /// dec_req7 は、ケース DEC_REQ7 に当たる値。
-    fn dec_req7(&self) -> crate::generated::LintError;
     /// dec_req13 は、ケース DEC_REQ13 に当たる値。
     fn dec_req13(&self) -> crate::generated::LintError;
     /// dec_req25 は、ケース DEC_REQ25 に当たる値。
@@ -190,13 +188,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::NsReq4) => {}
             Ok(kind) => panic!("want case NS_REQ4, got {}", kind.name()),
             Err(err) => panic!("want case NS_REQ4, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/DEC_REQ7", || {
-        match crate::generated::classify_rule(cases, &x.dec_req7()) {
-            Ok(crate::generated::Rule::DecReq7) => {}
-            Ok(kind) => panic!("want case DEC_REQ7, got {}", kind.name()),
-            Err(err) => panic!("want case DEC_REQ7, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/DEC_REQ13", || {

@@ -44,11 +44,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExportedArguments"))
     }
 
-    /// valid_argument_contents は付けたデコレータに渡した引数のうち、中身が、宣言の引数の型が受けるものに合わないものを探す
-    fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validArgumentContents"))
-    }
-
     /// valid_repeats は二度付けた、`@repeatable` の印のないデコレータを探す
     fn valid_repeats(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validRepeats"))
@@ -462,8 +457,6 @@ pub trait DeclaredCalls {
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exported_arguments は op hozo.lint.validExportedArguments を呼ぶ。
     fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_argument_contents は op hozo.lint.validArgumentContents を呼ぶ。
-    fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_repeats は op hozo.lint.validRepeats を呼ぶ。
     fn valid_repeats(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_doc_tags は op hozo.lint.validDocTags を呼ぶ。
@@ -672,11 +665,6 @@ impl Impl {
     /// valid_exported_arguments は付けたデコレータの引数に渡した op のうち、別の名前空間の、`export` のないものを探す
     pub(crate) fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exported_arguments(program, unit)
-    }
-
-    /// valid_argument_contents は付けたデコレータに渡した引数のうち、中身が、宣言の引数の型が受けるものに合わないものを探す
-    pub(crate) fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_argument_contents(program, unit)
     }
 
     /// valid_repeats は二度付けた、`@repeatable` の印のないデコレータを探す
@@ -1105,10 +1093,6 @@ impl DeclaredCalls for Impl {
 
     fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_exported_arguments(program, unit)
-    }
-
-    fn valid_argument_contents(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_argument_contents(program, unit)
     }
 
     fn valid_repeats(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {

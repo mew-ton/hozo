@@ -91,7 +91,6 @@ namespace hozo.lint {
     DOC_REQ2;
     NS_REQ6;
     NS_REQ4;
-    DEC_REQ7;
     DEC_REQ13;
     DEC_REQ25;
     DEC_REQ28;
@@ -199,9 +198,6 @@ namespace hozo.lint {
   /** 付けたデコレータの引数に渡した op のうち、別の名前空間の、`export` のないものを探す */
   fn validExportedArguments(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.NS_REQ4>;
 
-  /** 付けたデコレータに渡した引数のうち、中身が、宣言の引数の型が受けるものに合わないものを探す */
-  fn validArgumentContents(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ7>;
-
   /** 二度付けた、`@repeatable` の印のないデコレータを探す */
   fn validRepeats(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ13>;
 
@@ -214,10 +210,10 @@ namespace hozo.lint {
   /** 段: 宣言ごとに、名前の書き方、説明のコメント、`export`、付けたデコレータを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn declared(program: language.ir.Program): list<LintError on
-    Rule.NAME_REQ1 | Rule.DOC_REQ1 | Rule.DOC_REQ2 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ7 | Rule.DEC_REQ13
+    Rule.NAME_REQ1 | Rule.DOC_REQ1 | Rule.DOC_REQ2 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ13
     | Rule.DEC_REQ25 | Rule.DEC_REQ28>
     calls validNaming, validDocNames, validDocOnce, validExported, validExportedArguments,
-      validArgumentContents, validRepeats, validDocTags, validCarriedCalls;
+      validRepeats, validDocTags, validCarriedCalls;
 
   // ---- 段 `classified`: 分類の宣言一つ ----
 

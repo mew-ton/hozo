@@ -789,6 +789,19 @@ impl ValidApplicationArgumentsCases for Cases {
     }
 }
 
+impl ValidAppliedNamesCases for Cases {
+    /// union のメンバーの例外と、メンバーでない例外: 後ろのものだけが、DEC_REQ7。
+    fn ok(&self) -> ValidAppliedNamesCase {
+        ValidAppliedNamesCase {
+            names: names(
+                "exception E;\nexception G;\nunion Errors { E; }\ndecorator fn onError(error: Errors);\n@onError(E)\nfn f();\n@onError(G)\nfn g();\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "DEC_REQ7", PATH)), (7, "G"))),
+        }
+    }
+}
+
 impl ValidAppliedValuesCases for Cases {
     /// 口が、部分集合でないと答える: 葉は、引数の型と等しい型の値も、TYPE_REQ4 にする。
     fn ok(&self) -> ValidAppliedValuesCase {
@@ -1027,6 +1040,9 @@ impl LeafCases for Cases {
     fn valid_application_arguments(&self) -> &dyn ValidApplicationArgumentsCases {
         self
     }
+    fn valid_applied_names(&self) -> &dyn ValidAppliedNamesCases {
+        self
+    }
     fn valid_applied_values(&self) -> &dyn ValidAppliedValuesCases {
         self
     }
@@ -1181,6 +1197,9 @@ impl RuleExamples for Cases {
     }
     fn dec_req12(&self) -> ParseError {
         error("DEC_REQ12")
+    }
+    fn dec_req7(&self) -> ParseError {
+        error("DEC_REQ7")
     }
     fn type_req16(&self) -> ParseError {
         error("TYPE_REQ16")

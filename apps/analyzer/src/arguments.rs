@@ -4,8 +4,8 @@ use std::collections::HashMap;
 
 use hozo_common::generated::Range;
 use hozo_ir::generated::{
-    AnyOf, Atom, Decl, Decorator, DurationLiteral, ListAtom, ListItem, Literal, LiteralAtom,
-    NameAtom, OpParam, Param, ParamType, Type,
+    AnyOf, ArgValue, Atom, Decl, Decorator, DurationLiteral, EffectTarget, ListAtom, ListItem,
+    Literal, LiteralAtom, NameAtom, OpParam, Param, ParamType, Type,
 };
 use hozo_runtime::Error;
 
@@ -18,6 +18,7 @@ use crate::generated::{ParseError, Rule, Token};
 use crate::lexeme::{duration_nanos, lexeme, Lexeme};
 use crate::message::{error, shown};
 use crate::names::Names;
+use crate::unions::member_targets;
 
 /// 型を持たない値として読む名前の、`NameAtom.path`: 字句にならない綴りなので、見えている名前に、当たらない。
 const UNTYPED: &str = "$untyped";
@@ -172,19 +173,41 @@ impl Checked<'_> {
 
     /// 適用に書いた引数 `written` の、宣言の引数 `params` に対する、型の誤り。
     fn arguments(&self, written: &[tree::Arg], params: &[Param]) {
-        let plain: Vec<&Param> = params.iter().filter(|param| !param.rest).collect();
-        let rest = params.iter().find(|param| param.rest);
-        for (at, arg) in written.iter().enumerate() {
-            let param = match (&arg.name, plain.get(at), rest) {
-                (Some(name), ..) => plain.iter().find(|param| param.name == name.text).copied(),
-                (None, Some(param), _) => Some(*param),
-                (None, None, rest) => rest,
-            };
-            if let Some(param) = param {
-                self.value(&arg.value, param);
-            }
+        for (arg, param) in received(written, params) {
+            self.value(&arg.value, param);
         }
     }
+}
+
+/// 書いた引数 `written` と、その値を受ける、宣言の引数。受ける引数のないものは、除く。
+fn received<'a>(written: &'a [tree::Arg], params: &'a [Param]) -> Vec<(&'a tree::Arg, &'a Param)> {
+    let plain: Vec<&Param> = params.iter().filter(|param| !param.rest).collect();
+    let rest = params.iter().find(|param| param.rest);
+    let taken = written.iter().enumerate().filter_map(|(at, arg)| {
+        let param = match (&arg.name, plain.get(at), rest) {
+            (Some(name), ..) => plain.iter().find(|param| param.name == name.text).copied(),
+            (None, Some(param), _) => Some(*param),
+            (None, None, rest) => rest,
+        };
+        Some((arg, param?))
+    });
+    taken.collect()
+}
+
+/// 宣言の並びの番号ごとの、その宣言の引数。
+fn taking<'a>(decls: &'a [(usize, &str, Decl)]) -> HashMap<usize, &'a [OpParam]> {
+    let mut found: HashMap<usize, &[OpParam]> = HashMap::new();
+    for (order, _, decl) in decls {
+        let params = match decl {
+            Decl::Op(decl) => &decl.params,
+            Decl::Exception(decl) => &decl.params,
+            Decl::Effect(decl) => &decl.params,
+            Decl::Read(decl) => &decl.params,
+            _ => continue,
+        };
+        found.insert(*order, params);
+    }
+    found
 }
 
 /// 宣言の完全な名前ごとの、デコレータの宣言（書いた順）。
@@ -252,62 +275,198 @@ fn miscounted(applied: &tree::Decorator, params: &[Param]) -> Vec<(Token, String
     found
 }
 
-/// ANALYZER_REQ87
-pub(crate) fn miscounted_applications(
+/// 指す宣言のある適用を、書いた順に `visit` に渡す: 適用を付けた要素、書いた適用、指す宣言、名前付きデコレータの宣言の
+/// `=` の後ろの適用か。
+fn applications(
     names: &Names,
     decls: &[(usize, &str, Decl)],
-) -> Vec<ParseError> {
+    visit: &mut dyn FnMut(&Site<'_>, &tree::Decorator, &Decorator, bool),
+) {
     let decorators = decorators(decls);
     let classified = classified(decls);
-    let mut mistakes = Vec::new();
+    let taking = taking(decls);
     for (order, (file, placed)) in names.trees().enumerate() {
-        let namespace = placed.namespace.as_str();
+        let params = taking.get(&order).copied().unwrap_or_default();
+        let own: Vec<String> = params.iter().map(|param| param.name.clone()).collect();
         let of = classified
             .get(&order)
             .map(|classify| Classified::new(classify));
         let site = |kind| Site {
             names,
             file,
-            namespace,
+            namespace: placed.namespace.as_str(),
             kind,
-            own: &[],
+            own: &own,
             of: of.filter(|_| kind == "case"),
         };
         for (kind, _, written) in sites(&placed.tree) {
+            let site = site(kind);
             for applied in written {
-                let declared = site(kind)
-                    .hit(&applied.name)
-                    .and_then(|(name, at)| decorators.get(name.as_str())?.get(at).copied());
-                let Some(declared) = declared else { continue };
-                if declared.alias.is_none() {
-                    let found = miscounted(applied, &declared.params).into_iter();
-                    mistakes.extend(
-                        found.map(|(at, message)| error(Rule::DecReq11, file, at, message)),
-                    );
-                } else if let Some(at) = span(&applied.args) {
-                    let message = format!(
-                        "名前付きデコレータ {} は、引数を固定しているので、引数を渡せない",
-                        shown(&applied.name)
-                    );
-                    mistakes.push(error(Rule::DecReq11, file, at, message));
+                let hit = site.hit(&applied.name);
+                let declared = hit.and_then(|(name, at)| decorators.get(name.as_str())?.get(at));
+                if let Some(declared) = declared {
+                    visit(&site, applied, declared, false);
                 }
             }
         }
         if let Tree::Decorator(DecoratorDecl::Alias(alias)) = &placed.tree {
-            let target = &alias.target;
-            let origin = site("decorator").origin(&target.name);
-            let declared = origin.and_then(|name| decorators.get(name.as_str())?.first().copied());
-            let Some(declared) = declared else { continue };
-            if declared.alias.is_some() {
-                let message = format!("元の {} も、名前付きデコレータ", shown(&target.name));
-                mistakes.push(error(Rule::DecReq12, file, target.name.clone(), message));
-            } else {
-                let found = miscounted(target, &declared.params).into_iter();
-                mistakes
-                    .extend(found.map(|(at, message)| error(Rule::DecReq12, file, at, message)));
+            let site = site("decorator");
+            let origin = site.origin(&alias.target.name);
+            let declared = origin.and_then(|name| decorators.get(name.as_str())?.first());
+            if let Some(declared) = declared {
+                visit(&site, &alias.target, declared, true);
             }
         }
     }
+}
+
+/// ANALYZER_REQ87
+pub(crate) fn miscounted_applications(
+    names: &Names,
+    decls: &[(usize, &str, Decl)],
+) -> Vec<ParseError> {
+    let mut mistakes = Vec::new();
+    applications(names, decls, &mut |site, applied, declared, fixing| {
+        let rule = if fixing {
+            Rule::DecReq12
+        } else {
+            Rule::DecReq11
+        };
+        let name = &applied.name;
+        let found = match (&declared.alias, fixing) {
+            (None, _) => miscounted(applied, &declared.params),
+            (Some(_), true) => {
+                let message = format!("元の {} も、名前付きデコレータ", shown(name));
+                vec![(name.clone(), message)]
+            }
+            (Some(_), false) => {
+                let message = format!(
+                    "名前付きデコレータ {} は、引数を固定しているので、引数を渡せない",
+                    shown(name)
+                );
+                span(&applied.args)
+                    .map(|at| (at, message))
+                    .into_iter()
+                    .collect()
+            }
+        };
+        let found = found.into_iter();
+        mistakes.extend(found.map(|(at, message)| error(rule, site.file, at, message)));
+    });
+    mistakes
+}
+
+/// 名前の指す宣言が、宣言の引数の型の受けるものかを、確かめるための表。
+struct Pointed<'a> {
+    /// 名前だけの union の `name` ごとの、メンバーの `target`。
+    members: HashMap<String, Vec<String>>,
+    /// 効果の `name` ごとの、宛先。
+    effects: HashMap<&'a str, &'a Option<EffectTarget>>,
+    /// ケースを持つ classify の `name` ごとの、classify。
+    classifies: HashMap<&'a str, Classified<'a>>,
+}
+
+impl Pointed<'_> {
+    /// 宣言の `target` の指す宣言: 名前だけの union は、そのメンバー。代わりを含むなら、なし。
+    fn opened<'b>(&'b self, target: &'b str) -> Option<Vec<&'b str>> {
+        let found = match self.members.get(target) {
+            Some(members) => members.iter().map(String::as_str).collect(),
+            None => vec![target],
+        };
+        let known = found.iter().all(|target| !target.starts_with('$'));
+        known.then_some(found)
+    }
+
+    /// 宣言の引数 `param` が、値 `value` を受けないなら、その文。
+    fn refused(&self, value: &ArgValue, param: &Param) -> Option<String> {
+        match (&param.type_, value) {
+            (ParamType::Any(any), ArgValue::Ref(pointed)) => {
+                let on = any.on.as_ref().filter(|on| !on.state.starts_with('$'))?;
+                let off = |target: &&str| match self.effects.get(target) {
+                    Some(Some(EffectTarget::Builtin(to))) => {
+                        to.state != on.state || to.operation != on.operation
+                    }
+                    Some(_) => true,
+                    None => false,
+                };
+                let message = || "効果の宛先が、引数の `on` と違う".to_string();
+                self.opened(&pointed.target)?.iter().any(off).then(message)
+            }
+            (ParamType::Any(any), ArgValue::Case(case)) => {
+                let kind = any.case.as_ref()?;
+                let subject = self.classifies.get(case.classify.as_str());
+                let of = Classified {
+                    name: &case.classify,
+                    subject: subject.and_then(|classify| classify.subject),
+                };
+                (!of.taken_by(kind)).then(|| "ケースの絞りに、当たらない".to_string())
+            }
+            (ParamType::Type(taken), ArgValue::Ref(pointed)) => {
+                let mut allowed: Vec<&str> = Vec::new();
+                for type_ in &taken.types {
+                    let Type::Ref(union) = type_ else { return None };
+                    let members = self.members.get(&union.target)?;
+                    allowed.extend(members.iter().map(String::as_str));
+                }
+                let given = self.opened(&pointed.target)?;
+                if allowed.iter().any(|target| target.starts_with('$')) {
+                    return None;
+                }
+                let outside = given.iter().any(|target| !allowed.contains(target));
+                outside.then(|| "union のメンバーでない".to_string())
+            }
+            _ => None,
+        }
+    }
+}
+
+/// ANALYZER_REQ88
+pub(crate) fn misdirected_applications(
+    names: &Names,
+    decls: &[(usize, &str, Decl)],
+) -> Vec<ParseError> {
+    let mut pointed = Pointed {
+        members: HashMap::new(),
+        effects: HashMap::new(),
+        classifies: HashMap::new(),
+    };
+    for (name, members) in member_targets(names) {
+        let targets = members.into_iter().map(|(target, _)| target).collect();
+        pointed.members.insert(name, targets);
+    }
+    for (_, _, decl) in decls {
+        match decl {
+            Decl::Effect(effect) => {
+                pointed
+                    .effects
+                    .entry(&effect.name)
+                    .or_insert(&effect.target);
+            }
+            Decl::Classify(classify) => {
+                let of = Classified::new(classify);
+                pointed.classifies.entry(&classify.name).or_insert(of);
+            }
+            _ => {}
+        }
+    }
+    let mut mistakes = Vec::new();
+    applications(names, decls, &mut |site, applied, declared, _| {
+        for (arg, param) in received(&applied.args, &declared.params) {
+            let tree::ArgValue::Terms(terms) = &arg.value else {
+                continue;
+            };
+            for term in terms {
+                if let Some(reason) = pointed.refused(&site.reference(term), param) {
+                    let message = format!(
+                        "{} は、引数 `{}` に渡せない: {reason}",
+                        shown(term),
+                        param.name
+                    );
+                    mistakes.push(error(Rule::DecReq7, site.file, term.clone(), message));
+                }
+            }
+        }
+    });
     mistakes
 }
 
@@ -320,17 +479,7 @@ pub(crate) fn wrongly_applied(
     let seen = seen(decls);
     let firsts = firsts(decls);
     let decorators = decorators(decls);
-    let mut taking: HashMap<usize, &[OpParam]> = HashMap::new();
-    for (order, _, decl) in decls {
-        let params = match decl {
-            Decl::Op(decl) => &decl.params,
-            Decl::Exception(decl) => &decl.params,
-            Decl::Effect(decl) => &decl.params,
-            Decl::Read(decl) => &decl.params,
-            _ => continue,
-        };
-        taking.insert(*order, params);
-    }
+    let taking = taking(decls);
     let classified = classified(decls);
     let mut mistakes = Vec::new();
     for (order, (file, placed)) in names.trees().enumerate() {

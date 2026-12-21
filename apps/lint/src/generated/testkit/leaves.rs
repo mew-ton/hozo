@@ -72,20 +72,6 @@ pub struct ValidExportedArgumentsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidArgumentContentsCases は、op hozo.lint.validArgumentContents の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidArgumentContentsCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidArgumentContentsCase;
-}
-
-/// ValidArgumentContentsCase は、op hozo.lint.validArgumentContents の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidArgumentContentsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Decl,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidRepeatsCases は、op hozo.lint.validRepeats の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidRepeatsCases {
     /// ok は、正常に終わるケース。
@@ -1217,7 +1203,6 @@ pub trait LeafCases {
     fn valid_doc_once(&self) -> &dyn ValidDocOnceCases;
     fn valid_exported(&self) -> &dyn ValidExportedCases;
     fn valid_exported_arguments(&self) -> &dyn ValidExportedArgumentsCases;
-    fn valid_argument_contents(&self) -> &dyn ValidArgumentContentsCases;
     fn valid_repeats(&self) -> &dyn ValidRepeatsCases;
     fn valid_doc_tags(&self) -> &dyn ValidDocTagsCases;
     fn valid_carried_calls(&self) -> &dyn ValidCarriedCallsCases;
@@ -1347,16 +1332,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validExportedArguments/OK", || {
         let k = c.valid_exported_arguments().ok();
         let got = leaves.valid_exported_arguments(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validArgumentContents/OK", || {
-        let k = c.valid_argument_contents().ok();
-        let got = leaves.valid_argument_contents(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

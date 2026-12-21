@@ -1922,7 +1922,7 @@ pub trait Requirements {
     /// - `val`、値を入れる文、集める文、`for` の `of`、`??` の位置の診断は、`Requirement.ANALYZER_REQ75`。
     /// - 値の `match` のアームの本体の位置の診断は、`Requirement.ANALYZER_REQ76`。
     /// - 足りない引数と項目の診断（`BIND_REQ4`）は、`Requirement.ANALYZER_REQ84`。
-    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req74(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req75 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ75: 配線の本体（`Requirement.ANALYZER_REQ64`）の、`val`、値を入れる文、集める文、`for` の `of`、`??` の、型の誤りを、診断に
     /// する: 重さは error。言葉（受ける側の型、当てはまる）は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
@@ -1980,7 +1980,7 @@ pub trait Requirements {
     /// - この要求の診断と、`Requirement.ANALYZER_REQ74` の診断は、一つの本体の中で、合わせて、書いた順。`??` の診断は、
     ///   その値を書いた位置の診断の前で、一つの `??` の中は、`value` の診断、`fallback` の中の診断、`fallback` の診断の順。
     /// - `MatchExpr` の、アームの本体の診断は、`Requirement.ANALYZER_REQ76`。
-    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req75(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req76 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ76: 値の `match`（`MatchExpr`）の、アームの本体の、型の誤りを、診断にする: 重さは error。本体の数え方は、
     /// `Requirement.ANALYZER_REQ68` のもの。受ける側の型は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
@@ -2012,7 +2012,7 @@ pub trait Requirements {
     /// - 中の位置の、外れたときのコードは、`Requirement.ANALYZER_REQ74` と同じ決まり。
     /// - この要求の診断と、`Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ75` の診断は、一つの本体の中で、合わせて、
     ///   書いた順。`match` の表の診断は、その `match` の、アームの中の診断の前。
-    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req76(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req77 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ77: 次の表の位置に書いた型の式のうち、当たるものは、診断にする: 重さは error、コードは `TYPE_REQ20`、位置は、その型の式の、
     /// 最初の字句。`U` は、`unknown` の `CoreType` と、それを中に持つ `OptionalType`。
@@ -2067,7 +2067,7 @@ pub trait Requirements {
     ///   診断は、その `match` の式の診断（`Requirement.ANALYZER_REQ76`）の前。
     /// - 宣言の部分の先を辿る名前の値（`M.id`、`U.Arm.x`）と、呼び出しの名前の診断は、`Requirement.ANALYZER_REQ81`。
     /// - 宣言の木に書いた名前（型の式の `S.x`、`T on C.K` の、classify にないケース）の診断は、`Requirement.ANALYZER_REQ82`。
-    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req79(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req80 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ80: 効果の `row`（`Requirement.ANALYZER_REQ56`）は、宛先 `S.post`、`S.put`、`S.delete` に続けた `as` の節で決まる。
     ///
@@ -2223,10 +2223,11 @@ pub trait Requirements {
     ///
     /// - 診断の位置は、その値: `[…]` は、`[` から `]` まで。`\|` でつないだ値は、最初の項から、最後の項まで。
     /// - 受ける側の型が、代わりを含む値と、型を持たない値は、`Requirement.ANALYZER_REQ74` と同じく、診断にしない。
-    /// - 名前の指す宣言の種類が、引数の型に合うかは、見ない。
+    /// - 名前の指す宣言が、引数の型の受けるものかの診断は、`Requirement.ANALYZER_REQ88`。それより広く、名前の指す宣言の種類が、
+    ///   引数の型に合うかは、見ない。
     /// - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ74` の診断の後ろ。適用を
     ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
-    /// 指している設計: hozo.analyzer.validAppliedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.validAppliedValues、hozo.analyzer.applicationDiagnostics、hozo.analyzer.analyze
     fn analyzer_req83(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req84 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ84: 配線の本体（`Requirement.ANALYZER_REQ64`）の、呼び出しとレコードに、必須の入力が欠けていれば、診断にする: 重さは error、
     /// コードは `BIND_REQ4`。言葉（受ける側の型、当てはめる先、`D'`、レコードの model）は、`Requirement.ANALYZER_REQ67` のもの。
@@ -2253,7 +2254,7 @@ pub trait Requirements {
     /// - 受ける側の型を持たない位置と、受ける側の型が、代わり（`language.IRSpec.Missing`）を含む位置は、見ない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、`Requirement.ANALYZER_REQ74` と同じ決まりで、
     ///   見る所の診断は、その中の値の、型の診断の後ろ。
-    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.analyze
     fn analyzer_req84(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req85 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ85: 配線の本体（`Requirement.ANALYZER_REQ64`）の、受けた例外の名前（`catch` の名前）の、書けない使い方を、診断にする: 重さは
     /// error、コードは `WIRE_REQ16`。言葉（受ける例外、受ける例外を決めたアーム）は、`Requirement.ANALYZER_REQ64` のもの。
@@ -2273,7 +2274,7 @@ pub trait Requirements {
     ///   - `exceptions` の例外の `shape` が、代わり `$missing:model`。
     /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、`Requirement.ANALYZER_REQ74` の診断と、一つの本体の中で、
     ///   合わせて、書いた順。`throw` の診断は、その引数の中の診断の前。
-    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.analyze
     fn analyzer_req85(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req86 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ86: デコレータの適用（`Requirement.ANALYZER_REQ62`）のうち、名前が、デコレータの宣言を指すのに、付けた要素に当たる宣言が、
     /// 一つもないものは、診断にする: 重さは error、コードは `DEC_REQ1`、位置は、適用の名前（`@` の後ろ。タグも、同じ）。
@@ -2283,7 +2284,7 @@ pub trait Requirements {
     /// - 診断の並びは、`Requirement.ANALYZER_REQ74` の診断の後ろ、`Requirement.ANALYZER_REQ83` の診断の前。適用を
     ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、要素を書いた順。一つの要素の中は、`decorators` の並び
     ///   （`Requirement.ANALYZER_REQ62`）と同じ順。
-    /// 指している設計: hozo.analyzer.validApplicationTargets、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.validApplicationTargets、hozo.analyzer.applicationDiagnostics、hozo.analyzer.analyze
     fn analyzer_req86(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req87 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ87: 要素に付けた適用と、名前付きデコレータの宣言の、`=` の後ろの適用に書いた引数のうち、数か名前が、宣言の引数
     /// （`Requirement.ANALYZER_REQ62` の引数の表の「宣言の引数」）に合わないものは、診断にする: 重さは error。コードは、
@@ -2306,8 +2307,33 @@ pub trait Requirements {
     /// - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ86` の診断の後ろ、
     ///   `Requirement.ANALYZER_REQ83` の診断の前。適用を書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、適用を
     ///   書いた順。一つの適用の中は、引数を書いた順で、渡していない引数の診断は、その後ろ。
-    /// 指している設計: hozo.analyzer.validApplicationArguments、hozo.analyzer.wiringDiagnostics
+    /// 指している設計: hozo.analyzer.validApplicationArguments、hozo.analyzer.applicationDiagnostics
     fn analyzer_req87(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req88 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ88: `Requirement.ANALYZER_REQ83` の見る適用に書いた引数の値のうち、名前の指す宣言が、値を受ける宣言の引数
+    /// （`Requirement.ANALYZER_REQ83`）の型の、受けるものでない名前は、診断にする: 重さは error、コードは `DEC_REQ7`、
+    /// 位置は、その名前。`|` でつないだ値は、項ごとに見る。`[…]` の中は、見ない。
+    ///
+    /// | 受ける宣言の引数の `type` | 診断にする名前 |
+    /// |---|---|
+    /// | `on` を持つ `AnyParam`（`any effect on 状態.操作`） | 指す効果（下）のどれかの `target` が、`on` と同じ `state` と `operation` の `BuiltinTarget` でないもの |
+    /// | `case` を持つ `AnyParam`（`any case of …`） | classify のケース（`language.ir.CaseValue`）で、その classify に、`case` が当たらない（`Requirement.ANALYZER_REQ62` の `caseTargets` の表）もの |
+    /// | `TypeParam` で、`types` のどれもが、名前だけの union（`Requirement.ANALYZER_REQ25`）を指す `RefType` | 指す宣言（下）のどれかが、それらの union のメンバー（`Requirement.ANALYZER_REQ55` の `members`）のどれでもないもの |
+    ///
+    /// 名前の指すもの:
+    ///
+    /// | 名前 | 指す効果 | 指す宣言 |
+    /// |---|---|---|
+    /// | 効果の宣言を指す | その効果 | その宣言 |
+    /// | 名前だけの union を指す | `members` のうち、効果を指すもの | `members` の指す宣言 |
+    /// | ほかの宣言を指す | なし | その宣言 |
+    /// | `$param:名前` になる名前（`Requirement.ANALYZER_REQ62`）、classify のケース、宣言を指さない名前、リテラル | なし | なし |
+    ///
+    /// - 代わりの `members` を持つ union に触れる名前と、`on` の `state` が、代わりの引数の受ける名前は、診断にしない。
+    /// - 名前付きデコレータの宣言の、`=` の後ろの適用でも、コードは `DEC_REQ7`。
+    /// - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ83` の診断の後ろ。適用を
+    ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
+    /// 指している設計: hozo.analyzer.validAppliedNames、hozo.analyzer.applicationDiagnostics
+    fn analyzer_req88(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2717,6 +2743,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ87", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req87(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ88", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req88(&mut t);
         t.finish();
     });
     s.finish();
