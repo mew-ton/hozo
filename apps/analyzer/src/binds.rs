@@ -113,7 +113,7 @@ impl Binding<'_> {
         found
     }
 
-    /// 名前空間 `namespace` の op か `decorator fn` の本体で、引数 `args` を書いて、op `callee` を呼ぶ呼び出しの、`bind` が埋める位置。
+    /// 名前空間 `namespace` の宣言の、配線の本体で、引数 `args` を書いて、op `callee` を呼ぶ呼び出しの、`bind` が埋める位置。
     pub(crate) fn bound(
         &self,
         namespace: &str,
