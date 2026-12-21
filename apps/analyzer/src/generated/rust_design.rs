@@ -2412,15 +2412,17 @@ pub trait Requirements {
     /// | `decorator fn` | 本体を持ち、包む相手を受ける引数を持たない | `DEC_REQ24` | 宣言の名前 |
     /// | `decorator fn` | 本体を持たず、包む相手を受ける引数を持つ | `DEC_REQ24` | 包む相手を受ける引数の名前 |
     /// | `decorator fn` | 本体を持ち、包む相手を受ける引数と同じ名前の引数（残りの引数を含む）を持つ | `DEC_REQ24` | 包む相手を受ける引数の名前 |
+    /// | `decorator fn` | 本体と、包む相手を受ける引数を持ち、本体に、包む相手の呼び出しを、ちょうど一度呼ばずに終わる道がある（道の数え方は、`hozo.diagnostics.Rule.DEC_REQ16`） | `DEC_REQ16` | 宣言の名前 |
     /// | `decorator fn` | 本体と、`implicit calls` の節を持つ | `DEC_REQ26` | 最初の `implicit calls` の節の `implicit` |
     /// | `decorator … for` | 付け先（`Requirement.ANALYZER_REQ59` の `targets`）に、`op`、`read`、`effect`、`param` でないものを持ち、`implicit calls` の節を持つ | `DEC_REQ26` | 最初の `implicit calls` の節の `implicit` |
     /// | どれも | `implicit calls` の節の名前で、`implicit` の `read fn` を指し、付け先が、`read` だけでない | `DEC_REQ27` | その名前 |
     /// | どれも | `implicit calls` の節の名前で、`implicit` の `effect fn` を指し、付け先が、`effect` だけでない | `DEC_REQ27` | その名前 |
     ///
     /// - `DEC_REQ27` は、同じ名前を二度書けば、書いた名前ごとに、一つ。
+    /// - `DEC_REQ16` は、一度も呼ばない道と、二度以上呼ぶ道の両方があっても、宣言ごとに、一つ。
     /// - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ89` の診断の後ろ。宣言を、op
     ///   `trees` と同じ順で、一つの宣言の中は、書いた順。
-    /// 指している設計: hozo.analyzer.validDecoratorClauses、hozo.analyzer.decoratorDiagnostics
+    /// 指している設計: hozo.analyzer.validDecoratorDecls、hozo.analyzer.decoratorDiagnostics
     fn analyzer_req93(&self, t: &mut hozo_runtime::testing::Suite);
 }
 

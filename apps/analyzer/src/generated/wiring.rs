@@ -309,7 +309,7 @@ impl Impl {
 
     /// decorator_diagnostics はデコレータの宣言の誤りの診断
     pub(crate) fn decorator_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let clauses: Vec<ParseError> = self.valid_decorator_clauses(&names)?;
+        let clauses: Vec<ParseError> = self.valid_decorator_decls(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for error in clauses.iter() {
             diagnostics.push(self.diagnostic(&error)?);

@@ -625,14 +625,14 @@ pub struct ValidCommentTagsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidDecoratorClausesCases は、op hozo.analyzer.validDecoratorClauses の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidDecoratorClausesCases {
+/// ValidDecoratorDeclsCases は、op hozo.analyzer.validDecoratorDecls の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidDecoratorDeclsCases {
     /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidDecoratorClausesCase;
+    fn ok(&self) -> ValidDecoratorDeclsCase;
 }
 
-/// ValidDecoratorClausesCase は、op hozo.analyzer.validDecoratorClauses の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidDecoratorClausesCase {
+/// ValidDecoratorDeclsCase は、op hozo.analyzer.validDecoratorDecls の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidDecoratorDeclsCase {
     pub names: crate::generated::Names,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
@@ -714,7 +714,7 @@ pub trait LeafCases {
     fn valid_applied_names(&self) -> &dyn ValidAppliedNamesCases;
     fn valid_applied_values(&self) -> &dyn ValidAppliedValuesCases;
     fn valid_comment_tags(&self) -> &dyn ValidCommentTagsCases;
-    fn valid_decorator_clauses(&self) -> &dyn ValidDecoratorClausesCases;
+    fn valid_decorator_decls(&self) -> &dyn ValidDecoratorDeclsCases;
     fn valid_known_types(&self) -> &dyn ValidKnownTypesCases;
     fn valid_inspectable_types(&self) -> &dyn ValidInspectableTypesCases;
 }
@@ -1193,9 +1193,9 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.analyzer.validDecoratorClauses/OK", || {
-        let k = c.valid_decorator_clauses().ok();
-        let got = leaves.valid_decorator_clauses(&k.names);
+    s.case("hozo.analyzer.validDecoratorDecls/OK", || {
+        let k = c.valid_decorator_decls().ok();
+        let got = leaves.valid_decorator_decls(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

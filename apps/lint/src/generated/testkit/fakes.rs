@@ -17,7 +17,6 @@ pub struct LeavesFake {
     pub valid_bare_cases: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub classified: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
     pub valid_net_throws: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
-    pub valid_proceed_once: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
     pub valid_no_return: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
     pub valid_body_clauses: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
     pub valid_hint: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), Vec<crate::generated::LintError>>,
@@ -133,10 +132,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_net_throws.call("LeavesFake.valid_net_throws", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decorator>::clone(unit)), Some(&|| self.real.valid_net_throws(program, unit)))
-    }
-
-    fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_proceed_once.call("LeavesFake.valid_proceed_once", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decorator>::clone(unit)), Some(&|| self.real.valid_proceed_once(program, unit)))
     }
 
     fn valid_no_return(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

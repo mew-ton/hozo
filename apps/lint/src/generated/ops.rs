@@ -75,11 +75,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNetThrows"))
     }
 
-    /// valid_proceed_once は本体の道のうち、包んだ関数を、ちょうど一度呼ばず、例外も投げないものを探す
-    fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validProceedOnce"))
-    }
-
     /// valid_no_return は本体の `return` を探す
     fn valid_no_return(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNoReturn"))
@@ -429,8 +424,6 @@ pub trait ClassifiedCalls {
 pub trait DecoratedCalls {
     /// valid_net_throws は op hozo.lint.validNetThrows を呼ぶ。
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_proceed_once は op hozo.lint.validProceedOnce を呼ぶ。
-    fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_no_return は op hozo.lint.validNoReturn を呼ぶ。
     fn valid_no_return(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_body_clauses は op hozo.lint.validBodyClauses を呼ぶ。
@@ -634,11 +627,6 @@ impl Impl {
     /// valid_net_throws は `throws` と `catches` が、打ち消し合う例外を探す
     pub(crate) fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_net_throws(program, unit)
-    }
-
-    /// valid_proceed_once は本体の道のうち、包んだ関数を、ちょうど一度呼ばず、例外も投げないものを探す
-    pub(crate) fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_proceed_once(program, unit)
     }
 
     /// valid_no_return は本体の `return` を探す
@@ -1007,10 +995,6 @@ impl ClassifiedCalls for Impl {
 impl DecoratedCalls for Impl {
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_net_throws(program, unit)
-    }
-
-    fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_proceed_once(program, unit)
     }
 
     fn valid_no_return(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {

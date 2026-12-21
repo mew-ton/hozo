@@ -125,6 +125,8 @@ pub trait RuleExamples {
     fn dec_req25(&self) -> crate::generated::ParseError;
     /// dec_req15 は、ケース DEC_REQ15 に当たる値。
     fn dec_req15(&self) -> crate::generated::ParseError;
+    /// dec_req16 は、ケース DEC_REQ16 に当たる値。
+    fn dec_req16(&self) -> crate::generated::ParseError;
     /// dec_req19 は、ケース DEC_REQ19 に当たる値。
     fn dec_req19(&self) -> crate::generated::ParseError;
     /// dec_req24 は、ケース DEC_REQ24 に当たる値。
@@ -557,6 +559,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::DecReq15) => {}
             Ok(kind) => panic!("want case DEC_REQ15, got {}", kind.name()),
             Err(err) => panic!("want case DEC_REQ15, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/DEC_REQ16", || {
+        match crate::generated::classify_rule(cases, &x.dec_req16()) {
+            Ok(crate::generated::Rule::DecReq16) => {}
+            Ok(kind) => panic!("want case DEC_REQ16, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ16, got error {}", err),
         }
     });
     s.case("hozo.analyzer.Rule/DEC_REQ19", || {

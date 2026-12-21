@@ -297,9 +297,10 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCommentTags"))
     }
 
-    /// valid_decorator_clauses はデコレータの宣言のうち、包む相手を受ける引数が本体に合わないものと、`implicit calls` の節と相手が付け先に合わないものを探す
-    fn valid_decorator_clauses(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validDecoratorClauses"))
+    /// valid_decorator_decls はデコレータの宣言のうち、包む相手を受ける引数が本体に合わないものと、本体の道が包む相手をちょうど一度呼ばないものと、
+    /// `implicit calls` の節と相手が付け先に合わないものを探す
+    fn valid_decorator_decls(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validDecoratorDecls"))
     }
 
     /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
@@ -641,9 +642,10 @@ impl Impl {
         self.leaves.valid_comment_tags(self, names)
     }
 
-    /// valid_decorator_clauses はデコレータの宣言のうち、包む相手を受ける引数が本体に合わないものと、`implicit calls` の節と相手が付け先に合わないものを探す
-    pub(crate) fn valid_decorator_clauses(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        self.leaves.valid_decorator_clauses(names)
+    /// valid_decorator_decls はデコレータの宣言のうち、包む相手を受ける引数が本体に合わないものと、本体の道が包む相手をちょうど一度呼ばないものと、
+    /// `implicit calls` の節と相手が付け先に合わないものを探す
+    pub(crate) fn valid_decorator_decls(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_decorator_decls(names)
     }
 
     /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す

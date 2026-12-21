@@ -156,20 +156,6 @@ pub struct ValidNetThrowsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidProceedOnceCases は、op hozo.lint.validProceedOnce の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidProceedOnceCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidProceedOnceCase;
-}
-
-/// ValidProceedOnceCase は、op hozo.lint.validProceedOnce の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidProceedOnceCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Decorator,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidNoReturnCases は、op hozo.lint.validNoReturn の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidNoReturnCases {
     /// ok は、正常に終わるケース。
@@ -1083,7 +1069,6 @@ pub trait LeafCases {
     fn valid_bare_cases(&self) -> &dyn ValidBareCasesCases;
     fn classified(&self) -> &dyn ClassifiedCases;
     fn valid_net_throws(&self) -> &dyn ValidNetThrowsCases;
-    fn valid_proceed_once(&self) -> &dyn ValidProceedOnceCases;
     fn valid_no_return(&self) -> &dyn ValidNoReturnCases;
     fn valid_body_clauses(&self) -> &dyn ValidBodyClausesCases;
     fn valid_hint(&self) -> &dyn ValidHintCases;
@@ -1257,16 +1242,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validNetThrows/OK", || {
         let k = c.valid_net_throws().ok();
         let got = leaves.valid_net_throws(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validProceedOnce/OK", || {
-        let k = c.valid_proceed_once().ok();
-        let got = leaves.valid_proceed_once(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

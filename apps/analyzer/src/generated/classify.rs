@@ -127,6 +127,8 @@ pub enum Rule {
     DecReq25,
     /// `Requirement.ANALYZER_REQ91`、`Requirement.ANALYZER_REQ92`
     DecReq15,
+    /// `Requirement.ANALYZER_REQ93`
+    DecReq16,
     /// `Requirement.ANALYZER_REQ91`
     DecReq19,
     /// `Requirement.ANALYZER_REQ93`
@@ -201,6 +203,7 @@ impl Rule {
             Rule::DocReq2 => "DOC_REQ2",
             Rule::DecReq25 => "DEC_REQ25",
             Rule::DecReq15 => "DEC_REQ15",
+            Rule::DecReq16 => "DEC_REQ16",
             Rule::DecReq19 => "DEC_REQ19",
             Rule::DecReq24 => "DEC_REQ24",
             Rule::DecReq26 => "DEC_REQ26",
@@ -453,6 +456,10 @@ pub trait RuleCases {
     fn dec_req15(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ15"))
     }
+    /// dec_req16 はケース DEC_REQ16 の述語。
+    fn dec_req16(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ16"))
+    }
     /// dec_req19 はケース DEC_REQ19 の述語。
     fn dec_req19(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ19"))
@@ -536,6 +543,7 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("DOC_REQ2", Rule::DocReq2, c.doc_req2(v)),
             ("DEC_REQ25", Rule::DecReq25, c.dec_req25(v)),
             ("DEC_REQ15", Rule::DecReq15, c.dec_req15(v)),
+            ("DEC_REQ16", Rule::DecReq16, c.dec_req16(v)),
             ("DEC_REQ19", Rule::DecReq19, c.dec_req19(v)),
             ("DEC_REQ24", Rule::DecReq24, c.dec_req24(v)),
             ("DEC_REQ26", Rule::DecReq26, c.dec_req26(v)),
