@@ -18271,6 +18271,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "ケースの絞りの違う、同じ名前の宣言（RES_REQ6）は、ケースの classify に当たる宣言の引数で数える",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  classify K of int { @c @c(1) Low; High; }\n  classify L of int { @c @c(2) Small; Large; }\n  decorator c(n: int) for case of K;\n  decorator c for case of L;\n}\n"),
+                    marks(&[("RES_REQ6", "c"), ("DEC_REQ11", "c"), ("DEC_REQ11", "2")]),
+                );
+            },
+        );
+        t.case(
             "診断の並びは、適用の付け先の診断の後ろ、適用の引数の値の診断の前",
             || {
                 assert_eq!(
