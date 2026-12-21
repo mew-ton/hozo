@@ -1448,7 +1448,7 @@ pub trait Requirements {
     /// | `NameAtom` | 先頭の要素が、見えている名前なら、その名前の型（名前の型の表）から、残りの要素を辿った型。ほかは、持たない |
     /// | `StateAtom` | その state の `type`（`ArrayType` で、中の型が `OptionalType` なら、中の型を、その `OptionalType` の中の型に替える）から、`path` を辿った型 |
     /// | `AmbientAtom` | その ambient の `type` から、`path` を辿った型 |
-    /// | `CaughtAtom` | 受ける例外を決めたアーム（`Requirement.ANALYZER_REQ64`）の `cases` に、例外の分類の、残りのケース（`rest` が真）がなく、`exceptions` が、一つ以上あり、どの例外も、`path` の最初の要素の名前の引数を持ち、その型が、どれも等しければ、その型から、`path` の残りを辿った型。ほかは、持たない |
+    /// | `CaughtAtom` | 受ける例外を決めたアーム（`Requirement.ANALYZER_REQ64`）の `cases` に、例外の分類の、残りのケース（`rest` が真）がなく、`exceptions` が、一つ以上あり、どの例外も、形に、`path` の最初の要素の名前のものを持ち、その型が、どれも等しければ、その型から、`path` の残りを辿った型。ほかは、持たない。例外の形は、`shape` を持てば、その model の `fields`。持たなければ、`params` |
     /// | `LiteralAtom` | そのリテラルの `LiteralType`。時間の長さは、`duration` の `CoreType` |
     /// | `CoalesceAtom` | その `type` |
     /// | `ListAtom` | その `type`（`Requirement.ANALYZER_REQ67`）。それが、代わり `$missing:type` の `RefType` なら、持たない |
@@ -1515,7 +1515,7 @@ pub trait Requirements {
     ///   隠す。
     /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
     /// - 型の誤りの診断（`TYPE_REQ16`、`TYPE_REQ22`、`TYPE_REQ23`）は、`Requirement.ANALYZER_REQ75`。辿れない要素の診断
-    ///   （`RES_REQ3`）は、`Requirement.ANALYZER_REQ79`。`WIRE_REQ16` は、未決: #736。
+    ///   （`RES_REQ3`）は、`Requirement.ANALYZER_REQ79`。`WIRE_REQ16` は、`Requirement.ANALYZER_REQ85`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req66(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req67 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ67: 配線の本体（`Requirement.ANALYZER_REQ64`）の、値か式を書く位置は、受ける側の型を、一つ持つか、持たない。次の項目は、
@@ -1674,8 +1674,6 @@ pub trait Requirements {
     /// | 値が、`RecordAtom` でない | する |
     /// | `RecordAtom` に、名前が、残りの最初の要素の項目がある | その項目の `value` が、その先の残りを明示するか |
     /// | ほか | しない |
-    ///
-    /// - `bind` の誤りの診断（`BIND_REQ1`、`BIND_REQ2`、`BIND_REQ3`、`BIND_REQ5`、`BIND_REQ6`）は、未決: #736。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req69(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req70 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ70: op の `signature.reads` は、その op が読む state の `name` の並び。同じ名前は、最初の一つだけ。代わり
@@ -2248,6 +2246,26 @@ pub trait Requirements {
     ///   見る所の診断は、その中の値の、型の診断の後ろ。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
     fn analyzer_req84(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req85 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ85: 配線の本体（`Requirement.ANALYZER_REQ64`）の、受けた例外の名前（`catch` の名前）の、書けない使い方を、診断にする: 重さは
+    /// error、コードは `WIRE_REQ16`。言葉（受ける例外、受ける例外を決めたアーム）は、`Requirement.ANALYZER_REQ64` のもの。
+    ///
+    /// | 見る所 | 当たる条件 | 位置 |
+    /// |---|---|---|
+    /// | 要素一つの名前の値で、見えている `catch` の名前を指すもの | いつも: 受けた例外の名前は、型を持たない | その名前 |
+    /// | `CaughtAtom` | `path` を、最初の要素だけにした値が、型（`Requirement.ANALYZER_REQ66` の、式の型の表）を、持たない | 名前の全体 |
+    /// | `caught` を持つ `ThrowBody` | 引数を、一つ以上書いた: 受けた例外は、引数を取らない | `throw` の名前 |
+    ///
+    /// - `match` の対象（`CaughtSubject`）、`throw` の名前、呼び出しの名前は、値でない: 一行目にも、二行目にも、当たらない。
+    /// - 二行目は、次のどれかなら、当たらない。アームは、受ける例外を決めたアーム（`Requirement.ANALYZER_REQ64` の、値を
+    ///   囲む、最も内側のもの）:
+    ///   - その `match` の `classify` が、代わり `$missing:classify`（`language.IRSpec.Missing`）。
+    ///   - そのアームの `cases` に、その classify にないケースがある。
+    ///   - `exceptions` に、代わり `$missing:exception` がある。
+    ///   - `exceptions` の例外の `shape` が、代わり `$missing:model`。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、`Requirement.ANALYZER_REQ74` の診断と、一つの本体の中で、
+    ///   合わせて、書いた順。`throw` の診断は、その引数の中の診断の前。
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
+    fn analyzer_req85(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2642,6 +2660,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ84", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req84(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ85", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req85(&mut t);
         t.finish();
     });
     s.finish();

@@ -347,6 +347,8 @@ struct Caught {
     exceptions: Vec<String>,
     /// アームが、残りのケースを含むか。
     rest: bool,
+    /// 受ける例外が、決まらないか: 分類が、見つからないか、アームのケースに、分類にないものがある。
+    unsettled: bool,
 }
 
 /// 絞り込める値の、根と要素。
@@ -614,7 +616,7 @@ impl Body<'_> {
         }
     }
 
-    /// 受けた例外の値 `atom` の、引数 `param` の型: 受ける例外の、どれもが持ち、型が、どれも等しいもの。
+    /// 受けた例外の値 `atom` の、形の要素 `param` の型: 受ける例外の、どれもが持ち、型が、どれも等しいもの。
     fn thrown(&self, atom: &CaughtAtom, param: &str) -> Option<Type> {
         let inner = self
             .caught
@@ -628,8 +630,19 @@ impl Body<'_> {
             let Some(Decl::Exception(exception)) = self.firsts.get(name) else {
                 return None;
             };
-            let found = exception.params.iter().find(|each| each.name == param)?;
-            Some(&found.type_)
+            match &exception.shape {
+                Some(shape) => {
+                    let Some(Decl::Model(model)) = self.firsts.get(shape) else {
+                        return None;
+                    };
+                    let found = model.fields.iter().find(|each| each.name == param)?;
+                    Some(&found.type_)
+                }
+                None => {
+                    let found = exception.params.iter().find(|each| each.name == param)?;
+                    Some(&found.type_)
+                }
+            }
         });
         let type_ = types.next()??;
         for other in types {
@@ -638,6 +651,44 @@ impl Body<'_> {
             }
         }
         Some(type_.clone())
+    }
+
+    /// 値の位置に書いた名前 `written`（IR は `atom`）が、受けた例外の名前か、型の決まらない、その値である誤り
+    /// （WIRE_REQ16）。
+    fn unread(&self, written: &Token, atom: &Atom) {
+        let atom = match atom {
+            Atom::Caught(atom) => atom,
+            Atom::Name(name) if self.local(&name.path[0]) == Some(true) => {
+                let message = format!(
+                    "受けた例外 {} は、型を持たないので、値に書けない",
+                    name.path[0]
+                );
+                self.mistake(Rule::WireReq16, written.clone(), &message);
+                return;
+            }
+            _ => return,
+        };
+        let Some(first) = atom.path.first() else {
+            return;
+        };
+        let inner = self.caught.iter().rev().find(|each| each.name == atom.name);
+        let shapeless = |name: &String| match self.firsts.get(name) {
+            Some(Decl::Exception(exception)) => exception
+                .shape
+                .as_ref()
+                .is_some_and(|shape| !matches!(self.firsts.get(shape), Some(Decl::Model(_)))),
+            _ => true,
+        };
+        if inner.is_some_and(|found| found.unsettled) || atom.exceptions.iter().any(shapeless) {
+            return;
+        }
+        if self.thrown(atom, first).is_none() {
+            let message = format!(
+                "受けた例外 {} の値 {} は、ここでは、型が決まらない",
+                atom.name, first
+            );
+            self.mistake(Rule::WireReq16, written.clone(), &message);
+        }
     }
 
     /// 名前の値 `atom` の、辿れない、最初の要素の誤り（RES_REQ3）。`written` は、その名前の字句。
@@ -1678,14 +1729,15 @@ impl Body<'_> {
         match self.local(&path[0]) {
             Some(true) if path.len() > 1 => {
                 let inner = self.caught.iter().rev().find(|each| each.name == path[0]);
-                return Atom::Caught(CaughtAtom {
+                let atom = CaughtAtom {
                     name: path[0].clone(),
                     exceptions: inner
                         .map(|found| found.exceptions.clone())
                         .unwrap_or_default(),
                     path: path[1..].to_vec(),
                     span,
-                });
+                };
+                return Atom::Caught(atom);
             }
             Some(_) => return written(path),
             None => {}
@@ -1729,6 +1781,7 @@ impl Body<'_> {
             tree::Primary::Path(token) => {
                 self.value_name(token);
                 let atom = self.name_atom(token);
+                self.unread(token, &atom);
                 self.reach(token, &atom);
                 atom
             }
@@ -1755,7 +1808,9 @@ impl Body<'_> {
                             Some(value) => self.atom(value),
                             None => {
                                 self.value_name(&field.name);
-                                self.name_atom(&field.name)
+                                let atom = self.name_atom(&field.name);
+                                self.unread(&field.name, &atom);
+                                atom
                             }
                         },
                         arm: None,
@@ -1999,6 +2054,10 @@ impl Body<'_> {
         };
         let checked = caught.is_none() && exception != MISSING_EXCEPTION;
         let taken = |param: &str| self.taken(&exception, param);
+        if caught.is_some() && !throw.args.is_empty() {
+            let message = format!("受けた例外 {} の throw に、引数は、書けない", name.text);
+            self.mistake(Rule::WireReq16, name.clone(), &message);
+        }
         let args = self.args(&throw.args, &params, &taken, checked);
         if checked {
             let at = Token {
@@ -2121,6 +2180,10 @@ impl Body<'_> {
                     name: name.clone(),
                     exceptions: exceptions.collect(),
                     rest: cases.iter().any(|case| rests.contains(&case.as_str())),
+                    unsettled: classify == MISSING_CLASSIFY
+                        || cases
+                            .iter()
+                            .any(|case| !declared.iter().any(|(known, _)| known == case)),
                 });
             }
             let outer = self.narrowed.len();
@@ -2588,6 +2651,7 @@ impl Body<'_> {
                     name: name.clone(),
                     exceptions: Vec::new(),
                     rest: false,
+                    unsettled: false,
                 });
                 let handled = match &tried.handler {
                     tree::Handler::Block(block) => self.statements(block),

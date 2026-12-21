@@ -717,5 +717,48 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR24;
+
+    /**
+     * 受けた例外の名前（`catch` の名前）の、書けない使い方（`WIRE_REQ16`）は、op `hozo.analyzer.parse` が、値に型を付ける所で、
+     * 診断にする（要求 ANALYZER_REQ85）。
+     *
+     * ```hozo
+     * exception A(code: int);
+     * exception B;
+     * classify Fail of any exception { Soft: any exception as A | B; Rest: any exception as else; }
+     * fn risky(): throws A, B;
+     * fn log(code: int);
+     * fn take(code: int);
+     * fn f() {
+     *   try {
+     *     risky();
+     *   } catch (e by Fail) {
+     *     Soft => log(e.code);
+     *     Rest => throw e(1);
+     *   }
+     *   try {
+     *     risky();
+     *   } catch (e) {
+     *     take(e);
+     *   }
+     * }
+     * ```
+     *
+     * - `e.code` は、型を持たない: `e` は、`A` か `B` で、`B` は、形に、`code` を持たない。
+     * - `throw e(1)` は、引数を書けない: 受けた例外は、作り方の引数を取る宣言でない。
+     * - `take(e)` の `e` は、型を持たない: 例外は、型でない。
+     *
+     * @adr.context 受けた例外の値（`e.f`）の型は、op `hozo.analyzer.parse` が、受ける例外の形から、計算する（要求
+     *   ANALYZER_REQ66）。`WIRE_REQ16` の条件は、どれも、その型が決まらないことか、型を持たないものを、値や、引数を取るものと
+     *   して書いたこと。型システムが見つける矛盾は、op `hozo.analyzer.parse` が、診断にする。
+     * @adr.consequence `WIRE_REQ16` は、値の型の診断（要求 ANALYZER_REQ74）と同じ op が、出す。IR を見る検査は、`WIRE_REQ16` を
+     *   持たない。
+     * @adr.alternative IR を見る検査が、`CaughtAtom.exceptions` と、例外の形から、見つける: 受けた例外の値の型の計算を、
+     *   もう一度持つことになる
+     * @adr.alternative 受けた例外の値（`e.f`）の条件だけを、op `hozo.analyzer.parse` が見て、残りを、IR を見る検査が見る:
+     *   一つのエラーコードを、二つの検査が出す
+     */
+    @adr.proposed
+    ANALYZER_ADR25;
   }
 }

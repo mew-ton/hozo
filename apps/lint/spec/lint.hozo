@@ -167,7 +167,6 @@ namespace hozo.lint {
     WIRE_REQ12;
     WIRE_REQ13;
     WIRE_REQ14;
-    WIRE_REQ16;
     WIRE_REQ17;
     @configurable("nesting", "warning")
     WIRE_REQ18;
@@ -444,9 +443,6 @@ namespace hozo.lint {
   /** 集める文（`xs collect 式`）のうち、`xs` が、集められないものを探す */
   fn validCollectTargets(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ14>;
 
-  /** `catch` が受けた例外の名前の、書けない使い方を探す */
-  fn validCaught(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ16>;
-
   /** 例外の本体の、形の値を作る文でないものを探す */
   fn validExceptionBody(program: language.ir.Program, unit: language.ir.Exception): list<LintError on Rule.WIRE_REQ17>;
 
@@ -472,10 +468,10 @@ namespace hozo.lint {
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn wired(program: language.ir.Program, limits: Limits): list<LintError on
     Rule.WIRE_REQ2 | Rule.WIRE_REQ3 | Rule.WIRE_REQ4 | Rule.WIRE_REQ6 | Rule.WIRE_REQ7 | Rule.WIRE_REQ8 | Rule.WIRE_REQ9
-    | Rule.WIRE_REQ10 | Rule.WIRE_REQ11 | Rule.WIRE_REQ12 | Rule.WIRE_REQ13 | Rule.WIRE_REQ14 | Rule.WIRE_REQ16 | Rule.WIRE_REQ17
+    | Rule.WIRE_REQ10 | Rule.WIRE_REQ11 | Rule.WIRE_REQ12 | Rule.WIRE_REQ13 | Rule.WIRE_REQ14 | Rule.WIRE_REQ17
     | Rule.WIRE_REQ18 | Rule.WIRE_REQ20 | Rule.NS_REQ4 | Rule.NS_REQ5 | Rule.STATE_REQ1 | Rule.STATE_REQ6>
     calls validValueCalls, validReturns, validValNames, validValCount, validAcyclic, validValsRead, validNeverPlace,
-      validAssignedReads, validAssignTargets, validEmptyVals, validReturnBlocks, validCollectTargets, validCaught,
+      validAssignedReads, validAssignTargets, validEmptyVals, validReturnBlocks, validCollectTargets,
       validExceptionBody, validNesting, validExternCalls, validExportedCalls, validOwnCalls, validOperations, validListWrites;
 
   // ---- 段 `branched`: op 一つの、配線の本体の分かれ道 ----
