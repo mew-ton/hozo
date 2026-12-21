@@ -7,14 +7,15 @@ use std::collections::HashMap;
 use hozo_common::generated::Range;
 use hozo_ir::generated::{
     AmbientAtom, Arm, ArmBody, ArmRef, ArrayType, AssignStmt, Atom, AtomExpr, Bind, BlockBody,
-    Call, CallArg, CallExpr, CallStmt, Callee, CaseType, Catch, CaughtAtom, CaughtSubject,
-    ClassifyCase, ClassifyOwnedSubject, ClassifySubject, CoalesceAtom, CollectStmt, CoreName,
-    CoreType, Decl, DirectEffect, DisjointStmt, DurationLiteral, EffectCallee, EffectRef, Expr,
-    ForStmt, ListAtom, ListItem, Literal, LiteralAtom, LiteralType, Match, MatchArm, MatchExpr,
-    MatchStmt, MatchSubject, Model, NameAtom, NamedEffect, Narrowing, NoneAtom, NoneBody, OpCallee,
-    OpParam, Operation, OptionalType, ParamType, ProceedCallee, ReadCallee, RecordAtom,
-    RecordField, RefType, ReturnStmt, Span, StateAtom, StateShape, Statement, ThrowBody, ThrowStmt,
-    TryStmt, Type, Union, UnionArm, UnionVariant, ValStmt, ValueSubject, Wiring,
+    BoundPosition, Call, CallArg, CallExpr, CallStmt, Callee, CaseType, Catch, CaughtAtom,
+    CaughtSubject, ClassifyCase, ClassifyOwnedSubject, ClassifySubject, CoalesceAtom, CollectStmt,
+    CoreName, CoreType, Decl, DirectEffect, DisjointStmt, DurationLiteral, EffectCallee, EffectRef,
+    Expr, ForStmt, ListAtom, ListItem, Literal, LiteralAtom, LiteralType, Match, MatchArm,
+    MatchExpr, MatchStmt, MatchSubject, Model, NameAtom, NamedEffect, Narrowing, NoneAtom,
+    NoneBody, OpCallee, OpParam, Operation, OptionalType, ParamType, ProceedCallee, ReadCallee,
+    RecordAtom, RecordField, RefType, ReturnStmt, Span, StateAtom, StateShape, Statement,
+    ThrowBody, ThrowStmt, TryStmt, Type, Union, UnionArm, UnionVariant, ValStmt, ValueSubject,
+    Wiring,
 };
 use hozo_runtime::Error;
 
@@ -461,6 +462,8 @@ pub(crate) struct Body<'a> {
     returns: Option<Type>,
     /// op の本体なら、`bind` の位置を決めるもの。
     binding: Option<Binding<'a>>,
+    /// `decorator fn` の本体か: `bind` の埋める位置が、付け先で決まるので、呼び出しの BIND_REQ4 を見ない。
+    decorating: bool,
     /// 本体を直に書いたアームの、`match` の対象（値の対象で、絞り込めるもの）。
     subject: Option<Key>,
     /// 型の誤り。
@@ -501,6 +504,7 @@ impl<'a> Body<'a> {
             narrowed: Vec::new(),
             returns: None,
             binding: None,
+            decorating: false,
             subject: None,
             mistakes: RefCell::new(Vec::new()),
         }
@@ -883,6 +887,7 @@ impl Body<'_> {
         match (written, placed) {
             (tree::Expr::Atom(written), Expr::Atom(placed)) => {
                 self.check(written, &placed.atom, Some(to), position);
+                self.filled(written, &placed.atom, Some(to));
             }
             (tree::Expr::Call(_), _) => {
                 let at = || expr_token(written);
@@ -1012,6 +1017,122 @@ impl Body<'_> {
             }
         }
         false
+    }
+
+    /// 型 `to` の位置に置いた値 `atom` の、欠けている道を、`found` に足す。`path` は、その値までの道。
+    fn lacking(
+        &self,
+        atom: &Atom,
+        to: &Type,
+        path: &[String],
+        bound: &[BoundPosition],
+        found: &mut Vec<String>,
+    ) {
+        let target = match self.slot(&Put::Atom(atom), Some(to)) {
+            Some((_, arm)) => &arm.type_,
+            None => to,
+        };
+        match atom {
+            Atom::Record(record) => {
+                let Some(model) = self.model(target) else {
+                    return;
+                };
+                for field in &model.fields {
+                    let mut path = path.to_vec();
+                    path.push(field.name.clone());
+                    match record.fields.iter().find(|each| each.name == field.name) {
+                        Some(given) => {
+                            self.lacking(&given.value, &field.type_, &path, bound, found);
+                        }
+                        None => {
+                            let filled = bound.iter().any(|position| position.path == path);
+                            if !filled
+                                && !missing(&field.type_)
+                                && !matches!(field.type_, Type::Optional(_))
+                            {
+                                found.push(path.join("."));
+                            }
+                        }
+                    }
+                }
+            }
+            Atom::List(list) => {
+                let Type::Array(inner) = bare(target) else {
+                    return;
+                };
+                for (at, item) in list.items.iter().enumerate() {
+                    let mut path = path.to_vec();
+                    if let Some(last) = path.last_mut() {
+                        last.push_str(&format!("[{at}]"));
+                    }
+                    self.lacking(&item.value, &inner.of, &path, bound, found);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// 呼び出しの引数の外の値 `written`（IR は `atom`）の中の、最も外のレコードごとの、BIND_REQ4。
+    fn filled(&self, written: &tree::Atom, atom: &Atom, to: Option<&Type>) {
+        let Some(to) = to else { return };
+        match (written.terms.as_slice(), atom) {
+            ([tree::Primary::Record(_)], Atom::Record(_)) => {
+                let mut found = Vec::new();
+                self.lacking(atom, to, &[], &[], &mut found);
+                if !found.is_empty() {
+                    let message = format!("レコードの、必須の項目 {} が、ない", found.join("、"));
+                    self.mistake(Rule::BindReq4, value_token(written), &message);
+                }
+            }
+            ([tree::Primary::List(written)], Atom::List(list)) => {
+                let target = match self.slot(&Put::Atom(atom), Some(to)) {
+                    Some((_, arm)) => &arm.type_,
+                    None => to,
+                };
+                let Type::Array(inner) = bare(target) else {
+                    return;
+                };
+                for (written, item) in written.items.iter().zip(&list.items) {
+                    self.filled(written, &item.value, Some(&inner.of));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// 相手の引数 `params`（型は `taken`）のうち、`args` でも `bound` でも埋まっていないものの、BIND_REQ4。
+    fn unfilled(
+        &self,
+        params: &[String],
+        taken: &dyn Fn(&str) -> Option<Type>,
+        args: &[CallArg],
+        bound: &[BoundPosition],
+        at: Token,
+    ) {
+        if self.decorating {
+            return;
+        }
+        let mut found = Vec::new();
+        for param in params {
+            let Some(type_) = taken(param) else { continue };
+            let path = [param.clone()];
+            match args.iter().find(|arg| &arg.param == param) {
+                Some(arg) => self.lacking(&arg.value, &type_, &path, bound, &mut found),
+                None => {
+                    let filled = bound.iter().any(|position| position.path == path);
+                    if !filled && !missing(&type_) && !matches!(type_, Type::Optional(_)) {
+                        found.push(param.clone());
+                    }
+                }
+            }
+        }
+        if !found.is_empty() {
+            let message = format!(
+                "必須の入力 {} が、明示でも `bind` でも、埋まっていない",
+                found.join("、")
+            );
+            self.mistake(Rule::BindReq4, at, &message);
+        }
     }
 
     /// 受ける側の型 `to` の位置 `position` に書いた値 `written`（IR は `atom`）と、その中の、型の誤り。
@@ -1681,6 +1802,7 @@ impl Body<'_> {
             };
             let to = optional(inner.clone());
             self.check(&written, &fallback, Some(&to), Position::Fallback);
+            self.filled(&written, &fallback, Some(&to));
         }
         Atom::Coalesce(Box::new(CoalesceAtom {
             type_: self.coalesced(inner, &fallback),
@@ -1837,6 +1959,13 @@ impl Body<'_> {
             (Some(binding), Callee::Op(callee)) => binding.bound(self.namespace, &callee.op, &args),
             _ => Vec::new(),
         };
+        if checked {
+            let at = Token {
+                text: call.name.text.clone(),
+                range: call.range.clone(),
+            };
+            self.unfilled(&params, &taken, &args, &bound, at);
+        }
         Call {
             callee,
             args,
@@ -1871,6 +2000,13 @@ impl Body<'_> {
         let checked = caught.is_none() && exception != MISSING_EXCEPTION;
         let taken = |param: &str| self.taken(&exception, param);
         let args = self.args(&throw.args, &params, &taken, checked);
+        if checked {
+            let at = Token {
+                text: "throw".to_string(),
+                range: throw.range.clone(),
+            };
+            self.unfilled(&params, &taken, &args, &[], at);
+        }
         ThrowBody {
             exception,
             args,
@@ -2120,6 +2256,7 @@ impl Body<'_> {
                     let written = atom;
                     let (atom, arm) = self.put(atom, to);
                     self.check(written, &atom, to, Position::Body);
+                    self.filled(written, &atom, to);
                     let part = self.body_part(&atom, self.atom_type(&atom));
                     (ArmBody::Atom(AtomExpr { atom }), arm, part)
                 }
@@ -2354,6 +2491,7 @@ impl Body<'_> {
                 match (expr, &placed, &to) {
                     (tree::Expr::Atom(written), Expr::Atom(placed), _) => {
                         self.check(written, &placed.atom, to.as_ref(), Position::Return);
+                        self.filled(written, &placed.atom, to.as_ref());
                     }
                     (tree::Expr::Call(written), _, Some(to)) => {
                         let at = || Token {
@@ -2550,6 +2688,7 @@ pub(crate) fn wire(
             typed.collect(),
         );
         body.wrapped = wrapped.map(|name| name.text.as_str());
+        body.decorating = matches!(decl, Decl::Decorator(_));
         body.returns = match &*decl {
             Decl::Op(decl) => decl.returns.clone(),
             Decl::Exception(decl) => decl.shape.as_ref().map(|shape| {

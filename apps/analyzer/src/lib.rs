@@ -344,6 +344,9 @@ impl generated::RuleCases for Analyzer {
     fn res_req10(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ResReq10)
     }
+    fn bind_req4(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::BindReq4)
+    }
     fn type_req12(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq12)
     }

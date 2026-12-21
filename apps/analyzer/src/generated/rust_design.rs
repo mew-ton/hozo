@@ -1913,7 +1913,7 @@ pub trait Requirements {
     ///   本体の中は、書いた順。
     /// - `val`、値を入れる文、集める文、`for` の `of`、`??` の位置の診断は、`Requirement.ANALYZER_REQ75`。
     /// - 値の `match` のアームの本体の位置の診断は、`Requirement.ANALYZER_REQ76`。
-    /// - 足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
+    /// - 足りない引数と項目の診断（`BIND_REQ4`）は、`Requirement.ANALYZER_REQ84`。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req74(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req75 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ75: 配線の本体（`Requirement.ANALYZER_REQ64`）の、`val`、値を入れる文、集める文、`for` の `of`、`??` の、型の誤りを、診断に
@@ -2220,6 +2220,34 @@ pub trait Requirements {
     ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
     /// 指している設計: hozo.analyzer.validAppliedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
     fn analyzer_req83(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req84 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ84: 配線の本体（`Requirement.ANALYZER_REQ64`）の、呼び出しとレコードに、必須の入力が欠けていれば、診断にする: 重さは error、
+    /// コードは `BIND_REQ4`。言葉（受ける側の型、当てはめる先、`D'`、レコードの model）は、`Requirement.ANALYZER_REQ67` のもの。
+    ///
+    /// 欠けている道。受ける側の型を持つ位置の値を、上の行から当てる:
+    ///
+    /// | 値 | 欠けている道 |
+    /// |---|---|
+    /// | レコードの model を持つ `RecordAtom` | その model の `fields` ごとに、書いた順に: 同じ `name` の項目がなく、`type` が、代わり（`language.IRSpec.Missing`）を含まず、`OptionalType` でなければ、その `name`。同じ `name` の項目があれば、最初のものの値を、その `type` を受ける側の型として、この表で当てた道の、頭に、その `name` を足したもの |
+    /// | 当てはめる先の `D'` が `ArrayType` の `ListAtom` | 要素ごとに、書いた順に、その中の型を受ける側の型として、この表で当てた道。その並びまでの道の、最後の名前の後ろに、`[番号]`（先頭が 0）を付ける |
+    /// | ほか | なし |
+    ///
+    /// 診断の表:
+    ///
+    /// | 見る所 | 欠けているもの | 位置 |
+    /// |---|---|---|
+    /// | `Call` と `ThrowBody` | 相手の引数（`Requirement.ANALYZER_REQ64`）ごとに、書いた順に: `args` に、同じ `param` がなく、型が、代わり（`language.IRSpec.Missing`）を含まず、`OptionalType` でなければ、その名前。同じ `param` があれば、その値の、欠けている道の、頭に、その名前を足したもの。`Call.bound`（`Requirement.ANALYZER_REQ69`）の `path` と同じ道は、除く | `Call` は、呼び出しの全体。`ThrowBody` は、`throw` の位置（`Requirement.ANALYZER_REQ64`） |
+    /// | 呼び出しの引数の外の値（`return`、`val`、値を入れる文、集める文、値の `match` のアームの本体）と、`??` の右の値（呼び出しの引数の中でも）の中の、最も外の `RecordAtom` | その値の、欠けている道 | そのレコード |
+    ///
+    /// - 欠けているものが、一つでもあれば、見る所一つに、診断は、一つ。最も外の `RecordAtom` は、並びの要素なら、要素ごとに、
+    ///   見る。
+    /// - 引数を確かめない呼び出し（`Requirement.ANALYZER_REQ74`）と、`decorator fn` の本体の中の `Call` と `ThrowBody` は、
+    ///   見ない。`decorator fn` の本体の、呼び出しの引数の外の値は、見る。`??` の右の値は、
+    ///   見ない呼び出しの引数の中でも、見る。
+    /// - 受ける側の型を持たない位置と、受ける側の型が、代わり（`language.IRSpec.Missing`）を含む位置は、見ない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、`Requirement.ANALYZER_REQ74` と同じ決まりで、
+    ///   見る所の診断は、その中の値の、型の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
+    fn analyzer_req84(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2609,6 +2637,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ83", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req83(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ84", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req84(&mut t);
         t.finish();
     });
     s.finish();

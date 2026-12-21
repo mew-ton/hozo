@@ -414,11 +414,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validListWrites"))
     }
 
-    /// valid_filled は呼び出しとレコードリテラルの、必須の入力のうち、明示でも `bind` でも、埋まっていないものを探す
-    fn valid_filled(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validFilled"))
-    }
-
     /// wired は段: op と例外ごとに、配線の本体と `calls` の節の、文、名前、呼び出しを確かめる
     fn wired(&self, calls: &dyn WiredCalls, program: &hozo_ir::generated::Program, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.wired"))
@@ -645,8 +640,6 @@ pub trait WiredCalls {
     fn valid_operations(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_list_writes は op hozo.lint.validListWrites を呼ぶ。
     fn valid_list_writes(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_filled は op hozo.lint.validFilled を呼ぶ。
-    fn valid_filled(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
 }
 
 /// BranchedCalls は、op hozo.lint.branched の calls に書いた相手。Leaves::branched の中身が呼べるのは、これだけ。Impl が実装する。
@@ -1079,11 +1072,6 @@ impl Impl {
         self.leaves.valid_list_writes(program, unit)
     }
 
-    /// valid_filled は呼び出しとレコードリテラルの、必須の入力のうち、明示でも `bind` でも、埋まっていないものを探す
-    pub(crate) fn valid_filled(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_filled(program, unit)
-    }
-
     /// wired は段: op と例外ごとに、配線の本体と `calls` の節の、文、名前、呼び出しを確かめる
     pub(crate) fn wired(&self, program: &hozo_ir::generated::Program, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.wired(self, program, limits)
@@ -1451,10 +1439,6 @@ impl WiredCalls for Impl {
 
     fn valid_list_writes(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_list_writes(program, unit)
-    }
-
-    fn valid_filled(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_filled(program, unit)
     }
 }
 

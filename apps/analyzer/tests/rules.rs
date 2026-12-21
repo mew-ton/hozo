@@ -92,6 +92,7 @@ passing! {
     type_req16 => "TYPE_REQ16",
     type_req22 => "TYPE_REQ22",
     type_req23 => "TYPE_REQ23",
+    bind_req4 => "BIND_REQ4",
 }
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
