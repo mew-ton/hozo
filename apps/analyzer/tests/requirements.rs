@@ -18449,11 +18449,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "アームに、その場で書いた model のフィールドのコメントも、見る。名前空間のブロックのコメントの名前は、ブロックを書いた所から探す。ケースのタグは、そのケースに当たる宣言で確かめる: 当たる宣言がなければ、DEC_REQ1 だけ",
+            "アームに、その場で書いた model のフィールドと、`ambient` の値のコメントも、見る。名前空間のブロックのコメントの名前は、ブロックを書いた所から探す。ケースのタグは、そのケースに当たる宣言で確かめる: 当たる宣言がなければ、DEC_REQ1 だけ",
             || {
                 assert_eq!(
-                    marked("/** @see inner */\nnamespace a {\n  model M { id: string; }\n  fn inner();\n  union U {\n    X: {\n      /** @param z フィールド */\n      f: string;\n    };\n  }\n  classify K of M {\n    /** @a.plainK 印がない */\n    A;\n  }\n  classify J of M {\n    /** @a.plainK 当たらない */\n    B;\n  }\n  decorator plainK(text: string) for case of K;\n}\n"),
-                    marks(&[("DEC_REQ1", "a.plainK"), ("DOC_REQ1", "inner"), ("DOC_REQ1", "z"), ("DEC_REQ25", "a.plainK")]),
+                    marked("/** @see inner */\nnamespace a {\n  model M { id: string; }\n  fn inner();\n  union U {\n    X: {\n      /** @param z フィールド */\n      f: string;\n    };\n  }\n  classify K of M {\n    /** @a.plainK 印がない */\n    A;\n  }\n  classify J of M {\n    /** @a.plainK 当たらない */\n    B;\n  }\n  decorator plainK(text: string) for case of K;\n  /** @param x ambient\n   * @see Nothing */\n  ambient bounds: M;\n}\n"),
+                    marks(&[("DEC_REQ1", "a.plainK"), ("DOC_REQ1", "inner"), ("DOC_REQ1", "z"), ("DEC_REQ25", "a.plainK"), ("DOC_REQ1", "x"), ("DOC_REQ1", "Nothing")]),
                 );
             },
         );
