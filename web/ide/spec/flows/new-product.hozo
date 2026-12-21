@@ -1,0 +1,344 @@
+// 新規プロダクト／新機能の設計業務フロー（状態 `design`・フェーズ分類 `Phase`・各フェーズの `effect` とユースケース、および `@prd.business.flow`。方針は決定 WEBIDE_ADR22、業務フローの名前空間分離は決定 DESIGN_ADR1、分割は決定 WEBIDE_ADR5、3 アクター統一は決定 WEBIDE_ADR19）。
+// 既存システム取り込み・改善（`legacy-import.hozo`）や継続運用（`maintenance.hozo`）とは業務フロー全体および状態ライフサイクルを独立させる。
+// フェーズ遷移: `Blank` → `ConceptDefined` → `StructureModeled` → `Modeled` → `Wired` → `ExceptionHandled` → `Reviewed`
+
+namespace hozo.ide {
+  /** 新規設計ライフサイクル（設計状態 `design`・フェーズ遷移 `effect`・フェーズ単位ユースケース） */
+  namespace process.new_product {
+    /** 新規設計対象のプロダクト仕様（単一の正である `.hozo` 群の現在状態） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export model ProductDesign {
+      /** 対象プロダクト名 */
+      name: string;
+    }
+
+    /** 新規開発中のプロダクト設計（状態） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    state design: single<ProductDesign>;
+
+    /** 新規設計の成熟フェーズ（状態分類） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export classify Phase of design {
+      /** 未着手（新規プロジェクト直後） */
+      Blank;
+      /** Phase 1 完了：構想・要件・アクター・業務フロー・ADR が揃った状態（ハーネス段 1） */
+      ConceptDefined;
+      /** Phase 2a 完了：C4 境界・Hozo 型モデリング・ER 図が揃った状態（ハーネス段 2） */
+      StructureModeled;
+      /** Phase 2b 完了：状態遷移表・DMN 決定表・IFML UI フローまで揃った状態（ハーネス段 2〜3） */
+      Modeled;
+      /** Phase 3 完了：正常系配線と語彙境界設定が終わり、全到達例外が出揃った状態（ハーネス段 3〜4） */
+      Wired;
+      /** Phase 4 完了：Hozo 例外設計表で境界デコレータと `try-catch` が入り異常系まで閉じた状態（ハーネス段 4） */
+      ExceptionHandled;
+      /** Phase 5 完了：横串レビュー・ハーネス確認を経て合意された状態 */
+      Reviewed;
+    }
+
+    // ---- 設計状態への終端操作（`read fn` / `effect fn`） ----
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    read fn currentDesign(): ProductDesign reads design;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn establishConcept(): effects Phase as Blank -> ConceptDefined;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn establishStructure(): effects Phase as ConceptDefined -> StructureModeled;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn establishBehaviorAndUi(): effects Phase as StructureModeled -> Modeled;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn establishNormalWiring(): effects Phase as Modeled -> Wired;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn finishExceptionDesign(): effects Phase as Wired -> ExceptionHandled;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn approveNewDesign(): effects Phase as ExceptionHandled -> Reviewed;
+
+    // ---- フェーズ単位のユースケース（各手法の操作 ＋ `design` の状態遷移 `effect`） ----
+
+    /** Phase 1：構想・要件・アクター・イベントストーミング・UML ユースケース・業務フロー・ADR を整え、`Blank` → `ConceptDefined` へ進める */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn defineConcept(
+      folder: hozo.ide.authoring.board.Folder,
+      requirements: hozo.ide.authoring.requirements.RequirementList,
+      actors: hozo.ide.authoring.actors.ActorList,
+      actorClass: hozo.ide.authoring.actors.ActorClass,
+      decisions: hozo.ide.authoring.decisions.DecisionList,
+      boardName: string,
+      requirementText: string,
+      actorName: string,
+      eventName: string,
+      boundaryName: string,
+      usecaseName: string,
+      flowName: string,
+      decisionText: string
+    ): hozo.ide.authoring.businessflow.Flow {
+      val board = hozo.ide.authoring.board.addBoard(folder, boardName);
+      hozo.ide.authoring.requirements.addRequirement(requirements, requirementText);
+      hozo.ide.authoring.actors.addActor(actors, actorName, actorClass);
+      hozo.ide.authoring.eventstorming.board.addEvent(board, eventName);
+      hozo.ide.authoring.uml_usecase.board.addBoundary(board, boundaryName);
+      val usecase = hozo.ide.authoring.uml_usecase.board.addUsecase(board, usecaseName);
+      val businessFlow = hozo.ide.authoring.businessflow.board.addFlow(board, flowName);
+      hozo.ide.authoring.businessflow.addStep(businessFlow, usecase);
+      hozo.ide.authoring.decisions.addDecision(decisions, decisionText);
+      establishConcept();
+      return businessFlow;
+    }
+
+    /** Phase 2a：C4 境界・Hozo 型モデリング（概念・記憶・例外）・ER 図を設計し、`ConceptDefined` → `StructureModeled` へ進める */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn modelBoundaryAndData(
+      board: hozo.ide.authoring.board.Board,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary,
+      containerKind: hozo.ide.authoring.c4_model.ContainerKind,
+      systemName: string,
+      containerName: string,
+      modelName: string,
+      storeName: string,
+      exceptionName: string
+    ): hozo.ide.authoring.hozo_type_modeling.Exception {
+      val system = hozo.ide.authoring.c4_model.board.addSystem(board, systemName);
+      val container = hozo.ide.authoring.c4_model.board.addContainer(board, containerName, containerKind, system);
+      hozo.ide.authoring.c4_model.board.placeBoundaryAsComponent(board, boundary);
+      val concept = hozo.ide.authoring.hozo_type_modeling.board.addModel(board, modelName, boundary);
+      hozo.ide.authoring.hozo_type_modeling.board.addStore(board, storeName, boundary);
+      hozo.ide.authoring.er_diagram.board.addEntityFromModel(board, concept, container);
+      val fault = hozo.ide.authoring.hozo_type_modeling.board.addException(board, exceptionName, boundary);
+      establishStructure();
+      return fault;
+    }
+
+    /** Phase 2b：状態遷移表・DMN 決定表・IFML UI フローを設計し、`StructureModeled` → `Modeled` へ進める */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn modelRulesAndUi(
+      board: hozo.ide.authoring.board.Board,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary,
+      concept: hozo.ide.authoring.hozo_type_modeling.Model,
+      uiContainerKind: hozo.ide.authoring.ifml.ContainerKind,
+      uiIsXor: boolean,
+      stateMachineName: string,
+      stateName: string,
+      dmnDecisionName: string,
+      dmnRuleNote: string,
+      viewContainerName: string,
+      viewComponentName: string
+    ) {
+      val stateMachine = hozo.ide.authoring.statetable.board.addStateMachine(board, stateMachineName);
+      val stateTable = hozo.ide.authoring.statetable.openAsTable(stateMachine);
+      hozo.ide.authoring.statetable.addState(stateTable, stateName);
+      val dmnDecision = hozo.ide.authoring.dmn.board.addDecision(board, dmnDecisionName, boundary);
+      val dmnTable = hozo.ide.authoring.dmn.openTable(dmnDecision);
+      hozo.ide.authoring.dmn.addRule(dmnTable, dmnRuleNote);
+      val viewContainer = hozo.ide.authoring.ifml.board.addViewContainer(board, viewContainerName, uiContainerKind, none, uiIsXor, boundary);
+      hozo.ide.authoring.ifml.board.addViewComponent(board, viewContainer, viewComponentName, concept);
+      establishBehaviorAndUi();
+    }
+
+    /** Phase 3：Hozo ワイヤリング図で正常系の契約・内部配線・境界分割を行い、語彙オプションを設定して `Modeled` → `Wired` へ進める */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn wireNormalAndBoundaries(
+      board: hozo.ide.authoring.board.Board,
+      usecase: hozo.ide.authoring.uml_usecase.Usecase,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary,
+      fault: hozo.ide.authoring.hozo_type_modeling.Exception,
+      boundaryElement: hozo.ide.authoring.DesignElement,
+      boundarySchema: hozo.ide.authoring.vocabulary.OptionSchema,
+      boundaryValue: hozo.ide.authoring.vocabulary.OptionValue,
+      scope: hozo.ide.review.Scope,
+      downstreamFnName: string
+    ) {
+      val entryFn = hozo.ide.authoring.hozo_wiring.board.placeUsecase(board, usecase);
+      val downstreamFn = hozo.ide.authoring.hozo_wiring.splitAcrossBoundary(entryFn, downstreamFnName, boundary);
+      hozo.ide.authoring.hozo_wiring.addContractThrows(downstreamFn, fault, none);
+      hozo.ide.authoring.vocabulary.applyOption(boundaryElement, boundarySchema, boundaryValue);
+      hozo.ide.review.vocabulary.findUnconfiguredBoundaryCrossings(scope);
+      establishNormalWiring();
+    }
+
+    /** Phase 4（ラスト工程）：Hozo 例外設計表で境界デコレータ一括適用と自由記述→配線図 D&D `try-catch` を仕上げ、`Wired` → `ExceptionHandled` へ進める */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn finishExceptions(
+      entryFn: hozo.ide.authoring.hozo_wiring.Function,
+      handlerFn: hozo.ide.authoring.hozo_wiring.Function,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary,
+      fault: hozo.ide.authoring.hozo_type_modeling.Exception,
+      faultTargets: hozo.ide.authoring.hozo_exception_table.FaultTarget[],
+      boundaryFns: hozo.ide.authoring.hozo_wiring.Function[],
+      boundaryDecoratorName: string,
+      boundaryPolicyNote: string,
+      usecasePolicyNote: string
+    ) {
+      hozo.ide.authoring.hozo_exception_table.throwableExceptionsOf(entryFn);
+      val boundaryDecorator = hozo.ide.authoring.hozo_exception_table.addBoundaryDecorator(boundaryDecoratorName, faultTargets, boundaryPolicyNote, boundary);
+      hozo.ide.authoring.hozo_exception_table.applyBoundaryDecorator(boundaryDecorator, boundary, boundaryFns);
+      val handling = hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote(entryFn, fault, usecasePolicyNote);
+      hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction(handling, handlerFn);
+      finishExceptionDesign();
+    }
+
+    /** Phase 5：Read/Effect 表・ロバストネス検証・例外設計表・IFML 業務フロー逆算・ハーネス段確認で横串レビューし、`ExceptionHandled` → `Reviewed` へ進める */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn reviewAndApprove(
+      scope: hozo.ide.review.Scope,
+      entryFn: hozo.ide.authoring.hozo_wiring.Function,
+      businessFlow: hozo.ide.authoring.businessflow.Flow,
+      harnessMode: hozo.ide.review.harness.OverlayMode,
+      harnessEntry: hozo.ide.review.harness.HarnessTarget,
+      reviewComment: hozo.ide.authoring.Comment
+    ): hozo.ide.review.Finding[] {
+      currentDesign();
+      hozo.ide.review.hozo_wiring.readEffectTable(scope);
+      val robustnessView = hozo.ide.review.hozo_wiring.robustnessDiagram(scope);
+      hozo.ide.review.hozo_wiring.findRobustnessViolations(scope);
+      hozo.ide.review.hozo_exception_table.usecaseAxisTable(scope, entryFn);
+      hozo.ide.review.hozo_exception_table.exceptionAxisTable(scope);
+      hozo.ide.review.hozo_exception_table.findUnaddressedExceptions(scope);
+      hozo.ide.review.hozo_exception_table.findUncertainFailureImpacts(scope);
+      hozo.ide.review.ifml.traceBusinessFlow(businessFlow);
+      hozo.ide.review.ifml.findUsecasesWithoutUiBinding(scope);
+      val harnessOverlay = hozo.ide.review.harness.overlayOnReview(robustnessView, harnessMode);
+      hozo.ide.review.harness.traceWeakestLinks(harnessEntry);
+      hozo.ide.review.harness.findUpgradeCandidates(scope);
+      hozo.ide.review.commentOnDiagram(harnessOverlay, reviewComment);
+      approveNewDesign();
+      return hozo.ide.review.diagnostics(scope);
+    }
+  }
+
+  /** 新規プロダクト設計の業務フロー（操作の op と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
+  namespace flows.new_product {
+    /**
+     * 新規プロダクト設計の全体業務フロー（`Blank` → `ConceptDefined` → `StructureModeled` → `Modeled` → `Wired` → `ExceptionHandled` → `Reviewed`）。
+     */
+    @prd.business.flow
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn designNewProduct(
+      folder: hozo.ide.authoring.board.Folder,
+      board: hozo.ide.authoring.board.Board,
+      requirements: hozo.ide.authoring.requirements.RequirementList,
+      actors: hozo.ide.authoring.actors.ActorList,
+      actorClass: hozo.ide.authoring.actors.ActorClass,
+      decisions: hozo.ide.authoring.decisions.DecisionList,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary,
+      usecase: hozo.ide.authoring.uml_usecase.Usecase,
+      concept: hozo.ide.authoring.hozo_type_modeling.Model,
+      containerKind: hozo.ide.authoring.c4_model.ContainerKind,
+      uiContainerKind: hozo.ide.authoring.ifml.ContainerKind,
+      uiIsXor: boolean,
+      boundaryElement: hozo.ide.authoring.DesignElement,
+      boundarySchema: hozo.ide.authoring.vocabulary.OptionSchema,
+      boundaryValue: hozo.ide.authoring.vocabulary.OptionValue,
+      entryFn: hozo.ide.authoring.hozo_wiring.Function,
+      handlerFn: hozo.ide.authoring.hozo_wiring.Function,
+      faultTargets: hozo.ide.authoring.hozo_exception_table.FaultTarget[],
+      boundaryFns: hozo.ide.authoring.hozo_wiring.Function[],
+      scope: hozo.ide.review.Scope,
+      harnessMode: hozo.ide.review.harness.OverlayMode,
+      harnessEntry: hozo.ide.review.harness.HarnessTarget,
+      reviewComment: hozo.ide.authoring.Comment,
+      boardName: string,
+      requirementText: string,
+      actorName: string,
+      eventName: string,
+      boundaryName: string,
+      usecaseName: string,
+      flowName: string,
+      decisionText: string,
+      systemName: string,
+      containerName: string,
+      modelName: string,
+      storeName: string,
+      exceptionName: string,
+      stateMachineName: string,
+      stateName: string,
+      dmnDecisionName: string,
+      dmnRuleNote: string,
+      viewContainerName: string,
+      viewComponentName: string,
+      downstreamFnName: string,
+      boundaryDecoratorName: string,
+      boundaryPolicyNote: string,
+      usecasePolicyNote: string
+    ): hozo.ide.review.Finding[] {
+      val businessFlow = hozo.ide.process.new_product.defineConcept(
+        folder,
+        requirements,
+        actors,
+        actorClass,
+        decisions,
+        boardName,
+        requirementText,
+        actorName,
+        eventName,
+        boundaryName,
+        usecaseName,
+        flowName,
+        decisionText
+      );
+      val fault = hozo.ide.process.new_product.modelBoundaryAndData(
+        board,
+        boundary,
+        containerKind,
+        systemName,
+        containerName,
+        modelName,
+        storeName,
+        exceptionName
+      );
+      hozo.ide.process.new_product.modelRulesAndUi(
+        board,
+        boundary,
+        concept,
+        uiContainerKind,
+        uiIsXor,
+        stateMachineName,
+        stateName,
+        dmnDecisionName,
+        dmnRuleNote,
+        viewContainerName,
+        viewComponentName
+      );
+      hozo.ide.process.new_product.wireNormalAndBoundaries(
+        board,
+        usecase,
+        boundary,
+        fault,
+        boundaryElement,
+        boundarySchema,
+        boundaryValue,
+        scope,
+        downstreamFnName
+      );
+      hozo.ide.process.new_product.finishExceptions(
+        entryFn,
+        handlerFn,
+        boundary,
+        fault,
+        faultTargets,
+        boundaryFns,
+        boundaryDecoratorName,
+        boundaryPolicyNote,
+        usecasePolicyNote
+      );
+      return hozo.ide.process.new_product.reviewAndApprove(
+        scope,
+        entryFn,
+        businessFlow,
+        harnessMode,
+        harnessEntry,
+        reviewComment
+      );
+    }
+  }
+}
