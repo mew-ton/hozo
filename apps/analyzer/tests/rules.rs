@@ -97,6 +97,7 @@ passing! {
     dec_req1 => "DEC_REQ1",
     dec_req11 => "DEC_REQ11",
     dec_req12 => "DEC_REQ12",
+    dec_req7 => "DEC_REQ7",
 }
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
