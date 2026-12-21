@@ -499,12 +499,12 @@ fn arms(arms: &tree::MatchArms, wrapped: &str) -> Counts {
     found
 }
 
-/// ANALYZER_REQ93
+/// デコレータの宣言の、包む相手を受ける引数、本体の道ごとの呼び出しの数、`implicit calls` の節と相手の誤り
+/// （DEC_REQ24、DEC_REQ16、DEC_REQ26、DEC_REQ27。ANALYZER_REQ93）。
 pub(crate) fn valid_decorator_decls(names: &Names) -> Vec<ParseError> {
     let mut found = Vec::new();
     for written in written(names, decorator_of) {
-        // holds: implicit calls の節を持てるか
-        let (name, clauses, targets, holds) = match written.decl {
+        let (name, clauses, targets, may_hold_implicit) = match written.decl {
             DecoratorDecl::Fn(decl) => {
                 found.extend(unproceeded(decl, written.file));
                 found.extend(wrapping(decl, written.file));
@@ -513,10 +513,10 @@ pub(crate) fn valid_decorator_decls(names: &Names) -> Vec<ParseError> {
             }
             DecoratorDecl::For(decl) => {
                 let targets = kinds(&decl.targets);
-                let holds = targets
+                let may_hold_implicit = targets
                     .iter()
                     .all(|kind| matches!(kind.as_str(), "op" | "read" | "effect" | "param"));
-                (&decl.name.text, &decl.clauses, targets, holds)
+                (&decl.name.text, &decl.clauses, targets, may_hold_implicit)
             }
             DecoratorDecl::Alias(_) => continue,
         };
@@ -525,7 +525,7 @@ pub(crate) fn valid_decorator_decls(names: &Names) -> Vec<ParseError> {
             _ => None,
         });
         for (at, (word, listed)) in implicit.enumerate() {
-            if at == 0 && !holds {
+            if at == 0 && !may_hold_implicit {
                 let message = format!(
                     "デコレータ {name} に、implicit calls の節は書けない（持てるのは、本体のない decorator fn と、付け先が、どれも op、read fn、effect fn、param のもの）"
                 );
