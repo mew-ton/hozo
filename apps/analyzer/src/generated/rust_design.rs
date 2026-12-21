@@ -2252,13 +2252,16 @@ pub trait Requirements {
     /// | 見る所 | 当たる条件 | 位置 |
     /// |---|---|---|
     /// | 要素一つの名前の値で、見えている `catch` の名前を指すもの | いつも: 受けた例外の名前は、型を持たない | その名前 |
-    /// | `CaughtAtom` | `path` が、最初の要素だけの、その値の型（`Requirement.ANALYZER_REQ66` の、式の型の表）を、持たない | 名前の全体 |
+    /// | `CaughtAtom` | `path` を、最初の要素だけにした値が、型（`Requirement.ANALYZER_REQ66` の、式の型の表）を、持たない | 名前の全体 |
     /// | `caught` を持つ `ThrowBody` | 引数を、一つ以上書いた: 受けた例外は、引数を取らない | `throw` の名前 |
     ///
-    /// - `match` の対象（`CaughtSubject`）と、`throw` の名前は、値でない: 一行目に、当たらない。
-    /// - 二行目は、次のどれかなら、当たらない: 受ける例外を決めたアームの `match` の `classify` が、代わり
-    ///   （`language.IRSpec.Missing`）。そのアームの `cases` に、その classify にないケースがある。`exceptions` に、代わり
-    ///   `$missing:exception` がある。`exceptions` の例外の `shape` が、model を指さない。
+    /// - `match` の対象（`CaughtSubject`）、`throw` の名前、呼び出しの名前は、値でない: 一行目にも、二行目にも、当たらない。
+    /// - 二行目は、次のどれかなら、当たらない。アームは、受ける例外を決めたアーム（`Requirement.ANALYZER_REQ64` の、値を
+    ///   囲む、最も内側のもの）:
+    ///   - その `match` の `classify` が、代わり `$missing:classify`（`language.IRSpec.Missing`）。
+    ///   - そのアームの `cases` に、その classify にないケースがある。
+    ///   - `exceptions` に、代わり `$missing:exception` がある。
+    ///   - `exceptions` の例外の `shape` が、model の `name` でない（代わり）。
     /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、`Requirement.ANALYZER_REQ74` の診断と、一つの本体の中で、
     ///   合わせて、書いた順。`throw` の診断は、その引数の中の診断の前。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
