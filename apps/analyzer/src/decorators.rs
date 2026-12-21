@@ -437,7 +437,7 @@ fn unproceeded(decl: &tree::FnDecorator, file: &str) -> Option<ParseError> {
     let (Some(body), Some(wrapped)) = (&decl.body, &decl.wrapped) else {
         return None;
     };
-    let counts = counts(&body.statements, body.closing.is_some(), &wrapped.text)?;
+    let counts = counts(body, &wrapped.text);
     let why = if counts.contains(&0) {
         "呼ばずに終わる道がある"
     } else if counts.contains(&2) {
@@ -452,21 +452,16 @@ fn unproceeded(decl: &tree::FnDecorator, file: &str) -> Option<ParseError> {
     Some(error(Rule::DecReq16, file, decl.name.clone(), message))
 }
 
-/// 文の並びの、道ごとの回数。`thrown` は、並びが `throw` の文で終わるか。どの道も例外を投げて終われば、ない。
-/// `try` の文は、`try` のブロックの中で数える。
-fn counts(statements: &[tree::Stmt], thrown: bool, wrapped: &str) -> Option<Counts> {
-    if thrown {
-        return None;
+/// ブロックの、例外を投げずに終わる道ごとの回数。`try` の文は、`try` のブロックの中で数える。
+fn counts(block: &tree::Block, wrapped: &str) -> Counts {
+    if block.closing.is_some() {
+        return Counts::new();
     }
     let mut paths = Counts::from([0]);
-    for statement in statements {
+    for statement in &block.statements {
         let next = match &statement.form {
             tree::StmtForm::Call(call) => Counts::from([u8::from(call.name.text == wrapped)]),
-            tree::StmtForm::Try(tried) => counts(
-                &tried.body.statements,
-                tried.body.closing.is_some(),
-                wrapped,
-            )?,
+            tree::StmtForm::Try(tried) => counts(&tried.body, wrapped),
             tree::StmtForm::Match(matched)
             | tree::StmtForm::Val(tree::ValDecl {
                 value: Some(tree::Expr::Match(matched)),
@@ -475,11 +470,7 @@ fn counts(statements: &[tree::Stmt], thrown: bool, wrapped: &str) -> Option<Coun
             | tree::StmtForm::Assign(tree::Assign {
                 value: tree::Expr::Match(matched),
                 ..
-            })
-            | tree::StmtForm::Collect(tree::Collect {
-                value: tree::Expr::Match(matched),
-                ..
-            }) => arms(&matched.body, wrapped)?,
+            }) => arms(&matched.body, wrapped),
             _ => continue,
         };
         paths = paths
@@ -487,11 +478,11 @@ fn counts(statements: &[tree::Stmt], thrown: bool, wrapped: &str) -> Option<Coun
             .flat_map(|have| next.iter().map(move |add| (have + add).min(2)))
             .collect();
     }
-    Some(paths)
+    paths
 }
 
-/// `match` のアームの、回数の和集合。どのアームも例外を投げて終われば、ない。
-fn arms(arms: &tree::MatchArms, wrapped: &str) -> Option<Counts> {
+/// `match` のアームの、例外を投げずに終わる道ごとの回数の和集合。
+fn arms(arms: &tree::MatchArms, wrapped: &str) -> Counts {
     let bodies = arms.arms.iter().map(|arm| &arm.body);
     let mut found = Counts::new();
     for body in bodies.chain(arms.rest.iter().map(|rest| &rest.body)) {
@@ -500,13 +491,12 @@ fn arms(arms: &tree::MatchArms, wrapped: &str) -> Option<Counts> {
             tree::ArmBody::Atom(_) => found.insert(0),
             tree::ArmBody::Throw(_) => continue,
             tree::ArmBody::Block(block) => {
-                let thrown = block.closing.is_some();
-                found.extend(counts(&block.statements, thrown, wrapped).unwrap_or_default());
+                found.extend(counts(block, wrapped));
                 continue;
             }
         };
     }
-    (!found.is_empty()).then_some(found)
+    found
 }
 
 /// ANALYZER_REQ93
