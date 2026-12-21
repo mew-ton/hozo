@@ -18,7 +18,7 @@ use std::rc::Rc;
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped,
-    ScopedCalls, Token, Tree, ValidAppliedValuesCalls, ValidCaseTypesCalls,
+    ScopedCalls, Token, Tree, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
     ValidNarrowedTypesCalls, ValidPlacedValuesCalls, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
@@ -813,6 +813,26 @@ impl ValidAppliedValuesCases for Cases {
     }
 }
 
+impl ValidCommentTagsCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
+impl ValidCommentTagsCases for Cases {
+    /// 引数にある名前と、ない名前の `@param`: 後ろのものだけが、DOC_REQ1。
+    fn ok(&self) -> ValidCommentTagsCase {
+        ValidCommentTagsCase {
+            calls: Box::new(Disjoint),
+            names: names(
+                "/**\n * @param a ある\n * @param nope ない\n */\nfn f(a: string);\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "DOC_REQ1", PATH)), (3, "nope"))),
+        }
+    }
+}
+
 impl ValidRemainderCasesCases for Cases {
     /// ほかのケースのない classify の、残りのケースと `as none`: `else` が CLS_REQ7、`none` が CLS_REQ8。
     fn ok(&self) -> ValidRemainderCasesCase {
@@ -1043,6 +1063,9 @@ impl LeafCases for Cases {
     fn valid_applied_names(&self) -> &dyn ValidAppliedNamesCases {
         self
     }
+    fn valid_comment_tags(&self) -> &dyn ValidCommentTagsCases {
+        self
+    }
     fn valid_applied_values(&self) -> &dyn ValidAppliedValuesCases {
         self
     }
@@ -1197,6 +1220,15 @@ impl RuleExamples for Cases {
     }
     fn dec_req12(&self) -> ParseError {
         error("DEC_REQ12")
+    }
+    fn doc_req1(&self) -> ParseError {
+        error("DOC_REQ1")
+    }
+    fn doc_req2(&self) -> ParseError {
+        error("DOC_REQ2")
+    }
+    fn dec_req25(&self) -> ParseError {
+        error("DEC_REQ25")
     }
     fn dec_req7(&self) -> ParseError {
         error("DEC_REQ7")

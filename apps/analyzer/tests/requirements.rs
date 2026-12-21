@@ -2728,15 +2728,18 @@ impl Requirements for Analyzer {
             "タグ: 形の正しいタグに、字句と構文の診断はない: @param、@throws、@see、文章のあるデコレータのタグ",
             || {
                 assert_diagnostics(
-                    "/**\n * 説明\n * @param id 番号\n * @throws a.Gone なくなった\n * @see a.b\n * @note.context 文章\n */\nfn f(id: string);\n",
-                    &[spans(MISSING, 6, 5, 12)],
+                    "namespace a {\n  exception Gone;\n  fn b();\n}\n/**\n * 説明\n * @param id 番号\n * @throws a.Gone なくなった\n * @see a.b\n * @note.context 文章\n */\nfn f(id: string): throws a.Gone;\n",
+                    &[spans(MISSING, 10, 5, 12)],
                 );
             },
         );
         t.case(
             "タグ: 名前空間の説明のコメントにも、言語のタグは書ける",
             || {
-                assert_diagnostics("/**\n * 説明\n * @see a.b\n */\nnamespace a {\n}\n", &[]);
+                assert_diagnostics(
+                    "/**\n * 説明\n * @see a.b\n */\nnamespace a {\n  fn b();\n}\n",
+                    &[],
+                );
             },
         );
         // 字句の読み（`main/spec/grammar.hozo`「リテラル」「識別子」）と、本体の要素と宣言の、終わりの字句。
@@ -8080,13 +8083,13 @@ impl Requirements for Analyzer {
             assert_diagnostics("namespace a {\n  decorator mark for model;\n  @mark\n  model M { id: string; }\n}\n@a.mark\nmodel N { id: string; }\n", &[]);
         });
         t.case("説明のコメントの、文章のあるデコレータのタグが、宣言のあるデコレータを指せば、診断はない", || {
-            assert_diagnostics("namespace note {\n  decorator context(text: string) for model;\n}\n/**\n * 説明\n * @note.context 文章\n */\nmodel M { id: string; }\n", &[]);
+            assert_diagnostics("namespace note {\n  @hint\n  decorator context(text: string) for model;\n}\n/**\n * 説明\n * @note.context 文章\n */\nmodel M { id: string; }\n", &[]);
         });
         t.case(
-            "説明のコメントの、言語のタグの名前は、解決しない",
+            "説明のコメントの、言語のタグの名前が、宣言を指せば、診断はない",
             || {
                 assert_diagnostics(
-                    "/**\n * 説明\n * @param a 引数\n * @throws Gone 説明\n */\nfn f(a: int);\n",
+                    "exception Gone;\n/**\n * 説明\n * @param a 引数\n * @throws Gone 説明\n */\nfn f(a: int): throws Gone;\n",
                     &[],
                 );
             },
@@ -10026,7 +10029,7 @@ impl Requirements for Analyzer {
         t.case(
             "`override` に付けたデコレータの適用は、元のフィールドの `decorators` の後ろに足す。`override` しないフィールドの `decorators` は、元のまま",
             || {
-                let content = "namespace a {\n  decorator one(n: int) for field;\n  decorator two(n: int) for field;\n  model M {\n    @one(1) f: string;\n    @one(2) g: string;\n  }\n  model N extends M {\n    /** @a.two 3 */\n    @two(4) override g: string;\n  }\n}\n";
+                let content = "namespace a {\n  decorator one(n: int) for field;\n  @hint\n  decorator two(n: string) for field;\n  model M {\n    @one(1) f: string;\n    @one(2) g: string;\n  }\n  model N extends M {\n    /** @a.two 3 */\n    @two(\"4\") override g: string;\n  }\n}\n";
                 let got = clean_ir(content);
                 let fields: Vec<(&str, Vec<String>)> = models(&got, "a")[1]
                     .fields
@@ -10042,14 +10045,14 @@ impl Requirements for Analyzer {
                             vec![
                                 "a.one(n: 2)".to_string(),
                                 "a.two(n: \"3\")".to_string(),
-                                "a.two(n: 4)".to_string(),
+                                "a.two(n: \"4\")".to_string(),
                             ]
                         ),
                     ]
                 );
                 assert_eq!(
                     models(&got, "a")[1].fields[1].decorators[2].span,
-                    span_of(PATH, content, "@two(4)")
+                    span_of(PATH, content, "@two(\"4\")")
                 );
             },
         );
@@ -17830,7 +17833,7 @@ impl Requirements for Analyzer {
             || {
                 assert_eq!(
                     marked("namespace a {\n  model M { id: string; }\n  decorator t(x: int) for model, field, case, classify, scalar, union, state, exception, effect, read, decorator;\n  decorator p(x: string) for param;\n  @t(\"c\") classify C2 of M { @t(\"d\") A; B; }\n  @t(\"u\") union U2 { X: { @t(\"in\") f: string; }; Y: M; }\n  @t(\"sc\") scalar S2 extends string;\n  @t(\"st\") state st2: M[];\n  @t(\"ex\") exception X2(@p(1) a: string);\n  @t(\"ef\") effect fn ef2(@p(2) a: string): effects st2.post;\n  @t(\"rd\") read fn rd2(@p(3) a: string): M[] reads st2;\n  @t(\"de\") decorator fn d2();\n  @t(\"m\") model D2 extends M { @t(\"fl\") extra: string; @t(\"ov\") override id: string; }\n  /** @a.t 文章 */\n  model Tagged { }\n}\n"),
-                    marks(&[("TYPE_REQ4", "\"c\""), ("TYPE_REQ4", "\"d\""), ("TYPE_REQ4", "\"u\""), ("TYPE_REQ4", "\"in\""), ("TYPE_REQ4", "\"sc\""), ("TYPE_REQ4", "\"st\""), ("TYPE_REQ4", "\"ex\""), ("TYPE_REQ4", "1"), ("TYPE_REQ4", "\"ef\""), ("TYPE_REQ4", "2"), ("TYPE_REQ4", "\"rd\""), ("TYPE_REQ4", "3"), ("TYPE_REQ4", "\"de\""), ("TYPE_REQ4", "\"m\""), ("TYPE_REQ4", "\"fl\""), ("TYPE_REQ4", "\"ov\"")]),
+                    marks(&[("TYPE_REQ4", "\"c\""), ("TYPE_REQ4", "\"d\""), ("TYPE_REQ4", "\"u\""), ("TYPE_REQ4", "\"in\""), ("TYPE_REQ4", "\"sc\""), ("TYPE_REQ4", "\"st\""), ("TYPE_REQ4", "\"ex\""), ("TYPE_REQ4", "1"), ("TYPE_REQ4", "\"ef\""), ("TYPE_REQ4", "2"), ("TYPE_REQ4", "\"rd\""), ("TYPE_REQ4", "3"), ("TYPE_REQ4", "\"de\""), ("TYPE_REQ4", "\"m\""), ("TYPE_REQ4", "\"fl\""), ("TYPE_REQ4", "\"ov\""), ("DEC_REQ25", "a.t")]),
                 );
             },
         );
@@ -18266,7 +18269,7 @@ impl Requirements for Analyzer {
             || {
                 assert_eq!(
                     marked("namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  decorator t(x: int) for model;\n  decorator t for read;\n  @hint\n  decorator note for model;\n  /** @a.note 文章 */\n  @t\n  model T { }\n  @t(1)\n  read fn all(): M[] reads rows;\n  @t(1, 2)\n  fn f();\n  @nope(1)\n  fn g();\n}\n"),
-                    marks(&[("RES_REQ1", "nope"), ("DEC_REQ1", "t"), ("DEC_REQ11", "t"), ("DEC_REQ11", "1")]),
+                    marks(&[("RES_REQ1", "nope"), ("DEC_REQ1", "t"), ("DEC_REQ11", "t"), ("DEC_REQ11", "1"), ("DEC_REQ25", "a.note")]),
                 );
             },
         );
@@ -18387,6 +18390,71 @@ impl Requirements for Analyzer {
             );
             let got: Vec<(&str, Option<&str>)> = found.iter().map(|d| (d.code.as_str(), d.file.as_deref())).collect();
             assert_eq!(got, [("DEC_REQ7", Some(HTTP))]);
+        });
+    }
+
+    fn analyzer_req89(&self, t: &mut Suite) {
+        t.case(
+            "`@param`: 名前が、コメントを付けた要素の引数になければ DOC_REQ1。位置は、タグの後ろの名前。引数を持つのは、op、exception、effect、read、デコレータの宣言だけ。名前空間のブロックのコメントが、先",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  /**\n   * @param m ある\n   * @param nope ない\n   */\n  fn f(m: M): M;\n  /** @param wait ある\n   * @param delay ない */\n  exception Busy(wait: duration);\n  /** @param s 状態 */\n  state rows: list<M>;\n  /** @param m ある\n   * @param row ない */\n  effect fn add(m: M): effects rows.post;\n  /** @param id ある\n   * @param key ない */\n  read fn byId(id: string): M? reads rows;\n  /** @param code ある\n   * @param other ない */\n  decorator fn d(code: int);\n  /** @param n ある\n   * @param o ない */\n  decorator weight(n: int) for model;\n  /** @param w 名前付き */\n  decorator heavy = weight(3);\n  /** @param x フィールド */\n  model N {\n    /** @param y フィールド */\n    x: string;\n  }\n  /** @param u union */\n  union U {\n    /** @param v アーム */\n    A: M;\n  }\n  /** @param e union */\n  union Es {\n    /** @param g メンバー */\n    Busy;\n  }\n  /** @param c classify */\n  classify K of M {\n    /** @param k ケース */\n    A;\n  }\n  /** @param q scalar */\n  scalar Id extends string;\n}\n/** @param ns 名前空間 */\nnamespace b { }\n"),
+                    marks(&[("DOC_REQ1", "ns"), ("DOC_REQ1", "nope"), ("DOC_REQ1", "delay"), ("DOC_REQ1", "s"), ("DOC_REQ1", "row"), ("DOC_REQ1", "key"), ("DOC_REQ1", "other"), ("DOC_REQ1", "o"), ("DOC_REQ1", "w"), ("DOC_REQ1", "x"), ("DOC_REQ1", "y"), ("DOC_REQ1", "u"), ("DOC_REQ1", "v"), ("DOC_REQ1", "e"), ("DOC_REQ1", "g"), ("DOC_REQ1", "c"), ("DOC_REQ1", "k"), ("DOC_REQ1", "q")]),
+                );
+            },
+        );
+        t.case(
+            "`@throws` と `@see`: 例外を指さない `@throws` の名前と、宣言を指さない `@see` の名前は DOC_REQ1。op と effect のほかの要素の `@throws` は、例外を指すかだけを見る",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  exception E;\n  exception F;\n  union Errs { E; F; }\n  /**\n   * @throws E ある\n   * @throws Nope ない\n   * @throws M 例外でない\n   * @throws Errs union\n   * @see g\n   * @see M\n   * @see Nothing\n   * @see M.id\n   */\n  fn f(): throws E;\n  /**\n   * @throws F\n   * @throws Lost\n   */\n  model N { x: string; }\n  /** @throws E */\n  exception G(n: int);\n  /** @throws E */\n  decorator fn d(code: int);\n  state rows: list<M>;\n  /** @throws E */\n  read fn g(): M[] reads rows;\n}\n/** @throws a.E\n * @throws a.Gone\n * @see a.M */\nnamespace b { }\n"),
+                    marks(&[("DOC_REQ1", "a.Gone"), ("DOC_REQ1", "Nope"), ("DOC_REQ1", "M"), ("DOC_REQ1", "Errs"), ("DOC_REQ1", "Nothing"), ("DOC_REQ1", "M.id"), ("DOC_REQ1", "Lost")]),
+                );
+            },
+        );
+        t.case(
+            "二度書いた `@param` の名前と、同じ例外を指す `@throws` は、二つ目から DOC_REQ2。引数にない名前と、例外を指さない名前は、二度書いても DOC_REQ1。`@see` は、何度でも書ける",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  exception E;\n  /**\n   * @param m 一度目\n   * @param m 二度目\n   * @param m 三度目\n   * @param x 一度目\n   * @param x 二度目\n   * @throws E 一度目\n   * @throws a.E 二度目\n   * @throws Nope 一度目\n   * @throws Nope 二度目\n   * @see M\n   * @see M\n   */\n  fn f(m: M): M throws E;\n  /**\n   * @throws E\n   * @throws E\n   */\n  model N { x: string; }\n}\n"),
+                    marks(&[("DOC_REQ2", "m"), ("DOC_REQ2", "m"), ("DOC_REQ1", "x"), ("DOC_REQ1", "x"), ("DOC_REQ2", "a.E"), ("DOC_REQ1", "Nope"), ("DOC_REQ1", "Nope"), ("DOC_REQ2", "E")]),
+                );
+            },
+        );
+        t.case(
+            "op の `@throws`: ほかの名前空間から見た、その op の例外になければ DOC_REQ1。配線が伝える例外と、`outer throws` の例外は、書ける。effect の `@throws` は、その `throws` になければ DOC_REQ1",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  exception E;\n  exception F;\n  exception Net;\n  state rows: list<M>;\n  /**\n   * @throws E 投げる\n   * @throws F 投げない\n   */\n  fn leaf(m: M): M throws E;\n  /**\n   * @throws E 伝える\n   * @throws F 投げない\n   */\n  fn wiring(m: M): M {\n    return leaf(m);\n  }\n  decorator fn door(): outer throws Net;\n  /**\n   * @throws Net 外から見たときだけ\n   * @throws E 投げない\n   */\n  @door\n  fn fetch(m: M): M;\n  /**\n   * @throws E 投げる\n   * @throws F 投げない\n   */\n  effect fn add(m: M): throws E effects rows.post;\n  /** @throws E 投げない */\n  effect fn put(m: M): effects rows.put;\n}\n"),
+                    marks(&[("DOC_REQ1", "F"), ("DOC_REQ1", "F"), ("DOC_REQ1", "E"), ("DOC_REQ1", "F"), ("DOC_REQ1", "E")]),
+                );
+            },
+        );
+        t.case(
+            "op の `throws` の節か、effect の `throws` に、代わりの例外があれば、投げる例外は、見ない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  exception E;\n  exception F;\n  state rows: list<M>;\n  /** @throws F */\n  fn f(): throws E, Nope;\n  /** @throws F */\n  effect fn add(m: M): throws Lost effects rows.post;\n}\n"),
+                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Lost")]),
+                );
+            },
+        );
+        t.case(
+            "デコレータのタグ: 指す宣言が、`@hint` の付いた、`rest` でない `string` の引数一つの `decorator fn` か `decorator … for` でなければ DEC_REQ25。位置は、`@` の後ろの名前。省ける引数は、書ける。指す宣言のないタグは、見ない",
+            || {
+                assert_eq!(
+                    marked("namespace note {\n  @hint\n  decorator context(text: string) for model, field, case, classify;\n  @hint\n  decorator opt(text: string?) for model;\n  @hint\n  decorator fn onOp(text: string);\n  decorator plain(text: string) for model;\n  @hint\n  decorator mark for model;\n  @hint\n  decorator weight(n: int) for model;\n  @hint\n  decorator owner(doc: string, heading: string) for model;\n  @hint\n  decorator words(...texts: string) for model;\n  @hint\n  decorator either(value: string | int) for model;\n  decorator fixed = context(\"決まった文章\");\n}\nnamespace a {\n  /**\n   * @note.context 書ける\n   * @note.opt 書ける\n   * @note.plain 印がない\n   * @note.mark 引数がない\n   * @note.weight 3\n   * @note.owner 二つ\n   * @note.words 残り\n   * @note.either 二つの型\n   * @note.fixed 名前付き\n   * @note.nope ない\n   * @note.onOp 付け先が違う\n   */\n  model M {\n    /** @note.context 書ける\n     * @note.plain 印がない */\n    id: string;\n  }\n  /** @note.context 書ける */\n  classify K of M {\n    /** @note.context 書ける\n     * @note.fixed 名前付き */\n    A;\n  }\n  /** @note.onOp 書ける */\n  fn f();\n}\n"),
+                    marks(&[("RES_REQ1", "note.nope"), ("DEC_REQ1", "note.onOp"), ("DEC_REQ1", "note.plain"), ("DEC_REQ25", "note.plain"), ("DEC_REQ25", "note.mark"), ("DEC_REQ25", "note.weight"), ("DEC_REQ25", "note.owner"), ("DEC_REQ25", "note.words"), ("DEC_REQ25", "note.either"), ("DEC_REQ25", "note.fixed"), ("DEC_REQ25", "note.fixed")]),
+                );
+            },
+        );
+        t.case("語彙のファイルのコメントも、見る。一つのコメントの中は、タグを書いた順", || {
+            let found = parse_with(
+                &[(PATH, "namespace a {\n  fn f();\n}\n")],
+                &[(HTTP, "namespace http {\n  decorator plain(text: string) for model;\n  /**\n   * @http.plain 印がない\n   * @param nope ない\n   * @see Nothing\n   */\n  model G { }\n}\n")],
+            );
+            let got: Vec<(&str, Option<&str>)> = found.iter().map(|d| (d.code.as_str(), d.file.as_deref())).collect();
+            assert_eq!(got, [("DEC_REQ25", Some(HTTP)), ("DOC_REQ1", Some(HTTP)), ("DOC_REQ1", Some(HTTP))]);
         });
     }
 
