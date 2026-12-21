@@ -776,6 +776,19 @@ impl ValidApplicationTargetsCases for Cases {
     }
 }
 
+impl ValidApplicationArgumentsCases for Cases {
+    /// 引数を渡さない適用と、渡した適用: 前のものだけが、DEC_REQ11。
+    fn ok(&self) -> ValidApplicationArgumentsCase {
+        ValidApplicationArgumentsCase {
+            names: names(
+                "decorator fn d(code: int);\n@d\nfn f();\n@d(1)\nfn g();\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "DEC_REQ11", PATH)), (2, "d"))),
+        }
+    }
+}
+
 impl ValidAppliedValuesCases for Cases {
     /// 口が、部分集合でないと答える: 葉は、引数の型と等しい型の値も、TYPE_REQ4 にする。
     fn ok(&self) -> ValidAppliedValuesCase {
@@ -1011,6 +1024,9 @@ impl LeafCases for Cases {
     fn valid_application_targets(&self) -> &dyn ValidApplicationTargetsCases {
         self
     }
+    fn valid_application_arguments(&self) -> &dyn ValidApplicationArgumentsCases {
+        self
+    }
     fn valid_applied_values(&self) -> &dyn ValidAppliedValuesCases {
         self
     }
@@ -1159,6 +1175,12 @@ impl RuleExamples for Cases {
     }
     fn dec_req1(&self) -> ParseError {
         error("DEC_REQ1")
+    }
+    fn dec_req11(&self) -> ParseError {
+        error("DEC_REQ11")
+    }
+    fn dec_req12(&self) -> ParseError {
+        error("DEC_REQ12")
     }
     fn type_req16(&self) -> ParseError {
         error("TYPE_REQ16")
