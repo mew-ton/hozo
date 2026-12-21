@@ -105,6 +105,8 @@ pub trait RuleExamples {
     fn res_req10(&self) -> crate::generated::ParseError;
     /// bind_req4 は、ケース BIND_REQ4 に当たる値。
     fn bind_req4(&self) -> crate::generated::ParseError;
+    /// wire_req16 は、ケース WIRE_REQ16 に当たる値。
+    fn wire_req16(&self) -> crate::generated::ParseError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -459,6 +461,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::BindReq4) => {}
             Ok(kind) => panic!("want case BIND_REQ4, got {}", kind.name()),
             Err(err) => panic!("want case BIND_REQ4, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/WIRE_REQ16", || {
+        match crate::generated::classify_rule(cases, &x.wire_req16()) {
+            Ok(crate::generated::Rule::WireReq16) => {}
+            Ok(kind) => panic!("want case WIRE_REQ16, got {}", kind.name()),
+            Err(err) => panic!("want case WIRE_REQ16, got error {}", err),
         }
     });
     s.finish();

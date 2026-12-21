@@ -997,20 +997,6 @@ pub struct ValidCollectTargetsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidCaughtCases は、op hozo.lint.validCaught の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidCaughtCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidCaughtCase;
-}
-
-/// ValidCaughtCase は、op hozo.lint.validCaught の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidCaughtCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidExceptionBodyCases は、op hozo.lint.validExceptionBody の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidExceptionBodyCases {
     /// ok は、正常に終わるケース。
@@ -1339,7 +1325,6 @@ pub trait LeafCases {
     fn valid_empty_vals(&self) -> &dyn ValidEmptyValsCases;
     fn valid_return_blocks(&self) -> &dyn ValidReturnBlocksCases;
     fn valid_collect_targets(&self) -> &dyn ValidCollectTargetsCases;
-    fn valid_caught(&self) -> &dyn ValidCaughtCases;
     fn valid_exception_body(&self) -> &dyn ValidExceptionBodyCases;
     fn valid_nesting(&self) -> &dyn ValidNestingCases;
     fn valid_extern_calls(&self) -> &dyn ValidExternCallsCases;
@@ -2067,16 +2052,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validCollectTargets/OK", || {
         let k = c.valid_collect_targets().ok();
         let got = leaves.valid_collect_targets(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validCaught/OK", || {
-        let k = c.valid_caught().ok();
-        let got = leaves.valid_caught(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

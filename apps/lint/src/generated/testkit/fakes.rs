@@ -77,7 +77,6 @@ pub struct LeavesFake {
     pub valid_empty_vals: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_return_blocks: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_collect_targets: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_caught: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_exception_body: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Exception), Vec<crate::generated::LintError>>,
     pub valid_nesting: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op, crate::generated::Limits), Vec<crate::generated::LintError>>,
     pub valid_extern_calls: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
@@ -387,10 +386,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_collect_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_collect_targets.call("LeavesFake.valid_collect_targets", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_collect_targets(program, unit)))
-    }
-
-    fn valid_caught(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_caught.call("LeavesFake.valid_caught", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_caught(program, unit)))
     }
 
     fn valid_exception_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Exception) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

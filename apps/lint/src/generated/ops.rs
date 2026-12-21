@@ -374,11 +374,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCollectTargets"))
     }
 
-    /// valid_caught は `catch` が受けた例外の名前の、書けない使い方を探す
-    fn valid_caught(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validCaught"))
-    }
-
     /// valid_exception_body は例外の本体の、形の値を作る文でないものを探す
     fn valid_exception_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Exception) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExceptionBody"))
@@ -624,8 +619,6 @@ pub trait WiredCalls {
     fn valid_return_blocks(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_collect_targets は op hozo.lint.validCollectTargets を呼ぶ。
     fn valid_collect_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_caught は op hozo.lint.validCaught を呼ぶ。
-    fn valid_caught(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exception_body は op hozo.lint.validExceptionBody を呼ぶ。
     fn valid_exception_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Exception) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_nesting は op hozo.lint.validNesting を呼ぶ。
@@ -1032,11 +1025,6 @@ impl Impl {
         self.leaves.valid_collect_targets(program, unit)
     }
 
-    /// valid_caught は `catch` が受けた例外の名前の、書けない使い方を探す
-    pub(crate) fn valid_caught(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_caught(program, unit)
-    }
-
     /// valid_exception_body は例外の本体の、形の値を作る文でないものを探す
     pub(crate) fn valid_exception_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Exception) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exception_body(program, unit)
@@ -1407,10 +1395,6 @@ impl WiredCalls for Impl {
 
     fn valid_collect_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_collect_targets(program, unit)
-    }
-
-    fn valid_caught(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_caught(program, unit)
     }
 
     fn valid_exception_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Exception) -> Result<Vec<LintError>, hozo_runtime::Error> {
