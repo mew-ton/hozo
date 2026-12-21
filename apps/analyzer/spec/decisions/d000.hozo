@@ -770,7 +770,7 @@ namespace hozo.decisions.analyzer {
      *   scalar Token extends string;
      *   state token: single<Token>;
      *   bind token to a.*;
-     *   fn audit(t: Token, label: string);
+     *   fn audit(label: string, t: Token);
      *   decorator fn audited(next: fn) {
      *     audit("x");
      *     audit();
