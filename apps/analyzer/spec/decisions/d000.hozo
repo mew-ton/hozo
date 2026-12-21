@@ -851,7 +851,8 @@ namespace hozo.decisions.analyzer {
      *
      * @adr.context IR の `Application.args` は、書いた引数を、宣言の引数に対応付けた表で、対応付ける先のない引数と、
      *   名前付きデコレータを指す適用に書いた引数は、残らない。元が名前付きデコレータの、名前付きデコレータは、`alias.target` が、
-     *   代わりになる。リンターは、IR だけを読む（決定 LINT_ADR1）。
+     *   代わりになり、IR からは、元が何だったかを、見分けられない。リンターは、IR だけを読む
+     *   （決定 LINT_ADR1）。
      * @adr.consequence `DEC_REQ11` と `DEC_REQ12` は、リンターの規則（`hozo.lint.Rule`）から外れ、IR 生成の規則
      *   （`hozo.analyzer.Rule`）になる。
      * @adr.alternative 書いたままの引数を、IR にも残し、リンターが確かめる: IR に、確かめにしか使わない項目が増え、IR を読む
