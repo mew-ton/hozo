@@ -7,12 +7,9 @@
 #[derive(Default)]
 pub struct LeavesFake {
     pub valid_naming: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
-    pub valid_doc_names: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
-    pub valid_doc_once: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_exported: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_exported_arguments: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_repeats: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
-    pub valid_doc_tags: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_carried_calls: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub declared: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
     pub valid_case_names: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
@@ -104,14 +101,6 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.valid_naming.call("LeavesFake.valid_naming", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_naming(program, unit)))
     }
 
-    fn valid_doc_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_doc_names.call("LeavesFake.valid_doc_names", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_doc_names(program, unit)))
-    }
-
-    fn valid_doc_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_doc_once.call("LeavesFake.valid_doc_once", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_doc_once(program, unit)))
-    }
-
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_exported.call("LeavesFake.valid_exported", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_exported(program, unit)))
     }
@@ -122,10 +111,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_repeats(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_repeats.call("LeavesFake.valid_repeats", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_repeats(program, unit)))
-    }
-
-    fn valid_doc_tags(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_doc_tags.call("LeavesFake.valid_doc_tags", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_doc_tags(program, unit)))
     }
 
     fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

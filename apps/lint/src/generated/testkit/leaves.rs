@@ -16,34 +16,6 @@ pub struct ValidNamingCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidDocNamesCases は、op hozo.lint.validDocNames の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidDocNamesCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidDocNamesCase;
-}
-
-/// ValidDocNamesCase は、op hozo.lint.validDocNames の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidDocNamesCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Decl,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
-/// ValidDocOnceCases は、op hozo.lint.validDocOnce の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidDocOnceCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidDocOnceCase;
-}
-
-/// ValidDocOnceCase は、op hozo.lint.validDocOnce の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidDocOnceCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Decl,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidExportedCases は、op hozo.lint.validExported の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidExportedCases {
     /// ok は、正常に終わるケース。
@@ -80,20 +52,6 @@ pub trait ValidRepeatsCases {
 
 /// ValidRepeatsCase は、op hozo.lint.validRepeats の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidRepeatsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Decl,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
-/// ValidDocTagsCases は、op hozo.lint.validDocTags の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidDocTagsCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidDocTagsCase;
-}
-
-/// ValidDocTagsCase は、op hozo.lint.validDocTags の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidDocTagsCase {
     pub program: hozo_ir::generated::Program,
     pub unit: hozo_ir::generated::Decl,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
@@ -1199,12 +1157,9 @@ pub struct ReportedCase {
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn valid_naming(&self) -> &dyn ValidNamingCases;
-    fn valid_doc_names(&self) -> &dyn ValidDocNamesCases;
-    fn valid_doc_once(&self) -> &dyn ValidDocOnceCases;
     fn valid_exported(&self) -> &dyn ValidExportedCases;
     fn valid_exported_arguments(&self) -> &dyn ValidExportedArgumentsCases;
     fn valid_repeats(&self) -> &dyn ValidRepeatsCases;
-    fn valid_doc_tags(&self) -> &dyn ValidDocTagsCases;
     fn valid_carried_calls(&self) -> &dyn ValidCarriedCallsCases;
     fn declared(&self) -> &dyn DeclaredCases;
     fn valid_case_names(&self) -> &dyn ValidCaseNamesCases;
@@ -1299,26 +1254,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.lint.validDocNames/OK", || {
-        let k = c.valid_doc_names().ok();
-        let got = leaves.valid_doc_names(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validDocOnce/OK", || {
-        let k = c.valid_doc_once().ok();
-        let got = leaves.valid_doc_once(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
     s.case("hozo.lint.validExported/OK", || {
         let k = c.valid_exported().ok();
         let got = leaves.valid_exported(&k.program, &k.unit);
@@ -1342,16 +1277,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validRepeats/OK", || {
         let k = c.valid_repeats().ok();
         let got = leaves.valid_repeats(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validDocTags/OK", || {
-        let k = c.valid_doc_tags().ok();
-        let got = leaves.valid_doc_tags(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -9,8 +9,8 @@ use hozo_runtime::Error;
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
     BuiltCalls, HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls,
-    ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls,
-    WiredCalls,
+    ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls,
+    ValidPlacedValuesCalls, WiredCalls,
 };
 use hozo_ir::generated::Type;
 
@@ -31,6 +31,7 @@ mod bodies;
 mod built;
 mod carried;
 mod classifies;
+mod comments;
 mod cursor;
 mod decorators;
 mod docs;
@@ -277,6 +278,14 @@ impl generated::Leaves for Analyzer {
         Ok(built::valid_applied_names(names))
     }
 
+    fn valid_comment_tags(
+        &self,
+        calls: &dyn ValidCommentTagsCalls,
+        names: &Names,
+    ) -> Result<Vec<ParseError>, Error> {
+        built::valid_comment_tags(calls, names)
+    }
+
     fn valid_applied_values(
         &self,
         calls: &dyn ValidAppliedValuesCalls,
@@ -371,6 +380,18 @@ impl generated::RuleCases for Analyzer {
     fn dec_req12(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::DecReq12)
     }
+    fn doc_req1(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DocReq1)
+    }
+
+    fn doc_req2(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DocReq2)
+    }
+
+    fn dec_req25(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq25)
+    }
+
     fn dec_req7(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::DecReq7)
     }

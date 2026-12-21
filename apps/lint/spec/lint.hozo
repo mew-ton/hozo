@@ -87,12 +87,9 @@ namespace hozo.lint {
     // 段 `declared`
     @configurable("naming", "warning")
     NAME_REQ1;
-    DOC_REQ1;
-    DOC_REQ2;
     NS_REQ6;
     NS_REQ4;
     DEC_REQ13;
-    DEC_REQ25;
     DEC_REQ28;
 
     // 段 `classified`
@@ -186,12 +183,6 @@ namespace hozo.lint {
   /** 書き方が、宣言の種類に合わない名前を探す */
   fn validNaming(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.NAME_REQ1>;
 
-  /** 説明のコメントの `@param`、`@throws`、`@see` のうち、ない名前を指すものを探す */
-  fn validDocNames(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DOC_REQ1>;
-
-  /** 説明のコメントの中で、二度書いた `@param` の名前と、`@throws` の例外を探す */
-  fn validDocOnce(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DOC_REQ2>;
-
   /** `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す */
   fn validExported(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.NS_REQ6>;
 
@@ -201,19 +192,14 @@ namespace hozo.lint {
   /** 二度付けた、`@repeatable` の印のないデコレータを探す */
   fn validRepeats(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ13>;
 
-  /** 説明のコメントの中のタグのうち、`@hint` の付いた、文字列を一つ取るデコレータを指さないものを探す */
-  fn validDocTags(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ25>;
-
   /** `read fn` と `effect fn` に、デコレータが運ぶ呼び出しのうち、相手が、付け先の持てない作用を持つものを探す */
   fn validCarriedCalls(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ28>;
 
-  /** 段: 宣言ごとに、名前の書き方、説明のコメント、`export`、付けたデコレータを確かめる */
+  /** 段: 宣言ごとに、名前の書き方、`export`、付けたデコレータを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn declared(program: language.ir.Program): list<LintError on
-    Rule.NAME_REQ1 | Rule.DOC_REQ1 | Rule.DOC_REQ2 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ13
-    | Rule.DEC_REQ25 | Rule.DEC_REQ28>
-    calls validNaming, validDocNames, validDocOnce, validExported, validExportedArguments,
-      validRepeats, validDocTags, validCarriedCalls;
+    Rule.NAME_REQ1 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ13 | Rule.DEC_REQ28>
+    calls validNaming, validExported, validExportedArguments, validRepeats, validCarriedCalls;
 
   // ---- 段 `classified`: 分類の宣言一つ ----
 

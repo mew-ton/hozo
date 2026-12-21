@@ -287,6 +287,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAppliedValues"))
     }
 
+    /// valid_comment_tags は説明のコメントのタグのうち、ない名前を指すもの、二度書いたもの、タグに書けないデコレータを指すものを探す
+    fn valid_comment_tags(&self, calls: &dyn ValidCommentTagsCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCommentTags"))
+    }
+
     /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
     fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validKnownTypes"))
@@ -342,6 +347,12 @@ pub trait ValidPlacedValuesCalls {
 
 /// ValidAppliedValuesCalls は、op hozo.analyzer.validAppliedValues の calls に書いた相手。Leaves::valid_applied_values の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait ValidAppliedValuesCalls {
+    /// subset は op hozo.analyzer.subset を呼ぶ。
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// ValidCommentTagsCalls は、op hozo.analyzer.validCommentTags の calls に書いた相手。Leaves::valid_comment_tags の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ValidCommentTagsCalls {
     /// subset は op hozo.analyzer.subset を呼ぶ。
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
 }
@@ -610,6 +621,11 @@ impl Impl {
         self.leaves.valid_applied_values(self, names)
     }
 
+    /// valid_comment_tags は説明のコメントのタグのうち、ない名前を指すもの、二度書いたもの、タグに書けないデコレータを指すものを探す
+    pub(crate) fn valid_comment_tags(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_comment_tags(self, names)
+    }
+
     /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
     pub(crate) fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_known_types(names)
@@ -682,6 +698,12 @@ impl ValidPlacedValuesCalls for Impl {
 }
 
 impl ValidAppliedValuesCalls for Impl {
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.subset(names, part, whole)
+    }
+}
+
+impl ValidCommentTagsCalls for Impl {
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
         self.subset(names, part, whole)
     }

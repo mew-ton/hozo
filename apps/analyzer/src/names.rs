@@ -96,13 +96,19 @@ impl Names {
 
     /// 頭に誤りのない名前空間のブロック（仕様が先、書いた順）。
     pub(crate) fn headings(&self) -> impl Iterator<Item = &Heading> {
-        self.spec
-            .headed
-            .scoped
-            .files
-            .iter()
+        self.headings_in().map(|(_, heading)| heading)
+    }
+
+    /// `headings` と同じブロックと、それを書いたファイルのパス。
+    pub(crate) fn headings_in(&self) -> impl Iterator<Item = (&str, &Heading)> {
+        let files = self.spec.headed.scoped.files.iter();
+        files
             .chain(self.vocabulary.headed.scoped.files.iter())
-            .flat_map(|file| file.headings.iter())
+            .flat_map(|file| {
+                file.headings
+                    .iter()
+                    .map(move |heading| (file.path.as_str(), heading))
+            })
     }
 
     /// 仕様と語彙の、ファイルごとの木（仕様が先）。

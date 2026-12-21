@@ -8,12 +8,9 @@ use super::*;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rule {
     NameReq1,
-    DocReq1,
-    DocReq2,
     NsReq6,
     NsReq4,
     DecReq13,
-    DecReq25,
     DecReq28,
     ClsReq1,
     ClsReq2,
@@ -86,12 +83,9 @@ impl Rule {
     pub fn name(self) -> &'static str {
         match self {
             Rule::NameReq1 => "NAME_REQ1",
-            Rule::DocReq1 => "DOC_REQ1",
-            Rule::DocReq2 => "DOC_REQ2",
             Rule::NsReq6 => "NS_REQ6",
             Rule::NsReq4 => "NS_REQ4",
             Rule::DecReq13 => "DEC_REQ13",
-            Rule::DecReq25 => "DEC_REQ25",
             Rule::DecReq28 => "DEC_REQ28",
             Rule::ClsReq1 => "CLS_REQ1",
             Rule::ClsReq2 => "CLS_REQ2",
@@ -169,14 +163,6 @@ pub trait RuleCases {
     fn name_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NAME_REQ1"))
     }
-    /// doc_req1 はケース DOC_REQ1 の述語。
-    fn doc_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DOC_REQ1"))
-    }
-    /// doc_req2 はケース DOC_REQ2 の述語。
-    fn doc_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DOC_REQ2"))
-    }
     /// ns_req6 はケース NS_REQ6 の述語。
     fn ns_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NS_REQ6"))
@@ -188,10 +174,6 @@ pub trait RuleCases {
     /// dec_req13 はケース DEC_REQ13 の述語。
     fn dec_req13(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ13"))
-    }
-    /// dec_req25 はケース DEC_REQ25 の述語。
-    fn dec_req25(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ25"))
     }
     /// dec_req28 はケース DEC_REQ28 の述語。
     fn dec_req28(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -461,12 +443,9 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
         "hozo.lint.Rule",
         [
             ("NAME_REQ1", Rule::NameReq1, c.name_req1(v)),
-            ("DOC_REQ1", Rule::DocReq1, c.doc_req1(v)),
-            ("DOC_REQ2", Rule::DocReq2, c.doc_req2(v)),
             ("NS_REQ6", Rule::NsReq6, c.ns_req6(v)),
             ("NS_REQ4", Rule::NsReq4, c.ns_req4(v)),
             ("DEC_REQ13", Rule::DecReq13, c.dec_req13(v)),
-            ("DEC_REQ25", Rule::DecReq25, c.dec_req25(v)),
             ("DEC_REQ28", Rule::DecReq28, c.dec_req28(v)),
             ("CLS_REQ1", Rule::ClsReq1, c.cls_req1(v)),
             ("CLS_REQ2", Rule::ClsReq2, c.cls_req2(v)),

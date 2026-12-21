@@ -24,16 +24,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNaming"))
     }
 
-    /// valid_doc_names は説明のコメントの `@param`、`@throws`、`@see` のうち、ない名前を指すものを探す
-    fn valid_doc_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validDocNames"))
-    }
-
-    /// valid_doc_once は説明のコメントの中で、二度書いた `@param` の名前と、`@throws` の例外を探す
-    fn valid_doc_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validDocOnce"))
-    }
-
     /// valid_exported は `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExported"))
@@ -49,17 +39,12 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validRepeats"))
     }
 
-    /// valid_doc_tags は説明のコメントの中のタグのうち、`@hint` の付いた、文字列を一つ取るデコレータを指さないものを探す
-    fn valid_doc_tags(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validDocTags"))
-    }
-
     /// valid_carried_calls は `read fn` と `effect fn` に、デコレータが運ぶ呼び出しのうち、相手が、付け先の持てない作用を持つものを探す
     fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCarriedCalls"))
     }
 
-    /// declared は段: 宣言ごとに、名前の書き方、説明のコメント、`export`、付けたデコレータを確かめる
+    /// declared は段: 宣言ごとに、名前の書き方、`export`、付けたデコレータを確かめる
     fn declared(&self, calls: &dyn DeclaredCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.declared"))
     }
@@ -449,18 +434,12 @@ pub trait Leaves {
 pub trait DeclaredCalls {
     /// valid_naming は op hozo.lint.validNaming を呼ぶ。
     fn valid_naming(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_doc_names は op hozo.lint.validDocNames を呼ぶ。
-    fn valid_doc_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_doc_once は op hozo.lint.validDocOnce を呼ぶ。
-    fn valid_doc_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exported は op hozo.lint.validExported を呼ぶ。
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exported_arguments は op hozo.lint.validExportedArguments を呼ぶ。
     fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_repeats は op hozo.lint.validRepeats を呼ぶ。
     fn valid_repeats(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_doc_tags は op hozo.lint.validDocTags を呼ぶ。
-    fn valid_doc_tags(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_carried_calls は op hozo.lint.validCarriedCalls を呼ぶ。
     fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
 }
@@ -647,16 +626,6 @@ impl Impl {
         self.leaves.valid_naming(program, unit)
     }
 
-    /// valid_doc_names は説明のコメントの `@param`、`@throws`、`@see` のうち、ない名前を指すものを探す
-    pub(crate) fn valid_doc_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_doc_names(program, unit)
-    }
-
-    /// valid_doc_once は説明のコメントの中で、二度書いた `@param` の名前と、`@throws` の例外を探す
-    pub(crate) fn valid_doc_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_doc_once(program, unit)
-    }
-
     /// valid_exported は `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す
     pub(crate) fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exported(program, unit)
@@ -672,17 +641,12 @@ impl Impl {
         self.leaves.valid_repeats(program, unit)
     }
 
-    /// valid_doc_tags は説明のコメントの中のタグのうち、`@hint` の付いた、文字列を一つ取るデコレータを指さないものを探す
-    pub(crate) fn valid_doc_tags(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_doc_tags(program, unit)
-    }
-
     /// valid_carried_calls は `read fn` と `effect fn` に、デコレータが運ぶ呼び出しのうち、相手が、付け先の持てない作用を持つものを探す
     pub(crate) fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_carried_calls(program, unit)
     }
 
-    /// declared は段: 宣言ごとに、名前の書き方、説明のコメント、`export`、付けたデコレータを確かめる
+    /// declared は段: 宣言ごとに、名前の書き方、`export`、付けたデコレータを確かめる
     pub(crate) fn declared(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.declared(self, program)
     }
@@ -1079,14 +1043,6 @@ impl DeclaredCalls for Impl {
         self.valid_naming(program, unit)
     }
 
-    fn valid_doc_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_doc_names(program, unit)
-    }
-
-    fn valid_doc_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_doc_once(program, unit)
-    }
-
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_exported(program, unit)
     }
@@ -1097,10 +1053,6 @@ impl DeclaredCalls for Impl {
 
     fn valid_repeats(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_repeats(program, unit)
-    }
-
-    fn valid_doc_tags(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_doc_tags(program, unit)
     }
 
     fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {

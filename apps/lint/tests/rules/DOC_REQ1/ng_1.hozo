@@ -2,10 +2,5 @@
 namespace a {
   exception E;
   exception F;
-  /**
-   * 何かする。
-   *
-   * @throws F 投げない例外
-   */
-  fn f(): throws E;                     // ERROR: DOC_REQ1
+  /** @throws F 投げない例外 */ fn f(): throws E; // ERROR: DOC_REQ1
 }

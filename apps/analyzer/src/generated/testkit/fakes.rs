@@ -51,6 +51,7 @@ pub struct LeavesFake {
     pub valid_application_arguments: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_applied_names: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_applied_values: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_comment_tags: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_known_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_inspectable_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
@@ -240,6 +241,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_applied_values(&self, calls: &dyn crate::generated::ValidAppliedValuesCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_applied_values.call("LeavesFake.valid_applied_values", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_applied_values(calls, names)))
+    }
+
+    fn valid_comment_tags(&self, calls: &dyn crate::generated::ValidCommentTagsCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_comment_tags.call("LeavesFake.valid_comment_tags", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_comment_tags(calls, names)))
     }
 
     fn valid_known_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {

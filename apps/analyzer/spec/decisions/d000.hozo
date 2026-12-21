@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR29）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR30）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR29 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR30 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -323,11 +323,11 @@ namespace hozo.decisions.analyzer {
      *   `RES_REQ4`）。節に書いた、状態にない操作の名前（`reads rows.zap`）と、`decorator fn` の引数から辿れない名前
      *   （`table.zap`）は、診断にならない（今の実装は、`RES_REQ3`）。効果の宛先の操作は、文法が `post`、`put`、`delete` に
      *   限る（`SYN_REQ3`。今の実装も同じ）。ほかの名前空間の状態を宛先にした効果と `read` も、参照になる
-     *   （今の実装は、`RES_REQ5`）。タグが指すデコレータを、説明のコメントに書けるか（`DEC_REQ25`）も、確かめない。
+     *   （今の実装は、`RES_REQ5`）。タグが指すデコレータを、説明のコメントに書けるか（`DEC_REQ25`）は、要求 ANALYZER_REQ89 が確かめる。
      *   解決しない名前は、五つ: `bind` の `to` の後ろの、名前空間の名前（`BindDecl.target`。未決: #734）、デコレータの適用の引数に書いた
      *   名前（`ArgValue.Terms`。未決: #734）、遷移と行のケースの名前（`Transition.before`、`Transition.after`、`BuiltinEffect.row`）、
      *   絞り込みのケースの名前（`TypeExpr.cases`）、配線の本体の中の名前。説明のコメントの、言語のタグ（`@throws`、`@see`）の
-     *   名前も、解決しない（今の実装は、`DOC_REQ1`）。
+     *   名前も、解決しない: その診断（`DOC_REQ1`）は、要求 ANALYZER_REQ89。
      * @adr.alternative 位置の種類ごとに、名前を取り出す葉と、探す葉を持つ（例: 節の名前の葉、デコレータの名前の葉）: 探し方は、
      *   位置で変わらないので、同じ決まりを言う葉が、位置の数だけ並ぶ
      * @adr.alternative デコレータのタグの名前を、字句でなく、コメントの字句と、その中の位置の組で持つ: 参照（`Reference.name`）と
@@ -892,5 +892,20 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR29;
+
+    /**
+     * 説明のコメントのタグの確かめ（`DOC_REQ1`、`DOC_REQ2`、`DEC_REQ25`）は、IR 生成が行う。診断の位置は、タグの後ろの名前
+     * （デコレータのタグは、`@` の後ろの名前）。確かめる中身は、要求 ANALYZER_REQ89。
+     *
+     * @adr.context IR の `language.ir.Doc` は、タグの位置を持たない。`@throws` と `@see` の名前は、宣言を指さなければ、代わりの
+     *   名前になり、書いた名前は、IR に残らない。デコレータのタグは、IR では、要素の前に書いた適用と、見分けがつかない。
+     * @adr.consequence 三つの規則は、リンターの規則（`hozo.lint.Rule`）から外れ、IR 生成の規則（`hozo.analyzer.Rule`）になる。
+     *   op の `@throws` に書ける例外は、ほかの名前空間から見た op の例外: 外から見たときだけ加わる例外
+     *   （`outer throws`）も、書ける。op と effect のほかの要素の `@throws` は、投げる例外にあるかを、確かめない。
+     * @adr.alternative リンターが、IR の `Doc` から確かめる: 診断の位置が、宣言までしか絞れず、宣言を指さない名前は、
+     *   どのタグのものか、言えない。デコレータのタグを、適用と見分けるために、確かめにだけ使う項目を、IR に足すことになる
+     */
+    @adr.proposed
+    ANALYZER_ADR30;
   }
 }
