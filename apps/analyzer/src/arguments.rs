@@ -359,7 +359,7 @@ pub(crate) fn miscounted_applications(
 /// 名前の指す宣言が、宣言の引数の型の受けるものかを、確かめるための表。
 struct Pointed<'a> {
     /// 名前だけの union の `name` ごとの、メンバーの `target`。
-    members: HashMap<String, Vec<(String, bool)>>,
+    members: HashMap<String, Vec<String>>,
     /// 効果の `name` ごとの、宛先。
     effects: HashMap<&'a str, &'a Option<EffectTarget>>,
     /// ケースを持つ classify の `name` ごとの、classify。
@@ -367,19 +367,21 @@ struct Pointed<'a> {
 }
 
 impl Pointed<'_> {
-    /// 宣言の `target` の指す宣言: 名前だけの union は、そのメンバー。
-    fn opened<'b>(&'b self, target: &'b str) -> Vec<&'b str> {
-        match self.members.get(target) {
-            Some(members) => members.iter().map(|(target, _)| target.as_str()).collect(),
+    /// 宣言の `target` の指す宣言: 名前だけの union は、そのメンバー。代わりを含むなら、なし。
+    fn opened<'b>(&'b self, target: &'b str) -> Option<Vec<&'b str>> {
+        let found = match self.members.get(target) {
+            Some(members) => members.iter().map(String::as_str).collect(),
             None => vec![target],
-        }
+        };
+        let known = found.iter().all(|target| !target.starts_with('$'));
+        known.then_some(found)
     }
 
     /// 宣言の引数 `param` が、値 `value` を受けないなら、その文。
     fn refused(&self, value: &ArgValue, param: &Param) -> Option<String> {
         match (&param.type_, value) {
             (ParamType::Any(any), ArgValue::Ref(pointed)) => {
-                let on = any.on.as_ref()?;
+                let on = any.on.as_ref().filter(|on| !on.state.starts_with('$'))?;
                 let off = |target: &&str| match self.effects.get(target) {
                     Some(Some(EffectTarget::Builtin(to))) => {
                         to.state != on.state || to.operation != on.operation
@@ -387,8 +389,8 @@ impl Pointed<'_> {
                     Some(_) => true,
                     None => false,
                 };
-                let message = || format!("`{}` への効果でない", on.state);
-                self.opened(&pointed.target).iter().any(off).then(message)
+                let message = || "効果の宛先が、引数の `on` と違う".to_string();
+                self.opened(&pointed.target)?.iter().any(off).then(message)
             }
             (ParamType::Any(any), ArgValue::Case(case)) => {
                 let kind = any.case.as_ref()?;
@@ -404,11 +406,10 @@ impl Pointed<'_> {
                 for type_ in &taken.types {
                     let Type::Ref(union) = type_ else { return None };
                     let members = self.members.get(&union.target)?;
-                    allowed.extend(members.iter().map(|(target, _)| target.as_str()));
+                    allowed.extend(members.iter().map(String::as_str));
                 }
-                let given = self.opened(&pointed.target);
-                let unknown = |target: &&str| target.starts_with('$');
-                if allowed.iter().any(unknown) || given.iter().any(unknown) {
+                let given = self.opened(&pointed.target)?;
+                if allowed.iter().any(|target| target.starts_with('$')) {
                     return None;
                 }
                 let outside = given.iter().any(|target| !allowed.contains(target));
@@ -425,10 +426,14 @@ pub(crate) fn misdirected_applications(
     decls: &[(usize, &str, Decl)],
 ) -> Vec<ParseError> {
     let mut pointed = Pointed {
-        members: member_targets(names),
+        members: HashMap::new(),
         effects: HashMap::new(),
         classifies: HashMap::new(),
     };
+    for (name, members) in member_targets(names) {
+        let targets = members.into_iter().map(|(target, _)| target).collect();
+        pointed.members.insert(name, targets);
+    }
     for (_, _, decl) in decls {
         match decl {
             Decl::Effect(effect) => {
