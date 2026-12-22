@@ -3632,7 +3632,7 @@ pub struct Classify {
     pub cases: Vec<ClassifyCase>,
     /// ケースが何で決まるか（main/spec/check.hozo「ケースの判定」）。type なら述語を持たない
     pub decided_by: DecidedBy,
-    /// ない側のケース（main/spec/check.hozo「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
+    /// 値がないことで決まるケースの名前: ない側のケース（`as none`。main/spec/check.hozo「ない側のケース」）か、残りが、値がないことだけの、残りのケース（`as else`）。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
     pub absent: Option<String>,
 }
 

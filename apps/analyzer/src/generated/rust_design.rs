@@ -631,10 +631,16 @@ pub trait Requirements {
     /// | `subject` | 対象の表 |
     /// | `cases` | ケースを、書いた順に（ケースの表）。同じ名前のケースは、どちらも入る |
     /// | `decidedBy` | 判定の表 |
-    /// | `absent` | `as none` を書いた、最初のケースの名前。なければ、持たない |
+    /// | `absent` | `as none` を書いた、最初のケースの名前。なければ、値がないことだけに当たる、残りのケース（この表の下）の名前。それもなければ、持たない |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
+    ///
+    /// 値がないことだけに当たる、残りのケースは、次のすべてを満たす classify の、`as else` を書いた、最初のケース。
+    ///
+    /// - 対象が、一つ（`subject` が `StatesSubject` なら、`states` が、一つ）。
+    /// - そのケースのほかに、ケースがある。
+    /// - ほかのケースは、どれも、`as` を持ち、その `as` は、どれも、`by` が `presence`。
     ///
     /// 対象の表。上の行が、先:
     ///
