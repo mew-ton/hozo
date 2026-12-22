@@ -1,0 +1,125 @@
+// プラットフォーム非依存の UI 設計語彙 ui（語彙プラグイン ui がマニフェストの vocabulary で配る）。
+// 描画コードそのものではなく、描画結果のテストハーネスと状態遷移仕様を表現するための最小語彙。
+// Web の WAI-ARIA ロールや要素特定（byRole / byLabelText 等）は持たず、browser/html 等のプラットフォーム語彙が
+// ui.Semantic を継承して供給する。
+
+/** プラットフォーム非依存の UI 設計語彙（表示状態・非同期進行・イベント・描画シミュレーション） */
+namespace ui {
+  /** 描画結果や操作対象の意味を表す抽象型（具体のロール・要素特定はプラットフォーム語彙が継承して供給する） */
+  export ambient scalar Semantic;
+
+  /** 描画シミュレーション関数の戻り値型（プロダクション描画コードではなく描画結果のテストハーネスを生成する） */
+  export ambient scalar Simulate;
+
+  /** 非同期処理・読み込みの進行状態（設計上は Pending / Completed / Error の 3 段階とし、ready は持たない） */
+  export scalar Loading extends string;
+
+  /** 非同期進行状態の 3 段階分類 */
+  export classify LoadingState of Loading {
+    /** 通信中・読み込み中 */
+    Pending;
+    /** 完了 */
+    Completed;
+    /** 失敗 */
+    Error;
+  }
+
+  /**
+   * 画面・コンポーネント読み込み時のユーザーアクション入口。
+   */
+  @entry
+  decorator fn onLoad();
+
+  /**
+   * 指定した操作対象をクリックしたときのユーザーアクション入口。
+   *
+   * @param target クリック対象の UI 意味要素
+   */
+  @entry
+  decorator fn onClick(target: Semantic);
+
+  /**
+   * 指定したフォームを送信したときのユーザーアクション入口。
+   *
+   * @param target 送信対象のフォーム要素
+   */
+  @entry
+  decorator fn onSubmit(target: Semantic);
+
+  /**
+   * このユーザーアクションの影響範囲となる描画シミュレーション関数を紐づける。
+   *
+   * @param view 影響範囲となる描画シミュレーション関数
+   */
+  @repeatable
+  decorator fn simulate(view: any op);
+
+  /**
+   * 非同期処理の前後で進行状態（ui.Loading）を Pending → Completed / Error へ自動反映する。
+   * 例外自体は捕捉せず素通りさせ、loading を Error に倒す副作用だけを持つ。
+   *
+   * @param loading 反映先の ui.Loading 状態
+   */
+  decorator fn async(loading: any state);
+
+  /**
+   * このユーザーアクションの正常終了後に起こす状態遷移・状態更新の副作用を宣言する。
+   * 純粋な UI 操作では関数本体を省略できる。
+   *
+   * @param targets 実行する効果
+   */
+  decorator fn effectAfter(...targets: any effect): effects targets;
+
+  /**
+   * View Model のフィールド値がどの UI 意味要素へ反映されるかを示す。
+   *
+   * @param target 反映先の UI 意味要素
+   */
+  decorator at(target: Semantic) for field;
+
+  /** 標準の静的描画意味（処理中・読み込み中）を返す */
+  export fn busy(): Semantic;
+
+  /** 標準の静的描画意味（異常・エラー）を返す */
+  export fn error(): Semantic;
+
+  /** 標準の静的描画意味（非表示・何も描画しない）を返す */
+  export fn hidden(): Semantic;
+
+  /**
+   * 非 null の View Model（またはその一部）を、フィールドの @ui.at を辿る描画意味へ変換する。
+   *
+   * @param value 非 null の View Model 値
+   */
+  export fn from(value: unknown): Semantic;
+
+  /**
+   * 複数の UI 意味要素を並列・同時表示として束ねる。
+   *
+   * @param items 同時に描画されているべき UI 意味要素の並び
+   */
+  export fn all(items: Semantic[]): Semantic;
+
+  /**
+   * 指定した UI 意味要素の描画シミュレーション結果を返す。
+   *
+   * @param target 描画されているべき UI 意味要素
+   */
+  export fn render(target: Semantic): Simulate;
+
+  /**
+   * 非 null の View Model を直接描画シミュレーション結果として返す（match アーム向け）。
+   *
+   * @param value 非 null の View Model 値
+   */
+  export fn renderModel(value: unknown): Simulate;
+
+  /** 処理中・読み込み中（ui.busy）の描画シミュレーション結果を返す */
+  export fn renderBusy(): Simulate;
+
+  /** 異常・エラー（ui.error）の描画シミュレーション結果を返す */
+  export fn renderError(): Simulate;
+
+  /** 非表示（ui.hidden）の描画シミュレーション結果を返す */
+  export fn renderHidden(): Simulate;
+}
