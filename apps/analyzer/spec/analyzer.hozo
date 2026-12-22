@@ -2717,6 +2717,38 @@ namespace hozo.analyzer {
      *   `BIND_REQ5` を、`a` の順。
      */
     ANALYZER_REQ95;
+
+    /**
+     * op の宣言の節のうち、次の表に当たるものを、診断にする: 重さは error。
+     *
+     * | 当たるもの | コード | 位置 | 数 |
+     * |---|---|---|---|
+     * | 本体を持つ op の、`calls` の節 | `WIRE_REQ19` | 最初の `calls` の節の、最初の名前 | op ごとに、一つ |
+     * | 葉の op の、`reads` の節と、`effects` の節 | `STATE_REQ5` | その節の、最初の名前 | 節ごとに、一つ |
+     *
+     * - 葉の op は、本体も、`calls` の節も、`@extern` も、持たない op。
+     * - 見るのは、仕様のファイルと、語彙のファイルの op。同じ名前の op の宣言も、どれも見る。
+     * - 診断の並びは、`Requirement.ANALYZER_REQ95` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
+     *   一つの op の中は、節を書いた順。
+     */
+    ANALYZER_REQ96;
+
+    /**
+     * 本体を持つ op の、`throws` の節に書いた `prevents` と `keeps` のうち、本体の文の状態と合わないものを、診断にする:
+     * 重さは error、コードは `REL_REQ3`。位置は、その op の `span` の始まり（長さは、ない）。op ごとに、一つまで。
+     *
+     * 合わないのは、`Op.throws` の節の例外 `x` と、`own.effects` の効果 `e` の組で、次のどちらも成り立つもの。節の状態と、
+     * `own` は、`Requirement.ANALYZER_REQ73` のもの:
+     *
+     * - `x` の、`Op.throws` の節の状態が、`unknown` でない。
+     * - `own.relations` の、`x` と `e` の組の状態が、その節の状態と違う。
+     *
+     * - `throws` の節の例外のうち、本体の文が投げないものと、`effects` の節の効果のうち、本体の文が起こさないものの組は、
+     *   元の状態が、節の状態なので、当たらない。
+     * - 見るのは、仕様のファイルと、語彙のファイルの op。同じ名前の op の宣言も、どれも見る。
+     * - 診断の並びは、`Requirement.ANALYZER_REQ96` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
+     */
+    ANALYZER_REQ97;
   }
 
   // ---- 外に見せる値 ----
@@ -2907,6 +2939,12 @@ namespace hozo.analyzer {
     BIND_REQ2;
     /** `Requirement.ANALYZER_REQ95` */
     BIND_REQ5;
+    /** `Requirement.ANALYZER_REQ96` */
+    WIRE_REQ19;
+    /** `Requirement.ANALYZER_REQ96` */
+    STATE_REQ5;
+    /** `Requirement.ANALYZER_REQ97` */
+    REL_REQ3;
   }
 
   /**
@@ -3603,13 +3641,29 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ95)
   fn validBinds(names: Names): list<ParseError on Rule.BIND_REQ1 | Rule.BIND_REQ2 | Rule.BIND_REQ5>;
 
-  /** デコレータの宣言と、`bind` の誤りの診断: その順 */
-  @prd.satisfies(Requirement.ANALYZER_REQ93, Requirement.ANALYZER_REQ95)
+  /** 本体を持つ op の `calls` の節と、葉の op の `reads` と `effects` の節を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ96)
+  fn validOpClauses(names: Names): list<ParseError on Rule.WIRE_REQ19 | Rule.STATE_REQ5>;
+
+  /** 本体を持つ op の `throws` の節の `prevents` と `keeps` のうち、本体の文の状態と合わないものを探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ97)
+  fn validRelations(names: Names): list<ParseError on Rule.REL_REQ3>
+    calls subset;
+
+  /** デコレータの宣言と、`bind` と、op の節（節の置き場、`prevents` と `keeps`）の誤りの診断: その順 */
+  @prd.satisfies(
+    Requirement.ANALYZER_REQ93,
+    Requirement.ANALYZER_REQ95,
+    Requirement.ANALYZER_REQ96,
+    Requirement.ANALYZER_REQ97
+  )
   fn decoratorDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val clauses = validDecoratorDecls(names);
     val binds = validBinds(names);
+    val placed = validOpClauses(names);
+    val relations = validRelations(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [clauses, binds]) {
+    for (val part of [clauses, binds, placed, relations]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }
@@ -3618,9 +3672,9 @@ namespace hozo.analyzer {
   }
 
   /**
-   * 配線の本体と、デコレータの適用と、説明のコメントのタグと、デコレータの宣言と、`bind` の誤りの診断: 配線の本体（配線
-   * `placedDiagnostics`）、デコレータの適用（配線 `applicationDiagnostics`）、説明のコメントのタグ（配線 `commentDiagnostics`）、
-   * デコレータの宣言と `bind`（配線 `decoratorDiagnostics`）の順
+   * 配線の本体と、デコレータの適用と、説明のコメントのタグと、デコレータの宣言と、`bind` と、op の節の誤りの診断: 配線の本体
+   * （配線 `placedDiagnostics`）、デコレータの適用（配線 `applicationDiagnostics`）、説明のコメントのタグ（配線
+   * `commentDiagnostics`）、デコレータの宣言と `bind` と op の節（配線 `decoratorDiagnostics`）の順
    */
   fn wiringDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val placed = placedDiagnostics(names);

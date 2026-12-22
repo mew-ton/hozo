@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR34）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR35）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR34 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR35 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -977,5 +977,20 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR34;
+
+    /**
+     * op の節の置き場の確かめ（`WIRE_REQ19`、`STATE_REQ5`）と、`throws` の節に書いた `prevents` と `keeps` が、本体の文の
+     * 状態と合うかの確かめ（`REL_REQ3`）は、IR 生成が行う。確かめる中身は、要求 ANALYZER_REQ96、ANALYZER_REQ97。
+     *
+     * @adr.context `calls` の節と本体を、両方書いた op と、葉の op の `reads` と `effects` の節は、節を書けない所に書いた
+     *   誤りで、誤りの位置は、その節。IR は、節ごとの位置を持たない。書いた `prevents` と `keeps` が、本体の文から決まる
+     *   状態と合うかは、書いた型と、求めた型の食い違い。
+     * @adr.consequence 三つの規則は、IR 生成の規則（`hozo.analyzer.Rule`）で、リンターの規則（`hozo.lint.Rule`）にはない。
+     *   `WIRE_REQ19` と `STATE_REQ5` の位置は、節の最初の名前: 構文木は、節の頭の字句（`calls`、`reads`、`effects`）を
+     *   持たない。
+     * @adr.alternative リンターが、IR から確かめる: 節の位置を、IR に足すことになる
+     */
+    @adr.proposed
+    ANALYZER_ADR35;
   }
 }
