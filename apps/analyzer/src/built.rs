@@ -1,6 +1,6 @@
 //! IR の組み立て（ANALYZER_REQ27・ANALYZER_REQ28・ANALYZER_REQ40・ANALYZER_REQ52）と、scalar の元の判定（ANALYZER_REQ29）。model は [`crate::models`]。
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use hozo_common::generated::Position;
 use hozo_ir::generated::{
@@ -15,6 +15,7 @@ use crate::ambient::hozo::analyzer::{
 };
 use crate::applied::{self, applied, Site};
 use crate::arguments;
+use crate::binds::Binding;
 use crate::bodies;
 use crate::carried;
 use crate::classifies;
@@ -491,6 +492,26 @@ pub(crate) fn valid_placed_values(
         &decorators::binds(names),
         &mut declared(names),
     )
+}
+
+/// ANALYZER_REQ95
+pub(crate) fn valid_binds(names: &Names) -> Vec<ParseError> {
+    let decls = declared(names);
+    let binds = decorators::binds(names);
+    let binding = Binding {
+        binds: &binds,
+        firsts: &bodies::firsts(&decls),
+        spaces: &bodies::spaces(&decls),
+    };
+    let mut seen = HashSet::new();
+    let ops: Vec<&str> = decls
+        .iter()
+        .filter_map(|(_, _, decl)| match decl {
+            Decl::Op(op) if seen.insert(&op.name) => Some(op.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    binding.mistaken(&ops, &decorators::bind_sites(names))
 }
 
 /// ANALYZER_REQ86

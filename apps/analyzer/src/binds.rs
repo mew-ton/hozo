@@ -1,10 +1,12 @@
-//! `bind` が、呼び出しで埋める位置（ANALYZER_REQ69）。
+//! `bind` が、呼び出しで埋める位置（ANALYZER_REQ69）と、その位置の判定（ANALYZER_REQ95）。
 
 use std::collections::HashMap;
 
 use hozo_ir::generated::{Atom, Bind, BoundPosition, CallArg, Decl, Model, StateShape, Type};
 
 use crate::built::{missing, same};
+use crate::generated::{ParseError, Rule, Token};
+use crate::message::error;
 
 /// 位置を決めるのに見る、プログラムの宣言。
 pub(crate) struct Binding<'a> {
@@ -13,6 +15,13 @@ pub(crate) struct Binding<'a> {
     pub(crate) firsts: &'a HashMap<String, Decl>,
     /// 宣言の名前から、その名前空間へ。
     pub(crate) spaces: &'a HashMap<String, String>,
+}
+
+/// `bind` が、op に当たる位置一つ。
+struct Position {
+    path: Vec<String>,
+    /// 位置の型が、省略できるか。
+    optional: bool,
 }
 
 fn bare(type_: &Type) -> &Type {
@@ -53,11 +62,14 @@ impl Binding<'_> {
         type_: &Type,
         element: &Type,
         visiting: &mut Vec<String>,
-        found: &mut Vec<Vec<String>>,
+        found: &mut Vec<Position>,
     ) {
         let inner = bare(type_);
         if !missing(inner) && same(inner, element) {
-            found.push(path.clone());
+            found.push(Position {
+                path: path.clone(),
+                optional: matches!(type_, Type::Optional(_)),
+            });
             return;
         }
         let Some(model) = self.model(inner) else {
@@ -76,7 +88,7 @@ impl Binding<'_> {
     }
 
     /// `bind` が、op `callee` に当たる位置。
-    fn positions(&self, bind: &Bind, callee: &str) -> Vec<Vec<String>> {
+    fn positions(&self, bind: &Bind, callee: &str) -> Vec<Position> {
         let mut found = Vec::new();
         let (Some(Decl::Op(op)), Some(space)) = (self.firsts.get(callee), self.spaces.get(callee))
         else {
@@ -122,7 +134,7 @@ impl Binding<'_> {
     ) -> Vec<BoundPosition> {
         let mut found: Vec<BoundPosition> = Vec::new();
         for bind in self.binds.iter().filter(|bind| bind.namespace == namespace) {
-            for path in self.positions(bind, callee) {
+            for Position { path, .. } in self.positions(bind, callee) {
                 let given = args.iter().find(|arg| arg.param == path[0]);
                 if given.is_some_and(|arg| explicit(&arg.value, &path[1..])) {
                     continue;
@@ -134,6 +146,58 @@ impl Binding<'_> {
                     path,
                     state: bind.state.clone(),
                 });
+            }
+        }
+        found
+    }
+
+    /// ANALYZER_REQ95。`ops` は、見る op の名前、`sites` は、`binds` と同じ並びの、ファイルと、状態の名前の字句。
+    pub(crate) fn mistaken(&self, ops: &[&str], sites: &[(&str, &Token)]) -> Vec<ParseError> {
+        let joined = |paths: &[&Position]| {
+            let paths: Vec<String> = paths.iter().map(|each| each.path.join(".")).collect();
+            paths.join("、")
+        };
+        let mut found = Vec::new();
+        for (at, bind) in self.binds.iter().enumerate() {
+            let (file, name) = sites[at];
+            let nullable = matches!(
+                self.firsts.get(&bind.state),
+                Some(Decl::State(state)) if state.shape == StateShape::Nullable
+            );
+            for op in ops {
+                let positions = self.positions(bind, op);
+                let all: Vec<&Position> = positions.iter().collect();
+                if positions.len() >= 2 {
+                    let message = format!(
+                        "bind {} は、{op} の二つ以上の位置に当たる（{}）。意味の違う値には、別の型を付ける",
+                        bind.state,
+                        joined(&all)
+                    );
+                    found.push(error(Rule::BindReq1, file, name.clone(), message));
+                } else if nullable && positions.iter().any(|each| !each.optional) {
+                    let message = format!(
+                        "bind {} は、nullable で、空になりうるが、{op} の位置 {} は、省略できない",
+                        bind.state,
+                        joined(&all)
+                    );
+                    found.push(error(Rule::BindReq2, file, name.clone(), message));
+                }
+                let same_space = |before: &&Bind| before.namespace == bind.namespace;
+                for before in self.binds[..at].iter().filter(same_space) {
+                    let theirs = self.positions(before, op);
+                    let taken = |each: &&Position| theirs.iter().any(|one| one.path == each.path);
+                    let shared: Vec<&Position> = positions.iter().filter(taken).collect();
+                    if shared.is_empty() {
+                        continue;
+                    }
+                    let message = format!(
+                        "bind {} と、bind {} が、{op} の同じ位置 {} に当たる",
+                        bind.state,
+                        before.state,
+                        joined(&shared)
+                    );
+                    found.push(error(Rule::BindReq5, file, name.clone(), message));
+                }
             }
         }
         found

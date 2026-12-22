@@ -250,6 +250,14 @@ impl generated::Leaves for Analyzer {
         Ok(effects::valid_transitions(names))
     }
 
+    fn valid_rows(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(effects::valid_rows(names))
+    }
+
+    fn valid_binds(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(built::valid_binds(names))
+    }
+
     fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(reads::valid_results(names))
     }
@@ -489,6 +497,18 @@ impl generated::RuleCases for Analyzer {
     }
     fn dec_req27(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::DecReq27)
+    }
+    fn state_req7(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::StateReq7)
+    }
+    fn bind_req1(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::BindReq1)
+    }
+    fn bind_req2(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::BindReq2)
+    }
+    fn bind_req5(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::BindReq5)
     }
     fn cls_req10(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq10)
