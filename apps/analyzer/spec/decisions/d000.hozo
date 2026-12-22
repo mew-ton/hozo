@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR35）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR36）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR35 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR36 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -994,5 +994,18 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR35;
+
+    /**
+     * 値の位置に書いた、値のない式と、返らない式の確かめ（`WIRE_REQ2`）は、IR 生成が行う。確かめる中身は、要求
+     * ANALYZER_REQ99。
+     *
+     * @adr.context `val x = 式` の式が、値を持たないのは、受ける側の型と、式の型の食い違い。IR 生成は、同じ位置で、式の型を
+     *   求めて、受ける側の型と比べている（要求 ANALYZER_REQ74 など）。
+     * @adr.consequence `WIRE_REQ2` は、IR 生成の規則（`hozo.analyzer.Rule`）で、リンターの規則（`hozo.lint.Rule`）にはない。
+     *   式の置き場の確かめ（返らない式の文を書ける所、`return` を書ける所）は、型を比べないので、リンターが行う。
+     * @adr.alternative リンターが、IR から確かめる: 式の型を、リンターが、もう一度求めることになる
+     */
+    @adr.proposed
+    ANALYZER_ADR36;
   }
 }

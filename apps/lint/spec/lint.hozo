@@ -133,7 +133,6 @@ namespace hozo.lint {
     DEC_REQ23;
 
     // 段 `wired`
-    WIRE_REQ2;
     WIRE_REQ3;
     WIRE_REQ4;
     @configurable("val-count", "warning")
@@ -337,9 +336,6 @@ namespace hozo.lint {
     maxNesting: int;
   }
 
-  /** 値の位置に書いた式のうち、値のないものを探す */
-  fn validValueCalls(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ2>;
-
   /** 値を返さない op の `return` と、値を返す op とアームのブロックの、最後の文でない `return` と、足りない `return` を探す */
   fn validReturns(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ3>;
 
@@ -397,10 +393,10 @@ namespace hozo.lint {
   /** 段: op と例外ごとに、配線の本体と `calls` の節の、文、名前、呼び出しを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn wired(program: language.ir.Program, limits: Limits): list<LintError on
-    Rule.WIRE_REQ2 | Rule.WIRE_REQ3 | Rule.WIRE_REQ4 | Rule.WIRE_REQ6 | Rule.WIRE_REQ7 | Rule.WIRE_REQ8 | Rule.WIRE_REQ9
+    Rule.WIRE_REQ3 | Rule.WIRE_REQ4 | Rule.WIRE_REQ6 | Rule.WIRE_REQ7 | Rule.WIRE_REQ8 | Rule.WIRE_REQ9
     | Rule.WIRE_REQ10 | Rule.WIRE_REQ11 | Rule.WIRE_REQ12 | Rule.WIRE_REQ13 | Rule.WIRE_REQ14 | Rule.WIRE_REQ17
     | Rule.WIRE_REQ18 | Rule.WIRE_REQ20 | Rule.NS_REQ4 | Rule.NS_REQ5 | Rule.STATE_REQ1 | Rule.STATE_REQ6>
-    calls validValueCalls, validReturns, validValNames, validValCount, validAcyclic, validValsRead, validNeverPlace,
+    calls validReturns, validValNames, validValCount, validAcyclic, validValsRead, validNeverPlace,
       validAssignedReads, validAssignTargets, validEmptyVals, validReturnBlocks, validCollectTargets,
       validExceptionBody, validNesting, validExternCalls, validExportedCalls, validOwnCalls, validOperations, validListWrites;
 

@@ -2767,6 +2767,25 @@ namespace hozo.analyzer {
      * - 診断の並びは、`Requirement.ANALYZER_REQ97` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
      */
     ANALYZER_REQ98;
+
+    /**
+     * 配線の本体の、値の位置に書いた式のうち、次の表に当たるものを、診断にする: 重さは error、コードは `WIRE_REQ2`、
+     * 位置は、その式。
+     *
+     * | 値の位置 | 当たる式 |
+     * |---|---|
+     * | `val x = 式`、`x = 式`、`xs collect 式` | 値のない式と、返らない式 |
+     * | `return 式`（アームのブロックの `return` も） | 値のない式 |
+     *
+     * - 値のない式は、値を返さない op の呼び出し、効果の呼び出し、どのアームの本体も、値のない呼び出しか、返らない本体で、
+     *   値のない呼び出しを、一つは持つ `match`。
+     * - 返らない式は、`never` を返す op の呼び出しと、どのアームも返らない `match`（アームを持たないものは、除く）。
+     * - 返らない本体は、`throw`、返らない呼び出し、返らないブロック（`BlockBody.never`）。
+     * - 代わりの名前（`language.IRSpec.Missing`）の呼び出しと、包む相手の呼び出しは、当たらない。それか、返るブロックを、
+     *   アームの本体に持つ `match` も、当たらない。
+     * - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
+     */
+    ANALYZER_REQ99;
   }
 
   // ---- 外に見せる値 ----
@@ -2965,6 +2984,8 @@ namespace hozo.analyzer {
     REL_REQ3;
     /** `Requirement.ANALYZER_REQ98` */
     THROWS_REQ1;
+    /** `Requirement.ANALYZER_REQ99` */
+    WIRE_REQ2;
   }
 
   /**
@@ -3568,13 +3589,14 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ84,
     Requirement.ANALYZER_REQ85,
     Requirement.ANALYZER_REQ91,
-    Requirement.ANALYZER_REQ92
+    Requirement.ANALYZER_REQ92,
+    Requirement.ANALYZER_REQ99
   )
   fn validPlacedValues(names: Names): list<ParseError on
     Rule.TYPE_REQ1 | Rule.TYPE_REQ3 | Rule.TYPE_REQ4 | Rule.TYPE_REQ5 | Rule.TYPE_REQ6 | Rule.TYPE_REQ19 | Rule.MATCH_REQ4
     | Rule.TYPE_REQ7 | Rule.TYPE_REQ8 | Rule.TYPE_REQ16 | Rule.TYPE_REQ22 | Rule.TYPE_REQ23 | Rule.RES_REQ3 | Rule.RES_REQ1
     | Rule.RES_REQ4 | Rule.RES_REQ5 | Rule.RES_REQ9 | Rule.RES_REQ10 | Rule.BIND_REQ4
-    | Rule.WIRE_REQ16 | Rule.DEC_REQ15 | Rule.DEC_REQ19>
+    | Rule.WIRE_REQ16 | Rule.DEC_REQ15 | Rule.DEC_REQ19 | Rule.WIRE_REQ2>
     calls subset;
 
   /** デコレータの適用のうち、付けた要素に当たる宣言のないものを探す */
