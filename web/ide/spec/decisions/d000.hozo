@@ -397,5 +397,24 @@ namespace hozo.decisions.web_ide {
     @adr.amends(Decision000.WEBIDE_ADR5)
     @adr.accepted
     WEBIDE_ADR22;
+
+    /**
+     * プラットフォーム非依存の UI 設計語彙 `plugins/ui`（決定 UI_ADR1〜UI_ADR3）および Web 接地境界（決定 BROWSER_ADR10）に合わせ、既存の **IFML インタラクションフロー図（`methods/ifml.hozo`、決定 WEBIDE_ADR15）** を拡張・統合する（別手法へ分離せず、IFML 図＋コンテナ／部品内の 2 つの表として 1 つの正本を共有する）。
+     *
+     * - **見た目・レイアウトの外部維持と「描画結果テストハーネス」への接続（決定 UI_ADR1）**: 見た目・レイアウト・デザインシステム・プロダクション描画コードは引き続き Hozo の外（`UiDesignRef` 参照と実装側）に置き、独自のワイヤーフレーム／トークンお絵描きエディタは作らない。一方、`WEBIDE_ADR15` で排除していた `render*` を、プロダクション描画コードではなく **描画結果テストハーネスを生成する描画シミュレーション（`RenderSimulation` ＝ `render*(): ui.Simulate` ＋ 対象 `state` 群の平たい 1 段 `classify`）** として正式導入し、コンテナ／部品内で「**表示出し分け表**（`addRenderSimulation` / `addDisplayCase` / `displaySimulationTable`：`Model`・`Busy`・`Error`・`Hidden`・`Semantic`・`All`）」として編集・検証できるようにする。
+     * - **UI 意味要素（`ui.Semantic`）と `@ui.at` 紐づけ表（決定 UI_ADR1・BROWSER_ADR10・WEBIDE_ADR14）**: コンテナ／部品内の操作対象・表示先を `SemanticElement`（`ui.Semantic` の `ambient` 値）として定義し、View Model フィールドを `@ui.at(target)`（`bindFieldToSemantic`）で結ぶ。ゼロから設計時は抽象 `ui.Semantic` のまま保ち、Web 等のプラットフォーム接地時に既存の `vocabulary.hozo`（`applyOption`）で `@html.byRole` / `@html.byLabelText` 等を後載せする。
+     * - **状態分離と 3 段階 `ui.Loading`（決定 UI_ADR2）**: 表示データ（View Model `state`、`bindViewModelStore`）・非同期進行状態（3 段階 `ui.Loading`：`Pending`/`Completed`/`Error`、`@ui.async(loading)` = `setEventAsyncLoading`）・コンテナの居場所／モーダル開閉 `state` を別 `state` に分離する（`nullable` の有無で開閉を兼用せず、巨大な `union` も作らない）。`@ui.async(loading)` は例外を捕捉せず素通りさせ、`loading` を `Error` に倒す副作用だけを持つ。
+     * - **`onEnter` の `onLoad` 統一とユーザーアクション 3 分離（決定 UI_ADR3）**: 従来の入場トリガ（`onEnter`：`bindEntryUsecase` / `bindEntryFunction` / `addEntryExceptionFlow`）を **`EventKind.OnLoad`（`@ui.onLoad`）へ完全統一** し、`OnLoad` / `OnClick` / `OnSubmit` のすべての `Event` に対して動詞的命名のユースケース `fn` 直結、対象 `SemanticElement` 指定（`setEventTrigger`）、`@ui.async`（`setEventAsyncLoading`）、`@ui.effectAfter`（`setEventEffects` ＋ `NavigationFlow`、純粋 UI 操作は本体省略可）、`@ui.simulate`（`linkEventToSimulation`、複数可）を同一操作体系で扱えるようにする。
+     * - **レビューの場（`review.ifml`）の拡張**: `semanticBindingTable`・`displaySimulationTable` の 2 表と、`findUnboundViewModelFields`（`@ui.at` 漏れ）・`findUnlinkedSimulations`（`@ui.simulate` 孤立／未紐づけ）・`findIncompleteDisplayCases`（表示出し分け抜け・`nullable` 渡し違反）・`findUngroundedSemantics`（プラットフォーム接地漏れ）の 4 検出を追加する。
+     *
+     * @adr.context `plugins/ui`（決定 UI_ADR1〜UI_ADR3）と `BROWSER_ADR10` が合流したことで、Hozo における UI 設計の正体が「見た目やレイアウトのお絵描きではなく、分離された UI 状態・1 デコレータ 1 責務のユーザーアクション・意味要素 `@ui.at`・平たい 1 段 `classify` の描画シミュレーションテストハーネス」として確定した。既存 `ifml.hozo` の `onEnter` と `@ui.onLoad` の二重化を解消し、IFML 図のコンテナ／部品内に 2 つの表（意味要素＆`@ui.at` 表・表示出し分け表）を統合すれば、遷移フローと表示検証が 1 つの手法で途切れなく繋がる。
+     * @adr.consequence ゼロからのプラットフォーム非依存 UI 設計（IFML＋`ui` 語彙）から、Web 接地（`vocabulary.hozo` での `@html.*` 後載せ）・例外設計表連動・描画結果テストハーネス＆E2E 導線検証までが `ifml.hozo` 1 本で一貫する。
+     * @adr.alternative 描画シミュレーション表と意味要素 `@ui.at` 編集を `ifml.hozo` とは別の独立手法ファイルへ切り出す: `Event`（`@ui.onLoad`/`@ui.onClick`/`@ui.onSubmit`）や `ViewComponent`・`NavigationFlow`（`@ui.effectAfter`）が同じ正本を指すため二重管理になり、操作と影響範囲（`@ui.simulate`）の編集が分断される
+     * @adr.alternative 従来の `onEnter`（`bindEntryUsecase` 等）と `Event`（`@ui.onLoad`）を併存させる: 入場時処理とクリック／送信処理で `@ui.async`・`@ui.simulate`・例外遷移の設定口が二重化する
+     * @adr.alternative 独自のワイヤーフレーム／Auto Layout お絵描きエディタやデザイントークン表を Web IDE へ持ち込む: 見た目・レイアウト・描画コードを Hozo の外へ分離する決定 UI_ADR1 と衝突する
+     */
+    @adr.amends(Decision000.WEBIDE_ADR15)
+    @adr.accepted
+    WEBIDE_ADR23;
   }
 }
