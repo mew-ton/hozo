@@ -145,6 +145,12 @@ pub enum Rule {
     BindReq2,
     /// `Requirement.ANALYZER_REQ95`
     BindReq5,
+    /// `Requirement.ANALYZER_REQ96`
+    WireReq19,
+    /// `Requirement.ANALYZER_REQ96`
+    StateReq5,
+    /// `Requirement.ANALYZER_REQ97`
+    RelReq3,
 }
 
 impl Rule {
@@ -220,6 +226,9 @@ impl Rule {
             Rule::BindReq1 => "BIND_REQ1",
             Rule::BindReq2 => "BIND_REQ2",
             Rule::BindReq5 => "BIND_REQ5",
+            Rule::WireReq19 => "WIRE_REQ19",
+            Rule::StateReq5 => "STATE_REQ5",
+            Rule::RelReq3 => "REL_REQ3",
         }
     }
 }
@@ -504,6 +513,18 @@ pub trait RuleCases {
     fn bind_req5(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.BIND_REQ5"))
     }
+    /// wire_req19 はケース WIRE_REQ19 の述語。
+    fn wire_req19(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.WIRE_REQ19"))
+    }
+    /// state_req5 はケース STATE_REQ5 の述語。
+    fn state_req5(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.STATE_REQ5"))
+    }
+    /// rel_req3 はケース REL_REQ3 の述語。
+    fn rel_req3(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.REL_REQ3"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -580,6 +601,9 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("BIND_REQ1", Rule::BindReq1, c.bind_req1(v)),
             ("BIND_REQ2", Rule::BindReq2, c.bind_req2(v)),
             ("BIND_REQ5", Rule::BindReq5, c.bind_req5(v)),
+            ("WIRE_REQ19", Rule::WireReq19, c.wire_req19(v)),
+            ("STATE_REQ5", Rule::StateReq5, c.state_req5(v)),
+            ("REL_REQ3", Rule::RelReq3, c.rel_req3(v)),
         ],
     )
 }

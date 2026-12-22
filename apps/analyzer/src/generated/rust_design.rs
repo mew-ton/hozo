@@ -2502,6 +2502,34 @@ pub trait Requirements {
     ///   `BIND_REQ5` を、`a` の順。
     /// 指している設計: hozo.analyzer.validBinds、hozo.analyzer.decoratorDiagnostics
     fn analyzer_req95(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req96 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ96: op の宣言の節のうち、次の表に当たるものを、診断にする: 重さは error。
+    ///
+    /// | 当たるもの | コード | 位置 | 数 |
+    /// |---|---|---|---|
+    /// | 本体を持つ op の、`calls` の節 | `WIRE_REQ19` | 最初の `calls` の節の、最初の名前 | op ごとに、一つ |
+    /// | 葉の op の、`reads` の節と、`effects` の節 | `STATE_REQ5` | その節の、最初の名前 | 節ごとに、一つ |
+    ///
+    /// - 葉の op は、本体も、`calls` の節も、`@extern` も、持たない op。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの op。同じ名前の op の宣言も、どれも見る。
+    /// - 診断の並びは、`Requirement.ANALYZER_REQ95` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
+    ///   一つの op の中は、節を書いた順。
+    /// 指している設計: hozo.analyzer.validOpClauses、hozo.analyzer.decoratorDiagnostics
+    fn analyzer_req96(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req97 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ97: 本体を持つ op の、`throws` の節に書いた `prevents` と `keeps` のうち、本体の文の状態と合わないものを、診断にする:
+    /// 重さは error、コードは `REL_REQ3`。位置は、その op の `span` の始まり（長さは、ない）。op ごとに、一つまで。
+    ///
+    /// 合わないのは、`Op.throws` の節の例外 `x` と、`own.effects` の効果 `e` の組で、次のどちらも成り立つもの。節の状態と、
+    /// `own` は、`Requirement.ANALYZER_REQ73` のもの:
+    ///
+    /// - `x` の、`Op.throws` の節の状態が、`unknown` でない。
+    /// - `own.relations` の、`x` と `e` の組の状態が、その節の状態と違う。
+    ///
+    /// - `throws` の節の例外のうち、本体の文が投げないものと、`effects` の節の効果のうち、本体の文が起こさないものの組は、
+    ///   元の状態が、節の状態なので、当たらない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの op。同じ名前の op の宣言も、どれも見る。
+    /// - 診断の並びは、`Requirement.ANALYZER_REQ96` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
+    /// 指している設計: hozo.analyzer.validRelations、hozo.analyzer.decoratorDiagnostics
+    fn analyzer_req97(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2951,6 +2979,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ95", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req95(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ96", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req96(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ97", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req97(&mut t);
         t.finish();
     });
     s.finish();

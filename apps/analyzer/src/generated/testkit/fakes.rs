@@ -56,6 +56,8 @@ pub struct LeavesFake {
     pub valid_comment_tags: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_decorator_decls: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_binds: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_op_clauses: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_relations: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_known_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_inspectable_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
@@ -265,6 +267,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_binds(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_binds.call("LeavesFake.valid_binds", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_binds(names)))
+    }
+
+    fn valid_op_clauses(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_op_clauses.call("LeavesFake.valid_op_clauses", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_op_clauses(names)))
+    }
+
+    fn valid_relations(&self, calls: &dyn crate::generated::ValidRelationsCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_relations.call("LeavesFake.valid_relations", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_relations(calls, names)))
     }
 
     fn valid_known_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
