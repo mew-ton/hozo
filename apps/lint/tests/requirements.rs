@@ -65,6 +65,12 @@ fn decorated(program: &Program) -> Vec<LintError> {
         .unwrap_or_else(|err| panic!("decorated: want no error, got {err}"))
 }
 
+/// 段 `stated` の誤り。
+fn stated(program: &Program) -> Vec<LintError> {
+    Lint.stated(&hozo_lint::ops(), program)
+        .unwrap_or_else(|err| panic!("stated: want no error, got {err}"))
+}
+
 /// `content` の中の、ちょうど一度だけ現れる `needle` の頭の位置。行と列は 1 始まりで、列は、コードポイントで数える。
 fn head(content: &str, needle: &str) -> Pos {
     let mut found = content.match_indices(needle);
@@ -118,6 +124,11 @@ fn assert_decorated(content: &str, codes: &[&str], wants: &[(&str, &str)]) {
         content,
         wants,
     );
+}
+
+/// 仕様 `content` の、IR 生成の診断のコードが `codes` で、段 `stated` の誤りが、`wants` であることを確かめる。
+fn assert_stated(content: &str, codes: &[&str], wants: &[(&str, &str)]) {
+    assert_stage(stated, program_with(content, None, codes), content, wants);
 }
 
 /// 段 `stage` が、`content` の IR `program` から返す誤りが、`wants`（コードと、位置の頭の綴り）であることを確かめる。
@@ -703,6 +714,102 @@ impl Requirements for Cases {
                 );
             },
         );
+        t.case(
+            "STATE_REQ3: 要素が、省略できる型の、`list` の状態（`T?[]`、`list<nullable<T>>`、`single<list<T?>>` も）。位置は、状態の宣言。`single` と `nullable` の状態と、要素の中の、省略できる型は、誤りにしない",
+            || {
+                assert_stated(
+                    "namespace a {\n  model M { id: string; }\n  state many: M?[];\n  state nested: list<nullable<M>>;\n  state wrapped: single<list<M?>>;\n  state fine: list<M>;\n  state maybe: nullable<M>;\n  state inner: list<M?[]>;\n  state one: single<M?>;\n}\n",
+                    &[],
+                    &[
+                        ("STATE_REQ3", "state many"),
+                        ("STATE_REQ3", "state nested"),
+                        ("STATE_REQ3", "state wrapped"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "STATE_REQ1: `single` の状態への `post` と `delete`。位置は、効果の宣言。`single` への `put` と、`list` と `nullable` の状態への操作は、誤りにしない",
+            || {
+                assert_stated(
+                    "namespace a {\n  state s: single<string>;\n  state l: list<string>;\n  state n: nullable<string>;\n  effect fn put(): effects s.put;\n  effect fn post(): effects s.post;\n  effect fn del(): effects s.delete;\n  effect fn lpost(): effects l.post;\n  effect fn ldel(): effects l.delete;\n  effect fn npost(): effects n.post;\n  effect fn ndel(): effects n.delete;\n}\n",
+                    &[],
+                    &[
+                        ("STATE_REQ1", "effect fn post"),
+                        ("STATE_REQ1", "effect fn del"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "STATE_REQ8: 操作に合わない行の遷移。`post` は、`as else` と、ない側のケース。`put` は、ない側のケース。`delete` は、`as else` と、ない側でないケース（ない側のケースを持たない分類も）。位置は、効果の宣言",
+            || {
+                assert_stated(
+                    "namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  classify Stage of Order { Draft; Shipped; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Work of Job? { Queued: Job? as Job; Gone: Job? as none; }\n  effect fn p1(order: Order): effects orders.post as Life.Absent;\n  effect fn p2(order: Order): effects orders.post as else;\n  effect fn p3(order: Order): effects orders.post as Life.Open;\n  effect fn p4(order: Order): effects orders.post;\n  effect fn u1(order: Order): effects orders.put as Life.Absent;\n  effect fn u2(order: Order): effects orders.put as else;\n  effect fn u3(order: Order): effects orders.put as Stage.Shipped;\n  effect fn d1(order: Order): effects orders.delete as Stage.Shipped;\n  effect fn d2(order: Order): effects orders.delete as Life.Open;\n  effect fn d3(order: Order): effects orders.delete as else;\n  effect fn d4(order: Order): effects orders.delete as Life.Absent;\n  effect fn d5(order: Order): effects orders.delete;\n}\n",
+                    &[],
+                    &[
+                        ("STATE_REQ8", "effect fn p1"),
+                        ("STATE_REQ8", "effect fn p2"),
+                        ("STATE_REQ8", "effect fn u1"),
+                        ("STATE_REQ8", "effect fn d1"),
+                        ("STATE_REQ8", "effect fn d2"),
+                        ("STATE_REQ8", "effect fn d3"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "STATE_REQ8: `put` と `delete` の行の引数を、ない側のケースに絞り込んだ型（`as` を書かない効果も）。位置は、その引数で、効果ごとに一つ。`post` の行の引数、ない側のケースを含まない型、行の引数でない引数、二つある行の引数は、誤りにしない",
+            || {
+                assert_stated(
+                    "namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  classify Stage of Order { Draft; Shipped; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Work of Job? { Queued: Job? as Job; Gone: Job? as none; }\n  effect fn u1(first: Order on Life.Absent): effects orders.put as Life.Open;\n  effect fn u2(second: Order on Life.Open | Life.Absent): effects orders.put;\n  effect fn d1(third: Order on Life.Absent): effects orders.delete as Life.Absent;\n  effect fn d2(fourth: Order on Life.Absent): effects orders.delete as else;\n  effect fn p1(fifth: Order on Life.Absent): effects orders.post;\n  effect fn ok1(order: Order on Life.Open): effects orders.put;\n  effect fn ok2(order: Order on Stage.Draft): effects orders.delete;\n  effect fn ok3(order: Order, job: Job on Work.Gone): effects orders.put;\n  effect fn ok4(job: Job on Work.Gone): effects orders.put;\n  effect fn two(left: Order on Life.Absent, right: Order): effects orders.put;\n}\n",
+                    &[],
+                    &[
+                        ("STATE_REQ8", "first: Order"),
+                        ("STATE_REQ8", "second: Order"),
+                        ("STATE_REQ8", "third: Order"),
+                        ("STATE_REQ8", "fourth: Order"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "STATE_REQ8: IR 生成が、STATE_REQ7 にした行の遷移（`classify` か `param` が、代わり）の形は、見ない。行の引数の型は、見る",
+            || {
+                assert_stated(
+                    "namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  classify Stage of Order { Draft; Shipped; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Work of Job? { Queued: Job? as Job; Gone: Job? as none; }\n  effect fn a(order: Order): effects orders.delete as Stage.Packed;\n  effect fn b(): effects orders.post as else;\n  effect fn c(row: Order on Life.Absent): effects orders.put as Stage.Packed;\n}\n",
+                    &["STATE_REQ7", "STATE_REQ7", "STATE_REQ7"],
+                    &[
+                        ("STATE_REQ8", "row: Order"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "REL_REQ1: 効果の `throws` の、二度目からの例外ごとに一つ。位置は、効果の宣言",
+            || {
+                assert_stated(
+                    "namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  exception E;\n  exception F;\n  effect fn add(m: M): throws E, F, E, E effects rows.post;\n  effect fn fine(m: M): throws E, F effects rows.put;\n}\n",
+                    &[],
+                    &[
+                        ("REL_REQ1", "effect fn add"),
+                        ("REL_REQ1", "effect fn add"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "BIND_REQ6: `list` の状態の `bind`。位置は、`bind`。`single` と `nullable` の状態は、誤りにしない",
+            || {
+                assert_stated(
+                    "namespace a {\n  state items: list<string>;\n  state one: single<string>;\n  state maybe: nullable<int>;\n  bind items to a.*;\n  bind one to a.*;\n  bind maybe to a.*;\n}\n",
+                    &[],
+                    &[
+                        ("BIND_REQ6", "bind items"),
+                    ],
+                );
+            },
+        );
     }
 
     fn lint_req2(&self, t: &mut Suite) {
@@ -852,6 +959,23 @@ impl Requirements for Cases {
                         ("DEC_REQ22", "@hint"),
                         ("REL_REQ1", "@hint"),
                         ("REL_REQ4", "@hint"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "段 `stated`: 名前空間の順、宣言の順で、`bind` は、どの宣言よりも後ろ。一つの宣言の中は、判定の順",
+            || {
+                assert_stated(
+                    "namespace b {\n  state items: list<string?>;\n  bind items to b.*;\n}\nnamespace a {\n  exception E;\n  state one: single<string>;\n  classify Life of string? { Here: string? as string; Gone: string? as none; }\n  effect fn all(row: string on Life.Gone): throws E, E effects one.delete;\n  state late: list<string?>;\n}\n",
+                    &[],
+                    &[
+                        ("STATE_REQ3", "state items"),
+                        ("STATE_REQ1", "effect fn all"),
+                        ("STATE_REQ8", "row: string"),
+                        ("REL_REQ1", "effect fn all"),
+                        ("STATE_REQ3", "state late"),
+                        ("BIND_REQ6", "bind items"),
                     ],
                 );
             },

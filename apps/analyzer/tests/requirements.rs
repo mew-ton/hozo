@@ -12013,7 +12013,7 @@ impl Requirements for Analyzer {
             (
                 "classify C of M? { Has: M? as M; Lacks: M? as else; }",
                 DecidedBy::Type,
-                None,
+                Some("Lacks"),
             ),
             (
                 "classify C of Page { A: Page as M; B: Page as N; D: Page as O; }",
@@ -12028,12 +12028,12 @@ impl Requirements for Analyzer {
             (
                 "classify C of find { Found: find as M; NotFound: find as else; }",
                 DecidedBy::Type,
-                None,
+                Some("NotFound"),
             ),
             (
                 "classify C of token { In: token as string; Out: token as else; }",
                 DecidedBy::Type,
-                None,
+                Some("Out"),
             ),
             (
                 "classify C of boolean { Yes: boolean as true; No: boolean as false; }",
@@ -12068,6 +12068,31 @@ impl Requirements for Analyzer {
             ),
             (
                 "classify C of carts, Nope { A: carts as else; }",
+                DecidedBy::Predicate,
+                None,
+            ),
+            (
+                "classify C of M? { A: M? as M; Rest: M? as else; B: M? as M; }",
+                DecidedBy::Predicate,
+                Some("Rest"),
+            ),
+            (
+                "classify C of Page { A: Page as M; R: Page as else; }",
+                DecidedBy::Type,
+                None,
+            ),
+            (
+                "classify C of M? { Has: M? as M; Odd; Lacks: M? as else; }",
+                DecidedBy::Predicate,
+                None,
+            ),
+            (
+                "classify C of M? { Lacks: M? as else; }",
+                DecidedBy::Type,
+                None,
+            ),
+            (
+                "classify C of token, other { In: token as string; Out: token as else; }",
                 DecidedBy::Predicate,
                 None,
             ),
@@ -12130,6 +12155,11 @@ impl Requirements for Analyzer {
             "離れたケースに、等しい `type` がある",
             "対象の state が、二つ",
             "対象が、二つ（一つは、代わり）",
+            "`absent`: ほかのケース（前も、後ろも）が、どれも `presence` の `as else`",
+            "`absent`: ほかのケースに、`variant` の `as` があれば、持たない",
+            "`absent`: ほかのケースに、`as` のないものがあれば、持たない",
+            "`absent`: `as else` のケースだけなら、持たない",
+            "`absent`: 対象の state が、二つなら、持たない",
             "`as none` が二つ: `absent` は、最初のケース",
             "`state` が違っても、別のケースに、等しい `type` がある",
         ];
