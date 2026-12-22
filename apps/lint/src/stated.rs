@@ -1,4 +1,4 @@
-//! 段 `stated`: 状態、効果、`bind` の宣言一つを単位に、状態の形と操作、行の遷移の形を確かめる。
+//! 段 `stated`: 状態、効果、`bind` の宣言一つを単位に、状態の形と操作、行の遷移の形、効果の例外、`bind` の状態の形を確かめる。
 
 use std::collections::HashSet;
 
@@ -83,12 +83,27 @@ fn absent<'a>(program: &'a Program, classify: &str) -> Option<&'a str> {
     }
 }
 
+/// 代わりを含む型か。
+fn missing(type_: &Type) -> bool {
+    match type_ {
+        Type::Ref(named) => named.target.starts_with("$missing:"),
+        Type::Optional(inner) => missing(&inner.of),
+        Type::Array(inner) => missing(&inner.of),
+        Type::Case(inner) => missing(&inner.of),
+        _ => false,
+    }
+}
+
 /// 行の引数（型が、状態の要素の型か、それを絞り込んだ型の、ただ一つの引数）の型が含む、ない側のケースと、その引数。
+/// 要素の型が、代わりを含む状態は、行の引数を持たない。
 fn absent_row<'a>(
     program: &'a Program,
     unit: &'a Effect,
     state: &State,
 ) -> Option<(&'a OpParam, &'a str)> {
+    if missing(&state.element) {
+        return None;
+    }
     let mut rows = unit.params.iter().filter(|param| {
         param.type_ == state.element
             || matches!(&param.type_, Type::Case(narrowed) if narrowed.of == state.element)

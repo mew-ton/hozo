@@ -742,10 +742,10 @@ impl Requirements for Cases {
             },
         );
         t.case(
-            "STATE_REQ8: 操作に合わない行の遷移。`post` は、`as else` と、ない側のケース。`put` は、ない側のケース。`delete` は、`as else` と、ない側でないケース（ない側のケースを持たない分類も）。位置は、効果の宣言",
+            "STATE_REQ8: 操作に合わない行の遷移（ない側のケースは、`as none` のケースも、値がないことだけに当たる `as else` のケースも）。`post` は、`as else` と、ない側のケース。`put` は、ない側のケース。`delete` は、`as else` と、ない側でないケース（ない側のケースを持たない分類も）。位置は、効果の宣言",
             || {
                 assert_stated(
-                    "namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  classify Stage of Order { Draft; Shipped; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Work of Job? { Queued: Job? as Job; Gone: Job? as none; }\n  effect fn p1(order: Order): effects orders.post as Life.Absent;\n  effect fn p2(order: Order): effects orders.post as else;\n  effect fn p3(order: Order): effects orders.post as Life.Open;\n  effect fn p4(order: Order): effects orders.post;\n  effect fn u1(order: Order): effects orders.put as Life.Absent;\n  effect fn u2(order: Order): effects orders.put as else;\n  effect fn u3(order: Order): effects orders.put as Stage.Shipped;\n  effect fn d1(order: Order): effects orders.delete as Stage.Shipped;\n  effect fn d2(order: Order): effects orders.delete as Life.Open;\n  effect fn d3(order: Order): effects orders.delete as else;\n  effect fn d4(order: Order): effects orders.delete as Life.Absent;\n  effect fn d5(order: Order): effects orders.delete;\n}\n",
+                    "namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  classify Stage of Order { Draft; Shipped; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Work of Job? { Queued: Job? as Job; Gone: Job? as none; }\n  effect fn p1(order: Order): effects orders.post as Life.Absent;\n  effect fn p2(order: Order): effects orders.post as else;\n  effect fn p3(order: Order): effects orders.post as Life.Open;\n  effect fn p4(order: Order): effects orders.post;\n  effect fn u1(order: Order): effects orders.put as Life.Absent;\n  effect fn u2(order: Order): effects orders.put as else;\n  effect fn u3(order: Order): effects orders.put as Stage.Shipped;\n  effect fn d1(order: Order): effects orders.delete as Stage.Shipped;\n  effect fn d2(order: Order): effects orders.delete as Life.Open;\n  effect fn d3(order: Order): effects orders.delete as else;\n  effect fn d4(order: Order): effects orders.delete as Life.Absent;\n  effect fn d5(order: Order): effects orders.delete;\n  classify Known of Order? { Found: Order? as Order; Missing: Order? as else; }\n  effect fn k1(order: Order): effects orders.post as Known.Missing;\n  effect fn k2(order: Order): effects orders.delete as Known.Missing;\n}\n",
                     &[],
                     &[
                         ("STATE_REQ8", "effect fn p1"),
@@ -754,6 +754,7 @@ impl Requirements for Cases {
                         ("STATE_REQ8", "effect fn d1"),
                         ("STATE_REQ8", "effect fn d2"),
                         ("STATE_REQ8", "effect fn d3"),
+                        ("STATE_REQ8", "effect fn k1"),
                     ],
                 );
             },
@@ -774,11 +775,12 @@ impl Requirements for Cases {
             },
         );
         t.case(
-            "STATE_REQ8: IR 生成が、STATE_REQ7 にした行の遷移（`classify` か `param` が、代わり）の形は、見ない。行の引数の型は、見る",
+            "STATE_REQ8: IR 生成が、STATE_REQ7 にした行の遷移（`classify` か `param` が、代わり）の形は、見ない。行の引数の型は、見る。要素の型が、代わりを含む状態は、行の引数を持たない",
             || {
                 assert_stated(
-                    "namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  classify Stage of Order { Draft; Shipped; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Work of Job? { Queued: Job? as Job; Gone: Job? as none; }\n  effect fn a(order: Order): effects orders.delete as Stage.Packed;\n  effect fn b(): effects orders.post as else;\n  effect fn c(row: Order on Life.Absent): effects orders.put as Stage.Packed;\n}\n",
-                    &["STATE_REQ7", "STATE_REQ7", "STATE_REQ7"],
+                    "namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  classify Stage of Order { Draft; Shipped; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Work of Job? { Queued: Job? as Job; Gone: Job? as none; }\n  effect fn a(order: Order): effects orders.delete as Stage.Packed;\n  effect fn b(): effects orders.post as else;\n  effect fn c(row: Order on Life.Absent): effects orders.put as Stage.Packed;\n  state bad: list<Nope>;\n  classify Lost of Nope? { Here: Nope? as Nope; Gone: Nope? as none; }\n  effect fn d(x: Nope on Lost.Gone): effects bad.put;\n}\n",
+                    &[
+"RES_REQ1","RES_REQ1","RES_REQ1","RES_REQ1","RES_REQ1","RES_REQ1","STATE_REQ7","STATE_REQ7","STATE_REQ7"],
                     &[
                         ("STATE_REQ8", "row: Order"),
                     ],

@@ -40,7 +40,7 @@ namespace hozo.language {
      * @spec.rule `model D extends B` は `B.fields` を複写して `Override` を適用し追加フィールドを末尾に連結、`extends` に `base` / `removed` / `overridden` を記録（デコレータ・説明も継承）
      * @spec.rule `export` は `exported: true`（付けられない宣言は持たない）。`reads` / `effects` / `throws` / ユニオンメンバーのユニオンは平らに展開し、`reads` 重複は最初の出現へ寄せる
      * @spec.rule `val a, b: T;` は名前ごとの `val` 文に分解。`disjoint` の単文アームは `block: false`、ブロックアームは `block: true`。`{ item }` は `{ item: item }`。位置引数は呼び出し先 `param` 名へ対応付け。`5m` はナノ秒整数へ変換
-     * @spec.rule `X as else` は `by: "else"`、`X as none` は `by: "none"` かつ `Classify.absent` に記録。`as none` がなく、対象が一つで、ほかのケースの `as` がどれも `by: "presence"` なら、`as else` のケースを `Classify.absent` に記録。`match` の `else =>` は残余ケースを宣言順に `cases` へ展開し `else: true`。アーム本体 `none` は `body: none`
+     * @spec.rule `X as else` は `by: "else"`、`X as none` は `by: "none"` かつ `Classify.absent` に記録。`match` の `else =>` は残余ケースを宣言順に `cases` へ展開し `else: true`。アーム本体 `none` は `body: none`
      * @spec.rule ユニオン内インライン model `Ready: { ... }` は `<ユニオン FQN>.Ready`（`synthesizedFrom` 付き）としてユニオン直後に合成しアーム型を `ref` にする。名前付きデコレータ適用は元デコレータへ展開し `via` を記録。残りの引数は `list` 値 1 件へまとめる
      * @spec.rule デコレータの `reads` / `effects` 節は `$param:` を置換して `Op.carried` に置き、`Op.reads` / `Op.effects` には足さない。複数行 `throws` は節ごとに `Relation` が異なるためまとめない
      * @spec.scope 正規化しないもの: op の引数並び（そのまま保持）、デコレータの `throws` / `catches` 節順（差し引き結果は `Signature` に保持）

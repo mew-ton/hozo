@@ -67,7 +67,7 @@ struct Targets<'a> {
     shapes: HashMap<String, Option<StateShape>>,
     /// state の `name` から、`element`。同じ名前の state は、先頭だけ。
     stored: HashMap<String, Type>,
-    /// 型を対象にする classify の `name` から、対象の型と、ケースの名前。同じ名前の classify は、先頭だけ。
+    /// 型を対象にする classify の `name` から、対象の型と、ケースの名前。同じ名前のものは、その中の先頭だけ。
     typed: HashMap<String, (Type, Vec<String>)>,
 }
 
@@ -131,7 +131,7 @@ impl<'a> Targets<'a> {
         };
         let Some((subject, cases)) = typed else {
             let message = format!(
-                "行の遷移の分類 {pointed} は、値の分類でない（書けるのは、状態 {state} の要素の型を対象にした分類）"
+                "行の遷移の分類 {pointed} は、型を対象にした分類でない（書けるのは、状態 {state} の要素の型を対象にした分類）"
             );
             return Err(Some((named, message)));
         };

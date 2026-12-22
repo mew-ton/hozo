@@ -341,10 +341,12 @@ impl<'a> Subjects<'a> {
                 }
             }
         };
-        let by = |typings: &Vec<_>, by: NarrowBy| -> bool {
-            typings.iter().any(|typed: &Typed| typed.typing.by == by)
+        let first = |by: NarrowBy| {
+            let narrowed = |typed: &Typed| typed.typing.by == by;
+            cases
+                .iter()
+                .position(|typings| typings.iter().any(narrowed))
         };
-        let first = |by_: NarrowBy| cases.iter().position(|typings| by(typings, by_.clone()));
         let one = match &subject {
             ClassifySubject::States(states) => states.states.len() == 1,
             _ => true,
