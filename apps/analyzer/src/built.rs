@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use hozo_common::generated::Position;
+use hozo_common::generated::{Position, Range};
 use hozo_ir::generated::{
     Ambient, ArrayType, BooleanLiteral, CaseType, CoreName, CoreType, Decl, FloatLiteral,
     IntLiteral, Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program, RefType,
@@ -26,7 +26,7 @@ use crate::effects::{self, MISSING_CLASSIFY};
 use crate::exceptions;
 use crate::generated::{
     BuiltCalls, ParseError, Rule, Token, ValidAppliedValuesCalls, ValidCommentTagsCalls,
-    ValidPlacedValuesCalls,
+    ValidPlacedValuesCalls, ValidRelationsCalls,
 };
 use crate::headed::{Entry, Sort};
 use crate::lexeme::elements;
@@ -512,6 +512,51 @@ pub(crate) fn valid_binds(names: &Names) -> Vec<ParseError> {
         })
         .collect();
     binding.mistaken(&ops, &decorators::bind_sites(names))
+}
+
+/// ANALYZER_REQ97
+pub(crate) fn valid_relations(
+    calls: &dyn ValidRelationsCalls,
+    names: &Names,
+) -> Result<Vec<ParseError>, Error> {
+    let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
+    let mut decls = declared(names);
+    bodies::wire(&subset, names, &decorators::binds(names), &mut decls)?;
+    signed::sign(&mut decls);
+    let starts: HashMap<usize, (&str, &Position)> = written(names, ops::op_of)
+        .into_iter()
+        .map(|written| (written.order, (written.file, written.start)))
+        .collect();
+    let mut found = Vec::new();
+    for (order, _, decl) in &decls {
+        let Decl::Op(op) = decl else {
+            continue;
+        };
+        if op.body.is_none() {
+            continue;
+        }
+        let (Some((exception, effect, said, state)), Some((file, start))) =
+            (signed::contradicted(op), starts.get(order))
+        else {
+            continue;
+        };
+        let at = Token {
+            text: String::new(),
+            range: Range {
+                start: (*start).clone(),
+                end: (*start).clone(),
+            },
+        };
+        let message = format!(
+            "op {} の throws の節は、例外 {exception} のとき、効果 {} を、{} と書いているが、本体では、{}",
+            op.name,
+            signed::effect_name(effect),
+            signed::state_word(&said),
+            signed::state_word(state),
+        );
+        found.push(error(Rule::RelReq3, file, at, message));
+    }
+    Ok(found)
 }
 
 /// ANALYZER_REQ86

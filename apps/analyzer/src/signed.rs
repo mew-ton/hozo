@@ -308,6 +308,46 @@ fn declared_state(op: &Op, exception: &str) -> EffectState {
     clause_state(clauses.filter(|clause| clause.exceptions.iter().any(|name| name == exception)))
 }
 
+/// 診断の文に書く、効果の名前: 効果の宣言の名前か、`state.操作`。
+pub(crate) fn effect_name(effect: &EffectRef) -> String {
+    match effect {
+        EffectRef::Named(effect) => effect.effect.clone(),
+        EffectRef::Direct(effect) => {
+            let operation = match effect.operation {
+                Operation::Post => "post",
+                Operation::Put => "put",
+                Operation::Delete => "delete",
+            };
+            format!("{}.{operation}", effect.state)
+        }
+    }
+}
+
+/// 診断の文に書く、効果の状態。
+pub(crate) fn state_word(state: &EffectState) -> &'static str {
+    match state {
+        EffectState::Kept => "起きた（kept）",
+        EffectState::Prevented => "起きていない（prevented）",
+        EffectState::Unknown => "決まらない（unknown）",
+    }
+}
+
+/// `throws` の節の言う状態と、`own` の状態が違う、最初の、例外と効果の組と、その二つの状態（ANALYZER_REQ97）。
+pub(crate) fn contradicted(op: &Op) -> Option<(&str, &EffectRef, EffectState, &EffectState)> {
+    let listed = op.throws.iter().flat_map(|clause| &clause.exceptions);
+    listed.into_iter().find_map(|exception| {
+        let said = declared_state(op, exception);
+        if said == EffectState::Unknown {
+            return None;
+        }
+        let pairs = op.own.relations.iter();
+        let differs = pairs
+            .filter(|pair| &pair.exception == exception)
+            .find(|pair| pair.state != said)?;
+        Some((exception.as_str(), &differs.effect, said, &differs.state))
+    })
+}
+
 /// 元の例外と効果 `own` に、出どころごとの結果 `results` を合わせたもの。
 fn merged(own: &Outcome, results: &[Outcome]) -> Outcome {
     let mut found = Outcome::default();

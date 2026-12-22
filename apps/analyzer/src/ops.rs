@@ -11,9 +11,10 @@ use crate::applied::{applied, owned};
 use crate::built::{fqn, lowered, op_param, span, target, written, MISSING_TYPE};
 use crate::docs::described;
 use crate::effects::operated;
-use crate::generated::Token;
+use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
 use crate::literal::unquoted;
+use crate::message::error;
 use crate::names::Names;
 use crate::resolve::Place;
 use crate::unions::{Opened, MISSING_EFFECT};
@@ -203,6 +204,55 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
         found.push((written.order, written.namespace, Decl::Op(op)));
     }
     found
+}
+
+/// ANALYZER_REQ96
+pub(crate) fn valid_op_clauses(names: &Names) -> Vec<ParseError> {
+    let mut found = Vec::new();
+    for written in written(names, op_of) {
+        let decl = written.decl;
+        let clauses = || decl.type_.iter().flat_map(|type_| &type_.clauses);
+        let mut called = clauses().filter_map(|clause| match clause {
+            Clause::Calls(listed) => listed.first(),
+            _ => None,
+        });
+        let first = called.next();
+        if decl.body.is_some() {
+            if let Some(at) = first {
+                let message = format!(
+                    "op {} は、calls の節と、本体を、両方は持てない",
+                    decl.name.text
+                );
+                found.push((
+                    written.order,
+                    error(Rule::WireReq19, written.file, at.clone(), message),
+                ));
+            }
+            continue;
+        }
+        if first.is_some() || decl.location.is_some() {
+            continue;
+        }
+        for clause in clauses() {
+            let (word, at) = match clause {
+                Clause::Reads(listed) => ("reads", listed.first()),
+                Clause::Effects(listed) => ("effects", listed.first()),
+                _ => continue,
+            };
+            if let Some(at) = at {
+                let message = format!(
+                    "本体も calls の節も持たない op {} は、{word} の節を書けない",
+                    decl.name.text
+                );
+                found.push((
+                    written.order,
+                    error(Rule::StateReq5, written.file, at.clone(), message),
+                ));
+            }
+        }
+    }
+    found.sort_by_key(|(order, _)| *order);
+    found.into_iter().map(|(_, each)| each).collect()
 }
 
 /// 計算の前の、空の `Signature`。

@@ -10,7 +10,7 @@ use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
     BuiltCalls, HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls,
     ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls,
-    ValidPlacedValuesCalls, WiredCalls,
+    ValidPlacedValuesCalls, ValidRelationsCalls, WiredCalls,
 };
 use hozo_ir::generated::Type;
 
@@ -256,6 +256,18 @@ impl generated::Leaves for Analyzer {
 
     fn valid_binds(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(built::valid_binds(names))
+    }
+
+    fn valid_op_clauses(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(ops::valid_op_clauses(names))
+    }
+
+    fn valid_relations(
+        &self,
+        calls: &dyn ValidRelationsCalls,
+        names: &Names,
+    ) -> Result<Vec<ParseError>, Error> {
+        built::valid_relations(calls, names)
     }
 
     fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
@@ -509,6 +521,18 @@ impl generated::RuleCases for Analyzer {
     }
     fn bind_req5(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::BindReq5)
+    }
+
+    fn wire_req19(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq19)
+    }
+
+    fn state_req5(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::StateReq5)
+    }
+
+    fn rel_req3(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::RelReq3)
     }
     fn cls_req10(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq10)
