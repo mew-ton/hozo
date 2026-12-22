@@ -2259,7 +2259,7 @@ namespace hozo.analyzer {
      * |---|---|
      * | 書かない | 持たない |
      * | `as else` | `RowTransition`。`classify` と `to` は、持たない |
-     * | `as C.K`（`K` は、最後の要素） | `RowTransition`。`classify` は、`C` が classify（対象は、問わない）を指せば、その classify の `name`。ほかは、代わり `$missing:classify`（`language.IRSpec.Missing`）。`to` は、`K`（`C` のケースかは、問わない） |
+     * | `as C.K`（`K` は、最後の要素） | `RowTransition`。`classify` は、`C` が、行の分類を指し、`K` が、そのケースなら、その classify の `name`。ほかは、代わり `$missing:classify`（`language.IRSpec.Missing`）。`to` は、`K` |
      *
      * `RowTransition` の `param` は、行の引数の `name`。行の引数が、ちょうど一つでなければ、代わり `$missing:param`
      * （`language.IRSpec.Missing`）。
@@ -2268,6 +2268,9 @@ namespace hozo.analyzer {
      * `params` のうち、`type` が `T` と等しいものと、`type` が `CaseType` で、その `of` が `T` と等しいもの。型が等しいかは、
      * `Requirement.ANALYZER_REQ28`（代わりを含む型は、どの型とも、等しいとしない）。`state` が、代わり `$missing:state`
      * なら、行の引数は、ない。
+     *
+     * 行の分類は、`subject` が `TypeSubject` で、その `type` が、`T` か、`T` の `OptionalType` と等しい classify。型が
+     * 等しいかは、行の引数と同じ決まり。`state` が、代わり `$missing:state` なら、行の分類は、ない。
      *
      * `C` の指す宣言は、`Requirement.ANALYZER_REQ56` の宛先の `X` と同じ決まり（先頭に書いた宣言。頭に誤りのある宣言は、
      * 指さない）。`as` の後ろの名前の診断は、`Requirement.ANALYZER_REQ21`、`Requirement.ANALYZER_REQ25`、
@@ -2349,7 +2352,7 @@ namespace hozo.analyzer {
      *
      * | 名前 | コード | 位置 |
      * |---|---|---|
-     * | 行の遷移の `as` の後ろの名前で、宣言の部分が、classify（対象は、問わない）を指し、残りが、要素一つ（その classify のケースかは、見ない） | なし | |
+     * | 行の遷移の `as` の後ろの名前で、宣言の部分が、classify（対象は、問わない）を指し、残りが、要素一つ（その classify のケースかは、見ない） | なし（行の分類とケースの診断は、`Requirement.ANALYZER_REQ94`） | |
      * | 残りに、辿れない要素がある | `RES_REQ3` | 辿れない、最初の要素 |
      * | 型の式の `on` の後ろのケースで、宣言の部分が、値か op を対象にした classify を指す | なし | |
      * | 効果の宛先 `effects S.op` で、宣言の部分が、別の名前空間の state を指す | `RES_REQ5` | 宣言の部分 |
@@ -2638,6 +2641,44 @@ namespace hozo.analyzer {
      *   `trees` と同じ順で、一つの宣言の中は、書いた順。
      */
     ANALYZER_REQ93;
+
+    /**
+     * 効果の、行の遷移（`Requirement.ANALYZER_REQ80` の `as` の節）のうち、次の表に当たるものを、診断にする: 重さは error、
+     * コードは `STATE_REQ7`。上の行が、先で、一つの効果に、診断は、一つまで。言葉（`T`、行の引数、行の分類）は、
+     * `Requirement.ANALYZER_REQ80` のもの。
+     *
+     * | `as` の節 | 診断 | 位置 |
+     * |---|---|---|
+     * | `target` の `state` が、代わり `$missing:state`（`language.IRSpec.Missing`）か、その state の `element` が、代わりを含む | なし | |
+     * | `as C.K` で、`C` が、classify を指さない | なし | |
+     * | `as C.K` で、`C` の指す classify の `subject` が、`TypeSubject` でない | あり | `C` |
+     * | `as C.K` で、その `subject` の `type` が、代わりを含む | なし | |
+     * | `as C.K` で、`C` の指す classify が、行の分類でない | あり | `C` |
+     * | `as C.K` で、`K` が、`C` の指す classify のケースでない | あり | `K` |
+     * | 効果の `params` に、`type` が、代わりを含むものがある | なし | |
+     * | 行の引数が、ちょうど一つでない（`as else` も） | あり | `as` の後ろの名前の全体（`else` も） |
+     *
+     * - 見るのは、仕様のファイルと、語彙のファイルの効果。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+     *   `Requirement.ANALYZER_REQ57` の診断の後ろ。
+     */
+    ANALYZER_REQ94;
+
+    /**
+     * `bind` が、op に当たる位置（`Requirement.ANALYZER_REQ69` の「`b` が `O` に当たる位置」）のうち、次の表に当たるものを、
+     * 診断にする: 重さは error。位置は、どれも、その `bind` の、状態の名前。`b` は、`Program.binds` の `Bind`、`O` は、
+     * IR の op（同じ名前の op は、先頭だけ）。
+     *
+     * | 当たるもの | コード | 数 |
+     * |---|---|---|
+     * | `b` が `O` に当たる位置が、二つ以上 | `BIND_REQ1` | `b` と `O` の組ごとに、一つ |
+     * | `b` が `O` に当たる位置が、一つで、`b.state` の指す state の `shape` が `nullable` で、その位置の型（引数の `type` か、フィールドの `type`）が、`OptionalType` でない | `BIND_REQ2` | `b` と `O` の組ごとに、一つ |
+     * | `b` より前の `Bind` `a`（`namespace` が、`b` と同じ）が `O` に当たる位置と、`b` が `O` に当たる位置に、同じ `path` のものがある | `BIND_REQ5` | `a` と `b` と `O` の組ごとに、一つ |
+     *
+     * - 診断の並びは、`Requirement.ANALYZER_REQ93` の診断の後ろ。`b` を、`Program.binds` の順、その中は、`O` を、
+     *   `Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。一つの `b` と `O` の中は、`BIND_REQ1` か `BIND_REQ2`、次に、
+     *   `BIND_REQ5` を、`a` の順。
+     */
+    ANALYZER_REQ95;
   }
 
   // ---- 外に見せる値 ----
@@ -2820,6 +2861,14 @@ namespace hozo.analyzer {
     DEC_REQ26;
     /** `Requirement.ANALYZER_REQ93` */
     DEC_REQ27;
+    /** `Requirement.ANALYZER_REQ94` */
+    STATE_REQ7;
+    /** `Requirement.ANALYZER_REQ95` */
+    BIND_REQ1;
+    /** `Requirement.ANALYZER_REQ95` */
+    BIND_REQ2;
+    /** `Requirement.ANALYZER_REQ95` */
+    BIND_REQ5;
   }
 
   /**
@@ -3376,20 +3425,27 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ57)
   fn validTransitions(names: Names): list<ParseError on Rule.STATE_REQ4>;
 
-  /** 効果の宛先の遷移の誤りの診断 */
-  @prd.satisfies(Requirement.ANALYZER_REQ57)
+  /** 効果の行の遷移のうち、書き込む状態の行の分類とケースに結びつかないものと、行の引数が、ちょうど一つでないものを探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ94)
+  fn validRows(names: Names): list<ParseError on Rule.STATE_REQ7>;
+
+  /** 効果の宛先の遷移と、行の遷移の誤りの診断: その順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ57, Requirement.ANALYZER_REQ94)
   fn transitionDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val transitions = validTransitions(names);
+    val rows = validRows(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val error of transitions) {
-      diagnostics collect diagnostic(error);
+    for (val part of [transitions, rows]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
     }
     return diagnostics;
   }
 
   /**
    * exception と classify、read と効果の誤りの診断: exception（配線 `exceptionDiagnostics`）、classify（配線
-   * `classifyDiagnostics`）、read と効果の戻り値（配線 `resultDiagnostics`）、効果の宛先の遷移（配線
+   * `classifyDiagnostics`）、read と効果の戻り値（配線 `resultDiagnostics`）、効果の宛先の遷移と、行の遷移（配線
    * `transitionDiagnostics`）の順
    */
   fn kindDiagnostics(names: Names): hozo.common.Diagnostic[] {
@@ -3505,21 +3561,28 @@ namespace hozo.analyzer {
   fn validDecoratorDecls(names: Names): list<ParseError on
     Rule.DEC_REQ24 | Rule.DEC_REQ16 | Rule.DEC_REQ26 | Rule.DEC_REQ27>;
 
-  /** デコレータの宣言の誤りの診断 */
-  @prd.satisfies(Requirement.ANALYZER_REQ93)
+  /** `bind` のうち、一つの op の二つ以上の位置に当たるもの、省略できない位置に当たる、空になりうる状態のもの、前の `bind` と同じ位置に当たるものを探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ95)
+  fn validBinds(names: Names): list<ParseError on Rule.BIND_REQ1 | Rule.BIND_REQ2 | Rule.BIND_REQ5>;
+
+  /** デコレータの宣言と、`bind` の誤りの診断: その順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ93, Requirement.ANALYZER_REQ95)
   fn decoratorDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val clauses = validDecoratorDecls(names);
+    val binds = validBinds(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val error of clauses) {
-      diagnostics collect diagnostic(error);
+    for (val part of [clauses, binds]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
     }
     return diagnostics;
   }
 
   /**
-   * 配線の本体と、デコレータの適用と、説明のコメントのタグと、デコレータの宣言の誤りの診断: 配線の本体（配線
+   * 配線の本体と、デコレータの適用と、説明のコメントのタグと、デコレータの宣言と、`bind` の誤りの診断: 配線の本体（配線
    * `placedDiagnostics`）、デコレータの適用（配線 `applicationDiagnostics`）、説明のコメントのタグ（配線 `commentDiagnostics`）、
-   * デコレータの宣言（配線 `decoratorDiagnostics`）の順
+   * デコレータの宣言と `bind`（配線 `decoratorDiagnostics`）の順
    */
   fn wiringDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val placed = placedDiagnostics(names);

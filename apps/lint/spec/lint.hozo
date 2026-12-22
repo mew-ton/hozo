@@ -109,11 +109,7 @@ namespace hozo.lint {
     // 段 `stated`
     STATE_REQ3;
     STATE_REQ1;
-    STATE_REQ7;
     STATE_REQ8;
-    BIND_REQ1;
-    BIND_REQ2;
-    BIND_REQ5;
     BIND_REQ6;
 
     // 段 `signed`
@@ -248,34 +244,20 @@ namespace hozo.lint {
   /** 効果の宛先の操作のうち、状態の形にないものを探す */
   fn validTargetOperation(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ1>;
 
-  /** 行の遷移（`as` の節）のうち、書き込む状態か、効果の引数に、結びつかないものを探す */
-  fn validRowBinding(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ7>;
-
   /** 行の遷移のうち、形が、操作に合わないものを探す */
   fn validRowForm(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ8>;
 
   /** `throws` に、二度書いた例外を探す */
   fn validEffectThrowsOnce(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.REL_REQ1>;
 
-  /** 埋める位置を、一つの op に、二つ以上持つ `bind` を探す */
-  fn validBindPosition(program: language.ir.Program, unit: language.ir.Bind): list<LintError on Rule.BIND_REQ1>;
-
-  /** 空になりうる状態の `bind` が埋める位置のうち、省略できないものを探す */
-  fn validBindOptional(program: language.ir.Program, unit: language.ir.Bind): list<LintError on Rule.BIND_REQ2>;
-
-  /** 前の `bind` と、同じ op の、同じ位置に当たる `bind` を探す */
-  fn validBindOverlap(program: language.ir.Program, unit: language.ir.Bind): list<LintError on Rule.BIND_REQ5>;
-
   /** 形が、`single` でも `nullable` でもない状態の `bind` を探す */
   fn validBindShape(program: language.ir.Program, unit: language.ir.Bind): list<LintError on Rule.BIND_REQ6>;
 
-  /** 段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移、効果の例外、`bind` が埋める位置を確かめる */
+  /** 段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移の形、効果の例外、`bind` の状態の形を確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn stated(program: language.ir.Program): list<LintError on
-    Rule.STATE_REQ3 | Rule.STATE_REQ1 | Rule.STATE_REQ7 | Rule.STATE_REQ8 | Rule.REL_REQ1 | Rule.BIND_REQ1
-    | Rule.BIND_REQ2 | Rule.BIND_REQ5 | Rule.BIND_REQ6>
-    calls validElement, validTargetOperation, validRowBinding, validRowForm, validEffectThrowsOnce,
-      validBindPosition, validBindOptional, validBindOverlap, validBindShape;
+    Rule.STATE_REQ3 | Rule.STATE_REQ1 | Rule.STATE_REQ8 | Rule.REL_REQ1 | Rule.BIND_REQ6>
+    calls validElement, validTargetOperation, validRowForm, validEffectThrowsOnce, validBindShape;
 
   // ---- 段 `signed`: op 一つの頭 ----
 
