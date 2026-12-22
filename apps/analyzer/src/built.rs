@@ -4,14 +4,14 @@ use std::collections::{HashMap, HashSet};
 
 use hozo_common::generated::{Position, Range};
 use hozo_ir::generated::{
-    Ambient, ArrayType, BooleanLiteral, CaseType, CoreName, CoreType, Decl, FloatLiteral,
-    IntLiteral, Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program, RefType,
-    Scalar, Span, State, StateShape, StringLiteral, Type,
+    Ambient, ArrayType, BooleanLiteral, CaseType, CoreName, CoreType, Decl, DecoratorTarget,
+    FloatLiteral, IntLiteral, Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program,
+    RefType, Scalar, Span, State, StateShape, StringLiteral, Type,
 };
 use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer::{
-    AmbientDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
+    AmbientDecl, Clause, OpDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
 };
 use crate::applied::{self, applied, Site};
 use crate::arguments;
@@ -557,6 +557,104 @@ pub(crate) fn valid_relations(
         found.push(error(Rule::RelReq3, file, at, message));
     }
     Ok(found)
+}
+
+/// 範囲 `span` を指す、文字を持たない字句。
+fn spot(span: &Span) -> Token {
+    let position = |at: &Pos| Position {
+        line: at.line,
+        col: at.col,
+    };
+    Token {
+        text: String::new(),
+        range: Range {
+            start: position(&span.start),
+            end: position(&span.end),
+        },
+    }
+}
+
+/// ANALYZER_REQ98
+pub(crate) fn valid_never_ops(names: &Names) -> Vec<ParseError> {
+    let decls = declared(names);
+    let known = carried::Known::new(&decls);
+    let trees: HashMap<usize, Written<'_, OpDecl>> = written(names, ops::op_of)
+        .into_iter()
+        .map(|written| (written.order, written))
+        .collect();
+    let parameterized = |name: &str| {
+        let first = decls.iter().find_map(|(_, _, decl)| match decl {
+            Decl::Exception(decl) if decl.name == name => Some(decl),
+            _ => None,
+        });
+        first.is_some_and(|decl| !decl.params.is_empty())
+    };
+    let mut found = Vec::new();
+    for (order, _, decl) in &decls {
+        let (Decl::Op(op), Some(written)) = (decl, trees.get(order)) else {
+            continue;
+        };
+        if !matches!(op.returns, Some(Type::Never(_))) {
+            continue;
+        }
+        let tree = written.decl;
+        let mut report = |at: Token, reason: String| {
+            let message = format!("never を返す op {} は、{reason}", op.name);
+            found.push(error(Rule::ThrowsReq1, written.file, at, message));
+        };
+        if tree.body.is_some() {
+            report(tree.name.clone(), "本体を持てない".to_string());
+        }
+        let clauses = tree.type_.iter().flat_map(|type_| &type_.clauses);
+        let thrown = clauses
+            .filter_map(|clause| match clause {
+                Clause::Throws(clause) => clause.exceptions.first(),
+                _ => None,
+            })
+            .next()
+            .unwrap_or(&tree.name);
+        let mut exceptions: Vec<&String> = Vec::new();
+        for exception in op.throws.iter().flat_map(|clause| &clause.exceptions) {
+            ops::once(&mut exceptions, exception);
+        }
+        if exceptions.len() != 1 {
+            let reason = format!(
+                "throws の節に、例外を、ちょうど一つ書く（書いた例外は、{} 個）",
+                exceptions.len()
+            );
+            report(thrown.clone(), reason);
+        }
+        if let Some(exception) = exceptions.iter().find(|name| parameterized(name)) {
+            let reason = format!("引数を持つ例外 {exception} を、投げられない");
+            report(thrown.clone(), reason);
+        }
+        if let Some(param) = tree.params.first() {
+            report(param.name.clone(), "引数を持てない".to_string());
+        }
+        let applications = op.decorators.iter();
+        if let Some(carrying) = applications
+            .clone()
+            .find(|each| carried::brings(&known, each))
+        {
+            let reason = format!(
+                "reads か effects を運ぶデコレータ {} を、付けられない",
+                carrying.decorator
+            );
+            report(spot(&carrying.span), reason);
+        }
+        let catching = applications.clone().find(|each| {
+            let carrier = known.carrier(each, &DecoratorTarget::Op);
+            carrier.is_some_and(|carrier| !carrier.catches.is_empty())
+        });
+        if let Some(catching) = catching {
+            let reason = format!(
+                "catches を持つデコレータ {} を、付けられない",
+                catching.decorator
+            );
+            report(spot(&catching.span), reason);
+        }
+    }
+    found
 }
 
 /// ANALYZER_REQ86

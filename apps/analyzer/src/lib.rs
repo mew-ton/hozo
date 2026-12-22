@@ -262,6 +262,10 @@ impl generated::Leaves for Analyzer {
         Ok(ops::valid_op_clauses(names))
     }
 
+    fn valid_never_ops(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(built::valid_never_ops(names))
+    }
+
     fn valid_relations(
         &self,
         calls: &dyn ValidRelationsCalls,
@@ -533,6 +537,10 @@ impl generated::RuleCases for Analyzer {
 
     fn rel_req3(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::RelReq3)
+    }
+
+    fn throws_req1(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ThrowsReq1)
     }
     fn cls_req10(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq10)
