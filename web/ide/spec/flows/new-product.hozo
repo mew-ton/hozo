@@ -1,0 +1,180 @@
+// 新規プロダクト／新機能の設計業務フロー（状態 `design`・フェーズ分類 `Phase`・各フェーズの `effect` とユースケース、および `@prd.business.flow`。方針は決定 WEBIDE_ADR22、業務フローの名前空間分離は決定 DESIGN_ADR1、分割は決定 WEBIDE_ADR5、3 アクター統一は決定 WEBIDE_ADR19）。
+// 既存システム取り込み・改善（`legacy-import.hozo`）や継続運用（`maintenance.hozo`）とは業務フロー全体および状態ライフサイクルを独立させる。
+// フェーズ遷移: `Blank` → `ConceptDefined` → `StructureModeled` → `Modeled` → `Wired` → `ExceptionHandled` → `Reviewed`
+
+namespace hozo.ide {
+  /** 新規設計ライフサイクル（設計状態 `design`・フェーズ遷移 `effect`・フェーズ単位ユースケース） */
+  namespace process.new_product {
+    /** 新規設計対象のプロダクト仕様（単一の正である `.hozo` 群の現在状態） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export model ProductDesign {
+      /** 対象プロダクト名 */
+      name: string;
+    }
+
+    /** 新規開発中のプロダクト設計（状態） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    state design: single<ProductDesign>;
+
+    /** 新規設計の成熟フェーズ（状態分類） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export classify Phase of design {
+      /** 未着手（新規プロジェクト直後） */
+      Blank;
+      /** Phase 1 完了：構想・要件・アクター・業務フロー・ADR が揃った状態（ハーネス段 1） */
+      ConceptDefined;
+      /** Phase 2a 完了：C4 境界・Hozo 型モデリング・ER 図が揃った状態（ハーネス段 2） */
+      StructureModeled;
+      /** Phase 2b 完了：状態遷移表・DMN 決定表・IFML UI フローまで揃った状態（ハーネス段 2〜3） */
+      Modeled;
+      /** Phase 3 完了：正常系配線と語彙境界設定が終わり、全到達例外が出揃った状態（ハーネス段 3〜4） */
+      Wired;
+      /** Phase 4 完了：Hozo 例外設計表で境界デコレータと `try-catch` が入り異常系まで閉じた状態（ハーネス段 4） */
+      ExceptionHandled;
+      /** Phase 5 完了：横串レビュー・ハーネス確認を経て合意された状態 */
+      Reviewed;
+    }
+
+    // ---- 設計状態への終端操作（`read fn` / `effect fn`） ----
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    read fn currentDesign(): ProductDesign reads design;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn establishConcept(): effects Phase as Blank -> ConceptDefined;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn establishStructure(): effects Phase as ConceptDefined -> StructureModeled;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn establishBehaviorAndUi(): effects Phase as StructureModeled -> Modeled;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn establishNormalWiring(): effects Phase as Modeled -> Wired;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn finishExceptionDesign(): effects Phase as Wired -> ExceptionHandled;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn approveNewDesign(): effects Phase as ExceptionHandled -> Reviewed;
+
+    // ---- フェーズ単位のユースケース（ユースケース図・業務フロー図の粒度：引数なし ＋ `design` の状態遷移 `effect`） ----
+
+    /**
+     * Phase 1：構想・要件・アクター・イベントストーミング・UML ユースケース・業務フロー・ADR を整え、`Blank` → `ConceptDefined` へ進める。
+     *
+     * @see hozo.ide.authoring.requirements.addRequirement
+     * @see hozo.ide.authoring.actors.addActor
+     * @see hozo.ide.authoring.eventstorming.board.addEvent
+     * @see hozo.ide.authoring.uml_usecase.board.addBoundary
+     * @see hozo.ide.authoring.uml_usecase.board.addUsecase
+     * @see hozo.ide.authoring.businessflow.board.addFlow
+     * @see hozo.ide.authoring.decisions.addDecision
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn defineConcept() {
+      establishConcept();
+    }
+
+    /**
+     * Phase 2a：C4 境界・Hozo 型モデリング（概念・記憶・例外）・ER 図を設計し、`ConceptDefined` → `StructureModeled` へ進める。
+     *
+     * @see hozo.ide.authoring.c4_model.board.addContainer
+     * @see hozo.ide.authoring.c4_model.board.placeBoundaryAsComponent
+     * @see hozo.ide.authoring.hozo_type_modeling.board.addModel
+     * @see hozo.ide.authoring.hozo_type_modeling.board.addStore
+     * @see hozo.ide.authoring.hozo_type_modeling.board.addException
+     * @see hozo.ide.authoring.er_diagram.board.addEntityFromModel
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn modelBoundaryAndData() {
+      establishStructure();
+    }
+
+    /**
+     * Phase 2b：状態遷移表・DMN 決定表・IFML UI フローを設計し、`StructureModeled` → `Modeled` へ進める。
+     *
+     * @see hozo.ide.authoring.statetable.board.addStateMachine
+     * @see hozo.ide.authoring.statetable.addTransition
+     * @see hozo.ide.authoring.dmn.board.addDecision
+     * @see hozo.ide.authoring.dmn.addRule
+     * @see hozo.ide.authoring.ifml.board.addViewContainer
+     * @see hozo.ide.authoring.ifml.addNavigationFlow
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn modelRulesAndUi() {
+      establishBehaviorAndUi();
+    }
+
+    /**
+     * Phase 3：Hozo ワイヤリング図で正常系の契約・内部配線・境界分割を行い、語彙オプションを設定して `Modeled` → `Wired` へ進める。
+     *
+     * @see hozo.ide.authoring.hozo_wiring.board.placeUsecase
+     * @see hozo.ide.authoring.hozo_wiring.splitAcrossBoundary
+     * @see hozo.ide.authoring.hozo_wiring.addCallStep
+     * @see hozo.ide.authoring.vocabulary.applyOption
+     * @see hozo.ide.review.vocabulary.findUnconfiguredBoundaryCrossings
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn wireNormalAndBoundaries() {
+      establishNormalWiring();
+    }
+
+    /**
+     * Phase 4（ラスト工程）：Hozo 例外設計表で例外軸（境界デコレータ一括適用）とユースケース軸（自由記述→配線図 D&D `try-catch`）を仕上げ、`Wired` → `ExceptionHandled` へ進める。
+     *
+     * @see hozo.ide.authoring.hozo_exception_table.addBoundaryDecorator
+     * @see hozo.ide.authoring.hozo_exception_table.applyBoundaryDecorator
+     * @see hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote
+     * @see hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn finishExceptions() {
+      finishExceptionDesign();
+    }
+
+    /**
+     * Phase 5：Read/Effect 表・ロバストネス検証・例外設計表・IFML 業務フロー逆算・ハーネス段確認で横串レビューし、`ExceptionHandled` → `Reviewed` へ進める。
+     *
+     * @see hozo.ide.review.hozo_wiring.readEffectTable
+     * @see hozo.ide.review.hozo_wiring.robustnessDiagram
+     * @see hozo.ide.review.hozo_wiring.findRobustnessViolations
+     * @see hozo.ide.review.hozo_exception_table.usecaseAxisTable
+     * @see hozo.ide.review.hozo_exception_table.exceptionAxisTable
+     * @see hozo.ide.review.hozo_exception_table.findUnaddressedExceptions
+     * @see hozo.ide.review.hozo_exception_table.findUncertainFailureImpacts
+     * @see hozo.ide.review.ifml.traceBusinessFlow
+     * @see hozo.ide.review.harness.overlayOnReview
+     * @see hozo.ide.review.harness.traceWeakestLinks
+     * @see hozo.ide.review.diagnostics
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn reviewAndApprove() {
+      currentDesign();
+      approveNewDesign();
+    }
+  }
+
+  /** 新規プロダクト設計の業務フロー（操作の op と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
+  namespace flows.new_product {
+    /**
+     * 新規プロダクト設計の全体業務フロー（`Blank` → `ConceptDefined` → `StructureModeled` → `Modeled` → `Wired` → `ExceptionHandled` → `Reviewed`）。
+     */
+    @prd.business.flow
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn designNewProduct() {
+      hozo.ide.process.new_product.defineConcept();
+      hozo.ide.process.new_product.modelBoundaryAndData();
+      hozo.ide.process.new_product.modelRulesAndUi();
+      hozo.ide.process.new_product.wireNormalAndBoundaries();
+      hozo.ide.process.new_product.finishExceptions();
+      hozo.ide.process.new_product.reviewAndApprove();
+    }
+  }
+}

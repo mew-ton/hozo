@@ -1,0 +1,134 @@
+// 既存システム（モノリス等）の取り込み・分析・改善業務フロー（状態 `design`・フェーズ分類 `Phase`・各フェーズの `effect` とユースケース、および `@prd.business.flow`。方針は決定 WEBIDE_ADR22、業務フローの名前空間分離は決定 DESIGN_ADR1、分割は決定 WEBIDE_ADR5、3 アクター統一は決定 WEBIDE_ADR19）。
+// 新規プロダクト設計（`new-product.hozo`）とは出発点も途中状態も本質的に異なるため、業務フロー全体と状態ライフサイクルを完全に分離する。
+// フェーズ遷移: `Unmanaged` → `Imported`（未整理・未検証の初期取り込み）→ `Analyzed`（構造・分岐・手書き集中を分析済）→ `Restructured`（決定表昇格・境界分割・異常系整理・ADR 済）→ `Reviewed`（合意済）
+
+namespace hozo.ide {
+  /** 既存取り込み・改善ライフサイクル（設計状態 `design`・フェーズ遷移 `effect`・フェーズ単位ユースケース） */
+  namespace process.legacy_import {
+    /** 取り込み・改善対象の既存プロダクト設計 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export model LegacyProductDesign {
+      /** 対象プロダクト名 */
+      name: string;
+    }
+
+    /** 既存プロダクトの設計仕様（状態） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    state design: single<LegacyProductDesign>;
+
+    /** 既存システム取り込み・改善の成熟フェーズ（状態分類） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export classify Phase of design {
+      /** 管理外（既存のコード・文書のみで Hozo 管理下にない状態） */
+      Unmanaged;
+      /** 取り込み済（AI 下書き採択直後の未整理・未検証状態。ロバストネス違反や乱雑な分岐が残る） */
+      Imported;
+      /** 分析済（C4 循環依存・ロバストネスアンチパターン・Read/Effect 偏り・手書き集中・分類逆算表で課題を可視化した状態） */
+      Analyzed;
+      /** 再構成済（分類逆算表の整理→決定表昇格・未検証ルール確認・境界分割・異常系整理・ADR 記録まで終えた状態） */
+      Restructured;
+      /** 合意済（横串レビュー・診断・ハーネス確認を経て Hozo 管理下へ移行合意した状態） */
+      Reviewed;
+    }
+
+    // ---- 設計状態への終端操作（`read fn` / `effect fn`） ----
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    read fn currentDesign(): LegacyProductDesign reads design;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn recordInitialImport(): effects Phase as Unmanaged -> Imported;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn recordLegacyAnalysis(): effects Phase as Imported -> Analyzed;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn recordRestructuring(): effects Phase as Analyzed -> Restructured;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn approveMigration(): effects Phase as Restructured -> Reviewed;
+
+    // ---- フェーズ単位のユースケース（ユースケース図・業務フロー図の粒度：引数なし ＋ `design` の状態遷移 `effect`） ----
+
+    /**
+     * Step 1：AI（`Assistant`）が現行コードの下書きを `Proposal` 起案し、`Designer` が採択して `Unmanaged` → `Imported` にする。
+     *
+     * @see hozo.ide.authoring.hozo_wiring.proposeAddFunction
+     * @see hozo.ide.authoring.drafting.acceptProposal
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn importLegacyCode() {
+      recordInitialImport();
+    }
+
+    /**
+     * Step 2：C4 循環依存・ロバストネスアンチパターン・Read/Effect 表・手書き集中箇所・DMN 分類逆算表で現状課題を可視化し、`Imported` → `Analyzed` へ進める。
+     *
+     * @see hozo.ide.review.c4_model.componentDiagram
+     * @see hozo.ide.review.c4_model.findCircularDependencies
+     * @see hozo.ide.review.hozo_wiring.robustnessDiagram
+     * @see hozo.ide.review.hozo_wiring.findRobustnessAntiPatterns
+     * @see hozo.ide.review.hozo_wiring.readEffectTable
+     * @see hozo.ide.review.harness.findManualHotspots
+     * @see hozo.ide.authoring.dmn.openBranchInferenceTable
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn analyzeLegacyStructure() {
+      currentDesign();
+      recordLegacyAnalysis();
+    }
+
+    /**
+     * Step 3：分類逆算表を整理・未検証付き決定表へ昇格し、境界分割・例外設計表での異常系整理・ADR 記録を行って `Analyzed` → `Restructured` へ進める。
+     *
+     * @see hozo.ide.authoring.dmn.refineBranchInference
+     * @see hozo.ide.authoring.dmn.board.promoteInferenceToDecision
+     * @see hozo.ide.review.dmn.findUnverifiedRules
+     * @see hozo.ide.review.dmn.suggestBoundarySplits
+     * @see hozo.ide.authoring.hozo_wiring.splitAcrossBoundary
+     * @see hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote
+     * @see hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction
+     * @see hozo.ide.authoring.decisions.addDecision
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn restructureLegacyDesign() {
+      recordRestructuring();
+    }
+
+    /**
+     * Step 4：改善後の構造・未検証ルール・異常系・ハーネスを横串レビューし、`Restructured` → `Reviewed` で移行合意する。
+     *
+     * @see hozo.ide.review.c4_model.componentDiagram
+     * @see hozo.ide.review.dmn.findUnverifiedRules
+     * @see hozo.ide.review.hozo_exception_table.usecaseAxisTable
+     * @see hozo.ide.review.hozo_exception_table.findUnaddressedExceptions
+     * @see hozo.ide.review.harness.overlayOnReview
+     * @see hozo.ide.review.harness.traceWeakestLinks
+     * @see hozo.ide.review.diagnostics
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn reviewAndApproveMigration() {
+      currentDesign();
+      approveMigration();
+    }
+  }
+
+  /** 既存システム取り込み・改善の業務フロー（操作の op と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
+  namespace flows.legacy_import {
+    /**
+     * 既存システム（モノリス等）の取り込み・分析・改善業務フロー（`Unmanaged` → `Imported` → `Analyzed` → `Restructured` → `Reviewed`）。
+     */
+    @prd.business.flow
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn importAndImproveLegacySystem() {
+      hozo.ide.process.legacy_import.importLegacyCode();
+      hozo.ide.process.legacy_import.analyzeLegacyStructure();
+      hozo.ide.process.legacy_import.restructureLegacyDesign();
+      hozo.ide.process.legacy_import.reviewAndApproveMigration();
+    }
+  }
+}

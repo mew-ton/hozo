@@ -1,0 +1,139 @@
+// 合意済み設計の継続運用・変更・ハーネス引き上げ業務フロー（状態 `design`・フェーズ分類 `Phase`・`effect` とユースケース、および `@prd.business.flow`。方針は決定 WEBIDE_ADR22、業務フローの名前空間分離は決定 DESIGN_ADR1、分割は決定 WEBIDE_ADR5、3 アクター統一は決定 WEBIDE_ADR19）。
+// 新規設計（`new-product.hozo`）または既存移行（`legacy-import.hozo`）を経て Hozo 管理下へ入った合意済みプロダクト設計に対して、AI 協働の仕様変更と外部検証結果からのハーネス引き上げを回す。
+
+namespace hozo.ide {
+  /** 継続運用・変更・ハーネス引き上げライフサイクル（設計状態 `design`・フェーズ遷移 `effect`・ユースケース） */
+  namespace process.maintenance {
+    /** Hozo 管理下で継続運用しているプロダクト設計 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export model ManagedProductDesign {
+      /** 対象プロダクト名 */
+      name: string;
+    }
+
+    /** 運用中のプロダクト設計仕様（状態） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    state design: single<ManagedProductDesign>;
+
+    /** 継続運用における変更サイクルの状態分類 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export classify Phase of design {
+      /** 安定（合意済みの現行仕様） */
+      Stable;
+      /** 変更適用済（変更案を採択し、異常系の再点検待ち） */
+      Changed;
+      /** 異常系再点検済（変更に伴う例外設計表の見直しを完了し、レビュー合意待ち） */
+      ExceptionChecked;
+    }
+
+    // ---- 設計状態への終端操作（`read fn` / `effect fn`） ----
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    read fn currentDesign(): ManagedProductDesign reads design;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn applySpecChange(): effects Phase as Stable -> Changed;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn finishExceptionRecheck(): effects Phase as Changed -> ExceptionChecked;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn approveSpecChange(): effects Phase as ExceptionChecked -> Stable;
+
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    effect fn upgradeHarnessDesign(): effects Phase as Stable -> Stable;
+
+    // ---- 運用サイクルのユースケース（ユースケース図・業務フロー図の粒度：引数なし ＋ `design` の状態遷移 `effect`） ----
+
+    /**
+     * AI（`Assistant`）が現行設計を調査して `Proposal` 起案し、`Designer` が差分比較・採択して `Stable` → `Changed` にする。
+     *
+     * @see hozo.ide.review.diagnostics
+     * @see hozo.ide.authoring.hozo_wiring.searchFunctions
+     * @see hozo.ide.review.harness.inspectElement
+     * @see hozo.ide.authoring.hozo_wiring.proposeWireFunction
+     * @see hozo.ide.authoring.hozo_exception_table.proposeSetUsecasePolicyNote
+     * @see hozo.ide.authoring.drafting.listProposals
+     * @see hozo.ide.authoring.diffDiagram
+     * @see hozo.ide.authoring.drafting.acceptProposal
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn proposeAndApplyChange() {
+      currentDesign();
+      applySpecChange();
+    }
+
+    /**
+     * 仕様変更に伴って影響を受けた例外を例外設計表で再点検・書き写し、`Changed` → `ExceptionChecked` へ進める。
+     *
+     * @see hozo.ide.authoring.hozo_exception_table.throwableExceptionsOf
+     * @see hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote
+     * @see hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn recheckExceptionsAfterChange() {
+      finishExceptionRecheck();
+    }
+
+    /**
+     * `Reviewer` が差分・例外設計表・診断を確認してコメントを残し、`ExceptionChecked` → `Stable` へ戻す。
+     *
+     * @see hozo.ide.review.hozo_exception_table.usecaseAxisTable
+     * @see hozo.ide.review.diffDiagram
+     * @see hozo.ide.review.hozo_exception_table.findUnaddressedExceptions
+     * @see hozo.ide.review.commentOnDiagram
+     * @see hozo.ide.review.diagnostics
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn reviewAndApproveChange() {
+      currentDesign();
+      approveSpecChange();
+    }
+
+    /**
+     * 外部検証結果を取り込んでボトルネック・失敗・手書き集中箇所を特定し、仕様具体化でハーネス段を引き上げる。
+     *
+     * @see hozo.ide.review.harness.importVerificationReport
+     * @see hozo.ide.review.harness.summarize
+     * @see hozo.ide.review.harness.findFailingTests
+     * @see hozo.ide.review.harness.findUnrunTests
+     * @see hozo.ide.review.harness.traceWeakestLinks
+     * @see hozo.ide.review.harness.findManualHotspots
+     * @see hozo.ide.review.harness.overlayOnDesign
+     * @see hozo.ide.review.harness.toDesign
+     * @see hozo.ide.review.harness.findUpgradeCandidates
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn importVerificationAndUpgrade() {
+      currentDesign();
+      upgradeHarnessDesign();
+    }
+  }
+
+  /** 合意済み設計の継続運用・変更・ハーネス引き上げ業務フロー（操作の op と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
+  namespace flows.maintenance {
+    /**
+     * AI 協働の仕様変更・レビュー業務フロー（`Stable` → `Changed` → `ExceptionChecked` → `Stable`）。
+     */
+    @prd.business.flow
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn collaborateWithAssistantOnChange() {
+      hozo.ide.process.maintenance.proposeAndApplyChange();
+      hozo.ide.process.maintenance.recheckExceptionsAfterChange();
+      hozo.ide.process.maintenance.reviewAndApproveChange();
+    }
+
+    /**
+     * 検証結果取込・ハーネス引き上げサイクル（`Stable` 状態を維持しつつ継続的に段を引き上げる）。
+     */
+    @prd.business.flow
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    export fn upgradeHarnessFromVerification() {
+      hozo.ide.process.maintenance.importVerificationAndUpgrade();
+    }
+  }
+}
