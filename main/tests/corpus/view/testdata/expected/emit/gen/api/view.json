@@ -1,5 +1,5 @@
 {
-  "version": "0.40",
+  "version": "0.41",
   "viewer": "api",
   "config": {
     "index": 1,
@@ -74,7 +74,7 @@
     ]
   },
   "program": {
-    "version": "0.40",
+    "version": "0.41",
     "namespaces": [
       {
         "name": "",
@@ -1694,6 +1694,20 @@
                 "relations": []
               }
             ],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [
                 "api.NotFound",
@@ -1881,6 +1895,20 @@
                 "relations": []
               }
             ],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.Invalid"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [
                 "api.Invalid"
@@ -1947,6 +1975,21 @@
                 "relations": []
               }
             ],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.Unauthorized",
+                "api.NotFound"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [
                 "api.Unauthorized",
@@ -2200,6 +2243,47 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.Invalid"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "prevented"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
+            },
             "signature": {
               "exceptions": [
                 "api.Invalid"
@@ -2364,6 +2448,36 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
             },
             "signature": {
               "exceptions": [],
@@ -2565,6 +2679,56 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.touchUser"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.Unauthorized",
+                "api.NotFound"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.touchUser"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.Unauthorized",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "exception": "api.NotFound",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
             },
             "signature": {
               "exceptions": [
@@ -3103,6 +3267,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -3395,6 +3571,24 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ]
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -3444,6 +3638,20 @@
                 "relations": []
               }
             ],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.Unauthorized"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [
                 "api.Unauthorized"
@@ -3506,6 +3714,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -4029,6 +4249,26 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [
                 "api.NotFound"
@@ -4198,6 +4438,22 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "api.current"
+              ]
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "api.current"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -4276,6 +4532,22 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "api.motd"
+              ]
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "api.motd"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [],
@@ -4450,6 +4722,24 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "api.current"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.Unauthorized"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "api.current"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [
@@ -4950,6 +5240,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -5092,6 +5394,20 @@
                 ]
               }
             ],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.Invalid"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [
                 "api.Invalid"
@@ -5221,6 +5537,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -5334,6 +5662,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [
@@ -5594,6 +5934,99 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.renameUser"
+                }
+              ],
+              "reads": [
+                "api.sessions",
+                "api.users"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.Invalid"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.renameUser"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.renameUser"
+                  },
+                  "state": "prevented"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.renameUser"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "api.sessions",
+                "api.users"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [
@@ -5957,6 +6390,99 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.renameUser"
+                }
+              ],
+              "reads": [
+                "api.sessions",
+                "api.users"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.Invalid"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.renameUser"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.renameUser"
+                  },
+                  "state": "prevented"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.renameUser"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "api.sessions",
+                "api.users"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [
@@ -6375,6 +6901,119 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.renameUser"
+                }
+              ],
+              "reads": [
+                "api.sessions",
+                "api.users"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.Invalid"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.renameUser"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.touchUser"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.renameUser"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "prevented"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.renameUser"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "api.sessions",
+                "api.users",
+                "api.motd"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [
                 "api.Invalid"
@@ -6630,6 +7269,124 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.renameUser"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.touchUser"
+                }
+              ],
+              "reads": [
+                "api.sessions",
+                "api.users",
+                "api.motd"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.Invalid"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.renameUser"
+                },
+                {
+                  "kind": "named",
+                  "effect": "api.touchUser"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.renameUser"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "prevented"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.renameUser"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "api.sessions",
+                "api.users",
+                "api.motd"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [
                 "api.Invalid"
@@ -6834,6 +7591,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -6913,6 +7682,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -7861,6 +8642,173 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "direct",
+                  "state": "api.sessions",
+                  "operation": "post"
+                },
+                {
+                  "kind": "direct",
+                  "state": "api.current",
+                  "operation": "post"
+                },
+                {
+                  "kind": "direct",
+                  "state": "api.current",
+                  "operation": "put"
+                },
+                {
+                  "kind": "direct",
+                  "state": "api.current",
+                  "operation": "delete"
+                }
+              ],
+              "reads": [
+                "api.users"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound",
+                "api.Invalid"
+              ],
+              "effects": [
+                {
+                  "kind": "direct",
+                  "state": "api.sessions",
+                  "operation": "post"
+                },
+                {
+                  "kind": "direct",
+                  "state": "api.current",
+                  "operation": "post"
+                },
+                {
+                  "kind": "direct",
+                  "state": "api.current",
+                  "operation": "put"
+                },
+                {
+                  "kind": "direct",
+                  "state": "api.current",
+                  "operation": "delete"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.NotFound",
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.sessions",
+                    "operation": "post"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.NotFound",
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "post"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.NotFound",
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "put"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.NotFound",
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "delete"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.sessions",
+                    "operation": "post"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "post"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "put"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "delete"
+                  },
+                  "state": "prevented"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.sessions",
+                    "operation": "post"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "post"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "put"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "delete"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "api.users"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [
                 "api.NotFound",
@@ -8130,6 +9078,39 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "direct",
+                  "state": "api.current",
+                  "operation": "delete"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "direct",
+                  "state": "api.current",
+                  "operation": "delete"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "direct",
+                    "state": "api.current",
+                    "operation": "delete"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
             },
             "signature": {
               "exceptions": [],
@@ -8728,6 +9709,26 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [
                 "api.NotFound"
@@ -8976,6 +9977,18 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
             },
             "signature": {
               "exceptions": [],
@@ -9410,6 +10423,20 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [
                 "api.NotFound"
@@ -9713,6 +10740,18 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
             },
             "signature": {
               "exceptions": [],
@@ -10030,6 +11069,26 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [
                 "api.NotFound"
@@ -10292,6 +11351,24 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ]
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "api.users",
+                "api.sessions"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [],
@@ -11066,6 +12143,36 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.rest"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.rest"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.rest"
+                  },
+                  "state": "unknown"
+                }
+              ],
+              "reads": [],
+              "pure": false
+            },
             "signature": {
               "exceptions": [],
               "effects": [
@@ -11372,6 +12479,40 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.forget"
+                }
+              ],
+              "reads": [
+                "api.users"
+              ]
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.forget"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.forget"
+                  },
+                  "state": "unknown"
+                }
+              ],
+              "reads": [
+                "api.users"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [],
@@ -12500,6 +13641,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -12567,6 +13720,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -12663,6 +13828,36 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "web.goHome"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "web.goHome"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "web.goHome"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
+            },
             "signature": {
               "exceptions": [],
               "effects": [
@@ -12751,6 +13946,36 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "web.removeToken"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "web.removeToken"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "web.removeToken"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
             },
             "signature": {
               "exceptions": [],
@@ -12960,6 +14185,26 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "web.token"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound",
+                "api.Unauthorized",
+                "api.Timeout"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "web.token"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [
@@ -13186,6 +14431,36 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "web.goHome"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "web.goHome"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "web.goHome"
+                  },
+                  "state": "unknown"
+                }
+              ],
+              "reads": [],
+              "pure": false
             },
             "signature": {
               "exceptions": [],
@@ -13447,6 +14722,69 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.touchUser"
+                }
+              ],
+              "reads": [
+                "web.token"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound",
+                "api.Unauthorized",
+                "web.Offline"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.touchUser"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.NotFound",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "unknown"
+                },
+                {
+                  "exception": "api.Unauthorized",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "unknown"
+                },
+                {
+                  "exception": "web.Offline",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "prevented"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.touchUser"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "web.token"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [
@@ -13988,6 +15326,26 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [],
+              "reads": [
+                "web.token"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.NotFound",
+                "api.Unauthorized",
+                "web.Offline"
+              ],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [
+                "web.token"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [
                 "api.NotFound",
@@ -14166,6 +15524,74 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "web.removeToken"
+                }
+              ],
+              "reads": [
+                "web.token"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "api.Timeout"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "web.removeToken"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.Timeout",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "unknown"
+                },
+                {
+                  "exception": "api.Timeout",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "web.removeToken"
+                  },
+                  "state": "prevented"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.deleteSession"
+                  },
+                  "state": "kept"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "web.removeToken"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "web.token"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [],
@@ -14453,6 +15879,56 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                }
+              ],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [
+                "api.Invalid",
+                "api.Timeout"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "api.createSession"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "api.Invalid",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "prevented"
+                },
+                {
+                  "exception": "api.Timeout",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "unknown"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "api.createSession"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
             },
             "signature": {
               "exceptions": [

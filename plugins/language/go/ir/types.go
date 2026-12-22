@@ -1040,8 +1040,20 @@ type Op struct {
 	Throws []ThrowsClause `json:"throws"`
 	// ないのは葉、calls の op、extern を持つ op
 	Body *Wiring `json:"body,omitempty"`
+	// 本体か、節に書かれた calls から算出した型のうち、効果と、読む状態。書かれた reads / effects と、デコレータが運ぶものは含まない
+	Inferred Inferred `json:"inferred"`
+	// デコレータを当てる前の、関数の型: 本体か、節に書かれた calls から算出した型に、書かれた reads / effects / throws を合わせたもの。付けたデコレータが見るのは、この型
+	Own Signature `json:"own"`
 	// 計算結果。自分の名前空間から見た関数の型（main/spec/check.hozo「計算」）
 	Signature Signature `json:"signature"`
+}
+
+// Inferred は op の本体か、節に書かれた calls から算出した型のうち、効果と、読む状態
+type Inferred struct {
+	// 起こす効果
+	Effects []EffectRef `json:"effects"`
+	// 読む基底の状態の FQN。read の宣言は、その state として入る
+	Reads []string `json:"reads"`
 }
 
 // OpParam は op の引数（plugins/language/spec/ir-spec.hozo「op」の OpParam）。説明は、Op の description の params から引く

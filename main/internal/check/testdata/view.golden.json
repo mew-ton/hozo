@@ -1,5 +1,5 @@
 {
-  "version": "0.40",
+  "version": "0.41",
   "viewer": "client",
   "config": {
     "index": 2,
@@ -78,7 +78,7 @@
     ]
   },
   "program": {
-    "version": "0.40",
+    "version": "0.41",
     "namespaces": [
       {
         "name": "http",
@@ -492,6 +492,31 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "server.deleteSession"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "server.deleteSession"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
+            },
             "signature": {
               "exceptions": [],
               "effects": [
@@ -704,6 +729,18 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -808,6 +845,31 @@
               "calls": []
             },
             "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "client.removeToken"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "client.removeToken"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [],
+              "pure": false
+            },
             "signature": {
               "exceptions": [],
               "effects": [
@@ -978,6 +1040,60 @@
                 }
               ]
             },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "server.deleteSession"
+                }
+              ],
+              "reads": [
+                "client.token"
+              ]
+            },
+            "own": {
+              "exceptions": [
+                "http.ServerError",
+                "http.NetworkError"
+              ],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "server.deleteSession"
+                }
+              ],
+              "relations": [
+                {
+                  "exception": "http.ServerError",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "server.deleteSession"
+                  },
+                  "state": "unknown"
+                },
+                {
+                  "exception": "http.NetworkError",
+                  "effect": {
+                    "kind": "named",
+                    "effect": "server.deleteSession"
+                  },
+                  "state": "unknown"
+                }
+              ],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "server.deleteSession"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "client.token"
+              ],
+              "pure": false
+            },
             "signature": {
               "exceptions": [],
               "effects": [
@@ -1098,6 +1214,55 @@
                   }
                 }
               ]
+            },
+            "inferred": {
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "server.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "client.removeToken"
+                }
+              ],
+              "reads": [
+                "client.token"
+              ]
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [
+                {
+                  "kind": "named",
+                  "effect": "server.deleteSession"
+                },
+                {
+                  "kind": "named",
+                  "effect": "client.removeToken"
+                }
+              ],
+              "relations": [],
+              "successEffects": [
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "server.deleteSession"
+                  },
+                  "state": "unknown"
+                },
+                {
+                  "effect": {
+                    "kind": "named",
+                    "effect": "client.removeToken"
+                  },
+                  "state": "kept"
+                }
+              ],
+              "reads": [
+                "client.token"
+              ],
+              "pure": false
             },
             "signature": {
               "exceptions": [],

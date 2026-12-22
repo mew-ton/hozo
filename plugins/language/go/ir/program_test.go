@@ -91,7 +91,7 @@ func TestViewSignature(t *testing.T) {
 }
 
 func TestVersion(t *testing.T) {
-	if Version != "0.40" {
+	if Version != "0.41" {
 		t.Errorf("Version = %q", Version)
 	}
 }

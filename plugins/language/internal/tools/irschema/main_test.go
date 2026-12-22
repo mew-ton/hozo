@@ -286,11 +286,11 @@ func TestNegative(t *testing.T) {
 		{"emit batch response no results", "EmitResponse", `{"outputs":[{}]}`, false},
 		{"emit batch response bad result", "EmitResponse", `{"outputs":[{"results":[{"files":[]}]}]}`, false},
 		{"emit output no view", "EmitOutput", `{"transpilers":["go"]}`, false},
-		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.40","namespaces":{},"program":{"version":"0.40","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, false},
-		{"emit batch", "EmitRequest", `{"protocol":"0.40","direction":"emit","spec":{"version":"0.40","namespaces":{},"program":{"version":"0.40","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, true},
-		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.40","direction":"check","spec":{"version":"0.40","namespaces":{},"program":{"version":"0.40","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, false},
-		{"import request", "ImportRequest", `{"protocol":"0.40","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
-		{"import request wrong direction", "ImportRequest", `{"protocol":"0.40","direction":"emit","format":"openapi","files":[]}`, false},
+		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.41","namespaces":{},"program":{"version":"0.41","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, false},
+		{"emit batch", "EmitRequest", `{"protocol":"0.41","direction":"emit","spec":{"version":"0.41","namespaces":{},"program":{"version":"0.41","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, true},
+		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.41","direction":"check","spec":{"version":"0.41","namespaces":{},"program":{"version":"0.41","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, false},
+		{"import request", "ImportRequest", `{"protocol":"0.41","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
+		{"import request wrong direction", "ImportRequest", `{"protocol":"0.41","direction":"emit","format":"openapi","files":[]}`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

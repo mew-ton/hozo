@@ -1,11 +1,12 @@
-//! op の `signature` の計算（ANALYZER_REQ70、ANALYZER_REQ71、ANALYZER_REQ72、ANALYZER_REQ73）。
+//! op の `inferred` と `own` と `signature` の計算（ANALYZER_REQ70、ANALYZER_REQ71、ANALYZER_REQ72、ANALYZER_REQ73）。
 
 use std::collections::{HashMap, HashSet};
 
 use hozo_ir::generated::{
-    Application, ArmBody, Atom, Call, Callee, CatchMode, ClassifySubject, Decl, DecoratorTarget,
-    EffectRef, EffectState, Expr, Match, MatchSubject, NamedEffect, Op, Operation, ReadRef,
-    RelationKind, SignatureRelation, Statement, SuccessEffect, ThrowBody, ThrowsClause, Type,
+    Application, ArmBody, Atom, Call, Callee, CatchMode, ClassifySubject, Decl, Decorator,
+    DecoratorTarget, EffectRef, EffectState, Expr, Inferred, Match, MatchSubject, NamedEffect, Op,
+    Operation, ReadRef, RelationKind, Signature, SignatureRelation, Statement, SuccessEffect,
+    ThrowBody, ThrowsClause, Type,
 };
 
 use crate::bodies::{firsts, name_of, spaces};
@@ -298,6 +299,72 @@ impl Outcome {
                 }
             }
         }
+    }
+}
+
+/// op の `throws` の節の言う、例外 `exception` が起きたときの、効果の状態。
+fn declared_state(op: &Op, exception: &str) -> EffectState {
+    let clauses = op.throws.iter();
+    clause_state(clauses.filter(|clause| clause.exceptions.iter().any(|name| name == exception)))
+}
+
+/// 元の例外と効果 `own` に、出どころごとの結果 `results` を合わせたもの。
+fn merged(own: &Outcome, results: &[Outcome]) -> Outcome {
+    let mut found = Outcome::default();
+    let stays = |has: &dyn Fn(&Outcome) -> bool| results.iter().all(has);
+    for exception in &own.exceptions {
+        if stays(&|result| result.exceptions.contains(exception)) {
+            found.exceptions.push(exception.clone());
+        }
+    }
+    for effect in &own.effects {
+        if stays(&|result| result.effects.contains(effect)) {
+            found.effects.push(effect.clone());
+        }
+    }
+    for result in results {
+        for exception in &result.exceptions {
+            if !own.exceptions.contains(exception) {
+                found.throws(exception);
+            }
+        }
+        for effect in &result.effects {
+            if !own.effects.contains(effect) {
+                found.causes(effect);
+            }
+        }
+    }
+    for effect in found.effects.clone() {
+        let caused = own.effects.contains(&effect);
+        for exception in found.exceptions.clone() {
+            let was = (caused && own.exceptions.contains(&exception))
+                .then(|| own.relation(&exception, &effect));
+            let holds = |result: &&Outcome| {
+                result.exceptions.contains(&exception) && result.effects.contains(&effect)
+            };
+            let states = results.iter().filter(holds);
+            let states = states.map(|result| result.relation(&exception, &effect));
+            found.relate(&exception, &effect, decided(was, states));
+        }
+        let was = caused.then(|| own.succeeded(&effect));
+        let states = results
+            .iter()
+            .filter(|result| result.effects.contains(&effect));
+        let states = states.map(|result| result.succeeded(&effect));
+        found.succeeds(&effect, decided(was, states));
+    }
+    found
+}
+
+/// 元の状態 `was` と、出どころごとの結果の状態 `states` から、決まる状態。
+fn decided(was: Option<EffectState>, states: impl Iterator<Item = EffectState>) -> EffectState {
+    let mut changed = states.filter(|state| Some(state) != was.as_ref());
+    match changed.next() {
+        Some(first) => match changed.all(|state| state == first) {
+            true => first,
+            false => EffectState::Unknown,
+        },
+        None => was.unwrap_or(EffectState::Unknown),
     }
 }
 
@@ -887,6 +954,19 @@ impl<'a> Signing<'a> {
 
     /// 名前空間 `space` の op の、例外と効果と、その状態。`outside` は、外から見るか。`cyclic` は、op が、循環の op か。
     fn op_outcome(&mut self, op: &Op, space: &str, outside: bool, cyclic: bool) -> Outcome {
+        let own = self.own_outcome(op, space, cyclic).1;
+        let mut results = vec![self.carried_outcome(op, space, cyclic, &own)];
+        for application in &op.decorators {
+            if let Some(carrier) = self.known.carrier(application, &DecoratorTarget::Op) {
+                let seen = (space, outside, cyclic);
+                results.push(self.applied_outcome(application, carrier, seen, &own));
+            }
+        }
+        merged(&own, &results)
+    }
+
+    /// デコレータを当てる前の、op の例外と効果と、その状態。一つめは、本体か `calls` から算出した効果。
+    fn own_outcome(&mut self, op: &Op, space: &str, cyclic: bool) -> (Vec<EffectRef>, Outcome) {
         let none = Outcome::default();
         let mut found = Outcome::default();
         if !cyclic {
@@ -902,31 +982,36 @@ impl<'a> Signing<'a> {
                 }
             }
         }
-        let own = |exception: &str| {
-            let clauses = op.throws.iter();
-            clause_state(
-                clauses.filter(|clause| clause.exceptions.iter().any(|name| name == exception)),
-            )
-        };
+        let inferred = found.effects.clone();
         for exception in op.throws.iter().flat_map(|clause| &clause.exceptions) {
             if found.throws(exception) {
-                found.relate_exception(exception, &own(exception));
+                found.relate_exception(exception, &declared_state(op, exception));
             }
         }
         for effect in &op.effects {
             if found.causes(effect) {
                 for exception in found.exceptions.clone() {
-                    found.relate(&exception, effect, own(&exception));
+                    found.relate(&exception, effect, declared_state(op, &exception));
                 }
                 found.succeeds(effect, EffectState::Kept);
             }
         }
+        (inferred, found)
+    }
+
+    /// `own` に、op に運ぶものだけを当てた結果。
+    fn carried_outcome(&mut self, op: &Op, space: &str, cyclic: bool, own: &Outcome) -> Outcome {
+        let none = Outcome::default();
+        let mut found = own.clone();
         for effect in &op.carried.effects {
             let added = found.causes(effect);
             for exception in found.exceptions.clone() {
                 let state = match added {
-                    true => own(&exception),
-                    false => meet(&found.relation(&exception, effect), &own(&exception)),
+                    true => declared_state(op, &exception),
+                    false => meet(
+                        &found.relation(&exception, effect),
+                        &declared_state(op, &exception),
+                    ),
                 };
                 found.relate(&exception, effect, state);
             }
@@ -958,74 +1043,83 @@ impl<'a> Signing<'a> {
                 found.succeeds(effect, EffectState::Unknown);
             }
         }
-        for application in op.decorators.iter().rev() {
-            let Some(carrier) = self.known.carrier(application, &DecoratorTarget::Op) else {
-                continue;
-            };
-            match &carrier.body {
-                Some(body) => {
-                    if !cyclic {
-                        found = self.body_outcome(&body.statements, space, &found);
+        found
+    }
+
+    /// `own` に、適用 `application` の運ぶ宣言 `carrier` だけを当てた結果。`seen` は、op の名前空間、外から見るか、op が、
+    /// 循環の op か。
+    fn applied_outcome(
+        &mut self,
+        application: &Application,
+        carrier: &Decorator,
+        seen: (&str, bool, bool),
+        own: &Outcome,
+    ) -> Outcome {
+        let (space, outside, cyclic) = seen;
+        let mut found = own.clone();
+        match &carrier.body {
+            Some(body) => {
+                if !cyclic {
+                    found = self.body_outcome(&body.statements, space, own);
+                }
+                for clause in &carrier.throws {
+                    for exception in clause
+                        .exceptions
+                        .iter()
+                        .flat_map(|name| spelled(application, name))
+                    {
+                        if found.throws(&exception) {
+                            let clauses = carrier.throws.iter().filter(|clause| {
+                                let names = clause.exceptions.iter();
+                                names
+                                    .flat_map(|name| spelled(application, name))
+                                    .any(|name| name == exception)
+                            });
+                            found.relate_exception(&exception, &clause_state(clauses));
+                        }
                     }
-                    for clause in &carrier.throws {
-                        for exception in clause
-                            .exceptions
+                }
+            }
+            None => {
+                for clause in &carrier.catches {
+                    for exception in clause
+                        .exceptions
+                        .iter()
+                        .flat_map(|name| spelled(application, name))
+                    {
+                        if !found.exceptions.contains(&exception) {
+                            continue;
+                        }
+                        if clause.mode != CatchMode::Halts {
+                            for effect in found.effects.clone() {
+                                if found.relation(&exception, &effect) != EffectState::Kept {
+                                    found.succeeds(&effect, EffectState::Unknown);
+                                }
+                            }
+                        }
+                        found.drops(&exception);
+                        let halts = clause
+                            .halts
                             .iter()
-                            .flat_map(|name| spelled(application, name))
-                        {
-                            if found.throws(&exception) {
-                                let clauses = carrier.throws.iter().filter(|clause| {
-                                    let names = clause.exceptions.iter();
-                                    names
-                                        .flat_map(|name| spelled(application, name))
-                                        .any(|name| name == exception)
-                                });
-                                found.relate_exception(&exception, &clause_state(clauses));
+                            .flat_map(|name| spelled(application, name));
+                        for effect in halts.flat_map(|name| self.known.effects(&name)) {
+                            let effect = EffectRef::Named(NamedEffect { effect });
+                            let added = found.causes(&effect);
+                            if added {
+                                found.relate_effect(&effect, &EffectState::Prevented);
+                                found.succeeds(&effect, EffectState::Prevented);
+                            }
+                            for exception in self.effect_throws(&effect) {
+                                found.thrown_by(exception, added.then_some(&effect));
                             }
                         }
                     }
                 }
-                None => {
-                    for clause in &carrier.catches {
-                        for exception in clause
-                            .exceptions
-                            .iter()
-                            .flat_map(|name| spelled(application, name))
-                        {
-                            if !found.exceptions.contains(&exception) {
-                                continue;
-                            }
-                            if clause.mode != CatchMode::Halts {
-                                for effect in found.effects.clone() {
-                                    if found.relation(&exception, &effect) != EffectState::Kept {
-                                        found.succeeds(&effect, EffectState::Unknown);
-                                    }
-                                }
-                            }
-                            found.drops(&exception);
-                            let halts = clause
-                                .halts
-                                .iter()
-                                .flat_map(|name| spelled(application, name));
-                            for effect in halts.flat_map(|name| self.known.effects(&name)) {
-                                let effect = EffectRef::Named(NamedEffect { effect });
-                                let added = found.causes(&effect);
-                                if added {
-                                    found.relate_effect(&effect, &EffectState::Prevented);
-                                    found.succeeds(&effect, EffectState::Prevented);
-                                }
-                                for exception in self.effect_throws(&effect) {
-                                    found.thrown_by(exception, added.then_some(&effect));
-                                }
-                            }
-                        }
-                    }
-                    found.declares(&carrier.throws, application);
-                }
+                found.declares(&carrier.throws, application);
             }
-            if outside {
-                found.declares(&carrier.outer_throws, application);
-            }
+        }
+        if outside {
+            found.declares(&carrier.outer_throws, application);
         }
         found
     }
@@ -1048,6 +1142,11 @@ impl<'a> Signing<'a> {
         if !op.decorators.is_empty() || !reads.is_empty() || !outcome.effects.is_empty() {
             return false;
         }
+        self.callees_pure(op, cyclic)
+    }
+
+    /// 本体と `calls` の指す op が、どれも、純粋か。循環の op は、真。
+    fn callees_pure(&mut self, op: &Op, cyclic: bool) -> bool {
         if cyclic {
             return true;
         }
@@ -1074,6 +1173,38 @@ impl<'a> Signing<'a> {
         })
     }
 
+    /// 本体か `calls` から算出した、読む state。
+    fn inferred_reads(&mut self, op: &Op, cyclic: bool) -> Vec<String> {
+        let mut found = Vec::new();
+        if cyclic {
+            return found;
+        }
+        match &op.body {
+            Some(body) => self.statement_reads(&body.statements, &mut found),
+            None => {
+                for callee in &op.calls {
+                    for state in self.callee_reads(callee) {
+                        add(&mut found, &state);
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// `reads` の state を、`found` に足す。
+    fn listed_reads(&self, reads: &[ReadRef], found: &mut Vec<String>) {
+        for read in reads {
+            let state = match read {
+                ReadRef::Direct(read) => Some(read.state.as_str()),
+                ReadRef::Named(read) => self.read_state(&read.read),
+            };
+            if let Some(state) = state {
+                add(found, state);
+            }
+        }
+    }
+
     /// 名前の指す op の、読む state。
     fn named_reads(&mut self, op: &'a Op) -> Vec<String> {
         if let Some(found) = self.reads.get(&op.name) {
@@ -1086,31 +1217,14 @@ impl<'a> Signing<'a> {
 
     /// `cyclic` は、op が、循環の op か。
     fn op_reads(&mut self, op: &Op, cyclic: bool) -> Vec<String> {
-        let mut found = Vec::new();
+        let mut found = self.inferred_reads(op, cyclic);
         if !cyclic {
-            match &op.body {
-                Some(body) => self.statement_reads(&body.statements, &mut found),
-                None => {
-                    for callee in &op.calls {
-                        for state in self.callee_reads(callee) {
-                            add(&mut found, &state);
-                        }
-                    }
-                }
-            }
             for body in self.wrapping(op) {
                 self.statement_reads(body, &mut found);
             }
         }
-        for read in op.reads.iter().chain(&op.carried.reads) {
-            let state = match read {
-                ReadRef::Direct(read) => Some(read.state.as_str()),
-                ReadRef::Named(read) => self.read_state(&read.read),
-            };
-            if let Some(state) = state {
-                add(&mut found, state);
-            }
-        }
+        self.listed_reads(&op.reads, &mut found);
+        self.listed_reads(&op.carried.reads, &mut found);
         for carried in &op.carried.calls {
             // 循環の op どうしは、互いの読む state を待つので、決まらない。
             let waits = cyclic
@@ -1164,7 +1278,31 @@ pub(crate) fn thrown_outside(decls: &[(usize, &str, Decl)]) -> HashMap<usize, Ve
     found
 }
 
-/// op の宣言に、`signature` を入れる。
+/// 読む state、例外と効果、純粋かを、`Signature` にする。
+fn signature(reads: Vec<String>, outcome: Outcome, pure: bool) -> Signature {
+    let relations = outcome.exceptions.iter().flat_map(|exception| {
+        outcome.effects.iter().map(|effect| SignatureRelation {
+            exception: exception.clone(),
+            effect: effect.clone(),
+            state: outcome.relation(exception, effect),
+        })
+    });
+    let relations = relations.collect();
+    let success = outcome.effects.iter().map(|effect| SuccessEffect {
+        effect: effect.clone(),
+        state: outcome.succeeded(effect),
+    });
+    Signature {
+        relations,
+        success_effects: success.collect(),
+        exceptions: outcome.exceptions,
+        effects: outcome.effects,
+        reads,
+        pure,
+    }
+}
+
+/// op の宣言に、`inferred` と `own` と `signature` を入れる。
 pub(crate) fn sign(decls: &mut [(usize, &str, Decl)]) {
     let firsts = firsts(decls);
     let known = Known::new(decls);
@@ -1174,41 +1312,32 @@ pub(crate) fn sign(decls: &mut [(usize, &str, Decl)]) {
         let leading = first.insert(name_of(decl).clone());
         let Decl::Op(op) = decl else { continue };
         // 同じ名前の、後ろの宣言は、名前の指す先でない: 呼び出しの辺で戻れないので、循環の op でない。
-        let (reads, outcome, pure) = match (leading, signing.op(&op.name)) {
-            (true, Some(pointed)) => (
+        let pointed = signing.op(&op.name).filter(|_| leading);
+        let cyclic = pointed.is_some() && signing.cyclic.contains(&op.name);
+        let (reads, outcome, pure) = match pointed {
+            Some(pointed) => (
                 signing.named_reads(pointed),
                 signing.named_outcome(pointed, false),
                 signing.named_pure(pointed),
             ),
-            _ => {
+            None => {
                 let reads = signing.op_reads(op, false);
                 let outcome = signing.op_outcome(op, space, false, false);
                 let pure = signing.op_pure(op, &reads, &outcome, false);
                 (reads, outcome, pure)
             }
         };
-        op.signature.reads = reads;
-        op.signature.relations = outcome
-            .exceptions
-            .iter()
-            .flat_map(|exception| {
-                outcome.effects.iter().map(|effect| SignatureRelation {
-                    exception: exception.clone(),
-                    effect: effect.clone(),
-                    state: outcome.relation(exception, effect),
-                })
-            })
-            .collect();
-        op.signature.success_effects = outcome
-            .effects
-            .iter()
-            .map(|effect| SuccessEffect {
-                effect: effect.clone(),
-                state: outcome.succeeded(effect),
-            })
-            .collect();
-        op.signature.exceptions = outcome.exceptions;
-        op.signature.effects = outcome.effects;
-        op.signature.pure = pure;
+        let inferred_reads = signing.inferred_reads(op, cyclic);
+        let (inferred, own) = signing.own_outcome(op, space, cyclic);
+        let mut own_reads = inferred_reads.clone();
+        signing.listed_reads(&op.reads, &mut own_reads);
+        let own_pure =
+            own_reads.is_empty() && own.effects.is_empty() && signing.callees_pure(op, cyclic);
+        op.inferred = Inferred {
+            effects: inferred,
+            reads: inferred_reads,
+        };
+        op.own = signature(own_reads, own, own_pure);
+        op.signature = signature(reads, outcome, pure);
     }
 }

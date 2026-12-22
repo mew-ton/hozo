@@ -32,7 +32,11 @@ func (c *computer) callsStep0(o *ir.Op, ns string, s *sigState, emit bool) {
 	for _, e := range s.F {
 		s.succ[e] = ir.Unknown
 	}
+	inferred := append([]ir.EffectRef{}, s.F...)
 	c.addWritten(o, s)
+	if emit {
+		c.keepBefore(o, inferred, s)
+	}
 	c.addCarried(o, s)
 	if emit {
 		checkRel4(o, s, c.r)

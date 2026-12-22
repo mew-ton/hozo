@@ -1,4 +1,4 @@
 # テストの fixture: 語彙 ownedb を配り、同じディレクトリの hozo.toml（語彙の持ち主のプロジェクト）が、ownedb を基底 go-b でだけ出力する
 name       = "ownedb"
-protocol   = "0.40"
+protocol   = "0.41"
 vocabulary = ["o.hozo"]

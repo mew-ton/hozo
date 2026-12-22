@@ -1088,7 +1088,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.40"
+          "const": "0.41"
         }
       },
       "required": [
@@ -1699,7 +1699,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.40"
+          "const": "0.41"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -2089,7 +2089,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.40"
+          "const": "0.41"
         }
       },
       "required": [
@@ -2117,6 +2117,28 @@
       "required": [
         "ir",
         "warnings"
+      ],
+      "type": "object"
+    },
+    "Inferred": {
+      "additionalProperties": false,
+      "properties": {
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/EffectRef"
+          },
+          "type": "array"
+        },
+        "reads": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "effects",
+        "reads"
       ],
       "type": "object"
     },
@@ -2775,11 +2797,17 @@
         "implicit": {
           "type": "boolean"
         },
+        "inferred": {
+          "$ref": "#/$defs/Inferred"
+        },
         "kind": {
           "const": "op"
         },
         "name": {
           "type": "string"
+        },
+        "own": {
+          "$ref": "#/$defs/Signature"
         },
         "params": {
           "items": {
@@ -2825,6 +2853,8 @@
         "calls",
         "carried",
         "throws",
+        "inferred",
+        "own",
         "signature"
       ],
       "type": "object"
@@ -3118,7 +3148,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.40"
+          "const": "0.41"
         },
         "vocabularyOwners": {
           "items": {
@@ -3250,7 +3280,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.40"
+          "const": "0.41"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -4245,7 +4275,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.40"
+          "const": "0.41"
         },
         "viewer": {
           "type": "string"

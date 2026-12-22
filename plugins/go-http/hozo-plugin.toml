@@ -1,7 +1,7 @@
 # Go 相乗りトランスパイラ go-http のマニフェスト
 name     = "go-http"
 wasm     = "plugin.wasm"
-protocol = "0.40"
+protocol = "0.41"
 
 [[transpiler]]
 name     = "go-http"
