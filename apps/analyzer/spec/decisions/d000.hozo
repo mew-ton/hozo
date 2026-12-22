@@ -3,7 +3,7 @@
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR33 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR34 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -957,5 +957,25 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR33;
+
+    /**
+     * classify の `absent` は、`as none` のケースがなければ、値がないことだけに当たる、残りのケース（`as else`）の名前を持つ。
+     * 当たる条件は、要求 ANALYZER_REQ43。
+     *
+     * ```hozo
+     * model Order { id: string; }
+     * classify Known of Order? { Found: Order? as Order; Missing: Order? as else; }
+     * ```
+     *
+     * `Known` の `absent` は、`Missing`。
+     *
+     * @adr.context 値がないときに当たるケースを見る規則と基底（行を消した後のケースを確かめる `STATE_REQ8` など）は、
+     *   `absent` を読む。`Missing` は、`as none` を書いたケースと同じく、値がないときにだけ当たる。
+     * @adr.consequence `absent` を読む側は、`as none` と `as else` を、見分けない。
+     * @adr.alternative `absent` は、`as none` のケースだけ: 読む側が、それぞれ、ケースの `as` の並びから、値がないときに
+     *   当たるケースを求める
+     */
+    @adr.proposed
+    ANALYZER_ADR34;
   }
 }
