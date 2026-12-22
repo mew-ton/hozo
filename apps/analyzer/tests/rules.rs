@@ -110,6 +110,9 @@ passing! {
     bind_req1 => "BIND_REQ1",
     bind_req2 => "BIND_REQ2",
     bind_req5 => "BIND_REQ5",
+    wire_req19 => "WIRE_REQ19",
+    state_req5 => "STATE_REQ5",
+    rel_req3 => "REL_REQ3",
 }
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
