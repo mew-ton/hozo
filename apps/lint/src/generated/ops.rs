@@ -220,11 +220,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.signed"))
     }
 
-    /// valid_value_calls は値の位置に書いた式のうち、値のないものを探す
-    fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validValueCalls"))
-    }
-
     /// valid_returns は値を返さない op の `return` と、値を返す op とアームのブロックの、最後の文でない `return` と、足りない `return` を探す
     fn valid_returns(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validReturns"))
@@ -461,8 +456,6 @@ pub trait SignedCalls {
 
 /// WiredCalls は、op hozo.lint.wired の calls に書いた相手。Leaves::wired の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait WiredCalls {
-    /// valid_value_calls は op hozo.lint.validValueCalls を呼ぶ。
-    fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_returns は op hozo.lint.validReturns を呼ぶ。
     fn valid_returns(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_val_names は op hozo.lint.validValNames を呼ぶ。
@@ -735,11 +728,6 @@ impl Impl {
     /// signed は段: op ごとに、節と、付けたデコレータが運ぶものを確かめる
     pub(crate) fn signed(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.signed(self, program)
-    }
-
-    /// valid_value_calls は値の位置に書いた式のうち、値のないものを探す
-    pub(crate) fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_value_calls(program, unit)
     }
 
     /// valid_returns は値を返さない op の `return` と、値を返す op とアームのブロックの、最後の文でない `return` と、足りない `return` を探す
@@ -1041,10 +1029,6 @@ impl SignedCalls for Impl {
 }
 
 impl WiredCalls for Impl {
-    fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_value_calls(program, unit)
-    }
-
     fn valid_returns(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_returns(program, unit)
     }

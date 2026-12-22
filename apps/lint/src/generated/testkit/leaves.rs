@@ -548,20 +548,6 @@ pub struct SignedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidValueCallsCases は、op hozo.lint.validValueCalls の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidValueCallsCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidValueCallsCase;
-}
-
-/// ValidValueCallsCase は、op hozo.lint.validValueCalls の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidValueCallsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidReturnsCases は、op hozo.lint.validReturns の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidReturnsCases {
     /// ok は、正常に終わるケース。
@@ -1013,7 +999,6 @@ pub trait LeafCases {
     fn valid_never_wrap(&self) -> &dyn ValidNeverWrapCases;
     fn valid_value_wrap(&self) -> &dyn ValidValueWrapCases;
     fn signed(&self) -> &dyn SignedCases;
-    fn valid_value_calls(&self) -> &dyn ValidValueCallsCases;
     fn valid_returns(&self) -> &dyn ValidReturnsCases;
     fn valid_val_names(&self) -> &dyn ValidValNamesCases;
     fn valid_val_count(&self) -> &dyn ValidValCountCases;
@@ -1432,16 +1417,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.signed/OK", || {
         let k = c.signed().ok();
         let got = leaves.signed(&*k.calls, &k.program);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validValueCalls/OK", || {
-        let k = c.valid_value_calls().ok();
-        let got = leaves.valid_value_calls(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

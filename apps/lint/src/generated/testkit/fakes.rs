@@ -45,7 +45,6 @@ pub struct LeavesFake {
     pub valid_never_wrap: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_value_wrap: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub signed: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
-    pub valid_value_calls: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_returns: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_val_names: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_val_count: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op, crate::generated::Limits), Vec<crate::generated::LintError>>,
@@ -238,10 +237,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn signed(&self, calls: &dyn crate::generated::SignedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.signed.call("LeavesFake.signed", (<hozo_ir::generated::Program>::clone(program),), Some(&|| self.real.signed(calls, program)))
-    }
-
-    fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_value_calls.call("LeavesFake.valid_value_calls", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_value_calls(program, unit)))
     }
 
     fn valid_returns(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

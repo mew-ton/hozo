@@ -37,7 +37,6 @@ pub enum Rule {
     DecReq20,
     DecReq21,
     DecReq23,
-    WireReq2,
     WireReq3,
     WireReq4,
     WireReq6,
@@ -98,7 +97,6 @@ impl Rule {
             Rule::DecReq20 => "DEC_REQ20",
             Rule::DecReq21 => "DEC_REQ21",
             Rule::DecReq23 => "DEC_REQ23",
-            Rule::WireReq2 => "WIRE_REQ2",
             Rule::WireReq3 => "WIRE_REQ3",
             Rule::WireReq4 => "WIRE_REQ4",
             Rule::WireReq6 => "WIRE_REQ6",
@@ -251,10 +249,6 @@ pub trait RuleCases {
     fn dec_req23(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ23"))
     }
-    /// wire_req2 はケース WIRE_REQ2 の述語。
-    fn wire_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ2"))
-    }
     /// wire_req3 はケース WIRE_REQ3 の述語。
     fn wire_req3(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ3"))
@@ -388,7 +382,6 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("DEC_REQ20", Rule::DecReq20, c.dec_req20(v)),
             ("DEC_REQ21", Rule::DecReq21, c.dec_req21(v)),
             ("DEC_REQ23", Rule::DecReq23, c.dec_req23(v)),
-            ("WIRE_REQ2", Rule::WireReq2, c.wire_req2(v)),
             ("WIRE_REQ3", Rule::WireReq3, c.wire_req3(v)),
             ("WIRE_REQ4", Rule::WireReq4, c.wire_req4(v)),
             ("WIRE_REQ6", Rule::WireReq6, c.wire_req6(v)),

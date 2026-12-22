@@ -2546,6 +2546,23 @@ pub trait Requirements {
     /// - 診断の並びは、`Requirement.ANALYZER_REQ97` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
     /// 指している設計: hozo.analyzer.validNeverOps、hozo.analyzer.opDiagnostics
     fn analyzer_req98(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req99 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ99: 配線の本体の、値の位置に書いた式のうち、次の表に当たるものを、診断にする: 重さは error、コードは `WIRE_REQ2`、
+    /// 位置は、その式。
+    ///
+    /// | 値の位置 | 当たる式 |
+    /// |---|---|
+    /// | `val x = 式`、`x = 式`、`xs collect 式` | 値のない式と、返らない式 |
+    /// | `return 式`（アームのブロックの `return` も） | 値のない式 |
+    ///
+    /// - 値のない式は、値を返さない op の呼び出し、効果の呼び出し、どのアームの本体も、値のない呼び出しか、返らない本体で、
+    ///   値のない呼び出しを、一つは持つ `match`。
+    /// - 返らない式は、`never` を返す op の呼び出しと、どのアームも返らない `match`（アームを持たないものは、除く）。
+    /// - 返らない本体は、`throw`、返らない呼び出し、返らないブロック（`BlockBody.never`）。
+    /// - 代わりの名前（`language.IRSpec.Missing`）の呼び出しと、包む相手の呼び出しは、当たらない。それか、返るブロックを、
+    ///   アームの本体に持つ `match` も、当たらない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
+    /// 指している設計: hozo.analyzer.validPlacedValues
+    fn analyzer_req99(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3010,6 +3027,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ98", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req98(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ99", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req99(&mut t);
         t.finish();
     });
     s.finish();
