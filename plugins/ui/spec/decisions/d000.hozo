@@ -1,0 +1,60 @@
+// 語彙のプラグイン ui の決定の記録（1〜99 番台）。名前空間 hozo.decisions.ui。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.ui {
+  /** 語彙のプラグイン ui の決定（1〜99 番台） */
+  export classify Decision000 of never {
+    /**
+     * プラットフォーム非依存の UI 設計語彙 `ui` を新設し、描画シミュレーション関数（`render*`）の配線から生成する対象はプロダクション描画コードではなく描画結果のテストハーネスとする。
+     *
+     * - **4 層の責務境界**: 業務・ドメイン（層 1）および UI の状態・操作・描画意味シミュレーション（層 2: `ui` 語彙）を Hozo 正本に置き、見た目・レイアウト・デザインシステム・フレームワーク描画コード（層 3）は一般論的な標準がないため Hozo の外へ逃がす。具体的な DOM / ネイティブ技術への接地とテストハーネス検証（層 4）は後段のプラットフォーム語彙・プラグインが担う。
+     * - **依存の逆転（`ui.Semantic`）**: `ui` は描画結果や操作対象を表す抽象型 `export ambient scalar Semantic` のみを定義し、WAI-ARIA ロールや HTML 要素概念を持たない。具体のロール・要素特定は `browser`（`html`）等のプラットフォーム語彙が `extends ui.Semantic` で供給する（決定 BROWSER_ADR10）。
+     * - **View Model と描画シミュレーションの口**: View Model の各フィールドは `@ui.at(target)` で `ui.Semantic` 要素へ紐づけ、描画シミュレーション関数は `ui.render(target: Semantic): Simulate`、`ui.from(value: unknown): Semantic`（非 null のみ）、`ui.all(items: Semantic[]): Semantic` および標準意味 `ui.busy()` / `ui.error()` / `ui.hidden()` で期待される描画結果を宣言する（`of` と `none` は予約語のため `from` / `hidden` とし、他名前空間から `ambient` 値を読めない `RES_REQ10` と呼び出しネスト不可 `SYN_REQ3` に対応するため `export fn` および `match` アーム向けの `renderModel` / `renderBusy` / `renderError` / `renderHidden` を併置する）。
+     * - **言語仕様の整合**: `ambient` 値へのデコレータ付与と `any ambient of T` 引数（決定 LANG_ADR456 / 語彙 `browser` 側の未決: #396）がパーサーへ反映された段階で、`onClick` / `onSubmit` / `at` の引数型も `any ambient of Semantic` へ揃える。
+     *
+     * @adr.context 「関数がどう見た目に反映されるか」を Hozo で表現しようとすると、レンダリング関数の実装自体は React・Vue・Flutter・Vanilla DOM 等のフレームワークごとに異なり一意に定義できない。一方、独自の抽象 UI パーツ体系（カード・カラム等）にも一般論的な標準がない。描画配線から生成するものをプロダクション描画コードではなく描画結果のテストハーネスと位置づけ、かつ `ui.Semantic` の具体化をプラットフォーム語彙側へ委ねれば、フレームワークとビジュアルの自由度を保ったまま出し分け・表示漏れを機械検証できる。
+     * @adr.consequence ゼロからの UI 設計段階では DOM 構成やフレームワークを意識せずに `ui` 語彙だけで仕様を書け、実装・テスト段階で `browser`（`html`）等のプラットフォーム語彙を重ねて描画結果のテストハーネスを生成できる。プロダクションの見た目・レイアウトは完全に外（デザインツール・フレームワーク実装）の責務として分離される。
+     * @adr.alternative 描画関数の配線から React / HTML 等のプロダクション描画コードを生成する: レンダリング方式がフレームワークに強く依存し、Hozo コアのフレームワーク非依存原則と衝突する
+     * @adr.alternative カード・2 カラム・バッジ等の独自抽象 UI パーツ体系を `ui` 語彙に定義する: 一般論的な標準が存在せず、独自 UI DSL の維持コストとデザイン制約の肥大化を招く
+     * @adr.alternative WAI-ARIA ロール語彙を `plugins/ui` 側へ直接組み込む: `ui` 語彙が Web 固有概念に依存し、モバイル・デスクトップ等の他プラットフォームへ展開しにくくなる
+     * @adr.alternative `ui.from` の引数を `unknown?`（`none` 許容）にする: 描画すべき状態で誤って未設定の View Model を渡しても型エラーで検出できなくなる
+     */
+    @adr.proposed
+    UI_ADR1;
+
+    /**
+     * UI の表示データ（View Model `state`）・非同期進行状態（`ui.Loading`）・モーダル開閉等の状態は互いに別 `state` に分離し、非同期進行は 3 段階（`Pending` / `Completed` / `Error`）を `@ui.async(loading)` で自動反映する。
+     *
+     * - **View Model `state` と翻訳**: 表示したいデータ構造を通常の `state`（初期値があれば `single<VM>`、なければ `nullable<VM>`）として持ち、フレームワーク向けプラグインはリアクティブ状態へ、フレームワークなし環境では `effect` が DOM への直接反映へ翻訳する。モデル直和 `union` による画面状態表現は採らない（未決: #775 の部分集合 `union` 方針と整合）。
+     * - **3 段階の `ui.Loading` と `@ui.async(loading)`**: 設計上の非同期進行状態はロジック上の `ready` を持たず `Pending` / `Completed` / `Error` の 3 段階（`ui.LoadingState`）とし、ローディング表示が不要な画面・操作では `loading` を置かず View Model の更新のみで行う。`@ui.async(loading)` は op の前後を包む継ぎ目とし、例外は捕捉せず素通りさせて `loading` を `Error` に倒す副作用だけを持つ（未捕捉例外の静的検出を維持）。
+     * - **開閉状態と表示値の非兼用**: モーダルの開閉状態（`state open: single<boolean>` 等）と表示する View Model の値を `nullable` の有無で兼用しない。
+     * - **平たい 1 段の `classify` による描画分岐**: 描画シミュレーション関数は対象 `state` 群を直接分類する平たい 1 段の `classify`（例: `classify CatalogDisplay of loading, vm`）に対する `match (by ...)` で記述し、ネストを避ける。これにより初回ローディング・再読込中（前回 View Model 保持）・ローディング非考慮のいずれも自然に設計できる。
+     *
+     * @adr.context 非同期進行と View Model や開閉状態を 1 つの型や `nullable` の有無に混ぜると、状態爆発・再利用バグ（閉じる際に表示値が消える等）・フレームワーク固有の状態管理との不整合が生じる。また `beginLoading` / `completeLoading` を仕様内に命令的に手書きすると React Query や Riverpod 等の宣言的非同期フックへ翻訳しにくくなる。
+     * @adr.consequence 各画面は通信中表示の有無や再読込時の振る舞いを平たい 1 段の `classify` として柔軟に設計でき、フレームワークあり・なしの双方へ自然に翻訳できる。`nullable` な View Model を 1 段分類の中で非 null に開く具体構文は部分集合モデル（#775）および絞り込み拡張（#736）と整合させて運用する。
+     * @adr.alternative 非同期進行状態を `ready` を含む 4 段階にする: 画面設計上「未開始の空状態」を全画面で描く負担が増え、設計表現が冗長になる
+     * @adr.alternative `@ui.async(loading)` が発生した全例外を無条件で捕捉して `Error` で止める: Hozo の未捕捉例外検出が効かなくなり、認証切れ遷移や業務エラー種別の出し分けを見落としやすくなる
+     * @adr.alternative `loading` の分岐を専用デコレータで外に固定し本体を View Model のみで分岐する: 再読込中に前回の View Model を残しつつスピナーを重ねる設計やローディング非考慮の設計を柔軟に書きにくい
+     * @adr.alternative モーダルの表示データ `nullable<VM>` の有無で開閉状態を兼ねる: 開閉状態と表示データのライフサイクルが癒着し、閉じた際の値保持や遷移中の表示整合が破綻する
+     */
+    @adr.proposed
+    UI_ADR2;
+
+    /**
+     * ユーザーアクションはユーザー自身の操作を表す動詞的な名前と具体的なイベントデコレータ（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit`）で宣言し、影響範囲の描画シミュレーション（`@ui.simulate`）および副作用（`@ui.effectAfter`）を 1 デコレータ 1 責務で分離する。
+     *
+     * - **動詞的命名と具体的なイベント種別**: ユーザーアクション `fn` は `onPack` のようなハンドラ名ではなくユーザー自身の行為を表す動詞的な名前（`visitCatalog` / `clickReload` / `submitContact` / `clickCancel` 等）とし、曖昧な `@ui.onAction` ではなく `@ui.onLoad`・`@ui.onClick(target)`・`@ui.onSubmit(target)` のように操作種別が分かる `@entry` デコレータを用いる。
+     * - **1 デコレータ 1 責務とステートマシン**: 状態遷移のステートマシンは Hozo 標準の `effect fn ... : effects <分類> as A -> B;` で定義する。イベントデコレータに描画対象や副作用を詰め込まず、影響範囲の描画関数は `@ui.simulate(render*)`、操作後の状態遷移・更新副作用は `@ui.effectAfter(...targets)` として分離する。純粋な UI 操作（モーダルを閉じる等）では `@ui.effectAfter` が副作用を運ぶため、関数本体を省略できる。
+     * - **操作可否の表現**: 画面のステップ切替やモーダル開閉に伴う操作可否は専用の `@ui.when` デコレータを新設せず、Hozo のステートマシン（遷移 `effect` の遷移元状態と各状態に対応する描画関数）で表現する。
+     *
+     * @adr.context 1 つのイベントデコレータに URL パス・描画シミュレーション・状態遷移を詰め込むと引数の意味が読めなくなり、他プラットフォーム語彙（`@browser.onOpen`・`@html.onClick` 等）とも合成できなくなる。また「ダイアログを開く」のようなシステム側動作をユーザーアクション名にすると、ユーザー操作とシステム副作用の境界が曖昧になり多重定義を招く。
+     * @adr.consequence 最上位の業務フロー・ユースケースからユーザーアクション・ステートマシン遷移・影響範囲の描画シミュレーションまでが一貫した責務分離で繋がり、純粋 UI 操作のボイラープレート本体も省ける。
+     * @adr.alternative 汎用イベント `@ui.onAction` と状態前提 `@ui.when(...cases)` を導入する: イベント種別が曖昧になり、Hozo 本来のステートマシン（`effect` 遷移）と状態前提が二重管理になる
+     * @adr.alternative `@ui.onClick(target, renderFn, effectFn)` のように 1 つのデコレータへ描画対象と副作用をまとめる: 位置引数の意味が直感的に読めず、複数影響範囲や複数副作用との合成が硬直化する
+     * @adr.alternative 独自の `@ui.transition(Classify, From, To)` デコレータを新設する: Hozo 既存の遷移構文（`effect fn: effects <分類> as A -> B`）と重複し、デコレータ引数で `any classify` を扱えない言語規則とも反する
+     */
+    @adr.proposed
+    UI_ADR3;
+  }
+}
