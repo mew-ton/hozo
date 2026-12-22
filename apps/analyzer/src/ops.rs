@@ -1,9 +1,9 @@
 //! op の宣言の IR（ANALYZER_REQ58）。
 
 use hozo_ir::generated::{
-    Callee, Carried, Decl, DirectEffect, DirectRead, EffectCallee, EffectRef, NamedEffect,
-    NamedRead, NeverType, Op, OpCallee, ReadCallee, ReadRef, Relation, RelationKind, Signature,
-    ThrowsClause, Type,
+    Callee, Carried, Decl, DirectEffect, DirectRead, EffectCallee, EffectRef, Inferred,
+    NamedEffect, NamedRead, NeverType, Op, OpCallee, ReadCallee, ReadRef, Relation, RelationKind,
+    Signature, ThrowsClause, Type,
 };
 
 use crate::ambient::hozo::analyzer::{Clause, OpDecl, Tree, TypeOrKeyword};
@@ -193,16 +193,26 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
             },
             throws,
             body: None,
-            signature: Signature {
-                exceptions: Vec::new(),
+            inferred: Inferred {
                 effects: Vec::new(),
-                relations: Vec::new(),
-                success_effects: Vec::new(),
                 reads: Vec::new(),
-                pure: false,
             },
+            own: unsigned(),
+            signature: unsigned(),
         };
         found.push((written.order, written.namespace, Decl::Op(op)));
     }
     found
+}
+
+/// 計算の前の、空の `Signature`。
+fn unsigned() -> Signature {
+    Signature {
+        exceptions: Vec::new(),
+        effects: Vec::new(),
+        relations: Vec::new(),
+        success_effects: Vec::new(),
+        reads: Vec::new(),
+        pure: false,
+    }
 }

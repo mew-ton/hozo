@@ -327,6 +327,8 @@ type computer struct {
 	binds  *bindTable
 	reads  map[string][]string
 	pure   map[string]bool
+	// before は、op ごとの、デコレータを当てる前の型（op の名前空間から見たもの）。
+	before map[*ir.Op]before
 	// proceed はデコレータ本体計算中の、包んだ op のそこまでの Sig。
 	proceed *sigState
 	outer   map[string]ir.Signature
@@ -335,7 +337,7 @@ type computer struct {
 func newComputer(ix *index, r *reporter, outer map[string]ir.Signature) *computer {
 	c := &computer{
 		ix: ix, r: r, outer: outer, memo: map[sigKey]*sigState{}, cyclic: map[string]bool{}, bodies: map[string]*bodyInfo{},
-		reads: map[string][]string{}, pure: map[string]bool{},
+		reads: map[string][]string{}, pure: map[string]bool{}, before: map[*ir.Op]before{},
 	}
 	c.binds = newBindTable(ix)
 	return c
@@ -348,6 +350,7 @@ func (c *computer) computeAll() {
 	c.carryToDecls()
 	for i, o := range c.ix.ops {
 		o.Signature = c.signature(o, c.ix.opsNS[i])
+		c.fillBefore(o)
 		c.ix.store(i)
 	}
 }
@@ -518,6 +521,7 @@ func (c *computer) leafStep0(o *ir.Op, s *sigState) {
 	for _, e := range s.F {
 		s.succ[e] = ir.Kept
 	}
+	c.keepBefore(o, nil, s)
 	c.addCarriedThrows(o, s)
 	c.addCarriedCalls(o, s)
 }
@@ -550,7 +554,11 @@ func (c *computer) wiringStep0(o *ir.Op, ns string, s *sigState, emit bool) {
 	if emit {
 		c.reportUnclassified(info, o, nil)
 	}
+	inferred := append([]ir.EffectRef{}, s.F...)
 	c.addWritten(o, s)
+	if emit {
+		c.keepBefore(o, inferred, s)
+	}
 	c.addCarried(o, s)
 	c.bodies[o.Name] = info
 	if emit {
@@ -1333,24 +1341,31 @@ func (c *computer) pureOf(o *ir.Op) bool {
 	}
 	c.pure[o.Name] = false // 循環の保険
 	pure := len(o.Decorators) == 0 && len(c.readsOf(o)) == 0 && len(c.sig(o, c.ix.namespaceOf(o.Name)).F) == 0
-	if pure && o.Body != nil && !c.cyclic[o.Name] {
+	pure = pure && c.calleesPure(o)
+	c.pure[o.Name] = pure
+	return pure
+}
+
+// calleesPure は、本体か calls の節で呼ぶ op が、どれも純粋かを返す（循環の op は、呼ぶ先を見ない）。
+func (c *computer) calleesPure(o *ir.Op) bool {
+	if c.cyclic[o.Name] {
+		return true
+	}
+	if o.Body != nil {
 		for _, r := range rowsOf(o.Body) {
 			for _, cr := range r.calls {
 				if callee := c.ix.op(cr.call.CalledOp()); callee != nil && !c.pureOf(callee) {
-					pure = false
+					return false
 				}
 			}
 		}
 	}
-	if pure && !c.cyclic[o.Name] {
-		for _, callee := range o.Calls {
-			if oc, ok := callee.(ir.OpCallee); ok {
-				if op := c.ix.op(oc.Op); op != nil && !c.pureOf(op) {
-					pure = false
-				}
+	for _, callee := range o.Calls {
+		if oc, ok := callee.(ir.OpCallee); ok {
+			if op := c.ix.op(oc.Op); op != nil && !c.pureOf(op) {
+				return false
 			}
 		}
 	}
-	c.pure[o.Name] = pure
-	return pure
+	return true
 }
