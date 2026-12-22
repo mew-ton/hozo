@@ -833,27 +833,6 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 	return info
 }
 
-// effectsWithoutClause は effects 節を除いて計算した F を返す（EFF_REQ2。メモは変えない）。
-func (c *computer) effectsWithoutClause(o *ir.Op, ns string) []ir.EffectRef {
-	bare := *o
-	bare.Effects = nil
-	saved, had := c.bodies[o.Name]
-	s := newSigState()
-	if o.Body == nil {
-		c.callsStep0(&bare, ns, s, false)
-		c.decoratorSteps(&bare, ns, ns, s, false)
-		return s.F
-	}
-	c.wiringStep0(&bare, ns, s, false)
-	if had {
-		c.bodies[o.Name] = saved
-	} else {
-		delete(c.bodies, o.Name)
-	}
-	c.decoratorSteps(&bare, ns, ns, s, false)
-	return s.F
-}
-
 // addWritten は本体が行き着かない Op.effects の効果を末尾に足す（本体に既にある効果は変えない）。
 func (c *computer) addWritten(o *ir.Op, s *sigState) {
 	for _, e := range o.Effects {
@@ -1010,23 +989,18 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 		for _, cl := range d.Catches {
 			for _, raw := range cl.Exceptions {
 				for _, x := range subst(raw) {
+					if emit {
+						c.checkCaught(o, app, cl.Mode, x)
+					}
 					if !s.hasE(x) {
-						if emit {
-							checkDec16(o, app, x, c.r)
-						}
 						continue
 					}
 					switch cl.Mode {
 					case ir.Recovers, ir.Ignores:
-						var lost []string
 						for _, e := range s.F {
 							if s.relOf(x, e) != ir.Kept {
 								s.succ[e] = ir.Unknown
-								lost = append(lost, ir.Text(e))
 							}
-						}
-						if emit && cl.Mode == ir.Recovers && len(lost) > 0 {
-							checkDec5(o, app, x, lost, c.r)
 						}
 						s.removeE(x)
 					case ir.Halts:
@@ -1218,31 +1192,6 @@ func (c *computer) readsOf(o *ir.Op) []string {
 	add(c.ix.readStates(o.Carried.Reads)...)
 	add(c.carriedCallReads(o)...)
 	c.reads[o.Name] = out
-	return out
-}
-
-// readsWithoutClause は reads 節を除いて計算した R を返す（READS_REQ2）。
-func (c *computer) readsWithoutClause(o *ir.Op) []string {
-	var out []string
-	add := func(states ...string) {
-		for _, s := range states {
-			if s != "" {
-				out = appendUnique(out, s)
-			}
-		}
-	}
-	if o.Body == nil {
-		for _, callee := range o.Calls {
-			add(c.calleeReads(callee, nil)...)
-		}
-	} else {
-		add(c.stmtReads(o.Body.Statements)...)
-		for _, d := range c.ix.bodiedDecorators(o) {
-			add(c.stmtReads(d.Body.Statements)...)
-		}
-	}
-	add(c.ix.readStates(o.Carried.Reads)...)
-	add(c.carriedCallReads(o)...)
 	return out
 }
 

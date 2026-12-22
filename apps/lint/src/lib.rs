@@ -3,11 +3,12 @@
 use std::rc::Rc;
 
 use hozo_common::generated::Diagnostic;
-use hozo_ir::generated::{Bind, Classify, Decl, Decorator, Effect, Program, State};
+use hozo_ir::generated::{Bind, Classify, Decl, Decorator, Effect, Op, Program, State};
 use hozo_runtime::Error;
 
 use generated::{
-    ClassifiedCalls, DeclaredCalls, DecoratedCalls, LintError, Rule, Setting, StatedCalls,
+    ClassifiedCalls, DeclaredCalls, DecoratedCalls, LintError, Rule, Setting, SignedCalls,
+    StatedCalls,
 };
 
 #[rustfmt::skip]
@@ -15,6 +16,7 @@ pub mod generated;
 
 mod carried;
 mod classified;
+mod cycles;
 mod declared;
 mod decorated;
 mod exported;
@@ -22,7 +24,9 @@ mod find;
 mod naming;
 mod repeats;
 mod reported;
+mod signed;
 mod stated;
+mod walk;
 
 /// 葉の実装。
 pub struct Lint;
@@ -152,6 +156,78 @@ impl generated::Leaves for Lint {
         stated::stated(calls, program)
     }
 
+    fn valid_carried_effects(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::foreign_effects(program, unit))
+    }
+
+    fn valid_carried_reads(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::foreign_reads(program, unit))
+    }
+
+    fn valid_effect_operations(
+        &self,
+        program: &Program,
+        unit: &Op,
+    ) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unshaped(program, unit))
+    }
+
+    fn valid_declared_effects(
+        &self,
+        program: &Program,
+        unit: &Op,
+    ) -> Result<Vec<LintError>, Error> {
+        Ok(signed::extra_effects(program, unit))
+    }
+
+    fn valid_declared_reads(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::extra_reads(program, unit))
+    }
+
+    fn valid_throws_once(&self, _: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::thrown_twice(unit))
+    }
+
+    fn valid_relation_holder(&self, _: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unrelated(unit))
+    }
+
+    fn valid_relation_kind(&self, _: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::mixed_relations(unit))
+    }
+
+    fn valid_ignores(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::ignoring(program, unit))
+    }
+
+    fn valid_recovery(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unknown_recovery(program, unit))
+    }
+
+    fn valid_catches(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unthrown(program, unit))
+    }
+
+    fn valid_single_catch(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::caught_again(program, unit))
+    }
+
+    fn valid_decorator_reach(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unreachable(program, unit))
+    }
+
+    fn valid_never_wrap(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::wrapped_never(program, unit))
+    }
+
+    fn valid_value_wrap(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(signed::wrapped_value(program, unit))
+    }
+
+    fn signed(&self, calls: &dyn SignedCalls, program: &Program) -> Result<Vec<LintError>, Error> {
+        signed::signed(calls, program)
+    }
+
     fn reported(
         &self,
         errors: &Vec<LintError>,
@@ -220,6 +296,42 @@ impl generated::RuleCases for Lint {
     }
     fn bind_req6(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::BindReq6)
+    }
+    fn state_req2(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::StateReq2)
+    }
+    fn reads_req1(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::ReadsReq1)
+    }
+    fn eff_req2(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::EffReq2)
+    }
+    fn reads_req2(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::ReadsReq2)
+    }
+    fn rel_req2(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::RelReq2)
+    }
+    fn dec_req4(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq4)
+    }
+    fn dec_req5(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq5)
+    }
+    fn dec_req14(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq14)
+    }
+    fn dec_req29(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq29)
+    }
+    fn dec_req20(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq20)
+    }
+    fn dec_req21(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq21)
+    }
+    fn dec_req23(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq23)
     }
 }
 

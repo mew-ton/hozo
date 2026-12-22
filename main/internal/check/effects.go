@@ -13,31 +13,31 @@ func checkStates(ix *index, c *computer, r *reporter) {
 }
 
 // checkUnperformed は EFF_REQ2 / READS_REQ2（warning: 配線や calls の op が effects / reads 節に書いたものが
-// 節なしの計算結果に含まれない）。葉（STATE_REQ5）と循環 op（WIRE_REQ7）は対象外。
+// 本体か calls から算出した分に含まれない）。葉（STATE_REQ5）と循環 op（WIRE_REQ7）は対象外。
 func checkUnperformed(ix *index, c *computer, o *ir.Op, ns string, r *reporter) {
 	if o.Body == nil && len(o.Calls) == 0 || c.cyclic[o.Name] {
 		return
 	}
 	if len(o.Effects) > 0 {
-		computed := c.effectsWithoutClause(o, ns)
+		computed := o.Inferred.Effects
 		var seen []ir.EffectRef
 		for _, e := range o.Effects {
 			if contains(seen, e) || contains(computed, e) {
 				continue
 			}
 			seen = append(seen, e)
-			r.warnAt("EFF_REQ2", o.Span, sprintf("%s は effects の節に %s を書いているが、本体も、呼ぶ先も、デコレータも、それを行わない（作られる本体は、節に書いただけの効果を、行わない）。本体に、呼び出しを書くか、節から外す", o.Name, e))
+			r.warnAt("EFF_REQ2", o.Span, sprintf("%s は effects の節に %s を書いているが、本体も、呼ぶ先も、それを行わない（作られる本体は、節に書いただけの効果を、行わない）。本体に、呼び出しを書くか、節から外す", o.Name, e))
 		}
 	}
 	if len(o.Reads) > 0 {
-		computed := c.readsWithoutClause(o)
+		computed := o.Inferred.Reads
 		var seen []string
 		for _, state := range ix.readStates(o.Reads) {
 			if contains(seen, state) || contains(computed, state) {
 				continue
 			}
 			seen = append(seen, state)
-			r.warnAt("READS_REQ2", o.Span, sprintf("%s は reads の節に状態 %s を書いているが、本体も、呼ぶ先も、デコレータも、それを読まない（作られる本体は、節に書いただけの状態を、読まない）。本体で読むか、節から外す", o.Name, state))
+			r.warnAt("READS_REQ2", o.Span, sprintf("%s は reads の節に状態 %s を書いているが、本体も、呼ぶ先も、それを読まない（作られる本体は、節に書いただけの状態を、読まない）。本体で読むか、節から外す", o.Name, state))
 		}
 	}
 }
