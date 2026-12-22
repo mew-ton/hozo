@@ -3416,7 +3416,7 @@ impl ListedCases {
 pub struct RowTransition {
     /// 行の引数の名前（Effect.params のうち、型が、状態の要素の型か、それを絞り込んだ型の、ただ一つのもの）。ただ一つでなければ、代わり（`IRSpec.Missing`）。効果の前のケースは、この引数の型が言う（CaseType なら、その cases。そうでなければ、どのケースでも）
     pub param: String,
-    /// `as` に書いた分類の FQN。分類を指さなければ、代わり `$missing:classify`（`IRSpec.Missing`）。`as else` では、ない
+    /// `as` に書いた分類の FQN。書き込む状態の行の分類と、そのケースを指さなければ、代わり `$missing:classify`（`IRSpec.Missing`）。`as else` では、ない
     pub classify: Option<String>,
     /// 効果の後のケースの名前。なければ、決まっていない（put の `as else`。JSON ではキーごと省く）。post では、いつも持つ
     pub to: Option<String>,
@@ -3632,7 +3632,7 @@ pub struct Classify {
     pub cases: Vec<ClassifyCase>,
     /// ケースが何で決まるか（main/spec/check.hozo「ケースの判定」）。type なら述語を持たない
     pub decided_by: DecidedBy,
-    /// ない側のケース（main/spec/check.hozo「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
+    /// ない側のケース（値がないことで決まるケース）の名前: `as none` を書いたケースか、残りが、値がないことだけの、`as else` を書いたケース。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
     pub absent: Option<String>,
 }
 

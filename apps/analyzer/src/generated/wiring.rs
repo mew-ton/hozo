@@ -245,18 +245,21 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// transition_diagnostics は効果の宛先の遷移の誤りの診断
+    /// transition_diagnostics は効果の宛先の遷移と、行の遷移の誤りの診断: その順
     pub(crate) fn transition_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let transitions: Vec<ParseError> = self.valid_transitions(&names)?;
+        let rows: Vec<ParseError> = self.valid_rows(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for error in transitions.iter() {
-            diagnostics.push(self.diagnostic(&error)?);
+        for part in vec![<Vec<ParseError>>::clone(&transitions), <Vec<ParseError>>::clone(&rows)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
     /// kind_diagnostics は exception と classify、read と効果の誤りの診断: exception（配線 `exceptionDiagnostics`）、classify（配線
-    /// `classifyDiagnostics`）、read と効果の戻り値（配線 `resultDiagnostics`）、効果の宛先の遷移（配線
+    /// `classifyDiagnostics`）、read と効果の戻り値（配線 `resultDiagnostics`）、効果の宛先の遷移と、行の遷移（配線
     /// `transitionDiagnostics`）の順
     pub(crate) fn kind_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let exceptions: Vec<hozo_common::generated::Diagnostic> = self.exception_diagnostics(&names)?;
@@ -307,19 +310,22 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// decorator_diagnostics はデコレータの宣言の誤りの診断
+    /// decorator_diagnostics はデコレータの宣言と、`bind` の誤りの診断: その順
     pub(crate) fn decorator_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let clauses: Vec<ParseError> = self.valid_decorator_decls(&names)?;
+        let binds: Vec<ParseError> = self.valid_binds(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for error in clauses.iter() {
-            diagnostics.push(self.diagnostic(&error)?);
+        for part in vec![<Vec<ParseError>>::clone(&clauses), <Vec<ParseError>>::clone(&binds)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// wiring_diagnostics は配線の本体と、デコレータの適用と、説明のコメントのタグと、デコレータの宣言の誤りの診断: 配線の本体（配線
+    /// wiring_diagnostics は配線の本体と、デコレータの適用と、説明のコメントのタグと、デコレータの宣言と、`bind` の誤りの診断: 配線の本体（配線
     /// `placedDiagnostics`）、デコレータの適用（配線 `applicationDiagnostics`）、説明のコメントのタグ（配線 `commentDiagnostics`）、
-    /// デコレータの宣言（配線 `decoratorDiagnostics`）の順
+    /// デコレータの宣言と `bind`（配線 `decoratorDiagnostics`）の順
     pub(crate) fn wiring_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let placed: Vec<hozo_common::generated::Diagnostic> = self.placed_diagnostics(&names)?;
         let applied: Vec<hozo_common::generated::Diagnostic> = self.application_diagnostics(&names)?;

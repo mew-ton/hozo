@@ -106,6 +106,10 @@ passing! {
     dec_req24 => "DEC_REQ24",
     dec_req26 => "DEC_REQ26",
     dec_req27 => "DEC_REQ27",
+    state_req7 => "STATE_REQ7",
+    bind_req1 => "BIND_REQ1",
+    bind_req2 => "BIND_REQ2",
+    bind_req5 => "BIND_REQ5",
 }
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。

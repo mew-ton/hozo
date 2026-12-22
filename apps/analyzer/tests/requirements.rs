@@ -407,6 +407,15 @@ fn marked(content: &str) -> Vec<(String, String)> {
     texts.collect()
 }
 
+/// `marked` のうち、コードが `BIND_REQ1`、`BIND_REQ2`、`BIND_REQ5` のもの。
+fn bind_marks(content: &str) -> Vec<(String, String)> {
+    let codes = ["BIND_REQ1", "BIND_REQ2", "BIND_REQ5"];
+    let found = marked(content).into_iter();
+    found
+        .filter(|(code, _)| codes.contains(&code.as_str()))
+        .collect()
+}
+
 /// `marked` のうち、コード `code` のもの。
 fn coded_marks(content: &str, code: &str) -> Vec<(String, String)> {
     let found = marked(content).into_iter();
@@ -12004,7 +12013,7 @@ impl Requirements for Analyzer {
             (
                 "classify C of M? { Has: M? as M; Lacks: M? as else; }",
                 DecidedBy::Type,
-                None,
+                Some("Lacks"),
             ),
             (
                 "classify C of Page { A: Page as M; B: Page as N; D: Page as O; }",
@@ -12019,12 +12028,12 @@ impl Requirements for Analyzer {
             (
                 "classify C of find { Found: find as M; NotFound: find as else; }",
                 DecidedBy::Type,
-                None,
+                Some("NotFound"),
             ),
             (
                 "classify C of token { In: token as string; Out: token as else; }",
                 DecidedBy::Type,
-                None,
+                Some("Out"),
             ),
             (
                 "classify C of boolean { Yes: boolean as true; No: boolean as false; }",
@@ -12059,6 +12068,31 @@ impl Requirements for Analyzer {
             ),
             (
                 "classify C of carts, Nope { A: carts as else; }",
+                DecidedBy::Predicate,
+                None,
+            ),
+            (
+                "classify C of M? { A: M? as M; Rest: M? as else; B: M? as M; }",
+                DecidedBy::Predicate,
+                Some("Rest"),
+            ),
+            (
+                "classify C of Page { A: Page as M; R: Page as else; }",
+                DecidedBy::Type,
+                None,
+            ),
+            (
+                "classify C of M? { Has: M? as M; Odd; Lacks: M? as else; }",
+                DecidedBy::Predicate,
+                None,
+            ),
+            (
+                "classify C of M? { Lacks: M? as else; }",
+                DecidedBy::Type,
+                None,
+            ),
+            (
+                "classify C of token, other { In: token as string; Out: token as else; }",
                 DecidedBy::Predicate,
                 None,
             ),
@@ -12121,6 +12155,11 @@ impl Requirements for Analyzer {
             "離れたケースに、等しい `type` がある",
             "対象の state が、二つ",
             "対象が、二つ（一つは、代わり）",
+            "`absent`: ほかのケース（前も、後ろも）が、どれも `presence` の `as else`",
+            "`absent`: ほかのケースに、`variant` の `as` があれば、持たない",
+            "`absent`: ほかのケースに、`as` のないものがあれば、持たない",
+            "`absent`: `as else` のケースだけなら、持たない",
+            "`absent`: 対象の state が、二つなら、持たない",
             "`as none` が二つ: `absent` は、最初のケース",
             "`state` が違っても、別のケースに、等しい `type` がある",
         ];
@@ -17626,9 +17665,10 @@ impl Requirements for Analyzer {
 
     fn analyzer_req80(&self, t: &mut Suite) {
         t.case(
-            "`as` を書かなければ、`row` を持たない。`as else` は、`classify` と `to` を持たない。`as C.K` の `classify` は、`C` の指す classify（別の名前空間、名前空間から書いた名前、状態の分類、例外の分類も）で、`to` は、最後の要素（ケースでなくても）。classify を指さない `C`（ない名前、名前空間、model、先頭でない同じ名前の classify、頭に誤りのある classify）は、代わり",
+            "`as` を書かなければ、`row` を持たない。`as else` は、`classify` と `to` を持たない。`as C.K` の `to` は、最後の要素。`classify` は、`C` が、行の分類（対象が、`element` か、その省略できる型の classify。別の名前空間、名前空間から書いた名前も）を指し、`K` が、そのケースなら、その classify。ほかは、代わり: ケースでない `K`、別の型の分類、op の分類、状態の分類、例外の分類、classify を指さない `C`（ない名前、名前空間、model、先頭でない同じ名前の classify、頭に誤りのある classify）、対象が、代わりの分類、state が、代わりのとき",
             || {
-                let got = ir("namespace a {\n  model Order { id: string; }\n  state orders: list<Order>;\n  state draft: nullable<Order>;\n  classify Stage of Order { Draft; Accepted; }\n  classify Fill of orders { Some; None; }\n  exception Failed;\n  classify Why of any exception { Soft: any exception as Failed; Rest: any exception as else; }\n  classify Twice of Order { A; }\n  model Twice { id: string; }\n  model First { id: string; }\n  classify First of Order { A; }\n  effect fn plain(order: Order): effects orders.put;\n  effect fn other(order: Order): effects orders.put as else;\n  effect fn into(order: Order): effects orders.post as Stage.Accepted;\n  effect fn far(order: Order): effects draft.post as b.Kind.Fresh;\n  effect fn full(order: Order): effects orders.delete as a.Stage.Draft;\n  effect fn stray(order: Order): effects orders.put as Stage.Nope;\n  effect fn filled(order: Order): effects orders.put as Fill.Some;\n  effect fn raised(order: Order): effects orders.put as Why.Soft;\n  effect fn lost(order: Order): effects orders.put as Nope.X;\n  effect fn shaped(order: Order): effects orders.put as Order.X;\n  effect fn twice(order: Order): effects orders.put as Twice.A;\n  effect fn first(order: Order): effects orders.put as First.A;\n  effect fn space(order: Order): effects orders.put as a.X;\n  classify Broken Order { A; }\n  effect fn broken(order: Order): effects orders.put as Broken.A;\n}\nnamespace b {\n  classify Kind of a.Order { Fresh; Old; }\n}\n");
+                let got = ir("namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  state draft: nullable<Order>;\n  fn find(): Order?;\n  classify Stage of Order { Draft; Accepted; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Progress of Job { Queued; Done; }\n  classify Hit of find { Found: find as Order; Missing: find as else; }\n  classify Fill of orders { Some; None; }\n  exception Failed;\n  classify Why of any exception { Soft: any exception as Failed; Rest: any exception as else; }\n  classify Twice of Order { A; }\n  model Twice { id: string; }\n  model First { id: string; }\n  classify First of Order { A; }\n  classify Lost of Nope { A; }\n  effect fn plain(order: Order): effects orders.put;\n  effect fn other(order: Order): effects orders.put as else;\n  effect fn into(order: Order): effects orders.post as Stage.Accepted;\n  effect fn far(order: Order): effects draft.post as b.Kind.Fresh;\n  effect fn full(order: Order): effects orders.delete as a.Stage.Draft;\n  effect fn alive(order: Order): effects orders.put as Life.Open;\n  effect fn twice(order: Order): effects orders.put as Twice.A;\n  effect fn stray(order: Order): effects orders.put as Stage.Nope;\n  effect fn wrong(order: Order): effects orders.put as Progress.Done;\n  effect fn hit(order: Order): effects orders.put as Hit.Found;\n  effect fn filled(order: Order): effects orders.put as Fill.Some;\n  effect fn raised(order: Order): effects orders.put as Why.Soft;\n  effect fn lost(order: Order): effects orders.put as Nope.X;\n  effect fn shaped(order: Order): effects orders.put as Order.X;\n  effect fn first(order: Order): effects orders.put as First.A;\n  effect fn space(order: Order): effects orders.put as a.X;\n  effect fn holed(order: Order): effects orders.put as Lost.A;\n  effect fn nowhere(order: Order): effects nope.put as Stage.Draft;\n  classify Broken Order { A; }\n  effect fn broken(order: Order): effects orders.put as Broken.A;\n}\nnamespace b {\n  classify Kind of a.Order { Fresh; Old; }\n}\n");
+                let missing = |to| Some(row("order", Some(("$missing:classify", to))));
                 assert_eq!(
                     rows(&got, "a"),
                     [
@@ -17637,15 +17677,23 @@ impl Requirements for Analyzer {
                         ("a.into", Some(row("order", Some(("a.Stage", "Accepted"))))),
                         ("a.far", Some(row("order", Some(("b.Kind", "Fresh"))))),
                         ("a.full", Some(row("order", Some(("a.Stage", "Draft"))))),
-                        ("a.stray", Some(row("order", Some(("a.Stage", "Nope"))))),
-                        ("a.filled", Some(row("order", Some(("a.Fill", "Some"))))),
-                        ("a.raised", Some(row("order", Some(("a.Why", "Soft"))))),
-                        ("a.lost", Some(row("order", Some(("$missing:classify", "X"))))),
-                        ("a.shaped", Some(row("order", Some(("$missing:classify", "X"))))),
+                        ("a.alive", Some(row("order", Some(("a.Life", "Open"))))),
                         ("a.twice", Some(row("order", Some(("a.Twice", "A"))))),
-                        ("a.first", Some(row("order", Some(("$missing:classify", "A"))))),
-                        ("a.space", Some(row("order", Some(("$missing:classify", "X"))))),
-                        ("a.broken", Some(row("order", Some(("$missing:classify", "A"))))),
+                        ("a.stray", missing("Nope")),
+                        ("a.wrong", missing("Done")),
+                        ("a.hit", missing("Found")),
+                        ("a.filled", missing("Some")),
+                        ("a.raised", missing("Soft")),
+                        ("a.lost", missing("X")),
+                        ("a.shaped", missing("X")),
+                        ("a.first", missing("A")),
+                        ("a.space", missing("X")),
+                        ("a.holed", missing("A")),
+                        (
+                            "a.nowhere",
+                            Some(row("$missing:param", Some(("$missing:classify", "Draft"))))
+                        ),
+                        ("a.broken", missing("A")),
                     ]
                 );
             },
@@ -18705,6 +18753,120 @@ impl Requirements for Analyzer {
         );
     }
 
+    fn analyzer_req94(&self, t: &mut Suite) {
+        t.case(
+            "`C` の指す classify が、型を対象にしない（op の分類、状態の分類、例外の分類）: 位置は、`C`",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  state one: single<Order>;\n  fn find(): Order?;\n  exception Failed;\n  classify Stage of Order { Draft; Accepted; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Progress of Job { Queued; Done; }\n  classify Hit of find { Found: find as Order; Missing: find as else; }\n  classify Filled of orders { Some; None; }\n  classify Why of any exception { Soft: any exception as Failed; Rest: any exception as else; }\n  classify Lost of Nope { A; }\n  state bad: list<Nope>;\n  effect fn a(order: Order): effects orders.post as Hit.Found;\n  effect fn b(order: Order): effects orders.post as Filled.Some;\n  effect fn c(order: Order): effects orders.put as a.Why.Soft;\n}\n", "STATE_REQ7"),
+                    marks(&[("STATE_REQ7", "Hit"), ("STATE_REQ7", "Filled"), ("STATE_REQ7", "a.Why")]),
+                );
+            },
+        );
+        t.case(
+            "`C` の指す classify の対象が、`element` でも、その省略できる型でもない: 位置は、`C`。対象が、`element` か、その省略できる型なら、診断にしない（`single` の state も）",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  state one: single<Order>;\n  fn find(): Order?;\n  exception Failed;\n  classify Stage of Order { Draft; Accepted; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Progress of Job { Queued; Done; }\n  classify Hit of find { Found: find as Order; Missing: find as else; }\n  classify Filled of orders { Some; None; }\n  classify Why of any exception { Soft: any exception as Failed; Rest: any exception as else; }\n  classify Lost of Nope { A; }\n  state bad: list<Nope>;\n  effect fn a(order: Order): effects orders.put as Progress.Done;\n  effect fn b(order: Order): effects one.put as a.Progress.Queued;\n  effect fn c(order: Order): effects orders.put as Stage.Draft;\n  effect fn d(order: Order): effects orders.put as Life.Open;\n  effect fn e(order: Order): effects one.put as Stage.Accepted;\n}\n", "STATE_REQ7"),
+                    marks(&[("STATE_REQ7", "Progress"), ("STATE_REQ7", "a.Progress")]),
+                );
+            },
+        );
+        t.case(
+            "`K` が、`C` の指す classify のケースでない: 位置は、`K`。一つの効果に、診断は、一つ（行の引数が、なくても）",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  state one: single<Order>;\n  fn find(): Order?;\n  exception Failed;\n  classify Stage of Order { Draft; Accepted; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Progress of Job { Queued; Done; }\n  classify Hit of find { Found: find as Order; Missing: find as else; }\n  classify Filled of orders { Some; None; }\n  classify Why of any exception { Soft: any exception as Failed; Rest: any exception as else; }\n  classify Lost of Nope { A; }\n  state bad: list<Nope>;\n  effect fn a(order: Order): effects orders.put as Stage.Packed;\n  effect fn b(): effects orders.put as a.Stage.Packed;\n  effect fn c(): effects orders.put as Progress.Done;\n}\n", "STATE_REQ7"),
+                    marks(&[("STATE_REQ7", "Packed"), ("STATE_REQ7", "Packed"), ("STATE_REQ7", "Progress")]),
+                );
+            },
+        );
+        t.case(
+            "行の引数が、ちょうど一つでない（ない、二つ、並び、省略できる型）: 位置は、`as` の後ろの名前の全体（`else` も）。ちょうど一つ（絞り込んだ型も）と、`as` を書かない効果は、診断にしない",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  state one: single<Order>;\n  fn find(): Order?;\n  exception Failed;\n  classify Stage of Order { Draft; Accepted; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Progress of Job { Queued; Done; }\n  classify Hit of find { Found: find as Order; Missing: find as else; }\n  classify Filled of orders { Some; None; }\n  classify Why of any exception { Soft: any exception as Failed; Rest: any exception as else; }\n  classify Lost of Nope { A; }\n  state bad: list<Nope>;\n  effect fn a(id: string): effects orders.put as Stage.Accepted;\n  effect fn b(before: Order, after: Order on Stage.Draft): effects orders.put as a.Stage.Accepted;\n  effect fn c(changed: Order[]): effects orders.put as else;\n  effect fn d(order: Order?): effects orders.post as Stage.Draft;\n  effect fn e(): effects orders.put as else;\n  effect fn f(order: Order on Stage.Draft): effects orders.put as Stage.Accepted;\n  effect fn g(order: Order): effects orders.put as else;\n  effect fn h(id: string): effects orders.delete;\n}\n", "STATE_REQ7"),
+                    marks(&[("STATE_REQ7", "Stage.Accepted"), ("STATE_REQ7", "a.Stage.Accepted"), ("STATE_REQ7", "else"), ("STATE_REQ7", "Stage.Draft"), ("STATE_REQ7", "else")]),
+                );
+            },
+        );
+        t.case(
+            "診断にしないもの: state が、代わり、`element` が、代わりを含む state、classify を指さない `C`（ない名前、model）、対象が、代わりを含む classify、型が、代わりを含む引数を持つ効果",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  state one: single<Order>;\n  fn find(): Order?;\n  exception Failed;\n  classify Stage of Order { Draft; Accepted; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  classify Progress of Job { Queued; Done; }\n  classify Hit of find { Found: find as Order; Missing: find as else; }\n  classify Filled of orders { Some; None; }\n  classify Why of any exception { Soft: any exception as Failed; Rest: any exception as else; }\n  classify Lost of Nope { A; }\n  state bad: list<Nope>;\n  effect fn a(): effects nope.put as Stage.Draft;\n  effect fn b(): effects bad.put as else;\n  effect fn c(): effects bad.put as Stage.Draft;\n  effect fn d(): effects orders.put as Nope.X;\n  effect fn e(): effects orders.put as Order.X;\n  effect fn f(): effects orders.put as Lost.A;\n  effect fn g(x: Nope): effects orders.put as else;\n  effect fn h(x: Nope): effects orders.put as Stage.Draft;\n}\n", "STATE_REQ7"),
+                    marks(&[]),
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、効果の宛先の遷移の診断（STATE_REQ4）の後ろ",
+            || {
+                assert_eq!(
+                    marked("state carts: list<string>;\nclassify C of carts { A; B; }\neffect fn late(): effects carts.put as else;\neffect fn early(): effects C as A -> Paid;\n"),
+                    marks(&[("STATE_REQ4", "Paid"), ("STATE_REQ7", "else")]),
+                );
+            },
+        );
+    }
+
+    fn analyzer_req95(&self, t: &mut Suite) {
+        t.case(
+            "`bind` が、一つの op の二つ以上の位置（引数、model のフィールドを辿った位置）に当たれば BIND_REQ1。位置は、`bind` の状態の名前で、op ごとに、一つ。位置が、一つか、ない op は、診断にしない",
+            || {
+                assert_eq!(
+                    bind_marks("namespace a {\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  model In { token: Token; id: string; }\n  fn two(x: Token, y: Token);\n  fn deep(in: In, extra: Token);\n  fn one(in: In);\n  fn none(id: string);\n}\n"),
+                    marks(&[("BIND_REQ1", "token"), ("BIND_REQ1", "token")]),
+                );
+            },
+        );
+        t.case(
+            "`nullable` の state の `bind` が、省略できない、ただ一つの位置（引数、model のフィールド）に当たれば BIND_REQ2。省略できる位置と、`single` の state は、診断にしない。位置が、二つ以上なら、BIND_REQ1 だけ",
+            || {
+                assert_eq!(
+                    bind_marks("namespace a {\n  scalar Token extends string;\n  scalar Key extends string;\n  state token: nullable<Token>;\n  state key: single<Key>;\n  bind token to a.*;\n  bind key to a.*;\n  model In { token: Token; }\n  model Soft { token: Token?; }\n  fn g(t: Token);\n  fn h(in: In);\n  fn soft(t: Token?);\n  fn softer(in: Soft);\n  fn both(x: Token, y: Token?);\n  fn fixed(key: Key);\n}\n"),
+                    marks(&[("BIND_REQ2", "token"), ("BIND_REQ2", "token"), ("BIND_REQ1", "token")]),
+                );
+            },
+        );
+        t.case(
+            "同じ名前空間の、前の `bind` と、同じ op の、同じ位置に当たる `bind` は BIND_REQ5。位置は、後ろの `bind` の状態の名前で、前の `bind` ごとに、一つ。別の名前空間の `bind` とは、比べない",
+            || {
+                assert_eq!(
+                    bind_marks("namespace a {\n  export scalar Token extends string;\n  state t1: single<Token>;\n  state t2: single<Token>;\n  state t3: single<Token>;\n  bind t1 to a.*;\n  bind t2 to a.*;\n  bind t3 to a.*;\n  export fn g(t: Token);\n}\nnamespace b {\n  state other: single<a.Token>;\n  bind other to a.*;\n}\n"),
+                    marks(&[("BIND_REQ5", "t2"), ("BIND_REQ5", "t3"), ("BIND_REQ5", "t3")]),
+                );
+            },
+        );
+        t.case(
+            "同じ位置が、いくつあっても、前の `bind` と op の組ごとに、BIND_REQ5 は、一つ。BIND_REQ1 とは、別に出る",
+            || {
+                assert_eq!(
+                    bind_marks("namespace a {\n  scalar Token extends string;\n  state t1: single<Token>;\n  state t2: single<Token>;\n  bind t1 to a.*;\n  bind t2 to a.*;\n  fn two(x: Token, y: Token);\n}\n"),
+                    marks(&[("BIND_REQ1", "t1"), ("BIND_REQ1", "t2"), ("BIND_REQ5", "t2")]),
+                );
+            },
+        );
+        t.case(
+            "位置を持たない `bind` は、診断にしない: `list` の state、代わりの state、相手の名前空間でない op、`*` の、下の名前空間の op、別の名前空間の、`export` のない op。`**` は、下の名前空間の op にも当たる。同じ名前の op は、先頭だけを見る",
+            || {
+                assert_eq!(
+                    bind_marks("namespace a {\n  export scalar Token extends string;\n  state many: list<Token>;\n  state token: single<Token>;\n  bind many to a.*;\n  bind nope to a.*;\n  bind token to b.*;\n  bind token to c.**;\n  fn local(x: Token, y: Token);\n}\nnamespace b {\n  fn hidden(x: a.Token, y: a.Token);\n  export fn open(x: a.Token, y: a.Token);\n  export fn open(z: a.Token);\n}\nnamespace b.sub {\n  export fn far(x: a.Token, y: a.Token);\n}\nnamespace c.sub {\n  export fn deep(x: a.Token, y: a.Token);\n}\n"),
+                    marks(&[("BIND_REQ1", "token"), ("BIND_REQ1", "token")]),
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、デコレータの宣言の診断の後ろで、`bind` を、書いた順、その中は、op を、書いた順",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  scalar K1 extends string;\n  scalar K2 extends string;\n  state t1: single<K1>;\n  state t2: single<K2>;\n  bind t1 to a.*;\n  bind t2 to a.*;\n  fn p(x: K2, y: K2);\n  fn q(x: K1, y: K1);\n  fn r(x: K1, y: K1, z: K2, w: K2);\n  fn note();\n  decorator fn bodied() {\n    note();\n  }\n}\n"),
+                    marks(&[("DEC_REQ24", "bodied"), ("BIND_REQ1", "t1"), ("BIND_REQ1", "t1"), ("BIND_REQ1", "t2"), ("BIND_REQ1", "t2")]),
+                );
+            },
+        );
+    }
+
     fn analyzer_req82(&self, t: &mut Suite) {
         t.case(
             "配線の本体の `val` の型の式の、宣言の先を辿る名前と、`on` の後ろのケースも、同じ",
@@ -18761,11 +18923,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "行の遷移の `as` の後ろの名前: classify の先の要素一つは、対象を問わず、その classify のケースでなくても、診断にしない。残りが、二つ以上なら RES_REQ3（位置は、辿れない、最初の要素: `C.A.B` の `B`、`C.Z.B` の `Z`）。classify でない宣言の、辿れない要素は RES_REQ3、辿れる要素は RES_REQ4",
+            "行の遷移の `as` の後ろの名前: classify の先の要素一つは、対象を問わず、その classify のケースでなくても、RES_REQ3 にも RES_REQ4 にもしない（STATE_REQ7 は、行の分類とケースの診断）。残りが、二つ以上なら RES_REQ3（位置は、辿れない、最初の要素: `C.A.B` の `B`、`C.Z.B` の `Z`）。classify でない宣言の、辿れない要素は RES_REQ3、辿れる要素は RES_REQ4",
             || {
                 assert_eq!(
                     marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  effect fn w1(m: M): effects s.post as C.A;\n  effect fn w2(m: M): effects s.post as Stock.Some;\n  effect fn w3(m: M): effects s.post as Failure.Soft;\n  effect fn w4(m: M): effects s.post as else;\n  effect fn w5(m: M): effects s.post as C.Z;\n  effect fn w9(m: M): effects s.post as C.Z.B;\n  effect fn w6(m: M): effects s.post as M.x;\n  effect fn w7(m: M): effects s.post as V.Ready;\n  effect fn w8(m: M): effects s.post as C.A.B;\n}\n"),
-                    marks(&[("RES_REQ3", "Z"), ("RES_REQ3", "x"), ("RES_REQ4", "V.Ready"), ("RES_REQ3", "B")])
+                    marks(&[("RES_REQ3", "Z"), ("RES_REQ3", "x"), ("RES_REQ4", "V.Ready"), ("RES_REQ3", "B"), ("STATE_REQ7", "Stock"), ("STATE_REQ7", "Failure"), ("STATE_REQ7", "Z")])
                 );
             },
         );

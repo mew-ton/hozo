@@ -3,10 +3,12 @@
 use std::rc::Rc;
 
 use hozo_common::generated::Diagnostic;
-use hozo_ir::generated::{Classify, Decl, Decorator, Program};
+use hozo_ir::generated::{Bind, Classify, Decl, Decorator, Effect, Program, State};
 use hozo_runtime::Error;
 
-use generated::{ClassifiedCalls, DeclaredCalls, DecoratedCalls, LintError, Rule, Setting};
+use generated::{
+    ClassifiedCalls, DeclaredCalls, DecoratedCalls, LintError, Rule, Setting, StatedCalls,
+};
 
 #[rustfmt::skip]
 pub mod generated;
@@ -20,6 +22,7 @@ mod find;
 mod naming;
 mod repeats;
 mod reported;
+mod stated;
 
 /// 葉の実装。
 pub struct Lint;
@@ -117,6 +120,38 @@ impl generated::Leaves for Lint {
         decorated::decorated(calls, program)
     }
 
+    fn valid_element(&self, _: &Program, unit: &State) -> Result<Vec<LintError>, Error> {
+        Ok(stated::optional_element(unit))
+    }
+
+    fn valid_target_operation(
+        &self,
+        program: &Program,
+        unit: &Effect,
+    ) -> Result<Vec<LintError>, Error> {
+        Ok(stated::unshaped(program, unit))
+    }
+
+    fn valid_row_form(&self, program: &Program, unit: &Effect) -> Result<Vec<LintError>, Error> {
+        Ok(stated::misformed(program, unit))
+    }
+
+    fn valid_effect_throws_once(
+        &self,
+        _: &Program,
+        unit: &Effect,
+    ) -> Result<Vec<LintError>, Error> {
+        Ok(stated::thrown_twice(unit))
+    }
+
+    fn valid_bind_shape(&self, program: &Program, unit: &Bind) -> Result<Vec<LintError>, Error> {
+        Ok(stated::listed(program, unit))
+    }
+
+    fn stated(&self, calls: &dyn StatedCalls, program: &Program) -> Result<Vec<LintError>, Error> {
+        stated::stated(calls, program)
+    }
+
     fn reported(
         &self,
         errors: &Vec<LintError>,
@@ -173,6 +208,18 @@ impl generated::RuleCases for Lint {
     }
     fn rel_req4(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::RelReq4)
+    }
+    fn state_req3(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::StateReq3)
+    }
+    fn state_req1(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::StateReq1)
+    }
+    fn state_req8(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::StateReq8)
+    }
+    fn bind_req6(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::BindReq6)
     }
 }
 

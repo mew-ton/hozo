@@ -1,21 +1,24 @@
-//! 効果の宣言の IR（ANALYZER_REQ56、ANALYZER_REQ80）と、宛先の遷移の判定（ANALYZER_REQ57）。
+//! 効果の宣言の IR（ANALYZER_REQ56、ANALYZER_REQ80）と、宛先の遷移の判定（ANALYZER_REQ57）、行の遷移の判定（ANALYZER_REQ94）。
 
 use std::collections::HashMap;
 
 use hozo_ir::generated::{
     AnyCases, BuiltinTarget, CarriedCalls, CaseSet, ClassifySubject, Decl, Effect, EffectTarget,
-    ListedCases, OpParam, Operation, RowTransition, StateShape, TransitionTarget, Type,
+    ListedCases, OpParam, Operation, OptionalType, RowTransition, StateShape, TransitionTarget,
+    Type,
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, EffectDecl, Transition, Tree};
 use crate::applied::{applied, owned};
 use crate::built::MISSING_TYPE;
-use crate::built::{fqn, op_param, span, state, state_of, target, written, Written, MISSING_STATE};
+use crate::built::{
+    fqn, missing, op_param, span, state, state_of, target, written, Written, MISSING_STATE,
+};
 use crate::classifies;
 use crate::docs::described;
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
-use crate::lexeme::elements;
+use crate::lexeme::{elements, piece};
 use crate::message::error;
 use crate::names::Names;
 use crate::resolve::Place;
@@ -64,18 +67,30 @@ struct Targets<'a> {
     shapes: HashMap<String, Option<StateShape>>,
     /// state の `name` から、`element`。同じ名前の state は、先頭だけ。
     stored: HashMap<String, Type>,
+    /// 型を対象にする classify の `name` から、対象の型と、ケースの名前。同じ名前のものは、その中の先頭だけ。
+    typed: HashMap<String, (Type, Vec<String>)>,
 }
+
+/// 行の分類とケースに結びつかない `as C.K` の、診断の位置と、文言。
+type Unbound = (Token, String);
 
 impl<'a> Targets<'a> {
     fn new(names: &'a Names) -> Targets<'a> {
         let mut found = HashMap::new();
+        let mut typed = HashMap::new();
         for (_, _, decl) in classifies::built(names) {
             let Decl::Classify(classify) = decl else {
                 continue;
             };
-            if let ClassifySubject::States(of) = classify.subject {
-                let cases = classify.cases.into_iter().map(|case| case.name).collect();
-                found.entry(classify.name).or_insert((of.states, cases));
+            let cases = classify.cases.into_iter().map(|case| case.name).collect();
+            match classify.subject {
+                ClassifySubject::States(of) => {
+                    found.entry(classify.name).or_insert((of.states, cases));
+                }
+                ClassifySubject::Type(of) => {
+                    typed.entry(classify.name).or_insert((of.type_, cases));
+                }
+                ClassifySubject::Op(_) | ClassifySubject::Exception(_) => {}
             }
         }
         let mut shapes = HashMap::new();
@@ -92,6 +107,67 @@ impl<'a> Targets<'a> {
             classifies: found,
             shapes,
             stored,
+            typed,
+        }
+    }
+
+    /// `as C.K` の、行の分類の `name`。`Err(None)` は、診断にしない食い違い。
+    fn classified(
+        &self,
+        as_: &Token,
+        state: &str,
+        namespace: &str,
+    ) -> Result<String, Option<Unbound>> {
+        let count = elements(&as_.text).count();
+        let named = piece(as_, 0, count - 1);
+        let case = piece(as_, count - 1, count);
+        let element = self.stored.get(state).ok_or(None)?;
+        let entry = target(self.names, &named, namespace, Place::Unjudged).ok_or(None)?;
+        let pointed = fqn(&entry.namespace, &entry.name.text);
+        let typed = match entry.sort {
+            Some(Sort::Classify) => self.typed.get(&pointed),
+            Some(Sort::Raised | Sort::States) => None,
+            _ => return Err(None),
+        };
+        let Some((subject, cases)) = typed else {
+            let message = format!(
+                "行の遷移の分類 {pointed} は、型を対象にした分類でない（書けるのは、状態 {state} の要素の型を対象にした分類）"
+            );
+            return Err(Some((named, message)));
+        };
+        if missing(subject) {
+            return Err(None);
+        }
+        let optional = Type::Optional(Box::new(OptionalType {
+            of: element.clone(),
+        }));
+        if !classifies::equal(subject, element) && !classifies::equal(subject, &optional) {
+            let message = format!(
+                "行の遷移の分類 {pointed} の対象は、状態 {state} の要素の型でも、その省略できる型でもない"
+            );
+            return Err(Some((named, message)));
+        }
+        if !cases.contains(&case.text) {
+            let message = format!(
+                "行の遷移のケース {} は、分類 {pointed} のケースではない（{}）",
+                case.text,
+                cases.join(" / ")
+            );
+            return Err(Some((case, message)));
+        }
+        Ok(pointed)
+    }
+
+    /// 行の引数の名前。ちょうど一つでなければ、ない。
+    fn row_param<'p>(&self, state: &str, params: &'p [OpParam]) -> Option<&'p str> {
+        let element = self.stored.get(state)?;
+        let mut rows = params.iter().filter(|param| {
+            classifies::equal(&param.type_, element)
+                || matches!(&param.type_, Type::Case(narrowed) if classifies::equal(&narrowed.of, element))
+        });
+        match (rows.next(), rows.next()) {
+            (Some(only), None) => Some(&only.name),
+            _ => None,
         }
     }
 
@@ -127,17 +203,8 @@ impl<'a> Targets<'a> {
 
     /// ANALYZER_REQ80
     fn row(&self, as_: &Token, state: &str, params: &[OpParam], namespace: &str) -> RowTransition {
-        let mut rows = params.iter().filter(|param| {
-            let Some(element) = self.stored.get(state) else {
-                return false;
-            };
-            classifies::equal(&param.type_, element)
-                || matches!(&param.type_, Type::Case(narrowed) if classifies::equal(&narrowed.of, element))
-        });
-        let param = match (rows.next(), rows.next()) {
-            (Some(only), None) => only.name.clone(),
-            _ => MISSING_PARAM.to_string(),
-        };
+        let param = self.row_param(state, params).unwrap_or(MISSING_PARAM);
+        let param = param.to_string();
         if as_.text == "else" {
             return RowTransition {
                 param,
@@ -145,27 +212,12 @@ impl<'a> Targets<'a> {
                 to: None,
             };
         }
-        let mut written = elements(&as_.text);
-        let to = written.next_back().unwrap_or_default().to_string();
-        let name = Token {
-            text: written.collect::<Vec<_>>().join("."),
-            ..as_.clone()
-        };
-        let classify = match target(self.names, &name, namespace, Place::Unjudged) {
-            Some(entry)
-                if matches!(
-                    entry.sort,
-                    Some(Sort::Classify | Sort::Raised | Sort::States)
-                ) =>
-            {
-                fqn(&entry.namespace, &entry.name.text)
-            }
-            _ => MISSING_CLASSIFY.to_string(),
-        };
+        let to = elements(&as_.text).next_back().unwrap_or_default();
+        let classify = self.classified(as_, state, namespace);
         RowTransition {
             param,
-            classify: Some(classify),
-            to: Some(to),
+            classify: Some(classify.unwrap_or_else(|_| MISSING_CLASSIFY.to_string())),
+            to: Some(to.to_string()),
         }
     }
 
@@ -334,6 +386,52 @@ pub(crate) fn valid_transitions(names: &Names) -> Vec<ParseError> {
         let before = stray(&written, &transition.before, &cases, "前", &of);
         let after = stray(&written, &transition.after, &cases, "後", &of);
         found.extend(before.into_iter().chain(after));
+    }
+    found
+}
+
+/// ANALYZER_REQ94
+pub(crate) fn valid_rows(names: &Names) -> Vec<ParseError> {
+    let targets = Targets::new(names);
+    let mut found = Vec::new();
+    for written in written(names, effect_of) {
+        let decl = written.decl;
+        let Some(tree::EffectTarget::Builtin(builtin)) = &decl.type_.target else {
+            continue;
+        };
+        let Some(as_) = &builtin.row else {
+            continue;
+        };
+        let state = targets.builtin(&builtin.target, written.namespace).state;
+        if targets.stored.get(&state).is_none_or(missing) {
+            continue;
+        }
+        if as_.text != "else" {
+            match targets.classified(as_, &state, written.namespace) {
+                Ok(_) => {}
+                Err(None) => continue,
+                Err(Some((at, message))) => {
+                    found.push(error(Rule::StateReq7, written.file, at, message));
+                    continue;
+                }
+            }
+        }
+        let place = (written.file, written.namespace);
+        let own = owned(&decl.params);
+        let params: Vec<OpParam> = decl
+            .params
+            .iter()
+            .map(|each| op_param(names, place, &own, each))
+            .collect();
+        if params.iter().any(|param| missing(&param.type_)) {
+            continue;
+        }
+        if targets.row_param(&state, &params).is_none() {
+            let message = format!(
+                "行の遷移を書いた効果は、型が、状態 {state} の要素の型か、それを絞り込んだ型の引数を、ちょうど一つ持つ"
+            );
+            found.push(error(Rule::StateReq7, written.file, as_.clone(), message));
+        }
     }
     found
 }

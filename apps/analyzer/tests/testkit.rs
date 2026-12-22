@@ -833,6 +833,32 @@ impl ValidCommentTagsCases for Cases {
     }
 }
 
+impl ValidRowsCases for Cases {
+    /// 行の分類のケースでない名前を、行の遷移に書いた効果: その名前が、STATE_REQ7。
+    fn ok(&self) -> ValidRowsCase {
+        ValidRowsCase {
+            names: names(
+                "state s: list<string>;\nclassify C of string { A; B; }\neffect fn a(row: string): effects s.put as C.A;\neffect fn b(row: string): effects s.put as C.X;\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "STATE_REQ7", PATH)), (4, "X"))),
+        }
+    }
+}
+
+impl ValidBindsCases for Cases {
+    /// 一つの op の、二つの引数に当たる `bind`: その状態の名前が、BIND_REQ1。
+    fn ok(&self) -> ValidBindsCase {
+        ValidBindsCase {
+            names: names(
+                "namespace a {\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  fn g(x: Token, y: Token);\n}\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "BIND_REQ1", PATH)), (4, "token"))),
+        }
+    }
+}
+
 impl ValidDecoratorDeclsCases for Cases {
     /// 本体を持ち、包む相手を受ける引数を持たない `decorator fn`: DEC_REQ24。
     fn ok(&self) -> ValidDecoratorDeclsCase {
@@ -1051,6 +1077,12 @@ impl LeafCases for Cases {
         self
     }
     fn valid_transitions(&self) -> &dyn ValidTransitionsCases {
+        self
+    }
+    fn valid_rows(&self) -> &dyn ValidRowsCases {
+        self
+    }
+    fn valid_binds(&self) -> &dyn ValidBindsCases {
         self
     }
     fn valid_results(&self) -> &dyn ValidResultsCases {
@@ -1306,6 +1338,18 @@ impl RuleExamples for Cases {
     }
     fn dec_req27(&self) -> ParseError {
         error("DEC_REQ27")
+    }
+    fn state_req7(&self) -> ParseError {
+        error("STATE_REQ7")
+    }
+    fn bind_req1(&self) -> ParseError {
+        error("BIND_REQ1")
+    }
+    fn bind_req2(&self) -> ParseError {
+        error("BIND_REQ2")
+    }
+    fn bind_req5(&self) -> ParseError {
+        error("BIND_REQ5")
     }
     fn cls_req10(&self) -> ParseError {
         error("CLS_REQ10")

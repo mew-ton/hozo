@@ -37,16 +37,8 @@ pub trait RuleExamples {
     fn state_req3(&self) -> crate::generated::LintError;
     /// state_req1 は、ケース STATE_REQ1 に当たる値。
     fn state_req1(&self) -> crate::generated::LintError;
-    /// state_req7 は、ケース STATE_REQ7 に当たる値。
-    fn state_req7(&self) -> crate::generated::LintError;
     /// state_req8 は、ケース STATE_REQ8 に当たる値。
     fn state_req8(&self) -> crate::generated::LintError;
-    /// bind_req1 は、ケース BIND_REQ1 に当たる値。
-    fn bind_req1(&self) -> crate::generated::LintError;
-    /// bind_req2 は、ケース BIND_REQ2 に当たる値。
-    fn bind_req2(&self) -> crate::generated::LintError;
-    /// bind_req5 は、ケース BIND_REQ5 に当たる値。
-    fn bind_req5(&self) -> crate::generated::LintError;
     /// bind_req6 は、ケース BIND_REQ6 に当たる値。
     fn bind_req6(&self) -> crate::generated::LintError;
     /// wire_req19 は、ケース WIRE_REQ19 に当たる値。
@@ -247,39 +239,11 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case STATE_REQ1, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/STATE_REQ7", || {
-        match crate::generated::classify_rule(cases, &x.state_req7()) {
-            Ok(crate::generated::Rule::StateReq7) => {}
-            Ok(kind) => panic!("want case STATE_REQ7, got {}", kind.name()),
-            Err(err) => panic!("want case STATE_REQ7, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/STATE_REQ8", || {
         match crate::generated::classify_rule(cases, &x.state_req8()) {
             Ok(crate::generated::Rule::StateReq8) => {}
             Ok(kind) => panic!("want case STATE_REQ8, got {}", kind.name()),
             Err(err) => panic!("want case STATE_REQ8, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/BIND_REQ1", || {
-        match crate::generated::classify_rule(cases, &x.bind_req1()) {
-            Ok(crate::generated::Rule::BindReq1) => {}
-            Ok(kind) => panic!("want case BIND_REQ1, got {}", kind.name()),
-            Err(err) => panic!("want case BIND_REQ1, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/BIND_REQ2", || {
-        match crate::generated::classify_rule(cases, &x.bind_req2()) {
-            Ok(crate::generated::Rule::BindReq2) => {}
-            Ok(kind) => panic!("want case BIND_REQ2, got {}", kind.name()),
-            Err(err) => panic!("want case BIND_REQ2, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/BIND_REQ5", || {
-        match crate::generated::classify_rule(cases, &x.bind_req5()) {
-            Ok(crate::generated::Rule::BindReq5) => {}
-            Ok(kind) => panic!("want case BIND_REQ5, got {}", kind.name()),
-            Err(err) => panic!("want case BIND_REQ5, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/BIND_REQ6", || {

@@ -341,16 +341,28 @@ impl<'a> Subjects<'a> {
                 }
             }
         };
-        let absent = decl
-            .cases
-            .iter()
-            .zip(&cases)
-            .find(|(_, typings)| {
-                typings
-                    .iter()
-                    .any(|typed| typed.typing.by == NarrowBy::None)
-            })
-            .map(|(case, _)| case.name.text.clone());
+        let first = |by: NarrowBy| {
+            let narrowed = |typed: &Typed| typed.typing.by == by;
+            cases
+                .iter()
+                .position(|typings| typings.iter().any(narrowed))
+        };
+        let one = match &subject {
+            ClassifySubject::States(states) => states.states.len() == 1,
+            _ => true,
+        };
+        // 残りのケースが、値がないことだけに当たるのは、ほかのケースが、どれも、値があることで決まるとき
+        let rest = first(NarrowBy::Else).filter(|rest| {
+            let mut others = cases.iter().enumerate().filter(|(at, _)| at != rest);
+            let present = |(_, typings): (usize, &Vec<Typed>)| {
+                let presence = |typed: &Typed| typed.typing.by == NarrowBy::Presence;
+                !typings.is_empty() && typings.iter().all(presence)
+            };
+            one && cases.len() > 1 && others.all(present)
+        });
+        let absent = first(NarrowBy::None)
+            .or(rest)
+            .map(|at| decl.cases[at].name.text.clone());
         let place = (written.file, written.namespace);
         let name = fqn(written.namespace, &decl.name.text);
         let of = Classified {
@@ -608,7 +620,8 @@ fn unremaining(
     if others.is_empty() {
         return Some("ほかのケースが、一つもない");
     }
-    if classify.absent.is_some() {
+    let none = |typing: &CaseTyping| typing.by == NarrowBy::None;
+    if classify.cases.iter().any(|case| case.as_.iter().any(none)) {
         return Some("as none のケースのある分類には、残りがない");
     }
     if others.iter().any(|case| case.as_.is_empty()) {

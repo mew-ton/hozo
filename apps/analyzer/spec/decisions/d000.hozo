@@ -3,7 +3,7 @@
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR32 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR34 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -941,5 +941,41 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR32;
+
+    /**
+     * 効果の行の遷移の結びつきの確かめ（`STATE_REQ7`）と、`bind` が埋める位置の確かめ（`BIND_REQ1`、`BIND_REQ2`、
+     * `BIND_REQ5`）は、IR 生成が行う。確かめる中身は、要求 ANALYZER_REQ94、ANALYZER_REQ95。
+     *
+     * @adr.context 行の遷移の `as C.K` は、分類と、そのケースを指す名前で、分類の対象の型が、状態の要素の型に合うかは、
+     *   型の食い違い。型の式の `T on C.K` の、ケースでない名前は、IR 生成が診断にする。`bind` が埋める位置は、状態の
+     *   要素の型と、引数とフィールドの型が等しいかで決まり、IR 生成が、呼び出しの `bound` のために求める。
+     * @adr.consequence 四つの規則は、IR 生成の規則（`hozo.analyzer.Rule`）で、リンターの規則（`hozo.lint.Rule`）にはない。
+     *   行の分類とケースに結びつかない行の遷移の `RowTransition.classify` は、代わり `$missing:classify`: 行の遷移の形を
+     *   見る規則（`STATE_REQ8`）は、その行の遷移を、見ない。
+     * @adr.alternative リンターが、IR の `RowTransition` と `Bind` から確かめる: `as C.K` の名前の位置を、IR は持たず、
+     *   型が等しいかの決まりと、位置の集め方を、二つのツールが持つ
+     */
+    @adr.proposed
+    ANALYZER_ADR33;
+
+    /**
+     * classify の `absent` は、`as none` のケースがなければ、値がないことだけに当たる、残りのケース（`as else`）の名前を持つ。
+     * 当たる条件は、要求 ANALYZER_REQ43。
+     *
+     * ```hozo
+     * model Order { id: string; }
+     * classify Known of Order? { Found: Order? as Order; Missing: Order? as else; }
+     * ```
+     *
+     * `Known` の `absent` は、`Missing`。
+     *
+     * @adr.context 値がないときに当たるケースを見る規則と基底（行を消した後のケースを確かめる `STATE_REQ8` など）は、
+     *   `absent` を読む。`Missing` は、`as none` を書いたケースと同じく、値がないときにだけ当たる。
+     * @adr.consequence `absent` を読む側は、`as none` と `as else` を、見分けない。
+     * @adr.alternative `absent` は、`as none` のケースだけ: 読む側が、それぞれ、ケースの `as` の並びから、値がないときに
+     *   当たるケースを求める
+     */
+    @adr.proposed
+    ANALYZER_ADR34;
   }
 }

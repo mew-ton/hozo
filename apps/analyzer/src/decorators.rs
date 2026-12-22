@@ -373,11 +373,24 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
         .collect()
 }
 
-/// ANALYZER_REQ60
-pub(crate) fn binds(names: &Names) -> Vec<Bind> {
+/// `bind` の宣言（`Program.binds` の並び）。
+fn bound(names: &Names) -> Vec<Written<'_, BindDecl>> {
     let mut found = written(names, bind_of);
     found.sort_by_key(|written| written.order);
     found
+}
+
+/// `bind` の、ファイルと、状態の名前の字句（`Program.binds` の並び）。
+pub(crate) fn bind_sites(names: &Names) -> Vec<(&str, &Token)> {
+    bound(names)
+        .iter()
+        .map(|written| (written.file, &written.decl.name))
+        .collect()
+}
+
+/// ANALYZER_REQ60
+pub(crate) fn binds(names: &Names) -> Vec<Bind> {
+    bound(names)
         .iter()
         .map(|written| {
             let decl = written.decl;

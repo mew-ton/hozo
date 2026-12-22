@@ -267,6 +267,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validTransitions"))
     }
 
+    /// valid_rows は効果の行の遷移のうち、書き込む状態の行の分類とケースに結びつかないものと、行の引数が、ちょうど一つでないものを探す
+    fn valid_rows(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validRows"))
+    }
+
     /// valid_placed_values は配線の本体の、値と式の、型の誤りと、要素を辿れない値、名前の誤りを探す
     fn valid_placed_values(&self, calls: &dyn ValidPlacedValuesCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validPlacedValues"))
@@ -301,6 +306,11 @@ pub trait Leaves {
     /// `implicit calls` の節と相手が付け先に合わないものを探す
     fn valid_decorator_decls(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validDecoratorDecls"))
+    }
+
+    /// valid_binds は `bind` のうち、一つの op の二つ以上の位置に当たるもの、省略できない位置に当たる、空になりうる状態のもの、前の `bind` と同じ位置に当たるものを探す
+    fn valid_binds(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validBinds"))
     }
 
     /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
@@ -612,6 +622,11 @@ impl Impl {
         self.leaves.valid_transitions(names)
     }
 
+    /// valid_rows は効果の行の遷移のうち、書き込む状態の行の分類とケースに結びつかないものと、行の引数が、ちょうど一つでないものを探す
+    pub(crate) fn valid_rows(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_rows(names)
+    }
+
     /// valid_placed_values は配線の本体の、値と式の、型の誤りと、要素を辿れない値、名前の誤りを探す
     pub(crate) fn valid_placed_values(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_placed_values(self, names)
@@ -646,6 +661,11 @@ impl Impl {
     /// `implicit calls` の節と相手が付け先に合わないものを探す
     pub(crate) fn valid_decorator_decls(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_decorator_decls(names)
+    }
+
+    /// valid_binds は `bind` のうち、一つの op の二つ以上の位置に当たるもの、省略できない位置に当たる、空になりうる状態のもの、前の `bind` と同じ位置に当たるものを探す
+    pub(crate) fn valid_binds(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_binds(names)
     }
 
     /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す

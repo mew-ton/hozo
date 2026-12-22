@@ -25,12 +25,8 @@ pub struct LeavesFake {
     pub decorated: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
     pub valid_element: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::State), Vec<crate::generated::LintError>>,
     pub valid_target_operation: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
-    pub valid_row_binding: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
     pub valid_row_form: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
     pub valid_effect_throws_once: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
-    pub valid_bind_position: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Bind), Vec<crate::generated::LintError>>,
-    pub valid_bind_optional: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Bind), Vec<crate::generated::LintError>>,
-    pub valid_bind_overlap: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Bind), Vec<crate::generated::LintError>>,
     pub valid_bind_shape: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Bind), Vec<crate::generated::LintError>>,
     pub stated: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
     pub valid_single_body: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
@@ -166,28 +162,12 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.valid_target_operation.call("LeavesFake.valid_target_operation", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Effect>::clone(unit)), Some(&|| self.real.valid_target_operation(program, unit)))
     }
 
-    fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_row_binding.call("LeavesFake.valid_row_binding", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Effect>::clone(unit)), Some(&|| self.real.valid_row_binding(program, unit)))
-    }
-
     fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_row_form.call("LeavesFake.valid_row_form", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Effect>::clone(unit)), Some(&|| self.real.valid_row_form(program, unit)))
     }
 
     fn valid_effect_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_effect_throws_once.call("LeavesFake.valid_effect_throws_once", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Effect>::clone(unit)), Some(&|| self.real.valid_effect_throws_once(program, unit)))
-    }
-
-    fn valid_bind_position(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_bind_position.call("LeavesFake.valid_bind_position", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Bind>::clone(unit)), Some(&|| self.real.valid_bind_position(program, unit)))
-    }
-
-    fn valid_bind_optional(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_bind_optional.call("LeavesFake.valid_bind_optional", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Bind>::clone(unit)), Some(&|| self.real.valid_bind_optional(program, unit)))
-    }
-
-    fn valid_bind_overlap(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_bind_overlap.call("LeavesFake.valid_bind_overlap", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Bind>::clone(unit)), Some(&|| self.real.valid_bind_overlap(program, unit)))
     }
 
     fn valid_bind_shape(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
