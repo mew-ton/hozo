@@ -1118,6 +1118,8 @@ namespace hozo.analyzer {
      * | `throws` | `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ。`exceptions` は、節に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`relations` は、節に書いた `prevents` と `keeps` を、書いた順に |
      * | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
      * | `body` | 本体を書いた宣言だけが、持つ（`Requirement.ANALYZER_REQ64`） |
+     * | `inferred` | `reads` は、`Requirement.ANALYZER_REQ70`。`effects` は、`Requirement.ANALYZER_REQ71` |
+     * | `own` | `signature` と同じ要求の、元のもの |
      * | `signature` | `reads` は、`Requirement.ANALYZER_REQ70`。`exceptions` と `effects` は、`Requirement.ANALYZER_REQ71`。`pure` は、`Requirement.ANALYZER_REQ72`。`relations` と `successEffects` は、`Requirement.ANALYZER_REQ73` |
      * | `project` | 持たない |
      * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
@@ -1859,6 +1861,10 @@ namespace hozo.analyzer {
      * op の `signature.reads` は、その op が読む state の `name` の並び。同じ名前は、最初の一つだけ。代わり
      * （`language.IRSpec.Missing`）の名前は、入らない。
      *
+     * `inferred.reads` と `own.reads` は、同じ決まりの並びで、読む state が違う。`inferred.reads` は、循環の op でなければ、
+     * `body` を持てば、本体の文の読む state、持たなければ、`calls` の順に、相手の読む state。循環の op は、空。`own.reads` は、
+     * `inferred.reads` の読む state に、節の state を続けたもの。
+     *
      * | op | 読む state。この順 |
      * |---|---|
      * | 循環の op | 節の state、運ばれた state |
@@ -1900,26 +1906,36 @@ namespace hozo.analyzer {
 
     /**
      * op の `signature.exceptions` と `signature.effects` は、その op の名前空間から見た、op の投げる例外の `name` の並びと、
-     * 起こす効果（`EffectRef`）の並び。どちらも、同じものは、最初の一つだけ。代わり（`language.IRSpec.Missing`）の名前の
-     * 例外と、代わりの名前を持つ効果は、入らない。
+     * 起こす効果（`EffectRef`）の並び。`own.exceptions` と `own.effects` は、元の例外と効果。`inferred.effects` は、元の例外と
+     * 効果の、手順 1 の後の効果。どれも、同じものは、最初の一つだけ。代わり（`language.IRSpec.Missing`）の名前の例外と、
+     * 代わりの名前を持つ効果は、入らない。
      *
-     * 名前空間 `v` から見た、op の例外と効果は、空の並びから、次の順に決まる。「足す」は、まだないものを、末尾に足す。
-     * 循環の op と、同じ名前の op の宣言の扱いは、`Requirement.ANALYZER_REQ70`。
+     * 名前空間 `v` から見た、op の例外と効果は、元の例外と効果に、出どころごとの結果を合わせて、決まる。「足す」は、まだない
+     * ものを、末尾に足す。循環の op と、同じ名前の op の宣言の扱いは、`Requirement.ANALYZER_REQ70`。
+     *
+     * 元の例外と効果は、デコレータを当てる前の、op の例外と効果。空の並びから、次の順に決まる:
      *
      * 1. 循環の op でなければ: `body` を持てば、本体の文の例外と効果を、足す。持たなければ、`calls` の順に、相手の例外と効果を、
      *    足す。
      * 2. `throws` の節の順に、その `exceptions` を、足す。`Op.effects` を、足す。
-     * 3. `carried.effects` の順に、その効果と、その効果の投げる例外を、足す。
-     * 4. `carried.calls` の順に、その `callee` の例外と効果を、足す。循環の op は、相手が循環の op のものを、飛ばす。
-     * 5. `decorators` の、後ろの適用から順に、適用の運ぶ宣言（`Requirement.ANALYZER_REQ63`）`D` ごとに、デコレータの表。
-     *    運ぶ宣言のない適用は、飛ばす。
+     *
+     * 出どころは、次の順。出どころの結果は、元の例外と効果から始めて、その出どころだけを当てたもの。ほかの出どころの結果は、
+     * 見ない:
+     *
+     * 1. 運ぶもの: `carried.effects` の順に、その効果と、その効果の投げる例外を、足す。続けて、`carried.calls` の順に、その
+     *    `callee` の例外と効果を、足す。循環の op は、相手が循環の op のものを、飛ばす。
+     * 2. `decorators` の適用を、書いた順に、一つずつ: 適用の運ぶ宣言（`Requirement.ANALYZER_REQ63`）`D` の、デコレータの表。
+     *    運ぶ宣言のない適用は、出どころにならない。
+     *
+     * op の例外は、元の例外のうち、どの出どころの結果にもあるものを、元の順に。続けて、出どころの順に、その結果にあって、元の
+     * 例外にないものを、結果の順に、足す。op の効果も、同じ。
      *
      * デコレータの表。節の例外は、節の順に、その `exceptions` を、その順に。`$param:名前` は、引数の値
      * （`Requirement.ANALYZER_REQ63`）の、値の表の名前に置き換える。「外から見る」は、`v` が、op の名前空間でないこと:
      *
      * | `D` | すること。この順 |
      * |---|---|
-     * | `body` を持つ | 循環の op でなければ、例外と効果を、空の並びに、`D.body` の文の例外と効果を足したものに、置き換える。`ProceedCallee` の例外と効果は、置き換える前の例外と効果。続けて、循環の op でも、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
+     * | `body` を持つ | 循環の op でなければ、例外と効果を、空の並びに、`D.body` の文の例外と効果を足したものに、置き換える。続けて、循環の op でも、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
      * | `body` を持たない | `D.catches` の節の順に、節の例外のうち、今の例外にあるものを、除く。`mode` が `halts` の節は、一つ除くたびに、`halts` の名前（`$param:名前` は、同じ置き換え）ごとに、効果の表（`Requirement.ANALYZER_REQ63`）の `NamedEffect` と、その効果の投げる例外を、足す。足した例外も、後ろの節と、後ろの例外の対象。続けて、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
      *
      * 相手（`Callee`）の例外と効果。`n` は、op の名前空間。デコレータの本体の中の相手も、付けた op の名前空間:
@@ -1928,7 +1944,7 @@ namespace hozo.analyzer {
      * |---|---|---|
      * | `OpCallee` | `n` から見た、指す op の例外 | `n` から見た、指す op の効果 |
      * | `EffectCallee` | その `effect` の投げる例外 | その `effect` |
-     * | `ProceedCallee` | デコレータの表の、置き換える前の例外 | 置き換える前の効果 |
+     * | `ProceedCallee` | 元の例外 | 元の効果 |
      * | ほか | なし | なし |
      *
      * 効果の投げる例外は、`NamedEffect` の指す effect の宣言の `throws`。`DirectEffect` と、指す先のない名前は、なし。
@@ -1959,13 +1975,16 @@ namespace hozo.analyzer {
      * - `decorators` が、空。
      * - `signature.reads`（`Requirement.ANALYZER_REQ70`）と、`signature.effects`（`Requirement.ANALYZER_REQ71`）が、空。
      * - 循環の op でなければ: 本体の中の `Call` と、`calls` の、`OpCallee` の指す op が、どれも `signature.pure`。
+     *
+     * `own.pure` は、`own.reads` と `own.effects` が、空で、三つめが成り立つとき、真。
      */
     ANALYZER_REQ72;
 
     /**
      * op の `signature.relations` は、`signature.exceptions` と `signature.effects`（`Requirement.ANALYZER_REQ71`）のすべての
      * 組の、例外が起きたときの効果の状態。例外の順、その中で、効果の順。`signature.successEffects` は、効果ごとの、成功した
-     * ときの効果の状態。効果の順。どちらも、op の名前空間から見たもの。
+     * ときの効果の状態。効果の順。どちらも、op の名前空間から見たもの。`own.relations` と `own.successEffects` は、同じ
+     * 決まりの並びで、`own.exceptions` と `own.effects` の、元の状態。
      *
      * 状態（`language.ir.EffectState`）は、`kept`（起きた）、`prevented`（起きていない）、`unknown`（決まらない）。二つの状態の
      * 合わせ方は、二つ:
@@ -1976,17 +1995,26 @@ namespace hozo.analyzer {
      * | 合流（二つの道が、一つになる） | 同じなら、その状態。ほかは、`unknown` |
      *
      * 名前空間 `v` から見た、op の状態は、`Requirement.ANALYZER_REQ71` の手順に沿って、決まる。例外と効果の並びと、言葉
-     * （循環の op、運ぶ宣言 `D`、節の例外、外から見る、相手、効果の投げる例外）は、その要求のもの。状態の決まっていない組の、今の状態は、
-     * いつも `unknown`。
+     * （元の例外と効果、出どころ、循環の op、運ぶ宣言 `D`、節の例外、外から見る、相手、効果の投げる例外）は、その要求のもの。
+     * 状態の決まっていない組の、今の状態は、いつも `unknown`。
+     *
+     * 元の状態は、元の例外と効果の手順に沿って、決まる:
      *
      * 1. 循環の op でなければ: `body` を持てば、本体の文の状態。持たなければ、`calls` の相手の例外と効果の、すべての組と、
      *    その効果の成功の状態が、`unknown`。
      * 2. `throws` の節の例外のうち、ここで足したものは、今の効果ごとに、`Op.throws` の節の状態。`Op.effects` のうち、ここで
      *    足した効果は、今の例外ごとに、`Op.throws` の節の状態で、成功の状態は、`kept`。
-     * 3. `carried.effects` の順に、運ばれた効果の表。続けて、その順に、その効果の投げる例外ごとに、投げる例外の表。
-     * 4. `carried.calls` の順に（循環の op は、相手が循環の op のものを、飛ばす）、その `callee` の例外ごとに、今の効果との組を、
-     *    `unknown`。その `callee` の効果ごとに、今の例外との組と、成功の状態を、`unknown`。
-     * 5. `decorators` の、後ろの適用から順に、デコレータの状態の表。
+     *
+     * 出どころの結果の状態は、元の状態から始めて、その出どころだけを当てたもの:
+     *
+     * 1. 運ぶもの: `carried.effects` の順に、運ばれた効果の表。続けて、その順に、その効果の投げる例外ごとに、投げる例外の表。
+     *    続けて、`carried.calls` の順に（循環の op は、相手が循環の op のものを、飛ばす）、その `callee` の例外ごとに、今の
+     *    効果との組を、`unknown`。その `callee` の効果ごとに、今の例外との組と、成功の状態を、`unknown`。
+     * 2. `decorators` の適用: デコレータの状態の表。
+     *
+     * op の、例外と効果の組の状態は、その組の状態を決めた出どころの、結果の状態が、どれも同じなら、その状態。違えば、`unknown`。
+     * 決めた出どころがなければ、元の状態。出どころが、組の状態を決めるのは、その結果に、その組があり、元の例外と効果に、その
+     * 組がないか、結果の状態が、元の状態と違うとき。成功の状態も、同じ決まり。
      *
      * 節の状態は、節の並びのうち、その例外を、節の例外に持つ節の `relations` が、`prevents` だけなら `prevented`、`keeps` だけ
      * なら `kept`。ほか（どちらもない、どちらもある）は、`unknown`。
@@ -2010,7 +2038,7 @@ namespace hozo.analyzer {
      *
      * | `D` | すること。この順 |
      * |---|---|
-     * | `body` を持つ | 循環の op でなければ、状態を、`D.body` の文の状態に、置き換える。`ProceedCallee` の状態は、置き換える前の状態。続けて、循環の op でも、`D.throws` の節の例外のうち、ここで足したものは、今の効果ごとに、`D.throws` の節の状態。外から見るなら、`D.outerThrows` の節を足す |
+     * | `body` を持つ | 循環の op でなければ、状態を、`D.body` の文の状態に、置き換える。続けて、循環の op でも、`D.throws` の節の例外のうち、ここで足したものは、今の効果ごとに、`D.throws` の節の状態。外から見るなら、`D.outerThrows` の節を足す |
      * | `body` を持たない | `D.catches` の節で、例外を一つ除くたびに、受ける表。続けて、`D.throws` の節を足す。外から見るなら、`D.outerThrows` の節を足す |
      *
      * 受ける表。除く例外は、`X`:
@@ -2034,8 +2062,7 @@ namespace hozo.analyzer {
      * | `TryStmt` | 表の後ろの、`TryStmt` の項 | 同じ項 |
      *
      * - 相手の状態は、`OpCallee` なら、文を書いた op の名前空間から見た、指す op の状態。`EffectCallee` なら、その効果の、
-     *   成功の状態が `kept`、効果の投げる例外との組が `prevented`。`ProceedCallee` なら、デコレータの状態の表の、置き換える
-     *   前の状態。相手の効果でない効果の状態は、どれも `prevented`。`returns` を見るのは、`OpCallee` だけ。
+     *   成功の状態が `kept`、効果の投げる例外との組が `prevented`。`ProceedCallee` なら、元の状態。相手の効果でない効果の状態は、どれも `prevented`。`returns` を見るのは、`OpCallee` だけ。
      * - 代わりの名前の例外は、出どころにならない。
      * - 回の初めの状態は、効果ごとに: `for` の前の状態から、`body` を一度辿って進んだ状態が、前の状態と同じなら、その状態。
      *   違えば、`unknown`。進まなければ、前の状態。`ForStmt` の `disjoint` は、見ない。

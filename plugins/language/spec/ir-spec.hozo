@@ -43,6 +43,7 @@ namespace hozo.language {
      * @spec.rule `X as else` は `by: "else"`、`X as none` は `by: "none"` かつ `Classify.absent` に記録。`match` の `else =>` は残余ケースを宣言順に `cases` へ展開し `else: true`。アーム本体 `none` は `body: none`
      * @spec.rule ユニオン内インライン model `Ready: { ... }` は `<ユニオン FQN>.Ready`（`synthesizedFrom` 付き）としてユニオン直後に合成しアーム型を `ref` にする。名前付きデコレータ適用は元デコレータへ展開し `via` を記録。残りの引数は `list` 値 1 件へまとめる
      * @spec.rule デコレータの `reads` / `effects` 節は `$param:` を置換して `Op.carried` に置き、`Op.reads` / `Op.effects` には足さない。複数行 `throws` は節ごとに `Relation` が異なるためまとめない
+     * @spec.rule op の型は、出どころごとに分けて持つ: 書いたもの（`Op.reads` / `Op.effects` / `Op.throws`）、本体か `calls` の節から算出したもの（`Op.inferred`）、その二つを合わせた、デコレータを当てる前の型（`Op.own`）、デコレータを合わせた後の型（`Op.signature`）
      * @spec.scope 正規化しないもの: op の引数並び（そのまま保持）、デコレータの `throws` / `catches` 節順（差し引き結果は `Signature` に保持）
      */
     Normalization;
@@ -71,7 +72,7 @@ namespace hozo.language {
     /**
      * IR の版と互換性方針。
      *
-     * @spec.rule `Program.version` と `View.version` は同じ値で、今の版は `"0.40"` とする
+     * @spec.rule `Program.version` と `View.version` は同じ値で、今の版は `"0.41"` とする
      * @spec.rule `Program` / `View` 構造、プラグインとのやり取りの形、プラグインが分岐に使う IR 固定名（核の型名・標準分類ケース名）、マニフェストのキー、配布語彙宣言が変わったときに版を上げる（構造が変わらない意味変更では上げない）
      * @spec.rule 0.x の間はあらゆる変更で版を上げ、hozoc とプラグインの版を完全一致させる
      * @spec.rule 1.0 以降は `<major>.<minor>` 形式とし、追加のみはマイナー版、破壊的変更はメジャー版を上げる

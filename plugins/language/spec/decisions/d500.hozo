@@ -271,5 +271,95 @@ namespace hozo.decisions.language {
     @adr.amends(Decision200.LANG_ADR297, Decision200.LANG_ADR259)
     @adr.accepted
     LANG_ADR508;
+
+    /**
+     * op に付けたデコレータは、順序を持たない
+     *
+     * デコレータは、付けた op の、デコレータを当てる前の型（元の型）だけを見る。同じ op に付けた、ほかのデコレータの結果は、
+     * 見ない。op の型は、元の型に、デコレータごとの差を合わせたもので、デコレータを書く順を入れ替えても、変わらない。
+     *
+     * ```hozo
+     * namespace shop {
+     *   exception Missing;
+     *   exception Stale;
+     *   exception Denied;
+     *   decorator fn tolerant(): catches Missing recovers;
+     *   decorator fn guarded() throws Denied {
+     *     next();
+     *   }
+     *   fn load(): throws Missing, Stale;
+     *
+     *   @guarded
+     *   @tolerant
+     *   fn refresh() {
+     *     load();
+     *   }
+     * }
+     * ```
+     *
+     * `refresh` の元の型が投げるのは、`Missing` と `Stale`。`tolerant` の差は、`Missing` を除くこと、`guarded` の差は、
+     * `Denied` を足すこと。`refresh` が投げるのは、`Stale` と `Denied`。
+     *
+     * - デコレータの差は、元の型に、そのデコレータだけを当てた結果と、元の型との違い: 除いた例外と効果、足した例外と効果、
+     *   変えた効果の状態。
+     * - op の例外と効果は、元の型のものから、どれかのデコレータが除いたものを除き、どれかのデコレータが足したものを足したもの。
+     * - 効果の状態は、変えたデコレータの結果が、どれも同じなら、その状態。違えば、`unknown`。
+     * - 本体を持つデコレータも、同じ: 本体の `next()` は、元の型の関数の呼び出し。
+     * - デコレータが運ぶ `reads`、`effects`、`implicit calls` は、まとめて、元の型への差の一つ。
+     *
+     * @adr.context デコレータを、書いた順に、一つずつ当てて型を求めると、デコレータの結果が、ほかのデコレータの結果に依る:
+     *   内側のデコレータが足した例外を、外側のデコレータが受ける、内側が先に受けた例外は、外側には相手がない、など。
+     *   型を読む人も、規則を確かめるツールも、当てる途中の型を、順に追うことになる。
+     * @adr.consequence デコレータが足した例外（`halts` の効果の投げる例外など）を、同じ op に付けた、ほかのデコレータの
+     *   `catches` は、受けない: その例外は、op の型に残る。同じ例外を、二つのデコレータが受ける形は、どちらも、元の型に
+     *   相手を持つ。
+     * @adr.alternative 書いた順に当てる: 上のとおり、当てる途中の型が、設計に入る
+     * @adr.alternative デコレータの種類で、当てる順を決める（受けるものを先、足すものを後）: 書く順には依らないが、種類の間の
+     *   順が残り、受けも足しもする、本体を持つデコレータの置き場がない
+     */
+    @adr.proposed
+    LANG_ADR509;
+
+    /**
+     * IR の op は、本体から算出したもの（`inferred`）と、デコレータを当てる前の型（`own`）を持つ
+     *
+     * `language.ir.Op` に、項目を二つ足す。IR の版は、`"0.41"`。
+     *
+     * | 項目 | 中身 |
+     * |---|---|
+     * | `inferred` | 本体か、`calls` の節から算出した、効果（`effects`）と、読む状態（`reads`）。節に書いたものと、デコレータが運ぶものは、入らない |
+     * | `own` | デコレータを当てる前の型。`inferred` に、節に書いたもの（`reads`、`effects`、`throws`）を合わせたもの。形は、`signature` と同じ（`language.ir.Signature`） |
+     *
+     * ```hozo
+     * namespace shop {
+     *   state orders: list<string>;
+     *   effect fn place(): effects orders.post;
+     *   exception Closed;
+     *   decorator fn tolerant(): catches Closed recovers;
+     *   fn check(): throws Closed;
+     *   fn write(): effects place { place(); }
+     *
+     *   @tolerant
+     *   fn order() {
+     *     check();
+     *     write();
+     *   }
+     * }
+     * ```
+     *
+     * `order` の `own` は、例外が `Closed`、効果が `place`、`Closed` が起きたときの `place` の状態が `prevented`、成功した
+     * ときの状態が `kept`。`signature` は、例外がなく、成功したときの `place` の状態が `unknown`。
+     *
+     * @adr.context IR が、節に書いたもの（`Op.effects` など）と、デコレータまで合わせた後の型（`Op.signature`）だけを持つと、
+     *   IR を読む側は、型の中身が、どこから来たかを、見分けられない: 節に書いた効果を、本体が起こすか、デコレータの
+     *   `catches` の例外を、元の関数が投げるか、受けた例外で、効果が、起きたか分からなくなるか。
+     * @adr.consequence IR を読むツール（リンター、文書を作るツール）は、型を計算し直さずに、書いたもの、算出したもの、
+     *   デコレータを当てる前の型、op の型を、比べられる。
+     * @adr.alternative IR を読む側が、本体と、呼ぶ先の型から、算出し直す: 型の計算を、IR を作る側と、読む側の、二つが持つ
+     * @adr.alternative `own` の要素ごとに、書いたか、算出したかの印を付け、`inferred` を持たない: `own` と `signature` の
+     *   形が、別のものになる
+     */
+    @adr.proposed
+    LANG_ADR510;
   }
 }
