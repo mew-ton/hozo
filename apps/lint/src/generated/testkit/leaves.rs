@@ -268,20 +268,6 @@ pub struct ValidTargetOperationCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidRowBindingCases は、op hozo.lint.validRowBinding の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidRowBindingCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidRowBindingCase;
-}
-
-/// ValidRowBindingCase は、op hozo.lint.validRowBinding の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidRowBindingCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Effect,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidRowFormCases は、op hozo.lint.validRowForm の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidRowFormCases {
     /// ok は、正常に終わるケース。
@@ -306,48 +292,6 @@ pub trait ValidEffectThrowsOnceCases {
 pub struct ValidEffectThrowsOnceCase {
     pub program: hozo_ir::generated::Program,
     pub unit: hozo_ir::generated::Effect,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
-/// ValidBindPositionCases は、op hozo.lint.validBindPosition の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidBindPositionCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidBindPositionCase;
-}
-
-/// ValidBindPositionCase は、op hozo.lint.validBindPosition の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidBindPositionCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Bind,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
-/// ValidBindOptionalCases は、op hozo.lint.validBindOptional の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidBindOptionalCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidBindOptionalCase;
-}
-
-/// ValidBindOptionalCase は、op hozo.lint.validBindOptional の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidBindOptionalCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Bind,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
-/// ValidBindOverlapCases は、op hozo.lint.validBindOverlap の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidBindOverlapCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidBindOverlapCase;
-}
-
-/// ValidBindOverlapCase は、op hozo.lint.validBindOverlap の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidBindOverlapCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Bind,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -1077,12 +1021,8 @@ pub trait LeafCases {
     fn decorated(&self) -> &dyn DecoratedCases;
     fn valid_element(&self) -> &dyn ValidElementCases;
     fn valid_target_operation(&self) -> &dyn ValidTargetOperationCases;
-    fn valid_row_binding(&self) -> &dyn ValidRowBindingCases;
     fn valid_row_form(&self) -> &dyn ValidRowFormCases;
     fn valid_effect_throws_once(&self) -> &dyn ValidEffectThrowsOnceCases;
-    fn valid_bind_position(&self) -> &dyn ValidBindPositionCases;
-    fn valid_bind_optional(&self) -> &dyn ValidBindOptionalCases;
-    fn valid_bind_overlap(&self) -> &dyn ValidBindOverlapCases;
     fn valid_bind_shape(&self) -> &dyn ValidBindShapeCases;
     fn stated(&self) -> &dyn StatedCases;
     fn valid_single_body(&self) -> &dyn ValidSingleBodyCases;
@@ -1329,16 +1269,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.lint.validRowBinding/OK", || {
-        let k = c.valid_row_binding().ok();
-        let got = leaves.valid_row_binding(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
     s.case("hozo.lint.validRowForm/OK", || {
         let k = c.valid_row_form().ok();
         let got = leaves.valid_row_form(&k.program, &k.unit);
@@ -1352,36 +1282,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validEffectThrowsOnce/OK", || {
         let k = c.valid_effect_throws_once().ok();
         let got = leaves.valid_effect_throws_once(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validBindPosition/OK", || {
-        let k = c.valid_bind_position().ok();
-        let got = leaves.valid_bind_position(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validBindOptional/OK", || {
-        let k = c.valid_bind_optional().ok();
-        let got = leaves.valid_bind_optional(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validBindOverlap/OK", || {
-        let k = c.valid_bind_overlap().ok();
-        let got = leaves.valid_bind_overlap(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

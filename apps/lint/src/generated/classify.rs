@@ -23,11 +23,7 @@ pub enum Rule {
     RelReq4,
     StateReq3,
     StateReq1,
-    StateReq7,
     StateReq8,
-    BindReq1,
-    BindReq2,
-    BindReq5,
     BindReq6,
     WireReq19,
     StateReq5,
@@ -91,11 +87,7 @@ impl Rule {
             Rule::RelReq4 => "REL_REQ4",
             Rule::StateReq3 => "STATE_REQ3",
             Rule::StateReq1 => "STATE_REQ1",
-            Rule::StateReq7 => "STATE_REQ7",
             Rule::StateReq8 => "STATE_REQ8",
-            Rule::BindReq1 => "BIND_REQ1",
-            Rule::BindReq2 => "BIND_REQ2",
-            Rule::BindReq5 => "BIND_REQ5",
             Rule::BindReq6 => "BIND_REQ6",
             Rule::WireReq19 => "WIRE_REQ19",
             Rule::StateReq5 => "STATE_REQ5",
@@ -209,25 +201,9 @@ pub trait RuleCases {
     fn state_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ1"))
     }
-    /// state_req7 はケース STATE_REQ7 の述語。
-    fn state_req7(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ7"))
-    }
     /// state_req8 はケース STATE_REQ8 の述語。
     fn state_req8(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ8"))
-    }
-    /// bind_req1 はケース BIND_REQ1 の述語。
-    fn bind_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.BIND_REQ1"))
-    }
-    /// bind_req2 はケース BIND_REQ2 の述語。
-    fn bind_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.BIND_REQ2"))
-    }
-    /// bind_req5 はケース BIND_REQ5 の述語。
-    fn bind_req5(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.BIND_REQ5"))
     }
     /// bind_req6 はケース BIND_REQ6 の述語。
     fn bind_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -416,11 +392,7 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("REL_REQ4", Rule::RelReq4, c.rel_req4(v)),
             ("STATE_REQ3", Rule::StateReq3, c.state_req3(v)),
             ("STATE_REQ1", Rule::StateReq1, c.state_req1(v)),
-            ("STATE_REQ7", Rule::StateReq7, c.state_req7(v)),
             ("STATE_REQ8", Rule::StateReq8, c.state_req8(v)),
-            ("BIND_REQ1", Rule::BindReq1, c.bind_req1(v)),
-            ("BIND_REQ2", Rule::BindReq2, c.bind_req2(v)),
-            ("BIND_REQ5", Rule::BindReq5, c.bind_req5(v)),
             ("BIND_REQ6", Rule::BindReq6, c.bind_req6(v)),
             ("WIRE_REQ19", Rule::WireReq19, c.wire_req19(v)),
             ("STATE_REQ5", Rule::StateReq5, c.state_req5(v)),

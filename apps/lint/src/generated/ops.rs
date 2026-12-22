@@ -115,11 +115,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validTargetOperation"))
     }
 
-    /// valid_row_binding は行の遷移（`as` の節）のうち、書き込む状態か、効果の引数に、結びつかないものを探す
-    fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validRowBinding"))
-    }
-
     /// valid_row_form は行の遷移のうち、形が、操作に合わないものを探す
     fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validRowForm"))
@@ -130,27 +125,12 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validEffectThrowsOnce"))
     }
 
-    /// valid_bind_position は埋める位置を、一つの op に、二つ以上持つ `bind` を探す
-    fn valid_bind_position(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validBindPosition"))
-    }
-
-    /// valid_bind_optional は空になりうる状態の `bind` が埋める位置のうち、省略できないものを探す
-    fn valid_bind_optional(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validBindOptional"))
-    }
-
-    /// valid_bind_overlap は前の `bind` と、同じ op の、同じ位置に当たる `bind` を探す
-    fn valid_bind_overlap(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validBindOverlap"))
-    }
-
     /// valid_bind_shape は形が、`single` でも `nullable` でもない状態の `bind` を探す
     fn valid_bind_shape(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validBindShape"))
     }
 
-    /// stated は段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移、効果の例外、`bind` が埋める位置を確かめる
+    /// stated は段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移の形、効果の例外、`bind` の状態の形を確かめる
     fn stated(&self, calls: &dyn StatedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.stated"))
     }
@@ -442,18 +422,10 @@ pub trait StatedCalls {
     fn valid_element(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::State) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_target_operation は op hozo.lint.validTargetOperation を呼ぶ。
     fn valid_target_operation(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_row_binding は op hozo.lint.validRowBinding を呼ぶ。
-    fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_row_form は op hozo.lint.validRowForm を呼ぶ。
     fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_effect_throws_once は op hozo.lint.validEffectThrowsOnce を呼ぶ。
     fn valid_effect_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_bind_position は op hozo.lint.validBindPosition を呼ぶ。
-    fn valid_bind_position(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_bind_optional は op hozo.lint.validBindOptional を呼ぶ。
-    fn valid_bind_optional(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_bind_overlap は op hozo.lint.validBindOverlap を呼ぶ。
-    fn valid_bind_overlap(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_bind_shape は op hozo.lint.validBindShape を呼ぶ。
     fn valid_bind_shape(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error>;
 }
@@ -669,11 +641,6 @@ impl Impl {
         self.leaves.valid_target_operation(program, unit)
     }
 
-    /// valid_row_binding は行の遷移（`as` の節）のうち、書き込む状態か、効果の引数に、結びつかないものを探す
-    pub(crate) fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_row_binding(program, unit)
-    }
-
     /// valid_row_form は行の遷移のうち、形が、操作に合わないものを探す
     pub(crate) fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_row_form(program, unit)
@@ -684,27 +651,12 @@ impl Impl {
         self.leaves.valid_effect_throws_once(program, unit)
     }
 
-    /// valid_bind_position は埋める位置を、一つの op に、二つ以上持つ `bind` を探す
-    pub(crate) fn valid_bind_position(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_bind_position(program, unit)
-    }
-
-    /// valid_bind_optional は空になりうる状態の `bind` が埋める位置のうち、省略できないものを探す
-    pub(crate) fn valid_bind_optional(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_bind_optional(program, unit)
-    }
-
-    /// valid_bind_overlap は前の `bind` と、同じ op の、同じ位置に当たる `bind` を探す
-    pub(crate) fn valid_bind_overlap(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_bind_overlap(program, unit)
-    }
-
     /// valid_bind_shape は形が、`single` でも `nullable` でもない状態の `bind` を探す
     pub(crate) fn valid_bind_shape(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_bind_shape(program, unit)
     }
 
-    /// stated は段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移、効果の例外、`bind` が埋める位置を確かめる
+    /// stated は段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移の形、効果の例外、`bind` の状態の形を確かめる
     pub(crate) fn stated(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.stated(self, program)
     }
@@ -1027,28 +979,12 @@ impl StatedCalls for Impl {
         self.valid_target_operation(program, unit)
     }
 
-    fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_row_binding(program, unit)
-    }
-
     fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_row_form(program, unit)
     }
 
     fn valid_effect_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_effect_throws_once(program, unit)
-    }
-
-    fn valid_bind_position(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_bind_position(program, unit)
-    }
-
-    fn valid_bind_optional(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_bind_optional(program, unit)
-    }
-
-    fn valid_bind_overlap(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_bind_overlap(program, unit)
     }
 
     fn valid_bind_shape(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {

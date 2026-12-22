@@ -137,6 +137,14 @@ pub enum Rule {
     DecReq26,
     /// `Requirement.ANALYZER_REQ93`
     DecReq27,
+    /// `Requirement.ANALYZER_REQ94`
+    StateReq7,
+    /// `Requirement.ANALYZER_REQ95`
+    BindReq1,
+    /// `Requirement.ANALYZER_REQ95`
+    BindReq2,
+    /// `Requirement.ANALYZER_REQ95`
+    BindReq5,
 }
 
 impl Rule {
@@ -208,6 +216,10 @@ impl Rule {
             Rule::DecReq24 => "DEC_REQ24",
             Rule::DecReq26 => "DEC_REQ26",
             Rule::DecReq27 => "DEC_REQ27",
+            Rule::StateReq7 => "STATE_REQ7",
+            Rule::BindReq1 => "BIND_REQ1",
+            Rule::BindReq2 => "BIND_REQ2",
+            Rule::BindReq5 => "BIND_REQ5",
         }
     }
 }
@@ -476,6 +488,22 @@ pub trait RuleCases {
     fn dec_req27(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ27"))
     }
+    /// state_req7 はケース STATE_REQ7 の述語。
+    fn state_req7(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.STATE_REQ7"))
+    }
+    /// bind_req1 はケース BIND_REQ1 の述語。
+    fn bind_req1(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.BIND_REQ1"))
+    }
+    /// bind_req2 はケース BIND_REQ2 の述語。
+    fn bind_req2(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.BIND_REQ2"))
+    }
+    /// bind_req5 はケース BIND_REQ5 の述語。
+    fn bind_req5(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.BIND_REQ5"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -548,6 +576,10 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("DEC_REQ24", Rule::DecReq24, c.dec_req24(v)),
             ("DEC_REQ26", Rule::DecReq26, c.dec_req26(v)),
             ("DEC_REQ27", Rule::DecReq27, c.dec_req27(v)),
+            ("STATE_REQ7", Rule::StateReq7, c.state_req7(v)),
+            ("BIND_REQ1", Rule::BindReq1, c.bind_req1(v)),
+            ("BIND_REQ2", Rule::BindReq2, c.bind_req2(v)),
+            ("BIND_REQ5", Rule::BindReq5, c.bind_req5(v)),
         ],
     )
 }

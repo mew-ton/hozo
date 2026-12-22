@@ -2074,7 +2074,7 @@ pub trait Requirements {
     /// |---|---|
     /// | 書かない | 持たない |
     /// | `as else` | `RowTransition`。`classify` と `to` は、持たない |
-    /// | `as C.K`（`K` は、最後の要素） | `RowTransition`。`classify` は、`C` が classify（対象は、問わない）を指せば、その classify の `name`。ほかは、代わり `$missing:classify`（`language.IRSpec.Missing`）。`to` は、`K`（`C` のケースかは、問わない） |
+    /// | `as C.K`（`K` は、最後の要素） | `RowTransition`。`classify` は、`C` が、行の分類を指し、`K` が、そのケースなら、その classify の `name`。ほかは、代わり `$missing:classify`（`language.IRSpec.Missing`）。`to` は、`K` |
     ///
     /// `RowTransition` の `param` は、行の引数の `name`。行の引数が、ちょうど一つでなければ、代わり `$missing:param`
     /// （`language.IRSpec.Missing`）。
@@ -2083,6 +2083,9 @@ pub trait Requirements {
     /// `params` のうち、`type` が `T` と等しいものと、`type` が `CaseType` で、その `of` が `T` と等しいもの。型が等しいかは、
     /// `Requirement.ANALYZER_REQ28`（代わりを含む型は、どの型とも、等しいとしない）。`state` が、代わり `$missing:state`
     /// なら、行の引数は、ない。
+    ///
+    /// 行の分類は、`subject` が `TypeSubject` で、その `type` が、`T` か、`T` の `OptionalType` と等しい classify。型が
+    /// 等しいかは、行の引数と同じ決まり。`state` が、代わり `$missing:state` なら、行の分類は、ない。
     ///
     /// `C` の指す宣言は、`Requirement.ANALYZER_REQ56` の宛先の `X` と同じ決まり（先頭に書いた宣言。頭に誤りのある宣言は、
     /// 指さない）。`as` の後ろの名前の診断は、`Requirement.ANALYZER_REQ21`、`Requirement.ANALYZER_REQ25`、
@@ -2160,7 +2163,7 @@ pub trait Requirements {
     ///
     /// | 名前 | コード | 位置 |
     /// |---|---|---|
-    /// | 行の遷移の `as` の後ろの名前で、宣言の部分が、classify（対象は、問わない）を指し、残りが、要素一つ（その classify のケースかは、見ない） | なし | |
+    /// | 行の遷移の `as` の後ろの名前で、宣言の部分が、classify（対象は、問わない）を指し、残りが、要素一つ（その classify のケースかは、見ない） | なし（行の分類とケースの診断は、`Requirement.ANALYZER_REQ94`） | |
     /// | 残りに、辿れない要素がある | `RES_REQ3` | 辿れない、最初の要素 |
     /// | 型の式の `on` の後ろのケースで、宣言の部分が、値か op を対象にした classify を指す | なし | |
     /// | 効果の宛先 `effects S.op` で、宣言の部分が、別の名前空間の state を指す | `RES_REQ5` | 宣言の部分 |
@@ -2427,6 +2430,40 @@ pub trait Requirements {
     ///   `trees` と同じ順で、一つの宣言の中は、書いた順。
     /// 指している設計: hozo.analyzer.validDecoratorDecls、hozo.analyzer.decoratorDiagnostics
     fn analyzer_req93(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req94 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ94: 効果の、行の遷移（`Requirement.ANALYZER_REQ80` の `as` の節）のうち、次の表に当たるものを、診断にする: 重さは error、
+    /// コードは `STATE_REQ7`。上の行が、先で、一つの効果に、診断は、一つまで。言葉（`T`、行の引数、行の分類）は、
+    /// `Requirement.ANALYZER_REQ80` のもの。
+    ///
+    /// | `as` の節 | 診断 | 位置 |
+    /// |---|---|---|
+    /// | `target` の `state` が、代わり `$missing:state`（`language.IRSpec.Missing`）か、その state の `element` が、代わりを含む | なし | |
+    /// | `as C.K` で、`C` が、classify を指さない | なし | |
+    /// | `as C.K` で、`C` の指す classify の `subject` が、`TypeSubject` でない | あり | `C` |
+    /// | `as C.K` で、その `subject` の `type` が、代わりを含む | なし | |
+    /// | `as C.K` で、`C` の指す classify が、行の分類でない | あり | `C` |
+    /// | `as C.K` で、`K` が、`C` の指す classify のケースでない | あり | `K` |
+    /// | 効果の `params` に、`type` が、代わりを含むものがある | なし | |
+    /// | 行の引数が、ちょうど一つでない（`as else` も） | あり | `as` の後ろの名前の全体（`else` も） |
+    ///
+    /// - 見るのは、仕様のファイルと、語彙のファイルの効果。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ57` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validRows、hozo.analyzer.transitionDiagnostics
+    fn analyzer_req94(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req95 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ95: `bind` が、op に当たる位置（`Requirement.ANALYZER_REQ69` の「`b` が `O` に当たる位置」）のうち、次の表に当たるものを、
+    /// 診断にする: 重さは error。位置は、どれも、その `bind` の、状態の名前。`b` は、`Program.binds` の `Bind`、`O` は、
+    /// IR の op（同じ名前の op は、先頭だけ）。
+    ///
+    /// | 当たるもの | コード | 数 |
+    /// |---|---|---|
+    /// | `b` が `O` に当たる位置が、二つ以上 | `BIND_REQ1` | `b` と `O` の組ごとに、一つ |
+    /// | `b` が `O` に当たる位置が、一つで、`b.state` の指す state の `shape` が `nullable` で、その位置の型（引数の `type` か、フィールドの `type`）が、`OptionalType` でない | `BIND_REQ2` | `b` と `O` の組ごとに、一つ |
+    /// | `b` より前の `Bind` `a`（`namespace` が、`b` と同じ）が `O` に当たる位置と、`b` が `O` に当たる位置に、同じ `path` のものがある | `BIND_REQ5` | `a` と `b` と `O` の組ごとに、一つ |
+    ///
+    /// - 診断の並びは、`Requirement.ANALYZER_REQ93` の診断の後ろ。`b` を、`Program.binds` の順、その中は、`O` を、
+    ///   `Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。一つの `b` と `O` の中は、`BIND_REQ1` か `BIND_REQ2`、次に、
+    ///   `BIND_REQ5` を、`a` の順。
+    /// 指している設計: hozo.analyzer.validBinds、hozo.analyzer.decoratorDiagnostics
+    fn analyzer_req95(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2866,6 +2903,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ93", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req93(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ94", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req94(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ95", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req95(&mut t);
         t.finish();
     });
     s.finish();
