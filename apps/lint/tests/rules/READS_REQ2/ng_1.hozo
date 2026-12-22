@@ -1,4 +1,4 @@
-// READS_REQ2（main/spec/check.hozo「状態と効果」「節に書く要素」。warning）: 配線の op が、reads の節に、計算した分にない状態を書いた。
+// READS_REQ2（main/spec/check.hozo「状態と効果」「節に書く要素」。warning）: 配線の op が、reads の節に、本体から算出した分にない状態を書いた。
 // 作られる本体は、節に書いただけの状態を、読まない。状態ごとに一つ。位置は op
 namespace a {
   model User { id: string; }
@@ -17,5 +17,21 @@ namespace a {
   // 二つ書いて、一つだけ、本体にない
   fn both(id: string): User? reads users, current {    // WARN: READS_REQ2
     return byId(id);
+  }
+  // 節は、デコレータを当てる前の関数のこと。デコレータが運ぶ状態を書いても、出る。位置は op（デコレータの行から）
+  decorator fn reading(): reads current;
+  @reading                                             // WARN: READS_REQ2
+  fn viaDecorator(): User reads current {
+    return fallback();
+  }
+  // 本体のあるデコレータの本体が読む状態も、同じ
+  fn count(all: User[]);
+  decorator fn counting(next: fn) {
+    count(users);
+    next();
+  }
+  @counting                                            // WARN: READS_REQ2
+  fn viaBodiedDecorator(): User reads users {
+    return fallback();
   }
 }

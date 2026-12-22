@@ -61,6 +61,18 @@ passing! {
     state_req1 => "STATE_REQ1",
     state_req8 => "STATE_REQ8",
     bind_req6 => "BIND_REQ6",
+    state_req2 => "STATE_REQ2",
+    reads_req1 => "READS_REQ1",
+    eff_req2 => "EFF_REQ2",
+    reads_req2 => "READS_REQ2",
+    rel_req2 => "REL_REQ2",
+    dec_req4 => "DEC_REQ4",
+    dec_req5 => "DEC_REQ5",
+    dec_req14 => "DEC_REQ14",
+    dec_req29 => "DEC_REQ29",
+    dec_req20 => "DEC_REQ20",
+    dec_req21 => "DEC_REQ21",
+    dec_req23 => "DEC_REQ23",
 }
 
 /// 段の葉一つ: IR から、その段の誤りを返す。
@@ -72,6 +84,7 @@ const STAGES: &[Stage] = &[
     |ops, program| Lint.classified(ops, program),
     |ops, program| Lint.decorated(ops, program),
     |ops, program| Lint.stated(ops, program),
+    |ops, program| Lint.signed(ops, program),
 ];
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
@@ -82,15 +95,9 @@ const PENDING: &[(&str, i64, &str)] = &[
     ("NS_REQ4/ng_1.hozo", 10, "NS_REQ4"),
     ("NS_REQ4/ng_1.hozo", 14, "NS_REQ4"),
     ("NS_REQ4/ng_1.hozo", 22, "NS_REQ4"),
-    // op の REL_REQ1 と REL_REQ4 は、段 `signed` の判定
-    ("REL_REQ1/ng_1.hozo", 5, "REL_REQ1"),
-    ("REL_REQ1/ng_2.hozo", 6, "REL_REQ1"),
-    ("REL_REQ4/ng_1.hozo", 8, "REL_REQ4"),
-    ("REL_REQ4/ng_1.hozo", 9, "REL_REQ4"),
-    // 配線の呼び出しの STATE_REQ1 は、段 `wired`、op の `effects` の STATE_REQ1 は、段 `signed` の判定
+    // 配線の呼び出しの STATE_REQ1 は、段 `wired` の判定
     ("STATE_REQ1/ng_3.hozo", 6, "STATE_REQ1"),
     ("STATE_REQ1/ng_3.hozo", 7, "STATE_REQ1"),
-    ("STATE_REQ1/ng_3.hozo", 10, "STATE_REQ1"),
 ];
 
 /// エラーコード `code` の例を、一つずつ、ケースにして走らせる。

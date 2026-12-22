@@ -6710,10 +6710,6 @@
               {
                 "kind": "named",
                 "effect": "api.renameUser"
-              },
-              {
-                "kind": "named",
-                "effect": "api.touchUser"
               }
             ],
             "reads": [
@@ -6724,10 +6720,6 @@
               {
                 "kind": "direct",
                 "state": "api.users"
-              },
-              {
-                "kind": "direct",
-                "state": "api.motd"
               }
             ],
             "calls": [],
@@ -6937,10 +6929,6 @@
                 {
                   "kind": "named",
                   "effect": "api.renameUser"
-                },
-                {
-                  "kind": "named",
-                  "effect": "api.touchUser"
                 }
               ],
               "relations": [
@@ -6967,14 +6955,6 @@
                     "effect": "api.renameUser"
                   },
                   "state": "prevented"
-                },
-                {
-                  "exception": "api.Invalid",
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.touchUser"
-                  },
-                  "state": "prevented"
                 }
               ],
               "successEffects": [
@@ -6998,19 +6978,11 @@
                     "effect": "api.renameUser"
                   },
                   "state": "kept"
-                },
-                {
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.touchUser"
-                  },
-                  "state": "kept"
                 }
               ],
               "reads": [
                 "api.sessions",
-                "api.users",
-                "api.motd"
+                "api.users"
               ],
               "pure": false
             },

@@ -501,13 +501,14 @@ func TestSigParamSubstitution(t *testing.T) {
 	wantStrings(t, "list E", sigOf(t, p, "client.o").Exceptions, nil)
 }
 
-// TestSigDecoratorOrder は Op.decorators の末尾が最も内側で最初に適用されること。
+// TestSigDecoratorOrder は Op.decorators の末尾が最も内側で最初に適用されること。DEC_REQ14 は、書いた順によらず、
+// デコレータを当てる前の型で決まる。
 func TestSigDecoratorOrder(t *testing.T) {
 	addX := decorator("server.addX")
 	addX.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	catchX := decorator("server.catchX")
 	catchX.Catches = []ir.CatchesClause{catches(ir.Recovers, "", "server.X")}
-	// 書いた順: @addX @catchX → catchX が内側。葉は X を投げないので DEC_REQ14、その後 addX が足す → E = [X]
+	// 書いた順: @addX @catchX → catchX が内側。その後 addX が足す → E = [X]
 	a := leaf("server.a", ir.String())
 	a.Decorators = []ir.Application{app("server.addX"), app("server.catchX")}
 	// 書いた順: @catchX @addX → addX が内側で X を足し、catchX が吸収 → E = []
@@ -517,9 +518,15 @@ func TestSigDecoratorOrder(t *testing.T) {
 	diags := Check(p, cfgFor("server"))
 	wantStrings(t, "a.E", sigOf(t, p, "server.a").Exceptions, []string{"server.X"})
 	wantStrings(t, "b.E", sigOf(t, p, "server.b").Exceptions, nil)
-	d := wantOneCode(t, diags, "DEC_REQ14")
-	if d.File != "server.hozo" {
-		t.Errorf("DEC_REQ14 file = %q", d.File)
+	// 葉は、どちらも、X を投げないので、catchX には、どちらでも、相手がない
+	found := withCode(diags, "DEC_REQ14")
+	if len(found) != 2 {
+		t.Fatalf("DEC_REQ14 = %d 件, want 2", len(found))
+	}
+	for _, d := range found {
+		if d.File != "server.hozo" {
+			t.Errorf("DEC_REQ14 file = %q", d.File)
+		}
 	}
 }
 
@@ -735,8 +742,10 @@ func TestSigCarriedWiring(t *testing.T) {
 		return out
 	}
 	wantStrings(t, "REL_REQ3（keeps と書いたが、本体も行き着く e1 は unknown）", byOp("REL_REQ3"), []string{"server.kept"})
-	// 節についての診断は、REL_REQ3 だけ: 運ばれたものを落とした節（dropped、callerDropped）は、通る
-	wantCodes(t, diags, "REL_REQ3")
+	// 運ばれたものを落とした節（dropped、callerDropped）は、通る。運ばれただけのものを書いた節（written）は、warning
+	wantCodes(t, diags, "REL_REQ3", "EFF_REQ2", "READS_REQ2")
+	wantStrings(t, "EFF_REQ2", byOp("EFF_REQ2"), []string{"server.written"})
+	wantStrings(t, "READS_REQ2", byOp("READS_REQ2"), []string{"server.written"})
 }
 
 // TestSigCarriedSucc は手順 0（配線の op）の「運ばれた効果」の succ: 本体も行き着く効果は、本体から決めた状態（一部のアームに
