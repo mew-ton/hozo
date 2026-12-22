@@ -1418,6 +1418,9 @@ impl RuleExamples for Cases {
     fn throws_req1(&self) -> ParseError {
         error("THROWS_REQ1")
     }
+    fn wire_req2(&self) -> ParseError {
+        error("WIRE_REQ2")
+    }
     fn cls_req10(&self) -> ParseError {
         error("CLS_REQ10")
     }
