@@ -27,7 +27,7 @@ namespace hozo.check {
      * @spec.rule `read` と効果の宣言は本体を持たず宣言名前空間の配線・`calls` のみから呼べる（他名前空間 `NS_REQ5`、`export` 不可、未使用無診断）。効果のみ `throws` を書け（重複 `REL_REQ1`、送出時は効果未発生）、`read` は例外を投げない。`implicit` 関数 3 種（`implicit fn`/`implicit read fn`/`implicit effect fn`）は本体/`calls` 不可でデコレータ `implicit calls` からのみ名前空間横断呼出可（直呼び `RES_REQ4`）
      * @spec.rule 配線から直に呼ぶ組み込み効果: `list<T>.post(T)`・`nullable<T>.{post(T),put(T),delete()}`・`single<T>.put(T)` のみ可（`list` の `put`/`delete` は `STATE_REQ6`、形にない操作は `STATE_REQ1`、他名前空間状態は `RES_REQ5`、`as` なし宣言と同等）。効果呼び出しの `val` 受けは `WIRE_REQ2`、`read` 呼び出しの文放置は許可
      * @spec.rule 葉の op（本体・`calls`・`@extern` のいずれもなし）は `reads`/`effects` 不可（`STATE_REQ5`）、`throws` 可。`@extern` opは本体または `calls` を排他で持て（両方 `WIRE_REQ19`）、本体なしでも `reads`/`effects` 可、非 `@extern` op からの呼出不可（`WIRE_REQ20`）、言語基底は口も枠も作らない。`calls` op は循環禁止（`WIRE_REQ7`）、呼出先の行前提条件は引き継がない
-     * @spec.rule 節（`throws`/`reads`/`effects`）は自分で足す分: 配線・`calls` op では省略可で計算結果へ加算し過不足エラーにしない。計算分にない効果は warning `EFF_REQ2`、計算分にない状態は warning `READS_REQ2`（`throws` には出さない `THROWS_REQ2`）。`prevents`/`keeps effects` 付き `throws` は計算関係と照合（`REL_REQ3`、`calls` op は計算関係が常に `unknown`）。効果は書き方（直書き vs 宣言）ごとに別カウント、読む状態は基底状態集合で統一
+     * @spec.rule 節（`throws`/`reads`/`effects`）は自分で足す分: 配線・`calls` op では省略可で計算結果へ加算し過不足エラーにしない。本体か `calls` から算出した分（`Op.inferred`）にない効果は warning `EFF_REQ2`、ない状態は warning `READS_REQ2`（`throws` には出さない `THROWS_REQ2`）。`prevents`/`keeps effects` 付き `throws` は計算関係と照合（`REL_REQ3`、`calls` op は計算関係が常に `unknown`）。効果は書き方（直書き vs 宣言）ごとに別カウント、読む状態は基底状態集合で統一
      */
     @spec.follows(hozo.language.PluginRequirements.DoNotInferOutput, hozo.resolve.ResolveSpec.AllowedKindsByPosition)
     @adr.decided(hozo.decisions.language.Decision400.LANG_ADR430, hozo.decisions.language.Decision200.LANG_ADR224, hozo.decisions.language.Decision400.LANG_ADR444, hozo.decisions.language.Decision200.LANG_ADR272)
@@ -92,7 +92,8 @@ namespace hozo.check {
      *
      * @spec.rule 依存順で計算し循環 op は葉扱い（`WIRE_REQ7`）。計算中診断（`REL_REQ3`/`DEC_REQ5`/`DEC_REQ14`/`WIRE_REQ7`）は `v = ns(O)` のみ報告。`Op.signature = Sig(O, ns(O))`、`View.ops = Sig(O, viewer)`
      * @spec.rule 手順 0（本体）: 葉は `Declared(O)`・`Op.carried.effects`・節 `relations`（両方指定 `REL_REQ4`）・`succ = kept`。`calls` op は `Op.calls` 各 `Sc` を連結し全 `rel`/`succ = unknown`。配線は辿る順（書いた順で `for`/`disjoint`/`match` ブロックへ進入）に呼び出し `c` の `Sc`（op=`Sig(callee, ns(O))`、効果=`Effect.throws` + `prevented`/`kept`、`read`=空、`throw X`=`{X}`）を集め、出どころ `(文 i, c)` ごとの `e` の状態を優先順 1〜6（(1) 先行必須 `c'`→`kept`、(2) `Sc.rel = kept`→`kept`、(3) 先行 `for` 閉包違い→`unknown`、(4) 共通 `for` 内→`unknown`、(5) `e ∈ Sc.effects`→`Sc.rel`、(6) その他→`prevented`）で求め全出どころ一致ならその値・異なれば `unknown` とする（アームブロックのケース別算出は作業 #736）。`try { B } catch (e) { H }` は `B` の例外を `C` へ吸収して出どころから外し、`H` の `throw e` を `C`（分類アームは該当ケース例外）の出どころとし、`B`/`H` 間の先行効果は `H` が「返らない」か否かで判定（引き継ぎ改定は作業 #736）。その後、節効果・運ばれ効果・運ばれ効果の例外・`implicit calls` を加算し、`Op.throws` の `relations` を `REL_REQ3` で照合
-     * @spec.rule 手順 `i = 1..n`（デコレータを内側から）: 本体ありは展開計算。本体なしは `catches`（`X ∉ E` は `DEC_REQ14`、`recovers`/`ignores` は `rel ≠ kept` の `succ` を `unknown` 化し `X` 除去、`halts h` は `X` 除去・`h` 追加・`h.throws` 加算）→ `throws`（`E` 追加・`relations` 適用）→ `outer throws`（`v = ns(O)` は飛ばし `DEC_REQ10`、境界単位は未決: #737）の順で適用
+     * @spec.rule 手順 `i = 1..n`（デコレータを内側から）: 本体ありは展開計算。本体なしは `catches`（`recovers`/`ignores` は `rel ≠ kept` の `succ` を `unknown` 化し `X` 除去、`halts h` は `X` 除去・`h` 追加・`h.throws` 加算）→ `throws`（`E` 追加・`relations` 適用）→ `outer throws`（`v = ns(O)` は飛ばし `DEC_REQ10`、境界単位は未決: #737）の順で適用
+     * @spec.rule `catches` の診断（`Rule.DEC_REQ14`、`Rule.DEC_REQ29`、`Rule.DEC_REQ5`）は、手順によらず、`Op.own` と比べる
      * @spec.rule `reads` (`R`): 基底状態 FQN の重複初出寄せ列（名前空間横断伝播）。配線は辿る順に (1) `for` 並び・`match` 対象の状態、(2) 式内 `Atom` 状態→`Call.bound` 状態→呼出先 `R`/`Read.state` の順で集め、末尾に `Op.reads`・運ばれ状態を追加
      * @spec.rule `pure`: (1) `Op.decorators` 空、(2) `R` 空、(3) `F` 空、(4) 配線/`calls` で呼ぶ op がすべて純粋、の 4 条件すべてを満たすとき真（`throws`/`throw`/値・op 分類 `match` は影響しない）
      */
@@ -125,7 +126,7 @@ namespace hozo.check {
      * 診断の分担と対象範囲（エラーコード・条件・重さの正本は `hozo.diagnostics.Rule`）。
      *
      * @spec.rule 計算結果（`Signature`・`Call.bound`）を要する規則は `main/internal/check`、要しない規則は IR 構築時に `main/internal/sema` が報告する。`hozo.toml` がないときは `main/internal/project` が `CFG_REQ*` を除外する
-     * @spec.rule `EFF_REQ2` と `READS_REQ2` は配線・`calls` op の節のみ対象とし、本体ありデコレータ節と循環 op には出さない。`PAGE_REQ1`/`PAGE_REQ2` は本体で検査せず語彙プラグインが `read` で返す
+     * @spec.rule `EFF_REQ2` と `READS_REQ2` は配線・`calls` op の節のみ対象とし、節と `Op.inferred` を比べる（デコレータが行う効果・読む状態は数えない）。本体ありデコレータ節と循環 op には出さない。`PAGE_REQ1`/`PAGE_REQ2` は本体で検査せず語彙プラグインが `read` で返す
      */
     @spec.follows(hozo.config.ConfigSpec.DiscoveryAndRoot, hozo.language.PluginProtocol.Directions)
     DiagnosticsAndScope;

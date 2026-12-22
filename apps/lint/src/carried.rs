@@ -40,7 +40,7 @@ pub(crate) fn unfit(program: &Program, unit: &Decl) -> Vec<LintError> {
             held.push(format!("読む状態 {}", acts.reads.join("、")));
         }
         if !acts.effects.is_empty() {
-            let effects: Vec<String> = acts.effects.iter().map(effect_text).collect();
+            let effects: Vec<String> = acts.effects.iter().map(find::effect_text).collect();
             held.push(format!("効果 {}", effects.join("、")));
         }
         let Some(application) = origin(applications, params, call) else {
@@ -119,16 +119,7 @@ fn callee_text(callee: &Callee) -> String {
     match callee {
         Callee::Op(callee) => callee.op.clone(),
         Callee::Read(callee) => callee.read.clone(),
-        Callee::Effect(callee) => effect_text(&callee.effect),
+        Callee::Effect(callee) => find::effect_text(&callee.effect),
         Callee::Proceed(_) => "包んだ関数".to_string(),
-    }
-}
-
-fn effect_text(effect: &EffectRef) -> String {
-    match effect {
-        EffectRef::Named(named) => named.effect.clone(),
-        EffectRef::Direct(direct) => {
-            format!("{}.{}", direct.state, find::operation(&direct.operation))
-        }
     }
 }

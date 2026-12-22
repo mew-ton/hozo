@@ -164,6 +164,12 @@ fn brought(known: &Known, decorators: &[Application]) -> (Vec<ReadRef>, Vec<Effe
     (reads, effects)
 }
 
+/// 適用 `application` が、op に、`reads` か `effects` を、一つ以上運ぶか。
+pub(crate) fn brings(known: &Known, application: &Application) -> bool {
+    let (reads, effects) = brought(known, std::slice::from_ref(application));
+    !reads.is_empty() || !effects.is_empty()
+}
+
 /// 宣言に、当てはめる項目: read の `state`、effect の `target` と `writes`。
 #[derive(Default)]
 struct Host {

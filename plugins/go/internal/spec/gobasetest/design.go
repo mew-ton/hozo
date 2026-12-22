@@ -2429,7 +2429,7 @@ type Requirements interface {
 	//     引数の名前（`catches error`）は、その適用が渡した例外で置き換える（`Application.args`。`A | B` と、残りの引数で渡したものは、
 	//     渡した例外ごと。渡していなければ、ない）。例外のユニオンは、メンバーごと（IR で、展開済み）。同じ例外は、一度だけで、扱い
 	//     （`recovers` / `halts` / `ignores`）は、最初に出てきた節のもの。
-	//   - **その op の、計算した例外にない例外**（DEC_REQ14 の warning が出る適用。`main/spec/check.hozo`「デコレータ」）にも、作る。確かめるのは、
+	//   - **その op の、デコレータを当てる前の型（`Op.own.exceptions`）にない例外**（DEC_REQ14 の warning が出る適用。`main/spec/check.hozo`「デコレータ」）にも、作る。確かめるのは、
 	//     継ぎ目の実装が、デコレータの宣言のとおりに動くかで、op の中身が、その例外を投げうるかでは、ない。
 	//   - **ラベル**は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`。例外の名前の決まりは、結果の名前と同じ（例外の宣言の名前。
 	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/spec/grammar.hozo`「字句」）なので、

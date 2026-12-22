@@ -137,7 +137,7 @@ namespace web {
 
 // plugins/language/spec/ir-spec.hozo「正規化」: 複数回の `namespace web { }` は一つの Namespace になり、decls は出現順に連結する
 namespace web {
-  // main/spec/check.hozo「計算」手順 i の recovers: Timeout のとき createSession が不明なので succ(createSession) = unknown（DEC_REQ5 の warning。README.md）
+  // main/spec/check.hozo「計算」手順 i の recovers: Timeout のとき createSession が `kept` でないので succ(createSession) = unknown（`Op.own` で決まる DEC_REQ5 の warning。README.md）
   model LoginForm { name: string; password: string; }
   @offlineFallback
   fn login(form: LoginForm): api.Session

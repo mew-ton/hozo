@@ -1,11 +1,12 @@
-// DEC_REQ14（main/spec/check.hozo「デコレータ」）: 内側のデコレータが先に吸収していれば、外側のデコレータには相手がない
+// DEC_REQ14（main/spec/check.hozo「デコレータ」）: 同じ op に付けた、ほかのデコレータが足した例外は、数えない（デコレータは、どれも、
+// デコレータを当てる前の関数だけを見る）
 namespace a {
   exception E;
   decorator fn recoverE(): catches E recovers;
-  decorator fn ignoreE(): catches E ignores;
-  fn leaf(): throws E;
-  @ignoreE                             // WARN: DEC_REQ14
-  @recoverE
+  decorator fn requiresAuth(): throws E;
+  fn leaf();
+  @recoverE                            // WARN: DEC_REQ14
+  @requiresAuth
   fn wiring() {
     leaf();
   }

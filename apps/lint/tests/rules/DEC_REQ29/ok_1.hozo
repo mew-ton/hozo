@@ -1,0 +1,16 @@
+// DEC_REQ29 に当たらない（main/spec/check.hozo「デコレータ」）: 別の例外を受けるデコレータは、いくつでも付けられる。catches を持たない
+// デコレータは、数えない
+namespace a {
+  exception E;
+  exception F;
+  decorator fn recoverE(): catches E recovers;
+  decorator fn absorb(): catches F recovers;
+  decorator fn requiresAuth(): throws E;
+  fn leaf(): throws E, F;
+  @recoverE
+  @absorb
+  @requiresAuth
+  fn each() {
+    leaf();
+  }
+}

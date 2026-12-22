@@ -416,6 +416,19 @@ fn bind_marks(content: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// コード `code` の診断の、始まりの行と、列の幅。
+fn lined(content: &str, code: &str) -> Vec<(i64, i64)> {
+    let found = parse_with(&[(PATH, content)], &[]).into_iter();
+    found
+        .filter(|d| d.code == code)
+        .map(|d| {
+            let range = d.range.expect("a range");
+            assert_eq!(range.start.line, range.end.line);
+            (range.start.line, range.end.col - range.start.col)
+        })
+        .collect()
+}
+
 /// `marked` のうち、コード `code` のもの。
 fn coded_marks(content: &str, code: &str) -> Vec<(String, String)> {
     let found = marked(content).into_iter();
@@ -450,7 +463,7 @@ fn judged(pairs: &[(&str, &str)], code: &str) -> Vec<usize> {
 /// 分類の宣言 `classifies` を、決まった宣言の後ろに書いた仕様。
 fn classified(classifies: &str) -> String {
     format!(
-        "namespace a {{\n  model M {{ id: string; }}\n  model N {{ id: string; }}\n  model O {{ id: string; }}\n  union Page {{ Ready: M; Missing: N; Broken: O; }}\n  state carts: list<M>;\n  state token: nullable<string>;\n  state other: nullable<string>;\n  state p: single<Page>;\n  state q: single<Page>;\n  fn find(): M?;\n  fn quiet();\n  fn gone(): never;\n  read fn peek(): string? reads token;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  union Transport {{ Broken; Lost; }}\n  {classifies}\n}}\nnamespace b {{ fn lookup(): a.M; state far: single<string>; }}\n"
+        "namespace a {{\n  model M {{ id: string; }}\n  model N {{ id: string; }}\n  model O {{ id: string; }}\n  union Page {{ Ready: M; Missing: N; Broken: O; }}\n  state carts: list<M>;\n  state token: nullable<string>;\n  state other: nullable<string>;\n  state p: single<Page>;\n  state q: single<Page>;\n  fn find(): M?;\n  fn quiet();\n  fn gone(): never throws Failed;\n  read fn peek(): string? reads token;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  union Transport {{ Broken; Lost; }}\n  {classifies}\n}}\nnamespace b {{ fn lookup(): a.M; state far: single<string>; }}\n"
     )
 }
 
@@ -2018,7 +2031,7 @@ impl Requirements for Analyzer {
             );
         });
         t.case("戻り値の型に、never を書ける", || {
-            assert_diagnostics("fn f(): never;\n", &[]);
+            assert_diagnostics("exception E;\nfn f(): never throws E;\n", &[]);
         });
 
         // 期待する位置は、順序を外した字句の範囲。字句が足りない所は、すぐ後ろの字句。本体の要素の並びの違反は、並びを外した
@@ -7871,7 +7884,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case("核の型の名前に、診断はない", || {
-            assert_diagnostics("model M {\n  a: string;\n  b: boolean;\n  c: int;\n  d: float;\n  e: datetime;\n  f: date;\n  g: time;\n  h: duration;\n  i: unknown;\n}\nfn f(): void;\nfn g(): never;\n", &[]);
+            assert_diagnostics("model M {\n  a: string;\n  b: boolean;\n  c: int;\n  d: float;\n  e: datetime;\n  f: date;\n  g: time;\n  h: duration;\n  i: unknown;\n}\nfn f(): void;\nexception E;\nfn g(): never throws E;\n", &[]);
         });
         t.case("リテラルの型に、診断はない", || {
             assert_diagnostics("model M {\n  a: \"open\";\n  b: 1;\n}\n", &[]);
@@ -8059,7 +8072,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case("節と宛先に書いた、宣言のある名前に、診断はない: 状態の名前と操作は、状態があれば、診断にならない", || {
-            assert_diagnostics("exception Broken;\nstate rows: int;\nread fn all(): int reads rows;\neffect fn add(): throws Broken effects rows.post;\nfn f(): void throws Broken reads all, rows effects add, rows.put;\n", &[]);
+            assert_diagnostics("exception Broken;\nstate rows: int;\nread fn all(): int reads rows;\neffect fn add(): throws Broken effects rows.post;\nfn f(): void throws Broken reads all, rows effects add, rows.put { }\n", &[]);
         });
         t.case("ほかの名前空間の状態を、宛先に書いた効果と read に、RES_REQ1 はない（効果の診断は、RES_REQ5 だけ）", || {
             assert_diagnostics("namespace a {\n  state rows: int;\n}\nread fn all(): int reads a.rows;\neffect fn add(): effects a.rows.put;\n", &[spans("RES_REQ5", 5, 26, 6)]);
@@ -8074,7 +8087,7 @@ impl Requirements for Analyzer {
             "op の節の要素は、一つずつ、診断になる",
             || {
                 assert_diagnostics(
-                    "fn f(): void throws Nope, Gone reads lost, other;\n",
+                    "fn f(): void throws Nope, Gone reads lost, other { }\n",
                     &[
                         spans(MISSING, 1, 21, 4),
                         spans(MISSING, 1, 27, 4),
@@ -8210,7 +8223,7 @@ impl Requirements for Analyzer {
             "節に書いた、状態の名前の後ろの、状態にない操作の名前に、RES_REQ1 はない（診断は、辿れない要素の RES_REQ3 だけ）",
             || {
                 assert_diagnostics(
-                    "state rows: int;\nfn f(): void reads rows.zap effects rows.zap;\n",
+                    "state rows: int;\nfn f(): void reads rows.zap effects rows.zap { }\n",
                     &[spans(REACH, 2, 25, 3), spans(REACH, 2, 42, 3)],
                 );
             },
@@ -8312,7 +8325,7 @@ impl Requirements for Analyzer {
             ),
             (
                 "修飾した名前: 節の要素",
-                "fn f(): void throws shop.Gone reads shop.all effects shop.add;\n",
+                "fn f(): void throws shop.Gone reads shop.all effects shop.add { }\n",
                 &[
                     spans(MISSING, 1, 21, 9),
                     spans(MISSING, 1, 37, 8),
@@ -8321,7 +8334,7 @@ impl Requirements for Analyzer {
             ),
             (
                 "状態の名前と操作: 状態も、名前空間も、ない",
-                "effect fn e(): effects nothing.post;\nfn f(): void effects nothing.put;\ndecorator d(x: any effect on nothing.put) for state;\n",
+                "effect fn e(): effects nothing.post;\nfn f(): void effects nothing.put { }\ndecorator d(x: any effect on nothing.put) for state;\n",
                 &[
                     spans(MISSING, 1, 24, 12),
                     spans(MISSING, 2, 22, 11),
@@ -19019,6 +19032,178 @@ impl Requirements for Analyzer {
         );
     }
 
+    fn analyzer_req96(&self, t: &mut Suite) {
+        const A: &str = "  model M { id: string; }\n  state rows: list<M>;\n  read fn byId(id: string): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn price(n: int): int;";
+        let clause_marks = |decls: &str| {
+            let content = format!("namespace a {{\n{A}\n{decls}\n}}\n");
+            let found = marked(&content).into_iter();
+            found
+                .filter(|(code, _)| code == "WIRE_REQ19" || code == "STATE_REQ5")
+                .collect::<Vec<_>>()
+        };
+        t.case(
+            "本体を持つ op の `calls` の節は WIRE_REQ19。位置は、最初の `calls` の節の、最初の名前で、op ごとに、一つ。`calls` の節だけの op と、本体だけの op は、診断にしない",
+            || {
+                assert_eq!(
+                    clause_marks("  fn total(n: int): int\n    calls price\n  {\n    return price(n);\n  }\n  fn save(m: M):\n    calls add, byId\n    calls rows.post\n  {\n    add(m);\n  }\n  fn only(n: int): int calls price;\n  fn wired(n: int): int {\n    return price(n);\n  }"),
+                    marks(&[("WIRE_REQ19", "price"), ("WIRE_REQ19", "add")]),
+                );
+            },
+        );
+        t.case(
+            "葉の op（本体も、`calls` の節も、`@extern` も持たない op）の `reads` と `effects` の節は STATE_REQ5。位置は、その節の、最初の名前で、節ごとに、一つ。一つの op の中は、節を書いた順。同じ名前の op の宣言も、どれも見る",
+            || {
+                assert_eq!(
+                    clause_marks("  fn find(id: string): M? reads rows, byId;\n  fn upsert(m: M):\n    effects add, rows.post\n    reads byId\n    reads rows;\n  fn find(m: M): effects add;"),
+                    marks(&[("STATE_REQ5", "rows"), ("STATE_REQ5", "add"), ("STATE_REQ5", "byId"), ("STATE_REQ5", "rows"), ("STATE_REQ5", "add")]),
+                );
+            },
+        );
+        t.case(
+            "診断にしないもの: `calls` の節を持つ op、`@extern` の op、本体を持つ op の `reads` と `effects` の節。葉の op の `throws` の節。本体を持つ op は、`calls` の節があっても、STATE_REQ5 にしない",
+            || {
+                assert_eq!(
+                    clause_marks("  exception X;\n  fn save(m: M): reads rows effects add calls add, byId;\n  @extern(\"legacy/orders.go:Save\")\n  fn legacy(m: M): reads rows effects add;\n  fn wired(m: M): reads rows effects add {\n    add(m);\n  }\n  fn leaf(): void throws X;\n  fn mixed(m: M): reads rows calls add {\n    add(m);\n  }"),
+                    marks(&[("WIRE_REQ19", "add")]),
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、`bind` の診断（BIND_REQ1）の後ろ",
+            || {
+                let codes: Vec<String> = marked("namespace a {\n  scalar Token extends string;\n  state token: single<Token>;\n  fn late(): Token reads token;\n  bind token to a.*;\n  fn two(x: Token, y: Token);\n}\n")
+                    .into_iter()
+                    .map(|(code, _)| code)
+                    .collect();
+                assert_eq!(codes, ["BIND_REQ1", "STATE_REQ5"]);
+            },
+        );
+    }
+
+    fn analyzer_req97(&self, t: &mut Suite) {
+        const A: &str = "  state s: list<string>;\n  state t: list<string>;\n  effect fn e(): effects s.post;\n  effect fn e2(): effects t.post;\n  exception E;\n  exception F;\n  decorator fn doing(...targets: any effect): effects targets;\n  fn fail(): throws E;\n  fn failF(): throws F;";
+        // 名前空間 `a` に、宣言 `decls`（8 行目から）を書いたときの、REL_REQ3 の診断の、行と、列の幅。
+        let found = |decls: &str| lined(&format!("namespace a {{\n{A}\n{decls}\n}}\n"), "REL_REQ3");
+        t.case(
+            "本体の文の状態が `kept` の組に `prevents`、`prevented` の組に `keeps` を書いた op は REL_REQ3。位置は、op の宣言の始まり（デコレータを付ければ、その行）で、長さは、ない",
+            || {
+                assert_eq!(
+                    found("  fn kept(): throws E prevents effects {\n    e();\n    fail();\n  }\n  @doing(e2)\n  fn prevented(): throws E keeps effects {\n    fail();\n    e();\n  }"),
+                    [(11, 0), (15, 0)]
+                );
+            },
+        );
+        t.case(
+            "op ごとに、一つまで: 合わない組が、いくつあっても",
+            || {
+                assert_eq!(
+                    found("  fn many(): throws E prevents effects throws F prevents effects {\n    e();\n    e2();\n    fail();\n    failF();\n  }"),
+                    [(11, 0)]
+                );
+            },
+        );
+        t.case(
+            "呼ぶ先が言った状態も、本体の文の状態: 呼ぶ先の `prevents` を、呼び元が `keeps` と書けば、REL_REQ3。同じ向きでも、呼び元が先に起こした効果があれば、REL_REQ3",
+            || {
+                assert_eq!(
+                    found("  fn lower(): throws E prevents effects {\n    fail();\n    e();\n  }\n  fn turned(): throws E keeps effects {\n    lower();\n  }\n  fn widened(): throws E prevents effects {\n    e2();\n    lower();\n  }\n  fn same(): throws E prevents effects {\n    lower();\n    e2();\n  }"),
+                    [(15, 0), (18, 0)]
+                );
+            },
+        );
+        t.case(
+            "診断にしないもの: 合っている組、本体の文が投げない例外の節、本体の文が起こさない `effects` の節の効果、デコレータが運ぶ効果、`prevents` と `keeps` を両方書いた例外、節の状態が分かれる例外、関係を書かない節、本体を持たない op",
+            || {
+                assert_eq!(
+                    found("  fn right(): throws E keeps effects {\n    e();\n    fail();\n  }\n  fn extra(): throws F prevents effects {\n    e();\n    fail();\n  }\n  fn written(): throws E prevents effects effects e2 {\n    fail();\n  }\n  @doing(e2)\n  fn carried(): throws E prevents effects {\n    fail();\n    e();\n  }\n  fn both(): throws E prevents effects keeps effects {\n    e();\n    fail();\n  }\n  fn twice(): throws E prevents effects throws E keeps effects {\n    e();\n    fail();\n  }\n  fn plain(): throws E {\n    e();\n    fail();\n  }\n  fn leaf(): void throws E prevents effects;\n  fn called(): void throws E prevents effects calls e, fail;"),
+                    [] as [(i64, i64); 0]
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、op の節の診断（STATE_REQ5）の後ろ",
+            || {
+                let content = format!("namespace a {{\n{A}\n  fn bad(): throws E prevents effects {{\n    e();\n    fail();\n  }}\n  fn leaf(): void effects e;\n}}\n");
+                let codes: Vec<String> = parse_with(&[(PATH, content.as_str())], &[])
+                    .into_iter()
+                    .map(|d| d.code)
+                    .collect();
+                assert_eq!(codes, ["STATE_REQ5", "REL_REQ3"]);
+            },
+        );
+    }
+
+    fn analyzer_req98(&self, t: &mut Suite) {
+        const A: &str = "  model Detail { reason: string; }\n  exception E;\n  exception F;\n  exception WithValue(value: Detail);\n  union Both { E; F; }\n  state s: list<string>;\n  effect fn add(x: string): effects s.post;\n  decorator fn swallow(): catches E recovers;\n  decorator fn mark();\n  decorator fn reading(table: any state): reads table;\n  decorator fn writing(...targets: any effect): effects targets;";
+        let never_marks = |decls: &str| {
+            coded_marks(
+                &format!("namespace a {{\n{A}\n{decls}\n}}\n"),
+                "THROWS_REQ1",
+            )
+        };
+        let texts = |wants: &[&str]| {
+            marks(
+                &wants
+                    .iter()
+                    .map(|text| ("THROWS_REQ1", *text))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        t.case(
+            "本体を持つ、`never` を返す op は THROWS_REQ1。位置は、op の名前",
+            || {
+                assert_eq!(never_marks("  fn leaf(): never throws E;\n  fn body(): never throws E {\n    return leaf();\n  }"), texts(&["body"]));
+            },
+        );
+        t.case(
+            "`throws` の例外（ユニオンは、展開したもの。同じ名前は、一つ）が、ちょうど一つでなければ THROWS_REQ1。位置は、最初の `throws` の節の、最初の例外の名前。節がなければ、op の名前",
+            || {
+                assert_eq!(
+                    never_marks("  fn none1(): never;\n  fn two(): never throws E, F;\n  fn viaUnion(): never throws Both;\n  fn twoClauses(): never\n    throws F\n    throws E;\n  fn same(): never throws E throws E;"),
+                    texts(&["none1", "E", "Both", "F"])
+                );
+            },
+        );
+        t.case(
+            "引数を持つ exception を投げれば THROWS_REQ1（位置は、同じ）。op が引数を持てば THROWS_REQ1（位置は、最初の引数の名前）",
+            || {
+                assert_eq!(
+                    never_marks("  fn carries(): never throws WithValue;\n  fn params(x: string, y: int): never throws E;"),
+                    texts(&["WithValue", "x"])
+                );
+            },
+        );
+        t.case(
+            "`reads` か `effects` を、一つ以上運ぶ適用があれば THROWS_REQ1。運ぶ宣言が `catches` を持つ適用があれば THROWS_REQ1。位置は、どちらも、その最初の適用。何も運ばない適用（残りの引数に、何も渡さない）と、節を持たないデコレータは、診断にしない",
+            || {
+                assert_eq!(
+                    never_marks("  decorator fn ignoring(): catches E ignores;\n  @mark\n  @swallow\n  @ignoring\n  fn caught(): never throws E;\n  @mark\n  @reading(s)\n  @writing(add)\n  fn carriesRead(): never throws E;\n  @writing(add)\n  fn carriesEffect(): never throws E;\n  @writing\n  @mark\n  fn carriesNothing(): never throws E;"),
+                    texts(&["@swallow", "@reading(s)", "@writing(add)"])
+                );
+            },
+        );
+        t.case(
+            "一つの op に、当たる行ごとに、一つ。並びは、本体、例外の数、例外の引数、op の引数、運ぶ適用、`catches` の適用の順。`never` を返さない op は、見ない",
+            || {
+                assert_eq!(
+                    never_marks("  @swallow\n  @writing(add)\n  fn all(x: string): never throws WithValue, E {\n    return all(x);\n  }\n  @swallow\n  @writing(add)\n  fn other(x: string): string throws WithValue, E;"),
+                    texts(&["all", "WithValue", "WithValue", "x", "@writing(add)", "@swallow"])
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、書いた関係の診断（REL_REQ3）の後ろ",
+            || {
+                let content = "namespace a {\n  state s: list<string>;\n  effect fn e(): effects s.post;\n  exception E;\n  fn fail(x: string): never throws E;\n  fn bad(): throws E prevents effects {\n    e();\n    fail(\"x\");\n  }\n}\n";
+                let codes: Vec<String> = parse_with(&[(PATH, content)], &[])
+                    .into_iter()
+                    .map(|d| d.code)
+                    .collect();
+                assert_eq!(codes, ["REL_REQ3", "THROWS_REQ1"]);
+            },
+        );
+    }
+
     fn analyzer_req82(&self, t: &mut Suite) {
         t.case(
             "配線の本体の `val` の型の式の、宣言の先を辿る名前と、`on` の後ろのケースも、同じ",
@@ -19033,7 +19218,7 @@ impl Requirements for Analyzer {
             "型の式、節、`extends` の先、名前だけの union のメンバー、デコレータの適用: 辿れない要素は RES_REQ3（位置は、辿れない、最初の要素。二つ目から後ろの要素は、辿れない）。辿れる要素一つは RES_REQ4（位置は、名前の全体）",
             || {
                 assert_eq!(
-                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  fn t1(): S.foo;\n  fn t2(): M.x;\n  fn t3(): V.Ready;\n  fn t4(): E.x;\n  fn t5(): s.post;\n  fn t6(): C.A;\n  fn t7(): o.P.id;\n  fn t8(): M.x.y;\n  fn t9(): V.Ready.x;\n  fn t10(): V.Nope;\n  fn k1(): void reads M.x;\n  fn k2(): void reads s.post;\n  fn k3(): void throws E.x;\n  model X extends M.x { }\n  union W { E.x; }\n  @M.x\n  fn k4(): void;\n}\n"),
+                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  fn t1(): S.foo;\n  fn t2(): M.x;\n  fn t3(): V.Ready;\n  fn t4(): E.x;\n  fn t5(): s.post;\n  fn t6(): C.A;\n  fn t7(): o.P.id;\n  fn t8(): M.x.y;\n  fn t9(): V.Ready.x;\n  fn t10(): V.Nope;\n  fn k1(): void reads M.x { }\n  fn k2(): void reads s.post { }\n  fn k3(): void throws E.x;\n  model X extends M.x { }\n  union W { E.x; }\n  @M.x\n  fn k4(): void;\n}\n"),
                     marks(&[("RES_REQ3", "foo"), ("RES_REQ3", "x"), ("RES_REQ4", "V.Ready"), ("RES_REQ3", "x"), ("RES_REQ4", "s.post"), ("RES_REQ4", "C.A"), ("RES_REQ3", "id"), ("RES_REQ3", "x"), ("RES_REQ3", "x"), ("RES_REQ3", "Nope"), ("RES_REQ3", "x"), ("RES_REQ4", "s.post"), ("RES_REQ3", "x"), ("RES_REQ3", "x"), ("RES_REQ3", "x"), ("RES_REQ3", "x")])
                 );
             },
@@ -19177,7 +19362,7 @@ impl Requirements for Analyzer {
         t.case(
             "`match` の診断は TYPE_REQ8（位置は、`match` の式）: 型を持つ本体の型が、そろわない。値のない本体（`returns` を持たない op、効果、値を返さないブロック）と、ほかの本体が、混ざる（受ける側の型を持つ位置も）。リテラルの本体の型が、等しくない。値のない本体だけ、型を持たない本体、返らない本体、受ける側の型を持つ位置は、診断にしない",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn fail(m: M): never;\n  fn bad(m: M): Nope;\n  classify K3 of M { P; Q; R; }\n  state rows: list<M>;\n  read fn first(): M? reads rows;\n  fn run(m: M): void {\n    val a = match (m by K) { A => one(m); B => other(m); };\n    val b = match (m by K) { A => one(m); B => log(m); };\n    val c = match (m by K) { A => 1; B => \"x\"; };\n    val d = match (m by K) { A => none; B => log(m); };\n    val e = match (m by K) { A => log(m); B => log(m); };\n    val f = match (m by K) { A => one(m); B => nope(m); };\n    val g = match (m by K) { A => one(m); B => { log(m); }; };\n    val h: M = match (m by K) { A => one(m); B => log(m); };\n    val i: M? = match (m by K) { A => one(m); B => maybe(m); };\n    val j = match (m by K) { A => one(m); B => fail(m); };\n    val k = match (m by K) { A => 1; B => 1; };\n    val l: N = match (m by K) { A => other(m); B => other(m); };\n    val n = match (m by K3) { P => one(m); Q => other(m); R => nope(m); };\n    val o: M = match (m by K) { A => 1; B => log(m); };\n    val p = match (m by K) { A => one(m); B => bad(m); };\n    val q = match (m by K) { A => one(m); B => { return log(m); }; };\n    val r = match (m by K) { A => one(m); B => rows.post(m); };\n    val s = match (m by K) { A => first(); B => maybe(m); };\n    val t = match (m by K) { A => []; B => log(m); };\n    val u;\n    u = match (m by K) { A => one(m); B => log(m); };\n    val us;\n    us collect match (m by K) { A => one(m); B => log(m); };\n    val v = match (m by K) { A => { note(1); return one(m); }; B => log(m); };\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => other(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => 1; B => \"x\"; }"), ("TYPE_REQ8", "match (m by K) { A => none; B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => 1; B => log(m); }"), ("TYPE_REQ8", "1"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { return log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => rows.post(m); }"), ("TYPE_REQ8", "match (m by K) { A => []; B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => { note(1); return one(m); }; B => log(m); }"), ("TYPE_REQ4", "1")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  exception Stop;\n  fn fail(): never throws Stop;\n  fn bad(m: M): Nope;\n  classify K3 of M { P; Q; R; }\n  state rows: list<M>;\n  read fn first(): M? reads rows;\n  fn run(m: M): void {\n    val a = match (m by K) { A => one(m); B => other(m); };\n    val b = match (m by K) { A => one(m); B => log(m); };\n    val c = match (m by K) { A => 1; B => \"x\"; };\n    val d = match (m by K) { A => none; B => log(m); };\n    val e = match (m by K) { A => log(m); B => log(m); };\n    val f = match (m by K) { A => one(m); B => nope(m); };\n    val g = match (m by K) { A => one(m); B => { log(m); }; };\n    val h: M = match (m by K) { A => one(m); B => log(m); };\n    val i: M? = match (m by K) { A => one(m); B => maybe(m); };\n    val j = match (m by K) { A => one(m); B => fail(); };\n    val k = match (m by K) { A => 1; B => 1; };\n    val l: N = match (m by K) { A => other(m); B => other(m); };\n    val n = match (m by K3) { P => one(m); Q => other(m); R => nope(m); };\n    val o: M = match (m by K) { A => 1; B => log(m); };\n    val p = match (m by K) { A => one(m); B => bad(m); };\n    val q = match (m by K) { A => one(m); B => { return log(m); }; };\n    val r = match (m by K) { A => one(m); B => rows.post(m); };\n    val s = match (m by K) { A => first(); B => maybe(m); };\n    val t = match (m by K) { A => []; B => log(m); };\n    val u;\n    u = match (m by K) { A => one(m); B => log(m); };\n    val us;\n    us collect match (m by K) { A => one(m); B => log(m); };\n    val v = match (m by K) { A => { note(1); return one(m); }; B => log(m); };\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => other(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => 1; B => \"x\"; }"), ("TYPE_REQ8", "match (m by K) { A => none; B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => 1; B => log(m); }"), ("TYPE_REQ8", "1"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { return log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => rows.post(m); }"), ("TYPE_REQ8", "match (m by K) { A => []; B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => { note(1); return one(m); }; B => log(m); }"), ("TYPE_REQ4", "1")]));
             },
         );
         t.case(
@@ -19198,7 +19383,7 @@ impl Requirements for Analyzer {
         t.case(
             "型を書かない `val` に入れる式: `none` は TYPE_REQ23。レコードと、型の決まらない並びと、レコードと並びと `none` だけの `match` は TYPE_REQ7。比べる型が、最初のものと等しくなければ TYPE_REQ16（リテラルは、リテラルの型で比べる）。型を持たない式は、比べない",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  exception Lost(m: M);\n  fn fail(m: M): never;\n  fn bad(m: M): Nope;\n  fn run(m: M, ms: M[]): void {\n    val a = none;\n    val b = { id: \"x\" };\n    val c = [];\n    val d = [{ id: \"a\" }, none, [1, \"a\"]];\n    val e = [nope];\n    val f = match (m by K) { A => { id: \"a\" }; B => none; };\n    val g = match (m by K) { A => none; B => none; };\n    val h = match (m by K) { A => { id: \"a\" }; B => 1; };\n    val h2 = match (m by K) { A => { id: \"a\" }; B => log(m); };\n    val h3 = match (m by K) { A => { id: \"b\" }; B => fail(m); };\n    val h4 = match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; };\n    val h5 = match (m by K) { A => { return [none]; }; B => none; };\n    val z;\n    z = bad(m);\n    z = one(m);\n    val x;\n    x = none;\n    x = one(m);\n    x = { id: \"a\" };\n    x = maybe(m);\n    x = log(m);\n    x = one(m);\n    val y = \"a\";\n    y = \"b\";\n    y = text(m);\n    y = \"a\";\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"x\" }"), ("TYPE_REQ7", "[]"), ("TYPE_REQ7", "[{ id: \"a\" }, none, [1, \"a\"]]"), ("RES_REQ1", "nope"), ("TYPE_REQ7", "match (m by K) { A => { id: \"a\" }; B => none; }"), ("TYPE_REQ8", "{ id: \"a\" }"), ("TYPE_REQ8", "match (m by K) { A => { id: \"a\" }; B => log(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"b\" }; B => fail(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; }"), ("TYPE_REQ7", "match (m by K) { A => { return [none]; }; B => none; }"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"a\" }"), ("TYPE_REQ16", "maybe(m)"), ("TYPE_REQ16", "\"b\""), ("TYPE_REQ16", "text(m)")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  exception Lost(m: M);\n  exception Stop;\n  fn fail(): never throws Stop;\n  fn bad(m: M): Nope;\n  fn run(m: M, ms: M[]): void {\n    val a = none;\n    val b = { id: \"x\" };\n    val c = [];\n    val d = [{ id: \"a\" }, none, [1, \"a\"]];\n    val e = [nope];\n    val f = match (m by K) { A => { id: \"a\" }; B => none; };\n    val g = match (m by K) { A => none; B => none; };\n    val h = match (m by K) { A => { id: \"a\" }; B => 1; };\n    val h2 = match (m by K) { A => { id: \"a\" }; B => log(m); };\n    val h3 = match (m by K) { A => { id: \"b\" }; B => fail(); };\n    val h4 = match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; };\n    val h5 = match (m by K) { A => { return [none]; }; B => none; };\n    val z;\n    z = bad(m);\n    z = one(m);\n    val x;\n    x = none;\n    x = one(m);\n    x = { id: \"a\" };\n    x = maybe(m);\n    x = log(m);\n    x = one(m);\n    val y = \"a\";\n    y = \"b\";\n    y = text(m);\n    y = \"a\";\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"x\" }"), ("TYPE_REQ7", "[]"), ("TYPE_REQ7", "[{ id: \"a\" }, none, [1, \"a\"]]"), ("RES_REQ1", "nope"), ("TYPE_REQ7", "match (m by K) { A => { id: \"a\" }; B => none; }"), ("TYPE_REQ8", "{ id: \"a\" }"), ("TYPE_REQ8", "match (m by K) { A => { id: \"a\" }; B => log(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"b\" }; B => fail(); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; }"), ("TYPE_REQ7", "match (m by K) { A => { return [none]; }; B => none; }"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"a\" }"), ("TYPE_REQ16", "maybe(m)"), ("TYPE_REQ16", "\"b\""), ("TYPE_REQ16", "text(m)")]));
             },
         );
         t.case(

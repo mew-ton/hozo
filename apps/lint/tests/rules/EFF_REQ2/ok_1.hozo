@@ -1,5 +1,5 @@
-// EFF_REQ2 に当たらない（main/spec/check.hozo「状態と効果」「節に書く要素」）: 計算した分にある効果を、節に書いた（何も変わらない）。
-// 本体が呼ぶ（viaBody）、呼ぶ先が行う（viaCallee）、デコレータが運ぶ（viaDecorator）、本体のあるデコレータが行う（viaBodiedDecorator）、直に呼んで、直に書く（viaDirect）。
+// EFF_REQ2 に当たらない（main/spec/check.hozo「状態と効果」「節に書く要素」）: 本体から算出した分にある効果を、節に書いた（何も変わらない）。
+// 本体が呼ぶ（viaBody）、呼ぶ先が行う（viaCallee）、直に呼んで、直に書く（viaDirect）。デコレータを付けても、節に書いた効果が、本体にあれば、出ない（decorated）。
 // throws に、本体にない例外を書いても、何も出ない（extraThrows: 外への約束の幅）。節を書かない op（plain）にも、出ない
 namespace a {
   model Mail { to: string; }
@@ -18,24 +18,13 @@ namespace a {
     viaBody();
   }
   @posting
-  fn viaDecorator(): effects logMail, sendMail {
+  fn decorated(): effects sendMail {
     val mail = compose();
     sendMail(mail);
   }
   fn viaDirect(): effects mails.post {
     val mail = compose();
     mails.post(mail);
-  }
-  // 本体のあるデコレータの本体が行う効果も、計算した分
-  decorator fn logging(next: fn) {
-    next();
-    val mail = compose();
-    logMail(mail);
-  }
-  @logging
-  fn viaBodiedDecorator(): effects logMail {
-    val mail = compose();
-    sendMail(mail);
   }
   fn extraThrows(): Mail throws Failed {
     return compose();

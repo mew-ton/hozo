@@ -164,17 +164,17 @@ namespace hozo.diagnostics {
     READS_REQ1;
 
     /**
-     * 配線の op が `effects` の節に書く効果は、計算した分にあるものだけ。
+     * 本体か `calls` の節を持つ op が `effects` の節に書く効果は、本体か `calls` の節から算出した分（`Op.inferred.effects`）にあるものだけ。
      *
-     * 配線の op O が、`effects` の節に書いた効果 e（`Op.effects` の要素。ユニオンは、展開した効果ごと）が、計算した分にない仕様は、断らずに、warning を返す。
+     * `effects` の節に書いた効果 e（`Op.effects` の要素。ユニオンは、展開した効果ごと）が、`Op.inferred.effects` にない仕様は、断らずに、warning を返す。`effects` の節は、デコレータを当てる前の関数のことを言うので、付けたデコレータが行う効果は、算出した分に数えない。循環の op には、出さない。
      */
     @checkedBy(hozo.compiler.verify)
     EFF_REQ2;
 
     /**
-     * 配線の op が `reads` の節に書く状態は、計算した分にあるものだけ。
+     * 本体か `calls` の節を持つ op が `reads` の節に書く状態は、本体か `calls` の節から算出した分（`Op.inferred.reads`）にあるものだけ。
      *
-     * 配線の op O が、`reads` の節に書いた要素の状態（`read` の宣言なら、その宛先）が、計算した分にない仕様は、断らずに、warning を返す。
+     * `reads` の節に書いた要素の状態（`read` の宣言なら、その宛先）が、`Op.inferred.reads` にない仕様は、断らずに、warning を返す。`reads` の節は、デコレータを当てる前の関数のことを言うので、付けたデコレータが読む状態は、算出した分に数えない。循環の op には、出さない。
      */
     @checkedBy(hozo.compiler.verify)
     READS_REQ2;
@@ -304,9 +304,9 @@ namespace hozo.diagnostics {
     DEC_REQ4;
 
     /**
-     * 効果が不明な例外を `recovers` で吸収するデコレータは、効果を持つ op に付けない。
+     * 起きたときに、起きたと決まらない効果のある例外を `recovers` で吸収するデコレータは、付けない。
      *
-     * 計算の手順 i で `recovers` が succ(e) を `unknown` にした仕様は、断らずに、warning を返す（F が空なら起きない）。
+     * `catches ... recovers` の例外 X に、`Op.own.relations` の、X との組の状態が `kept` でない効果がある仕様は、断らずに、warning を返す。吸収した後、成功したときの、その効果の状態が、決まらなくなる。
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ5;
@@ -376,9 +376,9 @@ namespace hozo.diagnostics {
     DEC_REQ13;
 
     /**
-     * デコレータの `catches` の例外は、計算の手順 i で、そこまでの E にある。
+     * op に付けたデコレータの `catches` の例外は、その op の、デコレータを当てる前の型（`Op.own.exceptions`）にある。
      *
-     * `catches` の例外が、そこまでの E にない仕様は、断らずに、warning を返す。
+     * `catches` の例外が、`Op.own.exceptions` にない仕様は、断らずに、warning を返す。同じ op に付けた、ほかのデコレータが足した例外は、数えない。
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ14;
@@ -525,6 +525,14 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.verify)
     DEC_REQ28;
 
+    /**
+     * 一つの op に付けたデコレータのうち、同じ例外を `catches` で受けるものは、一つまで。
+     *
+     * 前に書いた適用のデコレータが `catches` に持つ例外を、`catches` に持つデコレータの適用がある仕様は、断らずに、warning を返す。位置は、後ろの適用で、適用ごとに、一つ。デコレータは、どれも、デコレータを当てる前の関数だけを見るので、二つとも、同じ例外を受ける。
+     */
+    @checkedBy(hozo.compiler.verify)
+    DEC_REQ29;
+
     // 配線
 
     /**
@@ -591,7 +599,7 @@ namespace hozo.diagnostics {
     /**
      * 配線の呼び出しは、循環しない。
      *
-     * 配線の呼び出しが循環している仕様は、断る。`calls` の op の、`calls` の要素も、呼び出しとして数える。
+     * 配線の呼び出しが循環している仕様は、断る。`calls` の op の、`calls` の要素と、付けたデコレータが運ぶ呼び出しも、呼び出しとして数える。
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ7;
@@ -1909,6 +1917,11 @@ namespace hozo.diagnostics {
   @prd.satisfies(Rule.DEC_REQ28)
   @error(Rule.DEC_REQ28)
   exception CarriedCallEffectNotAllowed;
+
+  /** 位置は、後ろの適用。メッセージに、前の適用も受ける例外を示す */
+  @prd.satisfies(Rule.DEC_REQ29)
+  @error(Rule.DEC_REQ29, error.Severity.Warning)
+  exception ExceptionCaughtTwice;
 
   // 配線
 

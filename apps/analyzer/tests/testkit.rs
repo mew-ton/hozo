@@ -19,7 +19,7 @@ use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped,
     ScopedCalls, Token, Tree, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
-    ValidNarrowedTypesCalls, ValidPlacedValuesCalls, Wired, WiredCalls,
+    ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -846,6 +846,52 @@ impl ValidRowsCases for Cases {
     }
 }
 
+impl ValidOpClausesCases for Cases {
+    /// 本体を持たず、`reads` の節を書いた op: その節の、最初の名前が、STATE_REQ5。
+    fn ok(&self) -> ValidOpClausesCase {
+        ValidOpClausesCase {
+            names: names(
+                "namespace a {\n  state rows: list<string>;\n  fn find(): string? reads rows;\n}\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "STATE_REQ5", PATH)), (3, "rows"))),
+        }
+    }
+}
+
+impl ValidNeverOpsCases for Cases {
+    /// 引数を持つ、`never` を返す op: その引数の名前が、THROWS_REQ1。
+    fn ok(&self) -> ValidNeverOpsCase {
+        ValidNeverOpsCase {
+            names: names(
+                "namespace a {\n  exception E;\n  fn fail(why: string): never throws E;\n}\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "THROWS_REQ1", PATH)), (3, "why"))),
+        }
+    }
+}
+
+impl ValidRelationsCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
+impl ValidRelationsCases for Cases {
+    /// 効果の後ろで投げる例外に、`prevents effects` を書いた op: その宣言の始まりが、REL_REQ3。
+    fn ok(&self) -> ValidRelationsCase {
+        ValidRelationsCase {
+            calls: Box::new(Disjoint),
+            names: names(
+                "namespace a {\n  state s: list<string>;\n  effect fn e(): effects s.post;\n  exception E;\n  fn fail(): throws E;\n  fn w(): throws E prevents effects {\n    e();\n    fail();\n  }\n}\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "REL_REQ3", PATH)), (6, ""))),
+        }
+    }
+}
+
 impl ValidBindsCases for Cases {
     /// 一つの op の、二つの引数に当たる `bind`: その状態の名前が、BIND_REQ1。
     fn ok(&self) -> ValidBindsCase {
@@ -1083,6 +1129,15 @@ impl LeafCases for Cases {
         self
     }
     fn valid_binds(&self) -> &dyn ValidBindsCases {
+        self
+    }
+    fn valid_op_clauses(&self) -> &dyn ValidOpClausesCases {
+        self
+    }
+    fn valid_never_ops(&self) -> &dyn ValidNeverOpsCases {
+        self
+    }
+    fn valid_relations(&self) -> &dyn ValidRelationsCases {
         self
     }
     fn valid_results(&self) -> &dyn ValidResultsCases {
@@ -1350,6 +1405,18 @@ impl RuleExamples for Cases {
     }
     fn bind_req5(&self) -> ParseError {
         error("BIND_REQ5")
+    }
+    fn wire_req19(&self) -> ParseError {
+        error("WIRE_REQ19")
+    }
+    fn state_req5(&self) -> ParseError {
+        error("STATE_REQ5")
+    }
+    fn rel_req3(&self) -> ParseError {
+        error("REL_REQ3")
+    }
+    fn throws_req1(&self) -> ParseError {
+        error("THROWS_REQ1")
     }
     fn cls_req10(&self) -> ParseError {
         error("CLS_REQ10")

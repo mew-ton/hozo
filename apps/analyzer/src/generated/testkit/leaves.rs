@@ -690,6 +690,46 @@ pub struct ValidInspectableTypesCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidOpClausesCases は、op hozo.analyzer.validOpClauses の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidOpClausesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidOpClausesCase;
+}
+
+/// ValidOpClausesCase は、op hozo.analyzer.validOpClauses の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidOpClausesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidRelationsCases は、op hozo.analyzer.validRelations の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidRelationsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidRelationsCase;
+}
+
+/// ValidRelationsCase は、op hozo.analyzer.validRelations の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidRelationsCase {
+    pub calls: Box<dyn crate::generated::ValidRelationsCalls>,
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidNeverOpsCases は、op hozo.analyzer.validNeverOps の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidNeverOpsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidNeverOpsCase;
+}
+
+/// ValidNeverOpsCase は、op hozo.analyzer.validNeverOps の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidNeverOpsCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -745,6 +785,9 @@ pub trait LeafCases {
     fn valid_binds(&self) -> &dyn ValidBindsCases;
     fn valid_known_types(&self) -> &dyn ValidKnownTypesCases;
     fn valid_inspectable_types(&self) -> &dyn ValidInspectableTypesCases;
+    fn valid_op_clauses(&self) -> &dyn ValidOpClausesCases;
+    fn valid_relations(&self) -> &dyn ValidRelationsCases;
+    fn valid_never_ops(&self) -> &dyn ValidNeverOpsCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1264,6 +1307,36 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validInspectableTypes/OK", || {
         let k = c.valid_inspectable_types().ok();
         let got = leaves.valid_inspectable_types(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validOpClauses/OK", || {
+        let k = c.valid_op_clauses().ok();
+        let got = leaves.valid_op_clauses(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validRelations/OK", || {
+        let k = c.valid_relations().ok();
+        let got = leaves.valid_relations(&*k.calls, &k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validNeverOps/OK", || {
+        let k = c.valid_never_ops().ok();
+        let got = leaves.valid_never_ops(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

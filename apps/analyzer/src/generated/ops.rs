@@ -322,6 +322,21 @@ pub trait Leaves {
     fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validInspectableTypes"))
     }
+
+    /// valid_op_clauses は本体を持つ op の `calls` の節と、葉の op の `reads` と `effects` の節を探す
+    fn valid_op_clauses(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validOpClauses"))
+    }
+
+    /// valid_relations は本体を持つ op の `throws` の節の `prevents` と `keeps` のうち、本体の文の状態と合わないものを探す
+    fn valid_relations(&self, calls: &dyn ValidRelationsCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validRelations"))
+    }
+
+    /// valid_never_ops は `never` を返す op のうち、例外を一つ投げるだけの葉でないものを探す
+    fn valid_never_ops(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validNeverOps"))
+    }
 }
 
 /// ScopedCalls は、op hozo.analyzer.scoped の calls に書いた相手。Leaves::scoped の中身が呼べるのは、これだけ。Impl が実装する。
@@ -374,6 +389,12 @@ pub trait ValidAppliedValuesCalls {
 
 /// ValidCommentTagsCalls は、op hozo.analyzer.validCommentTags の calls に書いた相手。Leaves::valid_comment_tags の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait ValidCommentTagsCalls {
+    /// subset は op hozo.analyzer.subset を呼ぶ。
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// ValidRelationsCalls は、op hozo.analyzer.validRelations の calls に書いた相手。Leaves::valid_relations の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ValidRelationsCalls {
     /// subset は op hozo.analyzer.subset を呼ぶ。
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
 }
@@ -677,6 +698,21 @@ impl Impl {
     pub(crate) fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_inspectable_types(names)
     }
+
+    /// valid_op_clauses は本体を持つ op の `calls` の節と、葉の op の `reads` と `effects` の節を探す
+    pub(crate) fn valid_op_clauses(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_op_clauses(names)
+    }
+
+    /// valid_relations は本体を持つ op の `throws` の節の `prevents` と `keeps` のうち、本体の文の状態と合わないものを探す
+    pub(crate) fn valid_relations(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_relations(self, names)
+    }
+
+    /// valid_never_ops は `never` を返す op のうち、例外を一つ投げるだけの葉でないものを探す
+    pub(crate) fn valid_never_ops(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_never_ops(names)
+    }
 }
 
 impl Ops for Impl {
@@ -746,6 +782,12 @@ impl ValidAppliedValuesCalls for Impl {
 }
 
 impl ValidCommentTagsCalls for Impl {
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.subset(names, part, whole)
+    }
+}
+
+impl ValidRelationsCalls for Impl {
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
         self.subset(names, part, whole)
     }

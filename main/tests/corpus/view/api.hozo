@@ -282,13 +282,13 @@ namespace api {
     rotate(id, name);
     return findByName(name);
   }
-  // 節を書いた配線は、運ばれたものを、書いても、書かなくてもよい（ここでは、書いている）。運ばれた効果の rel は、葉と同じに、書いた prevents から決まる（REL_REQ3 は
+  // 節を書いた配線も、運ばれたものは、節に書かない（節は、デコレータを当てる前の関数のこと）。運ばれた効果の rel は、葉と同じに、書いた prevents から決まる（REL_REQ3 は
   // 食い違わない）
   @find(motd)
   @effects(touchUser, renameUser)
   fn renewDeclared(id: UserId, name: string): User?
-    effects createSession, deleteSession, renameUser, touchUser
-    reads sessions, users, motd
+    effects createSession, deleteSession, renameUser
+    reads sessions, users
     throws Invalid prevents effects
   {
     rotate(id, name);

@@ -13,6 +13,7 @@ const CONFIGURABLE: &[(Rule, &str, Level)] = &[
     (Rule::RelReq2, "relation-without-effect", Level::Warning),
     (Rule::DecReq5, "unknown-effect-recovery", Level::Warning),
     (Rule::DecReq14, "unthrown-catch", Level::Warning),
+    (Rule::DecReq29, "repeated-catch", Level::Warning),
     (Rule::WireReq6, "val-count", Level::Warning),
     (Rule::WireReq8, "unused-val", Level::Warning),
     (Rule::WireReq18, "nesting", Level::Warning),

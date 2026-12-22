@@ -1,7 +1,8 @@
 //! IR の宣言の引き方。
 
 use hozo_ir::generated::{
-    Application, Decl, Decorator, Effect, Model, Op, Operation, Program, Read, Span, State,
+    Application, Arg, ArgValue, Decl, Decorator, DecoratorTarget, Effect, EffectRef, Model, Op,
+    Operation, Program, Read, Span, State,
 };
 
 /// 宣言の FQN。
@@ -180,5 +181,57 @@ pub(crate) fn operation(operation: &Operation) -> &'static str {
         Operation::Post => "post",
         Operation::Put => "put",
         Operation::Delete => "delete",
+    }
+}
+
+/// IR 生成が、指す宣言の決まらない名前の代わりに置く名前か。
+pub(crate) fn missing(name: &str) -> bool {
+    name.starts_with("$missing:")
+}
+
+/// 効果の、書くときの綴り。
+pub(crate) fn effect_text(effect: &EffectRef) -> String {
+    match effect {
+        EffectRef::Named(named) => named.effect.clone(),
+        EffectRef::Direct(direct) => {
+            format!("{}.{}", direct.state, operation(&direct.operation))
+        }
+    }
+}
+
+/// デコレータの節に書いた名前 `name` が指す宣言: 引数の名前（`$param:` で始まる）なら、適用が、その引数に渡した名前。
+pub(crate) fn substituted<'a>(name: &'a str, args: &'a [Arg]) -> Vec<&'a str> {
+    let Some(param) = name.strip_prefix("$param:") else {
+        return vec![name];
+    };
+    args.iter()
+        .filter(|arg| arg.param == param)
+        .flat_map(|arg| targets(&arg.value))
+        .collect()
+}
+
+/// 引数の値が指す宣言の FQN。
+pub(crate) fn targets(value: &ArgValue) -> Vec<&str> {
+    match value {
+        ArgValue::Ref(value) => vec![value.target.as_str()],
+        ArgValue::Refs(value) => value.targets.iter().map(String::as_str).collect(),
+        ArgValue::List(value) => value.items.iter().flat_map(targets).collect(),
+        ArgValue::Literal(_) | ArgValue::Variant(_) | ArgValue::Case(_) => Vec::new(),
+    }
+}
+
+/// op に付けた適用 `application` の、運ぶ宣言: 別名を経た適用は、名前の最初の宣言。ほかは、op に付けられる宣言。
+pub(crate) fn carrier<'a>(
+    program: &'a Program,
+    application: &Application,
+) -> Option<&'a Decorator> {
+    let decls = program.namespaces.iter().flat_map(|each| &each.decls);
+    let mut same = decls.filter_map(|decl| match decl {
+        Decl::Decorator(decl) if decl.name == application.decorator => Some(decl),
+        _ => None,
+    });
+    match application.via {
+        Some(_) => same.next(),
+        None => same.find(|decl| decl.targets.contains(&DecoratorTarget::Op)),
     }
 }

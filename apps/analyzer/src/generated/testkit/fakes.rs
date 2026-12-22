@@ -58,6 +58,9 @@ pub struct LeavesFake {
     pub valid_binds: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_known_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_inspectable_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_op_clauses: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_relations: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_never_ops: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -273,6 +276,18 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_inspectable_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_inspectable_types.call("LeavesFake.valid_inspectable_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_inspectable_types(names)))
+    }
+
+    fn valid_op_clauses(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_op_clauses.call("LeavesFake.valid_op_clauses", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_op_clauses(names)))
+    }
+
+    fn valid_relations(&self, calls: &dyn crate::generated::ValidRelationsCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_relations.call("LeavesFake.valid_relations", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_relations(calls, names)))
+    }
+
+    fn valid_never_ops(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_never_ops.call("LeavesFake.valid_never_ops", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_never_ops(names)))
     }
 }
 

@@ -1,9 +1,8 @@
 //! `export` の見せ方（NS_REQ6）と、デコレータの引数に渡した、別の名前空間の op（NS_REQ4）。
 
 use hozo_ir::generated::{
-    ArgValue, ArmBody, Atom, Call, CallArg, Callee, CaseKind, ClassifySubject, Decl, EffectRef,
-    EffectTarget, Expr, Match, MatchSubject, ParamType, Program, ReadRef, Statement, ThrowBody,
-    Type, Wiring,
+    ArmBody, Atom, Call, CallArg, Callee, CaseKind, ClassifySubject, Decl, EffectRef, EffectTarget,
+    Expr, Match, MatchSubject, ParamType, Program, ReadRef, Statement, ThrowBody, Type, Wiring,
 };
 
 use crate::generated::{LintError, Rule};
@@ -102,7 +101,7 @@ fn shown<'a>(program: &'a Program, decl: &Decl) -> Shown<'a> {
                 };
                 for clause in &decorator.outer_throws {
                     for exception in &clause.exceptions {
-                        for name in substituted(exception, &application.args) {
+                        for name in find::substituted(exception, &application.args) {
                             shown.add(name, "外から見た例外");
                         }
                     }
@@ -212,27 +211,6 @@ fn shown<'a>(program: &'a Program, decl: &Decl) -> Shown<'a> {
         Decl::State(_) | Decl::Effect(_) | Decl::Read(_) | Decl::Ambient(_) => {}
     }
     shown
-}
-
-/// デコレータの節に書いた例外の名前 `name` が指す例外: 引数の名前（`$param:` で始まる）なら、適用が、その引数に渡した名前。
-fn substituted<'a>(name: &'a str, args: &'a [hozo_ir::generated::Arg]) -> Vec<&'a str> {
-    let Some(param) = name.strip_prefix("$param:") else {
-        return vec![name];
-    };
-    args.iter()
-        .filter(|arg| arg.param == param)
-        .flat_map(|arg| targets(&arg.value))
-        .collect()
-}
-
-/// 引数の値が指す宣言の FQN。
-fn targets(value: &ArgValue) -> Vec<&str> {
-    match value {
-        ArgValue::Ref(value) => vec![value.target.as_str()],
-        ArgValue::Refs(value) => value.targets.iter().map(String::as_str).collect(),
-        ArgValue::List(value) => value.items.iter().flat_map(targets).collect(),
-        ArgValue::Literal(_) | ArgValue::Variant(_) | ArgValue::Case(_) => Vec::new(),
-    }
 }
 
 impl Shown<'_> {
@@ -509,7 +487,7 @@ pub(crate) fn hidden_arguments(program: &Program, unit: &Decl) -> Vec<LintError>
     };
     let mut errors = Vec::new();
     let mut check = |args: &[hozo_ir::generated::Arg], at: &hozo_ir::generated::Span| {
-        for name in args.iter().flat_map(|arg| targets(&arg.value)) {
+        for name in args.iter().flat_map(|arg| find::targets(&arg.value)) {
             let Some((owner, Decl::Op(op))) = find::placed(program, name) else {
                 continue;
             };

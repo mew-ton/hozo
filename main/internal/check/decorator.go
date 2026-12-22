@@ -18,6 +18,7 @@ func checkDecorators(ix *index, c *computer, r *reporter) {
 	}
 	for i, o := range ix.ops {
 		checkDec4(ix, o, r)
+		checkDec29(ix, o, r)
 		checkDec24(ix, o, ix.opsNS[i], r)
 		checkDec25(ix, o, r)
 		checkDec27(ix, o, r)
@@ -283,7 +284,66 @@ func checkDec4(ix *index, o *ir.Op, r *reporter) {
 	}
 }
 
-// checkDec5 は DEC_REQ5（recovers が効果の状態を unknown にした）。
+// checkCaught は、適用 app の catches の例外 x を、デコレータを当てる前の o の型と比べる: 型にない例外は DEC_REQ14、
+// recovers で吸収する例外に、kept でない効果があれば DEC_REQ5。
+func (c *computer) checkCaught(o *ir.Op, app *ir.Application, mode ir.CatchMode, x string) {
+	kept, ok := c.before[o]
+	if !ok {
+		return
+	}
+	own := kept.own
+	if !contains(own.Exceptions, x) {
+		checkDec16(o, app, x, c.r)
+		return
+	}
+	if mode != ir.Recovers {
+		return
+	}
+	var lost []string
+	for _, rel := range own.Relations {
+		if rel.Exception == x && rel.State != ir.Kept {
+			lost = append(lost, ir.Text(rel.Effect))
+		}
+	}
+	if len(lost) > 0 {
+		checkDec5(o, app, x, lost, c.r)
+	}
+}
+
+// checkDec29 は DEC_REQ29（同じ例外を catches で受けるデコレータを、一つの op に二つ以上付けた）。
+func checkDec29(ix *index, o *ir.Op, r *reporter) {
+	var caught []string
+	for ai := range o.Decorators {
+		app := &o.Decorators[ai]
+		d, args := ix.decorator(app.Decorator)
+		if d == nil {
+			continue
+		}
+		if len(app.Args) > 0 || args == nil {
+			args = app.Args
+		}
+		subst := substituter(args)
+		var own, again []string
+		for _, cl := range d.Catches {
+			for _, raw := range cl.Exceptions {
+				for _, x := range subst(raw) {
+					own = appendUnique(own, x)
+					if contains(caught, x) {
+						again = appendUnique(again, x)
+					}
+				}
+			}
+		}
+		if len(again) > 0 {
+			r.warnAt("DEC_REQ29", app.Span, sprintf("@%s は %s を受けるが、%s に付けた、前のデコレータも、同じ例外を受ける（デコレータは、どれも、元の関数だけを見る）", shortName(app.Decorator), joinNames(again), o.Name))
+		}
+		for _, x := range own {
+			caught = appendUnique(caught, x)
+		}
+	}
+}
+
+// checkDec5 は DEC_REQ5（recovers で吸収する例外に、kept でない効果がある）。
 func checkDec5(o *ir.Op, app *ir.Application, x string, lost []string, r *reporter) {
 	r.warnAt("DEC_REQ5", app.Span, sprintf("@%s は %s を recovers で吸収するが、%s のとき効果 %s は不明なので、%s の成功のアームでも不明になる", shortName(app.Decorator), x, x, joinNames(lost), o.Name))
 }
@@ -305,7 +365,7 @@ func checkDec6(d *ir.Decorator, r *reporter) {
 	}
 }
 
-// checkDec16 は DEC_REQ14（catches の例外がそこまでの E にない）。
+// checkDec16 は DEC_REQ14（catches の例外が、デコレータを当てる前の型にない）。
 func checkDec16(o *ir.Op, app *ir.Application, x string, r *reporter) {
-	r.warnAt("DEC_REQ14", app.Span, sprintf("@%s は %s を吸収するが、%s はここまでに %s を投げない", shortName(app.Decorator), x, o.Name, x))
+	r.warnAt("DEC_REQ14", app.Span, sprintf("@%s は %s を吸収するが、%s は、デコレータを当てる前に %s を投げない", shortName(app.Decorator), x, o.Name, x))
 }
