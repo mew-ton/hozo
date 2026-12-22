@@ -48,89 +48,72 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
     effect fn approveMigration(): effects Phase as Restructured -> Reviewed;
 
-    // ---- フェーズ単位のユースケース（各手法の操作 ＋ `design` の状態遷移 `effect`） ----
+    // ---- フェーズ単位のユースケース（ユースケース図・業務フロー図の粒度：引数なし ＋ `design` の状態遷移 `effect`） ----
 
-    /** Step 1：AI（`Assistant`）が現行コードの下書きを `Proposal` 起案し、`Designer` が採択して `Unmanaged` → `Imported` にする */
+    /**
+     * Step 1：AI（`Assistant`）が現行コードの下書きを `Proposal` 起案し、`Designer` が採択して `Unmanaged` → `Imported` にする。
+     *
+     * @see hozo.ide.authoring.hozo_wiring.proposeAddFunction
+     * @see hozo.ide.authoring.drafting.acceptProposal
+     */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn importLegacyCode(
-      targetBoundary: hozo.ide.authoring.uml_usecase.Boundary?,
-      importedFnName: string,
-      importedFnDescription: string
-    ) {
-      val draftProposal = hozo.ide.authoring.hozo_wiring.proposeAddFunction(importedFnName, importedFnDescription, targetBoundary, none);
-      hozo.ide.authoring.drafting.acceptProposal(draftProposal);
+    export fn importLegacyCode() {
       recordInitialImport();
     }
 
-    /** Step 2：C4 循環依存・ロバストネスアンチパターン・Read/Effect 表・手書き集中箇所・DMN 分類逆算表で現状課題を可視化し、`Imported` → `Analyzed` へ進める */
+    /**
+     * Step 2：C4 循環依存・ロバストネスアンチパターン・Read/Effect 表・手書き集中箇所・DMN 分類逆算表で現状課題を可視化し、`Imported` → `Analyzed` へ進める。
+     *
+     * @see hozo.ide.review.c4_model.componentDiagram
+     * @see hozo.ide.review.c4_model.findCircularDependencies
+     * @see hozo.ide.review.hozo_wiring.robustnessDiagram
+     * @see hozo.ide.review.hozo_wiring.findRobustnessAntiPatterns
+     * @see hozo.ide.review.hozo_wiring.readEffectTable
+     * @see hozo.ide.review.harness.findManualHotspots
+     * @see hozo.ide.authoring.dmn.openBranchInferenceTable
+     */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn analyzeLegacyStructure(
-      legacyFunction: hozo.ide.authoring.hozo_wiring.Function,
-      scope: hozo.ide.review.Scope,
-      aggregationUnit: hozo.ide.review.harness.AggregationUnit
-    ): hozo.ide.authoring.dmn.BranchInferenceTable {
+    export fn analyzeLegacyStructure() {
       currentDesign();
-      hozo.ide.review.c4_model.componentDiagram(scope);
-      hozo.ide.review.c4_model.findCircularDependencies(scope);
-      hozo.ide.review.hozo_wiring.robustnessDiagram(scope);
-      hozo.ide.review.hozo_wiring.findRobustnessAntiPatterns(scope);
-      hozo.ide.review.hozo_wiring.readEffectTable(scope);
-      hozo.ide.review.harness.findManualHotspots(scope, aggregationUnit);
-      val inference = hozo.ide.authoring.dmn.openBranchInferenceTable(legacyFunction);
       recordLegacyAnalysis();
-      return inference;
     }
 
-    /** Step 3：分類逆算表を整理・未検証付き決定表へ昇格し、境界分割・例外設計表での異常系整理・ADR 記録を行って `Analyzed` → `Restructured` へ進める */
+    /**
+     * Step 3：分類逆算表を整理・未検証付き決定表へ昇格し、境界分割・例外設計表での異常系整理・ADR 記録を行って `Analyzed` → `Restructured` へ進める。
+     *
+     * @see hozo.ide.authoring.dmn.refineBranchInference
+     * @see hozo.ide.authoring.dmn.board.promoteInferenceToDecision
+     * @see hozo.ide.review.dmn.findUnverifiedRules
+     * @see hozo.ide.review.dmn.suggestBoundarySplits
+     * @see hozo.ide.authoring.hozo_wiring.splitAcrossBoundary
+     * @see hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote
+     * @see hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction
+     * @see hozo.ide.authoring.decisions.addDecision
+     */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn restructureLegacyDesign(
-      board: hozo.ide.authoring.board.Board,
-      decisions: hozo.ide.authoring.decisions.DecisionList,
-      inference: hozo.ide.authoring.dmn.BranchInferenceTable,
-      legacyFunction: hozo.ide.authoring.hozo_wiring.Function,
-      legacyFault: hozo.ide.authoring.hozo_type_modeling.Exception,
-      targetBoundary: hozo.ide.authoring.uml_usecase.Boundary?,
-      scope: hozo.ide.review.Scope,
-      inferenceRefineNote: string,
-      promotedDecisionName: string,
-      splitDownstreamName: string,
-      usecasePolicyNote: string,
-      decisionText: string
-    ) {
-      hozo.ide.authoring.dmn.refineBranchInference(inference, inferenceRefineNote);
-      hozo.ide.authoring.dmn.board.promoteInferenceToDecision(board, inference, promotedDecisionName, targetBoundary);
-      hozo.ide.review.dmn.findUnverifiedRules(scope);
-      hozo.ide.review.dmn.suggestBoundarySplits(scope);
-      val splitFn = hozo.ide.authoring.hozo_wiring.splitAcrossBoundary(legacyFunction, splitDownstreamName, targetBoundary);
-      val handling = hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote(legacyFunction, legacyFault, usecasePolicyNote);
-      hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction(handling, splitFn);
-      hozo.ide.authoring.decisions.addDecision(decisions, decisionText);
+    export fn restructureLegacyDesign() {
       recordRestructuring();
     }
 
-    /** Step 4：改善後の構造・未検証ルール・異常系・ハーネスを横串レビューし、`Restructured` → `Reviewed` で移行合意する */
+    /**
+     * Step 4：改善後の構造・未検証ルール・異常系・ハーネスを横串レビューし、`Restructured` → `Reviewed` で移行合意する。
+     *
+     * @see hozo.ide.review.c4_model.componentDiagram
+     * @see hozo.ide.review.dmn.findUnverifiedRules
+     * @see hozo.ide.review.hozo_exception_table.usecaseAxisTable
+     * @see hozo.ide.review.hozo_exception_table.findUnaddressedExceptions
+     * @see hozo.ide.review.harness.overlayOnReview
+     * @see hozo.ide.review.harness.traceWeakestLinks
+     * @see hozo.ide.review.diagnostics
+     */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn reviewAndApproveMigration(
-      scope: hozo.ide.review.Scope,
-      legacyFunction: hozo.ide.authoring.hozo_wiring.Function,
-      harnessMode: hozo.ide.review.harness.OverlayMode,
-      harnessEntry: hozo.ide.review.harness.HarnessTarget,
-      reviewComment: hozo.ide.authoring.Comment
-    ): hozo.ide.review.Finding[] {
+    export fn reviewAndApproveMigration() {
       currentDesign();
-      val componentView = hozo.ide.review.c4_model.componentDiagram(scope);
-      hozo.ide.review.dmn.findUnverifiedRules(scope);
-      hozo.ide.review.hozo_exception_table.usecaseAxisTable(scope, legacyFunction);
-      hozo.ide.review.hozo_exception_table.findUnaddressedExceptions(scope);
-      val harnessOverlay = hozo.ide.review.harness.overlayOnReview(componentView, harnessMode);
-      hozo.ide.review.harness.traceWeakestLinks(harnessEntry);
-      hozo.ide.review.commentOnDiagram(harnessOverlay, reviewComment);
       approveMigration();
-      return hozo.ide.review.diagnostics(scope);
     }
   }
 
@@ -141,48 +124,11 @@ namespace hozo.ide {
      */
     @prd.business.flow
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn importAndImproveLegacySystem(
-      board: hozo.ide.authoring.board.Board,
-      decisions: hozo.ide.authoring.decisions.DecisionList,
-      legacyFunction: hozo.ide.authoring.hozo_wiring.Function,
-      legacyFault: hozo.ide.authoring.hozo_type_modeling.Exception,
-      targetBoundary: hozo.ide.authoring.uml_usecase.Boundary?,
-      scope: hozo.ide.review.Scope,
-      aggregationUnit: hozo.ide.review.harness.AggregationUnit,
-      harnessMode: hozo.ide.review.harness.OverlayMode,
-      harnessEntry: hozo.ide.review.harness.HarnessTarget,
-      reviewComment: hozo.ide.authoring.Comment,
-      importedFnName: string,
-      importedFnDescription: string,
-      inferenceRefineNote: string,
-      promotedDecisionName: string,
-      splitDownstreamName: string,
-      usecasePolicyNote: string,
-      decisionText: string
-    ): hozo.ide.review.Finding[] {
-      hozo.ide.process.legacy_import.importLegacyCode(targetBoundary, importedFnName, importedFnDescription);
-      val inference = hozo.ide.process.legacy_import.analyzeLegacyStructure(legacyFunction, scope, aggregationUnit);
-      hozo.ide.process.legacy_import.restructureLegacyDesign(
-        board,
-        decisions,
-        inference,
-        legacyFunction,
-        legacyFault,
-        targetBoundary,
-        scope,
-        inferenceRefineNote,
-        promotedDecisionName,
-        splitDownstreamName,
-        usecasePolicyNote,
-        decisionText
-      );
-      return hozo.ide.process.legacy_import.reviewAndApproveMigration(
-        scope,
-        legacyFunction,
-        harnessMode,
-        harnessEntry,
-        reviewComment
-      );
+    export fn importAndImproveLegacySystem() {
+      hozo.ide.process.legacy_import.importLegacyCode();
+      hozo.ide.process.legacy_import.analyzeLegacyStructure();
+      hozo.ide.process.legacy_import.restructureLegacyDesign();
+      hozo.ide.process.legacy_import.reviewAndApproveMigration();
     }
   }
 }

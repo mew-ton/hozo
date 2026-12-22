@@ -43,94 +43,74 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
     effect fn upgradeHarnessDesign(): effects Phase as Stable -> Stable;
 
-    // ---- 運用サイクルのユースケース ----
+    // ---- 運用サイクルのユースケース（ユースケース図・業務フロー図の粒度：引数なし ＋ `design` の状態遷移 `effect`） ----
 
-    /** AI（`Assistant`）が現行設計を調査して `Proposal` 起案し、`Designer` が差分比較・採択して `Stable` → `Changed` にする */
+    /**
+     * AI（`Assistant`）が現行設計を調査して `Proposal` 起案し、`Designer` が差分比較・採択して `Stable` → `Changed` にする。
+     *
+     * @see hozo.ide.review.diagnostics
+     * @see hozo.ide.authoring.hozo_wiring.searchFunctions
+     * @see hozo.ide.review.harness.inspectElement
+     * @see hozo.ide.authoring.hozo_wiring.proposeWireFunction
+     * @see hozo.ide.authoring.hozo_exception_table.proposeSetUsecasePolicyNote
+     * @see hozo.ide.authoring.drafting.listProposals
+     * @see hozo.ide.authoring.diffDiagram
+     * @see hozo.ide.authoring.drafting.acceptProposal
+     */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn proposeAndApplyChange(
-      scope: hozo.ide.review.Scope,
-      searchQuery: string,
-      targetFunction: hozo.ide.authoring.hozo_wiring.Function,
-      callees: hozo.ide.authoring.hozo_wiring.Operation[],
-      targetFault: hozo.ide.authoring.hozo_type_modeling.Exception,
-      policyNote: string,
-      harnessTarget: hozo.ide.review.harness.HarnessTarget,
-      designDiagram: hozo.ide.authoring.DesignDiagram
-    ) {
+    export fn proposeAndApplyChange() {
       currentDesign();
-      hozo.ide.review.diagnostics(scope);
-      hozo.ide.authoring.hozo_wiring.searchFunctions(scope, searchQuery);
-      hozo.ide.review.harness.inspectElement(harnessTarget);
-      val wiringProposal = hozo.ide.authoring.hozo_wiring.proposeWireFunction(targetFunction, callees);
-      val exceptionProposal = hozo.ide.authoring.hozo_exception_table.proposeSetUsecasePolicyNote(targetFunction, targetFault, policyNote);
-      hozo.ide.authoring.drafting.listProposals(scope);
-      hozo.ide.authoring.diffDiagram(designDiagram);
-      hozo.ide.authoring.drafting.acceptProposal(wiringProposal);
-      hozo.ide.authoring.drafting.acceptProposal(exceptionProposal);
       applySpecChange();
     }
 
-    /** 仕様変更に伴って影響を受けた例外を例外設計表で再点検・書き写し、`Changed` → `ExceptionChecked` へ進める */
+    /**
+     * 仕様変更に伴って影響を受けた例外を例外設計表で再点検・書き写し、`Changed` → `ExceptionChecked` へ進める。
+     *
+     * @see hozo.ide.authoring.hozo_exception_table.throwableExceptionsOf
+     * @see hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote
+     * @see hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction
+     */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn recheckExceptionsAfterChange(
-      entryFn: hozo.ide.authoring.hozo_wiring.Function,
-      handlerFn: hozo.ide.authoring.hozo_wiring.Function,
-      fault: hozo.ide.authoring.hozo_type_modeling.Exception,
-      policyNote: string
-    ) {
-      hozo.ide.authoring.hozo_exception_table.throwableExceptionsOf(entryFn);
-      val handling = hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote(entryFn, fault, policyNote);
-      hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction(handling, handlerFn);
+    export fn recheckExceptionsAfterChange() {
       finishExceptionRecheck();
     }
 
-    /** `Reviewer` が差分・例外設計表・診断を確認してコメントを残し、`ExceptionChecked` → `Stable` へ戻す */
+    /**
+     * `Reviewer` が差分・例外設計表・診断を確認してコメントを残し、`ExceptionChecked` → `Stable` へ戻す。
+     *
+     * @see hozo.ide.review.hozo_exception_table.usecaseAxisTable
+     * @see hozo.ide.review.diffDiagram
+     * @see hozo.ide.review.hozo_exception_table.findUnaddressedExceptions
+     * @see hozo.ide.review.commentOnDiagram
+     * @see hozo.ide.review.diagnostics
+     */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn reviewAndApproveChange(
-      scope: hozo.ide.review.Scope,
-      targetFunction: hozo.ide.authoring.hozo_wiring.Function,
-      reviewComment: hozo.ide.authoring.Comment
-    ): hozo.ide.review.Finding[] {
+    export fn reviewAndApproveChange() {
       currentDesign();
-      val reviewTable = hozo.ide.review.hozo_exception_table.usecaseAxisTable(scope, targetFunction);
-      hozo.ide.review.diffDiagram(reviewTable);
-      hozo.ide.review.hozo_exception_table.findUnaddressedExceptions(scope);
-      hozo.ide.review.commentOnDiagram(reviewTable, reviewComment);
       approveSpecChange();
-      return hozo.ide.review.diagnostics(scope);
     }
 
-    /** 外部検証結果を取り込んでボトルネック・失敗・手書き集中箇所を特定し、仕様具体化でハーネス段を引き上げる */
+    /**
+     * 外部検証結果を取り込んでボトルネック・失敗・手書き集中箇所を特定し、仕様具体化でハーネス段を引き上げる。
+     *
+     * @see hozo.ide.review.harness.importVerificationReport
+     * @see hozo.ide.review.harness.summarize
+     * @see hozo.ide.review.harness.findFailingTests
+     * @see hozo.ide.review.harness.findUnrunTests
+     * @see hozo.ide.review.harness.traceWeakestLinks
+     * @see hozo.ide.review.harness.findManualHotspots
+     * @see hozo.ide.review.harness.overlayOnDesign
+     * @see hozo.ide.review.harness.toDesign
+     * @see hozo.ide.review.harness.findUpgradeCandidates
+     */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn importVerificationAndUpgrade(
-      report: hozo.ide.review.harness.VerificationReport,
-      scope: hozo.ide.review.Scope,
-      aggregationUnit: hozo.ide.review.harness.AggregationUnit,
-      harnessEntry: hozo.ide.review.harness.HarnessTarget,
-      designDiagram: hozo.ide.authoring.DesignDiagram,
-      overlayMode: hozo.ide.review.harness.OverlayMode,
-      targetFunction: hozo.ide.authoring.hozo_wiring.Function,
-      calleeOperation: hozo.ide.authoring.hozo_wiring.Operation,
-      handling: hozo.ide.authoring.hozo_exception_table.UsecaseHandling,
-      handlerFunction: hozo.ide.authoring.hozo_wiring.Function
-    ): hozo.ide.review.harness.UpgradeCandidate[] {
+    export fn importVerificationAndUpgrade() {
       currentDesign();
-      hozo.ide.review.harness.importVerificationReport(report);
-      hozo.ide.review.harness.summarize(scope, aggregationUnit);
-      hozo.ide.review.harness.findFailingTests(scope, none);
-      hozo.ide.review.harness.findUnrunTests(scope, none);
-      hozo.ide.review.harness.traceWeakestLinks(harnessEntry);
-      hozo.ide.review.harness.findManualHotspots(scope, aggregationUnit);
-      hozo.ide.review.harness.overlayOnDesign(designDiagram, overlayMode);
-      hozo.ide.review.harness.toDesign(harnessEntry);
-      hozo.ide.authoring.hozo_wiring.addCallStep(targetFunction, calleeOperation);
-      hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction(handling, handlerFunction);
       upgradeHarnessDesign();
-      return hozo.ide.review.harness.findUpgradeCandidates(scope);
     }
   }
 
@@ -141,39 +121,10 @@ namespace hozo.ide {
      */
     @prd.business.flow
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn collaborateWithAssistantOnChange(
-      scope: hozo.ide.review.Scope,
-      searchQuery: string,
-      targetFunction: hozo.ide.authoring.hozo_wiring.Function,
-      handlerFunction: hozo.ide.authoring.hozo_wiring.Function,
-      callees: hozo.ide.authoring.hozo_wiring.Operation[],
-      targetFault: hozo.ide.authoring.hozo_type_modeling.Exception,
-      harnessTarget: hozo.ide.review.harness.HarnessTarget,
-      designDiagram: hozo.ide.authoring.DesignDiagram,
-      reviewComment: hozo.ide.authoring.Comment,
-      policyNote: string
-    ): hozo.ide.review.Finding[] {
-      hozo.ide.process.maintenance.proposeAndApplyChange(
-        scope,
-        searchQuery,
-        targetFunction,
-        callees,
-        targetFault,
-        policyNote,
-        harnessTarget,
-        designDiagram
-      );
-      hozo.ide.process.maintenance.recheckExceptionsAfterChange(
-        targetFunction,
-        handlerFunction,
-        targetFault,
-        policyNote
-      );
-      return hozo.ide.process.maintenance.reviewAndApproveChange(
-        scope,
-        targetFunction,
-        reviewComment
-      );
+    export fn collaborateWithAssistantOnChange() {
+      hozo.ide.process.maintenance.proposeAndApplyChange();
+      hozo.ide.process.maintenance.recheckExceptionsAfterChange();
+      hozo.ide.process.maintenance.reviewAndApproveChange();
     }
 
     /**
@@ -181,30 +132,8 @@ namespace hozo.ide {
      */
     @prd.business.flow
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn upgradeHarnessFromVerification(
-      report: hozo.ide.review.harness.VerificationReport,
-      scope: hozo.ide.review.Scope,
-      aggregationUnit: hozo.ide.review.harness.AggregationUnit,
-      harnessEntry: hozo.ide.review.harness.HarnessTarget,
-      designDiagram: hozo.ide.authoring.DesignDiagram,
-      overlayMode: hozo.ide.review.harness.OverlayMode,
-      targetFunction: hozo.ide.authoring.hozo_wiring.Function,
-      calleeOperation: hozo.ide.authoring.hozo_wiring.Operation,
-      handling: hozo.ide.authoring.hozo_exception_table.UsecaseHandling,
-      handlerFunction: hozo.ide.authoring.hozo_wiring.Function
-    ): hozo.ide.review.harness.UpgradeCandidate[] {
-      return hozo.ide.process.maintenance.importVerificationAndUpgrade(
-        report,
-        scope,
-        aggregationUnit,
-        harnessEntry,
-        designDiagram,
-        overlayMode,
-        targetFunction,
-        calleeOperation,
-        handling,
-        handlerFunction
-      );
+    export fn upgradeHarnessFromVerification() {
+      hozo.ide.process.maintenance.importVerificationAndUpgrade();
     }
   }
 }

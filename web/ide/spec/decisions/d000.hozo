@@ -387,12 +387,12 @@ namespace hozo.decisions.web_ide {
      *   3. **合意済み設計の継続運用（`flows/maintenance.hozo`：`hozo.ide.process.maintenance` / `hozo.ide.flows.maintenance`）**:
      *      - 状態 `design` のフェーズ分類 `Phase`: `Stable` → `Changed`（AI 協働の変更起案・差分比較・採択）→ `ExceptionChecked`（変更に伴う例外設計表の再点検）→ `Stable`（再レビュー合意）、および `Stable` 状態での外部検証結果取込・ハーネス段引き上げ。
      *      - 業務フロー: `collaborateWithAssistantOnChange`、`upgradeHarnessFromVerification`。
-     * - **専用名前空間での分離と E2E テスト `expect` との直結**: `prd.contracts.FlowTests.Home`（決定 DESIGN_ADR1）に従い、各系統で操作の op（`process.*`）と業務フロー（`flows.*`）の名前空間を分離する。`prd.contracts.FlowTests.Run` に照らすと、各業務フローの `Given` / `Then`（`expect`）がそのまま各系統の `design` 状態遷移（`Phase` の変化・出力される `.hozo` 正本・診断 0 件・ハーネス段上昇）と直結し、`tests/samples/order-app` のフェーズ別変貌がそのまま新規設計 E2E の期待値基準となる。
+     * - **専用名前空間での分離・粒度設計・E2E テスト `expect` との直結**: `prd.contracts.FlowTests.Home`（決定 DESIGN_ADR1）に従い、各系統で操作の op（`process.*`）と業務フロー（`flows.*`）の名前空間を分離する。ユースケース図や業務フロー図の作図段階では引数・戻り値を持たず（引数や戻り値は下流の Hozo ワイヤリング図等で契約を具体化するときに初めて必要になる）、各フェーズ内で対話的に繰り返す個別手法の操作を上位フローへ吸い上げると引数が肥大化して設計の粒度が崩れる。そのため、各フェーズユースケースと業務フローは **引数なし・戻り値なし** として `Phase` の状態遷移に徹し、各フェーズで使用する個別手法の操作群とはコンパイラ検査（`DOC_REQ1`）が効く `@see` タグで紐づける。`prd.contracts.FlowTests.Run` に照らすと、各業務フローの `Given` / `Then`（`expect`）がそのまま各系統の `design` 状態遷移（`Phase` の変化・出力される `.hozo` 正本・診断 0 件・ハーネス段上昇）と直結し、`tests/samples/order-app` のフェーズ別変貌がそのまま新規設計 E2E の期待値基準となる。
      *
      * @adr.context 新規プロダクトをゼロから起こす設計と、既存システム（モノリス等）を取り込んで分析・再構成する移行改善では、出発点（`Blank` vs `Unmanaged`）も途中状態（`ConceptDefined` / `Modeled` vs `Imported` / `Analyzed` / `Restructured`）も本質的に異なる。両者を 1 つの状態機械へ混ぜると既存取り込み固有の未整理・分析フェーズが潰れてしまうため、業務フロー全体のレベルで 3 系統（新規設計・既存取り込み改善・継続運用）へ完全に分け、各系統で「プロダクトの設計」を `state`・フェーズを状態分類・作業を `effects` として定義する。
-     * @adr.consequence 新規設計・既存取り込み・継続運用のそれぞれが固有の状態遷移とコンパイル可能な `@prd.business.flow` を持ち、全 14 手法＋共通 5 ファイルとの整合性を Hozo コンパイラで機械検証できる。
+     * @adr.consequence 新規設計・既存取り込み・継続運用のそれぞれが、ユースケース図・業務フロー図からそのまま構築できる引数なしの読みやすい業務フローと固有の状態遷移を持ち、各フェーズで使用する個別手法の操作も `@see` の名前解決で継続的に検証できる。
      * @adr.alternative 新規設計と既存取り込み改善を 1 つの `Phase` 状態機械へ合流させる（例: 既存取り込みを `Blank -> Wired` として押し込む）: 取り込み直後の未整理状態（`Imported`）や分析段階（`Analyzed`）が消え、業務フローの実態と乖離する
-     * @adr.alternative 設計状態を持たず個別手法の操作を直接 1 本の `@prd.business.flow` に並べる: 手順と `val` が肥大化して `WIRE_REQ6` 違反になり、フェーズごとの状態変化や E2E テストの `Given`/`Then` が仕様上に表れない
+     * @adr.alternative 業務フローの本体から全手法の葉操作（`addRequirement`・`addActor` 等）を直接 1 回ずつ呼び出す、またはダミー引数モデルを作る: 全葉操作の入力がトップレベル引数へ吸い上がって設計として破綻するうえ、ユースケース図・業務フロー図の作図粒度とも乖離する
      */
     @adr.amends(Decision000.WEBIDE_ADR5)
     @adr.accepted
