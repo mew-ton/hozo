@@ -166,7 +166,7 @@ namespace hozo.diagnostics {
     /**
      * 本体か `calls` の節を持つ op が `effects` の節に書く効果は、本体か `calls` の節から算出した分（`Op.inferred.effects`）にあるものだけ。
      *
-     * `effects` の節に書いた効果 e（`Op.effects` の要素。ユニオンは、展開した効果ごと）が、`Op.inferred.effects` にない仕様は、断らずに、warning を返す。節は、デコレータを当てる前の関数のことを言うので、付けたデコレータが行う効果は、算出した分に数えない。循環の op には、出さない。
+     * `effects` の節に書いた効果 e（`Op.effects` の要素。ユニオンは、展開した効果ごと）が、`Op.inferred.effects` にない仕様は、断らずに、warning を返す。`effects` の節は、デコレータを当てる前の関数のことを言うので、付けたデコレータが行う効果は、算出した分に数えない。循環の op には、出さない。
      */
     @checkedBy(hozo.compiler.verify)
     EFF_REQ2;
@@ -174,7 +174,7 @@ namespace hozo.diagnostics {
     /**
      * 本体か `calls` の節を持つ op が `reads` の節に書く状態は、本体か `calls` の節から算出した分（`Op.inferred.reads`）にあるものだけ。
      *
-     * `reads` の節に書いた要素の状態（`read` の宣言なら、その宛先）が、`Op.inferred.reads` にない仕様は、断らずに、warning を返す。節は、デコレータを当てる前の関数のことを言うので、付けたデコレータが読む状態は、算出した分に数えない。循環の op には、出さない。
+     * `reads` の節に書いた要素の状態（`read` の宣言なら、その宛先）が、`Op.inferred.reads` にない仕様は、断らずに、warning を返す。`reads` の節は、デコレータを当てる前の関数のことを言うので、付けたデコレータが読む状態は、算出した分に数えない。循環の op には、出さない。
      */
     @checkedBy(hozo.compiler.verify)
     READS_REQ2;
@@ -304,9 +304,9 @@ namespace hozo.diagnostics {
     DEC_REQ4;
 
     /**
-     * 起きたときに、起きていない効果のある例外を `recovers` で吸収するデコレータは、付けない。
+     * 起きたときに、起きたと決まらない効果のある例外を `recovers` で吸収するデコレータは、付けない。
      *
-     * `catches ... recovers` の例外 X が、`Op.own.exceptions` にあり、`Op.own.relations` の、X との組の状態が `kept` でない効果がある仕様は、断らずに、warning を返す（`Op.own.effects` が空なら起きない）。吸収した後、成功したときの、その効果の状態が、決まらなくなる。
+     * `catches ... recovers` の例外 X に、`Op.own.relations` の、X との組の状態が `kept` でない効果がある仕様は、断らずに、warning を返す。吸収した後、成功したときの、その効果の状態が、決まらなくなる。
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ5;
@@ -599,7 +599,7 @@ namespace hozo.diagnostics {
     /**
      * 配線の呼び出しは、循環しない。
      *
-     * 配線の呼び出しが循環している仕様は、断る。`calls` の op の、`calls` の要素も、呼び出しとして数える。
+     * 配線の呼び出しが循環している仕様は、断る。`calls` の op の、`calls` の要素と、付けたデコレータが運ぶ呼び出しも、呼び出しとして数える。
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ7;

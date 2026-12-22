@@ -2758,7 +2758,7 @@ namespace hozo.analyzer {
      * |---|---|
      * | 本体を持つ | op の名前 |
      * | `Op.throws` の例外（同じ名前は、一つ）が、ちょうど一つでない | 最初の `throws` の節の、最初の例外の名前。`throws` の節がなければ、op の名前 |
-     * | `Op.throws` の例外に、`params` を持つ exception を指すものがある | 上の行と同じ |
+     * | `Op.throws` の例外に、`params` を持つ exception を指すものがある | 最初の `throws` の節の、最初の例外の名前 |
      * | 引数を持つ | 最初の引数の名前 |
      * | `decorators` に、`reads` か `effects` を、一つ以上運ぶ適用（`Requirement.ANALYZER_REQ63`）がある | その最初の適用の `span` |
      * | `decorators` に、運ぶ宣言（`Requirement.ANALYZER_REQ63`）が `catches` を持つ適用がある | その最初の適用の `span` |

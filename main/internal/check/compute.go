@@ -397,6 +397,11 @@ func (c *computer) detectCycles() {
 				out = appendUnique(out, oc.Op)
 			}
 		}
+		for _, cc := range o.Carried.Calls {
+			if oc, ok := cc.Callee.(ir.OpCallee); ok && ix.op(oc.Op) != nil {
+				out = appendUnique(out, oc.Op)
+			}
+		}
 		return out
 	}
 	var visit func(fqn string)

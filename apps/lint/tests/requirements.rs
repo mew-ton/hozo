@@ -887,7 +887,7 @@ impl Requirements for Cases {
             },
         );
         t.case(
-            "EFF_REQ2 と READS_REQ2: 循環は、付けた、本体を持つデコレータの本体の呼び出しと、デコレータが運ぶ呼び出しも、辿る",
+            "EFF_REQ2 と READS_REQ2: 循環は、付けた、本体を持つデコレータの本体の呼び出しも、辿る",
             || {
                 assert_signed(
                     "namespace a {\n  state s: list<string>;\n  effect fn e(x: string): effects s.post;\n  fn note(x: string);\n  decorator fn around(next: fn) {\n    wrapped(\"x\");\n    next();\n  }\n  @around\n  fn wrapped(x: string): reads s effects e {\n    note(x);\n  }\n  fn plain(x: string): reads s effects e {\n    note(x);\n  }\n}\n",

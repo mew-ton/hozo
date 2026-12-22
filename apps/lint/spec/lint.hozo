@@ -270,13 +270,14 @@ namespace hozo.lint {
 
   /**
    * `effects` の節に書いた効果のうち、本体か `calls` の節から算出した分（`Op.inferred.effects`）にないものを探す。代わりの名前
-   * （`language.IRSpec.Missing`）の効果と、本体か `calls` の節が、代わりの名前を呼ぶ op は、見ない（算出した分が、欠けている）
+   * （`language.IRSpec.Missing`）の効果と、本体か `calls` の節が、代わりの名前を呼ぶ op は、見ない（算出した分が、欠けている）。
+   * 呼び出しが循環する op も、見ない
    */
   fn validDeclaredEffects(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.EFF_REQ2>;
 
   /**
    * `reads` の節に書いた状態のうち、本体か `calls` の節から算出した分（`Op.inferred.reads`）にないものを探す。本体か `calls` の節が、
-   * 代わりの名前（`language.IRSpec.Missing`）を呼ぶ op は、見ない（算出した分が、欠けている）
+   * 代わりの名前（`language.IRSpec.Missing`）を呼ぶ op は、見ない（算出した分が、欠けている）。呼び出しが循環する op も、見ない
    */
   fn validDeclaredReads(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.READS_REQ2>;
 

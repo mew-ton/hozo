@@ -530,6 +530,18 @@ func TestSigDecoratorOrder(t *testing.T) {
 	}
 }
 
+// TestSigCycleCarried は WIRE_REQ7: デコレータが運ぶ呼び出しも、循環に数える。
+func TestSigCycleCarried(t *testing.T) {
+	a := wire("server.a", nil, nil, cs(call("server.b")))
+	b := leaf("server.b", nil)
+	b.Carried = ir.Carried{Calls: []ir.CarriedCall{{Callee: ir.OpCallee{Op: "server.a"}}}}
+	p := serverWith(*a, *b)
+	diags := Check(p, cfgFor("server"))
+	if got := withCode(diags, "WIRE_REQ7"); len(got) != 1 {
+		t.Fatalf("WIRE_REQ7 count = %d, want 1\n%s", len(got), messages(diags))
+	}
+}
+
 // TestSigCycle は WIRE_REQ7: 配線の呼び出しの循環。循環上の op は葉として計算し、Related に循環上のすべての op を示す。
 func TestSigCycle(t *testing.T) {
 	a := wire("server.a", nil, nil, cs(call("server.b")))
@@ -681,7 +693,7 @@ func TestSigCarriedWiring(t *testing.T) {
 	// keeps: 本体から決めた e1（prevented）と違うので unknown になり、REL_REQ3
 	kept := body("server.kept")
 	kept.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, keeps())}
-	// 節を書く: 運ばれたものを、含んでいても、落としていても、通る
+	// 節を書く: 運ばれたものを、含んでいれば warning、落としていれば、通る
 	written := body("server.written")
 	written.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	written.Reads = ir.StateReads("server.sA", "server.sB")
