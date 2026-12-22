@@ -859,6 +859,19 @@ impl ValidOpClausesCases for Cases {
     }
 }
 
+impl ValidNeverOpsCases for Cases {
+    /// 引数を持つ、`never` を返す op: その引数の名前が、THROWS_REQ1。
+    fn ok(&self) -> ValidNeverOpsCase {
+        ValidNeverOpsCase {
+            names: names(
+                "namespace a {\n  exception E;\n  fn fail(why: string): never throws E;\n}\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "THROWS_REQ1", PATH)), (3, "why"))),
+        }
+    }
+}
+
 impl ValidRelationsCalls for Disjoint {
     fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
         Ok(false)
@@ -1119,6 +1132,9 @@ impl LeafCases for Cases {
         self
     }
     fn valid_op_clauses(&self) -> &dyn ValidOpClausesCases {
+        self
+    }
+    fn valid_never_ops(&self) -> &dyn ValidNeverOpsCases {
         self
     }
     fn valid_relations(&self) -> &dyn ValidRelationsCases {
@@ -1398,6 +1414,9 @@ impl RuleExamples for Cases {
     }
     fn rel_req3(&self) -> ParseError {
         error("REL_REQ3")
+    }
+    fn throws_req1(&self) -> ParseError {
+        error("THROWS_REQ1")
     }
     fn cls_req10(&self) -> ParseError {
         error("CLS_REQ10")

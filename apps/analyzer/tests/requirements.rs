@@ -463,7 +463,7 @@ fn judged(pairs: &[(&str, &str)], code: &str) -> Vec<usize> {
 /// 分類の宣言 `classifies` を、決まった宣言の後ろに書いた仕様。
 fn classified(classifies: &str) -> String {
     format!(
-        "namespace a {{\n  model M {{ id: string; }}\n  model N {{ id: string; }}\n  model O {{ id: string; }}\n  union Page {{ Ready: M; Missing: N; Broken: O; }}\n  state carts: list<M>;\n  state token: nullable<string>;\n  state other: nullable<string>;\n  state p: single<Page>;\n  state q: single<Page>;\n  fn find(): M?;\n  fn quiet();\n  fn gone(): never;\n  read fn peek(): string? reads token;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  union Transport {{ Broken; Lost; }}\n  {classifies}\n}}\nnamespace b {{ fn lookup(): a.M; state far: single<string>; }}\n"
+        "namespace a {{\n  model M {{ id: string; }}\n  model N {{ id: string; }}\n  model O {{ id: string; }}\n  union Page {{ Ready: M; Missing: N; Broken: O; }}\n  state carts: list<M>;\n  state token: nullable<string>;\n  state other: nullable<string>;\n  state p: single<Page>;\n  state q: single<Page>;\n  fn find(): M?;\n  fn quiet();\n  fn gone(): never throws Failed;\n  read fn peek(): string? reads token;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  union Transport {{ Broken; Lost; }}\n  {classifies}\n}}\nnamespace b {{ fn lookup(): a.M; state far: single<string>; }}\n"
     )
 }
 
@@ -2031,7 +2031,7 @@ impl Requirements for Analyzer {
             );
         });
         t.case("戻り値の型に、never を書ける", || {
-            assert_diagnostics("fn f(): never;\n", &[]);
+            assert_diagnostics("exception E;\nfn f(): never throws E;\n", &[]);
         });
 
         // 期待する位置は、順序を外した字句の範囲。字句が足りない所は、すぐ後ろの字句。本体の要素の並びの違反は、並びを外した
@@ -7884,7 +7884,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case("核の型の名前に、診断はない", || {
-            assert_diagnostics("model M {\n  a: string;\n  b: boolean;\n  c: int;\n  d: float;\n  e: datetime;\n  f: date;\n  g: time;\n  h: duration;\n  i: unknown;\n}\nfn f(): void;\nfn g(): never;\n", &[]);
+            assert_diagnostics("model M {\n  a: string;\n  b: boolean;\n  c: int;\n  d: float;\n  e: datetime;\n  f: date;\n  g: time;\n  h: duration;\n  i: unknown;\n}\nfn f(): void;\nexception E;\nfn g(): never throws E;\n", &[]);
         });
         t.case("リテラルの型に、診断はない", || {
             assert_diagnostics("model M {\n  a: \"open\";\n  b: 1;\n}\n", &[]);
@@ -19133,6 +19133,77 @@ impl Requirements for Analyzer {
         );
     }
 
+    fn analyzer_req98(&self, t: &mut Suite) {
+        const A: &str = "  model Detail { reason: string; }\n  exception E;\n  exception F;\n  exception WithValue(value: Detail);\n  union Both { E; F; }\n  state s: list<string>;\n  effect fn add(x: string): effects s.post;\n  decorator fn swallow(): catches E recovers;\n  decorator fn mark();\n  decorator fn reading(table: any state): reads table;\n  decorator fn writing(...targets: any effect): effects targets;";
+        let never_marks = |decls: &str| {
+            coded_marks(
+                &format!("namespace a {{\n{A}\n{decls}\n}}\n"),
+                "THROWS_REQ1",
+            )
+        };
+        let texts = |wants: &[&str]| {
+            marks(
+                &wants
+                    .iter()
+                    .map(|text| ("THROWS_REQ1", *text))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        t.case(
+            "本体を持つ、`never` を返す op は THROWS_REQ1。位置は、op の名前",
+            || {
+                assert_eq!(never_marks("  fn leaf(): never throws E;\n  fn body(): never throws E {\n    return leaf();\n  }"), texts(&["body"]));
+            },
+        );
+        t.case(
+            "`throws` の例外（ユニオンは、展開したもの。同じ名前は、一つ）が、ちょうど一つでなければ THROWS_REQ1。位置は、最初の `throws` の節の、最初の例外の名前。節がなければ、op の名前",
+            || {
+                assert_eq!(
+                    never_marks("  fn none1(): never;\n  fn two(): never throws E, F;\n  fn viaUnion(): never throws Both;\n  fn twoClauses(): never\n    throws F\n    throws E;\n  fn same(): never throws E throws E;"),
+                    texts(&["none1", "E", "Both", "F"])
+                );
+            },
+        );
+        t.case(
+            "引数を持つ exception を投げれば THROWS_REQ1（位置は、同じ）。op が引数を持てば THROWS_REQ1（位置は、最初の引数の名前）",
+            || {
+                assert_eq!(
+                    never_marks("  fn carries(): never throws WithValue;\n  fn params(x: string, y: int): never throws E;"),
+                    texts(&["WithValue", "x"])
+                );
+            },
+        );
+        t.case(
+            "`reads` か `effects` を、一つ以上運ぶ適用があれば THROWS_REQ1。運ぶ宣言が `catches` を持つ適用があれば THROWS_REQ1。位置は、どちらも、その最初の適用。何も運ばない適用（残りの引数に、何も渡さない）と、節を持たないデコレータは、診断にしない",
+            || {
+                assert_eq!(
+                    never_marks("  decorator fn ignoring(): catches E ignores;\n  @mark\n  @swallow\n  @ignoring\n  fn caught(): never throws E;\n  @mark\n  @reading(s)\n  @writing(add)\n  fn carriesRead(): never throws E;\n  @writing(add)\n  fn carriesEffect(): never throws E;\n  @writing\n  @mark\n  fn carriesNothing(): never throws E;"),
+                    texts(&["@swallow", "@reading(s)", "@writing(add)"])
+                );
+            },
+        );
+        t.case(
+            "一つの op に、当たる行ごとに、一つ。並びは、本体、例外の数、例外の引数、op の引数、運ぶ適用、`catches` の適用の順。`never` を返さない op は、見ない",
+            || {
+                assert_eq!(
+                    never_marks("  @swallow\n  @writing(add)\n  fn all(x: string): never throws WithValue, E {\n    return all(x);\n  }\n  @swallow\n  @writing(add)\n  fn other(x: string): string throws WithValue, E;"),
+                    texts(&["all", "WithValue", "WithValue", "x", "@writing(add)", "@swallow"])
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、書いた関係の診断（REL_REQ3）の後ろ",
+            || {
+                let content = "namespace a {\n  state s: list<string>;\n  effect fn e(): effects s.post;\n  exception E;\n  fn fail(x: string): never throws E;\n  fn bad(): throws E prevents effects {\n    e();\n    fail(\"x\");\n  }\n}\n";
+                let codes: Vec<String> = parse_with(&[(PATH, content)], &[])
+                    .into_iter()
+                    .map(|d| d.code)
+                    .collect();
+                assert_eq!(codes, ["REL_REQ3", "THROWS_REQ1"]);
+            },
+        );
+    }
+
     fn analyzer_req82(&self, t: &mut Suite) {
         t.case(
             "配線の本体の `val` の型の式の、宣言の先を辿る名前と、`on` の後ろのケースも、同じ",
@@ -19291,7 +19362,7 @@ impl Requirements for Analyzer {
         t.case(
             "`match` の診断は TYPE_REQ8（位置は、`match` の式）: 型を持つ本体の型が、そろわない。値のない本体（`returns` を持たない op、効果、値を返さないブロック）と、ほかの本体が、混ざる（受ける側の型を持つ位置も）。リテラルの本体の型が、等しくない。値のない本体だけ、型を持たない本体、返らない本体、受ける側の型を持つ位置は、診断にしない",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn fail(m: M): never;\n  fn bad(m: M): Nope;\n  classify K3 of M { P; Q; R; }\n  state rows: list<M>;\n  read fn first(): M? reads rows;\n  fn run(m: M): void {\n    val a = match (m by K) { A => one(m); B => other(m); };\n    val b = match (m by K) { A => one(m); B => log(m); };\n    val c = match (m by K) { A => 1; B => \"x\"; };\n    val d = match (m by K) { A => none; B => log(m); };\n    val e = match (m by K) { A => log(m); B => log(m); };\n    val f = match (m by K) { A => one(m); B => nope(m); };\n    val g = match (m by K) { A => one(m); B => { log(m); }; };\n    val h: M = match (m by K) { A => one(m); B => log(m); };\n    val i: M? = match (m by K) { A => one(m); B => maybe(m); };\n    val j = match (m by K) { A => one(m); B => fail(m); };\n    val k = match (m by K) { A => 1; B => 1; };\n    val l: N = match (m by K) { A => other(m); B => other(m); };\n    val n = match (m by K3) { P => one(m); Q => other(m); R => nope(m); };\n    val o: M = match (m by K) { A => 1; B => log(m); };\n    val p = match (m by K) { A => one(m); B => bad(m); };\n    val q = match (m by K) { A => one(m); B => { return log(m); }; };\n    val r = match (m by K) { A => one(m); B => rows.post(m); };\n    val s = match (m by K) { A => first(); B => maybe(m); };\n    val t = match (m by K) { A => []; B => log(m); };\n    val u;\n    u = match (m by K) { A => one(m); B => log(m); };\n    val us;\n    us collect match (m by K) { A => one(m); B => log(m); };\n    val v = match (m by K) { A => { note(1); return one(m); }; B => log(m); };\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => other(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => 1; B => \"x\"; }"), ("TYPE_REQ8", "match (m by K) { A => none; B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => 1; B => log(m); }"), ("TYPE_REQ8", "1"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { return log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => rows.post(m); }"), ("TYPE_REQ8", "match (m by K) { A => []; B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => { note(1); return one(m); }; B => log(m); }"), ("TYPE_REQ4", "1")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  exception Stop;\n  fn fail(): never throws Stop;\n  fn bad(m: M): Nope;\n  classify K3 of M { P; Q; R; }\n  state rows: list<M>;\n  read fn first(): M? reads rows;\n  fn run(m: M): void {\n    val a = match (m by K) { A => one(m); B => other(m); };\n    val b = match (m by K) { A => one(m); B => log(m); };\n    val c = match (m by K) { A => 1; B => \"x\"; };\n    val d = match (m by K) { A => none; B => log(m); };\n    val e = match (m by K) { A => log(m); B => log(m); };\n    val f = match (m by K) { A => one(m); B => nope(m); };\n    val g = match (m by K) { A => one(m); B => { log(m); }; };\n    val h: M = match (m by K) { A => one(m); B => log(m); };\n    val i: M? = match (m by K) { A => one(m); B => maybe(m); };\n    val j = match (m by K) { A => one(m); B => fail(); };\n    val k = match (m by K) { A => 1; B => 1; };\n    val l: N = match (m by K) { A => other(m); B => other(m); };\n    val n = match (m by K3) { P => one(m); Q => other(m); R => nope(m); };\n    val o: M = match (m by K) { A => 1; B => log(m); };\n    val p = match (m by K) { A => one(m); B => bad(m); };\n    val q = match (m by K) { A => one(m); B => { return log(m); }; };\n    val r = match (m by K) { A => one(m); B => rows.post(m); };\n    val s = match (m by K) { A => first(); B => maybe(m); };\n    val t = match (m by K) { A => []; B => log(m); };\n    val u;\n    u = match (m by K) { A => one(m); B => log(m); };\n    val us;\n    us collect match (m by K) { A => one(m); B => log(m); };\n    val v = match (m by K) { A => { note(1); return one(m); }; B => log(m); };\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => other(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => 1; B => \"x\"; }"), ("TYPE_REQ8", "match (m by K) { A => none; B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => 1; B => log(m); }"), ("TYPE_REQ8", "1"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { return log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => rows.post(m); }"), ("TYPE_REQ8", "match (m by K) { A => []; B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => { note(1); return one(m); }; B => log(m); }"), ("TYPE_REQ4", "1")]));
             },
         );
         t.case(
@@ -19312,7 +19383,7 @@ impl Requirements for Analyzer {
         t.case(
             "型を書かない `val` に入れる式: `none` は TYPE_REQ23。レコードと、型の決まらない並びと、レコードと並びと `none` だけの `match` は TYPE_REQ7。比べる型が、最初のものと等しくなければ TYPE_REQ16（リテラルは、リテラルの型で比べる）。型を持たない式は、比べない",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  exception Lost(m: M);\n  fn fail(m: M): never;\n  fn bad(m: M): Nope;\n  fn run(m: M, ms: M[]): void {\n    val a = none;\n    val b = { id: \"x\" };\n    val c = [];\n    val d = [{ id: \"a\" }, none, [1, \"a\"]];\n    val e = [nope];\n    val f = match (m by K) { A => { id: \"a\" }; B => none; };\n    val g = match (m by K) { A => none; B => none; };\n    val h = match (m by K) { A => { id: \"a\" }; B => 1; };\n    val h2 = match (m by K) { A => { id: \"a\" }; B => log(m); };\n    val h3 = match (m by K) { A => { id: \"b\" }; B => fail(m); };\n    val h4 = match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; };\n    val h5 = match (m by K) { A => { return [none]; }; B => none; };\n    val z;\n    z = bad(m);\n    z = one(m);\n    val x;\n    x = none;\n    x = one(m);\n    x = { id: \"a\" };\n    x = maybe(m);\n    x = log(m);\n    x = one(m);\n    val y = \"a\";\n    y = \"b\";\n    y = text(m);\n    y = \"a\";\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"x\" }"), ("TYPE_REQ7", "[]"), ("TYPE_REQ7", "[{ id: \"a\" }, none, [1, \"a\"]]"), ("RES_REQ1", "nope"), ("TYPE_REQ7", "match (m by K) { A => { id: \"a\" }; B => none; }"), ("TYPE_REQ8", "{ id: \"a\" }"), ("TYPE_REQ8", "match (m by K) { A => { id: \"a\" }; B => log(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"b\" }; B => fail(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; }"), ("TYPE_REQ7", "match (m by K) { A => { return [none]; }; B => none; }"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"a\" }"), ("TYPE_REQ16", "maybe(m)"), ("TYPE_REQ16", "\"b\""), ("TYPE_REQ16", "text(m)")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  exception Lost(m: M);\n  exception Stop;\n  fn fail(): never throws Stop;\n  fn bad(m: M): Nope;\n  fn run(m: M, ms: M[]): void {\n    val a = none;\n    val b = { id: \"x\" };\n    val c = [];\n    val d = [{ id: \"a\" }, none, [1, \"a\"]];\n    val e = [nope];\n    val f = match (m by K) { A => { id: \"a\" }; B => none; };\n    val g = match (m by K) { A => none; B => none; };\n    val h = match (m by K) { A => { id: \"a\" }; B => 1; };\n    val h2 = match (m by K) { A => { id: \"a\" }; B => log(m); };\n    val h3 = match (m by K) { A => { id: \"b\" }; B => fail(); };\n    val h4 = match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; };\n    val h5 = match (m by K) { A => { return [none]; }; B => none; };\n    val z;\n    z = bad(m);\n    z = one(m);\n    val x;\n    x = none;\n    x = one(m);\n    x = { id: \"a\" };\n    x = maybe(m);\n    x = log(m);\n    x = one(m);\n    val y = \"a\";\n    y = \"b\";\n    y = text(m);\n    y = \"a\";\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"x\" }"), ("TYPE_REQ7", "[]"), ("TYPE_REQ7", "[{ id: \"a\" }, none, [1, \"a\"]]"), ("RES_REQ1", "nope"), ("TYPE_REQ7", "match (m by K) { A => { id: \"a\" }; B => none; }"), ("TYPE_REQ8", "{ id: \"a\" }"), ("TYPE_REQ8", "match (m by K) { A => { id: \"a\" }; B => log(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"b\" }; B => fail(); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; }"), ("TYPE_REQ7", "match (m by K) { A => { return [none]; }; B => none; }"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"a\" }"), ("TYPE_REQ16", "maybe(m)"), ("TYPE_REQ16", "\"b\""), ("TYPE_REQ16", "text(m)")]));
             },
         );
         t.case(

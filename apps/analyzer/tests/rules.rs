@@ -113,6 +113,7 @@ passing! {
     wire_req19 => "WIRE_REQ19",
     state_req5 => "STATE_REQ5",
     rel_req3 => "REL_REQ3",
+    throws_req1 => "THROWS_REQ1",
 }
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
