@@ -1,0 +1,21 @@
+// Phase 2a（StructureModeled）: C4 モデルのコンテナ・外部システム構成
+
+namespace architecture {
+  /** C4 L2 コンテナ構成 */
+  export classify Container of never {
+    /** 客向けブラウザ画面（storefront） */
+    Storefront;
+    /** 注文・支払い HTTP API サーバー（shopApi / ordering / payment / notice） */
+    ShopApi;
+    /** 注文・支払いデータストア（orders / payments） */
+    OrderDb;
+  }
+
+  /** C4 L1/L2 外部システム */
+  export classify ExternalSystem of never {
+    /** 外部決済代行サービス（psp） */
+    Psp;
+    /** 外部メール送信サービス（mailer） */
+    Mailer;
+  }
+}

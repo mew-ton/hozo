@@ -1,0 +1,132 @@
+// Phase 4（ExceptionHandled）: HTTP 入口（shopApi）・ブラウザ境界デコレータ（storefront）・業務フロー
+
+namespace shopApi {
+  /** 店の画面 URL */
+  state site: single<type.Url>;
+
+  /** カート内容確認の入力 */
+  export model CartInput {
+    @http.required @http.body lines: ordering.CartLine[];
+  }
+
+  /** カート内容を検証してそのまま返す */
+  @http.post("/cart/preview")
+  export fn previewCart(in: CartInput): ordering.CartLine[] {
+    return in.lines;
+  }
+
+  /** 注文確定 API の入力 */
+  export model CheckoutInput {
+    @http.bodyObj checkout: ordering.Checkout;
+  }
+
+  /** 注文確定 API の応答 */
+  export model Placed {
+    orderId: type.OrderId;
+    payAt: type.Url;
+  }
+
+  fn returnUrl(site: type.Url, orderId: type.OrderId): type.Url;
+
+  /**
+   * 注文して支払い画面を開く HTTP 入口。
+   *
+   * @throws ordering.UnknownProduct 422 応答で商品不明を返す
+   * @throws ordering.OutOfStock 409 応答で在庫切れを返す
+   * @throws payment.ProviderUnavailable 503 応答で決済一時不可を返す
+   */
+  @http.post("/orders")
+  export fn checkout(in: CheckoutInput): Placed {
+    val order = ordering.place(in.checkout);
+    val returnTo = returnUrl(site, order.id);
+    val session = payment.begin(order, returnTo);
+    notice.accepted(order);
+    return { orderId: order.id, payAt: session.url };
+  }
+}
+
+namespace storefront {
+  @browser.localStorage
+  state cart: list<ordering.CartLine>;
+
+  state problem: nullable<Problem>;
+
+  @browser.page.path
+  state location: single<browser.page.Route>;
+
+  export model Problem {
+    reason: string;
+  }
+
+  effect fn goToOrder(orderId: type.OrderId): effects location.put;
+  effect fn sayCartOutdated(): effects problem.put;
+  effect fn saySoldOut(): effects problem.put;
+  effect fn sayTryLater(): effects problem.put;
+
+  /**
+   * 対処方針：UI 操作で到達した業務・通信例外を捕捉し、画面上へ案内メッセージを出す効果へ切り替える境界デコレータ。
+   *
+   * @param error 捕捉対象の例外
+   * @param then 例外時に実行する画面表示効果
+   */
+  @repeatable
+  decorator fn recover(error: any exception, then: any effect):
+    catches error halts then;
+
+  model Unavailable {}
+
+  /** 対処方針：通信障害・サーバー障害時は注文確認ページの代わりに一時利用不可画面を表示する */
+  decorator unavailableOnFailure = browser.page.fallback(http.NetworkError | http.ServerError, Unavailable);
+
+  union CheckoutPage {
+    Ready: { lines: ordering.CartLine[]; problem: Problem?; };
+    EmptyCart: {};
+    Unavailable: Unavailable;
+  }
+
+  fn readyVm(lines: ordering.CartLine[], problem: Problem?): CheckoutPage;
+  fn emptyVm(): CheckoutPage;
+
+  /** 注文確認ページを開く（@unavailableOnFailure により通信障害時は Unavailable を描画） */
+  @unavailableOnFailure
+  @browser.page.route("/checkout")
+  fn openCheckout(): CheckoutPage {
+    return match (cart by list) {
+      Empty    => emptyVm();
+      HasItems => loadCheckout();
+    }
+  }
+
+  fn loadCheckout(): CheckoutPage {
+    val lines = shopApi.previewCart({ lines: cart });
+    return readyVm(lines, problem);
+  }
+
+  /** 客が注文を確定する（全到達例外を @recover 境界デコレータで画面案内へ変換し未対処例外 0 件） */
+  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Ready)
+  @recover(ordering.UnknownProduct, sayCartOutdated)
+  @recover(ordering.OutOfStock, saySoldOut)
+  @recover(payment.ProviderUnavailable | http.NetworkError | http.ServerError, sayTryLater)
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  export fn onPlaceOrder(checkout: ordering.Checkout) {
+    val placed = shopApi.checkout({ checkout: checkout });
+    goToOrder(placed.orderId);
+  }
+}
+
+namespace flows {
+  /** 注文申し込みから支払い開始・受付通知までの基本業務フロー */
+  @prd.business.flow
+  export fn orderAndPay(checkout: ordering.Checkout, returnTo: type.Url): psp.Session {
+    val order = ordering.place(checkout);
+    val session = payment.begin(order, returnTo);
+    notice.accepted(order);
+    return session;
+  }
+
+  /** 画面からの注文確定フロー */
+  @prd.business.flow
+  export fn checkoutFromStorefront(checkout: ordering.Checkout) {
+    storefront.onPlaceOrder(checkout);
+  }
+}

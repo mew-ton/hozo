@@ -1,0 +1,5 @@
+# Web IDE 新規設計フロー Phase 3（Wired）ゴールデン期待値
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../../../../../../plugins"]
+vocabularies = ["browser", "db", "design", "http", "valid"]

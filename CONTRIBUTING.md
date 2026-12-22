@@ -223,14 +223,13 @@ make generate && git diff --exit-code
 | `language` | 言語仕様（構文・解決・型・検査）、本体〜プラグイン契約（IR・View・マニフェスト・プロトコル・SDK・プラグイン原則・テスト規約） | `plugins/language/spec/decisions/` |
 | `go`、`rust` | 各言語基底トランスパイラの出力形 | `plugins/<名前>/spec/decisions/` |
 | `go-{http,sqlite,valid,cli,design}`、`rust-{valid,design,cli}` | 各相乗りトランスパイラの出力形と診断 | `plugins/<名前>/spec/decisions/` |
-| `http`、`db`、`valid`、`cli`、`browser` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
+| `http`、`db`、`valid`、`cli`、`browser`、`fs` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
 | `web-ide` | Web IDE フロントエンド設計 | `web/ide/spec/decisions/` |
 | `hozoc` | 作り直す Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
 | `common`、`config`、`analyzer`、`lint` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
 
 - 複数領域にまたがる決定は、決まりの本体がある側（言語＋出力なら `language`、語彙＋相乗りなら語彙側）に置きます。
-- `fs` に決定を初めて足すときは、`plugins/fs/` に `hozo.toml` と `spec/decisions/` を作り、上の表・下の接頭語表・`tests/decisions_test.go` の `decisionOwners` に追加します。
 - 持ち主を移すときは、移動先に次の番号で同じ本文・状態・タグのケースを足し（承認し直さない）、元のケースは抜け殻を残さず削除して全参照を新しい名前に書き換えます。
 
 ### 番号とファイル
@@ -254,7 +253,7 @@ make generate && git diff --exit-code
 | `cli` | `CLI` | `rust-design` | `RUSTDESIGN` |
 | `rust-cli` | `RUSTCLI` | `hozoc` | `CLI` |
 | `common` | `COMMON` | `config` | `CONFIG` |
-| `lint` | `LINT` | | |
+| `lint` | `LINT` | `fs` | `FS` |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 

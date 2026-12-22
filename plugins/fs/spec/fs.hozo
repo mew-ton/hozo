@@ -1,6 +1,7 @@
-// 語彙 fs（決定 REPO_ADR118、LANG_ADR57、MAIN_ADR1）。**持ち主は、このファイル**: 語彙のプラグイン fs が、マニフェストの vocabulary で配る
+// 語彙 fs（決定 REPO_ADR118、LANG_ADR57、MAIN_ADR1、FS_ADR1）。**持ち主は、このファイル**: 語彙のプラグイン fs が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/spec/vocab.hozo「読み込み」）。
-// 語彙を実装するプラグインは、ない（main/spec/vocab.hozo「語彙の意味の実装」）。
+// 語彙を実装するプラグインは置かず（決定 FS_ADR1）、`@fs.files` は状態がファイル群に対応することを示す境界注記（`@hint`）に留める。
+// 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
 //
 // ## 出典
 //
@@ -10,9 +11,11 @@
 /** ファイルの語彙 */
 namespace fs {
   /**
-   * glob に当たるファイルの集まりを状態として持つ。
+   * glob に当たるファイルの集まりを状態として持つことを示す境界注記（決定 FS_ADR1）。
+   * 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
    *
    * @param glob 対象のファイルの glob
    */
+  @hint
   decorator files(glob: string) for state;
 }

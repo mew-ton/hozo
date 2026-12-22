@@ -1,0 +1,23 @@
+// 語彙のプラグイン fs の決定の記録（1〜99 番台）。名前空間 hozo.decisions.fs。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.fs {
+  /** 語彙のプラグイン fs の決定（1〜99 番台） */
+  export classify Decision000 of never {
+    /**
+     * 語彙 `fs`（`@fs.files(glob: string)`）は、状態（`state`）がファイルシステム上のファイル群に対応することを示す境界注記（`@hint` 付与）に留め、読み書き・差分・内容検証の実装は各アプリの `read fn` / `effect fn` 手書き実装に委ねる。
+     *
+     * - **`@hint` の付与と `CFG_REQ19` 解消**: `@fs.files` に核の印 `@hint` を付与し、解釈するトランスパイラを並べない出力単位で `state` に付けても `CFG_REQ19` の warning を出さない。
+     * - **語彙検証プラグイン・相乗りコード生成を持たない**: `plugins/fs` は語彙配布のみ（`wasm` なし）とし、Go / Rust 等の相乗りトランスパイラ（`go-fs` / `rust-fs` 等）は設けない。
+     * - **アプリ側の実装境界**: ファイルの列挙（除外ディレクトリ・動的パス）・文字コードや形式（TOML / JSON / `.hozo` AST 等）の読み書き・差分比較・原子更新は、各プロジェクトの `read fn` / `effect fn` として宣言し、手書き実装と単体テスト口で担保する。
+     *
+     * @adr.context Web IDE（`web/ide/spec/flows/*.hozo`）や CLI（`main/spec/cli.hozo`）では `.hozo` ファイル群そのものが `state` となる。一方、ファイル I/O は除外ディレクトリ・設定由来の動的出力先・シリアライズ形式・原子更新・差分比較などアプリ固有要件が多岐にわたり、`@db.*` の定型 CRUD のように型非依存で推論せずコード生成する原則（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）に乗りにくい。また、`@fs.files` に `@hint` がないと単位対象に付けただけで毎回 `CFG_REQ19` の warning が発生していた。
+     * @adr.consequence ファイルシステム上の状態であることを仕様上明示しつつ、単位対象でも warning なしで運用でき、複雑なファイル走査や差分同期の自由度と単体テスト口を損なわない。
+     * @adr.alternative `plugins/fs` に最小の検証プラグイン（WASM）を実装し glob 構文や対象 `state` 形の静的検査のみ行う: コード生成は行わないため実行時保証は増えず、`plugins/fs` の WASM ビルド・保守コストだけが増える
+     * @adr.alternative `db` 語彙と同様に `@fs.read` / `@fs.write` / `@fs.delete` 等の操作語彙・検証プラグイン・相乗りトランスパイラ（`go-fs` / `rust-fs`）を設計しファイル I/O コードまで生成する: パストラバーサル防止・glob 仕様統一・シリアライズ形式・原子書き込み・エラー写像の言語非依存契約が肥大化し、除外パターンや動的パスでは結局手書きに落ちる
+     */
+    @adr.accepted
+    FS_ADR1;
+  }
+}

@@ -1,0 +1,55 @@
+// Phase 2b（Modeled）: IFML UI フロー（画面状態・遷移 effect・入場ルート・ユーザー操作）
+
+namespace storefront {
+  /** ブラウザ内のカート */
+  @browser.localStorage
+  state cart: list<ordering.CartLine>;
+
+  /** 画面上のエラー表示理由 */
+  state problem: nullable<Problem>;
+
+  /** 現在の画面位置 */
+  @browser.page.path
+  state location: single<browser.page.Route>;
+
+  /** エラー表示用の理由モデル */
+  model Problem {
+    reason: string;
+  }
+
+  /** 画面遷移・エラー表示の effect */
+  effect fn goToOrder(orderId: type.OrderId): effects location.put;
+  effect fn sayCartOutdated(): effects problem.put;
+  effect fn saySoldOut(): effects problem.put;
+  effect fn sayTryLater(): effects problem.put;
+
+  /** 一時的に表示できない状態 */
+  model Unavailable {}
+
+  /** 注文確認ページの状態 union */
+  union CheckoutPage {
+    Ready: { lines: ordering.CartLine[]; problem: Problem?; };
+    EmptyCart: {};
+    Unavailable: Unavailable;
+  }
+
+  /** 注文確認ページを開く（IFML 入場トリガ、未配線） */
+  @browser.page.route("/checkout")
+  fn openCheckout(): CheckoutPage;
+
+  /** 客が注文を確定する（IFML ユーザー操作、未配線） */
+  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Ready)
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  export fn onPlaceOrder(checkout: ordering.Checkout);
+}
+
+namespace flows {
+  /** 注文申し込みから支払い開始・受付通知までの基本業務フロー */
+  @prd.business.flow
+  export fn orderAndPay(checkout: ordering.Checkout, returnTo: type.Url): payment.Session {
+    val order = ordering.place(checkout);
+    val session = payment.begin(order, returnTo);
+    notice.accepted(order);
+    return session;
+  }
+}

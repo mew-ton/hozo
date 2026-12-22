@@ -48,9 +48,9 @@ namespace hozo.vocab {
     /**
      * 解釈されなくてよいデコレータ（`@hint`）の境界。
      *
-     * @spec.rule 核の印 `@hint` を持つ標準語彙デコレータは、`design` の `prd` 7 種（`prd.satisfies`・`prd.retired`・`prd.actor.{human,bot,ai}`・`prd.usecase.of`・`prd.business.flow`）、`adr` の全デコレータ、`spec` の全デコレータ、および `language` の `@error`（テスト読み取り用）とする
+     * @spec.rule 核の印 `@hint` を持つ標準語彙デコレータは、`design` の `prd` 7 種（`prd.satisfies`・`prd.retired`・`prd.actor.{human,bot,ai}`・`prd.usecase.of`・`prd.business.flow`）、`adr` の全デコレータ、`spec` の全デコレータ、`fs` の `fs.files`（決定 FS_ADR1）、および `language` の `@error`（テスト読み取り用）とする
      * @spec.rule `@hint` を持つデコレータは解釈するトランスパイラを並べない設定で使っても `CFG_REQ19` の warning を出さない
-     * @spec.rule その他の語彙（`db`・`http`・`valid`・`cli`・`browser`・`browser.page`・`fs`）は振る舞いに効くため `@hint` を持たず、解釈トランスパイラなしで単位対象に使えば `CFG_REQ19` となる
+     * @spec.rule その他の語彙（`db`・`http`・`valid`・`cli`・`browser`・`browser.page`）は振る舞いに効くため `@hint` を持たず、解釈トランスパイラなしで単位対象に使えば `CFG_REQ19` となる
      */
     @spec.follows(hozo.config.ConfigSpec.InterpretedDecorators)
     @adr.decided(hozo.decisions.design.Decision000.DESIGN_ADR18, hozo.decisions.design.Decision000.DESIGN_ADR7, hozo.decisions.design.Decision000.DESIGN_ADR32)
@@ -60,7 +60,7 @@ namespace hozo.vocab {
      * 語彙宣言と意味実装の対応関係。
      *
      * @spec.rule 語彙宣言は名前・説明・関係のみを持ち、言語非依存の決まりは語彙プラグインが、言語固有の出力は各相乗りトランスパイラ（`go-valid`・`go-cli`・`go-http`・`go-sqlite`・`go-design`・`rust-valid`・`rust-cli`・`rust-design` 等）が実装する
-     * @spec.scope 未実装の語彙: `fs`（`@fs.files` は印のままで単位対象時は `CFG_REQ19`）、`prd.actor`（`@hint` のため警告なし）、`http` クライアントおよび `browser` 系（段階 5）
+     * @spec.scope 境界注記のみ（実装プラグインを持たない）: `fs`（`@fs.files` は `@hint` 付きの境界注記、決定 FS_ADR1）、`prd.actor`（`@hint` のため警告なし）。未実装の語彙: `http` クライアントおよび `browser` 系（段階 5）
      */
     Implementations;
   }

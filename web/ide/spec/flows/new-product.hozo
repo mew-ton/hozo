@@ -13,6 +13,7 @@ namespace hozo.ide {
     }
 
     /** 新規開発中のプロダクト設計（状態） */
+    @fs.files("**/*.hozo")
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
     state design: single<ProductDesign>;
 
