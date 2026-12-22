@@ -17401,7 +17401,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`own` は、デコレータを当てる前の、例外と効果: 本体か `calls` の相手のものに、`throws` と `effects` の節を足したもの。`inferred.effects` は、節を足す前の効果。運ばれた効果と、デコレータの `catches` は、どちらにも、掛からない",
+            "`own` は、デコレータを当てる前の、例外と効果: 本体か `calls` の相手のものに、`throws` と `effects` の節を足したもの。`inferred.effects` は、節を足す前の効果。運ばれた効果と、デコレータの `catches` は、どちらにも、掛からない。循環の op は、節だけ",
             || {
                 let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn carries(): effects log;\n  @swallow @carries fn w(m: M): void throws X4 effects risky { leafA(); add(m); }\n  @swallow fn l(m: M): void throws X1 effects add;\n  fn viaCalls(m: M): void effects log calls mixed;\n  fn loopA(m: M): void throws X4 { loopB(m); add(m); }\n  fn loopB(m: M): void { loopA(m); leafB(); }";
                 assert_eq!(inferred(decls, "a.w"), "a.add");
@@ -17417,9 +17417,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "デコレータは、どれも、元の例外と効果だけを見る: 書く順を入れ替えても、同じ。ほかのデコレータが足した例外は、受けない。どれかが除いた例外は、除く。`catches` の後ろに、`throws` の節の例外を足す",
+            "デコレータは、どれも、元の例外と効果だけを見る: 書く順を入れ替えても、中身は同じ。ほかのデコレータが足した例外は、受けない。どれかが除いた例外は、ほかのデコレータが `throws` に書いても、除く。`catches` の後ろに、`throws` の節の例外を足す",
             || {
-                let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn recover(): catches X1 recovers;\n  decorator fn adds(): throws X1;\n  decorator fn both(): throws X1 catches X1 ignores;\n  decorator fn halting(): catches X2 halts risky;\n  decorator fn swallow3(): catches X3 ignores;\n  @swallow @adds fn inner(): void throws X2;\n  @adds @swallow fn outer(): void throws X2;\n  @both fn same(): void throws X1, X2;\n  @nope @swallow fn lost(): void throws X1, X2;\n  @swallow3 @halting fn h(): void throws X2;\n  @halting @swallow3 fn h2(): void throws X2;\n  @swallow @recover fn two(): void throws X1, X2;";
+                let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn recover(): catches X1 recovers;\n  decorator fn adds(): throws X1;\n  decorator fn both(): throws X1 catches X1 ignores;\n  decorator fn halting(): catches X2 halts risky;\n  decorator fn swallow3(): catches X3 ignores;\n  @swallow @adds fn inner(): void throws X2;\n  @adds @swallow fn outer(): void throws X2;\n  @both fn same(): void throws X1, X2;\n  @nope @swallow fn lost(): void throws X1, X2;\n  @swallow3 @halting fn h(): void throws X2;\n  @halting @swallow3 fn h2(): void throws X2;\n  @swallow @recover fn two(): void throws X1, X2;\n  @swallow @adds fn gone(): void throws X1, X2;\n  @adds @swallow fn gone2(): void throws X1, X2;";
                 assert_eq!(inside(decls, "a.inner"), pair("a.X2 a.X1", ""));
                 assert_eq!(inside(decls, "a.outer"), pair("a.X2 a.X1", ""));
                 assert_eq!(inside(decls, "a.same"), pair("a.X1 a.X2", ""));
@@ -17427,6 +17427,8 @@ impl Requirements for Analyzer {
                 assert_eq!(inside(decls, "a.h"), pair("a.X3", "a.risky"));
                 assert_eq!(inside(decls, "a.h2"), pair("a.X3", "a.risky"));
                 assert_eq!(inside(decls, "a.two"), pair("a.X2", ""));
+                assert_eq!(inside(decls, "a.gone"), pair("a.X2", ""));
+                assert_eq!(inside(decls, "a.gone2"), pair("a.X2", ""));
             },
         );
         t.case(
@@ -17457,7 +17459,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "本体を持つデコレータ: 結果は、その本体の文の例外と効果。包んだ関数の呼び出しは、元の例外と効果。続けて、`throws` の節の例外。`catches` は、見ない。二つ付けても、どちらも、元の例外と効果を包む",
+            "本体を持つデコレータ: 結果は、その本体の文の例外と効果。包んだ関数の呼び出しは、元の例外と効果。続けて、`throws` の節の例外。`catches` は、見ない。二つ付けても、どちらも、元の例外と効果を包む。包んだ関数を呼ばない本体は、元の例外と効果を除く",
             || {
                 let decls = "  decorator fn wrap(next: fn): throws X4 { leafB(); next(); }\n  decorator fn guard(next: fn) {\n    try { next(); } catch (e by Fail) { Soft => leafB(); Hard => throw e; }\n  }\n  decorator fn logs(next: fn, m: M) { next(); log(m); }\n  decorator fn keep(next: fn): catches X1 ignores { next(); }\n  decorator fn named(next: fn, x: any exception): throws x { next(); }\n  @logs(m) fn lg(m: M): void effects add;\n  @keep fn kp(): void throws X1;\n  @named(X5) fn nm(): void;\n  @wrap fn wr(m: M): void { leafA(); add(m); }\n  @guard fn g(): void throws X1, X3;\n  @guard @wrap fn gw(m: M): void throws X1 effects add;\n  @wrap @guard fn wg(m: M): void throws X1 effects add;\n  decorator fn skip(next: fn) { leafB(); }\n  @skip @wrap fn sk(m: M): void effects add;\n  @wrap fn bare(): void;";
                 assert_eq!(inside(decls, "a.wr"), pair("a.X1 a.X2 a.X4", "a.add"));
@@ -17591,9 +17593,9 @@ impl Requirements for Analyzer {
             found.remove(0)
         };
         t.case(
-            "`own` の状態は、デコレータを当てる前の、元の状態。op の状態は、元の状態に、出どころごとの結果を合わせたもの: 組の状態を決めた出どころ（結果の状態が、元の状態と違うか、元に、その組がない）が、どれも同じなら、その状態、違えば、`unknown`。決めた出どころがなければ、元の状態。どの出どころの結果にもない組は、`unknown`",
+            "`own` の状態は、デコレータを当てる前の、元の状態。op の状態は、元の状態に、出どころごとの結果を合わせたもの: 組の状態を決めた出どころ（結果の状態が、元の状態と違うか、元に、その組がない）が、どれも同じなら、その状態、違えば、`unknown`。決めた出どころがなければ、元の状態。どの出どころの結果にもない組は、`unknown`（デコレータが運ぶ効果と、同じデコレータの `throws` の節の例外との組も）",
             || {
-                let decls = "  decorator fn recover(): catches X2 recovers;\n  decorator fn after(next: fn) { next(); mark(); }\n  decorator fn guard(next: fn): throws X5 prevents effects { next(); }\n  decorator fn guard2(next: fn): throws X5 prevents effects { next(); }\n  decorator fn keeps5(): throws X5 keeps effects;\n  @recover fn order(m: M): void { leafB(); add(m); }\n  @guard @keeps5 fn differ(m: M): void { add(m); }\n  @guard @guard2 fn agree(m: M): void { add(m); }\n  @recover @after fn one(m: M): void { leafB(); add(m); }\n  @after @recover fn one2(m: M): void { leafB(); add(m); }\n  @keeps5 @after fn apart(m: M): void { add(m); }\n  decorator fn before(next: fn) { mark(); next(); }\n  @before fn changed(): void { leafB(); mark(); }\n  decorator fn halting(): catches X2 halts mark;\n  @halting @after fn added(): void { leafB(); }";
+                let decls = "  decorator fn recover(): catches X2 recovers;\n  decorator fn after(next: fn) { next(); mark(); }\n  decorator fn guard(next: fn): throws X5 prevents effects { next(); }\n  decorator fn guard2(next: fn): throws X5 prevents effects { next(); }\n  decorator fn keeps5(): throws X5 keeps effects;\n  @recover fn order(m: M): void { leafB(); add(m); }\n  @guard @keeps5 fn differ(m: M): void { add(m); }\n  @guard @guard2 fn agree(m: M): void { add(m); }\n  @recover @after fn one(m: M): void { leafB(); add(m); }\n  @after @recover fn one2(m: M): void { leafB(); add(m); }\n  @keeps5 @after fn apart(m: M): void { add(m); }\n  decorator fn before(next: fn) { mark(); next(); }\n  @before fn changed(): void { leafB(); mark(); }\n  decorator fn halting(): catches X2 halts mark;\n  @halting @after fn added(): void { leafB(); }\n  decorator fn carr(): throws X5 prevents effects effects mark;\n  @carr fn cp(m: M): void { add(m); }";
                 let others = "";
                 assert_eq!(before(decls, "a.order"), pair("a.X2/a.add=prevented", "a.add=kept"), "own of a.order");
                 assert_eq!(states(decls, others, "a.order"), pair("", "a.add=unknown"), "a.order");
@@ -17605,6 +17607,7 @@ impl Requirements for Analyzer {
                 assert_eq!(before(decls, "a.changed"), pair("a.X2/a.mark=prevented", "a.mark=kept"), "own of a.changed");
                 assert_eq!(states(decls, others, "a.changed"), pair("a.X2/a.mark=kept", "a.mark=kept"), "a.changed");
                 assert_eq!(states(decls, others, "a.added"), pair("", "a.mark=unknown"), "a.added");
+                assert_eq!(states(decls, others, "a.cp"), pair("a.X5/a.add=prevented a.X5/a.mark=unknown", "a.add=kept a.mark=kept"), "a.cp");
             },
         );
         t.case(

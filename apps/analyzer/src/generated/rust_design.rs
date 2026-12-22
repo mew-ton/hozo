@@ -1807,7 +1807,8 @@ pub trait Requirements {
     /// - `signature.reads`（`Requirement.ANALYZER_REQ70`）と、`signature.effects`（`Requirement.ANALYZER_REQ71`）が、空。
     /// - 循環の op でなければ: 本体の中の `Call` と、`calls` の、`OpCallee` の指す op が、どれも `signature.pure`。
     ///
-    /// `own.pure` は、`own.reads` と `own.effects` が、空で、三つめが成り立つとき、真。
+    /// `own.pure` は、`own.reads` と `own.effects` が、空で、循環の op でなければ、本体の中の `Call` と、`calls` の、
+    /// `OpCallee` の指す op が、どれも `signature.pure` のとき、真。`decorators` は、見ない。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req72(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req73 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ73: op の `signature.relations` は、`signature.exceptions` と `signature.effects`（`Requirement.ANALYZER_REQ71`）のすべての
@@ -1842,8 +1843,12 @@ pub trait Requirements {
     /// 2. `decorators` の適用: デコレータの状態の表。
     ///
     /// op の、例外と効果の組の状態は、その組の状態を決めた出どころの、結果の状態が、どれも同じなら、その状態。違えば、`unknown`。
-    /// 決めた出どころがなければ、元の状態。出どころが、組の状態を決めるのは、その結果に、その組があり、元の例外と効果に、その
-    /// 組がないか、結果の状態が、元の状態と違うとき。成功の状態も、同じ決まり。
+    /// 決めた出どころがなければ、元の状態。元の例外と効果に、その組がなければ、`unknown`。成功の状態も、同じ決まり。
+    ///
+    /// 出どころが、組の状態を決めるのは、その結果に、その組があり、次のどちらかが成り立つとき:
+    ///
+    /// - 元の例外と効果に、その組がない。
+    /// - 結果の状態が、元の状態と違う。
     ///
     /// 節の状態は、節の並びのうち、その例外を、節の例外に持つ節の `relations` が、`prevents` だけなら `prevented`、`keeps` だけ
     /// なら `kept`。ほか（どちらもない、どちらもある）は、`unknown`。

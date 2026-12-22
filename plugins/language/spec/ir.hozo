@@ -770,14 +770,14 @@ namespace language.ir {
     throws: ThrowsClause[];
     /** ないのは葉、calls の op、extern を持つ op */
     body: Wiring?;
-    /** 本体か、節に書かれた calls から算出したもの。書かれた reads / effects と、デコレータが運ぶものは含まない */
+    /** 本体か、節に書かれた calls から算出した型のうち、効果と、読む状態。書かれた reads / effects と、デコレータが運ぶものは含まない */
     inferred: Inferred;
-    /** デコレータを当てる前の、関数の型: inferred に、書かれた reads / effects / throws を合わせたもの。付けたデコレータが見るのは、この型 */
+    /** デコレータを当てる前の、関数の型: 本体か、節に書かれた calls から算出した型に、書かれた reads / effects / throws を合わせたもの。付けたデコレータが見るのは、この型 */
     own: Signature;
     /** 計算結果。自分の名前空間から見た関数の型（main/spec/check.hozo「計算」） */
     signature: Signature;
   }
-  /** op の本体か、節に書かれた calls から算出したもの（plugins/language/spec/ir-spec.hozo「op」の inferred） */
+  /** op の本体か、節に書かれた calls から算出した型のうち、効果と、読む状態 */
   export model Inferred {
     /** 起こす効果 */
     effects: EffectRef[];

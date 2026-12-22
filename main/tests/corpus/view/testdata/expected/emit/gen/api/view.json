@@ -5249,10 +5249,8 @@
               "effects": [],
               "relations": [],
               "successEffects": [],
-              "reads": [
-                "api.users"
-              ],
-              "pure": false
+              "reads": [],
+              "pure": true
             },
             "signature": {
               "exceptions": [],
@@ -5404,73 +5402,11 @@
               "exceptions": [
                 "api.Invalid"
               ],
-              "effects": [
-                {
-                  "kind": "named",
-                  "effect": "api.createSession"
-                },
-                {
-                  "kind": "named",
-                  "effect": "api.deleteSession"
-                },
-                {
-                  "kind": "named",
-                  "effect": "api.renameUser"
-                }
-              ],
-              "relations": [
-                {
-                  "exception": "api.Invalid",
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.createSession"
-                  },
-                  "state": "prevented"
-                },
-                {
-                  "exception": "api.Invalid",
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.deleteSession"
-                  },
-                  "state": "prevented"
-                },
-                {
-                  "exception": "api.Invalid",
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.renameUser"
-                  },
-                  "state": "prevented"
-                }
-              ],
-              "successEffects": [
-                {
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.createSession"
-                  },
-                  "state": "kept"
-                },
-                {
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.deleteSession"
-                  },
-                  "state": "kept"
-                },
-                {
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.renameUser"
-                  },
-                  "state": "kept"
-                }
-              ],
-              "reads": [
-                "api.sessions"
-              ],
-              "pure": false
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
             },
             "signature": {
               "exceptions": [
@@ -5610,10 +5546,8 @@
               "effects": [],
               "relations": [],
               "successEffects": [],
-              "reads": [
-                "api.sessions"
-              ],
-              "pure": false
+              "reads": [],
+              "pure": true
             },
             "signature": {
               "exceptions": [],
@@ -5734,48 +5668,11 @@
             },
             "own": {
               "exceptions": [],
-              "effects": [
-                {
-                  "kind": "named",
-                  "effect": "api.createSession"
-                },
-                {
-                  "kind": "named",
-                  "effect": "api.deleteSession"
-                },
-                {
-                  "kind": "named",
-                  "effect": "api.renameUser"
-                }
-              ],
+              "effects": [],
               "relations": [],
-              "successEffects": [
-                {
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.createSession"
-                  },
-                  "state": "kept"
-                },
-                {
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.deleteSession"
-                  },
-                  "state": "kept"
-                },
-                {
-                  "effect": {
-                    "kind": "named",
-                    "effect": "api.renameUser"
-                  },
-                  "state": "kept"
-                }
-              ],
-              "reads": [
-                "api.sessions"
-              ],
-              "pure": false
+              "successEffects": [],
+              "reads": [],
+              "pure": true
             },
             "signature": {
               "exceptions": [],

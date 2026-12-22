@@ -276,7 +276,8 @@ namespace hozo.decisions.language {
      * op に付けたデコレータは、順序を持たない
      *
      * デコレータは、付けた op の、デコレータを当てる前の型（元の型）だけを見る。同じ op に付けた、ほかのデコレータの結果は、
-     * 見ない。op の型は、元の型に、デコレータごとの差を合わせたもので、デコレータを書く順を入れ替えても、変わらない。
+     * 見ない。op の型は、元の型に、デコレータごとの差を合わせたもの。デコレータを書く順を入れ替えても、op の投げる例外、
+     * 起こす効果、効果の状態は、変わらない。変わるのは、足した例外と効果の、並びの順だけで、書いた順に並ぶ。
      *
      * ```hozo
      * namespace shop {
@@ -284,7 +285,7 @@ namespace hozo.decisions.language {
      *   exception Stale;
      *   exception Denied;
      *   decorator fn tolerant(): catches Missing recovers;
-     *   decorator fn guarded() throws Denied {
+     *   decorator fn guarded(next: fn): throws Denied {
      *     next();
      *   }
      *   fn load(): throws Missing, Stale;
@@ -310,9 +311,14 @@ namespace hozo.decisions.language {
      * @adr.context デコレータを、書いた順に、一つずつ当てて型を求めると、デコレータの結果が、ほかのデコレータの結果に依る:
      *   内側のデコレータが足した例外を、外側のデコレータが受ける、内側が先に受けた例外は、外側には相手がない、など。
      *   型を読む人も、規則を確かめるツールも、当てる途中の型を、順に追うことになる。
-     * @adr.consequence デコレータが足した例外（`halts` の効果の投げる例外など）を、同じ op に付けた、ほかのデコレータの
-     *   `catches` は、受けない: その例外は、op の型に残る。同じ例外を、二つのデコレータが受ける形は、どちらも、元の型に
-     *   相手を持つ。
+     * @adr.consequence 今までの、書いた順に当てる計算と、結果が変わる所が、三つある。
+     *   (1) デコレータが足した例外（`halts` の効果の投げる例外など）を、同じ op に付けた、ほかのデコレータの `catches` は、
+     *   受けない: その例外は、op の型に残る。同じ例外を、二つのデコレータが受ける形は、どちらも、元の型に相手を持つ。
+     *   (2) 元の型が投げる例外を、あるデコレータが受け、別のデコレータが `throws` に書いても、その例外は、op の型から
+     *   除かれる: `throws` に書いた例外は、元の型にあるので、足した差にならない。
+     *   (3) デコレータが運ぶ効果と、同じデコレータの `throws` の節の例外との組の状態は、`unknown`: 運ぶものと、デコレータの
+     *   適用は、別の差で、適用は、運ばれた効果を見ない。同じ理由で、運ばれた効果の投げる例外を、同じデコレータの `catches`
+     *   は、受けない。
      * @adr.alternative 書いた順に当てる: 上のとおり、当てる途中の型が、設計に入る
      * @adr.alternative デコレータの種類で、当てる順を決める（受けるものを先、足すものを後）: 書く順には依らないが、種類の間の
      *   順が残り、受けも足しもする、本体を持つデコレータの置き場がない
@@ -327,8 +333,8 @@ namespace hozo.decisions.language {
      *
      * | 項目 | 中身 |
      * |---|---|
-     * | `inferred` | 本体か、`calls` の節から算出した、効果（`effects`）と、読む状態（`reads`）。節に書いたものと、デコレータが運ぶものは、入らない |
-     * | `own` | デコレータを当てる前の型。`inferred` に、節に書いたもの（`reads`、`effects`、`throws`）を合わせたもの。形は、`signature` と同じ（`language.ir.Signature`） |
+     * | `inferred` | 本体か、`calls` の節から算出した型のうち、効果（`effects`）と、読む状態（`reads`）。節に書いたものと、デコレータが運ぶものは、入らない |
+     * | `own` | デコレータを当てる前の型。本体か、`calls` の節から算出した型（例外、効果、効果の状態、読む状態）に、節に書いたもの（`reads`、`effects`、`throws`）を合わせたもの。形は、`signature` と同じ（`language.ir.Signature`） |
      *
      * ```hozo
      * namespace shop {

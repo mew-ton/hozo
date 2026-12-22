@@ -510,18 +510,22 @@ func (c *computer) leafStep0(o *ir.Op, s *sigState) {
 	for _, x := range declared(o) {
 		s.addE(x)
 	}
-	for _, e := range o.DirectEffects() {
-		s.addF(e)
-	}
-	for _, x := range s.E {
+	fill := func(effects []ir.EffectRef) {
+		for _, e := range effects {
+			s.addF(e)
+		}
+		for _, x := range s.E {
+			for _, e := range s.F {
+				s.setRel(x, e, relationState(o.Throws, x, identity))
+			}
+		}
 		for _, e := range s.F {
-			s.setRel(x, e, relationState(o.Throws, x, identity))
+			s.succ[e] = ir.Kept
 		}
 	}
-	for _, e := range s.F {
-		s.succ[e] = ir.Kept
-	}
+	fill(o.Effects)
 	c.keepBefore(o, nil, s)
+	fill(o.Carried.Effects)
 	c.addCarriedThrows(o, s)
 	c.addCarriedCalls(o, s)
 }

@@ -32,11 +32,7 @@ func (c *computer) fillBefore(o *ir.Op) {
 	o.Inferred = ir.Inferred{Effects: kept.inferred, Reads: reads}
 	own := kept.own
 	own.Reads = append([]string{}, reads...)
-	written := o.Reads
-	if c.cyclic[o.Name] || o.Body == nil && len(o.Calls) == 0 {
-		written = o.DirectReads()
-	}
-	for _, state := range c.ix.readStates(written) {
+	for _, state := range c.ix.readStates(o.Reads) {
 		if state != "" {
 			own.Reads = appendUnique(own.Reads, state)
 		}
