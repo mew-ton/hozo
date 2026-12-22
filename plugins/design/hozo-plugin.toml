@@ -1,6 +1,6 @@
 # 語彙プラグイン design（語彙 prd・adr・spec と契約の配布のみ・実行本体なし）
 name     = "design"
-protocol = "0.40"
+protocol = "0.41"
 
 vocabulary = ["spec/prd.hozo", "spec/adr.hozo", "spec/spec.hozo"]
 contracts  = ["prd.contracts"]

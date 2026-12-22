@@ -25,13 +25,13 @@ use hozo_ir::generated::{
     CarriedFrom, CaseKind, CaseSet, CaseType, CaseTyping, CatchMode, CatchesClause, Classify,
     ClassifyCase, ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Decorator, DecoratorTarget,
     DirectEffect, DirectRead, Doc, DocParam, DocThrows, Effect, EffectCallee, EffectOn, EffectRef,
-    EffectState, EffectTarget, Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral,
-    ListedCases, Literal, LiteralType, LiteralValue, Model, ModelExtends, ModelIndex, NamedEffect,
-    NamedRead, Namespace, NarrowBy, NeverType, Op, OpCallee, OpParam, OpSubject, Operation,
-    OptionalType, Param, ParamType, Pos, Program, Read, ReadCallee, ReadRef, RefType, Relation,
-    RelationKind, RowTransition, Scalar, Signature, SignatureRelation, Span, State, StateShape,
-    StatesSubject, StringLiteral, SuccessEffect, ThrowsClause, TransitionTarget, Type, TypeParam,
-    TypeSubject, Union, UnionArm, UnionMember, UnionVariant,
+    EffectState, EffectTarget, Exception, ExceptionSubject, Field, FloatLiteral, Inferred,
+    IntLiteral, ListedCases, Literal, LiteralType, LiteralValue, Model, ModelExtends, ModelIndex,
+    NamedEffect, NamedRead, Namespace, NarrowBy, NeverType, Op, OpCallee, OpParam, OpSubject,
+    Operation, OptionalType, Param, ParamType, Pos, Program, Read, ReadCallee, ReadRef, RefType,
+    Relation, RelationKind, RowTransition, Scalar, Signature, SignatureRelation, Span, State,
+    StateShape, StatesSubject, StringLiteral, SuccessEffect, ThrowsClause, TransitionTarget, Type,
+    TypeParam, TypeSubject, Union, UnionArm, UnionMember, UnionVariant,
 };
 use hozo_ir::generated::{
     ArmBody, Atom, Call, CallArg, Expr, Match, MatchSubject, Statement, ThrowBody,
@@ -1120,6 +1120,44 @@ fn bound_of(program: &Program, space: &str, name: &str) -> Vec<String> {
 fn reads_of(program: &Program, space: &str, name: &str) -> Vec<Vec<String>> {
     let found = ops(program, space).into_iter().filter(|op| op.name == name);
     found.map(|op| op.signature.reads.clone()).collect()
+}
+
+/// op の `signature` を、`own` に置き換えた IR。`signature` を読む道具に渡して、`own` を読む。
+fn at_own(program: &Program) -> Program {
+    let mut found = program.clone();
+    let decls = found
+        .namespaces
+        .iter_mut()
+        .flat_map(|space| &mut space.decls);
+    for decl in decls {
+        if let Decl::Op(op) = decl {
+            op.signature = op.own.clone();
+        }
+    }
+    found
+}
+
+/// 名前空間 `space` の op `name` の、`inferred` の `effects`（効果の宣言の名前か、`state.操作`）と、`reads`。
+/// 同じ名前の宣言は、書いた順に、どれも。
+fn inferred_of(program: &Program, space: &str, name: &str) -> Vec<(Vec<String>, Vec<String>)> {
+    let effect = |effect: &EffectRef| match effect {
+        EffectRef::Named(effect) => effect.effect.clone(),
+        EffectRef::Direct(effect) => {
+            let operation = match effect.operation {
+                Operation::Post => "post",
+                Operation::Put => "put",
+                Operation::Delete => "delete",
+            };
+            format!("{}.{operation}", effect.state)
+        }
+    };
+    let found = ops(program, space).into_iter().filter(|op| op.name == name);
+    found
+        .map(|op| {
+            let effects = op.inferred.effects.iter().map(effect).collect();
+            (effects, op.inferred.reads.clone())
+        })
+        .collect()
 }
 
 /// 名前空間 `space` の op `name` の、`signature` の `exceptions`、`effects`（効果の宣言の名前か、`state.操作`）、`pure`。
@@ -9350,7 +9388,7 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     got,
                     Program {
-                        version: "0.40".to_string(),
+                        version: "0.41".to_string(),
                         namespaces: vec![Namespace {
                             name: String::new(),
                             description: None,
@@ -9484,7 +9522,7 @@ impl Requirements for Analyzer {
                 assert!(got.binds.is_empty());
                 assert!(got.projects.is_empty());
                 assert!(got.vocabulary_owners.is_empty());
-                assert_eq!(got.version, "0.40");
+                assert_eq!(got.version, "0.41");
             },
         );
     }
@@ -13783,6 +13821,18 @@ impl Requirements for Analyzer {
                 let content = format!(
                     "namespace a {{\n  decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n  model M {{ id: string; }}\n  exception Gone;\n  state rows: list<M>;\n  effect fn add(m: M): effects rows.post;\n  fn leaf(): void;\n  /** 説明 */\n  {op}\n}}\n"
                 );
+                let signed = Signature {
+                    exceptions: vec!["a.Gone".to_string()],
+                    effects: vec![named_effect("a.add")],
+                    relations: vec![SignatureRelation {
+                        exception: "a.Gone".to_string(),
+                        effect: named_effect("a.add"),
+                        state: EffectState::Unknown,
+                    }],
+                    success_effects: vec![SuccessEffect { effect: named_effect("a.add"), state: EffectState::Kept }],
+                    reads: vec!["a.rows".to_string()],
+                    pure: false,
+                };
                 let got = ir(&content);
                 assert_eq!(
                     ops(&got, "a")[1],
@@ -13816,18 +13866,9 @@ impl Requirements for Analyzer {
                         carried: Carried { reads: vec![], effects: vec![], calls: vec![] },
                         throws: vec![ThrowsClause { exceptions: vec!["a.Gone".to_string()], relations: vec![] }],
                         body: None,
-                        signature: Signature {
-                            exceptions: vec!["a.Gone".to_string()],
-                            effects: vec![named_effect("a.add")],
-                            relations: vec![SignatureRelation {
-                                exception: "a.Gone".to_string(),
-                                effect: named_effect("a.add"),
-                                state: EffectState::Unknown,
-                            }],
-                            success_effects: vec![SuccessEffect { effect: named_effect("a.add"), state: EffectState::Kept }],
-                            reads: vec!["a.rows".to_string()],
-                            pure: false,
-                        },
+                        inferred: Inferred { effects: vec![], reads: vec![] },
+                        own: signed.clone(),
+                        signature: signed,
                     }
                 );
             },
@@ -17058,6 +17099,27 @@ impl Requirements for Analyzer {
             assert_eq!(found.len(), 1, "one op {name}");
             found.remove(0)
         };
+        // 同じく、op `name` の `inferred.reads` と `own.reads`。
+        let before = |decls: &str, name: &str| {
+            let content = format!("namespace a {{\n{A}\n{decls}\n}}\n");
+            let got = ir(&content);
+            let mut inferred = inferred_of(&got, "a", name);
+            let mut own = reads_of(&at_own(&got), "a", name);
+            assert_eq!((inferred.len(), own.len()), (1, 1), "one op {name}");
+            (inferred.remove(0).1.join(" "), own.remove(0).join(" "))
+        };
+        let both = |inferred: &str, own: &str| (inferred.to_string(), own.to_string());
+        t.case(
+            "`inferred.reads` は、本体の文か、`calls` の相手の読む state。`own.reads` は、それに、節の state を続けたもの。本体を持つデコレータの本体と、運ばれた state は、どちらにも、入らない。循環の op の `inferred.reads` は、空",
+            || {
+                let decls = "  @readsDeco(s4) @bodied fn w(): void reads s3 { needs(s2); }\n  @readsDeco(s4) fn c(): void calls leafReads reads s3;\n  fn loopA(): void reads s3 { loopB(); needs(s2); }\n  fn loopB(): void { loopA(); }";
+                assert_eq!(before(decls, "a.w"), both("a.s2", "a.s2 a.s3"));
+                assert_eq!(reads(decls, "a.w"), ["a.s2", "a.s5", "a.s4", "a.s3"]);
+                assert_eq!(before(decls, "a.c"), both("a.s2 a.s1", "a.s2 a.s1 a.s3"));
+                assert_eq!(before(decls, "a.loopA"), both("", "a.s3"));
+                assert_eq!(before("", "a.leafReads"), both("", "a.s2 a.s1"));
+            },
+        );
         t.case(
             "本体も `calls` も持たない op: 節の state（read の名前は、その read の state。state を持たない read、代わりの state を持つ read、指す先のない名前は、入らない）、運ばれた reads の state、運ばれた呼び出しの相手の読む state。同じ名前は、最初の一つ",
             || {
@@ -17210,24 +17272,39 @@ impl Requirements for Analyzer {
             let (exceptions, effects, _) = found.remove(0);
             (exceptions.join(" "), effects.join(" "))
         };
-        let own = |decls: &str, name: &str| signed(decls, "", name);
+        let inside = |decls: &str, name: &str| signed(decls, "", name);
         let pair = |exceptions: &str, effects: &str| (exceptions.to_string(), effects.to_string());
+        // 名前空間 `a` に、宣言 `decls` を書いたときの、op `name` の `own` の例外と効果。
+        let before = |decls: &str, name: &str| {
+            let content = format!("namespace a {{\n{A}\n{decls}\n}}\n");
+            let mut found = signed_of(&at_own(&ir(&content)), "a", name);
+            assert_eq!(found.len(), 1, "one op {name}");
+            let (exceptions, effects, _) = found.remove(0);
+            (exceptions.join(" "), effects.join(" "))
+        };
+        // 同じく、op `name` の `inferred.effects`。
+        let inferred = |decls: &str, name: &str| {
+            let content = format!("namespace a {{\n{A}\n{decls}\n}}\n");
+            let mut found = inferred_of(&ir(&content), "a", name);
+            assert_eq!(found.len(), 1, "one op {name}");
+            found.remove(0).0.join(" ")
+        };
         t.case(
             "本体を持たない op: `calls` の順に、相手の例外と効果。続けて、`throws` の節の例外と、`effects` の節の効果。同じものは、最初の一つ。代わりの名前は、入らない",
             || {
-                assert_eq!(own("", "a.leafA"), pair("a.X1 a.X2", ""));
+                assert_eq!(inside("", "a.leafA"), pair("a.X1 a.X2", ""));
                 assert_eq!(
-                    own("  fn via(m: M): void throws X4, X1 effects log, add calls leafB, mixed, nope;", "a.via"),
+                    inside("  fn via(m: M): void throws X4, X1 effects log, add calls leafB, mixed, nope;", "a.via"),
                     pair("a.X2 a.X1 a.X4", "a.add a.log")
                 );
-                assert_eq!(own("  fn bad(): void throws Nope, X1 effects nope, log, X1.post;", "a.bad"), pair("a.X1", "a.log"));
+                assert_eq!(inside("  fn bad(): void throws Nope, X1 effects nope, log, X1.post;", "a.bad"), pair("a.X1", "a.log"));
             },
         );
         t.case(
             "本体の文: 書いた順に、呼び出しの相手の例外と効果。op は、その op の例外と効果。effect は、その効果と、効果の宣言の `throws`。read と、指す先のない相手は、なし。続けて、`throws` の節の例外",
             || {
                 assert_eq!(
-                    own("  fn wired(m: M): void throws X5, X2 {\n    val r = first();\n    risky(m);\n    leafA();\n    s2.post(m);\n    add(m);\n    nope();\n  }", "a.wired"),
+                    inside("  fn wired(m: M): void throws X5, X2 {\n    val r = first();\n    risky(m);\n    leafA();\n    s2.post(m);\n    add(m);\n    nope();\n  }", "a.wired"),
                     pair("a.X3 a.X1 a.X2 a.X5", "a.risky a.s2.post a.add")
                 );
             },
@@ -17236,7 +17313,7 @@ impl Requirements for Analyzer {
             "`throw 例外` は、その例外。アームの本体も、ブロックの中の文も、書いた順",
             || {
                 assert_eq!(
-                    own("  fn arms(m: M): void {\n    match (m by K) { A => throw X4; B => { leafB(); throw X5; }; };\n    val v = match (m by K) { A => { add(m); return m; }; B => mixed(m); };\n    for (val each of s1) { disjoint { risky(each); log(each); } }\n  }", "a.arms"),
+                    inside("  fn arms(m: M): void {\n    match (m by K) { A => throw X4; B => { leafB(); throw X5; }; };\n    val v = match (m by K) { A => { add(m); return m; }; B => mixed(m); };\n    for (val each of s1) { disjoint { risky(each); log(each); } }\n  }", "a.arms"),
                     pair("a.X4 a.X2 a.X5 a.X1 a.X3", "a.add a.risky a.log")
                 );
             },
@@ -17244,41 +17321,41 @@ impl Requirements for Analyzer {
         t.case(
             "値を持つ文（`val`、代入、`collect`、`return`）の呼び出しと、ブロックのアームの、最後の値の呼び出しも、見る",
             || {
-                assert_eq!(own("  fn held(m: M): void {\n    val x = make(m);\n  }", "a.held"), pair("a.X5", ""));
-                assert_eq!(own("  fn put(m: M): void {\n    val q;\n    q = make(m);\n  }", "a.put"), pair("a.X5", ""));
-                assert_eq!(own("  fn gathers(ms: M[]): M[] {\n    val all;\n    for (val each of ms) { all collect make(each); }\n    return all;\n  }", "a.gathers"), pair("a.X5", ""));
-                assert_eq!(own("  fn back(m: M): M {\n    return make(m);\n  }", "a.back"), pair("a.X5", ""));
-                assert_eq!(own("  fn last(m: M): void {\n    val v = match (m by K) { A => { return make(m); }; B => m; };\n  }", "a.last"), pair("a.X5", ""));
+                assert_eq!(inside("  fn held(m: M): void {\n    val x = make(m);\n  }", "a.held"), pair("a.X5", ""));
+                assert_eq!(inside("  fn put(m: M): void {\n    val q;\n    q = make(m);\n  }", "a.put"), pair("a.X5", ""));
+                assert_eq!(inside("  fn gathers(ms: M[]): M[] {\n    val all;\n    for (val each of ms) { all collect make(each); }\n    return all;\n  }", "a.gathers"), pair("a.X5", ""));
+                assert_eq!(inside("  fn back(m: M): M {\n    return make(m);\n  }", "a.back"), pair("a.X5", ""));
+                assert_eq!(inside("  fn last(m: M): void {\n    val v = match (m by K) { A => { return make(m); }; B => m; };\n  }", "a.last"), pair("a.X5", ""));
             },
         );
         t.case(
             "try のブロックの中の例外は、文の例外にならず、その try の受ける例外。効果は、残る。catch のブロックの例外は、文の例外",
             || {
-                assert_eq!(own("  fn all(m: M): void {\n    try { leafA(); add(m); } catch (e) { risky(m); }\n  }", "a.all"), pair("a.X3", "a.add a.risky"));
+                assert_eq!(inside("  fn all(m: M): void {\n    try { leafA(); add(m); } catch (e) { risky(m); }\n  }", "a.all"), pair("a.X3", "a.add a.risky"));
             },
         );
         t.case(
             "`throw e` は、その try の受ける例外。`match (e by C)` のアームの中（ブロックの中も。囲むアームのうち、最も内側のもの）では、当たるケース（例外を持つ、先頭のケース。なければ、残りのケース）を、そのアームが受ける例外だけ。指す先のない classify では、なし",
             || {
-                assert_eq!(own("  fn again(): void {\n    try { leafA(); } catch (e) { leafB(); throw e; }\n  }", "a.again"), pair("a.X2 a.X1", ""));
+                assert_eq!(inside("  fn again(): void {\n    try { leafA(); } catch (e) { leafB(); throw e; }\n  }", "a.again"), pair("a.X2 a.X1", ""));
                 assert_eq!(
-                    own("  fn soft(): void throws X3 {\n    try { leafA(); } catch (e by Fail) { Soft => throw e; Hard => leafB(); }\n  }", "a.soft"),
+                    inside("  fn soft(): void throws X3 {\n    try { leafA(); } catch (e by Fail) { Soft => throw e; Hard => leafB(); }\n  }", "a.soft"),
                     pair("a.X1 a.X2 a.X3", "")
                 );
                 assert_eq!(
-                    own("  fn twice(): void {\n    try { leafA(); } catch (e by Twice) { P => leafB(); Q => throw e; R => leafB(); }\n  }", "a.twice"),
+                    inside("  fn twice(): void {\n    try { leafA(); } catch (e by Twice) { P => leafB(); Q => throw e; R => leafB(); }\n  }", "a.twice"),
                     pair("a.X2", "")
                 );
                 assert_eq!(
-                    own("  fn unknown(): void throws X3 {\n    try { leafA(); } catch (e by Nope) { A => throw e; }\n  }", "a.unknown"),
+                    inside("  fn unknown(): void throws X3 {\n    try { leafA(); } catch (e by Nope) { A => throw e; }\n  }", "a.unknown"),
                     pair("a.X3", "")
                 );
                 assert_eq!(
-                    own("  fn narrow(): void {\n    try { leafA(); } catch (e by Fail) {\n      Hard => { match (e by Twice) { P => throw e; Q => leafB(); R => leafB(); }; };\n      Soft => leafB();\n    }\n  }", "a.narrow"),
+                    inside("  fn narrow(): void {\n    try { leafA(); } catch (e by Fail) {\n      Hard => { match (e by Twice) { P => throw e; Q => leafB(); R => leafB(); }; };\n      Soft => leafB();\n    }\n  }", "a.narrow"),
                     pair("a.X1 a.X2", "")
                 );
                 assert_eq!(
-                    own("  fn hard(): void throws X3 {\n    try { leafA(); } catch (e by Fail) { Soft => { throw X4; }; Hard => { throw e; }; }\n  }", "a.hard"),
+                    inside("  fn hard(): void throws X3 {\n    try { leafA(); } catch (e by Fail) { Soft => { throw X4; }; Hard => { throw e; }; }\n  }", "a.hard"),
                     pair("a.X4 a.X2 a.X3", "")
                 );
             },
@@ -17287,19 +17364,19 @@ impl Requirements for Analyzer {
             "中の try の catch のブロックは、外の try のブロックの中: その例外は、外の try の受ける例外。受けた例外の名前は、いちばん内側の、囲む catch",
             || {
                 assert_eq!(
-                    own("  fn nested(m: M): void {\n    try {\n      try { leafA(); } catch (e) { risky(m); throw e; }\n    } catch (f by Fail) {\n      Soft => throw f;\n      Hard => add(m);\n    }\n  }", "a.nested"),
+                    inside("  fn nested(m: M): void {\n    try {\n      try { leafA(); } catch (e) { risky(m); throw e; }\n    } catch (f by Fail) {\n      Soft => throw f;\n      Hard => add(m);\n    }\n  }", "a.nested"),
                     pair("a.X1", "a.risky a.add")
                 );
                 assert_eq!(
-                    own("  fn after(m: M): void {\n    try { leafA(); } catch (e) {\n      try { risky(m); } catch (e) { leafB(); }\n      throw e;\n    }\n  }", "a.after"),
+                    inside("  fn after(m: M): void {\n    try { leafA(); } catch (e) {\n      try { risky(m); } catch (e) { leafB(); }\n      throw e;\n    }\n  }", "a.after"),
                     pair("a.X2 a.X1", "a.risky")
                 );
                 assert_eq!(
-                    own("  fn inner(m: M): void {\n    try { leafA(); } catch (e by Fail) {\n      Soft => leafB();\n      Hard => { try { risky(m); } catch (e by Fail) { Soft => throw e; Hard => leafB(); } };\n    }\n  }", "a.inner"),
+                    inside("  fn inner(m: M): void {\n    try { leafA(); } catch (e by Fail) {\n      Soft => leafB();\n      Hard => { try { risky(m); } catch (e by Fail) { Soft => throw e; Hard => leafB(); } };\n    }\n  }", "a.inner"),
                     pair("a.X2", "a.risky")
                 );
                 assert_eq!(
-                    own("  fn shadow(m: M): void {\n    try { leafA(); } catch (e by Fail) {\n      Soft => leafB();\n      Hard => { try { risky(m); } catch (e) { throw e; } };\n    }\n  }", "a.shadow"),
+                    inside("  fn shadow(m: M): void {\n    try { leafA(); } catch (e by Fail) {\n      Soft => leafB();\n      Hard => { try { risky(m); } catch (e) { throw e; } };\n    }\n  }", "a.shadow"),
                     pair("a.X2 a.X3", "a.risky")
                 );
             },
@@ -17308,37 +17385,63 @@ impl Requirements for Analyzer {
             "運ばれた効果は、その効果と、効果の宣言の `throws`。運ばれた呼び出しは、相手の例外と効果。節の後ろ",
             || {
                 let decls = "  decorator fn carries(): effects risky implicit calls mixed;\n  @carries fn c(): void throws X5 effects log;";
-                assert_eq!(own(decls, "a.c"), pair("a.X5 a.X3 a.X1 a.X2", "a.log a.risky a.add"));
+                assert_eq!(inside(decls, "a.c"), pair("a.X5 a.X3 a.X1 a.X2", "a.log a.risky a.add"));
             },
         );
         t.case(
             "本体を持たないデコレータの `catches`: 今の例外にある例外を、除く。`halts` は、除いたときだけ、その効果と、効果の宣言の `throws` を足す。足した例外も、後ろの節と、後ろの例外の対象",
             || {
                 let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn mend(): catches X2, X5 recovers;\n  decorator fn stop(): catches X2 halts risky;\n  decorator fn chain(): catches X2 halts risky catches X3 ignores;\n  decorator fn again(): catches X2, X3 halts risky;\n  @chain fn ch(): void throws X2;\n  @again fn ag(): void throws X2, X3;\n  @swallow fn sw(): void { leafA(); }\n  @mend fn me(): void { leafA(); }\n  @stop fn st(): void { leafA(); }\n  @stop fn idle(): void throws X1;";
-                assert_eq!(own(decls, "a.sw"), pair("a.X2", ""));
-                assert_eq!(own(decls, "a.me"), pair("a.X1", ""));
-                assert_eq!(own(decls, "a.st"), pair("a.X1 a.X3", "a.risky"));
-                assert_eq!(own(decls, "a.idle"), pair("a.X1", ""));
-                assert_eq!(own(decls, "a.ch"), pair("", "a.risky"));
-                assert_eq!(own(decls, "a.ag"), pair("a.X3", "a.risky"));
+                assert_eq!(inside(decls, "a.sw"), pair("a.X2", ""));
+                assert_eq!(inside(decls, "a.me"), pair("a.X1", ""));
+                assert_eq!(inside(decls, "a.st"), pair("a.X1 a.X3", "a.risky"));
+                assert_eq!(inside(decls, "a.idle"), pair("a.X1", ""));
+                assert_eq!(inside(decls, "a.ch"), pair("", "a.risky"));
+                assert_eq!(inside(decls, "a.ag"), pair("a.X3", "a.risky"));
             },
         );
         t.case(
-            "デコレータは、後ろの適用から。`catches` の後ろに、`throws` の節の例外を足す",
+            "`own` は、デコレータを当てる前の、例外と効果: 本体か `calls` の相手のものに、`throws` と `effects` の節を足したもの。`inferred.effects` は、節を足す前の効果。運ばれた効果と、デコレータの `catches` は、どちらにも、掛からない",
             || {
-                let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn adds(): throws X1;\n  decorator fn both(): throws X1 catches X1 ignores;\n  @swallow @adds fn inner(): void throws X2;\n  @adds @swallow fn outer(): void throws X2;\n  @both fn same(): void throws X1, X2;\n  @nope @swallow fn lost(): void throws X1, X2;";
-                assert_eq!(own(decls, "a.inner"), pair("a.X2", ""));
-                assert_eq!(own(decls, "a.outer"), pair("a.X2 a.X1", ""));
-                assert_eq!(own(decls, "a.same"), pair("a.X2 a.X1", ""));
-                assert_eq!(own(decls, "a.lost"), pair("a.X2", ""));
+                let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn carries(): effects log;\n  @swallow @carries fn w(m: M): void throws X4 effects risky { leafA(); add(m); }\n  @swallow fn l(m: M): void throws X1 effects add;\n  fn viaCalls(m: M): void effects log calls mixed;\n  fn loopA(m: M): void throws X4 { loopB(m); add(m); }\n  fn loopB(m: M): void { loopA(m); leafB(); }";
+                assert_eq!(inferred(decls, "a.w"), "a.add");
+                assert_eq!(before(decls, "a.w"), pair("a.X1 a.X2 a.X4", "a.add a.risky"));
+                assert_eq!(inside(decls, "a.w"), pair("a.X2 a.X4", "a.add a.risky a.log"));
+                assert_eq!(inferred(decls, "a.l"), "");
+                assert_eq!(before(decls, "a.l"), pair("a.X1", "a.add"));
+                assert_eq!(inside(decls, "a.l"), pair("", "a.add"));
+                assert_eq!(inferred(decls, "a.viaCalls"), "a.add");
+                assert_eq!(before(decls, "a.viaCalls"), pair("a.X1 a.X2", "a.add a.log"));
+                assert_eq!(inferred(decls, "a.loopA"), "");
+                assert_eq!(before(decls, "a.loopA"), pair("a.X4", ""));
+            },
+        );
+        t.case(
+            "デコレータは、どれも、元の例外と効果だけを見る: 書く順を入れ替えても、同じ。ほかのデコレータが足した例外は、受けない。どれかが除いた例外は、除く。`catches` の後ろに、`throws` の節の例外を足す",
+            || {
+                let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn recover(): catches X1 recovers;\n  decorator fn adds(): throws X1;\n  decorator fn both(): throws X1 catches X1 ignores;\n  decorator fn halting(): catches X2 halts risky;\n  decorator fn swallow3(): catches X3 ignores;\n  @swallow @adds fn inner(): void throws X2;\n  @adds @swallow fn outer(): void throws X2;\n  @both fn same(): void throws X1, X2;\n  @nope @swallow fn lost(): void throws X1, X2;\n  @swallow3 @halting fn h(): void throws X2;\n  @halting @swallow3 fn h2(): void throws X2;\n  @swallow @recover fn two(): void throws X1, X2;";
+                assert_eq!(inside(decls, "a.inner"), pair("a.X2 a.X1", ""));
+                assert_eq!(inside(decls, "a.outer"), pair("a.X2 a.X1", ""));
+                assert_eq!(inside(decls, "a.same"), pair("a.X1 a.X2", ""));
+                assert_eq!(inside(decls, "a.lost"), pair("a.X2", ""));
+                assert_eq!(inside(decls, "a.h"), pair("a.X3", "a.risky"));
+                assert_eq!(inside(decls, "a.h2"), pair("a.X3", "a.risky"));
+                assert_eq!(inside(decls, "a.two"), pair("a.X2", ""));
+            },
+        );
+        t.case(
+            "並びの順: 元の例外と効果のうち、残るものを、元の順に。続けて、運ぶもの、書いた順の適用の順に、足したもの",
+            || {
+                let decls = "  decorator fn carries(): effects risky;\n  decorator fn adds4(): throws X4;\n  decorator fn adds5(): throws X5;\n  decorator fn swallow(): catches X1 ignores;\n  @adds5 @carries @swallow @adds4 fn ord(m: M): void throws X2, X1 effects add;";
+                assert_eq!(inside(decls, "a.ord"), pair("a.X2 a.X3 a.X5 a.X4", "a.add a.risky"));
             },
         );
         t.case(
             "節の例外と、`halts` の名前の `$param:名前` は、適用の引数の値の名前",
             || {
                 let decls = "  decorator fn turn(from: any exception, write: any effect, ...more: any exception):\n    throws more\n    catches from halts write;\n  @turn(X1, risky, X4, X5) fn p(): void throws X1, X2;\n  @turn(X3, add) fn q(): void throws X1;";
-                assert_eq!(own(decls, "a.p"), pair("a.X2 a.X3 a.X4 a.X5", "a.risky"));
-                assert_eq!(own(decls, "a.q"), pair("a.X1", ""));
+                assert_eq!(inside(decls, "a.p"), pair("a.X2 a.X3 a.X4 a.X5", "a.risky"));
+                assert_eq!(inside(decls, "a.q"), pair("a.X1", ""));
             },
         );
         t.case(
@@ -17354,16 +17457,18 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "本体を持つデコレータ: 例外と効果を、その本体の文の例外と効果に置き換える。包んだ関数の呼び出しは、置き換える前の例外と効果。続けて、`throws` の節の例外。`catches` は、見ない",
+            "本体を持つデコレータ: 結果は、その本体の文の例外と効果。包んだ関数の呼び出しは、元の例外と効果。続けて、`throws` の節の例外。`catches` は、見ない。二つ付けても、どちらも、元の例外と効果を包む",
             || {
-                let decls = "  decorator fn wrap(next: fn): throws X4 { leafB(); next(); }\n  decorator fn guard(next: fn) {\n    try { next(); } catch (e by Fail) { Soft => leafB(); Hard => throw e; }\n  }\n  decorator fn logs(next: fn, m: M) { next(); log(m); }\n  decorator fn keep(next: fn): catches X1 ignores { next(); }\n  decorator fn named(next: fn, x: any exception): throws x { next(); }\n  @logs(m) fn lg(m: M): void effects add;\n  @keep fn kp(): void throws X1;\n  @named(X5) fn nm(): void;\n  @wrap fn wr(m: M): void { leafA(); add(m); }\n  @guard fn g(): void throws X1, X3;\n  @guard @wrap fn gw(m: M): void throws X1 effects add;\n  @wrap fn bare(): void;";
-                assert_eq!(own(decls, "a.wr"), pair("a.X2 a.X1 a.X4", "a.add"));
-                assert_eq!(own(decls, "a.g"), pair("a.X2 a.X3", ""));
-                assert_eq!(own(decls, "a.gw"), pair("a.X2 a.X4", "a.add"));
-                assert_eq!(own(decls, "a.bare"), pair("a.X2 a.X4", ""));
-                assert_eq!(own(decls, "a.lg"), pair("", "a.add a.log"));
-                assert_eq!(own(decls, "a.kp"), pair("a.X1", ""));
-                assert_eq!(own(decls, "a.nm"), pair("a.X5", ""));
+                let decls = "  decorator fn wrap(next: fn): throws X4 { leafB(); next(); }\n  decorator fn guard(next: fn) {\n    try { next(); } catch (e by Fail) { Soft => leafB(); Hard => throw e; }\n  }\n  decorator fn logs(next: fn, m: M) { next(); log(m); }\n  decorator fn keep(next: fn): catches X1 ignores { next(); }\n  decorator fn named(next: fn, x: any exception): throws x { next(); }\n  @logs(m) fn lg(m: M): void effects add;\n  @keep fn kp(): void throws X1;\n  @named(X5) fn nm(): void;\n  @wrap fn wr(m: M): void { leafA(); add(m); }\n  @guard fn g(): void throws X1, X3;\n  @guard @wrap fn gw(m: M): void throws X1 effects add;\n  @wrap @guard fn wg(m: M): void throws X1 effects add;\n  decorator fn skip(next: fn) { leafB(); }\n  @skip @wrap fn sk(m: M): void effects add;\n  @wrap fn bare(): void;";
+                assert_eq!(inside(decls, "a.wr"), pair("a.X1 a.X2 a.X4", "a.add"));
+                assert_eq!(inside(decls, "a.wg"), pair("a.X2 a.X4", "a.add"));
+                assert_eq!(inside(decls, "a.sk"), pair("a.X2 a.X4", ""));
+                assert_eq!(inside(decls, "a.g"), pair("a.X3 a.X2", ""));
+                assert_eq!(inside(decls, "a.gw"), pair("a.X2 a.X4", "a.add"));
+                assert_eq!(inside(decls, "a.bare"), pair("a.X2 a.X4", ""));
+                assert_eq!(inside(decls, "a.lg"), pair("", "a.add a.log"));
+                assert_eq!(inside(decls, "a.kp"), pair("a.X1", ""));
+                assert_eq!(inside(decls, "a.nm"), pair("a.X5", ""));
             },
         );
         t.case(
@@ -17379,11 +17484,11 @@ impl Requirements for Analyzer {
             "循環の op: 中身と、本体を持つデコレータの置き換えを飛ばす（その `throws` の節は、足す）。運ばれた呼び出しのうち、相手が循環の op のものを、飛ばす",
             || {
                 let decls = "  decorator fn back(next: fn): throws X4 { next(); selfy(); }\n  decorator fn swallow(): catches X1 ignores;\n  decorator fn toMe(): implicit calls me, leafB;\n  fn r1(m: M): void throws X1 effects log { r2(); leafB(); add(m); }\n  fn r2(): void { r1(); }\n  @swallow @back fn selfy(): void throws X1, X3;\n  @toMe fn me(): void throws X5;\n  fn uses(m: M): void { r1(m); }";
-                assert_eq!(own(decls, "a.r1"), pair("a.X1", "a.log"));
-                assert_eq!(own(decls, "a.r2"), pair("", ""));
-                assert_eq!(own(decls, "a.selfy"), pair("a.X3 a.X4", ""));
-                assert_eq!(own(decls, "a.me"), pair("a.X5 a.X2", ""));
-                assert_eq!(own(decls, "a.uses"), pair("a.X1", "a.log"));
+                assert_eq!(inside(decls, "a.r1"), pair("a.X1", "a.log"));
+                assert_eq!(inside(decls, "a.r2"), pair("", ""));
+                assert_eq!(inside(decls, "a.selfy"), pair("a.X3 a.X4", ""));
+                assert_eq!(inside(decls, "a.me"), pair("a.X5 a.X2", ""));
+                assert_eq!(inside(decls, "a.uses"), pair("a.X1", "a.log"));
             },
         );
         t.case(
@@ -17410,6 +17515,26 @@ impl Requirements for Analyzer {
                 .map(|(_, _, pure)| pure)
                 .collect::<Vec<bool>>()
         };
+        let own_pure = |decls: &str, name: &str| {
+            let content = format!("namespace a {{\n{A}\n{decls}\n}}\n");
+            let found = signed_of(&at_own(&ir(&content)), "a", name);
+            found
+                .into_iter()
+                .map(|(_, _, pure)| pure)
+                .collect::<Vec<bool>>()
+        };
+        t.case(
+            "`own.pure` は、デコレータと、運ばれたものを、見ない: `own` の読む state と効果がなく、呼ぶ op が、どれも純粋なら、真",
+            || {
+                let decls = "  decorator fn rd(): reads s1;\n  @rd fn carried(): void;\n  fn viaTagged(): void { tagged(); }\n  fn viaLeaf(m: M): void { val x = leaf(m); }";
+                assert_eq!((pure(decls, "a.tagged"), own_pure(decls, "a.tagged")), (vec![false], vec![true]));
+                assert_eq!((pure(decls, "a.carried"), own_pure(decls, "a.carried")), (vec![false], vec![true]));
+                assert_eq!(own_pure(decls, "a.reading"), [false]);
+                assert_eq!(own_pure(decls, "a.writing"), [false]);
+                assert_eq!(own_pure(decls, "a.viaTagged"), [false]);
+                assert_eq!(own_pure(decls, "a.viaLeaf"), [true]);
+            },
+        );
         t.case(
             "デコレータを持たず、読む state も、効果もない op は、純粋。例外は、問わない",
             || {
@@ -17458,6 +17583,30 @@ impl Requirements for Analyzer {
             found.remove(0)
         };
         let pair = |relations: &str, success: &str| (relations.to_string(), success.to_string());
+        // 名前空間 `a` に、宣言 `decls` を書いたときの、op `name` の `own` の `relations` と `successEffects`。
+        let before = |decls: &str, name: &str| {
+            let content = format!("namespace a {{\n{A}\n{decls}\n}}\n");
+            let mut found = states_of(&at_own(&ir(&content)), "a", name);
+            assert_eq!(found.len(), 1, "one op {name}");
+            found.remove(0)
+        };
+        t.case(
+            "`own` の状態は、デコレータを当てる前の、元の状態。op の状態は、元の状態に、出どころごとの結果を合わせたもの: 組の状態を決めた出どころ（結果の状態が、元の状態と違うか、元に、その組がない）が、どれも同じなら、その状態、違えば、`unknown`。決めた出どころがなければ、元の状態。どの出どころの結果にもない組は、`unknown`",
+            || {
+                let decls = "  decorator fn recover(): catches X2 recovers;\n  decorator fn after(next: fn) { next(); mark(); }\n  decorator fn guard(next: fn): throws X5 prevents effects { next(); }\n  decorator fn guard2(next: fn): throws X5 prevents effects { next(); }\n  decorator fn keeps5(): throws X5 keeps effects;\n  @recover fn order(m: M): void { leafB(); add(m); }\n  @guard @keeps5 fn differ(m: M): void { add(m); }\n  @guard @guard2 fn agree(m: M): void { add(m); }\n  @recover @after fn one(m: M): void { leafB(); add(m); }\n  @after @recover fn one2(m: M): void { leafB(); add(m); }\n  @keeps5 @after fn apart(m: M): void { add(m); }\n  decorator fn before(next: fn) { mark(); next(); }\n  @before fn changed(): void { leafB(); mark(); }\n  decorator fn halting(): catches X2 halts mark;\n  @halting @after fn added(): void { leafB(); }";
+                let others = "";
+                assert_eq!(before(decls, "a.order"), pair("a.X2/a.add=prevented", "a.add=kept"), "own of a.order");
+                assert_eq!(states(decls, others, "a.order"), pair("", "a.add=unknown"), "a.order");
+                assert_eq!(states(decls, others, "a.differ"), pair("a.X5/a.add=unknown", "a.add=kept"), "a.differ");
+                assert_eq!(states(decls, others, "a.agree"), pair("a.X5/a.add=prevented", "a.add=kept"), "a.agree");
+                assert_eq!(states(decls, others, "a.one"), pair("", "a.add=unknown a.mark=kept"), "a.one");
+                assert_eq!(states(decls, others, "a.one2"), pair("", "a.add=unknown a.mark=kept"), "a.one2");
+                assert_eq!(states(decls, others, "a.apart"), pair("a.X5/a.add=kept a.X5/a.mark=unknown", "a.add=kept a.mark=kept"), "a.apart");
+                assert_eq!(before(decls, "a.changed"), pair("a.X2/a.mark=prevented", "a.mark=kept"), "own of a.changed");
+                assert_eq!(states(decls, others, "a.changed"), pair("a.X2/a.mark=kept", "a.mark=kept"), "a.changed");
+                assert_eq!(states(decls, others, "a.added"), pair("", "a.mark=unknown"), "a.added");
+            },
+        );
         t.case(
             "本体を持たない op: `calls` の相手の例外と効果の組と、その効果の成功の状態は、`unknown`。`throws` の節で足した例外と、`effects` の節で足した効果は、節の状態（`prevents` だけなら `prevented`、`keeps` だけなら `kept`、ほかは `unknown`）。足した効果の成功の状態は、`kept`。本体から出た例外は、`throws` の節に書いても、本体の文の状態のまま",
             || {
@@ -17569,7 +17718,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "本体を持つデコレータ: 状態を、その本体の文の状態に置き換える。包んだ関数の呼び出しの状態は、置き換える前の状態。`throws` の節の例外のうち、ここで足したものだけが、節の状態",
+            "本体を持つデコレータ: 結果の状態は、その本体の文の状態。包んだ関数の呼び出しの状態は、元の状態。`throws` の節の例外のうち、ここで足したものだけが、節の状態",
             || {
                 let decls = "  decorator fn before(next: fn) { mark(); next(); }\n  decorator fn after(next: fn) { next(); mark(); }\n  decorator fn guard(next: fn): throws X5 prevents effects { next(); }\n  @before fn b(): void { leafB(); }\n  @after fn c(m: M): void { add(m); leafB(); }\n  @guard fn g(m: M): void { add(m); leafB(); }\n  @guard fn own(): void throws X5 keeps effects effects mark;\n  decorator fn split(next: fn): throws X4 prevents effects throws X5 keeps effects { next(); }\n  @split fn s(m: M): void { add(m); }";
                 let others = "";

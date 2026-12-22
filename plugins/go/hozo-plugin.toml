@@ -2,7 +2,7 @@
 name     = "go"
 # plugin.wasm はビルド時に生成しコミットしない（利用者向け配布方法は未決: #147）
 wasm     = "plugin.wasm"
-protocol = "0.40"
+protocol = "0.41"
 
 # オプション: module（Go モジュール名。必須: GO_REQ22、未定義キー: GO_REQ19）
 [[transpiler]]

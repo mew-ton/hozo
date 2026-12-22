@@ -1,6 +1,6 @@
 # 語彙プラグイン language（IR・プロトコル・基底契約の配布のみ・実行本体なし）
 name     = "language"
-protocol = "0.40"
+protocol = "0.41"
 
 vocabulary = ["spec/language.hozo", "spec/ir.hozo", "spec/plugin.hozo", "spec/error.hozo"]
 contracts  = ["language.contracts"]

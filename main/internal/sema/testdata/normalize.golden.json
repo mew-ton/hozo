@@ -1,5 +1,5 @@
 {
-  "version": "0.40",
+  "version": "0.41",
   "namespaces": [
     {
       "name": "",
@@ -1854,6 +1854,18 @@
               "relations": []
             }
           ],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -1890,6 +1902,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -1926,6 +1950,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -1999,6 +2035,18 @@
               ]
             }
           ],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -2115,6 +2163,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],
@@ -2367,6 +2427,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -2423,6 +2495,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -2483,6 +2567,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -2749,6 +2845,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -2809,6 +2917,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -2855,6 +2975,18 @@
               "relations": []
             }
           ],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -3378,6 +3510,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -3542,6 +3686,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -3618,6 +3774,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],
@@ -3783,6 +3951,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],
@@ -4314,6 +4494,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],
@@ -5427,6 +5619,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -5499,6 +5703,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -5630,6 +5846,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -5690,6 +5918,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -5750,6 +5990,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -5852,6 +6104,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -5986,6 +6250,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -6116,6 +6392,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -6905,6 +7193,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -6989,6 +7289,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],
@@ -7100,6 +7412,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -7387,6 +7711,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -7510,6 +7846,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],
@@ -7635,6 +7983,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -7711,6 +8071,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],
@@ -7888,6 +8260,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -8010,6 +8394,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -8096,6 +8492,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -8193,6 +8601,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -8319,6 +8739,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],
@@ -8856,6 +9288,18 @@
               }
             ]
           },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -8998,6 +9442,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -9034,6 +9490,18 @@
             "calls": []
           },
           "throws": [],
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
+          },
           "signature": {
             "exceptions": [],
             "effects": [],
@@ -10693,6 +11161,18 @@
                 }
               }
             ]
+          },
+          "inferred": {
+            "effects": [],
+            "reads": []
+          },
+          "own": {
+            "exceptions": [],
+            "effects": [],
+            "relations": [],
+            "successEffects": [],
+            "reads": [],
+            "pure": false
           },
           "signature": {
             "exceptions": [],

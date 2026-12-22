@@ -637,7 +637,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.40","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}`
+	want := `{"version":"0.41","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -645,7 +645,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.40","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.40","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.41","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.41","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -657,6 +657,7 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := `{"kind":"op","name":"f","decorators":[],` + spJSON + `,"exported":false,"implicit":false,"params":[],"effects":[],"reads":[],"calls":[],"carried":{"reads":[],"effects":[],"calls":[]},"throws":[],` +
+		`"inferred":{"effects":[],"reads":[]},"own":{"exceptions":[],"effects":[],"relations":[],"successEffects":[],"reads":[],"pure":false},` +
 		`"signature":{"exceptions":[],"effects":[],"relations":[],"successEffects":[],"reads":[],"pure":false}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
