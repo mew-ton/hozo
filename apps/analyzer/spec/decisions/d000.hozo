@@ -980,12 +980,14 @@ namespace hozo.decisions.analyzer {
 
     /**
      * op の節の置き場の確かめ（`WIRE_REQ19`、`STATE_REQ5`）と、`throws` の節に書いた `prevents` と `keeps` が、本体の文の
-     * 状態と合うかの確かめ（`REL_REQ3`）は、IR 生成が行う。確かめる中身は、要求 ANALYZER_REQ96、ANALYZER_REQ97。
+     * 状態と合うかの確かめ（`REL_REQ3`）と、`never` を返す op の形の確かめ（`THROWS_REQ1`）は、IR 生成が行う。確かめる
+     * 中身は、要求 ANALYZER_REQ96、ANALYZER_REQ97、ANALYZER_REQ98。
      *
      * @adr.context `calls` の節と本体を、両方書いた op と、葉の op の `reads` と `effects` の節は、節を書けない所に書いた
      *   誤りで、誤りの位置は、その節。IR は、節ごとの位置を持たない。書いた `prevents` と `keeps` が、本体の文から決まる
-     *   状態と合うかは、書いた型と、求めた型の食い違い。
-     * @adr.consequence 三つの規則は、IR 生成の規則（`hozo.analyzer.Rule`）で、リンターの規則（`hozo.lint.Rule`）にはない。
+     *   状態と合うかは、書いた型と、求めた型の食い違い。`never` を返す op の形は、`never` の型を書ける op の決まりで、
+     *   誤りの位置は、op の名前か、`throws` の節。IR は、どちらの位置も持たない。
+     * @adr.consequence 四つの規則は、IR 生成の規則（`hozo.analyzer.Rule`）で、リンターの規則（`hozo.lint.Rule`）にはない。
      *   `WIRE_REQ19` と `STATE_REQ5` の位置は、節の最初の名前: 構文木は、節の頭の字句（`calls`、`reads`、`effects`）を
      *   持たない。
      * @adr.alternative リンターが、IR から確かめる: 節の位置を、IR に足すことになる
