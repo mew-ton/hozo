@@ -5057,6 +5057,10 @@ pub struct Op {
     pub throws: Vec<ThrowsClause>,
     /// ないのは葉、calls の op、extern を持つ op
     pub body: Option<Wiring>,
+    /// 本体か、節に書かれた calls から算出したもの。書かれた reads / effects と、デコレータが運ぶものは含まない
+    pub inferred: Inferred,
+    /// デコレータを当てる前の、関数の型: inferred に、書かれた reads / effects / throws を合わせたもの。付けたデコレータが見るのは、この型
+    pub own: Signature,
     /// 計算結果。自分の名前空間から見た関数の型（main/spec/check.hozo「計算」）
     pub signature: Signature,
 }
@@ -5081,6 +5085,8 @@ impl hozo_runtime::Json for Op {
         hozo_runtime::json::write_field(&mut m, "carried", &self.carried)?;
         hozo_runtime::json::write_field(&mut m, "throws", &self.throws)?;
         hozo_runtime::json::write_optional(&mut m, "body", &self.body)?;
+        hozo_runtime::json::write_field(&mut m, "inferred", &self.inferred)?;
+        hozo_runtime::json::write_field(&mut m, "own", &self.own)?;
         hozo_runtime::json::write_field(&mut m, "signature", &self.signature)?;
         hozo_runtime::json::end_object(m)
     }
@@ -5112,6 +5118,8 @@ impl hozo_runtime::json::Object for Op {
         let mut f15 = None;
         let mut f16 = None;
         let mut f17 = None;
+        let mut f18 = None;
+        let mut f19 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"op\"")?,
@@ -5131,7 +5139,9 @@ impl hozo_runtime::json::Object for Op {
                 "carried" => f14 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "throws" => f15 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "body" => f16 = hozo_runtime::json::read_field(&mut a)?,
-                "signature" => f17 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "inferred" => f17 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "own" => f18 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "signature" => f19 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -5153,7 +5163,9 @@ impl hozo_runtime::json::Object for Op {
             carried: hozo_runtime::json::required(f14, "carried")?,
             throws: hozo_runtime::json::required(f15, "throws")?,
             body: f16,
-            signature: hozo_runtime::json::required(f17, "signature")?,
+            inferred: hozo_runtime::json::required(f17, "inferred")?,
+            own: hozo_runtime::json::required(f18, "own")?,
+            signature: hozo_runtime::json::required(f19, "signature")?,
         })
     }
 }
@@ -5178,6 +5190,8 @@ pub struct OpDraft {
     pub carried: Carried,
     pub throws: Vec<ThrowsClause>,
     pub body: Option<Wiring>,
+    pub inferred: Inferred,
+    pub own: Signature,
     pub signature: Signature,
 }
 
@@ -5201,7 +5215,71 @@ impl Op {
             carried: draft.carried,
             throws: draft.throws,
             body: draft.body,
+            inferred: draft.inferred,
+            own: draft.own,
             signature: draft.signature,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Inferred は op の本体か、節に書かれた calls から算出したもの（plugins/language/spec/ir-spec.hozo「op」の inferred）
+#[derive(Debug, Clone, PartialEq)]
+pub struct Inferred {
+    /// 起こす効果
+    pub effects: Vec<EffectRef>,
+    /// 読む基底の状態の FQN。read の宣言は、その state として入る
+    pub reads: Vec<String>,
+}
+
+impl hozo_runtime::Json for Inferred {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "effects", &self.effects)?;
+        hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Inferred {
+    const NAME: &'static str = "language.ir.Inferred";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "effects" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            effects: hozo_runtime::json::required(f0, "effects")?,
+            reads: hozo_runtime::json::required(f1, "reads")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Inferred {}
+
+/// Inferred の下書き。値を入れてから、Inferred::build で仕上げる。
+pub struct InferredDraft {
+    pub effects: Vec<EffectRef>,
+    pub reads: Vec<String>,
+}
+
+impl Inferred {
+    /// 下書きから Inferred を仕上げる。
+    pub fn build(draft: InferredDraft) -> Result<Inferred, hozo_runtime::ValidationError> {
+        let value = Inferred {
+            effects: draft.effects,
+            reads: draft.reads,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
