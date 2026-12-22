@@ -313,6 +313,16 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validBinds"))
     }
 
+    /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
+    fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validKnownTypes"))
+    }
+
+    /// valid_inspectable_types は ambient の型を書けない位置の、ambient の型を含む型の式を探す
+    fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validInspectableTypes"))
+    }
+
     /// valid_op_clauses は本体を持つ op の `calls` の節と、葉の op の `reads` と `effects` の節を探す
     fn valid_op_clauses(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validOpClauses"))
@@ -323,14 +333,9 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validRelations"))
     }
 
-    /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
-    fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validKnownTypes"))
-    }
-
-    /// valid_inspectable_types は ambient の型を書けない位置の、ambient の型を含む型の式を探す
-    fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validInspectableTypes"))
+    /// valid_never_ops は `never` を返す op のうち、例外を一つ投げるだけの葉でないものを探す
+    fn valid_never_ops(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validNeverOps"))
     }
 }
 
@@ -684,6 +689,16 @@ impl Impl {
         self.leaves.valid_binds(names)
     }
 
+    /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
+    pub(crate) fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_known_types(names)
+    }
+
+    /// valid_inspectable_types は ambient の型を書けない位置の、ambient の型を含む型の式を探す
+    pub(crate) fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_inspectable_types(names)
+    }
+
     /// valid_op_clauses は本体を持つ op の `calls` の節と、葉の op の `reads` と `effects` の節を探す
     pub(crate) fn valid_op_clauses(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_op_clauses(names)
@@ -694,14 +709,9 @@ impl Impl {
         self.leaves.valid_relations(self, names)
     }
 
-    /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
-    pub(crate) fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        self.leaves.valid_known_types(names)
-    }
-
-    /// valid_inspectable_types は ambient の型を書けない位置の、ambient の型を含む型の式を探す
-    pub(crate) fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        self.leaves.valid_inspectable_types(names)
+    /// valid_never_ops は `never` を返す op のうち、例外を一つ投げるだけの葉でないものを探す
+    pub(crate) fn valid_never_ops(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_never_ops(names)
     }
 }
 

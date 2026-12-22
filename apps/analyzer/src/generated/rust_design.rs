@@ -2513,7 +2513,7 @@ pub trait Requirements {
     /// - 見るのは、仕様のファイルと、語彙のファイルの op。同じ名前の op の宣言も、どれも見る。
     /// - 診断の並びは、`Requirement.ANALYZER_REQ95` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
     ///   一つの op の中は、節を書いた順。
-    /// 指している設計: hozo.analyzer.validOpClauses、hozo.analyzer.decoratorDiagnostics
+    /// 指している設計: hozo.analyzer.validOpClauses、hozo.analyzer.opDiagnostics
     fn analyzer_req96(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req97 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ97: 本体を持つ op の、`throws` の節に書いた `prevents` と `keeps` のうち、本体の文の状態と合わないものを、診断にする:
     /// 重さは error、コードは `REL_REQ3`。位置は、その op の `span` の始まり（長さは、ない）。op ごとに、一つまで。
@@ -2528,8 +2528,24 @@ pub trait Requirements {
     ///   元の状態が、節の状態なので、当たらない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの op。同じ名前の op の宣言も、どれも見る。
     /// - 診断の並びは、`Requirement.ANALYZER_REQ96` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
-    /// 指している設計: hozo.analyzer.validRelations、hozo.analyzer.decoratorDiagnostics
+    /// 指している設計: hozo.analyzer.validRelations、hozo.analyzer.opDiagnostics
     fn analyzer_req97(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req98 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ98: `never` を返す op（`returns` が `NeverType`）のうち、次の表に当たるものを、診断にする: 重さは error、コードは
+    /// `THROWS_REQ1`。当たる行ごとに、一つで、並びは、表の順。
+    ///
+    /// | 当たるもの | 位置 |
+    /// |---|---|
+    /// | 本体を持つ | op の名前 |
+    /// | `Op.throws` の例外（同じ名前は、一つ）が、ちょうど一つでない | 最初の `throws` の節の、最初の例外の名前。`throws` の節がなければ、op の名前 |
+    /// | `Op.throws` の例外に、`params` を持つ exception を指すものがある | 上の行と同じ |
+    /// | 引数を持つ | 最初の引数の名前 |
+    /// | `decorators` に、`reads` か `effects` を、一つ以上運ぶ適用（`Requirement.ANALYZER_REQ63`）がある | その最初の適用の `span` |
+    /// | `decorators` に、運ぶ宣言（`Requirement.ANALYZER_REQ63`）が `catches` を持つ適用がある | その最初の適用の `span` |
+    ///
+    /// - 見るのは、仕様のファイルと、語彙のファイルの op。同じ名前の op の宣言も、どれも見る。
+    /// - 診断の並びは、`Requirement.ANALYZER_REQ97` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
+    /// 指している設計: hozo.analyzer.validNeverOps、hozo.analyzer.opDiagnostics
+    fn analyzer_req98(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2989,6 +3005,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ97", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req97(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ98", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req98(&mut t);
         t.finish();
     });
     s.finish();
