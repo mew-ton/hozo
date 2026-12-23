@@ -184,7 +184,7 @@ make generate && git diff --exit-code
 | `main/tests/` | 本体の振る舞い（規則テスト、`corpus/` コーパス、自己検査、`View`、診断コード一致） |
 | `plugins/<名前>/` | プラグイン単体・統合テスト（`requirements_test.go`、テストファイルのみ `main/hozotest` を import 可） |
 | `tests/`（ルート） | リポジトリ横断規約（依存表・`go.mod`・生成物・ADR・サンプル・プラグイン診断 E2E） |
-| `cli/tests/`、`apps/<ツール>/tests/` | Rust 再構築クレートの要求テスト（`requirements.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`、`apps/lint/tests/rules.rs`）。規則テストの例は `apps/lint/tests/rules/` にあり、Go の `TestRules` もそこを読む。Rust 移行に伴い `corpus/`・`fakeplugin` は該当クレート配下へ段階移行する |
+| `cli/tests/`、`apps/<ツール>/tests/` | Rust 再構築クレートの要求テスト（`requirements.rs`）・葉の単体テスト（`apps/analyzer/tests/testkit.rs`、`apps/lint/tests/testkit.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`、`apps/lint/tests/rules.rs`）。規則テストの例は `apps/lint/tests/rules/` にあり、Go の `TestRules` もそこを読む。Rust 移行に伴い `corpus/`・`fakeplugin` は該当クレート配下へ段階移行する |
 
 - 移行期間中は `hozoc-old`（Go）と `hozoc`（Rust）を分けて運用し、Go ハーネスのサブテスト先頭にコマンド名（例: `TestRules/hozoc-old/...`）を付けます。
 
