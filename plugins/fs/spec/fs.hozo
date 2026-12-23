@@ -19,10 +19,10 @@ namespace fs {
 
   /**
    * ファイルをそのまま読み込むときの形式。
-   * 省略時は生テキストまたはアプリ側の実装で解釈する。
+   * 省略時は `"text"`（`Format.Text`）。
    */
   union Format {
-    /** 生のテキスト */
+    /** 生のテキスト（`format` 省略時の既定） */
     Text: "text";
     /** バイナリ */
     Binary: "binary";
@@ -41,7 +41,7 @@ namespace fs {
    * 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
    *
    * @param path 対象ファイルのプロジェクトルートからの相対パス
-   * @param format ファイルをそのまま読み込むときの形式（省略可）
+   * @param format ファイルをそのまま読み込むときの形式（省略時は `"text"`）
    */
   @hint
   decorator file(path: string, format: Format?) for state;
@@ -51,7 +51,7 @@ namespace fs {
    * 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
    *
    * @param paths 対象ファイルのプロジェクトルートからの相対パス一覧
-   * @param format ファイルをそのまま読み込むときの形式（省略可）
+   * @param format ファイルをそのまま読み込むときの形式（省略時は `"text"`）
    */
   @hint
   decorator files(paths: string[], format: Format?) for state;
@@ -61,7 +61,7 @@ namespace fs {
    * 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
    *
    * @param patterns 対象ファイルのプロジェクトルートからの相対 glob パターン一覧
-   * @param format ファイルをそのまま読み込むときの形式（省略可）
+   * @param format ファイルをそのまま読み込むときの形式（省略時は `"text"`）
    */
   @hint
   decorator globs(patterns: string[], format: Format?) for state;

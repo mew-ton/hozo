@@ -9,7 +9,7 @@ namespace hozo.decisions.fs {
      * 語彙 `fs` は、ファイルシステム上の状態を表す 3 種の境界注記（`@fs.file`・`@fs.files`・`@fs.globs`、いずれも `@hint` 付与）と補助型（`fs.Path`・`fs.Glob`・`fs.Format`）を提供し、読み書き・差分・内容検証の実装は各アプリの `read fn` / `effect fn` 手書き実装に委ねる。
      *
      * - **パス指定の 3 分割と相対パス原則**: 単一ファイルは `@fs.file(path, format?)`、複数ファイル列挙は `@fs.files(paths, format?)`、glob 指定は `@fs.globs(patterns, format?)` として明示的に分ける。パスおよび glob はプロジェクトルートからの相対パスのみを許容する（先頭 `/`・`\`・ドライブレター・親遡上 `..` は不可）。
-     * - **型と読み込み形式オプション**: 仕様内の型宣言・関数引数向けに `fs.Path`・`fs.Glob`（ともに `scalar ... extends string`）を提供する。デコレータ引数は Hozo のリテラル→`scalar` 暗黙変換禁止規則（`TYPE_REQ1`）に従い `string` / `string[]` で受け、JSON・CSV・TOML 等をそのまま読み込むための第 2 引数オプションとして省略可能な `format: Format?`（リテラル列挙 `union`）を用意する。
+     * - **型と読み込み形式オプション**: 仕様内の型宣言・関数引数向けに `fs.Path`・`fs.Glob`（ともに `scalar ... extends string`）を提供する。デコレータ引数は Hozo のリテラル→`scalar` 暗黙変換禁止規則（`TYPE_REQ1`）に従い `string` / `string[]` で受け、JSON・CSV・TOML 等をそのまま読み込むための第 2 引数オプションとして省略可能な `format: Format?`（リテラル列挙 `union`、省略時は `"text"`）を用意する。
      * - **`@hint` の付与と `CFG_REQ19` 解消**: 3 デコレータすべてに核の印 `@hint` を付与し、解釈するトランスパイラを並べない出力単位で `state` に付けても `CFG_REQ19` の warning を出さない。
      * - **語彙検証プラグイン・相乗りコード生成を当面持たない**: `plugins/fs` は語彙配布のみ（`wasm` なし）とし、Go / Rust 等の相乗りトランスパイラ（`go-fs` / `rust-fs` 等）は設けない。ファイルの列挙（除外ディレクトリ・動的パス）・シリアライズ・差分比較・原子更新は、各プロジェクトの `read fn` / `effect fn` として宣言し、手書き実装と単体テスト口で担保する。
      *
