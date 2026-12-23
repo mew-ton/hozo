@@ -17,7 +17,7 @@
  *   | `stated` | 状態、効果、`bind` の宣言一つ |
  *   | `signed` | op 一つの頭（節と、付けたデコレータ） |
  *   | `wired` | op 一つの、配線の本体か `calls` の節と、例外一つの本体と、`decorator fn` 一つの本体 |
- *   | `branched` | op 一つの、配線の本体の分かれ道（`match`、受けた例外の分類、`disjoint`） |
+ *   | `branched` | op 一つの、配線の本体の分かれ道（受けた例外の分類、`disjoint`） |
  *
  * - `hozo.diagnostics.Rule` のケースのうち、分類 `Rule` にないものは、次のどれか。
  *   - 診断を出さない規則と、なくした規則。
@@ -154,10 +154,6 @@ namespace hozo.lint {
     STATE_REQ6;
 
     // 段 `branched`
-    MATCH_REQ2;
-    MATCH_REQ6;
-    MATCH_REQ7;
-    MATCH_REQ8;
     MATCH_REQ9;
     DISJ_REQ1;
     DISJ_REQ2;
@@ -610,37 +606,86 @@ namespace hozo.lint {
 
   // ---- 段 `branched`: op 一つの、配線の本体の分かれ道 ----
 
-  /** 分類のケースのうち、受けるアームが、ちょうど一つでないものを探す */
-  fn validExhaustive(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ2>;
+  /** 受けた例外を、例外の分類で分ける `match` 一つ */
+  model CaughtMatch {
+    span: language.ir.Span;
+    classify: string;
+    /** その例外を受けた `try` のブロックが、投げうる例外（FQN）のうち、分類の、どのケースにも当たらないもの */
+    unclassified: string[];
+  }
 
-  /** `match` の対象のうち、型を、分類の対象の型に渡せないものを探す */
-  fn validSubjectType(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ6>;
+  /** `disjoint` のアーム一つが、効果で、状態一つに書く呼び出し */
+  model RowWrite {
+    /** 状態の行を受け取る引数に、渡した値。行を受け取る引数が、ちょうど一つでなければ、ない */
+    row: language.ir.Atom?;
+  }
 
-  /** `match` のうち、形が、分類に合わないものを探す */
-  fn validMatchForm(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ7>;
+  /** `disjoint` のアーム一つが、効果で書く状態一つ */
+  model Written {
+    state: string;
+    /** 並びの状態（行を持つ）か */
+    listed: boolean;
+    writes: RowWrite[];
+  }
 
-  /** ケースを一つも受けない、`else` のアームを探す */
-  fn validElse(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ8>;
+  /** `disjoint` のアーム一つ（`disjoint for` は、ブロック）の、呼び出しのまとめ */
+  model ArmUse {
+    /** 外へ、例外を出しうるか（アームの中の `try` が受けるものは、数えない） */
+    throwing: boolean;
+    /** 効果を持つか */
+    effectful: boolean;
+    /** 効果で書く状態（最初に書いた順） */
+    written: Written[];
+    /** 読む状態 */
+    reads: string[];
+  }
 
-  /** `try` のブロックが投げうる例外のうち、受けた例外の分類の、どのケースにも当たらないものを探す */
-  fn validCaughtCases(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ9>;
+  /** `disjoint` 一つか、`disjoint for` 一つ */
+  model Disjointed {
+    span: language.ir.Span;
+    /** `disjoint for` の、回の変数。`disjoint` は、ない */
+    loop: string?;
+    /** `disjoint` のアーム（書いた順）。`disjoint for` は、ブロック一つ */
+    arms: ArmUse[];
+  }
 
-  /** `disjoint` のうち、例外を出しうるアームと、効果を持つ、別のアームを持つものを探す */
-  fn validDisjointThrows(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DISJ_REQ1>;
+  /**
+   * op 一つの、配線の本体の、受けた例外を、例外の分類で分ける `match` を、書いた順に求める。`try` のブロックが投げうる例外は、
+   * 呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外で、中の `try` が受けるものは、除く。受けた例外を投げ直す
+   * `throw` の例外は、その名前で受けうる例外のうち、囲むアームのケースに当たるもの
+   */
+  fn caughtMatches(program: language.ir.Program, unit: language.ir.Op): CaughtMatch[];
 
-  /** `disjoint` のアームが読む状態のうち、別のアームが、効果で書くものを探す */
-  fn validDisjointReads(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DISJ_REQ2>;
+  /** op 一つの、配線の本体の `disjoint` と `disjoint for` を、書いた順に求める */
+  fn disjoints(program: language.ir.Program, unit: language.ir.Op): Disjointed[];
 
-  /** `disjoint` の二つのアームが、同じ状態に持つ効果のうち、行で見て、通らないものを探す */
-  fn validDisjointRows(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DISJ_REQ3>;
+  /** 分類の、どのケースにも当たらない例外を持つ `match` を探す */
+  fn validCaughtCases(found: CaughtMatch[]): list<LintError on Rule.MATCH_REQ9>;
 
-  /** 段: op ごとに、配線の本体の、`match`、受けた例外の分類、`disjoint` を確かめる */
+  /**
+   * 例外を出しうるアームと、効果を持つ、別のアームの組と、例外を出しうるのに、効果を持つ `disjoint for` のブロックを探す。
+   * 誤りは、組ごとに一つ
+   */
+  fn validDisjointThrows(found: Disjointed[]): list<LintError on Rule.DISJ_REQ1>;
+
+  /**
+   * アームが、効果で書く状態のうち、別のアームが読むものと、`disjoint for` のブロックが、書いて、読む状態を探す。誤りは、
+   * アームの組と、状態ごとに一つ
+   */
+  fn validDisjointReads(found: Disjointed[]): list<LintError on Rule.DISJ_REQ2>;
+
+  /**
+   * 二つのアームが、どちらも、効果で書く状態と、`disjoint for` のブロックが、効果で書く状態のうち、別の行に書くと言えないものを
+   * 探す。言えるのは、並びの状態で、どの書き込みも、行の値を持ち、二つのアームの間で、同じ値（要素まで同じ名前か、要素まで同じ
+   * 状態）がないとき。`disjoint for` は、どの行の値も、回の変数から始まるとき。誤りは、アームの組と、状態ごとに一つ
+   */
+  fn validDisjointRows(found: Disjointed[]): list<LintError on Rule.DISJ_REQ3>;
+
+  /** 段: op ごとに、配線の本体の、受けた例外の分類と、`disjoint` の材料を求めて、確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn branched(program: language.ir.Program): list<LintError on
-    Rule.MATCH_REQ2 | Rule.MATCH_REQ6 | Rule.MATCH_REQ7 | Rule.MATCH_REQ8 | Rule.MATCH_REQ9 | Rule.DISJ_REQ1
-    | Rule.DISJ_REQ2 | Rule.DISJ_REQ3>
-    calls validExhaustive, validSubjectType, validMatchForm, validElse, validCaughtCases, validDisjointThrows,
-      validDisjointReads, validDisjointRows;
+    Rule.MATCH_REQ9 | Rule.DISJ_REQ1 | Rule.DISJ_REQ2 | Rule.DISJ_REQ3>
+    calls caughtMatches, disjoints, validCaughtCases, validDisjointThrows, validDisjointReads, validDisjointRows;
 
   // ---- 診断 ----
 
