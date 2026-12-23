@@ -2,7 +2,7 @@
 
 use hozo_ir::generated::{
     ArmBody, Atom, Call, Callee, Classify, ClassifySubject, Decl, EffectRef, Expr, Match,
-    MatchSubject, Op, Operation, Program, StateShape, Statement, ThrowBody, Type,
+    MatchSubject, Op, Program, StateShape, Statement, ThrowBody, Type,
 };
 use hozo_runtime::Error;
 
@@ -391,7 +391,6 @@ impl<'a> Flow<'a> {
             Callee::Op(callee) => rows(&find::op(self.program, &callee.op)?.params),
             Callee::Effect(callee) => match &callee.effect {
                 EffectRef::Named(named) => rows(&find::effect(self.program, &named.effect)?.params),
-                EffectRef::Direct(direct) if direct.operation == Operation::Delete => Vec::new(),
                 EffectRef::Direct(_) => vec!["value"],
             },
             Callee::Read(_) | Callee::Proceed(_) => Vec::new(),
@@ -448,13 +447,10 @@ impl<'a> Flow<'a> {
                     });
                     used.written.len() - 1
                 });
-                let writes = &mut used.written[at].writes;
-                if !writes.iter().any(|each| each.span == call.span) {
-                    writes.push(RowWrite {
-                        span: call.span.clone(),
-                        row: self.row(call, &state),
-                    });
-                }
+                used.written[at].writes.push(RowWrite {
+                    span: call.span.clone(),
+                    row: self.row(call, &state),
+                });
             }
         }
         for atom in &seen.atoms {
@@ -462,8 +458,7 @@ impl<'a> Flow<'a> {
             merge(&mut used.reads, states.collect());
         }
         for match_ in &seen.matches {
-            let owned = matches!(match_.subject, MatchSubject::Classify(_));
-            let decl = classify(self.program, &match_.classify).filter(|_| owned);
+            let decl = classify(self.program, &match_.classify);
             if let Some(ClassifySubject::States(subject)) = decl.map(|decl| &decl.subject) {
                 merge(&mut used.reads, subject.states.clone());
             }
