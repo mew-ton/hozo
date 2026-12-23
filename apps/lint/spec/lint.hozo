@@ -499,7 +499,10 @@ namespace hozo.lint {
     calls: CallSite[];
     /** アームの本体に、じかに書いた `throw` の位置 */
     armThrows: language.ir.Span[];
-    /** 入れ子の点数（数え方は、`main/spec/check.hozo`「入れ子の深さ」） */
+    /**
+     * 入れ子の点数: `for` は 1、`disjoint for`、`disjoint`、`try`、`match` は 2 で、中の点数のいちばん大きいものを足す。`catch` は、
+     * `try` と同じ深さ。受けた例外の `match` だけを持つ `catch` は、その `match` を数えない
+     */
     nesting: int;
     /** 点数が、いちばん大きい道筋の、文の種類（外から） */
     deepest: string[];
@@ -530,7 +533,8 @@ namespace hozo.lint {
   fn cycles(program: language.ir.Program): Cycle[];
 
   /**
-   * 値を返さない単位の `return` と、ブロックの最後でない `return` と、`return` で終わらない、値を返すブロックを探す。
+   * 値を返さない単位の `return` と、ブロックの最後でない `return` と、`return` を持たない、値を返す単位の本体と、`return` でも、
+   * `throw` でも、返らない式の文でも終わらない、値を返す `match` のアームのブロックを探す。
    * `decorator fn` の本体の、いちばん外の `return` は、見ない
    */
   fn validReturns(body: Body): list<LintError on Rule.WIRE_REQ3>;
