@@ -19791,8 +19791,8 @@
             "kind": "decorator",
             "name": "fs.files",
             "description": {
-              "summary": "プロジェクトルートからの相対パス paths の複数ファイルを状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
-              "body": "プロジェクトルートからの相対パス paths の複数ファイルを状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "summary": "プロジェクトルートからの相対パス paths の複数ファイルを状態として持つことを示す境界注記（決定 FS_ADR1、FS_ADR2）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "body": "プロジェクトルートからの相対パス paths の複数ファイルを状態として持つことを示す境界注記（決定 FS_ADR1、FS_ADR2）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。\n\n- `merged` 省略時（既定 `false`）: 各ファイルを個別要素として扱う（`state` の形は `list\u003cT\u003e`）\n- `merged: true`: 複数ファイルを 1 つの論理オブジェクトへ統合して扱う（`state` の形は `single\u003cT\u003e` または `nullable\u003cT\u003e`）",
               "params": [
                 {
                   "name": "paths",
@@ -19801,6 +19801,10 @@
                 {
                   "name": "format",
                   "text": "ファイルをそのまま読み込むときの形式（省略時は `\"text\"`）"
+                },
+                {
+                  "name": "merged",
+                  "text": "複数ファイルを 1 つの論理オブジェクトへマージするか（省略時は `false`）"
                 }
               ],
               "throws": [],
@@ -19810,12 +19814,12 @@
             "span": {
               "file": "hozo:plugin/fs/spec/fs.hozo",
               "start": {
-                "line": 56,
+                "line": 60,
                 "col": 3
               },
               "end": {
-                "line": 57,
-                "col": 63
+                "line": 61,
+                "col": 81
               }
             },
             "exported": false,
@@ -19850,6 +19854,20 @@
                 },
                 "optional": true,
                 "rest": false
+              },
+              {
+                "name": "merged",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "boolean"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
               }
             ],
             "fn": false,
@@ -19872,8 +19890,8 @@
             "kind": "decorator",
             "name": "fs.globs",
             "description": {
-              "summary": "プロジェクトルートからの相対 glob パターン patterns に当たるファイル群を状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
-              "body": "プロジェクトルートからの相対 glob パターン patterns に当たるファイル群を状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "summary": "プロジェクトルートからの相対 glob パターン patterns に当たるファイル群を状態として持つことを示す境界注記（決定 FS_ADR1、FS_ADR2）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "body": "プロジェクトルートからの相対 glob パターン patterns に当たるファイル群を状態として持つことを示す境界注記（決定 FS_ADR1、FS_ADR2）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。\n\n- `merged` 省略時（既定 `false`）: 一致した各ファイルを個別要素として扱う（`state` の形は `list\u003cT\u003e`）\n- `merged: true`: 一致したファイル群を 1 つの論理オブジェクトへ統合して扱う（`state` の形は `single\u003cT\u003e` または `nullable\u003cT\u003e`）",
               "params": [
                 {
                   "name": "patterns",
@@ -19882,6 +19900,10 @@
                 {
                   "name": "format",
                   "text": "ファイルをそのまま読み込むときの形式（省略時は `\"text\"`）"
+                },
+                {
+                  "name": "merged",
+                  "text": "複数ファイルを 1 つの論理オブジェクトへマージするか（省略時は `false`）"
                 }
               ],
               "throws": [],
@@ -19891,12 +19913,12 @@
             "span": {
               "file": "hozo:plugin/fs/spec/fs.hozo",
               "start": {
-                "line": 66,
+                "line": 74,
                 "col": 3
               },
               "end": {
-                "line": 67,
-                "col": 66
+                "line": 75,
+                "col": 84
               }
             },
             "exported": false,
@@ -19926,6 +19948,20 @@
                     {
                       "kind": "ref",
                       "target": "fs.Format"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              },
+              {
+                "name": "merged",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "boolean"
                     }
                   ]
                 },
