@@ -13,13 +13,19 @@ namespace hozo.brand.visual {
     content: string;
   }
 
-  /** デザイントークン正本（JSON） */
-  @fs.file("tokens.json", format: "json")
+  /** デザイントークン解決定義（W3C DTCG 2025.10 Resolver Module） */
+  @fs.file("tokens/hozo.resolver.json", format: "json")
   @spec.follows(hozo.brand.VisualDirection.ColorSystem)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
-  state tokens: single<BrandFile>;
+  state tokenResolver: single<BrandFile>;
 
-  /** Web 向け CSS カスタムプロパティ正本 */
+  /** デザイントークン正本群（W3C DTCG 2025.10 Format / Color Module） */
+  @fs.globs(["tokens/*.tokens.json"], format: "json")
+  @spec.follows(hozo.brand.VisualDirection.ColorSystem)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  state tokens: list<BrandFile>;
+
+  /** Web 向け CSS カスタムプロパティ */
   @fs.file("tokens.css")
   @spec.follows(hozo.brand.VisualDirection.ColorSystem)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)

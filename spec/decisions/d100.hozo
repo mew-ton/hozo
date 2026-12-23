@@ -403,7 +403,7 @@ namespace hozo.decisions.repo {
      *   AI 駆動の UI 設計で判断軸となる 5 条の思想だけを置く（1. 設計図は自由に描けるべきだ / 2. 人間も AI も自由に描け、その記述すべてが設計として意味を持つ /
      *   3. 共に製図し、責務の領域を分ける〔下描きと墨入れ〕 / 4. 木組みの精密さと建築製図の静けさを保つ / 5. 釘を打たないし、打たせない）。
      * - **ビジュアルシステム（下位プロジェクト `brand/` と語彙 `fs` による参照）**: 世界観を「精密な木組み × 建築製図」、暫定アイコンを「蟻枘（凸パーツ 1 つ）の立体アウトライン（建築製図の線幅強弱）」、
-     *   カラーを「墨藍 × 製図和紙 × 檜・真鍮（ライト優先・ダーク対応、診断赤は専用分離）」とし、実体ファイル（`brand/tokens.json`・`brand/tokens.css`・`brand/assets/*.svg`）を `brand/` に置く。
+     *   カラーを「墨藍 × 製図和紙 × 檜・真鍮（ライト優先・ダーク対応、診断赤は専用分離）」とし、W3C DTCG 2025.10（Format / Color / Resolver Module）準拠のトークン群（`brand/tokens/hozo.resolver.json`・`brand/tokens/*.tokens.json`）・Web 向け CSS 変数（`brand/tokens.css`）・SVG（`brand/assets/*.svg`）を `brand/` に置く。
      *   `brand/hozo.toml`（`projects = [".."]`、`vocabularies = ["design", "fs"]`）配下の `brand/spec/brand.hozo` から語彙 `fs`（`@fs.file` / `@fs.globs`）で実体ファイルを参照することで、
      *   ルートを参照する下流プロジェクトへ `fs` 依存を波及させず、色値や SVG 座標の二重管理も避ける。
      *
