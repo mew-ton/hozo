@@ -47,7 +47,7 @@ fn home<'a>(program: &'a Program, name: &str) -> Option<&'a str> {
     find::placed(program, name).map(|(namespace, _)| namespace)
 }
 
-/// 適用が運ぶ効果: 引数で渡した名前は、その名前の効果。名前だけの union は、そのメンバー。
+/// 適用が運ぶ効果。
 fn brought_effects(
     program: &Program,
     application: &Application,
@@ -131,8 +131,7 @@ fn unreachable(program: &Program, own: &str, statements: &[Statement]) -> Vec<St
     touched
 }
 
-/// 包んだ関数の呼び出しを持つ文の後ろに、文があるか。後ろには、`try` のブロックと、`match` のアームのブロックの中の後ろと、
-/// その文の後ろを含む。
+/// 包んだ関数の呼び出しを持つ文の後ろに、文があるか。
 fn trailing(statements: &[Statement]) -> bool {
     for (index, statement) in statements.iter().enumerate() {
         let (blocks, held) = match statement {
@@ -152,7 +151,7 @@ fn trailing(statements: &[Statement]) -> bool {
     false
 }
 
-/// 包んだ関数の呼び出しで始まる `try` のうち、`catch` のブロックが「返らない」でないものが、文の並びの中にあるか。
+/// 包んだ関数の例外を受けて、投げずに終わる `try` が、文の並びの中にあるか。
 fn quiet_catch(statements: &[Statement]) -> bool {
     let seen = walk::seen(statements);
     seen.statements.iter().any(|statement| {
@@ -315,7 +314,7 @@ pub(crate) fn foreign_reads(head: &Head) -> Vec<LintError> {
     errors
 }
 
-/// STATE_REQ1
+/// STATE_REQ1。直に書いた効果ごとに一つ。
 pub(crate) fn unshaped(head: &Head) -> Vec<LintError> {
     let direct = head.direct.iter();
     direct
