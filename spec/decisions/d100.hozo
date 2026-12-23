@@ -434,7 +434,7 @@ namespace hozo.decisions.repo {
      * @adr.alternative Markdown ファイル（`GLOSSARY.md`）のみで用語表を管理する: Hozo の「仕様は `.hozo` で構造化する」原則から外れ、`@l10n.label` による機械可読な多言語ラベル体系や `@spec.follows` 参照が活かせない
      * @adr.alternative すべての用語をカタカナ英語または漢語のみへ統一する: 「実装の枠」「テスト契約」「葉」のような日本語として自然な基礎語彙の分かりやすさが損なわれる
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR183;
   }
 }

@@ -379,7 +379,7 @@ namespace hozo.decisions.language {
      * @adr.consequence `for ambient` を宣言したデコレータを `ambient` 値へ型安全に付与でき、IR 経由でツール・プラグインから参照できる。
      * @adr.alternative `ambient` 値へのデコレータ不可を維持し、`classify ... of never` でのみ多言語ラベルを定義する: 実行時のエラー文言やラベルを `ambient` 値として宣言しつつ多言語定義を添える用途に対応できない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR511;
   }
 }

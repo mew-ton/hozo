@@ -23,7 +23,7 @@ namespace hozo.decisions.l10n {
      * @adr.alternative `classify ... of never` を対象にして用語・ラベルを定義する: エラー文言など実行時に文字列値として扱う `ambient` 宣言とモデルが分断される
      * @adr.alternative 言語ごとに `@l10n.en(...)` / `@l10n.ja(...)` のように個別デコレータを定義する: 対応言語が増えるたびに語彙宣言の改訂が必要になる
      */
-    @adr.proposed
+    @adr.accepted
     L10N_ADR1;
   }
 }
