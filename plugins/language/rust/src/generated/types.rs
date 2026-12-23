@@ -268,6 +268,8 @@ pub enum DecoratorTarget {
     Decorator,
     /// 分類のケース（`case`、`case of never`、`case of Actor`）。絞りは、Decorator の caseTargets
     Case,
+    /// ambient 値宣言（`ambient 名前: 型;`）
+    Ambient,
 }
 
 impl hozo_runtime::Json for DecoratorTarget {
@@ -286,6 +288,7 @@ impl hozo_runtime::Json for DecoratorTarget {
             Self::Classify => hozo_runtime::json::write_literal_value(s, "\"classify\""),
             Self::Decorator => hozo_runtime::json::write_literal_value(s, "\"decorator\""),
             Self::Case => hozo_runtime::json::write_literal_value(s, "\"case\""),
+            Self::Ambient => hozo_runtime::json::write_literal_value(s, "\"ambient\""),
         }
     }
 
@@ -305,6 +308,7 @@ impl hozo_runtime::Json for DecoratorTarget {
             hozo_runtime::json::Arm::Literal("\"classify\""),
             hozo_runtime::json::Arm::Literal("\"decorator\""),
             hozo_runtime::json::Arm::Literal("\"case\""),
+            hozo_runtime::json::Arm::Literal("\"ambient\""),
         ])?;
         match arm {
             0 => Ok(Self::Op),
@@ -320,6 +324,7 @@ impl hozo_runtime::Json for DecoratorTarget {
             10 => Ok(Self::Classify),
             11 => Ok(Self::Decorator),
             12 => Ok(Self::Case),
+            13 => Ok(Self::Ambient),
             _ => Err(v.unreadable("language.ir.DecoratorTarget")),
         }
     }
@@ -2866,7 +2871,7 @@ pub struct Ambient {
     pub name: String,
     /// 宣言の直前の DocComment
     pub description: Option<Doc>,
-    /// いつも空（付けられない。JSON では []）
+    /// 宣言に付けたデコレータ（書かれた順）。なければ空（JSON では []）
     pub decorators: Vec<Application>,
     /// 宣言の位置
     pub span: Span,

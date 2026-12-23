@@ -3,7 +3,7 @@
 # マニフェストだけを持ち、wasm の場所には、テストが、にせもののプラグインを置く
 name     = "std"
 wasm     = "plugin.wasm"
-protocol = "0.41"
+protocol = "0.42"
 
 # go の interprets は、ほかの規則の例が、単位の対象の宣言に付ける、本体のないデコレータ。
 # これがないと、どの例にも CFG_REQ19（解釈するトランスパイラがいない）が出る。CFG_REQ19 そのものの例は、自分の fixture を使う

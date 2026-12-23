@@ -1,9 +1,9 @@
-// 語彙プラグインによる要素属性（カスタム設定）の共通ユースケース（方針は決定 WEBIDE_ADR14、作図と技術語彙の境界は決定 WEBIDE_ADR9、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
-// `http`・`cli` などの「`fn` の境界になりうる概念」をはじめ、語彙プラグインが提供するデコレータ設定は独自の作図（ボード配置）を持たず、
-// 各語彙プラグイン側で「何をどう設定するか」を必須で設計したうえで、作図の種類に依存せずどの画面からも `fn` / `model` 等の `DesignElement` に対する属性として設定できる。
+// 語彙プラグインによる要素属性（カスタム設定）の共通ユースケース（方針は決定 WEBIDE_ADR14、ダイアグラムと技術語彙の境界は決定 WEBIDE_ADR9、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// `http`・`cli` などの「`fn` の境界になりうる概念」をはじめ、語彙プラグインが提供するデコレータ設定は独自のダイアグラム（ボード配置）を持たず、
+// 各語彙プラグイン側で「何をどう設定するか」を必須で設計したうえで、ダイアグラムの種類に依存せずどの画面からも `fn` / `model` 等の `DesignElement` に対する属性として設定できる。
 
 namespace hozo.ide {
-  /** 記述の場（語彙プラグインによる `fn` / `model` 等へのカスタム属性設定、検索・参照、MCP 経由の起案） */
+  /** オーサリング（語彙プラグインによる `fn` / `model` 等へのカスタム属性設定、検索・参照、MCP 経由の起案） */
   namespace authoring.vocabulary {
     /** プロジェクトで有効になっている語彙プラグイン 1 つ（例: `http` / `cli` / `browser` / `valid` / `db` / `c4` 等） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
@@ -23,7 +23,7 @@ namespace hozo.ide {
 
     // ---- どの画面からも行える属性設定操作（UI: Designer） ----
 
-    /** 作図の種類によらず、設計要素（`fn` / `model` 等）へ語彙プラグインのカスタム設定を付与して対応デコレータを反映する */
+    /** ダイアグラムの種類によらず、設計要素（`fn` / `model` 等）へ語彙プラグインのカスタム設定を付与して対応デコレータを反映する */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
     export fn applyOption(
@@ -97,7 +97,7 @@ namespace hozo.ide {
     export fn proposeRemoveOption(applied: AppliedOption): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（語彙プラグイン固有の一覧・仕様出力および設定漏れ・境界未設定の検出） */
+  /** レビュー（語彙プラグイン固有の一覧・仕様出力および設定漏れ・境界未設定の検出） */
   namespace review.vocabulary {
     /** 語彙プラグインが定義する一覧・仕様出力（例: HTTP エンドポイント表 / OpenAPI、CLI コマンド一覧）を閲覧する */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)

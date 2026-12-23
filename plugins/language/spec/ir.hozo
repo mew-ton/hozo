@@ -56,6 +56,8 @@ namespace language.ir {
     Decorator: "decorator";
     /** 分類のケース（`case`、`case of never`、`case of Actor`）。絞りは、Decorator の caseTargets */
     Case: "case";
+    /** ambient 値宣言（`ambient 名前: 型;`） */
+    Ambient: "ambient";
   }
 
   /** `any <種類>` の種類（case を除く） */
@@ -420,7 +422,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** いつも空（付けられない。JSON では []） */
+    /** 宣言に付けたデコレータ（書かれた順）。なければ空（JSON では []） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;

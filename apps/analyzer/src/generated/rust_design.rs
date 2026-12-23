@@ -1138,7 +1138,7 @@ pub trait Requirements {
     ///
     /// | `decorators` を持つ要素 | 付け先の種類 |
     /// |---|---|
-    /// | scalar、model、union、state、exception、effect、read、classify の宣言 | 宣言の頭の語（`effect fn` は `effect`、`read fn` は `read`） |
+    /// | scalar、model、union、state、ambient、exception、effect、read、classify の宣言 | 宣言の頭の語（`effect fn` は `effect`、`read fn` は `read`） |
     /// | op（`fn`） | `op` |
     /// | デコレータの宣言 | `decorator` |
     /// | model のフィールドと `override` | `field` |

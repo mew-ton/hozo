@@ -4,7 +4,7 @@
 # interprets は、sql.hozo の、本体のないデコレータ（なければ、付けた所ごとに CFG_REQ19）。
 name     = "none"
 wasm     = "plugin.wasm"
-protocol = "0.41"
+protocol = "0.42"
 
 [[transpiler]]
 name       = "none"

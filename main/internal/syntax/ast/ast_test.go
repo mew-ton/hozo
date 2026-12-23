@@ -41,6 +41,7 @@ func TestEnumStrings(t *testing.T) {
 		{TargetException, "exception"},
 		{TargetScalar, "scalar"},
 		{TargetModel, "model"},
+		{TargetAmbient, "ambient"},
 		{Prevents, "prevents"},
 		{Keeps, "keeps"},
 		{Recovers, "recovers"},
