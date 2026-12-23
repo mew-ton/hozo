@@ -20,7 +20,7 @@ namespace hozo.decisions.ui {
      * @adr.alternative WAI-ARIA ロール語彙を `plugins/ui` 側へ直接組み込む: `ui` 語彙が Web 固有概念に依存し、モバイル・デスクトップ等の他プラットフォームへ展開しにくくなる
      * @adr.alternative `ui.from` の引数を `unknown?`（`none` 許容）にする: 描画すべき状態で誤って未設定の View Model を渡しても型エラーで検出できなくなる
      */
-    @adr.proposed
+    @adr.accepted
     UI_ADR1;
 
     /**
@@ -38,7 +38,7 @@ namespace hozo.decisions.ui {
      * @adr.alternative `loading` の分岐を専用デコレータで外に固定し本体を View Model のみで分岐する: 再読込中に前回の View Model を残しつつスピナーを重ねる設計やローディング非考慮の設計を柔軟に書きにくい
      * @adr.alternative モーダルの表示データ `nullable<VM>` の有無で開閉状態を兼ねる: 開閉状態と表示データのライフサイクルが癒着し、閉じた際の値保持や遷移中の表示整合が破綻する
      */
-    @adr.proposed
+    @adr.accepted
     UI_ADR2;
 
     /**
@@ -54,7 +54,7 @@ namespace hozo.decisions.ui {
      * @adr.alternative `@ui.onClick(target, renderFn, effectFn)` のように 1 つのデコレータへ描画対象と副作用をまとめる: 位置引数の意味が直感的に読めず、複数影響範囲や複数副作用との合成が硬直化する
      * @adr.alternative 独自の `@ui.transition(Classify, From, To)` デコレータを新設する: Hozo 既存の遷移構文（`effect fn: effects <分類> as A -> B`）と重複し、デコレータ引数で `any classify` を扱えない言語規則とも反する
      */
-    @adr.proposed
+    @adr.accepted
     UI_ADR3;
   }
 }

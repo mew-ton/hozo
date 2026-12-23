@@ -725,7 +725,7 @@ Hozo is unreleased at version 0.x, with no compatibility guarantees between vers
   - WASM plugin ecosystem:
     - **Go**: base `go`, plus `go-valid`, `go-sqlite`, `go-http`, `go-cli`, and `go-design`.
     - **Rust**: base `rust`, plus `rust-valid`, `rust-cli`, `rust-design`, and the `hozo-runtime` crate.
-    - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `browser`, and `fs`.
+    - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `ui`, `browser`, and `fs`.
   - **In progress**: Rewriting `hozoc` in Rust (`cli/` plus `apps/common`, `apps/config`, `apps/analyzer`, and `apps/lint`—each `apps/*` crate compiles standalone to `wasm32-unknown-unknown`).
 - **Does not exist yet**:
   - Web IDE for drawing, reviewing, and writing edits back to `.hozo` (being designed under `web/ide/`).

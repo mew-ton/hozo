@@ -122,4 +122,45 @@ namespace ui {
 
   /** 非表示（ui.hidden）の描画シミュレーション結果を返す */
   export fn renderHidden(): Simulate;
+
+  /** 語彙 ui の、言語・フレームワークに依らない約束 */
+  namespace contracts {
+    /**
+     * 描画結果テストハーネスと状態反映の約束（UI_REQ1〜UI_REQ4）。
+     * 語彙 ui を実装するトランスパイラは、出力先の言語・フレームワークを問わず、この分類のケースが定める振る舞いを満たす。
+     */
+    classify Harness of never {
+      /**
+       * 描画シミュレーション関数（戻り値 `ui.Simulate`）からは、プロダクション描画コードではなく描画結果のテストハーネスを生成する。
+       *
+       * `ui.render` / `ui.renderModel` / `ui.renderBusy` / `ui.renderError` / `ui.renderHidden` / `ui.from` / `ui.all` に従って、
+       * 現在の対象状態に応じた期待表示が実際の描画結果（DOM / ネイティブツリー等）に現れていること、および排他的な他状態の表示が現れていないことを検証する。
+       * レイアウト・余白・色・フレームワーク固有の描画実装そのものは生成・制約しない（決定 UI_ADR1）。
+       */
+      UI_REQ1;
+
+      /**
+       * `@ui.async(loading)` を付けた op は、実行開始前に `loading` を `Pending`、正常終了時に `Completed`、例外送出時に `Error` へ自動反映し、例外自体は捕捉せず呼び出し元へ素通りさせる。
+       *
+       * フレームワークあり環境では対象フレームワーク標準のリアクティブ非同期状態へ翻訳し、フレームワークなし環境では同等の前後ラッパーを生成する（決定 UI_ADR2）。
+       */
+      UI_REQ2;
+
+      /**
+       * ユーザーアクション入口（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit`）では、`@ui.simulate(view)` が指す描画シミュレーション関数による検証と、`@ui.effectAfter(...targets)` の正常終了後実行を担保する。
+       *
+       * `@ui.simulate(view)` を持つ操作のテストハーネスは、操作前・非同期進行中（`@ui.async` 付与時）・操作後（正常終了および到達例外時）の各段階で `view` に従う描画結果を検証する。
+       * `@ui.effectAfter(...targets)` は本体が正常終了した後にのみ宣言順で実行し、本体が例外を送出した場合は実行しない（決定 UI_ADR3）。
+       */
+      UI_REQ3;
+
+      /**
+       * `ui.from` / `ui.renderModel` は View Model の `@ui.at(target)` が付いたフィールド（入れ子 `model`・配列要素を含む）を辿り、対応する `ui.Semantic` 要素へ値が反映されていることを検証する。
+       *
+       * `@ui.at` の付いていないフィールドは画面へ出さない内部データとして検証対象外とする。
+       * `ui.Semantic` 要素の具体的な特定・観測手段（Web なら `html.Element extends ui.Semantic` と `@html.byRole` / `@html.byLabelText` 等）はプラットフォーム語彙の実装へ委ねる（決定 UI_ADR1、BROWSER_ADR10）。
+       */
+      UI_REQ4;
+    }
+  }
 }

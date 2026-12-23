@@ -3,3 +3,4 @@ name     = "ui"
 protocol = "0.41"
 
 vocabulary = ["spec/ui.hozo"]
+contracts  = ["ui.contracts"]

@@ -1,5 +1,5 @@
-# 語彙プラグイン ui の仕様・ADR プロジェクト（コード生成なし）
+# 語彙プラグイン ui の要求・ADR プロジェクト（コード生成なし）
 [hozo]
-sources      = ["spec/decisions/**/*.hozo"]
+sources      = ["spec/requirements.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
-vocabularies = ["design", "ui"]
+vocabularies = ["design", "language", "ui"]

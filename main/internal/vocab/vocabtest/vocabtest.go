@@ -19,7 +19,7 @@ var Names = []string{"browser", "cli", "db", "design", "fs", "http", "language",
 var files = map[string][]string{"browser": {"spec/browser.hozo"}, "cli": {"spec/cli.hozo"}, "db": {"spec/db.hozo"}, "design": {"spec/prd.hozo", "spec/adr.hozo", "spec/spec.hozo"}, "fs": {"spec/fs.hozo"},
 	"http": {"spec/http.hozo"}, "language": {"spec/language.hozo", "spec/ir.hozo", "spec/plugin.hozo"}, "ui": {"spec/ui.hozo"}, "valid": {"spec/valid.hozo"}}
 
-var contracts = map[string]string{"cli": "cli.contracts", "db": "db.contracts", "http": "http.contracts", "language": "language.contracts", "valid": "valid.contracts"}
+var contracts = map[string]string{"cli": "cli.contracts", "db": "db.contracts", "http": "http.contracts", "language": "language.contracts", "ui": "ui.contracts", "valid": "valid.contracts"}
 
 func repoPlugins(t testing.TB) string {
 	t.Helper()
