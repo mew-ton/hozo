@@ -1017,8 +1017,7 @@ namespace hozo.decisions.analyzer {
      *   ケースを求めている（要求 ANALYZER_REQ66）。読めなかったアームがあったことは、木だけが持ち、IR は持たない: 読めなかった
      *   アームを持つ `match` に、足りないケースを言わないためには、木が要る。
      * @adr.consequence `MATCH_REQ2`、`MATCH_REQ6`、`MATCH_REQ7`、`MATCH_REQ8` は、IR 生成の規則（`hozo.analyzer.Rule`）で、
-     *   リンターの規則（`hozo.lint.Rule`）にはない。受けた例外の分類の漏れ（`MATCH_REQ9`）は、関数の型の例外から決まり、
-     *   アームによらないので、リンターが行う。
+     *   リンターの規則（`hozo.lint.Rule`）にはない。
      * @adr.alternative リンターが、IR から確かめる: 対象の型を、リンターが、もう一度求めることになる。足りないケースを
      *   黙らせるために、読めなかったアームの印を、IR に足すことになる
      */

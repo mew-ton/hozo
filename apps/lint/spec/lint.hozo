@@ -17,7 +17,7 @@
  *   | `stated` | 状態、効果、`bind` の宣言一つ |
  *   | `signed` | op 一つの頭（節と、付けたデコレータ） |
  *   | `wired` | op 一つの、配線の本体か `calls` の節と、例外一つの本体と、`decorator fn` 一つの本体 |
- *   | `branched` | op 一つの、配線の本体の分かれ道（`match`、受けた例外の分類、`disjoint`） |
+ *   | `branched` | op 一つの、配線の本体の分かれ道（受けた例外の分類、`disjoint`） |
  *
  * - `hozo.diagnostics.Rule` のケースのうち、分類 `Rule` にないものは、次のどれか。
  *   - 診断を出さない規則と、なくした規則。
@@ -616,7 +616,6 @@ namespace hozo.lint {
 
   /** `disjoint` のアーム一つが、効果で、状態一つに書く呼び出し */
   model RowWrite {
-    span: language.ir.Span;
     /** 状態の行を受け取る引数に、渡した値。行を受け取る引数が、ちょうど一つでなければ、ない */
     row: language.ir.Atom?;
   }
@@ -652,7 +651,8 @@ namespace hozo.lint {
 
   /**
    * op 一つの、配線の本体の、受けた例外を、例外の分類で分ける `match` を、書いた順に求める。`try` のブロックが投げうる例外は、
-   * 呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外で、中の `try` が受けるものは、除く
+   * 呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外で、中の `try` が受けるものは、除く。受けた例外を投げ直す
+   * `throw` の例外は、その名前で受けうる例外のうち、囲むアームのケースに当たるもの
    */
   fn caughtMatches(program: language.ir.Program, unit: language.ir.Op): CaughtMatch[];
 
@@ -662,16 +662,22 @@ namespace hozo.lint {
   /** 分類の、どのケースにも当たらない例外を持つ `match` を探す */
   fn validCaughtCases(found: CaughtMatch[]): list<LintError on Rule.MATCH_REQ9>;
 
-  /** 例外を出しうるアームと、効果を持つ、別のアームを持つ `disjoint` と、例外を出しうるのに、効果を持つ `disjoint for` を探す */
+  /**
+   * 例外を出しうるアームと、効果を持つ、別のアームの組と、例外を出しうるのに、効果を持つ `disjoint for` のブロックを探す。
+   * 誤りは、組ごとに一つ
+   */
   fn validDisjointThrows(found: Disjointed[]): list<LintError on Rule.DISJ_REQ1>;
 
-  /** アームが、効果で書く状態のうち、別のアームが読むものと、`disjoint for` のブロックが、書いて、読む状態を探す */
+  /**
+   * アームが、効果で書く状態のうち、別のアームが読むものと、`disjoint for` のブロックが、書いて、読む状態を探す。誤りは、
+   * アームの組と、状態ごとに一つ
+   */
   fn validDisjointReads(found: Disjointed[]): list<LintError on Rule.DISJ_REQ2>;
 
   /**
    * 二つのアームが、どちらも、効果で書く状態と、`disjoint for` のブロックが、効果で書く状態のうち、別の行に書くと言えないものを
-   * 探す。言えるのは、並びの状態で、どの書き込みも、行の値を持ち、二つのアームの間で、同じ値（同じ名前か、同じ状態の、同じ
-   * 要素）がないとき。`disjoint for` は、どの行の値も、回の変数から始まるとき
+   * 探す。言えるのは、並びの状態で、どの書き込みも、行の値を持ち、二つのアームの間で、同じ値（要素まで同じ名前か、要素まで同じ
+   * 状態）がないとき。`disjoint for` は、どの行の値も、回の変数から始まるとき。誤りは、アームの組と、状態ごとに一つ
    */
   fn validDisjointRows(found: Disjointed[]): list<LintError on Rule.DISJ_REQ3>;
 
