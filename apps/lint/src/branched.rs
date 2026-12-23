@@ -448,7 +448,6 @@ impl<'a> Flow<'a> {
                     used.written.len() - 1
                 });
                 used.written[at].writes.push(RowWrite {
-                    span: call.span.clone(),
                     row: self.row(call, &state),
                 });
             }
