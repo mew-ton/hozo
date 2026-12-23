@@ -106,12 +106,12 @@ impl crate::generated::VerdictCases for WithVerdictCasesFake {
 /// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
 #[derive(Default)]
 pub struct HozoAnalyzerOpsFake {
-    pub parse: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::Diagnostic>>,
+    pub analyze: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_common::generated::SourceFile>), hozo_analyzer::generated::Analysis>,
 }
 
 impl crate::generated::HozoAnalyzerOps for HozoAnalyzerOpsFake {
-    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        self.parse.call("HozoAnalyzerOpsFake.parse", (<Vec<hozo_common::generated::SourceFile>>::clone(files), <Vec<hozo_common::generated::SourceFile>>::clone(vocabulary)), None)
+    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error> {
+        self.analyze.call("HozoAnalyzerOpsFake.analyze", (<Vec<hozo_common::generated::SourceFile>>::clone(files), <Vec<hozo_common::generated::SourceFile>>::clone(vocabulary)), None)
     }
 }
 
@@ -138,6 +138,19 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
     }
 }
 
+/// HozoLintOpsFake は、名前空間 hozo.lint の op（crate::generated::HozoLintOps）のにせもの。メソッドごとに、フィールド一つ。
+/// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
+#[derive(Default)]
+pub struct HozoLintOpsFake {
+    pub lint: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_lint::generated::Limits, Vec<hozo_lint::generated::Setting>), Vec<hozo_common::generated::Diagnostic>>,
+}
+
+impl crate::generated::HozoLintOps for HozoLintOpsFake {
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.lint.call("HozoLintOpsFake.lint", (<hozo_ir::generated::Program>::clone(program), <hozo_lint::generated::Limits>::clone(limits), <Vec<hozo_lint::generated::Setting>>::clone(settings)), None)
+    }
+}
+
 /// Fakes は、名前空間 hozo.cli の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
 #[derive(Default)]
 pub struct Fakes {
@@ -151,6 +164,8 @@ pub struct Fakes {
     pub hozo_analyzer: std::rc::Rc<HozoAnalyzerOpsFake>,
     /// hozo_config は、名前空間 hozo.config の op のにせもの。
     pub hozo_config: std::rc::Rc<HozoConfigOpsFake>,
+    /// hozo_lint は、名前空間 hozo.lint の op のにせもの。
+    pub hozo_lint: std::rc::Rc<HozoLintOpsFake>,
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.cli の Impl を組み立てる: 配線は、本物。状態の単位、別の名前空間の opは、にせもの。
@@ -172,5 +187,6 @@ pub fn new_ops(
         }),
         f.hozo_analyzer.clone(),
         f.hozo_config.clone(),
+        f.hozo_lint.clone(),
     )
 }

@@ -56,6 +56,25 @@ pub trait Requirements {
     /// ファイルは、そのファイルを挙げたマニフェスト（`VocabularyFile.manifest`）。
     /// 指している設計: hozo.config.missing
     fn config_req10(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req11 は、要求 hozo.config.Requirement.CONFIG_REQ11: `[hozo].max_bindings` と `[hozo].max_nesting` は、0 以上の整数で、`Loaded.limits` の `maxBindings` と `maxNesting` になる。
+    /// 鍵がなければ、既定の値: `max_bindings` は 5、`max_nesting` は 3。0 以上の整数でなければ、断る: 鍵ごとに、診断を一つ返し、
+    /// 値は、既定の値。
+    ///
+    /// - 小数（`5.0`）、文字列（`"5"`）、負の整数（`-1`）は、0 以上の整数でない。
+    /// - 設定のファイルがないときと、TOML として読めないときと、`hozo` がテーブルでないときも、既定の値。
+    /// 指している設計: hozo.config.load
+    fn config_req11(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req12 は、要求 hozo.config.Requirement.CONFIG_REQ12: `[lint]` は、テーブルで、鍵ごとの値は、重さ（`"off"`、`"warning"`、`"error"`）。鍵と重さの組が、`Loaded.settings` になる。
+    /// 並びは、鍵の、バイトの辞書順。
+    ///
+    /// - テーブル `lint` がなければ、空。設定のファイルがないときと、TOML として読めないときも、空。
+    /// - `lint` がテーブルでなければ、断る: 診断を一つ返し、`settings` は、空。
+    /// - 値が、重さでない鍵（`naming = "silent"`、`naming = 1`）は、断る: 鍵ごとに、診断を一つ返し、その鍵は、`settings` に
+    ///   入れない。ほかの鍵は、入れる。
+    /// - 鍵が、規則の鍵かは、確かめない: どの規則の鍵でもない鍵も、`settings` に入れ、診断にしない。
+    /// - `hozo` がテーブルでないときも、`[lint]` は、読む。
+    /// 指している設計: hozo.config.load
+    fn config_req12(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -110,6 +129,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ10", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req10(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ11", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req11(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ12", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req12(&mut t);
         t.finish();
     });
     s.finish();

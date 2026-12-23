@@ -2,8 +2,8 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../../plugins"]
-vocabularies = ["design"]
-projects     = ["../common"]
+vocabularies = ["design", "language"]
+projects     = ["../common", "../lint"]
 
 [options.rust]
 crate = "hozo_config"

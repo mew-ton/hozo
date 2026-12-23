@@ -12,13 +12,16 @@ namespace hozo.cli {
   classify Requirement of never {
     /**
      * `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
-     * 仕様のファイルと、語彙のファイルを読んで、解析し（配線 `analyzed`）、設定の診断、語彙を選ぶときの診断、解析の診断を、
+     * 仕様のファイルと、語彙のファイルを読んで、解析し（`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ
+     * （`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を選ぶときの診断、解析の診断、リンターの診断を、
      * `main/spec/diagnostics.hozo`「順序」の順に並べたものを、結果にする。
      *
      * - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
      * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
      * - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
      * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
+     * - リンターに渡す上限と、規則の重さの設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
+     * - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
      */
     CLI_REQ11;
 
@@ -117,7 +120,7 @@ namespace hozo.cli {
    *
    * @param config 設定の診断
    * @param plugins 語彙を選ぶときの診断
-   * @param spec 仕様の診断
+   * @param spec 配線 `analyzed` の診断
    */
   @prd.satisfies(Requirement.CLI_REQ11)
   fn inOrder(
@@ -133,15 +136,42 @@ namespace hozo.cli {
     return hozo.config.vocabulary(loaded, manifests);
   }
 
-  /** 仕様のファイルと、語彙のファイルを読んで、解析する。返すのは、読めなかった語彙のファイルの診断と、解析の診断 */
+  /**
+   * 解析し、返った IR を、リンターで確かめる。返すのは、解析の診断と、リンターの診断
+   *
+   * @param sources 仕様のファイル
+   * @param vocabulary 語彙のファイル
+   * @param loaded 読んだ設定
+   */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn checked(
+    sources: hozo.common.SourceFile[],
+    vocabulary: hozo.common.SourceFile[],
+    loaded: hozo.config.Loaded
+  ): hozo.common.Diagnostic[] {
+    val analysis = hozo.analyzer.analyze(sources, vocabulary);
+    val linted = hozo.lint.lint(analysis.program, loaded.limits, loaded.settings);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [analysis.diagnostics, linted]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * 仕様のファイルと、語彙のファイルを読んで、確かめる（配線 `checked`）。返すのは、読めなかった語彙のファイルの診断と、
+   * 配線 `checked` の診断
+   */
   @prd.satisfies(Requirement.CLI_REQ11)
   fn analyzed(loaded: hozo.config.Loaded, selected: hozo.config.Selected): hozo.common.Diagnostic[] {
     val sources = sourceFiles(loaded.sources, loaded.pluginDirs);
     val vocabulary = vocabularyFiles(selected.files);
     val lost = hozo.config.missing(selected.files, vocabulary);
-    val parsed = hozo.analyzer.parse(sources, vocabulary);
+    val verified = checked(sources, vocabulary, loaded);
     val found: hozo.common.Diagnostic[];
-    for (val part of [lost, parsed]) {
+    for (val part of [lost, verified]) {
       for (val mistake of part) {
         found collect mistake;
       }
@@ -158,8 +188,8 @@ namespace hozo.cli {
     val file = configFile();
     val loaded = hozo.config.load(file);
     val selected = selection(loaded);
-    val parsed = analyzed(loaded, selected);
-    val diagnostics = inOrder(loaded.diagnostics, selected.diagnostics, parsed);
+    val found = analyzed(loaded, selected);
+    val diagnostics = inOrder(loaded.diagnostics, selected.diagnostics, found);
     return match (diagnostics by Verdict) {
       Misconfigured => throw ConfigInvalid(diagnostics);
       Failed => throw CheckFailed(diagnostics);
