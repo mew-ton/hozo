@@ -1,0 +1,169 @@
+// Web IDE 自身の Phase 2a（StructureModeled）：人の編集と AI の下描き（`Proposal`）が共有する意味的操作 `SpecOp[]` と `.hozo/local/proposals/*.json` モデル（決定 WEBIDE_ADR3・WEBIDE_ADR8・WEBIDE_ADR24・REPO_ADR182）。
+
+/** 人の UI 編集と AI 起案採択で共有する意味的操作と書き戻し計画 */
+namespace hozo.ide.core.patch {
+  /**
+   * `.hozo` 正本に対する意味的操作 1 件。
+   * 14 手法すべての編集操作・AI 起案（`propose*`）をこの閉じた操作列へ正規化し、
+   * 下描き（未適用 `SpecOp[]`）と墨入れ（最新構文木からの `TextEdit[]` 適用）で同一パイプラインを共有する。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union SpecOp {
+    /** 名前空間を新規追加する */
+    AddNamespace: {
+      fqn: hozo.ide.core.types.ElementFqn;
+      targetFile: fs.Path;
+      doc: string;
+    };
+    /** 名前空間内へ宣言（`model` / `scalar` / `union` / `state` / `classify` / `exception` / `fn` / `decorator` / `ambient`）を追加する */
+    AddDeclaration: {
+      parentNamespace: hozo.ide.core.types.ElementFqn;
+      targetFile: fs.Path;
+      kind: hozo.ide.core.types.ElementKind;
+      name: string;
+      declarationSource: string;
+      doc: string;
+    };
+    /** 既存宣言を削除する */
+    RemoveDeclaration: {
+      target: hozo.ide.core.types.ElementRef;
+    };
+    /** 宣言またはメンバーをリネームし、参照箇所およびボード配置 FQN を連動更新する */
+    RenameSymbol: {
+      target: hozo.ide.core.types.ElementRef;
+      newName: string;
+    };
+    /** 宣言を別の名前空間（C4 境界・UML 境界）へ移動する */
+    MoveNamespace: {
+      target: hozo.ide.core.types.ElementRef;
+      destinationNamespace: hozo.ide.core.types.ElementFqn;
+      targetFile: fs.Path?;
+    };
+    /** 宣言またはメンバーの doc コメント（例外方針メモや仕様説明を含む）を更新する */
+    UpdateDocComment: {
+      target: hozo.ide.core.types.ElementRef;
+      doc: string;
+    };
+    /** `model` フィールド・`union` アーム・`classify` ケースを追加する */
+    AddMember: {
+      owner: hozo.ide.core.types.ElementRef;
+      memberName: string;
+      memberSource: string;
+      doc: string;
+    };
+    /** 既存メンバーの定義または doc コメントを更新する */
+    UpdateMember: {
+      owner: hozo.ide.core.types.ElementRef;
+      memberName: string;
+      memberSource: string;
+      doc: string?;
+    };
+    /** 既存メンバーを削除する */
+    RemoveMember: {
+      owner: hozo.ide.core.types.ElementRef;
+      memberName: string;
+    };
+    /** 語彙デコレータ（`@prd.*`・`@db.*`・`@ui.*`・`@html.*`・`@valid.*`・境界例外デコレータ等）を付与・更新する */
+    SetDecorator: {
+      target: hozo.ide.core.types.ElementRef;
+      decoratorName: string;
+      argsSource: string?;
+    };
+    /** 付与済みデコレータを外す */
+    RemoveDecorator: {
+      target: hozo.ide.core.types.ElementRef;
+      decoratorName: string;
+    };
+    /** `fn` / `decorator fn` の配線本体（`match`・`for`・`disjoint`・`try-catch`・呼び出し列）を更新する */
+    UpdateWiringBody: {
+      target: hozo.ide.core.types.ElementRef;
+      bodySource: string;
+    };
+    /** `fn` の `throws` 契約を更新する */
+    UpdateThrows: {
+      target: hozo.ide.core.types.ElementRef;
+      exceptions: hozo.ide.core.types.ElementFqn[];
+    };
+    /** `effect fn` / `fn` の `effects` / `reads` 節を更新する */
+    UpdateEffectsClause: {
+      target: hozo.ide.core.types.ElementRef;
+      clauseSource: string;
+    };
+  }
+
+  /** `SpecOp[]` を最新 `.hozo` 構文木へ照合して算出した書き戻し計画 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model PatchPlan {
+    edits: hozo.ide.core.types.TextEdit[];
+    affectedElements: hozo.ide.core.types.ElementRef[];
+    expectedHashes: hozo.ide.core.types.SourceFile[];
+  }
+
+  /** 操作対象の設計要素が最新 `.hozo` 正本から見つからない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception TargetElementNotFound(target: hozo.ide.core.types.ElementRef);
+
+  /** 追加またはリネーム先の FQN が既存宣言と衝突する */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception DuplicateSymbolConflict(fqn: hozo.ide.core.types.ElementFqn);
+
+  /** 対象ファイルに構文エラーがあり安全な部分書き戻し範囲を特定できない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception SyntaxErrorBlocksPatch(path: fs.Path);
+}
+
+/** AI 起案（`Proposal`）の永続化モデルとローカル共有状態（`.hozo/local/proposals/*.json`） */
+namespace hozo.ide.core.proposal {
+  /** `Proposal` のライフサイクル状態（詳細な遷移表は Phase 2b で定義） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union ProposalStatus {
+    /** 保留中（ボード・表上に破線の下描きとして表示） */
+    Pending: "pending";
+    /** 人が採択し `.hozo` 正本へ墨入れ完了 */
+    Accepted: "accepted";
+    /** 人が却下 */
+    Rejected: "rejected";
+    /** 起案元 AI が取り下げ */
+    Withdrawn: "withdrawn";
+    /** 正本の先行変更により対象要素消失・同名衝突が発生し再生成が必要 */
+    Conflicted: "conflicted";
+  }
+
+  /** AI の未承認案 1 件（`.hozo/local/proposals/<id>.json`、1 起案 1 ファイル・ローカル専用） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model ProposalDocument {
+    id: hozo.ide.core.types.ProposalId;
+    summary: string;
+    rationale: string;
+    sourceMethod: hozo.ide.core.types.MethodKind?;
+    targetRefs: hozo.ide.core.types.ElementRef[];
+    ops: hozo.ide.core.patch.SpecOp[];
+    baseSpecHashes: hozo.ide.core.types.ContentHash[];
+    status: ProposalStatus;
+    createdBy: string;
+    createdAt: datetime;
+  }
+
+  /** 保留中および履歴 `Proposal` ファイル群（`hozoc mcp` が書き、`hozoc ide` 監視経由で `WebUi` が即時反映する） */
+  @fs.globs([".hozo/local/proposals/*.json"], format: "json")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state proposals: list<ProposalDocument>;
+
+  /** 指定された起案が見つからない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception ProposalNotFound(id: hozo.ide.core.types.ProposalId);
+
+  /** すでに採択・却下・取り下げ済みの起案を再度変更しようとした */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception ProposalAlreadyResolved(
+    id: hozo.ide.core.types.ProposalId,
+    current: ProposalStatus
+  );
+
+  /** 正本との意味的競合により起案をそのまま適用できない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception ProposalConflict(
+    id: hozo.ide.core.types.ProposalId,
+    reason: string
+  );
+}
