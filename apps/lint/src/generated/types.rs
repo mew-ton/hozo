@@ -74,6 +74,433 @@ impl LintError {
     }
 }
 
+/// Owned は名前空間が持つもの一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Owned {
+    /// 言葉に使う呼び名
+    pub text: String,
+    /// 持ち主の名前空間: 宣言は、その名前空間。直に書いた効果は、その状態の名前空間
+    pub namespace: String,
+}
+
+impl hozo_runtime::Json for Owned {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "text", &self.text)?;
+        hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Owned {
+    const NAME: &'static str = "hozo.lint.Owned";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "text" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "namespace" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            text: hozo_runtime::json::required(f0, "text")?,
+            namespace: hozo_runtime::json::required(f1, "namespace")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Owned {}
+
+/// Owned の下書き。値を入れてから、Owned::build で仕上げる。
+pub struct OwnedDraft {
+    pub text: String,
+    pub namespace: String,
+}
+
+impl Owned {
+    /// 下書きから Owned を仕上げる。
+    pub fn build(draft: OwnedDraft) -> Result<Owned, hozo_runtime::ValidationError> {
+        let value = Owned {
+            text: draft.text,
+            namespace: draft.namespace,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// CaughtException は適用が、`catches` で受ける例外一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct CaughtException {
+    pub mode: hozo_ir::generated::CatchMode,
+    /// 例外の FQN。引数で渡した名前は、その名前
+    pub exception: String,
+}
+
+impl hozo_runtime::Json for CaughtException {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "mode", &self.mode)?;
+        hozo_runtime::json::write_field(&mut m, "exception", &self.exception)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for CaughtException {
+    const NAME: &'static str = "hozo.lint.CaughtException";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "mode" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exception" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            mode: hozo_runtime::json::required(f0, "mode")?,
+            exception: hozo_runtime::json::required(f1, "exception")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for CaughtException {}
+
+/// CaughtException の下書き。値を入れてから、CaughtException::build で仕上げる。
+pub struct CaughtExceptionDraft {
+    pub mode: hozo_ir::generated::CatchMode,
+    pub exception: String,
+}
+
+impl CaughtException {
+    /// 下書きから CaughtException を仕上げる。
+    pub fn build(draft: CaughtExceptionDraft) -> Result<CaughtException, hozo_runtime::ValidationError> {
+        let value = CaughtException {
+            mode: draft.mode,
+            exception: draft.exception,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Applied は op に付けた適用のうち、運ぶ宣言（`language.ir.Decorator`）を持つもの一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Applied {
+    pub span: hozo_ir::generated::Span,
+    /// 適用の `@名前`
+    pub text: String,
+    /// 運ぶ宣言の FQN
+    pub decorator: String,
+    /// 運ぶ効果。引数で渡した名前は、その名前の効果。名前だけの union は、そのメンバー
+    pub effects: Vec<Owned>,
+    /// `halts` の効果
+    pub halts: Vec<Owned>,
+    /// 運ぶ `reads` の状態と read
+    pub reads: Vec<Owned>,
+    /// `catches` で受ける例外（節の順、その中は、書いた順）
+    pub catches: Vec<CaughtException>,
+    /// `ignores` の節を持つか
+    pub ignoring: bool,
+    /// 運ぶ宣言が、op と別の名前空間のもので、本体を持つとき、その本体が触れるもののうち、op の名前空間の配線から、呼べないもの:
+    /// `export` のない op、read、効果、状態、状態の分類
+    pub unreachable: Vec<String>,
+    /// 本体が、包んだ関数の呼び出しを持つ文の後ろに、文を持つか。後ろには、`try` のブロックと、`match` のアームのブロックの
+    /// 中の後ろと、その文の後ろを含む
+    pub trailing: bool,
+    /// 本体が、包んだ関数の呼び出しで始まる `try` のうち、`catch` のブロックが「返らない」でないものを持つか
+    pub quiet: bool,
+}
+
+impl hozo_runtime::Json for Applied {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_field(&mut m, "text", &self.text)?;
+        hozo_runtime::json::write_field(&mut m, "decorator", &self.decorator)?;
+        hozo_runtime::json::write_field(&mut m, "effects", &self.effects)?;
+        hozo_runtime::json::write_field(&mut m, "halts", &self.halts)?;
+        hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
+        hozo_runtime::json::write_field(&mut m, "catches", &self.catches)?;
+        hozo_runtime::json::write_field(&mut m, "ignoring", &self.ignoring)?;
+        hozo_runtime::json::write_field(&mut m, "unreachable", &self.unreachable)?;
+        hozo_runtime::json::write_field(&mut m, "trailing", &self.trailing)?;
+        hozo_runtime::json::write_field(&mut m, "quiet", &self.quiet)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Applied {
+    const NAME: &'static str = "hozo.lint.Applied";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        let mut f5 = None;
+        let mut f6 = None;
+        let mut f7 = None;
+        let mut f8 = None;
+        let mut f9 = None;
+        let mut f10 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "span" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "text" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "decorator" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "effects" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "halts" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "catches" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "ignoring" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "unreachable" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "trailing" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "quiet" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            span: hozo_runtime::json::required(f0, "span")?,
+            text: hozo_runtime::json::required(f1, "text")?,
+            decorator: hozo_runtime::json::required(f2, "decorator")?,
+            effects: hozo_runtime::json::required(f3, "effects")?,
+            halts: hozo_runtime::json::required(f4, "halts")?,
+            reads: hozo_runtime::json::required(f5, "reads")?,
+            catches: hozo_runtime::json::required(f6, "catches")?,
+            ignoring: hozo_runtime::json::required(f7, "ignoring")?,
+            unreachable: hozo_runtime::json::required(f8, "unreachable")?,
+            trailing: hozo_runtime::json::required(f9, "trailing")?,
+            quiet: hozo_runtime::json::required(f10, "quiet")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Applied {}
+
+/// Applied の下書き。値を入れてから、Applied::build で仕上げる。
+pub struct AppliedDraft {
+    pub span: hozo_ir::generated::Span,
+    pub text: String,
+    pub decorator: String,
+    pub effects: Vec<Owned>,
+    pub halts: Vec<Owned>,
+    pub reads: Vec<Owned>,
+    pub catches: Vec<CaughtException>,
+    pub ignoring: bool,
+    pub unreachable: Vec<String>,
+    pub trailing: bool,
+    pub quiet: bool,
+}
+
+impl Applied {
+    /// 下書きから Applied を仕上げる。
+    pub fn build(draft: AppliedDraft) -> Result<Applied, hozo_runtime::ValidationError> {
+        let value = Applied {
+            span: draft.span,
+            text: draft.text,
+            decorator: draft.decorator,
+            effects: draft.effects,
+            halts: draft.halts,
+            reads: draft.reads,
+            catches: draft.catches,
+            ignoring: draft.ignoring,
+            unreachable: draft.unreachable,
+            trailing: draft.trailing,
+            quiet: draft.quiet,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// DirectUse は `effects` の節に、直に書いた効果一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct DirectUse {
+    pub state: String,
+    pub shape: hozo_ir::generated::StateShape,
+    pub operation: hozo_ir::generated::Operation,
+}
+
+impl hozo_runtime::Json for DirectUse {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "state", &self.state)?;
+        hozo_runtime::json::write_field(&mut m, "shape", &self.shape)?;
+        hozo_runtime::json::write_field(&mut m, "operation", &self.operation)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for DirectUse {
+    const NAME: &'static str = "hozo.lint.DirectUse";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "state" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "shape" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "operation" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            state: hozo_runtime::json::required(f0, "state")?,
+            shape: hozo_runtime::json::required(f1, "shape")?,
+            operation: hozo_runtime::json::required(f2, "operation")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for DirectUse {}
+
+/// DirectUse の下書き。値を入れてから、DirectUse::build で仕上げる。
+pub struct DirectUseDraft {
+    pub state: String,
+    pub shape: hozo_ir::generated::StateShape,
+    pub operation: hozo_ir::generated::Operation,
+}
+
+impl DirectUse {
+    /// 下書きから DirectUse を仕上げる。
+    pub fn build(draft: DirectUseDraft) -> Result<DirectUse, hozo_runtime::ValidationError> {
+        let value = DirectUse {
+            state: draft.state,
+            shape: draft.shape,
+            operation: draft.operation,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Head は op 一つの頭（節と、付けたデコレータ）から求めたもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Head {
+    pub unit: hozo_ir::generated::Op,
+    /// op の名前空間
+    pub namespace: String,
+    /// 本体か `calls` の節が、代わりの名前（`language.IRSpec.Missing`）を呼ぶか。その op の、算出した分（`Op.inferred`）と、
+    /// デコレータを当てる前の型（`Op.own`）は、欠けている
+    pub partial: bool,
+    /// 本体か `calls` の節から、効果と、読む状態を、欠けずに算出したか: 本体か `calls` の節を持ち、`partial` でなく、呼び出しが循環しない
+    pub inferring: bool,
+    /// `effects` の節に、直に書いた効果（書いた順）
+    pub direct: Vec<DirectUse>,
+    /// `reads` の節の状態（書いた順）。read は、その宛先
+    pub reads: Vec<String>,
+    /// 付けた順
+    pub applied: Vec<Applied>,
+}
+
+impl hozo_runtime::Json for Head {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "unit", &self.unit)?;
+        hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
+        hozo_runtime::json::write_field(&mut m, "partial", &self.partial)?;
+        hozo_runtime::json::write_field(&mut m, "inferring", &self.inferring)?;
+        hozo_runtime::json::write_field(&mut m, "direct", &self.direct)?;
+        hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
+        hozo_runtime::json::write_field(&mut m, "applied", &self.applied)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Head {
+    const NAME: &'static str = "hozo.lint.Head";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        let mut f5 = None;
+        let mut f6 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "unit" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "namespace" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "partial" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "inferring" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "direct" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "applied" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            unit: hozo_runtime::json::required(f0, "unit")?,
+            namespace: hozo_runtime::json::required(f1, "namespace")?,
+            partial: hozo_runtime::json::required(f2, "partial")?,
+            inferring: hozo_runtime::json::required(f3, "inferring")?,
+            direct: hozo_runtime::json::required(f4, "direct")?,
+            reads: hozo_runtime::json::required(f5, "reads")?,
+            applied: hozo_runtime::json::required(f6, "applied")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Head {}
+
+/// Head の下書き。値を入れてから、Head::build で仕上げる。
+pub struct HeadDraft {
+    pub unit: hozo_ir::generated::Op,
+    pub namespace: String,
+    pub partial: bool,
+    pub inferring: bool,
+    pub direct: Vec<DirectUse>,
+    pub reads: Vec<String>,
+    pub applied: Vec<Applied>,
+}
+
+impl Head {
+    /// 下書きから Head を仕上げる。
+    pub fn build(draft: HeadDraft) -> Result<Head, hozo_runtime::ValidationError> {
+        let value = Head {
+            unit: draft.unit,
+            namespace: draft.namespace,
+            partial: draft.partial,
+            inferring: draft.inferring,
+            direct: draft.direct,
+            reads: draft.reads,
+            applied: draft.applied,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Limits は配線の本体の上限。値を決めるのは、設定（`main/spec/config.hozo`「形」の鍵 `max_bindings`、`max_nesting`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Limits {
