@@ -1285,7 +1285,7 @@ impl Requirements for Cases {
             },
         );
         t.case(
-            "分かれ道の後の代入: `catch` だけが値を入れた `val` と、一部のアームだけが値を入れた `val` は、読めず、もう、値を入れられない。`catch` が受けた名前も、見えている名前と重ねない。返らない文で終わる、値を返すアームのブロックは、`return` が要らないが、op の本体は、要る",
+            "分かれ道の後の代入: `catch` だけが値を入れた `val` は、読めない。一部のアームだけが値を入れた `val` は、もう、値を入れられない。`catch` が受けた名前も、見えている名前と重ねない。返らない文で終わる、値を返すアームのブロックは、`return` が要らないが、op の本体は、要る。別の名前空間の状態の、じかの操作は、形を確かめない",
             || {
                 assert_wired(
                     "namespace b {\n  state rows: list<string>;\n}\nnamespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  exception X;\n  fn send(): throws X;\n  fn fail(): never throws X;\n  fn take(x: string);\n  fn caughtOnly(p: string) {\n    val x: string;\n    try {\n      send();\n    } catch (p) {\n      x = \"a\";\n    }\n    take(x);\n  }\n  fn oneArm(m: M) {\n    val y: string;\n    match (m by C) {\n      A => { y = \"a\"; };\n      B => take(\"b\");\n    }\n    y = \"c\";\n  }\n  fn neverArm(m: M): string {\n    val v = match (m by C) { A => { fail(); }; B => \"y\"; };\n    take(v);\n    fail();\n  }\n  fn far(q: string) {\n    b.rows.put(q);\n  }\n}\n",
@@ -1320,6 +1320,17 @@ impl Requirements for Cases {
                         vec!["a.first", "a.second"],
                         vec!["a.alone"]
                     ]
+                );
+            },
+        );
+        t.case(
+            "`disjoint` のアーム一つの中の、`match` のアームどうしと、`try` と `catch` の代入と、`match` のアームの集める文と、別のアームの代入は、`disjoint` の別のアームの書き込みではない。`calls` の節の `extern` の相手は、相手ごとに WIRE_REQ20",
+            || {
+                assert_wired(
+                    "namespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  exception X;\n  fn send(): string throws X;\n  fn take(x: string);\n  @extern(\"legacy.go:Find\")\n  fn legacy();\n  @extern(\"legacy.go:Count\")\n  fn legacyToo();\n  fn arms(m: M, xs: string[]) {\n    val x: string;\n    val y: string;\n    val all: string[];\n    disjoint {\n      {\n        match (m by C) {\n          A => { x = \"a\"; };\n          B => { x = \"b\"; };\n        }\n      }\n      {\n        try {\n          y = send();\n        } catch (e) {\n          y = \"c\";\n        }\n      }\n      {\n        match (m by C) {\n          A => {\n            for (val each of xs) {\n              all collect each;\n            }\n          };\n          B => { all = xs; };\n        }\n      }\n    }\n    take(x);\n    take(y);\n    for (val each of all) {\n      take(each);\n    }\n  }\n  fn viaTwo(): calls legacy, legacyToo;\n}\n",
+                    (5, 5),
+                    &[],
+                    &[("WIRE_REQ20", "fn viaTwo"), ("WIRE_REQ20", "fn viaTwo")],
                 );
             },
         );
