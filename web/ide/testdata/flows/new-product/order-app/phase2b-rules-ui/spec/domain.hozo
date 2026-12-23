@@ -1,0 +1,166 @@
+// Phase 2b（Modeled）: 状態遷移表（Standing + 行遷移 effect）・DMN 決定表（意味的 classify）を追加
+
+namespace ordering {
+  /** カートの一行 */
+  export model CartLine {
+    sku: type.Sku;
+    quantity: type.Quantity;
+  }
+
+  /** 注文の申し込み */
+  export model Checkout {
+    requestId: type.RequestId;
+    email: type.Email;
+    @valid.length(min: 1, max: 50) lines: CartLine[];
+    /** 配送を伴う注文か */
+    hasPhysical: boolean;
+  }
+
+  /** 注文エンティティ */
+  export model Order {
+    @db.key id: type.OrderId;
+    @db.unique requestId: type.RequestId;
+    email: type.Email;
+    itemsTotal: type.Yen;
+    hasPhysical: boolean;
+    placedAt: datetime;
+    acceptedAt: datetime?;
+    expiredAt: datetime?;
+  }
+
+  @db.table
+  state orders: list<Order>;
+
+  // ---- 状態遷移表（statetable）----
+
+  /** 注文の受付状態（行のライフサイクル） */
+  export classify Standing of Order {
+    /** 支払いを待っている */
+    AwaitingPayment;
+    /** 受付済み */
+    Accepted;
+    /** 期限切れ */
+    Expired;
+  }
+
+  /** 注文を新規作成する（AwaitingPayment で入る） */
+  @db.insert
+  effect fn createOrder(order: Order): effects orders.post as Standing.AwaitingPayment;
+
+  /** 注文を受け付ける（AwaitingPayment -> Accepted） */
+  effect fn acceptOrder(order: Order on Standing.AwaitingPayment, at: datetime): effects orders.put as Standing.Accepted;
+
+  /** 注文を期限切れにする（AwaitingPayment -> Expired） */
+  effect fn expireOrder(order: Order on Standing.AwaitingPayment, at: datetime): effects orders.put as Standing.Expired;
+
+  // ---- DMN 決定表（意味的分類）----
+
+  /** 注文の配送要否ルール */
+  export classify DeliveryMode of Order {
+    /** 箱で送る商品を含む（支払枠を先行確保） */
+    PhysicalDelivery;
+    /** ダウンロード商品のみ（即時請求確定） */
+    DigitalOnly;
+  }
+
+  /** カートの商品が存在しない */
+  export exception UnknownProduct(sku: type.Sku);
+
+  /** 在庫が足りない */
+  export exception OutOfStock(sku: type.Sku);
+
+  /** 注文を受け付けて在庫を取り置く（未配線の葉 op） */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_IDEMPOTENT_ORDER, orderapp.prd.Requirement.REQ_STOCK_RESERVED)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn place(checkout: Checkout): Order
+    throws UnknownProduct, OutOfStock;
+}
+
+namespace payment {
+  /** 外部決済セッション識別子 */
+  export scalar SessionId extends string;
+
+  /** 支払い画面セッション */
+  export model Session {
+    id: SessionId;
+    url: type.Url;
+  }
+
+  /** 支払いエンティティ */
+  export model Payment {
+    @db.key orderId: type.OrderId;
+    @db.unique session: SessionId;
+    limit: type.Yen;
+    holdExpiresAt: datetime?;
+    prepaidAt: datetime?;
+    prepayFailedAt: datetime?;
+  }
+
+  @db.table
+  state payments: list<Payment>;
+
+  // ---- 状態遷移表（statetable）----
+
+  /** 支払いの状態（行のライフサイクル） */
+  export classify Standing of Payment {
+    /** 支払い画面を開いた直後 */
+    Pending;
+    /** 客が同意して枠を確保済み */
+    Held;
+    /** 期限切迫のため上限額で先行確定済み */
+    Prepaid;
+    /** 請求額が最終確定済み */
+    Settled;
+  }
+
+  /** 支払いを新規作成する（Pending で入る） */
+  @db.insert
+  effect fn createPayment(payment: Payment): effects payments.post as Standing.Pending;
+
+  /** 先行確定を記録する（Held -> Prepaid） */
+  effect fn recordPrepaid(payment: Payment on Standing.Held, at: datetime): effects payments.put as Standing.Prepaid;
+
+  /** 先行確定の失敗時刻を記録する（状態は Held のまま維持） */
+  effect fn notePrepayFailure(payment: Payment on Standing.Held, at: datetime): effects payments.put as Standing.Held;
+
+  // ---- DMN 決定表（意味的分類）----
+
+  /** 請求方式の判断ルール */
+  classify Billing of ordering.Order {
+    /** 枠確保のうえ後続で請求確定 */
+    Deferred;
+    /** 同意と同時に請求確定 */
+    Immediate;
+  }
+
+  /** 支払いの画面を開けない */
+  export exception ProviderUnavailable;
+
+  /** 支払枠の期限が切れている */
+  export exception HoldExpired;
+
+  /** 支払い手続きを開始する（未配線の葉 op） */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn begin(order: ordering.Order, returnTo: type.Url): Session
+    throws ProviderUnavailable;
+
+  /** 枠の期限が近い支払いを先行確定する（未配線の葉 op） */
+  @prd.usecase.of(orderapp.prd.Actor.Scheduler)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_PREPAY_EXPIRING)
+  export fn prepayExpiring():
+    throws HoldExpired;
+}
+
+namespace notice {
+  /** メール送信に失敗した */
+  export exception Undelivered;
+
+  /** 注文受付を客へ知らせる（未配線の葉 op） */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_BEST_EFFORT_NOTICE)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn accepted(order: ordering.Order):
+    throws Undelivered;
+}

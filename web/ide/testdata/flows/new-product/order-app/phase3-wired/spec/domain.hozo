@@ -1,0 +1,203 @@
+// Phase 3（Wired）: 正常系配線完了（例外設計表の適用前。outer throws とドメイン例外が未対処のまま入口まで到達）
+
+namespace ordering {
+  /** カートの一行 */
+  export model CartLine {
+    sku: type.Sku;
+    quantity: type.Quantity;
+  }
+
+  /** 注文の申し込み */
+  export model Checkout {
+    requestId: type.RequestId;
+    email: type.Email;
+    @valid.length(min: 1, max: 50) lines: CartLine[];
+    /** 配送を伴う注文か */
+    hasPhysical: boolean;
+  }
+
+  /** 注文エンティティ */
+  export model Order {
+    @db.key id: type.OrderId;
+    @db.unique requestId: type.RequestId;
+    email: type.Email;
+    itemsTotal: type.Yen;
+    hasPhysical: boolean;
+    placedAt: datetime;
+    acceptedAt: datetime?;
+    expiredAt: datetime?;
+  }
+
+  @db.table
+  state orders: list<Order>;
+
+  /** 注文の受付状態 */
+  export classify Standing of Order {
+    AwaitingPayment;
+    Accepted;
+    Expired;
+  }
+
+  /** 注文の配送要否ルール */
+  export classify DeliveryMode of Order {
+    PhysicalDelivery;
+    DigitalOnly;
+  }
+
+  /** 既存注文の有無 */
+  classify Known of Order? {
+    Found: Order? as Order;
+    Missing: Order? as else;
+  }
+
+  /** カートの商品が存在しない */
+  @http.status(422)
+  export exception UnknownProduct(sku: type.Sku);
+
+  /** 在庫が足りない */
+  @http.status(409)
+  export exception OutOfStock(sku: type.Sku);
+
+  @db.find
+  read fn orderByRequest(requestId: type.RequestId): Order? reads orders;
+
+  @db.insert
+  effect fn createOrder(order: Order): effects orders.post as Standing.AwaitingPayment;
+
+  effect fn acceptOrder(order: Order on Standing.AwaitingPayment, at: datetime): effects orders.put as Standing.Accepted;
+
+  effect fn expireOrder(order: Order on Standing.AwaitingPayment, at: datetime): effects orders.put as Standing.Expired;
+
+  /** 商品確認・在庫引当・注文データ組み立て（葉 op） */
+  fn buildNewOrder(checkout: Checkout): Order
+    throws UnknownProduct, OutOfStock;
+
+  /** 同じ申し込みなら既存注文を返し、新規なら注文を作って保存する（正常系配線） */
+  @db.transaction
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_IDEMPOTENT_ORDER, orderapp.prd.Requirement.REQ_STOCK_RESERVED)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn place(checkout: Checkout): Order {
+    val existing = orderByRequest(checkout.requestId);
+    return match (existing by Known) {
+      Found => existing;
+      Missing => createNew(checkout);
+    }
+  }
+
+  fn createNew(checkout: Checkout): Order {
+    val order = buildNewOrder(checkout);
+    createOrder(order);
+    return order;
+  }
+}
+
+namespace payment {
+  /** 支払いエンティティ */
+  export model Payment {
+    @db.key orderId: type.OrderId;
+    @db.unique session: psp.SessionId;
+    limit: type.Yen;
+    holdExpiresAt: datetime?;
+    prepaidAt: datetime?;
+    prepayFailedAt: datetime?;
+  }
+
+  @db.table
+  state payments: list<Payment>;
+
+  /** 枠の期限の先行確定マージン */
+  state holdMargin: single<duration>;
+
+  /** 支払いの状態 */
+  export classify Standing of Payment {
+    Pending;
+    Held;
+    Prepaid;
+    Settled;
+  }
+
+  /** 請求方式の判断ルール */
+  classify Billing of ordering.Order {
+    Deferred;
+    Immediate;
+  }
+
+  /** 支払いの画面を開けない */
+  @http.status(503)
+  export exception ProviderUnavailable;
+
+  @db.find
+  read fn paymentOf(orderId: type.OrderId): Payment? reads payments;
+
+  read fn holdsExpiringBefore(deadline: datetime): Payment[] reads payments;
+
+  @db.insert
+  effect fn createPayment(payment: Payment): effects payments.post as Standing.Pending;
+
+  effect fn recordPrepaid(payment: Payment on Standing.Held, at: datetime): effects payments.put as Standing.Prepaid;
+
+  effect fn notePrepayFailure(payment: Payment on Standing.Held, at: datetime): effects payments.put as Standing.Held;
+
+  fn sessionRequestOf(order: ordering.Order, returnTo: type.Url): psp.SessionRequest;
+  fn initialPaymentOf(order: ordering.Order, session: psp.Session): Payment;
+  fn currentTime(): datetime;
+  fn deadlineOf(now: datetime, margin: duration): datetime;
+  fn captureRequestOf(payment: Payment on Standing.Held): psp.CaptureRequest;
+
+  /** 支払い手続きを開始する（正常系配線。Phase 3 時点では psp の通信例外がそのまま伝播） */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn begin(order: ordering.Order, returnTo: type.Url): psp.Session {
+    val session = openSession(order, returnTo);
+    val payment = initialPaymentOf(order, session);
+    createPayment(payment);
+    return session;
+  }
+
+  fn openSession(order: ordering.Order, returnTo: type.Url): psp.Session {
+    val req = sessionRequestOf(order, returnTo);
+    return match (order by Billing) {
+      Deferred  => psp.openHold(req);
+      Immediate => psp.openCharge(req);
+    }
+  }
+
+  /** 枠の期限が近い支払いを先行確定する（正常系配線。Phase 3 時点では try-catch 未適用で HoldExpired / HTTP 例外がそのまま伝播） */
+  @prd.usecase.of(orderapp.prd.Actor.Scheduler)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_PREPAY_EXPIRING)
+  export fn prepayExpiring() {
+    val now = currentTime();
+    val deadline = deadlineOf(now, holdMargin);
+    val expiring = holdsExpiringBefore(deadline);
+    for (val p of expiring) {
+      prepayHeld(p, now);
+    }
+  }
+
+  fn prepayHeld(payment: Payment, now: datetime) {
+    match (payment by Standing) {
+      Held => prepay(payment, now);
+      else => none;
+    }
+  }
+
+  fn prepay(payment: Payment on Standing.Held, now: datetime) {
+    val req = captureRequestOf(payment);
+    psp.capture(req);
+    recordPrepaid(payment, now);
+  }
+}
+
+namespace notice {
+  fn acceptedMail(order: ordering.Order): mailer.Mail;
+
+  /** 注文受付を客へ知らせる（正常系配線。Phase 3 時点では @bestEffort 未適用で mailer.Undelivered がそのまま伝播） */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_BEST_EFFORT_NOTICE)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn accepted(order: ordering.Order) {
+    val mail = acceptedMail(order);
+    mailer.send(mail);
+  }
+}

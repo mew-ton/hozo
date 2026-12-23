@@ -1,0 +1,111 @@
+// Phase 2a（StructureModeled）: 注文・支払い・通知の型・ER（@db.table/@db.key/@db.unique）・例外・契約付き葉 op
+
+namespace ordering {
+  /** カートの一行 */
+  export model CartLine {
+    sku: type.Sku;
+    quantity: type.Quantity;
+  }
+
+  /** 注文の申し込み */
+  export model Checkout {
+    requestId: type.RequestId;
+    email: type.Email;
+    @valid.length(min: 1, max: 50) lines: CartLine[];
+    /** 配送を伴う注文か */
+    hasPhysical: boolean;
+  }
+
+  /** 注文エンティティ */
+  export model Order {
+    @db.key id: type.OrderId;
+    @db.unique requestId: type.RequestId;
+    email: type.Email;
+    itemsTotal: type.Yen;
+    hasPhysical: boolean;
+    placedAt: datetime;
+    acceptedAt: datetime?;
+    expiredAt: datetime?;
+  }
+
+  @db.table
+  state orders: list<Order>;
+
+  /** カートの商品が存在しない */
+  export exception UnknownProduct(sku: type.Sku);
+
+  /** 在庫が足りない */
+  export exception OutOfStock(sku: type.Sku);
+
+  /** 注文を受け付けて在庫を取り置く（未配線の葉 op） */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_IDEMPOTENT_ORDER, orderapp.prd.Requirement.REQ_STOCK_RESERVED)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn place(checkout: Checkout): Order
+    throws UnknownProduct, OutOfStock;
+}
+
+namespace payment {
+  /** 外部決済セッション識別子 */
+  export scalar SessionId extends string;
+
+  /** 支払い画面セッション */
+  export model Session {
+    id: SessionId;
+    url: type.Url;
+  }
+
+  /** 支払いエンティティ */
+  export model Payment {
+    @db.key orderId: type.OrderId;
+    @db.unique session: SessionId;
+    limit: type.Yen;
+    holdExpiresAt: datetime?;
+    prepaidAt: datetime?;
+    prepayFailedAt: datetime?;
+  }
+
+  @db.table
+  state payments: list<Payment>;
+
+  /** 支払いの画面を開けない */
+  export exception ProviderUnavailable;
+
+  /** 支払枠の期限が切れている */
+  export exception HoldExpired;
+
+  /** 支払い手続きを開始する（未配線の葉 op） */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn begin(order: ordering.Order, returnTo: type.Url): Session
+    throws ProviderUnavailable;
+
+  /** 枠の期限が近い支払いを先行確定する（未配線の葉 op） */
+  @prd.usecase.of(orderapp.prd.Actor.Scheduler)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_PREPAY_EXPIRING)
+  export fn prepayExpiring():
+    throws HoldExpired;
+}
+
+namespace notice {
+  /** メール送信に失敗した */
+  export exception Undelivered;
+
+  /** 注文受付を客へ知らせる（未配線の葉 op） */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_BEST_EFFORT_NOTICE)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn accepted(order: ordering.Order):
+    throws Undelivered;
+}
+
+namespace flows {
+  /** 注文申し込みから支払い開始・受付通知までの基本業務フロー */
+  @prd.business.flow
+  export fn orderAndPay(checkout: ordering.Checkout, returnTo: type.Url): payment.Session {
+    val order = ordering.place(checkout);
+    val session = payment.begin(order, returnTo);
+    notice.accepted(order);
+    return session;
+  }
+}

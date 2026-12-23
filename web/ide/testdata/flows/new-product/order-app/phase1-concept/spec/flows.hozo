@@ -1,0 +1,11 @@
+// Phase 1（ConceptDefined）: 業務フロー（操作の op とは名前空間を分離）
+
+namespace flows {
+  /** 注文申し込みから支払い開始・受付通知までの基本業務フロー */
+  @prd.business.flow
+  export fn orderAndPay() {
+    ordering.place();
+    payment.begin();
+    notice.accepted();
+  }
+}

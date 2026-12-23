@@ -83,17 +83,10 @@ func TestSelfEmitDryRun(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("hozoc build --dry-run の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
-	// hozoc 自身の仕様の warning は、CFG_REQ19 が二つ: @fs.files（状態 sources と config）。どのトランスパイラも
-	// 解釈せず、中身は、人が書いている（main/spec/vocab.hozo「解釈されなくてよいデコレータ」、決定 DESIGN_ADR18）
+	// @fs.files が @hint 境界注記であるため CFG_REQ19 の warning は 0 件となる
 	rest, warnings := splitUninterpreted(stdout.String())
-	var marks []string
-	for _, w := range warnings {
-		_, after, _ := strings.Cut(w, "warning[CFG_REQ19]: ")
-		mark, _, _ := strings.Cut(after, " ")
-		marks = append(marks, mark)
-	}
-	if got := strings.Join(marks, ","); got != "@fs.files,@fs.files" {
-		t.Errorf("CFG_REQ19 の warning = %v, want [@fs.files @fs.files]", marks)
+	if len(warnings) != 0 {
+		t.Errorf("CFG_REQ19 の warning = %v, want 0 件", warnings)
 	}
 	var written []string
 	for _, l := range strings.Split(strings.TrimSpace(rest), "\n") {

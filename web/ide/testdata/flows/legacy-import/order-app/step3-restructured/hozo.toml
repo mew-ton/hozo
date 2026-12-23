@@ -1,0 +1,5 @@
+# Web IDE 既存取り込みフロー Step 3（Restructured）ゴールデン期待値
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../../../../../../plugins"]
+vocabularies = ["db", "design", "http", "valid"]
