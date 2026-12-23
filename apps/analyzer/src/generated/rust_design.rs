@@ -2183,7 +2183,7 @@ pub trait Requirements {
     /// | `by` の後ろの名前で、classify を指す | なし |
     /// | ほか | `RES_REQ4` |
     ///
-    /// 値を入れる文（`x = 式`）と、集める文（`xs collect 式`）の、左の名前。見えている名前でなければ、`RES_REQ1` で、位置は、
+    /// 値を入れる文（`x = 式`）と、集める文（`xs collect 式`）の、左の名前が、見えている名前でなければ、`RES_REQ1` で、位置は、
     /// その名前。
     ///
     /// - 宣言の部分を探すとき、先頭のどれかが、頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指すか、名前空間の名前でも、
@@ -2561,7 +2561,7 @@ pub trait Requirements {
     ///   値のない呼び出しを、一つは持つ `match`。
     /// - 返らない式は、`never` を返す op の呼び出しと、どのアームも返らない `match`（アームを持たないものは、除く）。
     /// - 返らない本体は、`throw`、返らない呼び出し、返らないブロック（`BlockBody.never`）。
-    /// - 代わりの名前（`language.IRSpec.Missing`）の呼び出しと、包む相手の呼び出しは、当たらない。それか、返るブロックを、
+    /// - 代わりの名前（`language.IRSpec.Missing`）の呼び出しと、包む相手の呼び出しは、当たらない。これらの呼び出しか、返るブロックを、
     ///   アームの本体に持つ `match` も、当たらない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
     /// 指している設計: hozo.analyzer.validPlacedValues

@@ -242,7 +242,8 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.cycles"))
     }
 
-    /// valid_returns は値を返さない単位の `return` と、ブロックの最後でない `return` と、`return` で終わらない、値を返すブロックを探す。
+    /// valid_returns は値を返さない単位の `return` と、ブロックの最後でない `return` と、`return` を持たない、値を返す単位の本体と、`return` でも、
+    /// `throw` でも、返らない式の文でも終わらない、値を返す `match` のアームのブロックを探す。
     /// `decorator fn` の本体の、いちばん外の `return` は、見ない
     fn valid_returns(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validReturns"))
@@ -788,7 +789,8 @@ impl Impl {
         self.leaves.cycles(program)
     }
 
-    /// valid_returns は値を返さない単位の `return` と、ブロックの最後でない `return` と、`return` で終わらない、値を返すブロックを探す。
+    /// valid_returns は値を返さない単位の `return` と、ブロックの最後でない `return` と、`return` を持たない、値を返す単位の本体と、`return` でも、
+    /// `throw` でも、返らない式の文でも終わらない、値を返す `match` のアームのブロックを探す。
     /// `decorator fn` の本体の、いちばん外の `return` は、見ない
     pub(crate) fn valid_returns(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_returns(body)

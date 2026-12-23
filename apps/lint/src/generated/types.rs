@@ -943,7 +943,8 @@ pub struct Body {
     pub calls: Vec<CallSite>,
     /// アームの本体に、じかに書いた `throw` の位置
     pub arm_throws: Vec<hozo_ir::generated::Span>,
-    /// 入れ子の点数（数え方は、`main/spec/check.hozo`「入れ子の深さ」）
+    /// 入れ子の点数: `for` は 1、`disjoint for`、`disjoint`、`try`、`match` は 2 で、中の点数のいちばん大きいものを足す。`catch` は、
+    /// `try` と同じ深さ。受けた例外の `match` だけを持つ `catch` は、その `match` を数えない
     pub nesting: i64,
     /// 点数が、いちばん大きい道筋の、文の種類（外から）
     pub deepest: Vec<String>,
