@@ -1,0 +1,116 @@
+/* Hozo Brand Visual Tokens — 墨藍 × 製図和紙 × 檜・真鍮 (Light default / Dark supported) */
+
+:root {
+  /* Surfaces */
+  --hozo-canvas: #F6F4EE;
+  --hozo-surface: #FCFBF8;
+  --hozo-subtle: #EDE9DF;
+  --hozo-border: #DCD6C7;
+  --hozo-grid: rgba(30, 42, 56, 0.06);
+
+  /* Ink & Brand Accent (Sumi-Indigo & Hinoki Brass) */
+  --hozo-ink: #1E2A38;
+  --hozo-muted: #5C6672;
+  --hozo-accent: #A67238;
+  --hozo-accent-soft: #F3E8D8;
+  --hozo-accent-on: #FFFFFF;
+
+  /* Responsibility Separation: AI Draft (Pencil) vs Human Commit (Ink) */
+  --hozo-proposal: #5E509E;
+  --hozo-proposal-soft: #EFEBF9;
+
+  /* Diagnostics (Red is strictly reserved for errors/violations) */
+  --hozo-error: #C0392B;
+  --hozo-error-soft: #FBEAE8;
+  --hozo-warning: #9E6B24;
+  --hozo-warning-soft: #F6ECDA;
+
+  /* Harness Levels (Always pair with level numeral 4-0) */
+  --hozo-harness-4: #236B52;
+  --hozo-harness-4-soft: #E3F2EC;
+  --hozo-harness-3: #2B5B84;
+  --hozo-harness-3-soft: #E4EEF6;
+  --hozo-harness-2: #9E6B24;
+  --hozo-harness-2-soft: #F6ECDA;
+  --hozo-harness-1: #68707A;
+  --hozo-harness-1-soft: #ECEEEB;
+  --hozo-harness-0: #9AA3AE;
+  --hozo-harness-0-soft: #F2F1EC;
+
+  /* Strokes */
+  --hozo-stroke-hairline: 1px;
+  --hozo-stroke-committed: 1.5px;
+  --hozo-stroke-emphasis: 2px;
+
+  /* Typography */
+  --hozo-font-sans: "Inter", "Hiragino Sans", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  --hozo-font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-theme="dark"] {
+  --hozo-canvas: #15191F;
+  --hozo-surface: #1C222B;
+  --hozo-subtle: #232B36;
+  --hozo-border: #313B49;
+  --hozo-grid: rgba(242, 239, 232, 0.055);
+
+  --hozo-ink: #F0ECE2;
+  --hozo-muted: #9AA4B2;
+  --hozo-accent: #D49E62;
+  --hozo-accent-soft: #2F271E;
+  --hozo-accent-on: #15191F;
+
+  --hozo-proposal: #A294E6;
+  --hozo-proposal-soft: #27233C;
+
+  --hozo-error: #EA6B5E;
+  --hozo-error-soft: #3A1E1C;
+  --hozo-warning: #E0AA57;
+  --hozo-warning-soft: #332818;
+
+  --hozo-harness-4: #4EBA93;
+  --hozo-harness-4-soft: #183029;
+  --hozo-harness-3: #68A8DF;
+  --hozo-harness-3-soft: #1A2A3A;
+  --hozo-harness-2: #E0AA57;
+  --hozo-harness-2-soft: #332818;
+  --hozo-harness-1: #98A1AD;
+  --hozo-harness-1-soft: #252B33;
+  --hozo-harness-0: #697380;
+  --hozo-harness-0-soft: #1B2028;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --hozo-canvas: #15191F;
+    --hozo-surface: #1C222B;
+    --hozo-subtle: #232B36;
+    --hozo-border: #313B49;
+    --hozo-grid: rgba(242, 239, 232, 0.055);
+
+    --hozo-ink: #F0ECE2;
+    --hozo-muted: #9AA4B2;
+    --hozo-accent: #D49E62;
+    --hozo-accent-soft: #2F271E;
+    --hozo-accent-on: #15191F;
+
+    --hozo-proposal: #A294E6;
+    --hozo-proposal-soft: #27233C;
+
+    --hozo-error: #EA6B5E;
+    --hozo-error-soft: #3A1E1C;
+    --hozo-warning: #E0AA57;
+    --hozo-warning-soft: #332818;
+
+    --hozo-harness-4: #4EBA93;
+    --hozo-harness-4-soft: #183029;
+    --hozo-harness-3: #68A8DF;
+    --hozo-harness-3-soft: #1A2A3A;
+    --hozo-harness-2: #E0AA57;
+    --hozo-harness-2-soft: #332818;
+    --hozo-harness-1: #98A1AD;
+    --hozo-harness-1-soft: #252B33;
+    --hozo-harness-0: #697380;
+    --hozo-harness-0-soft: #1B2028;
+  }
+}

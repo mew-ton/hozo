@@ -1,0 +1,33 @@
+// Hozo ブランドのビジュアルシステム実体ファイル仕様。
+// 上位の大原則（`spec/branding.hozo`）に従いつつ、トークンや SVG の実体は語彙 `fs` 経由で
+// ファイル参照として束ね、色値や SVG 座標を `.hozo` 側に二重管理しない（決定 REPO_ADR182）。
+
+/** Hozo ブランドのビジュアルシステム実体資産 */
+namespace hozo.brand.visual {
+  /** ファイルとして保持するブランド資産（トークン・SVG 等） */
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  export model BrandFile {
+    /** プロジェクトルート（`brand/`）からの相対パス */
+    path: fs.Path;
+    /** ファイルの内容 */
+    content: string;
+  }
+
+  /** デザイントークン正本（JSON） */
+  @fs.file("tokens.json", format: "json")
+  @spec.follows(hozo.brand.VisualDirection.ColorSystem)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  state tokens: single<BrandFile>;
+
+  /** Web 向け CSS カスタムプロパティ正本 */
+  @fs.file("tokens.css")
+  @spec.follows(hozo.brand.VisualDirection.ColorSystem)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  state tokensCss: single<BrandFile>;
+
+  /** 暫定シンボル SVG アセット群 */
+  @fs.globs(["assets/*.svg"])
+  @spec.follows(hozo.brand.VisualDirection.SymbolMark)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  state symbolAssets: list<BrandFile>;
+}
