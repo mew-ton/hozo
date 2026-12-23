@@ -1,0 +1,127 @@
+// Web IDE 自身の Phase 2b（Modeled）：状態遷移表（`Proposal` のライフサイクル・ローカルブリッジのワークスペース同期状態）（決定 WEBIDE_ADR3・WEBIDE_ADR24・WEBIDE_ADR25）。
+
+/** AI 起案（`Proposal`）のライフサイクル状態遷移表 */
+namespace hozo.ide.core.proposal {
+  /**
+   * `ProposalDocument` 1 件のライフサイクル分類（状態遷移表の行）。
+   *
+   * - `Pending` -> `Accepted` / `Rejected` / `Withdrawn` / `Conflicted`
+   * - `Conflicted` -> `Pending`（正本側が元に戻った／再照合で解消した場合の復帰）/ `Rejected` / `Withdrawn`
+   * - `Accepted`・`Rejected`・`Withdrawn` は終端状態
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export classify ProposalLifecycle of ProposalDocument {
+    /** 保留中（ボード・表上に破線・藍紫の下描きとして表示） */
+    Pending;
+    /** 人が採択して `.hozo` 正本へ墨入れ完了（終端） */
+    Accepted;
+    /** 人が却下（終端） */
+    Rejected;
+    /** 起案元 AI が取り下げ（終端） */
+    Withdrawn;
+    /** 正本の先行変更により対象要素消失・同名衝突が発生（再照合で復帰、または却下／取り下げ） */
+    Conflicted;
+  }
+
+  /** AI が新しい起案を `.hozo/local/proposals/<id>.json` へ登録する（`Pending` で入る） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn registerProposal(proposal: ProposalDocument): effects proposals.post as ProposalLifecycle.Pending;
+
+  /** 人が保留中の起案を採択し墨入れ済みとする（`Pending` -> `Accepted`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn markProposalAccepted(
+    proposal: ProposalDocument on ProposalLifecycle.Pending
+  ): effects proposals.put as ProposalLifecycle.Accepted;
+
+  /** 人が保留中の起案を却下する（`Pending` -> `Rejected`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn markProposalRejected(
+    proposal: ProposalDocument on ProposalLifecycle.Pending
+  ): effects proposals.put as ProposalLifecycle.Rejected;
+
+  /** AI が保留中の起案を取り下げる（`Pending` -> `Withdrawn`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn markProposalWithdrawn(
+    proposal: ProposalDocument on ProposalLifecycle.Pending
+  ): effects proposals.put as ProposalLifecycle.Withdrawn;
+
+  /** 正本との再照合で意味的競合を検知し、保留中起案を競合状態へ倒す（`Pending` -> `Conflicted`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn markProposalConflicted(
+    proposal: ProposalDocument on ProposalLifecycle.Pending
+  ): effects proposals.put as ProposalLifecycle.Conflicted;
+
+  /** 外部変更の巻き戻し等により再照合で競合が解消した起案を保留中へ戻す（`Conflicted` -> `Pending`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn recoverConflictedProposal(
+    proposal: ProposalDocument on ProposalLifecycle.Conflicted
+  ): effects proposals.put as ProposalLifecycle.Pending;
+
+  /** 競合した起案を人が却下して閉じる（`Conflicted` -> `Rejected`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn rejectConflictedProposal(
+    proposal: ProposalDocument on ProposalLifecycle.Conflicted
+  ): effects proposals.put as ProposalLifecycle.Rejected;
+
+  /** 競合した起案を AI が取り下げて作り直す（`Conflicted` -> `Withdrawn`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn withdrawConflictedProposal(
+    proposal: ProposalDocument on ProposalLifecycle.Conflicted
+  ): effects proposals.put as ProposalLifecycle.Withdrawn;
+}
+
+/** ローカルブリッジ（`hozoc ide`）とのワークスペース同期状態遷移表 */
+namespace hozo.ide.bridge {
+  /** ローカルブリッジ接続とワークスペース同期セッション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model SyncSession {
+    workspacePath: string;
+    lastSyncedAt: datetime?;
+    conflictPath: fs.Path?;
+  }
+
+  /** ブラウザ側が保持するローカルブリッジ同期セッション状態 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state syncSession: single<SyncSession>;
+
+  /** ワークスペース同期の状態遷移分類 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export classify SyncState of syncSession {
+    /** ローカルブリッジ未接続・サーバー停止中 */
+    Disconnected;
+    /** 初回または外部変更検知によるファイル群の読み込み・WASM 再解析中 */
+    Loading;
+    /** ディスク上の最新ファイルと同期済み（ファイル監視イベント待機中） */
+    Synced;
+    /** 書き戻し時のハッシュ不一致を検知し、人の確認・再読み込み待ち */
+    WriteConflict;
+  }
+
+  /** ローカルブリッジへ接続して初回読み込みを開始する（`Disconnected` -> `Loading`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn beginInitialSync(): effects SyncState as Disconnected -> Loading;
+
+  /** ファイル読み込みと WASM 解析が完了し同期状態へ入る（`Loading` -> `Synced`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn completeSync(): effects SyncState as Loading -> Synced;
+
+  /** 読み込みまたは接続に失敗し切断状態へ戻る（`Loading` -> `Disconnected`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn failSync(): effects SyncState as Loading -> Disconnected;
+
+  /** 外部エディタ・Git 切替・`hozoc mcp` の起案書き出しを監視イベントで検知し再読み込みへ移る（`Synced` -> `Loading`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn reloadOnExternalChange(): effects SyncState as Synced -> Loading;
+
+  /** 書き戻し時に期待ハッシュとディスク側ハッシュの不一致を検知する（`Synced` -> `WriteConflict`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn detectWriteConflict(): effects SyncState as Synced -> WriteConflict;
+
+  /** 競合バナーからの再読み込み操作で最新ファイルを取り込み直す（`WriteConflict` -> `Loading`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn resyncAfterConflict(): effects SyncState as WriteConflict -> Loading;
+
+  /** ローカルブリッジとの WebSocket 接続が切れる（`Synced` / `WriteConflict` -> `Disconnected`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  effect fn disconnectBridge(): effects SyncState as Synced, WriteConflict -> Disconnected;
+}
