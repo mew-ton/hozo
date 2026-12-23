@@ -30,12 +30,12 @@ pub trait Leaves {
 
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
 pub trait HozoAnalyzerOps {
-    /// parse は op hozo.analyzer.parse: 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、配線 `allDiagnostics`。
+    /// analyze は op hozo.analyzer.analyze: 仕様のファイルと、語彙のファイルを解析し、IR と、見つけた誤りの診断を返す。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
-    ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
-    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
+    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error>;
 }
 
 /// HozoConfigOps は名前空間 hozo.config の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_config に渡す。
@@ -61,6 +61,17 @@ pub trait HozoConfigOps {
     fn vocabulary(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Selected, hozo_runtime::Error>;
 }
 
+/// HozoLintOps は名前空間 hozo.lint の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_lint に渡す。
+pub trait HozoLintOps {
+    /// lint は op hozo.lint.lint: IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）。
+    ///
+    /// 引数:
+    ///   - program: 確かめる IR
+    ///   - limits: 配線の本体の上限
+    ///   - settings: 規則の重さの設定
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+}
+
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
@@ -68,6 +79,7 @@ pub struct Impl {
     pub(super) verdict: std::rc::Rc<dyn VerdictCases>,
     pub(super) hozo_analyzer: std::rc::Rc<dyn HozoAnalyzerOps>,
     pub(super) hozo_config: std::rc::Rc<dyn HozoConfigOps>,
+    pub(super) hozo_lint: std::rc::Rc<dyn HozoLintOps>,
 }
 
 impl Impl {
@@ -78,6 +90,7 @@ impl Impl {
         verdict: std::rc::Rc<dyn VerdictCases>,
         hozo_analyzer: std::rc::Rc<dyn HozoAnalyzerOps>,
         hozo_config: std::rc::Rc<dyn HozoConfigOps>,
+        hozo_lint: std::rc::Rc<dyn HozoLintOps>,
     ) -> Impl {
         Impl {
             leaves,
@@ -85,6 +98,7 @@ impl Impl {
             verdict,
             hozo_analyzer,
             hozo_config,
+            hozo_lint,
         }
     }
 

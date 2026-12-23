@@ -501,7 +501,7 @@ impl Head {
     }
 }
 
-/// Limits は配線の本体の上限。値を決めるのは、設定（`main/spec/config.hozo`「形」の鍵 `max_bindings`、`max_nesting`）
+/// Limits は配線の本体の上限。値を決めるのは、呼ぶ側
 #[derive(Debug, Clone, PartialEq)]
 pub struct Limits {
     /// 本体の `val` の数の上限
