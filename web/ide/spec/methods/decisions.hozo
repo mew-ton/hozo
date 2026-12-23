@@ -1,7 +1,7 @@
-// 決定（ADR）の一覧・履歴のユースケース（分割は決定 WEBIDE_ADR5、AI の口は決定 WEBIDE_ADR8）。
+// 決定（ADR）の一覧・履歴のユースケース（分割は決定 WEBIDE_ADR5、AI 向けツールは決定 WEBIDE_ADR8）。
 
 namespace hozo.ide {
-  /** 記述の場（決定の一覧の編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（決定の一覧の編集、検索・参照、MCP 経由の起案） */
   namespace authoring.decisions {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar Decision;
@@ -130,7 +130,7 @@ namespace hozo.ide {
     export fn proposeUnlinkFromDecision(decision: Decision, element: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（未承認決定の検出・変遷履歴） */
+  /** レビュー（未承認決定の検出・変遷履歴） */
   namespace review.decisions {
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)

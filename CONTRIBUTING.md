@@ -80,7 +80,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 
 | 置き場 | 置くもの |
 |---|---|
-| `spec/` | リポジトリ全体の設計原則・指針・段階（`requirements.hozo`）、ブランディング・デザイン大原則（`branding.hozo`）、Hozo 自身のユースケース・業務フロー（`usecases.hozo`・`flows.hozo`）、ADR（`decisions/`） |
+| `spec/` | リポジトリ全体の設計原則・指針・段階（`requirements.hozo`）、用語集（`glossary.hozo`）、ブランディング・デザイン大原則（`branding.hozo`）、Hozo 自身のユースケース・業務フロー（`usecases.hozo`・`flows.hozo`）、ADR（`decisions/`） |
 | `main/spec/` | 現行 Go 版本体の `.hozo` 仕様（`grammar.hozo`・`resolve.hozo`・`types.hozo`・`check.hozo`・`config.hozo`・`vocab.hozo`・`cli.hozo`・`lsp.hozo`・`diagnostics.hozo`・`diagnostics/{rule,hozoc}.hozo` 等）と ADR |
 | `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
 | `plugins/language/spec/` | 本体とプラグインの契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.hozo`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`） |
@@ -224,7 +224,7 @@ make generate && git diff --exit-code
 | `language` | 言語仕様（構文・解決・型・検査）、本体〜プラグイン契約（IR・View・マニフェスト・プロトコル・SDK・プラグイン原則・テスト規約） | `plugins/language/spec/decisions/` |
 | `go`、`rust` | 各言語基底トランスパイラの出力形 | `plugins/<名前>/spec/decisions/` |
 | `go-{http,sqlite,valid,cli,design}`、`rust-{valid,design,cli}` | 各相乗りトランスパイラの出力形と診断 | `plugins/<名前>/spec/decisions/` |
-| `http`、`db`、`valid`、`cli`、`ui`、`browser`、`fs` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
+| `http`、`db`、`valid`、`cli`、`ui`、`browser`、`fs`、`l10n` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
 | `web-ide` | Web IDE フロントエンド設計 | `web/ide/spec/decisions/` |
 | `hozoc` | 作り直す Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
@@ -255,7 +255,7 @@ make generate && git diff --exit-code
 | `rust-cli` | `RUSTCLI` | `hozoc` | `CLI` |
 | `common` | `COMMON` | `config` | `CONFIG` |
 | `lint` | `LINT` | `ui` | `UI` |
-| `fs` | `FS` | | |
+| `fs` | `FS` | `l10n` | `L10N` |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 

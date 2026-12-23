@@ -216,7 +216,7 @@
           ],
           "hex": "#4EBA93"
         },
-        "$description": "ハーネス段 4（作られる）— 数字 4 と併記"
+        "$description": "ハーネスレベル 4（自動生成）— 数字 4 と併記"
       },
       "level4Soft": {
         "$value": {
@@ -228,7 +228,7 @@
           ],
           "hex": "#183029"
         },
-        "$description": "ハーネス段 4 の淡い面"
+        "$description": "ハーネスレベル 4 の淡い面"
       },
       "level3": {
         "$value": {
@@ -240,7 +240,7 @@
           ],
           "hex": "#68A8DF"
         },
-        "$description": "ハーネス段 3（テストの規約）— 数字 3 と併記"
+        "$description": "ハーネスレベル 3（テスト契約）— 数字 3 と併記"
       },
       "level3Soft": {
         "$value": {
@@ -252,7 +252,7 @@
           ],
           "hex": "#1A2A3A"
         },
-        "$description": "ハーネス段 3 の淡い面"
+        "$description": "ハーネスレベル 3 の淡い面"
       },
       "level2": {
         "$value": {
@@ -264,7 +264,7 @@
           ],
           "hex": "#E0AA57"
         },
-        "$description": "ハーネス段 2（枠）— 数字 2 と併記"
+        "$description": "ハーネスレベル 2（スケルトン）— 数字 2 と併記"
       },
       "level2Soft": {
         "$value": {
@@ -276,7 +276,7 @@
           ],
           "hex": "#332818"
         },
-        "$description": "ハーネス段 2 の淡い面"
+        "$description": "ハーネスレベル 2 の淡い面"
       },
       "level1": {
         "$value": {
@@ -288,7 +288,7 @@
           ],
           "hex": "#98A1AD"
         },
-        "$description": "ハーネス段 1（印だけ）— 数字 1 と併記"
+        "$description": "ハーネスレベル 1（注記のみ）— 数字 1 と併記"
       },
       "level1Soft": {
         "$value": {
@@ -300,7 +300,7 @@
           ],
           "hex": "#252B33"
         },
-        "$description": "ハーネス段 1 の淡い面"
+        "$description": "ハーネスレベル 1 の淡い面"
       },
       "level0": {
         "$value": {
@@ -312,7 +312,7 @@
           ],
           "hex": "#697380"
         },
-        "$description": "ハーネス段 0（書けない）— 数字 0 と併記"
+        "$description": "ハーネスレベル 0（表現不可）— 数字 0 と併記"
       },
       "level0Soft": {
         "$value": {
@@ -324,7 +324,7 @@
           ],
           "hex": "#1B2028"
         },
-        "$description": "ハーネス段 0 の淡い面"
+        "$description": "ハーネスレベル 0 の淡い面"
       }
     }
   }

@@ -1,10 +1,10 @@
 // IDE は、エンジニアでない人が、プロジェクトを開いて設計する道具（VS Code などは「エディタ」と呼び、IDE とは呼ばない）。
-// 場は担い手によらず記述の場（`hozo.ide.authoring`）とレビューの場（`hozo.ide.review`）に分ける（決定 WEBIDE_ADR1）。
+// 領域はアクターによらずオーサリング（`hozo.ide.authoring`）とレビュー（`hozo.ide.review`）に分ける（決定 WEBIDE_ADR1）。
 // ボード・起案・手法別のユースケースは `board.hozo`・`drafting.hozo`・`methods/*.hozo` に分割する（決定 WEBIDE_ADR5）。
 
-/** IDE の担い手と共通の場（記述の場・レビューの場） */
+/** IDE のアクターと共通領域（オーサリング・レビュー） */
 namespace hozo.ide {
-  /** IDE を利用する担い手（決定 WEBIDE_ADR19） */
+  /** IDE を利用するアクター（決定 WEBIDE_ADR19） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR19)
   export classify Actor of never {
     /** IDE の UI で設計の記述・編集・ボード整理・起案採否・閲覧・レビューを行う人（企画・設計・開発など役割を問わず仕様を編集する人） */
@@ -15,13 +15,13 @@ namespace hozo.ide {
     @prd.actor.ai Assistant;
   }
 
-  /** 記述の場: 設計として書く作図と設定。描くこと、書くことが、そのまま仕様を足す、直す */
+  /** オーサリング: 設計として書くダイアグラムと設定。描くこと、書くことが、そのまま仕様を足す、直す */
   namespace authoring {
-    /** 設計図: 設計として書く作図（設計の手法の図） */
+    /** 設計図: 設計として書くダイアグラム（設計手法の図） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar DesignDiagram;
 
-    /** 設計の要素: op、model、状態、効果、read、例外、分類などの仕様要素 */
+    /** 設計の要素: 関数、model、状態、効果、read、例外、分類などの仕様要素 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar DesignElement;
 
@@ -66,9 +66,9 @@ namespace hozo.ide {
     export fn commentOnDiagram(diagram: DesignDiagram, comment: Comment);
   }
 
-  /** レビューの場: 設計の出力として見る作図と統計。仕様から作り、仕様は変えない */
+  /** レビュー: 設計の出力として見るダイアグラムと統計。仕様から作り、仕様は変えない */
   namespace review {
-    /** レビューの図: 仕様から作る作図か統計 */
+    /** レビュー図: 仕様から作るダイアグラムか統計 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar ReviewDiagram;
 

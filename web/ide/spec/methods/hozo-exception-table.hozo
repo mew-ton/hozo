@@ -1,4 +1,4 @@
-// Hozo 例外設計表（配線・境界設定のラストに行う異常系設計・総点検：ユースケース軸↔例外軸のシンプルな 3 列切替表、PdM もメンテできる自由記述の対処方針、それを元手にした配線図ノードへの D&D による `try-catch` 書き写し、例外軸での境界 `fn` 対象＋境界デコレータ一括適用、`.hozo` の doc コメントへの正本保存）のユースケース（採用・表構造・配線図 D&D・`.hozo` 保存先は決定 WEBIDE_ADR21、系統 prefix 規則は決定 WEBIDE_ADR11、境界 `fn` 判定は決定 WEBIDE_ADR17、語彙属性設定は決定 WEBIDE_ADR14、IFML 連動は決定 WEBIDE_ADR15、3 アクター統一は決定 WEBIDE_ADR19、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// Hozo 例外設計表（配線・境界設定のラストに行う異常系設計・総点検：ユースケース軸↔例外軸のシンプルな 3 列切替表、PdM もメンテできる自由記述の対処方針、それを元手にした配線図ノードへの D&D による `try-catch` 書き写し、例外軸での境界 `fn` 対象＋境界デコレータ一括適用、`.hozo` の doc コメントへの正本保存）のユースケース（採用・表構造・配線図 D&D・`.hozo` 保存先は決定 WEBIDE_ADR21、系統 prefix 規則は決定 WEBIDE_ADR11、境界 `fn` 判定は決定 WEBIDE_ADR17、語彙属性設定は決定 WEBIDE_ADR14、IFML 連動は決定 WEBIDE_ADR15、3 アクター統一は決定 WEBIDE_ADR19、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 // 正常系配線（`hozo-wiring.hozo`）および C4・語彙・IFML の境界設定を終え、全ドメイン例外と外部・通信由来の `outer throws` が各ユースケース入口まで出揃ったラスト工程で、次の 2 軸を切り替えて異常系を設計・総点検する。
 // - **表の見た目（PdM もメンテできる最小構成）**: 表の上には `try-catch`・`@decorator`・`prevents/keeps` といった Hozo のコード記法や「対処する場所」「途中への影響」列を出さない。例外名（例: `http.NetworkError`）はそのまま示し、PdM が管理するのは **自由記述の対処方針（1 テキストフィールド）** だけとする。
 // - **ユースケース軸**: 行は `ユースケース × 到達例外` の 3 列（ユースケース / 例外 / 対処方針）。行を選ぶと横の配線図（`hozo_wiring`）上で例外の通り道がハイライトされ、設計者は自由記述を元手に配線図上の握りつぶしたい／捕捉したい `fn` ノードへ D&D して `try-catch` ロジックへ書き写す。
@@ -7,7 +7,7 @@
 // 表ベースの手法であり、自由配置ボード（`board`）は持たない。
 
 namespace hozo.ide {
-  /** 記述の場（例外グループ編集、例外軸での共通対処方針記述と境界デコレータ一括適用、ユースケース軸での自由記述方針と配線図ノード D&D による `try-catch` 書き写し、経路・境界照会、MCP 経由の起案） */
+  /** オーサリング（例外グループ編集、例外軸での共通対処方針記述と境界デコレータ一括適用、ユースケース軸での自由記述方針と配線図ノード D&D による `try-catch` 書き写し、経路・境界照会、MCP 経由の起案） */
   namespace authoring.hozo_exception_table {
     /** 例外対処の対象（個別の例外 `hozo_type_modeling.Exception`、またはそれらを束ねた例外グループ `ExceptionGroup` の総称） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR21)
@@ -242,7 +242,7 @@ namespace hozo.ide {
     ): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（ユースケース軸↔例外軸のシンプルな 3 列切替表、未対処／不整合／危険副作用の検出） */
+  /** レビュー（ユースケース軸↔例外軸のシンプルな 3 列切替表、未対処／不整合／危険副作用の検出） */
   namespace review.hozo_exception_table {
     /** ユースケース軸の例外設計表を閲覧・参照する（コード記法・対処場所列・途中影響列は出さず、`ユースケース × 到達例外 × 自由記述の対処方針` の 3 列で一覧し、行選択で横の配線図と連動する） */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)

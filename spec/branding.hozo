@@ -95,7 +95,7 @@ namespace hozo.brand {
      * カラーシステムは「墨藍 × 製図和紙 × 檜・真鍮」を基調とし、ライト優先・ダーク両対応とする。
      *
      * @spec.rule ブランドアクセントに檜・真鍮を採り、赤系は診断エラー・契約違反専用として衝突を避ける
-     * @spec.rule 人と AI の責務分離（下描きと墨入れ）およびハーネス段・診断状態は、色だけに頼らず線種や数字と組み合わせて識別できるようにする
+     * @spec.rule 人と AI の責務分離（下描きと墨入れ）およびハーネスレベル・診断状態は、色だけに頼らず線種や数字と組み合わせて識別できるようにする
      * @spec.scope 正本トークンは W3C DTCG 2025.10 準拠の `brand/tokens/hozo.resolver.json`・`brand/tokens/*.tokens.json` に置き、Web 向け CSS 変数は `brand/tokens.css` に置く
      */
     @spec.follows(DesignPrinciple.SharedDraftingSplitResponsibility, DesignPrinciple.QuietJoineryAndDrafting)

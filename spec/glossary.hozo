@@ -1,0 +1,450 @@
+// Hozo プロジェクト全体の用語集（正本）。
+// 各概念を英語正本（en）で 1 概念 1 語として定義し、多言語向け（まずは日本語 ja）の標準ラベルを
+// 語彙 l10n（@l10n.label）で紐づける（決定 REPO_ADR183、L10N_ADR1）。
+// このプロジェクト（ルート hozo.toml）は出力単位を持たずコード生成しない。
+
+/** Hozo の用語原則と多言語用語集 */
+namespace hozo.glossary {
+  /**
+   * 用語定義と多言語表記の原則。
+   * 仕様・ドキュメント・Web IDE・診断文の表記はこの原則と配下の用語集に従う。
+   */
+  @spec.contract
+  export classify TerminologyPrinciple of never {
+    /**
+     * すべてのドメイン概念は英語正本（en）で 1 概念 1 語に定義し、各言語訳をそこから導出する。
+     *
+     * @spec.rule 新しい概念を導入するときは英語正本名（`@l10n.label("en", ...)`）を先に確定し、日本語訳（`@l10n.label("ja", ...)`）を対で登録する
+     * @spec.rule 基礎語彙（例: `Slot` = 枠、`Contract` = 契約）は 1 対 1 で対応させ、合成語（実装の枠・テストの枠・テスト契約）も一貫して組み立てる
+     * @spec.scope Hozo の仕様・ドキュメント・UI ラベル・診断文全般
+     */
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR183)
+    EnglishFirstCanonical;
+
+    /**
+     * 日本語訳は標準的な技術日本語（バランス型）とし、不自然な和語訳や多義衝突を避ける。
+     *
+     * @spec.rule 日本の開発現場で定着したカタカナ語（レベル・スケルトン・アドオン・フェイク・アクター・キー等）と自然な漢語（自動生成・契約・重要度・判別子・検証等）を使い分ける
+     * @spec.rule 1 つの日本語を複数概念で使い回さない（旧「段」「口」「印」「単位」「形」の衝突は英語正本ごとに分離する）
+     * @spec.rule Hozo の世界観・中核概念に根ざす語（Hozo / 枘・配線・葉・下描きと墨入れ・釘を打たない）は意図的な語彙として維持する
+     * @spec.scope 日本語ドキュメント・仕様コメント・Web IDE 日本語 UI
+     */
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR183)
+    BalancedJapanese;
+  }
+
+  /** ハーネスレベル・品質保証まわりの用語 */
+  namespace harness {
+    /** ハーネスの強さを表す 5 段階の指標（レベル 0〜4）。旧表記「ハーネスの段」は使わない */
+    @l10n.label("en", "Harness Level")
+    @l10n.label("ja", "ハーネスレベル")
+    ambient harnessLevel: string;
+
+    /** ハーネスレベル 4: 実装本体または検証テストが仕様から完全に自動生成される水準。旧表記「作られる」 */
+    @l10n.label("en", "Generated")
+    @l10n.label("ja", "自動生成")
+    ambient levelGenerated: string;
+
+    /** ハーネスレベル 3: 必要なテストケースが契約として定まり、欠けなく実行される水準。旧表記「テストの規約」 */
+    @l10n.label("en", "Test Contract")
+    @l10n.label("ja", "テスト契約")
+    ambient levelTestContract: string;
+
+    /** ハーネスレベル 2: 型やインターフェースの骨格だけが生成される水準。旧表記「枠」（「枠」は Slot 専用とする） */
+    @l10n.label("en", "Skeleton")
+    @l10n.label("ja", "スケルトン")
+    ambient levelSkeleton: string;
+
+    /** ハーネスレベル 1: 機械的な制約を掛けず設計注記として残る水準。旧表記「印だけ」 */
+    @l10n.label("en", "Annotation Only")
+    @l10n.label("ja", "注記のみ")
+    ambient levelAnnotationOnly: string;
+
+    /** ハーネスレベル 0: 仕様として記述する場所がない水準。旧表記「書けない」 */
+    @l10n.label("en", "Unexpressible")
+    @l10n.label("ja", "表現不可")
+    ambient levelUnexpressible: string;
+
+    /** 入口や要求から下流配線を辿った際の最小ハーネスレベル。旧表記「実効段」「実効最小段」 */
+    @l10n.label("en", "Effective Level")
+    @l10n.label("ja", "実効レベル")
+    ambient effectiveLevel: string;
+
+    /** 引き上げ余地やボトルネック分析の対象となる低いハーネスレベル。旧表記「低段」 */
+    @l10n.label("en", "Low Level")
+    @l10n.label("ja", "低レベル")
+    ambient lowLevel: string;
+
+    /** 設計要素へハーネスレベルを割り当て分類すること。旧表記「段付け」 */
+    @l10n.label("en", "Leveling")
+    @l10n.label("ja", "レベル分類")
+    ambient leveling: string;
+
+    /** ハーネスにおける二つの強度のうち、実装の中身を保証する強度。旧表記「中身の強度」 */
+    @l10n.label("en", "Implementation Assurance")
+    @l10n.label("ja", "実装保証の強度")
+    ambient implementationAssurance: string;
+
+    /** ハーネスにおける二つの強度のうち、設計境界の遵守を強制する強度。旧表記「設計を守る強度」 */
+    @l10n.label("en", "Design Enforcement")
+    @l10n.label("ja", "設計強制の強度")
+    ambient designEnforcement: string;
+
+    /** 生成済みコードが現在の仕様から古くなっている状態。旧表記「生成枠の遅れ」 */
+    @l10n.label("en", "Stale Output")
+    @l10n.label("ja", "未反映の出力")
+    ambient staleOutput: string;
+
+    /** 仕様が求める実装の枠のうち未実装のまま欠けている箇所。旧表記「実装欠け」 */
+    @l10n.label("en", "Missing Implementation")
+    @l10n.label("ja", "未実装")
+    ambient missingImplementation: string;
+
+    /** 参照されていない要求や未配線のユースケースなど仕様上の抜け。旧表記「設計の穴」 */
+    @l10n.label("en", "Design Gap")
+    @l10n.label("ja", "設計漏れ")
+    ambient designGap: string;
+  }
+
+  /** 枠・境界・テストまわりの用語 */
+  namespace boundaries {
+    /** 自動生成されたコードの中で、人や AI が中身を埋めるべき箇所。旧表記「口」「入れ物」 */
+    @l10n.label("en", "Slot")
+    @l10n.label("ja", "枠")
+    ambient slot: string;
+
+    /** 葉の関数や手書き処理の中身を差し込むために生成されたインターフェースの枠。旧表記「実装の口」 */
+    @l10n.label("en", "Implementation Slot")
+    @l10n.label("ja", "実装の枠")
+    ambient implementationSlot: string;
+
+    /** 必須テストケースや要求テストを差し込むために生成された枠。旧表記「テストの口」「入れ物の口」 */
+    @l10n.label("en", "Test Slot")
+    @l10n.label("ja", "テストの枠")
+    ambient testSlot: string;
+
+    /** 単体・結合・E2E といったテストの階層区分。旧表記「テストの段」 */
+    @l10n.label("en", "Test Tier")
+    @l10n.label("ja", "テスト層")
+    ambient testTier: string;
+
+    /** 単体・デコレータ・結合・E2E・要求といったテスト規約の種別 */
+    @l10n.label("en", "Test Category")
+    @l10n.label("ja", "テスト種別")
+    ambient testCategory: string;
+
+    /** 外部境界やプロトコルの起点となる関数（`@entry`）やプラグインの起動点。旧表記「入口」「起動口」 */
+    @l10n.label("en", "Entry Point")
+    @l10n.label("ja", "エントリポイント")
+    ambient entryPoint: string;
+
+    /** 結合テストでフェイクへ差し替える処理経路の末端。旧表記「流れの端」 */
+    @l10n.label("en", "Terminal")
+    @l10n.label("ja", "終端")
+    ambient terminal: string;
+
+    /** 入口まで伝播する例外の発生箇所（`EntrySource`）。旧表記「出どころ」 */
+    @l10n.label("en", "Source")
+    @l10n.label("ja", "発生源")
+    ambient exceptionSource: string;
+
+    /** テスト時に本物の実装や依存を置き換えるテストダブル。旧表記「にせもの」 */
+    @l10n.label("en", "Fake")
+    @l10n.label("ja", "フェイク")
+    ambient fake: string;
+
+    /** テスト用の模擬 WASM プラグイン。旧表記「にせものプラグイン」 */
+    @l10n.label("en", "Fake Plugin")
+    @l10n.label("ja", "フェイクプラグイン")
+    ambient fakePlugin: string;
+
+    /** 仕様・実装・テストが制約を満たしているかを確かめる行為。旧表記「確かめ」 */
+    @l10n.label("en", "Verification")
+    @l10n.label("ja", "検証")
+    ambient verification: string;
+
+    /** 効果の入口で引数の行状態を実行時に検査する処理（`Base.EntryCheck`）。旧表記「入口の確かめ」 */
+    @l10n.label("en", "Entry Check")
+    @l10n.label("ja", "入口チェック")
+    ambient entryCheck: string;
+
+    /** テストケース内で期待結果を検証する記述。旧表記「足りない確かめ」 */
+    @l10n.label("en", "Assertion")
+    @l10n.label("ja", "アサーション")
+    ambient assertion: string;
+  }
+
+  /** プラグイン・コンパイラ・運用まわりの用語 */
+  namespace plugins {
+    /** 特定ドメインや技術境界のデコレータ・型・契約をまとめた語彙定義 */
+    @l10n.label("en", "Vocabulary")
+    @l10n.label("ja", "語彙")
+    ambient vocabulary: string;
+
+    /** 出力先言語の型・関数形・テストの枠を担う基盤トランスパイラ。旧表記「基底」 */
+    @l10n.label("en", "Base")
+    @l10n.label("ja", "ベース")
+    ambient baseTranspiler: string;
+
+    /** ベースに重ねて特定語彙の出力を担う拡張トランスパイラ。旧表記「相乗り」（英語の Overlay との揺れも Add-on に統一） */
+    @l10n.label("en", "Add-on")
+    @l10n.label("ja", "アドオン")
+    ambient addonTranspiler: string;
+
+    /** 本体なしデコレータが関数本体の前後を包むためにベースが設けるラップ境界（`seams`）。旧表記「継ぎ目」 */
+    @l10n.label("en", "Seam")
+    @l10n.label("ja", "シーム")
+    ambient seam: string;
+
+    /** ベースやアドオンが言語非依存で満たすべき約束事（`*.contracts`）。旧表記「約束」 */
+    @l10n.label("en", "Contract")
+    @l10n.label("ja", "契約")
+    ambient contract: string;
+
+    /** `hozo.toml` の `[[emit]]` 1 件に対応するコード生成単位 */
+    @l10n.label("en", "Emit Unit")
+    @l10n.label("ja", "出力単位")
+    ambient emitUnit: string;
+
+    /** 生成コード上で名前空間の `state` に対する読み書き操作を束ねるインターフェース。旧表記「状態の単位」 */
+    @l10n.label("en", "State Store")
+    @l10n.label("ja", "状態ストア")
+    ambient stateStore: string;
+
+    /** ハーネス統計を集計する際の切り口（`AggregationUnit`） */
+    @l10n.label("en", "Aggregation Unit")
+    @l10n.label("ja", "集計単位")
+    ambient aggregationUnit: string;
+
+    /** 言語ベースやアドオンが生成するコードの形式・規約。旧表記「基底の形」「出力形」 */
+    @l10n.label("en", "Output Format")
+    @l10n.label("ja", "出力形式")
+    ambient outputFormat: string;
+
+    /** ホストからプラグインへ送る呼び出し要求。旧表記「頼みごと」 */
+    @l10n.label("en", "Request")
+    @l10n.label("ja", "リクエスト")
+    ambient request: string;
+
+    /** プラグインプロトコルの処理種別（`read` / `emit` / `coverage` / `import`）。旧表記「頼みごと」 */
+    @l10n.label("en", "Direction")
+    @l10n.label("ja", "ディレクション")
+    ambient direction: string;
+
+    /** 仕様・語彙・ADR の管理責任を持つプロジェクトや領域。旧表記「持ち主」 */
+    @l10n.label("en", "Owner")
+    @l10n.label("ja", "オーナー")
+    ambient owner: string;
+
+    /** TOML や JSON の設定項目名。旧表記「鍵」 */
+    @l10n.label("en", "Key")
+    @l10n.label("ja", "キー")
+    ambient configKey: string;
+
+    /** 解決不能な参照へ IR が割り当てる代替名（`$missing:*`）。旧表記「代わり」 */
+    @l10n.label("en", "Placeholder")
+    @l10n.label("ja", "プレースホルダー")
+    ambient placeholder: string;
+
+    /** コンパイラ・解析器・リンター内部の 1 処理段階。旧表記「リンターの段」 */
+    @l10n.label("en", "Pass")
+    @l10n.label("ja", "パス")
+    ambient compilerPass: string;
+
+    /** 開発ロードマップや設計業務プロセスの大きな工程区分。旧表記「段階」 */
+    @l10n.label("en", "Phase")
+    @l10n.label("ja", "フェーズ")
+    ambient phase: string;
+
+    /** 受け入れテスト単位で切る開発の到達目標（旧: 作り直しの「段 0〜4」） */
+    @l10n.label("en", "Milestone")
+    @l10n.label("ja", "マイルストーン")
+    ambient milestone: string;
+
+    /** `hozoc` 自身の境界を `.hozo` で書き、自身のコードとテストの枠を生成する仕組み。旧表記「自己展開」 */
+    @l10n.label("en", "Self-hosting")
+    @l10n.label("ja", "セルフホスティング")
+    ambient selfHosting: string;
+
+    /** `make generate` 等によって仕様からリポジトリ自身のコードを再生成すること */
+    @l10n.label("en", "Self-generation")
+    @l10n.label("ja", "自己生成")
+    ambient selfGeneration: string;
+  }
+
+  /** 言語仕様・型・分類・検査まわりの用語 */
+  namespace language {
+    /** 入出力境界を持つ操作（`fn`）。文書・UI では「関数」に統一する（IR 内部構造体のみ `Op`） */
+    @l10n.label("en", "Function")
+    @l10n.label("ja", "関数")
+    ambient functionTerm: string;
+
+    /** 本体を仕様に書かず、人や AI が実装の枠を埋める末端の関数 */
+    @l10n.label("en", "Leaf")
+    @l10n.label("ja", "葉")
+    ambient leaf: string;
+
+    /** 葉となる関数宣言（本体も `calls` も持たない `fn`） */
+    @l10n.label("en", "Leaf Function")
+    @l10n.label("ja", "葉の関数")
+    ambient leafFunction: string;
+
+    /** 関数の呼び出し順序・分岐・並行・繰り返し・例外捕捉をつなぐ処理の流れ（Hozo の中核概念） */
+    @l10n.label("en", "Wiring")
+    @l10n.label("ja", "配線")
+    ambient wiring: string;
+
+    /** 言語組み込みの 14 語の基本型（`string`・`int` 等）。旧表記「核の型」 */
+    @l10n.label("en", "Core Type")
+    @l10n.label("ja", "コア型")
+    ambient coreType: string;
+
+    /** 言語組み込みの装飾子（`@hint`・`@entry`・`@repeatable`・`@fakeable`・`@extern`）。旧表記「核の印」 */
+    @l10n.label("en", "Core Marker")
+    @l10n.label("ja", "コアマーカー")
+    ambient coreMarker: string;
+
+    /** 実行時の制約を掛けず設計意図やメタデータとして残す注記（`@hint` 等）。旧表記「印」 */
+    @l10n.label("en", "Annotation")
+    @l10n.label("ja", "注記")
+    ambient annotation: string;
+
+    /** 配線内で値を束縛する `val` 宣言。旧表記「値の入れ物」 */
+    @l10n.label("en", "Binding")
+    @l10n.label("ja", "変数束縛")
+    ambient binding: string;
+
+    /** 複数要素を束ねる物理的・論理的な入れ物（ボードや C4 コンテナ等）。旧表記「入れ物」 */
+    @l10n.label("en", "Container")
+    @l10n.label("ja", "コンテナ")
+    ambient container: string;
+
+    /** 順序付きの要素列（`list<T>` / `T[]`）。旧表記「並び」 */
+    @l10n.label("en", "List")
+    @l10n.label("ja", "リスト")
+    ambient listType: string;
+
+    /** `state` の最外側構造（`list` / `nullable` / `single`） */
+    @l10n.label("en", "State Shape")
+    @l10n.label("ja", "状態の形")
+    ambient stateShape: string;
+
+    /** `list` / `nullable` / `single` の構文キーワード。旧表記「形の語」 */
+    @l10n.label("en", "Container Keyword")
+    @l10n.label("ja", "コンテナ型キーワード")
+    ambient containerKeyword: string;
+
+    /** 例外が運ぶ構造化データの型（`Exception.shape`）。旧表記「例外の形」 */
+    @l10n.label("en", "Exception Payload")
+    @l10n.label("ja", "例外ペイロード")
+    ambient exceptionPayload: string;
+
+    /** `UnionJSON` でアームを判別する共通リテラル型フィールド。旧表記「印」 */
+    @l10n.label("en", "Discriminator")
+    @l10n.label("ja", "判別子")
+    ambient discriminator: string;
+
+    /** `UnionJSON` で判別子がない場合にアームを一意に特定する必須フィールド。旧表記「決め手」 */
+    @l10n.label("en", "Distinguishing Field")
+    @l10n.label("ja", "固有フィールド")
+    ambient distinguishingField: string;
+
+    /** 診断の深刻度区分（`error` / `warning`）。旧表記「重さ」 */
+    @l10n.label("en", "Severity")
+    @l10n.label("ja", "重要度")
+    ambient severity: string;
+
+    /** 規則違反の仕様をエラーとして受理しないこと。旧表記「断る」 */
+    @l10n.label("en", "Reject")
+    @l10n.label("ja", "拒否する")
+    ambient reject: string;
+
+    /** デコレータ適用によって対象関数へ引き継がれる `reads` / `effects` / `implicit calls`（`Op.carried`）。旧表記「運ぶ」「運ばれ〜」 */
+    @l10n.label("en", "Carried")
+    @l10n.label("ja", "付随する")
+    ambient carried: string;
+
+    /** `classify` で他ケースに該当しない残りを受けるケース（`as else`）。旧表記「残りのケース」 */
+    @l10n.label("en", "Fallback Case")
+    @l10n.label("ja", "フォールバックケース")
+    ambient fallbackCase: string;
+
+    /** `classify` で省略可能型の値なし側を受けるケース（`as none`）。旧表記「ない側のケース」 */
+    @l10n.label("en", "Absent Case")
+    @l10n.label("ja", "不在ケース")
+    ambient absentCase: string;
+
+    /** 分類や条件によって対象値の型を限定すること（`as T` / `on C.K`） */
+    @l10n.label("en", "Narrowing")
+    @l10n.label("ja", "型の絞り込み")
+    ambient narrowing: string;
+
+    /** `match` でどのアームにも受けられていない分類ケース。旧表記「受け漏れ」 */
+    @l10n.label("en", "Unhandled Case")
+    @l10n.label("ja", "未処理ケース")
+    ambient unhandledCase: string;
+
+    /** 自アプリの制御外にある連携先システムや外部サービス。旧表記「外部仕組み」 */
+    @l10n.label("en", "External System")
+    @l10n.label("ja", "外部システム")
+    ambient externalSystem: string;
+
+    /** 設計の正本を 1 箇所（`.hozo`）に一元化する原則。旧表記「ただ一つの正」 */
+    @l10n.label("en", "Single Source of Truth (SSOT)")
+    @l10n.label("ja", "単一の正（SSOT）")
+    ambient singleSourceOfTruth: string;
+  }
+
+  /** Web IDE・設計手法・ブランドまわりの用語 */
+  namespace ide {
+    /** ユースケースや業務フローの操作主体。旧表記「担い手」 */
+    @l10n.label("en", "Actor")
+    @l10n.label("ja", "アクター")
+    ambient actor: string;
+
+    /** 仕様を直接追加・編集する Web IDE の作業領域（`hozo.ide.authoring`）。旧表記「記述の場」 */
+    @l10n.label("en", "Authoring")
+    @l10n.label("ja", "オーサリング")
+    ambient authoring: string;
+
+    /** 仕様から生成した図や統計を閲覧・検証する作業領域（`hozo.ide.review`）。旧表記「レビューの場」 */
+    @l10n.label("en", "Review")
+    @l10n.label("ja", "レビュー")
+    ambient review: string;
+
+    /** Web IDE や仕様モデル上の個別操作。旧表記「操作の口」「起案口」 */
+    @l10n.label("en", "Operation")
+    @l10n.label("ja", "操作")
+    ambient operation: string;
+
+    /** MCP 経由で AI アシスタントへ提供する機械的な検索・照会・起案ツール。旧表記「AI の口」 */
+    @l10n.label("en", "Tool")
+    @l10n.label("ja", "ツール")
+    ambient tool: string;
+
+    /** 設計の記述またはレビューのために描く図。旧表記「作図」 */
+    @l10n.label("en", "Diagram")
+    @l10n.label("ja", "ダイアグラム")
+    ambient diagram: string;
+
+    /** ベース言語ごとに型定義を出力する所有元の出力単位（`TypeOwnership`）。旧表記「型の置き場」 */
+    @l10n.label("en", "Type Owner")
+    @l10n.label("ja", "型の定義元")
+    ambient typeOwner: string;
+
+    /** 名前空間が所有するデータ・記憶の定義（`state`）。旧表記「記憶の置き場」 */
+    @l10n.label("en", "State")
+    @l10n.label("ja", "状態")
+    ambient stateTerm: string;
+
+    /** AI の提案（下描き）と人が確定した設計（墨入れ）を分けるブランド原則 */
+    @l10n.label("en", "Drafting and Inking")
+    @l10n.label("ja", "下描きと墨入れ")
+    ambient draftingAndInking: string;
+
+    /** 特定言語・フレームワーク・製品へ固執しないデザイン大原則 */
+    @l10n.label("en", "No Nails")
+    @l10n.label("ja", "釘を打たない")
+    ambient noNails: string;
+  }
+}

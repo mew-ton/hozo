@@ -1,11 +1,11 @@
-// Hozo タイプモデリング図のユースケース（作図と技術語彙の境界は決定 WEBIDE_ADR9、2 図構成・2 モード切替は決定 WEBIDE_ADR10、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// Hozo タイプモデリング図のユースケース（ダイアグラムと技術語彙の境界は決定 WEBIDE_ADR9、2 図構成・2 モード切替は決定 WEBIDE_ADR10、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 // ユースケース図の次段として、Hozo ワイヤリング図（`hozo-wiring.hozo`）と並行して編集する。`read fn` / `effect fn` はHozo ワイヤリング図側が担う。
 // 状態遷移の網羅編集は `statetable.hozo` と同じ分類正本で連動する。
 
 namespace hozo.ide {
-  /** 記述の場（Hozo タイプモデリング図の編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（Hozo タイプモデリング図の編集、検索・参照、MCP 経由の起案） */
   namespace authoring.hozo_type_modeling {
-    /** 記述の場（Hozo タイプモデリング図のボード配置・モード切替。UI 上の操作） */
+    /** オーサリング（Hozo タイプモデリング図のボード配置・モード切替。UI 上の操作） */
     namespace board {
       /** ボードの表示・編集モードを切り替える（概念モード / 型定義モード） */
       @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -40,7 +40,7 @@ namespace hozo.ide {
         boundary: hozo.ide.authoring.uml_usecase.Boundary?
       ): hozo.ide.authoring.hozo_type_modeling.Exception;
 
-      /** 記憶の置き場（Hozo コアの `state`、特定製品・実装非依存）を新しく作ってボードに置く（概念モードから置け、Hozo ワイヤリング図の契約で参照できる） */
+      /** 状態（Hozo コアの `state`、特定製品・実装非依存）を新しく作ってボードに置く（概念モードから置け、Hozo ワイヤリング図の契約で参照できる） */
       @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addStore(
@@ -140,7 +140,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export ambient scalar ExceptionParam;
 
-    /** 記憶の置き場（Hozo コアの `state`：`single<T>` / `nullable<T>` / `list<T>`。特定製品・実装固有の属性は持たない） */
+    /** 状態（Hozo コアの `state`：`single<T>` / `nullable<T>` / `list<T>`。特定製品・実装固有の属性は持たない） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export ambient scalar Store;
 
@@ -164,7 +164,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export ambient scalar Validator;
 
-    // ---- 概念モード: 概念・状態・異常・記憶の置き場の設計（UI: Designer） ----
+    // ---- 概念モード: 概念・状態・異常・状態の設計（UI: Designer） ----
 
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
@@ -272,12 +272,12 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export fn editStoreDescription(store: Store, description: string): Store;
 
-    /** 記憶の置き場の形（`single<T>` / `nullable<T>` / `list<T>`）を設定・変更する */
+    /** 状態の形（`single<T>` / `nullable<T>` / `list<T>`）を設定・変更する */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export fn setStoreShape(store: Store, shape: StoreShape): Store;
 
-    /** 記憶の置き場の正本を削除し、すべてのボード上の配置も消す */
+    /** 状態の正本を削除し、すべてのボード上の配置も消す */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn removeStore(store: Store);
@@ -534,7 +534,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn proposeRemoveException(fault: Exception): hozo.ide.authoring.drafting.Proposal;
 
-    /** 記憶の置き場（Hozo コアの `state`、特定製品・実装非依存）追加・変更・削除の案を作る */
+    /** 状態（Hozo コアの `state`、特定製品・実装非依存）追加・変更・削除の案を作る */
     @prd.usecase.of(hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export fn proposeAddStore(
@@ -579,7 +579,7 @@ namespace hozo.ide {
     ): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（全体俯瞰・UML データモデル図 / 論理 ER 図出力・`unknown` 未確定項目や抜け漏れの検出） */
+  /** レビュー（全体俯瞰・UML データモデル図 / 論理 ER 図出力・`unknown` 未確定項目や抜け漏れの検出） */
   namespace review.hozo_type_modeling {
     /** スコープ内の概念・状態・異常・置き場の全体像を Hozo タイプモデリング図として見る */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)

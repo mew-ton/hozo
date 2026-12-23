@@ -15,6 +15,7 @@ Hozo は、アプリケーション設計の「ただ一つの正（SSOT）」�
 | 構成・ビルド・テスト・CI・ADR・仕様の置き場 | `CONTRIBUTING.md` |
 | 何のための言語か・価値・書き方の指針 | `README.ja.md`、`spec/requirements.hozo` |
 | ブランディング・デザイン大原則・UI 設計のビジュアル資産 | `spec/branding.hozo`、`brand/README.md`（SVG・トークンは `brand/`） |
+| 用語集の正本（英語正本・日本語対訳・表記方針） | `spec/glossary.hozo`（語彙 `l10n` の `@l10n.label` で定義） |
 | プラグインが守る原則 | `plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」「op の中身に立ち入らない」 |
 | サンプル（手書きの期待出力）の扱い | `tests/samples/README.md` |
 
