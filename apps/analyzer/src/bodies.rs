@@ -2625,6 +2625,9 @@ impl Body<'_> {
                 self.locals.extend(declared);
             }
             tree::StmtForm::Assign(assign) => {
+                if self.at(&assign.name.text).is_none() {
+                    self.unfound(&assign.name);
+                }
                 let plain = self.plain(&assign.name.text);
                 let to = self.named(&assign.name.text).filter(|_| plain.is_none());
                 let (expr, arm, type_) = self.expr(&assign.value, to.as_ref());
@@ -2648,6 +2651,9 @@ impl Body<'_> {
                 }));
             }
             tree::StmtForm::Collect(collect) => {
+                if self.at(&collect.name.text).is_none() {
+                    self.unfound(&collect.name);
+                }
                 let plain = self.plain(&collect.name.text);
                 let target = self.named(&collect.name.text).filter(|_| plain.is_none());
                 let to = match &target {
