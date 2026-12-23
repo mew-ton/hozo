@@ -215,6 +215,18 @@ fn expr_token(expr: &tree::Expr) -> Token {
 /// 受ける側の型の位置に書いた式と、その入るアームと、式の型。
 type Placed = (Expr, Option<ArmRef>, Option<Type>);
 
+/// 式が、値を持つか。
+#[derive(PartialEq)]
+enum Holds {
+    Value,
+    /// 値がない。
+    Void,
+    /// 返らない。
+    Never,
+    /// 決まらない: 代わりの名前の呼び出しと、包む相手の呼び出しと、返るブロック。
+    Unsettled,
+}
+
 /// 型をそろえるときの、要素か、アームの本体の、数え方。
 enum Part {
     Typed(Type),
@@ -2140,6 +2152,66 @@ impl Body<'_> {
         }
     }
 
+    fn call_holds(&self, call: &Call) -> Holds {
+        match &call.callee {
+            Callee::Op(callee) => match self.firsts.get(&callee.op) {
+                Some(Decl::Op(op)) => match &op.returns {
+                    None => Holds::Void,
+                    Some(Type::Never(_)) => Holds::Never,
+                    Some(_) => Holds::Value,
+                },
+                _ => Holds::Unsettled,
+            },
+            Callee::Effect(_) => Holds::Void,
+            Callee::Read(_) => Holds::Value,
+            Callee::Proceed(_) => Holds::Unsettled,
+        }
+    }
+
+    fn match_holds(&self, found: &Match) -> Holds {
+        let arms: Vec<Holds> = found
+            .arms
+            .iter()
+            .map(|arm| match &arm.body {
+                ArmBody::Throw(_) => Holds::Never,
+                ArmBody::Call(body) => self.call_holds(&body.call),
+                ArmBody::Atom(_) | ArmBody::None(_) => Holds::Value,
+                ArmBody::Block(body) if body.never => Holds::Never,
+                // `return` の、値のない式は、その式の誤り。`return` で終わらないブロックは、ブロックの形の誤り。
+                ArmBody::Block(_) => Holds::Unsettled,
+            })
+            .collect();
+        let has = |holds: Holds| arms.contains(&holds);
+        if has(Holds::Value) {
+            Holds::Value
+        } else if has(Holds::Unsettled) {
+            Holds::Unsettled
+        } else if has(Holds::Void) {
+            Holds::Void
+        } else {
+            Holds::Never
+        }
+    }
+
+    fn holds(&self, expr: &Expr) -> Holds {
+        match expr {
+            Expr::Call(expr) => self.call_holds(&expr.call),
+            Expr::Match(expr) => self.match_holds(&expr.match_),
+            Expr::Atom(_) => Holds::Value,
+        }
+    }
+
+    /// ANALYZER_REQ99: `into` は、値を受ける先の呼び名。返らない式は、`rejects_never` が真のときだけ、誤り。
+    fn valued(&self, written: &tree::Expr, placed: &Expr, into: &str, rejects_never: bool) {
+        let reason = match self.holds(placed) {
+            Holds::Void => "値を持たない",
+            Holds::Never if rejects_never => "決して返らない",
+            _ => return,
+        };
+        let message = format!("{into}式は、{reason}");
+        self.mistake(Rule::WireReq2, expr_token(written), &message);
+    }
+
     fn never_match(&self, found: &Match) -> bool {
         !found.arms.is_empty()
             && found.arms.iter().all(|arm| match &arm.body {
@@ -2460,6 +2532,7 @@ impl Body<'_> {
         }
         let value = returned.map(|expr| {
             let (placed, arm, type_) = self.expr(expr, to);
+            self.valued(expr, &placed, "return の", false);
             if let Some(to) = to {
                 self.tight(expr, &placed, type_.clone(), to, Position::Body);
             }
@@ -2505,6 +2578,7 @@ impl Body<'_> {
                 let (expr, arm, entered, first) = match &decl.value {
                     Some(value) => {
                         let (expr, arm, type_) = self.expr(value, to);
+                        self.valued(value, &expr, "val に入れる", true);
                         let first = match to {
                             Some(to) => {
                                 self.tight(value, &expr, type_.clone(), to, Position::Entry);
@@ -2543,9 +2617,13 @@ impl Body<'_> {
                 self.locals.extend(declared);
             }
             tree::StmtForm::Assign(assign) => {
+                if self.at(&assign.name.text).is_none() {
+                    self.unfound(&assign.name);
+                }
                 let plain = self.plain(&assign.name.text);
                 let to = self.named(&assign.name.text).filter(|_| plain.is_none());
                 let (expr, arm, type_) = self.expr(&assign.value, to.as_ref());
+                self.valued(&assign.value, &expr, "val に入れる", true);
                 match (plain, &to) {
                     (Some(at), _) => {
                         let compared = self.loose(&assign.value, &expr, type_.clone(), false);
@@ -2565,6 +2643,9 @@ impl Body<'_> {
                 }));
             }
             tree::StmtForm::Collect(collect) => {
+                if self.at(&collect.name.text).is_none() {
+                    self.unfound(&collect.name);
+                }
                 let plain = self.plain(&collect.name.text);
                 let target = self.named(&collect.name.text).filter(|_| plain.is_none());
                 let to = match &target {
@@ -2572,6 +2653,7 @@ impl Body<'_> {
                     _ => None,
                 };
                 let (expr, arm, type_) = self.expr(&collect.value, to.as_ref());
+                self.valued(&collect.value, &expr, "集める", true);
                 match (plain, &to, &target) {
                     (Some(at), ..) => {
                         let compared = self.loose(&collect.value, &expr, type_.clone(), true);
@@ -2610,6 +2692,7 @@ impl Body<'_> {
             tree::StmtForm::Return(expr) => {
                 let to = self.returns.clone();
                 let (placed, arm, type_) = self.expr(expr, to.as_ref());
+                self.valued(expr, &placed, "return の", false);
                 match (expr, &placed, &to) {
                     (tree::Expr::Atom(written), Expr::Atom(placed), _) => {
                         self.check(written, &placed.atom, to.as_ref(), Position::Return);

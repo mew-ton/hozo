@@ -151,6 +151,8 @@ pub trait RuleExamples {
     fn rel_req3(&self) -> crate::generated::ParseError;
     /// throws_req1 は、ケース THROWS_REQ1 に当たる値。
     fn throws_req1(&self) -> crate::generated::ParseError;
+    /// wire_req2 は、ケース WIRE_REQ2 に当たる値。
+    fn wire_req2(&self) -> crate::generated::ParseError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -666,6 +668,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::ThrowsReq1) => {}
             Ok(kind) => panic!("want case THROWS_REQ1, got {}", kind.name()),
             Err(err) => panic!("want case THROWS_REQ1, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/WIRE_REQ2", || {
+        match crate::generated::classify_rule(cases, &x.wire_req2()) {
+            Ok(crate::generated::Rule::WireReq2) => {}
+            Ok(kind) => panic!("want case WIRE_REQ2, got {}", kind.name()),
+            Err(err) => panic!("want case WIRE_REQ2, got error {}", err),
         }
     });
     s.finish();

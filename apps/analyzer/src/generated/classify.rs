@@ -153,6 +153,8 @@ pub enum Rule {
     RelReq3,
     /// `Requirement.ANALYZER_REQ98`
     ThrowsReq1,
+    /// `Requirement.ANALYZER_REQ99`
+    WireReq2,
 }
 
 impl Rule {
@@ -232,6 +234,7 @@ impl Rule {
             Rule::StateReq5 => "STATE_REQ5",
             Rule::RelReq3 => "REL_REQ3",
             Rule::ThrowsReq1 => "THROWS_REQ1",
+            Rule::WireReq2 => "WIRE_REQ2",
         }
     }
 }
@@ -532,6 +535,10 @@ pub trait RuleCases {
     fn throws_req1(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.THROWS_REQ1"))
     }
+    /// wire_req2 はケース WIRE_REQ2 の述語。
+    fn wire_req2(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.WIRE_REQ2"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -612,6 +619,7 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("STATE_REQ5", Rule::StateReq5, c.state_req5(v)),
             ("REL_REQ3", Rule::RelReq3, c.rel_req3(v)),
             ("THROWS_REQ1", Rule::ThrowsReq1, c.throws_req1(v)),
+            ("WIRE_REQ2", Rule::WireReq2, c.wire_req2(v)),
         ],
     )
 }

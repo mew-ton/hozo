@@ -19,7 +19,7 @@
 //!   | `decorated` | デコレータの宣言一つ |
 //!   | `stated` | 状態、効果、`bind` の宣言一つ |
 //!   | `signed` | op 一つの頭（節と、付けたデコレータ） |
-//!   | `wired` | op 一つの、配線の本体か `calls` の節と、例外一つの本体 |
+//!   | `wired` | op 一つの、配線の本体か `calls` の節と、例外一つの本体と、`decorator fn` 一つの本体 |
 //!   | `branched` | op 一つの、配線の本体の分かれ道（`match`、受けた例外の分類、`disjoint`） |
 //!
 //! - `hozo.diagnostics.Rule` のケースのうち、分類 `Rule` にないものは、次のどれか。

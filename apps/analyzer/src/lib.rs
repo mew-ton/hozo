@@ -542,6 +542,9 @@ impl generated::RuleCases for Analyzer {
     fn throws_req1(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ThrowsReq1)
     }
+    fn wire_req2(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq2)
+    }
     fn cls_req10(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq10)
     }

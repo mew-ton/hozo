@@ -3,17 +3,18 @@
 use std::rc::Rc;
 
 use hozo_common::generated::Diagnostic;
-use hozo_ir::generated::{Bind, Classify, Decl, Decorator, Effect, Op, Program, State};
+use hozo_ir::generated::{Bind, Classify, Decl, Decorator, Effect, Exception, Op, Program, State};
 use hozo_runtime::Error;
 
 use generated::{
-    ClassifiedCalls, DeclaredCalls, DecoratedCalls, LintError, Rule, Setting, SignedCalls,
-    StatedCalls,
+    Body, ClassifiedCalls, Cycle, DeclaredCalls, DecoratedCalls, Limits, LintError, Rule, Setting,
+    SignedCalls, StatedCalls, WiredCalls,
 };
 
 #[rustfmt::skip]
 pub mod generated;
 
+mod body;
 mod carried;
 mod classified;
 mod cycles;
@@ -27,6 +28,7 @@ mod reported;
 mod signed;
 mod stated;
 mod walk;
+mod wired;
 
 /// 葉の実装。
 pub struct Lint;
@@ -228,6 +230,103 @@ impl generated::Leaves for Lint {
         signed::signed(calls, program)
     }
 
+    fn op_body(&self, program: &Program, unit: &Op) -> Result<Body, Error> {
+        Ok(body::of_op(program, unit))
+    }
+
+    fn exception_body(&self, program: &Program, unit: &Exception) -> Result<Body, Error> {
+        Ok(body::of_exception(program, unit))
+    }
+
+    fn decorator_body(&self, program: &Program, unit: &Decorator) -> Result<Body, Error> {
+        Ok(body::of_decorator(program, unit))
+    }
+
+    fn cycles(&self, program: &Program) -> Result<Vec<Cycle>, Error> {
+        Ok(cycles::cycles(program))
+    }
+
+    fn valid_returns(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::misplaced_returns(body))
+    }
+
+    fn valid_val_names(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::shadowing_names(body))
+    }
+
+    fn valid_val_count(&self, body: &Body, limits: &Limits) -> Result<Vec<LintError>, Error> {
+        Ok(wired::many_vals(body, limits))
+    }
+
+    fn valid_acyclic(&self, found: &Vec<Cycle>, unit: &Op) -> Result<Vec<LintError>, Error> {
+        Ok(wired::led_cycles(found, unit))
+    }
+
+    fn valid_vals_read(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::unread_vals(body))
+    }
+
+    fn valid_never_place(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::misplaced_nevers(body))
+    }
+
+    fn valid_assigned_reads(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::early_reads(body))
+    }
+
+    fn valid_assign_targets(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::refused_assigns(body))
+    }
+
+    fn valid_empty_vals(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::empty_vals(body))
+    }
+
+    fn valid_return_blocks(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::enclosed_returns(body))
+    }
+
+    fn valid_collect_targets(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::refused_collects(body))
+    }
+
+    fn valid_exception_body(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::exception_statements(body))
+    }
+
+    fn valid_nesting(&self, body: &Body, limits: &Limits) -> Result<Vec<LintError>, Error> {
+        Ok(wired::deep_nesting(body, limits))
+    }
+
+    fn valid_extern_calls(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::extern_calls(body))
+    }
+
+    fn valid_exported_calls(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::unexported_calls(body))
+    }
+
+    fn valid_own_calls(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::foreign_calls(body))
+    }
+
+    fn valid_operations(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::unshaped_operations(body))
+    }
+
+    fn valid_list_writes(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::list_writes(body))
+    }
+
+    fn wired(
+        &self,
+        calls: &dyn WiredCalls,
+        program: &Program,
+        limits: &Limits,
+    ) -> Result<Vec<LintError>, Error> {
+        wired::wired(calls, program, limits)
+    }
+
     fn reported(
         &self,
         errors: &Vec<LintError>,
@@ -332,6 +431,54 @@ impl generated::RuleCases for Lint {
     }
     fn dec_req23(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::DecReq23)
+    }
+    fn wire_req3(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq3)
+    }
+    fn wire_req4(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq4)
+    }
+    fn wire_req6(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq6)
+    }
+    fn wire_req7(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq7)
+    }
+    fn wire_req8(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq8)
+    }
+    fn wire_req9(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq9)
+    }
+    fn wire_req10(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq10)
+    }
+    fn wire_req11(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq11)
+    }
+    fn wire_req12(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq12)
+    }
+    fn wire_req13(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq13)
+    }
+    fn wire_req14(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq14)
+    }
+    fn wire_req17(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq17)
+    }
+    fn wire_req18(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq18)
+    }
+    fn wire_req20(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq20)
+    }
+    fn ns_req5(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::NsReq5)
+    }
+    fn state_req6(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::StateReq6)
     }
 }
 

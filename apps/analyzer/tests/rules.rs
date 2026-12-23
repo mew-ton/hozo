@@ -111,6 +111,7 @@ passing! {
     bind_req2 => "BIND_REQ2",
     bind_req5 => "BIND_REQ5",
     wire_req19 => "WIRE_REQ19",
+    wire_req2 => "WIRE_REQ2",
     state_req5 => "STATE_REQ5",
     rel_req3 => "REL_REQ3",
     throws_req1 => "THROWS_REQ1",

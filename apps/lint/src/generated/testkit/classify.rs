@@ -65,8 +65,6 @@ pub trait RuleExamples {
     fn dec_req21(&self) -> crate::generated::LintError;
     /// dec_req23 は、ケース DEC_REQ23 に当たる値。
     fn dec_req23(&self) -> crate::generated::LintError;
-    /// wire_req2 は、ケース WIRE_REQ2 に当たる値。
-    fn wire_req2(&self) -> crate::generated::LintError;
     /// wire_req3 は、ケース WIRE_REQ3 に当たる値。
     fn wire_req3(&self) -> crate::generated::LintError;
     /// wire_req4 は、ケース WIRE_REQ4 に当たる値。
@@ -329,13 +327,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::DecReq23) => {}
             Ok(kind) => panic!("want case DEC_REQ23, got {}", kind.name()),
             Err(err) => panic!("want case DEC_REQ23, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/WIRE_REQ2", || {
-        match crate::generated::classify_rule(cases, &x.wire_req2()) {
-            Ok(crate::generated::Rule::WireReq2) => {}
-            Ok(kind) => panic!("want case WIRE_REQ2, got {}", kind.name()),
-            Err(err) => panic!("want case WIRE_REQ2, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/WIRE_REQ3", || {
