@@ -2586,6 +2586,21 @@ pub trait Requirements {
     /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
     /// 指している設計: hozo.analyzer.validPlacedValues
     fn analyzer_req100(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req101 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ101: 配線の本体の `match`（受けた例外を分ける `catch` も）のうち、アームが、分類のケースと合わないものを、診断にする: 重さは
+    /// error。
+    ///
+    /// | 当たるもの | コード | 位置 |
+    /// |---|---|---|
+    /// | 名前で並べたケースに、分類のケースでないものか、その `match` で二度目のものがある `match` | `MATCH_REQ2` | 分類の名前 |
+    /// | `else` のアームがなく、名前で並べていないケースのある `match`。読めなかったアームを持つものと、アームのないものは、除く | `MATCH_REQ2` | 分類の名前 |
+    /// | 受けるケース（`MatchArm.cases`）のない、`else` のアーム | `MATCH_REQ8` | そのアーム |
+    ///
+    /// - `MATCH_REQ2` は、`match` 一つに、診断一つ。
+    /// - 分類のケースは、宣言したケース。標準の分類は、`list` が `Empty`、`HasItems`、`nullable` が `None`、`Some`。
+    /// - 代わりの名前（`language.IRSpec.Missing`）の分類の `match` は、当たらない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
+    /// 指している設計: hozo.analyzer.validPlacedValues
+    fn analyzer_req101(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3060,6 +3075,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ100", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req100(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ101", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req101(&mut t);
         t.finish();
     });
     s.finish();

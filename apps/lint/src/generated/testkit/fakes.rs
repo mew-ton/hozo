@@ -68,11 +68,8 @@ pub struct LeavesFake {
     pub valid_operations: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
     pub valid_list_writes: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
     pub wired: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, crate::generated::Limits), Vec<crate::generated::LintError>>,
-    pub matches: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::Matched>>,
     pub caught_matches: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::CaughtMatch>>,
     pub disjoints: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::Disjointed>>,
-    pub valid_exhaustive: hozo_runtime::testing::Fake<(Vec<crate::generated::Matched>,), Vec<crate::generated::LintError>>,
-    pub valid_else: hozo_runtime::testing::Fake<(Vec<crate::generated::Matched>,), Vec<crate::generated::LintError>>,
     pub valid_caught_cases: hozo_runtime::testing::Fake<(Vec<crate::generated::CaughtMatch>,), Vec<crate::generated::LintError>>,
     pub valid_disjoint_throws: hozo_runtime::testing::Fake<(Vec<crate::generated::Disjointed>,), Vec<crate::generated::LintError>>,
     pub valid_disjoint_reads: hozo_runtime::testing::Fake<(Vec<crate::generated::Disjointed>,), Vec<crate::generated::LintError>>,
@@ -336,24 +333,12 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.wired.call("LeavesFake.wired", (<hozo_ir::generated::Program>::clone(program), <crate::generated::Limits>::clone(limits)), Some(&|| self.real.wired(calls, program, limits)))
     }
 
-    fn matches(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::Matched>, hozo_runtime::Error> {
-        self.fake.matches.call("LeavesFake.matches", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.matches(program, unit)))
-    }
-
     fn caught_matches(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::CaughtMatch>, hozo_runtime::Error> {
         self.fake.caught_matches.call("LeavesFake.caught_matches", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.caught_matches(program, unit)))
     }
 
     fn disjoints(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::Disjointed>, hozo_runtime::Error> {
         self.fake.disjoints.call("LeavesFake.disjoints", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.disjoints(program, unit)))
-    }
-
-    fn valid_exhaustive(&self, found: &Vec<crate::generated::Matched>) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_exhaustive.call("LeavesFake.valid_exhaustive", (<Vec<crate::generated::Matched>>::clone(found),), Some(&|| self.real.valid_exhaustive(found)))
-    }
-
-    fn valid_else(&self, found: &Vec<crate::generated::Matched>) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_else.call("LeavesFake.valid_else", (<Vec<crate::generated::Matched>>::clone(found),), Some(&|| self.real.valid_else(found)))
     }
 
     fn valid_caught_cases(&self, found: &Vec<crate::generated::CaughtMatch>) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
