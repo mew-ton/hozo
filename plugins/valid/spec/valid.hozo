@@ -1,17 +1,17 @@
-// 語彙 valid（決定 REPO_ADR118、MAIN_ADR307、VALID_ADR5、LANG_ADR57）。**持ち主は、このファイル**: 語彙のプラグイン valid が、マニフェストの vocabulary で配る
+// 語彙 valid（決定 REPO_ADR118、MAIN_ADR307、VALID_ADR5、LANG_ADR57）。**オーナーは、このファイル**: 語彙のプラグイン valid が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/spec/vocab.hozo「読み込み」）。名前空間は二つ。
 //   - valid: 語彙の宣言（制約のデコレータ）と、その意味。語彙を使う仕様が読む。
-//   - valid.contracts: 語彙 valid を実装するトランスパイラが、振る舞いで満たす約束（制約の意味と、確かめ方）。実装するプラグイン（Go は go-valid）の
-//     プロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
+//   - valid.contracts: 語彙 valid を実装するトランスパイラが、振る舞いで満たす契約（制約の意味と、確かめ方）。実装するプラグイン（Go は go-valid）の
+//     プロジェクトが、要求ごとの、テストの枠を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-valid/spec/go-valid.hozo、plugins/rust-valid/spec/rust-valid.hozo）は、ここの意味の上に、その言語での具体の意味を重ねる。
-// 何を見るかと、元の型の決め方は plugins/valid/spec/requirements.hozo。語彙を使う仕様が守る、使い方の決まり（反した仕様は、語彙のプラグイン valid が断る）の
-// 持ち主は、配らない仕様のファイル plugins/valid/spec/requirements.hozo の要求 hozo.valid.Requirement（決定 LANG_ADR109）。
-// 約束は、分類二つ: 制約が通す値の Constraint と、確かめ方の Check。Constraint のケースの名前は、番号（VALID_REQ1〜VALID_REQ2。宣言の順）で、
+// 何を見るかと、元の型の決め方は plugins/valid/spec/requirements.hozo。語彙を使う仕様が守る、使い方の決まり（反した仕様は、語彙のプラグイン valid が拒否する）の
+// オーナーは、配らない仕様のファイル plugins/valid/spec/requirements.hozo の要求 hozo.valid.Requirement（決定 LANG_ADR109）。
+// 契約は、分類二つ: 制約が通す値の Constraint と、確かめ方の Check。Constraint のケースの名前は、番号（VALID_REQ1〜VALID_REQ2。宣言の順）で、
 // 使い方の決まりの番号（VALID_REQ3〜）は、その続き。Check のケースの名前は、中身を言う名前（番号の続きを使わない。決定 VALID_ADR5）。
 //
 // ## length が数えるもの
 //
-// - `valid.length` は、付けた先で、数えるものが変わる: 文字列（scalar か、フィールド）なら、文字の数。配列のフィールドなら、要素の数。配列の要素に掛けるなら、要素の型（scalar）に付ける。意味の持ち主は `plugins/valid/spec/requirements.hozo`（決定 GOVALID_ADR1）。
+// - `valid.length` は、付けた先で、数えるものが変わる: 文字列（scalar か、フィールド）なら、文字の数。配列のフィールドなら、要素の数。配列の要素に掛けるなら、要素の型（scalar）に付ける。意味のオーナーは `plugins/valid/spec/requirements.hozo`（決定 GOVALID_ADR1）。
 
 namespace valid {
   decorator min(value: int | float) for scalar, field;
@@ -24,7 +24,7 @@ namespace valid {
   decorator pattern(regex: string) for scalar, field;
   decorator format(name: string) for scalar, field;   // "email" / "uri" / "uuid" など
 
-  /** 語彙 valid の、言語に依らない約束 */
+  /** 語彙 valid の、言語に依らない契約 */
   namespace contracts {
     /**
      * 制約の意味: 標準の制約（`@valid.min`、`@valid.max`、`@valid.length`、`@valid.pattern`、`@valid.format`）が、どの値を通すかは、この分類の
@@ -44,7 +44,7 @@ namespace valid {
        * | `pattern(regex)` | 元の型が `string` | 正規表現 `regex` が、値のどこかに当たる（値の全体に当てるなら、`^` と `$` を書く） | `pattern` |
        * | `format(name)` | 元の型が `string` | 名前 `name` の形式（Constraint.VALID_REQ2）の文字列 | `format` |
        *
-       * 「元の型」の決め方の持ち主は `plugins/valid/spec/requirements.hozo`。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）の持ち主は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
+       * 「元の型」の決め方のオーナーは `plugins/valid/spec/requirements.hozo`。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）のオーナーは、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
        *
        * - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
        * - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/spec/requirements.hozo`）。
@@ -57,7 +57,7 @@ namespace valid {
       VALID_REQ1;
 
       /**
-       * 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #738）。
+       * 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が拒否する。形式を足す道: 未決: #738）。
        *
        * | `name` | 通す文字列 |
        * |---|---|
@@ -72,7 +72,7 @@ namespace valid {
     /**
      * 確かめ方: 制約を確かめるコードが、どの型の値を確かめ、どの順に確かめ、違反をどう返すかは、この分類のケースが言うとおりでなければ
      * ならない。制約を確かめるコードを出すトランスパイラ（Go は go-valid、Rust は rust-valid）は、どれも、これに合わせ、自分のプロジェクトの要求として、
-     * ケースごとのテストの口を埋める。その言語での書き方（確かめる関数の形、違反を運ぶ型）は、そのトランスパイラの仕様が決める
+     * ケースごとのテストの枠を埋める。その言語での書き方（確かめる関数の形、違反を運ぶ型）は、そのトランスパイラの仕様が決める
      * （決定 VALID_ADR5）。違ってよい振る舞いは、ケースが、違ってよいと書く。書いていなければ、違いは、トランスパイラの不具合。
      */
     classify Check of never {
@@ -98,7 +98,7 @@ namespace valid {
        *   引数（`main/spec/grammar.hozo`「exception / effect / read」）。
        * - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
        * - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
-       *   別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
+       *   別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を拒否するかと、拒否する範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
        *   違ってよい（未決: #738）。
        *
        * 規則の写しは、`plugins/valid/validvocab` の `Checked`。
@@ -112,11 +112,11 @@ namespace valid {
        * 違反の名前（`Constraint.VALID_REQ1`（通す値と、違反の名前）の表）を持つ。違反は、次の順に確かめて、**すべて集める**（最初の一つで
        * 止めない）。
        *
-       * - **scalar**: 元の型が、確かめる scalar なら、まず、その確かめ。次に、自分に付いた制約を、書かれた順に。
+       * - **scalar**: 元の型が、確かめる scalar なら、まず、その検証。次に、自分に付いた制約を、書かれた順に。
        * - **model**: フィールドの順に、フィールドごとに、次の二つを、この順で。どちらもないフィールドは、飛ばす。
-       *   1. フィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）が、確かめる型なら、その値の確かめ。
+       *   1. フィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）が、確かめる型なら、その値の検証。
        *   2. フィールドに付いた制約を、書かれた順に。
-       * - **union**: 値が当たっているアームの型が、確かめる scalar か model なら、その値の確かめ。そうでなければ、違反はない。
+       * - **union**: 値が当たっているアームの型が、確かめる scalar か model なら、その値の検証。そうでなければ、違反はない。
        *
        * フィールドの型が包まれているとき:
        *
@@ -144,10 +144,10 @@ namespace valid {
        * | 配列のフィールドの要素 | `<フィールドの名前>[<添字>]`。添字は、0 から数えた十進。入れ子の配列は、続けて書く（`grid[0][1]`） |
        * | インデックスの model の値 | `<フィールドの名前>[<キー>]`。キーは、キーの文字列 |
        *
-       * - **中の値の確かめ**（`Check.Order`（確かめる順と、違反の列）の、フィールドの型の確かめ）が返した違反は、その違反の道に、
+       * - **中の値の検証**（`Check.Order`（確かめる順と、違反の列）の、フィールドの型の検証）が返した違反は、その違反の道に、
        *   その値への道（上の表）を前置する: 違反の道が `""` なら、その値への道だけ。そうでなければ、`<その値への道>.<違反の道>`
        *   （`lines[2].quantity`、`next.next.name`）。
-       * - 元の scalar の確かめが返した違反と、union の、値が当たっているアームの確かめが返した違反は、道を変えない: 道に、アームの名前は、
+       * - 元の scalar の検証が返した違反と、union の、値が当たっているアームの検証が返した違反は、道を変えない: 道に、アームの名前は、
        *   入れない（通信の上の値にも、アームの名前は、ない）。
        * - 道に足すのは、この規則の文字だけ。フィールドの名前と、キーの文字列は、そのまま書く（逃がさない）。
        */

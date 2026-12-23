@@ -1,10 +1,10 @@
 /**
  * リンター: IR（`language.ir.Program`）を読み、規則に反する所を、診断にして返す。
  *
- * - 受け取るのは、IR と、配線の本体の上限と、規則の重さの設定（決定 LINT_ADR1）。仕様のファイルと、設定のファイルには、触れない
+ * - 受け取るのは、IR と、配線の本体の上限と、規則の重要度の設定（決定 LINT_ADR1）。仕様のファイルと、設定のファイルには、触れない
  *   （決定 REPO_ADR166）。
  * - この仕様が持つのは、規則ごとの判定と、判定が確かめる IR の単位と、段と、誤りを診断にすること（決定 LINT_ADR2）。規則の条件の
- *   持ち主は、`Requirement.LINT_REQ1`。IR の歩き方と、条件の確かめ方は、葉の実装が持つ。
+ *   オーナーは、`Requirement.LINT_REQ1`。IR の歩き方と、条件の検証方は、葉の実装が持つ。
  * - 判定の葉（`valid` で始まる名前）は、IR の単位一つ（引数 `unit`）か、その単位から求めた材料を確かめ、規則一つの誤りを返す。
  *   戻り値の型の絞り込みが、その規則。引数 `program` は、ほかの宣言を引くための IR。
  * - 段の葉は、`calls` の op: 本体を持たず、IR から、その段の単位を取り出して、材料を求める葉と、判定の葉だけを呼ぶ。
@@ -31,7 +31,7 @@ namespace hozo.lint {
   /** 要求: リンターが、満たし続けること */
   classify Requirement of never {
     /**
-     * 規則（`Rule` のケース）ごとに、その規則に反する所を、すべて、誤り（`LintError`）にする。規則の条件と、誤りの位置の持ち主は、
+     * 規則（`Rule` のケース）ごとに、その規則に反する所を、すべて、誤り（`LintError`）にする。規則の条件と、誤りの位置のオーナーは、
      * `main/spec/diagnostics/rule.hozo` の `hozo.diagnostics.Rule` の、同じ名前のケースと、その規則のテストの例。
      *
      * - 誤りのコード（`LintError.code`）は、規則のケース名。
@@ -40,11 +40,11 @@ namespace hozo.lint {
     LINT_REQ1;
 
     /**
-     * 誤りは、規則の重さで、診断にする。
+     * 誤りは、規則の重要度で、診断にする。
      *
-     * - 規則の重さは、設定（`Setting`）のうち、鍵が、その規則の `@configurable` の鍵と同じものの重さ。なければ、`@configurable`
-     *   の、既定の重さ。`@configurable` のない規則は、error。
-     * - 重さが `off` の規則の誤りは、診断にしない。
+     * - 規則の重要度は、設定（`Setting`）のうち、鍵が、その規則の `@configurable` の鍵と同じものの重要度。なければ、`@configurable`
+     *   の、既定の重要度。`@configurable` のない規則は、error。
+     * - 重要度が `off` の規則の誤りは、診断にしない。
      * - 鍵が、どの規則の `@configurable` の鍵でもない設定は、読まない。
      * - 診断のコード、メッセージ、位置は、誤りのもの。
      */
@@ -73,10 +73,10 @@ namespace hozo.lint {
   }
 
   /**
-   * 設定で、重さを変えられる規則（決定 LINT_ADR3）。重さの決まり方は、`Requirement.LINT_REQ2`。
+   * 設定で、重要度を変えられる規則（決定 LINT_ADR3）。重要度の決まり方は、`Requirement.LINT_REQ2`。
    *
    * @param key 設定の鍵
-   * @param level 既定の重さ（`Level` の値）
+   * @param level 既定の重要度（`Level` の値）
    */
   @hint decorator configurable(key: string, level: string) for case of LintError;
 
@@ -188,7 +188,7 @@ namespace hozo.lint {
 
   // ---- 段 `classified`: 分類の宣言一つ ----
 
-  /** 重なるケース名と、二つ目からの、残りのケース（`as else`）と、`as none` のケースを探す */
+  /** 重なるケース名と、二つ目からの、フォールバックケース（`as else`）と、`as none` のケースを探す */
   fn validCaseNames(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ1>;
 
   /** ケースを一つも持たない分類を探す */
@@ -254,11 +254,11 @@ namespace hozo.lint {
 
   // ---- 段 `signed`: op 一つの頭 ----
 
-  /** 名前空間が持つもの一つ。持ち主の見つからないものは、材料に入れない */
+  /** 名前空間が持つもの一つ。オーナーの見つからないものは、材料に入れない */
   model Owned {
     /** 言葉に使う呼び名 */
     text: string;
-    /** 持ち主の名前空間: 宣言は、その名前空間。直に書いた効果は、その状態の名前空間 */
+    /** オーナーの名前空間: 宣言は、その名前空間。直に書いた効果は、その状態の名前空間 */
     namespace: string;
   }
 
@@ -331,7 +331,7 @@ namespace hozo.lint {
   fn opHead(program: language.ir.Program, unit: language.ir.Op, found: Cycle[]): Head;
 
   /**
-   * 適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
+   * 適用が運ぶ効果と、`halts` の効果のうち、オーナーが、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
    * op 一つに、一度だけ数える
    */
   fn validCarriedEffects(head: Head): list<LintError on Rule.STATE_REQ2>;
@@ -496,7 +496,7 @@ namespace hozo.lint {
     read: boolean;
   }
 
-  /** 値を入れる文と、集める文を、断るわけ */
+  /** 値を入れる文と、集める文を、拒否するわけ */
   union Refusal {
     /** 指すものが、引数 */
     Param: "param";
@@ -526,7 +526,7 @@ namespace hozo.lint {
     collect: boolean;
     name: string;
     span: language.ir.Span;
-    /** 断るわけ（調べる順は、`Refusal` のケースの順で、最初に当たるもの）。断らないなら、ない */
+    /** 拒否するわけ（調べる順は、`Refusal` のケースの順で、最初に当たるもの）。断らないなら、ない */
     refused: Refusal?;
   }
 
@@ -548,7 +548,7 @@ namespace hozo.lint {
     foreign: boolean;
     /** 相手の op が、`export` を持つか（op でなければ、偽） */
     exported: boolean;
-    /** 相手の op が、核の印 `extern` を持つか（op でなければ、偽） */
+    /** 相手の op が、コアマーカー `extern` を持つか（op でなければ、偽） */
     extern: boolean;
     /** 直に呼んだ操作の、状態の形（直に呼んだ操作でなければ、ない） */
     shape: language.ir.StateShape?;
@@ -562,7 +562,7 @@ namespace hozo.lint {
     span: language.ir.Span;
     /** 単位が、`return` を書けるか: 返す型（`never` も）を書いた op と、例外 */
     valued: boolean;
-    /** 単位が、核の印 `extern` を持つ op か */
+    /** 単位が、コアマーカー `extern` を持つ op か */
     extern: boolean;
     /** ブロック（いちばん外が、最初。ほかは、書いた順）。本体のない単位は、空 */
     blocks: Block[];
@@ -631,7 +631,7 @@ namespace hozo.lint {
   /** 代入の済んでいない `val` の、読み出しを探す */
   fn validAssignedReads(body: Body): list<LintError on Rule.WIRE_REQ10>;
 
-  /** 値を入れる文のうち、断るものを探す */
+  /** 値を入れる文のうち、拒否するものを探す */
   fn validAssignTargets(body: Body): list<LintError on Rule.WIRE_REQ11>;
 
   /** 空で宣言した `val` のうち、断られなかった、値を入れる文も、集める文も、持たないものを探す */
@@ -640,7 +640,7 @@ namespace hozo.lint {
   /** 書けないブロックに書いた `return` を探す */
   fn validReturnBlocks(body: Body): list<LintError on Rule.WIRE_REQ13>;
 
-  /** 集める文のうち、断るものを探す */
+  /** 集める文のうち、拒否するものを探す */
   fn validCollectTargets(body: Body): list<LintError on Rule.WIRE_REQ14>;
 
   /** 例外の本体の、形の値を作る文でないものを探す */
@@ -649,7 +649,7 @@ namespace hozo.lint {
   /** 入れ子の点数が、上限（`Limits.maxNesting`）を超える本体を探す */
   fn validNesting(body: Body, limits: Limits): list<LintError on Rule.WIRE_REQ18>;
 
-  /** 核の印 `extern` のない op の呼び出しのうち、相手が、`extern` の付いた op のものを探す */
+  /** コアマーカー `extern` のない op の呼び出しのうち、相手が、`extern` の付いた op のものを探す */
   fn validExternCalls(body: Body): list<LintError on Rule.WIRE_REQ20>;
 
   /** 呼び出しのうち、相手が、別の名前空間の、`export` のない op のものを探す */
@@ -767,7 +767,7 @@ namespace hozo.lint {
 
   // ---- 診断 ----
 
-  /** 規則の重さ */
+  /** 規則の重要度 */
   export union Level {
     /** 診断にしない */
     Off: "off";
@@ -775,14 +775,14 @@ namespace hozo.lint {
     Error: "error";
   }
 
-  /** 規則の重さの設定一つ */
+  /** 規則の重要度の設定一つ */
   export model Setting {
     /** 規則の `@configurable` の鍵 */
     key: string;
     level: Level;
   }
 
-  /** 誤りを、規則の重さで、診断にする。重さが `off` の規則の誤りは、捨てる。並びは、誤りの並び */
+  /** 誤りを、規則の重要度で、診断にする。重要度が `off` の規則の誤りは、捨てる。並びは、誤りの並び */
   @prd.satisfies(Requirement.LINT_REQ2)
   fn reported(errors: LintError[], settings: Setting[]): hozo.common.Diagnostic[];
 
@@ -824,7 +824,7 @@ namespace hozo.lint {
    *
    * @param program 確かめる IR
    * @param limits 配線の本体の上限
-   * @param settings 規則の重さの設定
+   * @param settings 規則の重要度の設定
    */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ2, Requirement.LINT_REQ3)
   export fn lint(program: language.ir.Program, limits: Limits, settings: Setting[]): hozo.common.Diagnostic[] {

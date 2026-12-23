@@ -2,7 +2,7 @@
  * コマンドライン `hozoc`: 引数を読み、作業ディレクトリのファイルを読んで、ツール（`apps/` の下のプロジェクト）を呼び、結果を表示する。
  *
  * - OS（ファイル、標準出力、終了コード）に触れるのは、このプロジェクトだけ（決定 REPO_ADR166）。
- * - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の約束 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
+ * - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の契約 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
  * - プロジェクトのルートは、作業ディレクトリ。設定のファイルは、作業ディレクトリの `hozo.toml` だけを見る: 親のディレクトリは、探さず、
  *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。
  * - 表示の形式は、text だけ（`main/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
@@ -20,7 +20,7 @@ namespace hozo.cli {
      * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
      * - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
      * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
-     * - リンターに渡す上限と、規則の重さの設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
+     * - リンターに渡す上限と、規則の重要度の設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
      * - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
      */
     CLI_REQ11;

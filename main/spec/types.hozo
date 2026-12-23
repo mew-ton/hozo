@@ -1,5 +1,5 @@
 // 型システム・互換・継承・絞り込み・式と引数の型規則。
-// 診断コード・条件・重さの正本は `hozo.diagnostics.Rule`。
+// 診断コード・条件・重要度の正本は `hozo.diagnostics.Rule`。
 
 namespace hozo.types {
   /**
@@ -24,7 +24,7 @@ namespace hozo.types {
     /**
      * 形の書き方（`single<T>` / `nullable<T>` / `list<T>`）と構造等価。
      *
-     * @spec.rule `single<T>` = `T`、`nullable<T>` = `T?`（`optional(T)`）、`list<T>` = `T[]`（`array(T)`）とし、`T??` は `T?` へ正規化する。デコレータ引数の `?` も同じ省略。表示は `T?`/`T[]`（状態見出しのみ形の語）
+     * @spec.rule `single<T>` = `T`、`nullable<T>` = `T?`（`optional(T)`）、`list<T>` = `T[]`（`array(T)`）とし、`T??` は `T?` へ正規化する。デコレータ引数の `?` も同じ省略。表示は `T?`/`T[]`（状態見出しのみコンテナ型キーワード）
      * @spec.rule 等価: 構造一致で判定。`ref` は FQN 一致、`case` は分類・ケース集合・`of` 一致、`literal` は種別と値の一致（整数 `1` と小数 `1.0` は不一致）
      */
     @spec.follows(hozo.language.IRSpec.Normalization)
@@ -60,7 +60,7 @@ namespace hozo.types {
      * 分類ケースの絞り込みと `match` アーム内の型決定。
      *
      * @spec.rule 絞り込める型 S→T（違反 `CLS_REQ6`）: (1) T→S が互換、または (2) S（`optional` 除去後）が `union(arms)` で T がそのいずれかのアーム型と等しい。リテラル型 T は S が閉じた型であること（`CLS_REQ11`）
-     * @spec.rule 型で決まる絞り込み（`CaseTyping.by`）: `presence`（`S = optional(T)`）、`variant`（S が `union(arms)` で T がアーム型）、`literal`（S の `optional` 除去後が `boolean` で T が `true`/`false`）。それ以外は `predicate`。`as else` は `by: "else"`、`as none` は `by: "none"`。残りのケース/`as none` での型は `variant` かつ残りアーム 1 個のときのみそのアーム型、他は S のまま
+     * @spec.rule 型で決まる絞り込み（`CaseTyping.by`）: `presence`（`S = optional(T)`）、`variant`（S が `union(arms)` で T がアーム型）、`literal`（S の `optional` 除去後が `boolean` で T が `true`/`false`）。それ以外は `predicate`。`as else` は `by: "else"`、`as none` は `by: "none"`。フォールバックケース/`as none` での型は `variant` かつ残りアーム 1 個のときのみそのアーム型、他は S のまま
      * @spec.rule `match` アーム内の対象型（外型 X、受けるケース列 Ks、先勝ち）: (1) 標準分類は `by nullable` の `Some` のみで `optional(T)`→`T`、他は X。(2) 状態分類は全ケースが同一 `as` 型 T なら T（X→T なら X）。(3) 値/op 分類は `case(C, Ks, B)`（X の絞り込み除去後を X' とし、2 ケース以上の `else` は X'、全ケース同一 `as` 型 T なら T（X'→T なら X'、T 自身が絞り込み型ならそのまま T）、他は X'）。前分類の絞り込みは引き継がない（同時保持は未決: #736）。対象 `Atom` とその長いパスへ適用（リテラル・`bind` 位置除く）、`Match.arms[].narrowed` へ記録
      * @spec.rule ケースが分かっている値: `case(C, Ks, ...)` 型を持つ値のみ（行またぎ追跡はしない）。ネスト `match` では内側絞り込みを重ねる
      */

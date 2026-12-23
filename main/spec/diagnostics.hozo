@@ -1,15 +1,15 @@
 // 本体の診断規則を要求として持つ名前空間 `hozo.diagnostics` の印と診断仕様。
-// **本体の規則の持ち主は、この名前空間の、要求の分類のケースと、断り方の例外**（main/spec/diagnostics/ の下の、分類ごとのファイル）。
+// **本体の規則のオーナーは、この名前空間の、要求の分類のケースと、エラー例外**（main/spec/diagnostics/ の下の、分類ごとのファイル）。
 // 書き方は要求例外方式:
 //   - エラーコードは、要求のケースの名前（RES_REQ1）。条件は、ケースの説明。形を決めた決定は、ケースの @adr.decided が指す。
-//   - 断り方は、例外。例外の @error が、要求のケースと、重さ（書かなければ error。warning は error.Severity.Warning）を指す。
+//   - エラー定義は、例外。例外の @error が、要求のケースと、重要度（書かなければ error。warning は error.Severity.Warning）を指す。
 //     診断の Data（機械が読む形の値）は、例外の引数。
-//   - 例外を持たないケースは、診断を出さない要求: 計算や、正規化で守るもの、文法で閉じるもの、ほかの要求が断るもの。
-// 文書（docs/）は、規則の背景と、手続きの全体を説明し、条件と重さの表を持たない。どの単位の対象でもない: コードには、ならない。
+//   - 例外を持たないケースは、診断を出さない要求: 計算や、正規化で守るもの、文法で閉じるもの、ほかの要求が拒否するもの。
+// 文書（docs/）は、規則の背景と、手続きの全体を説明し、条件と重要度の表を持たない。どの単位の対象でもない: コードには、ならない。
 // プラグイン固有の診断は各プラグイン仕様が持つ。
 //
 // 診断の文言（メッセージ）は実装側で組み立てる日本語。
-// Go のコードが出す診断のコードと重さが、ここのケースと例外に合うことは main/tests/codes_test.go が、言語と設定の規則（分類 Rule）のケースが
+// Go のコードが出す診断のコードと重要度が、ここのケースと例外に合うことは main/tests/codes_test.go が、言語と設定の規則（分類 Rule）のケースが
 // 例を持つことは main/tests/rules_test.go が確かめる。
 //
 // 書けなかった所（「穴 32」などは、この一覧の番号。下のコメントが、番号で指す）:
@@ -43,10 +43,10 @@ namespace hozo.diagnostics.format {
      * 診断 1 件の構造（`Severity` / `Code` / `Message` / `Span` / `File` / `Related` / `Data`）。
      *
      * @spec.rule `Code` は破られた要求のケース名（`<接頭語>_REQ<番号>`）。本体は `hozo.diagnostics.Rule`・`Hozoc`、プラグインは各プラグイン仕様の要求ケースをそのまま採用する
-     * @spec.rule `Severity` は `error` または `warning` で、断り方の例外の `@error` 第 2 引数で決まる（省略時は `error`）。例外を持たない要求は診断を出さない
+     * @spec.rule `Severity` は `error` または `warning` で、エラー例外の `@error` 第 2 引数で決まる（省略時は `error`）。例外を持たない要求は診断を出さない
      * @spec.rule `Message` は一文で「何が・どこで・どう違うか」を名前は FQN にして示し、外部ドラフト（`mew-ton/drafts` / 「設計書」/ `§n`）を参照しない
-     * @spec.rule `Related` は関連位置（重複相手、例外の出どころ等）の `Span` と `Message` を持ち、`Data` は断り方の例外の引数に対応する補足マップを持つ（引数なし例外では省く）
-     * @spec.scope 本体コードが出す全 `Code` と重さの一致は `main/tests/codes_test.go` が検証する
+     * @spec.rule `Related` は関連位置（重複相手、例外の発生源等）の `Span` と `Message` を持ち、`Data` はエラー例外の引数に対応する補足マップを持つ（引数なし例外では省く）
+     * @spec.scope 本体コードが出す全 `Code` と重要度の一致は `main/tests/codes_test.go` が検証する
      */
     @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR18)
     Structure;
@@ -54,7 +54,7 @@ namespace hozo.diagnostics.format {
     /**
      * 要求のケース名でない診断コードの例外範囲。
      *
-     * @spec.rule 本体とリポジトリ内プラグインが出すコードのうち要求ケース名でないのは、Go 基底の内部不具合 `GO-INTERNAL`と Rust 基底の `RUST-INTERNAL` のみ
+     * @spec.rule 本体とリポジトリ内プラグインが出すコードのうち要求ケース名でないのは、Go ベースの内部不具合 `GO-INTERNAL`と Rust ベースの `RUST-INTERNAL` のみ
      */
     @spec.follows(hozo.language.PluginRequirements.ErrorsFromRequirements)
     NonRequirementCodes;
@@ -92,7 +92,7 @@ namespace hozo.diagnostics.format {
      *
      * @spec.rule ファイル順: ファイルなしを先頭、以降はユーザーファイルと設定ファイル `hozo.toml` をパスのバイト辞書順、次に `hozo:` 語彙ファイルを辞書順
      * @spec.rule 同一ファイル内: 位置なしを先頭、次に `Start` 昇順 → `Code` バイト辞書順（`SYN_REQ10` は `SYN_REQ2` より先）→ `Message` バイト辞書順
-     * @spec.rule ここまで同一なら元の順を保持する（重さと `End` は順に関わらない）
+     * @spec.rule ここまで同一なら元の順を保持する（重要度と `End` は順に関わらない）
      * @spec.rationale 同一入力から常に決定的な出力を得るため
      */
     Ordering;

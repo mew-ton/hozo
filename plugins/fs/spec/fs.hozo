@@ -1,4 +1,4 @@
-// 語彙 fs（決定 REPO_ADR118、LANG_ADR57、MAIN_ADR1、FS_ADR1）。**持ち主は、このファイル**: 語彙のプラグイン fs が、マニフェストの vocabulary で配る
+// 語彙 fs（決定 REPO_ADR118、LANG_ADR57、MAIN_ADR1、FS_ADR1）。**オーナーは、このファイル**: 語彙のプラグイン fs が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/spec/vocab.hozo「読み込み」）。
 // 語彙を実装するプラグインは置かず（決定 FS_ADR1）、`@fs.file`・`@fs.files`・`@fs.globs` は状態がファイル群に対応することを示す境界注記（`@hint`）に留める。
 // パスおよび glob はプロジェクトルートからの相対パスのみを許容する（絶対パス・親ディレクトリ遡上 `..` は不可）。

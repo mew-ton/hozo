@@ -1,5 +1,5 @@
 // 名前の解決規則。
-// 診断コード・条件・重さの正本は `hozo.diagnostics.Rule`。
+// 診断コード・条件・重要度の正本は `hozo.diagnostics.Rule`。
 
 namespace hozo.resolve {
   /**
@@ -31,7 +31,7 @@ namespace hozo.resolve {
     /**
      * 位置ごとに受け付ける種類（型・分類・効果・呼び出し・配線・コメントタグ）。
      *
-     * @spec.rule 分類と型: `classify C of ...` は `never`（対象なし）、型 1 つ（値分類）、op 1 つ（戻り値なしは `CLS_REQ4`）、または現在名前空間 `state` 群（混在は `CLS_REQ3`）。ケース `X as T` の `X` は対象と一致（`CLS_REQ5`）、`T` は型（`CLS_REQ6`、`else`/`none` は予約語）。型位置は `model`/`scalar`/`union(arms)`・核の型と形 14 語（非解決、分類は不可で `T on C.K` のみ。`C` は値/op 分類、ケース不在 `RES_REQ3`、整合 `TYPE_REQ12`）。`union(set)` メンバーは `exception`/`effect`/`union(set)`
+     * @spec.rule 分類と型: `classify C of ...` は `never`（対象なし）、型 1 つ（値分類）、op 1 つ（戻り値なしは `CLS_REQ4`）、または現在名前空間 `state` 群（混在は `CLS_REQ3`）。ケース `X as T` の `X` は対象と一致（`CLS_REQ5`）、`T` は型（`CLS_REQ6`、`else`/`none` は予約語）。型位置は `model`/`scalar`/`union(arms)`・コア型と形 14 語（非解決、分類は不可で `T on C.K` のみ。`C` は値/op 分類、ケース不在 `RES_REQ3`、整合 `TYPE_REQ12`）。`union(set)` メンバーは `exception`/`effect`/`union(set)`
      * @spec.rule 状態・効果・`read`: `effect ... on s.op` / `read ... reads s` / `bind s to ns.*` の `s` は現在名前空間 `state`（他名前空間は `RES_REQ5`）。状態遷移 `effects X as A -> B` の `X` は現在名前空間の状態分類または `list`/`nullable` 状態（他名前空間 `RES_REQ5`）。行遷移 `as C.K` の `C` は任意名前空間の分類（整合 `STATE_REQ7`）。`any effect on s.op` は任意名前空間 `state`
      * @spec.rule 節要素: `throws`/`catches` は例外・例外 `union(set)`・デコレータ内 `any exception` 引数。`halts e` は効果・`any effect` 引数。`effects` は効果・効果 `union(set)`・任意名前空間 `state.{post,put,delete}`・`any effect` 引数（操作なし `state`/分類は `RES_REQ4`、操作不在 `STATE_REQ1`、葉 op 記述は `STATE_REQ5`）。`reads` は任意名前空間 `read`/`state`・`any state` 引数（葉 op は `STATE_REQ5`）。op の `calls` は配線呼び出しと同規則（`implicit` 関数不可 `RES_REQ4`、非 `@extern` op からの `@extern` op 不可 `WIRE_REQ20`）。デコレータ `implicit calls` は宣言名前空間で解決し `implicit` 関数・op・`ambient fn`・同名前空間 `read`/`effect` を許可（付け先整合 `DEC_REQ27`）
      * @spec.rule デコレータと継承: `@name`（核印除く）および名前付きデコレータ右辺は `decorator`（付け先重複なし複数宣言から付け先一致 1 件を選択、不在 `DEC_REQ1`）。デコレータ引数は `Param.type` 規則（他名前空間非 `export` の `any op` は `NS_REQ4`）。`case of <名>` は型または `classify`。`model D extends B` の `B` は `model`（循環 `TYPE_REQ10`）、`override f` は継承元展開後フィールド（不在 `TYPE_REQ10`）
@@ -48,7 +48,7 @@ namespace hozo.resolve {
      * @spec.rule 同一 FQN の名前空間は 1 つに併合する。同一名前空間またはグローバルでの同名宣言は異種でも `RES_REQ6`（語彙同士は `NS_REQ3`）。例外として付け先が重ならない `decorator` 同名宣言は共存可。同スコープ・同組で大文字小文字と `_` のみ異なる宣言は `RES_REQ11`
      * @spec.rule 別プロジェクト（`[hozo].projects`）から読んだ宣言も同じ表に入り衝突は `RES_REQ6`。ただし署名の宣言および直接指定外の宣言は仕様から名前参照不可（`RES_REQ1`、名前空間追加による解決変化は未決: #737）
      * @spec.rule 名前空間名とグローバル宣言名は別空間とし衝突しない。現在名前空間の宣言がグローバル宣言を隠しても無診断
-     * @spec.rule 核の型と形の名前 14 語は、どの名前空間でも型・分類宣言（`model`/`scalar`/`union`/`exception`/`classify`）の名前にできない（`RES_REQ7`）。関数・`state`・デコレータ・名前空間・引数・`val` 名には使用可
+     * @spec.rule コア型と形の名前 14 語は、どの名前空間でも型・分類宣言（`model`/`scalar`/`union`/`exception`/`classify`）の名前にできない（`RES_REQ7`）。関数・`state`・デコレータ・名前空間・引数・`val` 名には使用可
      * @spec.rule 語彙の名前空間とその配下にはユーザー仕様ファイルから宣言も空ブロックも追加できない（`RES_REQ8`、最外 `namespace` ブロックごとに 1 回報告し内部宣言も表登録する）。語彙ファイル同士は対象外
      */
     @spec.follows(hozo.config.ConfigSpec.ExternalDefinitions, hozo.vocab.VocabSpec.ClosedNamespace, hozo.grammar.GrammarSpec.Keywords)

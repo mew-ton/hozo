@@ -1,4 +1,4 @@
-// 語彙 spec（仕様・契約・指針の語彙。決定 DESIGN_ADR32）。**持ち主は、このファイル**: 語彙のプラグイン design が、
+// 語彙 spec（仕様・契約・指針の語彙。決定 DESIGN_ADR32）。**オーナーは、このファイル**: 語彙のプラグイン design が、
 // マニフェストの vocabulary で配る（読み込みの規則は main/spec/vocab.hozo「読み込み」）。仕様を書くプロジェクトは、
 // 設定の [hozo].vocabularies に design と書く（design を requires に書いたトランスパイラを並べていれば、書かなくてよい）。
 //
