@@ -177,10 +177,8 @@ impl hozo_runtime::Validate for UnitKind {}
 pub enum BlockKind {
     /// 本体の、いちばん外
     Outer,
-    For,
-    /// `disjoint` のアーム（文一つのアームも）
-    Disjoint,
-    Try,
+    /// `for` のブロック、`disjoint` のアーム（文一つのアームも）、`try` のブロック
+    Inner,
     Catch,
     /// 値を返す `match` の、アームのブロック
     ValueArm,
@@ -192,9 +190,7 @@ impl hozo_runtime::Json for BlockKind {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
             Self::Outer => hozo_runtime::json::write_literal_value(s, "\"outer\""),
-            Self::For => hozo_runtime::json::write_literal_value(s, "\"for\""),
-            Self::Disjoint => hozo_runtime::json::write_literal_value(s, "\"disjoint\""),
-            Self::Try => hozo_runtime::json::write_literal_value(s, "\"try\""),
+            Self::Inner => hozo_runtime::json::write_literal_value(s, "\"inner\""),
             Self::Catch => hozo_runtime::json::write_literal_value(s, "\"catch\""),
             Self::ValueArm => hozo_runtime::json::write_literal_value(s, "\"value-arm\""),
             Self::StatementArm => hozo_runtime::json::write_literal_value(s, "\"statement-arm\""),
@@ -205,21 +201,17 @@ impl hozo_runtime::Json for BlockKind {
         let v = hozo_runtime::json::buffer(d)?;
         let arm = v.arm("hozo.lint.BlockKind", &[
             hozo_runtime::json::Arm::Literal("\"outer\""),
-            hozo_runtime::json::Arm::Literal("\"for\""),
-            hozo_runtime::json::Arm::Literal("\"disjoint\""),
-            hozo_runtime::json::Arm::Literal("\"try\""),
+            hozo_runtime::json::Arm::Literal("\"inner\""),
             hozo_runtime::json::Arm::Literal("\"catch\""),
             hozo_runtime::json::Arm::Literal("\"value-arm\""),
             hozo_runtime::json::Arm::Literal("\"statement-arm\""),
         ])?;
         match arm {
             0 => Ok(Self::Outer),
-            1 => Ok(Self::For),
-            2 => Ok(Self::Disjoint),
-            3 => Ok(Self::Try),
-            4 => Ok(Self::Catch),
-            5 => Ok(Self::ValueArm),
-            6 => Ok(Self::StatementArm),
+            1 => Ok(Self::Inner),
+            2 => Ok(Self::Catch),
+            3 => Ok(Self::ValueArm),
+            4 => Ok(Self::StatementArm),
             _ => Err(v.unreadable("hozo.lint.BlockKind")),
         }
     }
@@ -637,11 +629,9 @@ pub enum Refusal {
     Loop,
     /// 指すものが、受けた例外の名前
     Caught,
-    /// 指す `val` が、値と一緒に宣言したもの
-    Valued,
     /// 指す `val` に、分かれ道（`try` と `catch`、`match` のアーム）の、一部の道だけが、値を入れている
     Partial,
-    /// 指す `val` の代入が、もう済んでいる
+    /// 指す `val` の代入が、もう済んでいる（値と一緒に宣言した `val` も）
     Assigned,
     /// 値を入れる文を囲む `for` が、`val` の宣言を囲む `for` と、違う
     Looped,
@@ -661,7 +651,6 @@ impl hozo_runtime::Json for Refusal {
             Self::Param => hozo_runtime::json::write_literal_value(s, "\"param\""),
             Self::Loop => hozo_runtime::json::write_literal_value(s, "\"loop\""),
             Self::Caught => hozo_runtime::json::write_literal_value(s, "\"caught\""),
-            Self::Valued => hozo_runtime::json::write_literal_value(s, "\"valued\""),
             Self::Partial => hozo_runtime::json::write_literal_value(s, "\"partial\""),
             Self::Assigned => hozo_runtime::json::write_literal_value(s, "\"assigned\""),
             Self::Looped => hozo_runtime::json::write_literal_value(s, "\"looped\""),
@@ -678,7 +667,6 @@ impl hozo_runtime::Json for Refusal {
             hozo_runtime::json::Arm::Literal("\"param\""),
             hozo_runtime::json::Arm::Literal("\"loop\""),
             hozo_runtime::json::Arm::Literal("\"caught\""),
-            hozo_runtime::json::Arm::Literal("\"valued\""),
             hozo_runtime::json::Arm::Literal("\"partial\""),
             hozo_runtime::json::Arm::Literal("\"assigned\""),
             hozo_runtime::json::Arm::Literal("\"looped\""),
@@ -691,14 +679,13 @@ impl hozo_runtime::Json for Refusal {
             0 => Ok(Self::Param),
             1 => Ok(Self::Loop),
             2 => Ok(Self::Caught),
-            3 => Ok(Self::Valued),
-            4 => Ok(Self::Partial),
-            5 => Ok(Self::Assigned),
-            6 => Ok(Self::Looped),
-            7 => Ok(Self::RivalAssigned),
-            8 => Ok(Self::RivalCollected),
-            9 => Ok(Self::Unlooped),
-            10 => Ok(Self::Inner),
+            3 => Ok(Self::Partial),
+            4 => Ok(Self::Assigned),
+            5 => Ok(Self::Looped),
+            6 => Ok(Self::RivalAssigned),
+            7 => Ok(Self::RivalCollected),
+            8 => Ok(Self::Unlooped),
+            9 => Ok(Self::Inner),
             _ => Err(v.unreadable("hozo.lint.Refusal")),
         }
     }
