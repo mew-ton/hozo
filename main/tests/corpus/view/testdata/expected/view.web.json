@@ -19458,15 +19458,271 @@
         },
         "decls": [
           {
-            "kind": "decorator",
-            "name": "fs.files",
+            "kind": "scalar",
+            "name": "fs.Path",
             "description": {
-              "summary": "glob に当たるファイルの集まりを状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
-              "body": "glob に当たるファイルの集まりを状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "summary": "プロジェクトルートからの相対ファイルパス（先頭 `/`・`\\`・ドライブレター・親遡上 `..` は不可）",
+              "body": "プロジェクトルートからの相対ファイルパス（先頭 `/`・`\\`・ドライブレター・親遡上 `..` は不可）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/fs/spec/fs.hozo",
+              "start": {
+                "line": 15,
+                "col": 3
+              },
+              "end": {
+                "line": 15,
+                "col": 30
+              }
+            },
+            "exported": false,
+            "base": {
+              "kind": "core",
+              "name": "string"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "fs.Glob",
+            "description": {
+              "summary": "プロジェクトルートからの相対 glob パターン（先頭 `/`・`\\`・ドライブレター・親遡上 `..` は不可）",
+              "body": "プロジェクトルートからの相対 glob パターン（先頭 `/`・`\\`・ドライブレター・親遡上 `..` は不可）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/fs/spec/fs.hozo",
+              "start": {
+                "line": 18,
+                "col": 3
+              },
+              "end": {
+                "line": 18,
+                "col": 30
+              }
+            },
+            "exported": false,
+            "base": {
+              "kind": "core",
+              "name": "string"
+            }
+          },
+          {
+            "kind": "union",
+            "name": "fs.Format",
+            "description": {
+              "summary": "ファイルをそのまま読み込むときの形式。\n省略時は生テキストまたはアプリ側の実装で解釈する。",
+              "body": "ファイルをそのまま読み込むときの形式。\n省略時は生テキストまたはアプリ側の実装で解釈する。",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/fs/spec/fs.hozo",
+              "start": {
+                "line": 24,
+                "col": 3
+              },
+              "end": {
+                "line": 37,
+                "col": 4
+              }
+            },
+            "exported": false,
+            "variant": "arms",
+            "arms": [
+              {
+                "name": "Text",
+                "type": {
+                  "kind": "literal",
+                  "literal": {
+                    "kind": "string",
+                    "value": "text"
+                  }
+                },
+                "description": {
+                  "summary": "生のテキスト",
+                  "body": "生のテキスト",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "span": {
+                  "file": "hozo:plugin/fs/spec/fs.hozo",
+                  "start": {
+                    "line": 26,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 26,
+                    "col": 18
+                  }
+                }
+              },
+              {
+                "name": "Binary",
+                "type": {
+                  "kind": "literal",
+                  "literal": {
+                    "kind": "string",
+                    "value": "binary"
+                  }
+                },
+                "description": {
+                  "summary": "バイナリ",
+                  "body": "バイナリ",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "span": {
+                  "file": "hozo:plugin/fs/spec/fs.hozo",
+                  "start": {
+                    "line": 28,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 28,
+                    "col": 22
+                  }
+                }
+              },
+              {
+                "name": "Json",
+                "type": {
+                  "kind": "literal",
+                  "literal": {
+                    "kind": "string",
+                    "value": "json"
+                  }
+                },
+                "description": {
+                  "summary": "JSON",
+                  "body": "JSON",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "span": {
+                  "file": "hozo:plugin/fs/spec/fs.hozo",
+                  "start": {
+                    "line": 30,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 30,
+                    "col": 18
+                  }
+                }
+              },
+              {
+                "name": "Csv",
+                "type": {
+                  "kind": "literal",
+                  "literal": {
+                    "kind": "string",
+                    "value": "csv"
+                  }
+                },
+                "description": {
+                  "summary": "CSV",
+                  "body": "CSV",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "span": {
+                  "file": "hozo:plugin/fs/spec/fs.hozo",
+                  "start": {
+                    "line": 32,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 32,
+                    "col": 16
+                  }
+                }
+              },
+              {
+                "name": "Toml",
+                "type": {
+                  "kind": "literal",
+                  "literal": {
+                    "kind": "string",
+                    "value": "toml"
+                  }
+                },
+                "description": {
+                  "summary": "TOML",
+                  "body": "TOML",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "span": {
+                  "file": "hozo:plugin/fs/spec/fs.hozo",
+                  "start": {
+                    "line": 34,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 34,
+                    "col": 18
+                  }
+                }
+              },
+              {
+                "name": "Yaml",
+                "type": {
+                  "kind": "literal",
+                  "literal": {
+                    "kind": "string",
+                    "value": "yaml"
+                  }
+                },
+                "description": {
+                  "summary": "YAML",
+                  "body": "YAML",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "span": {
+                  "file": "hozo:plugin/fs/spec/fs.hozo",
+                  "start": {
+                    "line": 36,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 36,
+                    "col": 18
+                  }
+                }
+              }
+            ],
+            "members": []
+          },
+          {
+            "kind": "decorator",
+            "name": "fs.file",
+            "description": {
+              "summary": "プロジェクトルートからの相対パス path の単一ファイルを状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "body": "プロジェクトルートからの相対パス path の単一ファイルを状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
               "params": [
                 {
-                  "name": "glob",
-                  "text": "対象のファイルの glob"
+                  "name": "path",
+                  "text": "対象ファイルのプロジェクトルートからの相対パス"
+                },
+                {
+                  "name": "format",
+                  "text": "ファイルをそのまま読み込むときの形式（省略可）"
                 }
               ],
               "throws": [],
@@ -19476,18 +19732,18 @@
             "span": {
               "file": "hozo:plugin/fs/spec/fs.hozo",
               "start": {
-                "line": 19,
+                "line": 46,
                 "col": 3
               },
               "end": {
-                "line": 20,
-                "col": 43
+                "line": 47,
+                "col": 59
               }
             },
             "exported": false,
             "params": [
               {
-                "name": "glob",
+                "name": "path",
                 "type": {
                   "kind": "type",
                   "types": [
@@ -19498,6 +19754,182 @@
                   ]
                 },
                 "optional": false,
+                "rest": false
+              },
+              {
+                "name": "format",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "fs.Format"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "fs.files",
+            "description": {
+              "summary": "プロジェクトルートからの相対パス paths の複数ファイルを状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "body": "プロジェクトルートからの相対パス paths の複数ファイルを状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "params": [
+                {
+                  "name": "paths",
+                  "text": "対象ファイルのプロジェクトルートからの相対パス一覧"
+                },
+                {
+                  "name": "format",
+                  "text": "ファイルをそのまま読み込むときの形式（省略可）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/fs/spec/fs.hozo",
+              "start": {
+                "line": 56,
+                "col": 3
+              },
+              "end": {
+                "line": 57,
+                "col": 63
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "paths",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "array",
+                      "of": {
+                        "kind": "core",
+                        "name": "string"
+                      }
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "format",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "fs.Format"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "fs.globs",
+            "description": {
+              "summary": "プロジェクトルートからの相対 glob パターン patterns に当たるファイル群を状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "body": "プロジェクトルートからの相対 glob パターン patterns に当たるファイル群を状態として持つことを示す境界注記（決定 FS_ADR1）。\n読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。",
+              "params": [
+                {
+                  "name": "patterns",
+                  "text": "対象ファイルのプロジェクトルートからの相対 glob パターン一覧"
+                },
+                {
+                  "name": "format",
+                  "text": "ファイルをそのまま読み込むときの形式（省略可）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/fs/spec/fs.hozo",
+              "start": {
+                "line": 66,
+                "col": 3
+              },
+              "end": {
+                "line": 67,
+                "col": 66
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "patterns",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "array",
+                      "of": {
+                        "kind": "core",
+                        "name": "string"
+                      }
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "format",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "fs.Format"
+                    }
+                  ]
+                },
+                "optional": true,
                 "rest": false
               }
             ],

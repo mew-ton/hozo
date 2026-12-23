@@ -267,7 +267,7 @@ namespace hozo.ide {
     name: string;
     // 結ばれた図形の配置（どの要素を、どの図形で、どこに置いたか）と、自由な図形の中身。形は、決めていない（穴 25、穴 26）
   }
-  @fs.files(".hozo/**")
+  @fs.globs([".hozo/**"])
   state notes: list<Note>;
 
   read fn currentProject(): hozo.operation.Workspace reads project;

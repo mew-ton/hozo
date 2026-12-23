@@ -13,7 +13,7 @@ namespace hozo.ide {
     }
 
     /** 既存プロダクトの設計仕様（状態） */
-    @fs.files("**/*.hozo")
+    @fs.globs(["**/*.hozo"])
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
     state design: single<LegacyProductDesign>;
 

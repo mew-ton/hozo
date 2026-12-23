@@ -80,16 +80,16 @@ namespace hozo.compiler {
   export model RelatedInfo { file: Path; start: Position; end: Position; message: string; }
 
   /** 仕様のファイル */
-  @fs.files("**/*.hozo")
+  @fs.globs(["**/*.hozo"])
   state sources: list<SourceFile>;
 
   /** プロジェクトの設定 */
-  @fs.files("hozo.toml")
+  @fs.file("hozo.toml")
   state config: nullable<SourceFile>;
 
   /**
    * 生成したファイル。置き場は hozo.toml の各単位の out。置き場は設定で決まり、仕様の宣言の時点では
-   * 決まらないので、@fs.files を付けない
+   * 決まらないので、@fs.* を付けない
    */
   state outputs: list<OutputFile>;
 
