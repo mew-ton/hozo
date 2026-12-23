@@ -1,0 +1,107 @@
+// Web IDE 自身の Phase 2a（StructureModeled）：ワークスペースファイル群・保存スコープ・コメント・外部検証スナップショットの状態と例外（決定 WEBIDE_ADR24、語彙 fs は決定 FS_ADR1）。
+
+/** ワークスペースの永続化状態とファイル整合例外 */
+namespace hozo.ide.core.workspace {
+  /** 保存済み閲覧スコープ（`.hozo/scopes.json`、Git 共有） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model SavedScope {
+    id: hozo.ide.core.types.ScopeId;
+    name: string;
+    namespacePrefixes: string[];
+    methods: hozo.ide.core.types.MethodKind[];
+    includeOffBoard: boolean;
+  }
+
+  /** 図または設計要素に紐づくコメント（`.hozo/comments.json`、Git 共有） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model DiagramComment {
+    id: hozo.ide.core.types.CommentId;
+    boardId: hozo.ide.core.types.BoardId?;
+    target: hozo.ide.core.types.ElementRef?;
+    author: string;
+    body: string;
+    resolved: boolean;
+    createdAt: datetime;
+  }
+
+  /** 取り込み済みテストケースの実行結果 1 件 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union TestOutcome {
+    Passed: "passed";
+    Failed: "failed";
+    NotRun: "not_run";
+  }
+
+  /** 外部検証結果のテスト 1 件 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model VerificationCaseResult {
+    target: hozo.ide.core.types.ElementRef;
+    testName: string;
+    outcome: TestOutcome;
+  }
+
+  /** CI または手元テスト実行から取り込んだ検証スナップショット（`.hozo/local/verification.json`、ローカル専用） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model VerificationSnapshot {
+    sourceLabel: string;
+    commitRef: string?;
+    capturedAt: datetime;
+    staleOutputs: fs.Path[];
+    missingImplementations: hozo.ide.core.types.ElementRef[];
+    cases: VerificationCaseResult[];
+  }
+
+  // ---- 永続化状態（`@fs.file` / `@fs.globs` 境界注記） ----
+
+  /** 対象プロジェクトの設定ファイル `hozo.toml`（正本・Git 共有） */
+  @fs.file("hozo.toml", format: "toml")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state configFile: single<hozo.ide.core.types.SourceFile>;
+
+  /** 対象プロジェクトの仕様ファイル群（正本・Git 共有） */
+  @fs.globs(["spec/**/*.hozo"])
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state specFiles: list<hozo.ide.core.types.SourceFile>;
+
+  /** プラグイン語彙ファイル群（読み取り専用参照） */
+  @fs.globs(["plugins/**/*.hozo"])
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state vocabularyFiles: list<hozo.ide.core.types.SourceFile>;
+
+  /** 保存済み閲覧スコープ一覧（Git 共有） */
+  @fs.file(".hozo/scopes.json", format: "json")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state savedScopes: list<SavedScope>;
+
+  /** 図上コメント一覧（Git 共有） */
+  @fs.file(".hozo/comments.json", format: "json")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state comments: list<DiagramComment>;
+
+  /** 取り込み済み外部検証スナップショット（ローカル専用・未取込時は `none`） */
+  @fs.file(".hozo/local/verification.json", format: "json")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state verificationSnapshot: nullable<VerificationSnapshot>;
+
+  // ---- ワークスペース境界の例外 ----
+
+  /** 指定されたプロジェクトディレクトリまたは `hozo.toml` が見つからない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception WorkspaceNotFound(path: string);
+
+  /** ファイルの読み取りに失敗した */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception FileReadFailed(path: fs.Path, reason: string);
+
+  /** 書き戻し直前に外部エディタや Git 切替等で対象ファイルが更新されておりハッシュが一致しない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception FileWriteConflict(
+    path: fs.Path,
+    expectedHash: hozo.ide.core.types.ContentHash,
+    actualHash: hozo.ide.core.types.ContentHash
+  );
+
+  /** `.hozo/` 配下の JSON メタデータが壊れているかスキーマに合わない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception InvalidJsonMetadata(path: fs.Path, reason: string);
+}
