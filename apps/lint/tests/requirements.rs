@@ -7,45 +7,17 @@
 //! - 誤りは、書いてある段の葉（`Lint::declared`）を、じかに呼んで得る。期待は、コードと、位置の始まり（仕様の文字列の中の、
 //!   一度だけ現れる綴りの頭）。メッセージの文面は、仕様が決めていないので、比べない。
 
-use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
-use hozo_ir::generated::{Decl, Pos, Program, Span};
+mod common;
+
+use common::{assert_errors, diagnostic_of, error_of, head, program_with};
+use hozo_common::generated::{Diagnostic, Severity};
+use hozo_ir::generated::{Decl, Program};
 use hozo_lint::generated::rust_design::{run_requirements, Requirements};
 use hozo_lint::generated::{Leaves, Level, Limits, LintError, Setting};
 use hozo_lint::Lint;
 use hozo_runtime::testing::Suite;
 
-/// 渡すファイルのパス。
-const PATH: &str = "spec/a.hozo";
-
-/// 語彙のファイルの、渡すパス。
-const VOCABULARY: &str = "hozo:plugin/note/spec/note.hozo";
-
 struct Cases;
-
-/// 仕様 `content` と、語彙 `vocabulary` の IR。IR 生成の診断のコードが、`codes`（返った順）であることも、確かめる。
-fn program_with(content: &str, vocabulary: Option<&str>, codes: &[&str]) -> Program {
-    let files = vec![SourceFile {
-        path: PATH.to_string(),
-        content: content.to_string(),
-    }];
-    let vocabulary: Vec<SourceFile> = vocabulary
-        .iter()
-        .map(|content| SourceFile {
-            path: VOCABULARY.to_string(),
-            content: content.to_string(),
-        })
-        .collect();
-    let analysis = hozo_analyzer::ops()
-        .analyze(&files, &vocabulary)
-        .unwrap_or_else(|err| panic!("analyze: want no error, got {err}"));
-    let got: Vec<&str> = analysis
-        .diagnostics
-        .iter()
-        .map(|diagnostic| diagnostic.code.as_str())
-        .collect();
-    assert_eq!(got, codes, "analyzer diagnostics of {content}");
-    analysis.program
-}
 
 /// 段 `declared` の誤り。
 fn declared(program: &Program) -> Vec<LintError> {
@@ -75,22 +47,6 @@ fn stated(program: &Program) -> Vec<LintError> {
 fn signed(program: &Program) -> Vec<LintError> {
     Lint.signed(&hozo_lint::ops(), program)
         .unwrap_or_else(|err| panic!("signed: want no error, got {err}"))
-}
-
-/// `content` の中の、ちょうど一度だけ現れる `needle` の頭の位置。行と列は 1 始まりで、列は、コードポイントで数える。
-fn head(content: &str, needle: &str) -> Pos {
-    let mut found = content.match_indices(needle);
-    let (at, _) = found
-        .next()
-        .unwrap_or_else(|| panic!("{needle:?}: not in the content"));
-    assert!(found.next().is_none(), "{needle:?}: more than once");
-    let before = &content[..at];
-    let line = before.matches('\n').count() + 1;
-    let col = before.rsplit('\n').next().unwrap().chars().count() + 1;
-    Pos {
-        line: i64::try_from(line).unwrap(),
-        col: i64::try_from(col).unwrap(),
-    }
 }
 
 /// 仕様 `content`（IR 生成の診断は、ない）の、段 `declared` の誤りが、`wants`（コードと、位置の頭の綴り）であることを確かめる。
@@ -175,19 +131,6 @@ fn assert_stage(
     assert_errors(stage(&program), content, wants);
 }
 
-/// 誤り `errors` が、`wants`（コードと、`content` の中の、位置の頭の綴り）であることを確かめる。
-fn assert_errors(errors: Vec<LintError>, content: &str, wants: &[(&str, &str)]) {
-    let got: Vec<(String, String, Pos)> = errors
-        .into_iter()
-        .map(|error| (error.code, error.at.file, error.at.start))
-        .collect();
-    let want: Vec<(String, String, Pos)> = wants
-        .iter()
-        .map(|(code, needle)| (code.to_string(), PATH.to_string(), head(content, needle)))
-        .collect();
-    assert_eq!(got, want, "errors of {content}");
-}
-
 /// 仕様 `lint.hozo` の分類 `Rule` のケースと、`@configurable` の鍵と既定の重さ（ケースの順）。
 fn rules() -> Vec<(String, Option<(String, String)>)> {
     let spec = include_str!("../spec/lint.hozo");
@@ -209,33 +152,6 @@ fn rules() -> Vec<(String, Option<(String, String)>)> {
         }
     }
     rules
-}
-
-/// 位置 `1:2`〜`3:4` の、コード `code` の誤り。
-fn error_of(code: &str) -> LintError {
-    LintError {
-        code: code.to_string(),
-        at: Span {
-            file: PATH.to_string(),
-            start: Pos { line: 1, col: 2 },
-            end: Pos { line: 3, col: 4 },
-        },
-        message: format!("{code} の文"),
-    }
-}
-
-/// 誤り `error_of(code)` の診断。
-fn diagnostic_of(code: &str, severity: Severity) -> Diagnostic {
-    Diagnostic {
-        severity,
-        code: code.to_string(),
-        message: format!("{code} の文"),
-        file: Some(PATH.to_string()),
-        range: Some(Range {
-            start: Position { line: 1, col: 2 },
-            end: Position { line: 3, col: 4 },
-        }),
-    }
 }
 
 fn reported(errors: &[LintError], settings: &[(&str, Level)]) -> Vec<Diagnostic> {

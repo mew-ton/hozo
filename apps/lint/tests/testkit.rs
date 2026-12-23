@@ -6,16 +6,20 @@
 //! - 判定の葉には、その規則に反する所を、一つだけ持つ仕様の、単位か材料を渡し、返す誤りが、その一つであることを確かめる。
 //!   規則ごとの、細かい条件は、`tests/requirements.rs` と `tests/rules.rs` が確かめる。
 //! - 判定の葉に渡す材料（`Head`、`Body`、`Cycle`、`CaughtMatch`、`Disjointed`）は、材料を求める葉で作る。
-//! - 段の葉には、判定の葉が、自分の名前をコードにした誤りを答える口を渡し、単位の順に、段の `calls` の順で、判定を呼ぶこと
-//!   （`Requirement.LINT_REQ3`）を確かめる。
-//! - メッセージの文面は、実装が決めるので、比べない。
+//! - 段の葉には、判定の葉が、自分の規則の誤り（メッセージは、葉の名前）を答える口を渡し、単位の順に、段の `calls` の順で、判定を
+//!   呼ぶこと（`Requirement.LINT_REQ3`）を確かめる。
+//! - 分類 `Rule` の例（`RuleExamples`）は、ケースごとに、そのコードの誤り。
+//! - 判定の葉が書く、メッセージの文面は、実装が決めるので、比べない。
 
 use std::rc::Rc;
 
-use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
+mod common;
+
+use common::{assert_errors, diagnostic_of, error_of, head, program_with};
+use hozo_common::generated::{Diagnostic, Severity};
 use hozo_ir::generated::{
-    CatchMode, Classify, Decl, Decorator, Effect, Exception, Op, Operation, Pos, Program, Span,
-    State, StateShape,
+    CatchMode, Classify, Decl, Decorator, Effect, Exception, Op, Operation, Program, State,
+    StateShape,
 };
 use hozo_lint::generated::testkit::*;
 use hozo_lint::generated::{
@@ -24,9 +28,6 @@ use hozo_lint::generated::{
 };
 use hozo_lint::Lint;
 use hozo_runtime::Error;
-
-/// 渡すファイルのパス。
-const PATH: &str = "spec/a.hozo";
 
 struct Cases;
 
@@ -47,63 +48,15 @@ fn value<T>(got: &Got<T>) -> &T {
 
 /// 仕様 `content` の IR。IR 生成の診断が、ないことも、確かめる。
 fn program(content: &str) -> Program {
-    let files = vec![SourceFile {
-        path: PATH.to_string(),
-        content: content.to_string(),
-    }];
-    let analysis = hozo_analyzer::ops()
-        .analyze(&files, &Vec::new())
-        .unwrap_or_else(|err| panic!("analyze: want no error, got {err}"));
-    let codes: Vec<&str> = analysis
-        .diagnostics
-        .iter()
-        .map(|diagnostic| diagnostic.code.as_str())
-        .collect();
-    assert!(
-        codes.is_empty(),
-        "analyzer diagnostics {codes:?} of {content}"
-    );
-    analysis.program
-}
-
-/// `content` の中の、ちょうど一度だけ現れる `needle` の頭の位置。行と列は 1 始まりで、列は、コードポイントで数える。
-fn at(content: &str, needle: &str) -> Pos {
-    let mut found = content.match_indices(needle);
-    let (at, _) = found
-        .next()
-        .unwrap_or_else(|| panic!("{needle:?}: not in the content"));
-    assert!(found.next().is_none(), "{needle:?}: more than once");
-    let before = &content[..at];
-    let line = before.matches('\n').count() + 1;
-    let col = before.rsplit('\n').next().unwrap().chars().count() + 1;
-    Pos {
-        line: i64::try_from(line).unwrap(),
-        col: i64::try_from(col).unwrap(),
-    }
+    program_with(content, None, &[])
 }
 
 /// 返った誤りが、`wants`（コードと、位置の頭の綴り）であることを確かめる。
-fn found(
+fn expects(
     content: &'static str,
     wants: &'static [(&'static str, &'static str)],
 ) -> Then<Vec<LintError>> {
-    then(move |got: &Got<Vec<LintError>>| {
-        let got: Vec<(String, String, Pos)> = value(got)
-            .iter()
-            .map(|error| {
-                (
-                    error.code.clone(),
-                    error.at.file.clone(),
-                    error.at.start.clone(),
-                )
-            })
-            .collect();
-        let want: Vec<(String, String, Pos)> = wants
-            .iter()
-            .map(|(code, needle)| (code.to_string(), PATH.to_string(), at(content, needle)))
-            .collect();
-        assert_eq!(got, want, "errors of {content}");
-    })
+    then(move |got: &Got<Vec<LintError>>| assert_errors(value(got).clone(), content, wants))
 }
 
 fn name_of(decl: &Decl) -> &str {
@@ -162,21 +115,17 @@ fn body_of(program: &Program, name: &str) -> Body {
     Lint.op_body(program, &op(program, name)).expect("opBody")
 }
 
-/// コード `code` の誤り。
-fn named(code: &str) -> LintError {
+/// 規則 `rule` の誤り。メッセージは、答えた葉の名前 `leaf`。
+fn answer(rule: &str, leaf: &str) -> LintError {
     LintError {
-        code: code.to_string(),
-        at: Span {
-            file: PATH.to_string(),
-            start: Pos { line: 1, col: 2 },
-            end: Pos { line: 3, col: 4 },
-        },
-        message: format!("{code} の文"),
+        message: leaf.to_string(),
+        ..error_of(rule)
     }
 }
 
-fn codes(errors: &[LintError]) -> Vec<&str> {
-    errors.iter().map(|error| error.code.as_str()).collect()
+/// 誤りを答えた葉の名前。
+fn answered(errors: &[LintError]) -> Vec<&str> {
+    errors.iter().map(|error| error.message.as_str()).collect()
 }
 
 /// 判定の葉 `$cases` のケース: 仕様 `$content` の IR `$program` から、引数 `$field` を作り、返す誤りが、`$wants` であることを
@@ -189,106 +138,168 @@ macro_rules! case {
                 let $program = program(CONTENT);
                 $case {
                     $($field $(: $value)?,)*
-                    then: found(CONTENT, $wants),
+                    then: expects(CONTENT, $wants),
                 }
             }
         }
     };
 }
 
-/// 判定の葉が、どれも、自分の名前をコードにした誤り一つを答える口と、そのにせもの。
+/// 判定の葉が、どれも、自分の規則の誤り一つ（メッセージは、葉の名前）を答える口と、そのにせもの。
 fn answering() -> (Rc<LeavesFake>, Impl) {
     let fakes = Fakes::default();
     let told = &fakes.leaves;
-    told.valid_naming.returns(vec![named("validNaming")]);
-    told.valid_exported.returns(vec![named("validExported")]);
+    told.valid_naming
+        .returns(vec![answer("NAME_REQ1", "validNaming")]);
+    told.valid_exported
+        .returns(vec![answer("NS_REQ6", "validExported")]);
     told.valid_exported_arguments
-        .returns(vec![named("validExportedArguments")]);
-    told.valid_repeats.returns(vec![named("validRepeats")]);
+        .returns(vec![answer("NS_REQ4", "validExportedArguments")]);
+    told.valid_repeats
+        .returns(vec![answer("DEC_REQ13", "validRepeats")]);
     told.valid_carried_calls
-        .returns(vec![named("validCarriedCalls")]);
-    told.valid_case_names.returns(vec![named("validCaseNames")]);
-    told.valid_case_count.returns(vec![named("validCaseCount")]);
-    told.valid_bare_cases.returns(vec![named("validBareCases")]);
-    told.valid_net_throws.returns(vec![named("validNetThrows")]);
-    told.valid_no_return.returns(vec![named("validNoReturn")]);
+        .returns(vec![answer("DEC_REQ28", "validCarriedCalls")]);
+    told.valid_case_names
+        .returns(vec![answer("CLS_REQ1", "validCaseNames")]);
+    told.valid_case_count
+        .returns(vec![answer("CLS_REQ2", "validCaseCount")]);
+    told.valid_bare_cases
+        .returns(vec![answer("CLS_REQ9", "validBareCases")]);
+    told.valid_net_throws
+        .returns(vec![answer("DEC_REQ6", "validNetThrows")]);
+    told.valid_no_return
+        .returns(vec![answer("DEC_REQ17", "validNoReturn")]);
     told.valid_body_clauses
-        .returns(vec![named("validBodyClauses")]);
-    told.valid_hint.returns(vec![named("validHint")]);
+        .returns(vec![answer("DEC_REQ18", "validBodyClauses")]);
+    told.valid_hint
+        .returns(vec![answer("DEC_REQ22", "validHint")]);
     told.valid_decorator_throws_once
-        .returns(vec![named("validDecoratorThrowsOnce")]);
+        .returns(vec![answer("REL_REQ1", "validDecoratorThrowsOnce")]);
     told.valid_decorator_relation_kind
-        .returns(vec![named("validDecoratorRelationKind")]);
-    told.valid_element.returns(vec![named("validElement")]);
+        .returns(vec![answer("REL_REQ4", "validDecoratorRelationKind")]);
+    told.valid_element
+        .returns(vec![answer("STATE_REQ3", "validElement")]);
     told.valid_target_operation
-        .returns(vec![named("validTargetOperation")]);
-    told.valid_row_form.returns(vec![named("validRowForm")]);
+        .returns(vec![answer("STATE_REQ1", "validTargetOperation")]);
+    told.valid_row_form
+        .returns(vec![answer("STATE_REQ8", "validRowForm")]);
     told.valid_effect_throws_once
-        .returns(vec![named("validEffectThrowsOnce")]);
-    told.valid_bind_shape.returns(vec![named("validBindShape")]);
+        .returns(vec![answer("REL_REQ1", "validEffectThrowsOnce")]);
+    told.valid_bind_shape
+        .returns(vec![answer("BIND_REQ6", "validBindShape")]);
     told.valid_carried_effects
-        .returns(vec![named("validCarriedEffects")]);
+        .returns(vec![answer("STATE_REQ2", "validCarriedEffects")]);
     told.valid_carried_reads
-        .returns(vec![named("validCarriedReads")]);
+        .returns(vec![answer("READS_REQ1", "validCarriedReads")]);
     told.valid_effect_operations
-        .returns(vec![named("validEffectOperations")]);
+        .returns(vec![answer("STATE_REQ1", "validEffectOperations")]);
     told.valid_declared_effects
-        .returns(vec![named("validDeclaredEffects")]);
+        .returns(vec![answer("EFF_REQ2", "validDeclaredEffects")]);
     told.valid_declared_reads
-        .returns(vec![named("validDeclaredReads")]);
+        .returns(vec![answer("READS_REQ2", "validDeclaredReads")]);
     told.valid_throws_once
-        .returns(vec![named("validThrowsOnce")]);
+        .returns(vec![answer("REL_REQ1", "validThrowsOnce")]);
     told.valid_relation_holder
-        .returns(vec![named("validRelationHolder")]);
+        .returns(vec![answer("REL_REQ2", "validRelationHolder")]);
     told.valid_relation_kind
-        .returns(vec![named("validRelationKind")]);
-    told.valid_ignores.returns(vec![named("validIgnores")]);
-    told.valid_recovery.returns(vec![named("validRecovery")]);
-    told.valid_catches.returns(vec![named("validCatches")]);
+        .returns(vec![answer("REL_REQ4", "validRelationKind")]);
+    told.valid_ignores
+        .returns(vec![answer("DEC_REQ4", "validIgnores")]);
+    told.valid_recovery
+        .returns(vec![answer("DEC_REQ5", "validRecovery")]);
+    told.valid_catches
+        .returns(vec![answer("DEC_REQ14", "validCatches")]);
     told.valid_single_catch
-        .returns(vec![named("validSingleCatch")]);
+        .returns(vec![answer("DEC_REQ29", "validSingleCatch")]);
     told.valid_decorator_reach
-        .returns(vec![named("validDecoratorReach")]);
-    told.valid_never_wrap.returns(vec![named("validNeverWrap")]);
-    told.valid_value_wrap.returns(vec![named("validValueWrap")]);
-    told.valid_returns.returns(vec![named("validReturns")]);
-    told.valid_val_names.returns(vec![named("validValNames")]);
-    told.valid_val_count.returns(vec![named("validValCount")]);
-    told.valid_acyclic.returns(vec![named("validAcyclic")]);
-    told.valid_vals_read.returns(vec![named("validValsRead")]);
+        .returns(vec![answer("DEC_REQ20", "validDecoratorReach")]);
+    told.valid_never_wrap
+        .returns(vec![answer("DEC_REQ21", "validNeverWrap")]);
+    told.valid_value_wrap
+        .returns(vec![answer("DEC_REQ23", "validValueWrap")]);
+    told.valid_returns
+        .returns(vec![answer("WIRE_REQ3", "validReturns")]);
+    told.valid_val_names
+        .returns(vec![answer("WIRE_REQ4", "validValNames")]);
+    told.valid_val_count
+        .returns(vec![answer("WIRE_REQ6", "validValCount")]);
+    told.valid_acyclic
+        .returns(vec![answer("WIRE_REQ7", "validAcyclic")]);
+    told.valid_vals_read
+        .returns(vec![answer("WIRE_REQ8", "validValsRead")]);
     told.valid_never_place
-        .returns(vec![named("validNeverPlace")]);
+        .returns(vec![answer("WIRE_REQ9", "validNeverPlace")]);
     told.valid_assigned_reads
-        .returns(vec![named("validAssignedReads")]);
+        .returns(vec![answer("WIRE_REQ10", "validAssignedReads")]);
     told.valid_assign_targets
-        .returns(vec![named("validAssignTargets")]);
-    told.valid_empty_vals.returns(vec![named("validEmptyVals")]);
+        .returns(vec![answer("WIRE_REQ11", "validAssignTargets")]);
+    told.valid_empty_vals
+        .returns(vec![answer("WIRE_REQ12", "validEmptyVals")]);
     told.valid_return_blocks
-        .returns(vec![named("validReturnBlocks")]);
+        .returns(vec![answer("WIRE_REQ13", "validReturnBlocks")]);
     told.valid_collect_targets
-        .returns(vec![named("validCollectTargets")]);
+        .returns(vec![answer("WIRE_REQ14", "validCollectTargets")]);
     told.valid_exception_body
-        .returns(vec![named("validExceptionBody")]);
-    told.valid_nesting.returns(vec![named("validNesting")]);
+        .returns(vec![answer("WIRE_REQ17", "validExceptionBody")]);
+    told.valid_nesting
+        .returns(vec![answer("WIRE_REQ18", "validNesting")]);
     told.valid_extern_calls
-        .returns(vec![named("validExternCalls")]);
+        .returns(vec![answer("WIRE_REQ20", "validExternCalls")]);
     told.valid_exported_calls
-        .returns(vec![named("validExportedCalls")]);
-    told.valid_own_calls.returns(vec![named("validOwnCalls")]);
+        .returns(vec![answer("NS_REQ4", "validExportedCalls")]);
+    told.valid_own_calls
+        .returns(vec![answer("NS_REQ5", "validOwnCalls")]);
     told.valid_operations
-        .returns(vec![named("validOperations")]);
+        .returns(vec![answer("STATE_REQ1", "validOperations")]);
     told.valid_list_writes
-        .returns(vec![named("validListWrites")]);
+        .returns(vec![answer("STATE_REQ6", "validListWrites")]);
     told.valid_caught_cases
-        .returns(vec![named("validCaughtCases")]);
+        .returns(vec![answer("MATCH_REQ9", "validCaughtCases")]);
     told.valid_disjoint_throws
-        .returns(vec![named("validDisjointThrows")]);
+        .returns(vec![answer("DISJ_REQ1", "validDisjointThrows")]);
     told.valid_disjoint_reads
-        .returns(vec![named("validDisjointReads")]);
+        .returns(vec![answer("DISJ_REQ2", "validDisjointReads")]);
     told.valid_disjoint_rows
-        .returns(vec![named("validDisjointRows")]);
+        .returns(vec![answer("DISJ_REQ3", "validDisjointRows")]);
     (fakes.leaves.clone(), new_ops(&fakes, Rc::new(Lint)))
 }
+
+/// 受けた例外を、分類で分ける `match` を持つ仕様。例外 `Broken` は、分類の、どのケースにも当たらない。
+const CAUGHT: &str = concat!(
+    "namespace a {\n",
+    "  exception Failed;\n",
+    "  exception Broken;\n",
+    "  classify Failure of any exception {\n",
+    "    Soft: any exception as Failed;\n",
+    "  }\n",
+    "  fn send(): throws Failed, Broken;\n",
+    "  fn note();\n",
+    "  fn f() {\n",
+    "    try {\n",
+    "      send();\n",
+    "    } catch (e by Failure) {\n",
+    "      Soft => note();\n",
+    "    }\n",
+    "  }\n",
+    "}\n",
+);
+
+/// 例外を出しうるアームと、効果を持つアームの `disjoint` を持つ仕様。
+const DISJOINT: &str = concat!(
+    "namespace a {\n",
+    "  model Order { id: string; }\n",
+    "  state orders: list<Order>;\n",
+    "  effect fn touch(order: Order): effects orders.put;\n",
+    "  exception Failed;\n",
+    "  fn soft(): throws Failed;\n",
+    "  fn f(a: Order) {\n",
+    "    disjoint {\n",
+    "      soft();\n",
+    "      touch(a);\n",
+    "    }\n",
+    "  }\n",
+    "}\n",
+);
 
 // ---- 判定の葉 ----
 
@@ -297,13 +308,13 @@ case!(
     ValidNamingCase,
     concat!(
         "namespace a {\n",
-        "  fn _f();\n",
-        "  fn g();\n",
+        "  model low { id: string; }\n",
         "}\n",
     ),
-    &[("NAME_REQ1", "fn _f")],
-    |program| { unit: decl(&program, "a._f"), program }
+    &[("NAME_REQ1", "model low")],
+    |program| { unit: decl(&program, "a.low"), program }
 );
+
 case!(
     ValidExportedCases,
     ValidExportedCase,
@@ -316,21 +327,24 @@ case!(
     &[("NS_REQ6", "model Hidden")],
     |program| { unit: decl(&program, "a.f"), program }
 );
+
 case!(
     ValidExportedArgumentsCases,
     ValidExportedArgumentsCase,
     concat!(
         "namespace a {\n",
         "  decorator fn fallback(target: any op);\n",
-        "  decorator toHidden = fallback(b.hidden);\n",
+        "  @fallback(b.hidden)\n",
+        "  fn f();\n",
         "}\n",
         "namespace b {\n",
         "  fn hidden();\n",
         "}\n",
     ),
-    &[("NS_REQ4", "decorator toHidden")],
-    |program| { unit: decl(&program, "a.toHidden"), program }
+    &[("NS_REQ4", "@fallback")],
+    |program| { unit: decl(&program, "a.f"), program }
 );
+
 case!(
     ValidRepeatsCases,
     ValidRepeatsCase,
@@ -344,6 +358,7 @@ case!(
     &[("DEC_REQ13", "@once /* 二つ目 */")],
     |program| { unit: decl(&program, "a.f"), program }
 );
+
 case!(
     ValidCarriedCallsCases,
     ValidCarriedCallsCase,
@@ -362,6 +377,7 @@ case!(
     &[("DEC_REQ28", "@logged")],
     |program| { unit: decl(&program, "a.all"), program }
 );
+
 case!(
     ValidCaseNamesCases,
     ValidCaseNamesCase,
@@ -378,6 +394,7 @@ case!(
     &[("CLS_REQ1", "Again")],
     |program| { unit: classify(&program, "a.Why") }
 );
+
 case!(
     ValidCaseCountCases,
     ValidCaseCountCase,
@@ -390,6 +407,7 @@ case!(
     &[("CLS_REQ2", "classify Empty")],
     |program| { unit: classify(&program, "a.Empty") }
 );
+
 case!(
     ValidBareCasesCases,
     ValidBareCasesCase,
@@ -405,6 +423,7 @@ case!(
     &[("CLS_REQ9", "M as M")],
     |program| { unit: classify(&program, "a.Actor") }
 );
+
 case!(
     ValidNetThrowsCases,
     ValidNetThrowsCase,
@@ -417,6 +436,7 @@ case!(
     &[("DEC_REQ6", "decorator fn both")],
     |program| { unit: decorator(&program, "a.both") }
 );
+
 case!(
     ValidNoReturnCases,
     ValidNoReturnCase,
@@ -432,6 +452,7 @@ case!(
     &[("DEC_REQ17", "return label")],
     |program| { unit: decorator(&program, "a.d") }
 );
+
 case!(
     ValidBodyClausesCases,
     ValidBodyClausesCase,
@@ -446,6 +467,7 @@ case!(
     &[("DEC_REQ18", "decorator fn bodied")],
     |program| { unit: decorator(&program, "a.bodied") }
 );
+
 case!(
     ValidHintCases,
     ValidHintCase,
@@ -458,6 +480,7 @@ case!(
     &[("DEC_REQ22", "@hint")],
     |program| { unit: decorator(&program, "a.thrower") }
 );
+
 case!(
     ValidDecoratorThrowsOnceCases,
     ValidDecoratorThrowsOnceCase,
@@ -470,6 +493,7 @@ case!(
     &[("REL_REQ1", "decorator fn d")],
     |program| { unit: decorator(&program, "a.d") }
 );
+
 case!(
     ValidDecoratorRelationKindCases,
     ValidDecoratorRelationKindCase,
@@ -482,6 +506,7 @@ case!(
     &[("REL_REQ4", "decorator fn d")],
     |program| { unit: decorator(&program, "a.d") }
 );
+
 case!(
     ValidElementCases,
     ValidElementCase,
@@ -494,6 +519,7 @@ case!(
     &[("STATE_REQ3", "state many")],
     |program| { unit: state(&program, "a.many") }
 );
+
 case!(
     ValidTargetOperationCases,
     ValidTargetOperationCase,
@@ -506,6 +532,7 @@ case!(
     &[("STATE_REQ1", "effect fn post")],
     |program| { unit: effect(&program, "a.post"), program }
 );
+
 case!(
     ValidRowFormCases,
     ValidRowFormCase,
@@ -520,6 +547,7 @@ case!(
     &[("STATE_REQ8", "row: Order")],
     |program| { unit: effect(&program, "a.c"), program }
 );
+
 case!(
     ValidEffectThrowsOnceCases,
     ValidEffectThrowsOnceCase,
@@ -533,6 +561,7 @@ case!(
     &[("REL_REQ1", "effect fn add")],
     |program| { unit: effect(&program, "a.add") }
 );
+
 case!(
     ValidBindShapeCases,
     ValidBindShapeCase,
@@ -545,6 +574,7 @@ case!(
     &[("BIND_REQ6", "bind items")],
     |program| { unit: program.binds[0].clone(), program }
 );
+
 case!(
     ValidCarriedEffectsCases,
     ValidCarriedEffectsCase,
@@ -562,6 +592,7 @@ case!(
     &[("STATE_REQ2", "@a.doing")],
     |program| { head: head_of(&program, "b.far") }
 );
+
 case!(
     ValidCarriedReadsCases,
     ValidCarriedReadsCase,
@@ -578,6 +609,7 @@ case!(
     &[("READS_REQ1", "@from")],
     |program| { head: head_of(&program, "a.k") }
 );
+
 case!(
     ValidEffectOperationsCases,
     ValidEffectOperationsCase,
@@ -592,6 +624,7 @@ case!(
     &[("STATE_REQ1", "fn f")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidDeclaredEffectsCases,
     ValidDeclaredEffectsCase,
@@ -608,6 +641,7 @@ case!(
     &[("EFF_REQ2", "fn twice")],
     |program| { head: head_of(&program, "a.twice") }
 );
+
 case!(
     ValidDeclaredReadsCases,
     ValidDeclaredReadsCase,
@@ -624,6 +658,7 @@ case!(
     &[("READS_REQ2", "fn some")],
     |program| { head: head_of(&program, "a.some") }
 );
+
 case!(
     ValidThrowsOnceCases,
     ValidThrowsOnceCase,
@@ -636,6 +671,7 @@ case!(
     &[("REL_REQ1", "fn f")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidRelationHolderCases,
     ValidRelationHolderCase,
@@ -648,22 +684,20 @@ case!(
     &[("REL_REQ2", "fn bare")],
     |program| { head: head_of(&program, "a.bare") }
 );
+
 case!(
     ValidRelationKindCases,
     ValidRelationKindCase,
     concat!(
         "namespace a {\n",
-        "  state s: list<string>;\n",
-        "  effect fn e(): effects s.post;\n",
         "  exception E;\n",
-        "  decorator fn doing(...targets: any effect): effects targets;\n",
-        "  @doing(e)\n",
         "  fn f(): throws E prevents effects keeps effects;\n",
         "}\n",
     ),
-    &[("REL_REQ4", "@doing")],
+    &[("REL_REQ4", "fn f")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidIgnoresCases,
     ValidIgnoresCase,
@@ -681,6 +715,7 @@ case!(
     &[("DEC_REQ4", "@quiet")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidRecoveryCases,
     ValidRecoveryCase,
@@ -702,6 +737,7 @@ case!(
     &[("DEC_REQ5", "@recoverE")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidCatchesCases,
     ValidCatchesCase,
@@ -719,6 +755,7 @@ case!(
     &[("DEC_REQ14", "@catching")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidSingleCatchCases,
     ValidSingleCatchCase,
@@ -738,6 +775,7 @@ case!(
     &[("DEC_REQ29", "@two")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidDecoratorReachCases,
     ValidDecoratorReachCase,
@@ -757,6 +795,7 @@ case!(
     &[("DEC_REQ20", "@a.many")],
     |program| { head: head_of(&program, "b.f") }
 );
+
 case!(
     ValidNeverWrapCases,
     ValidNeverWrapCase,
@@ -775,6 +814,7 @@ case!(
     &[("DEC_REQ21", "@after")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidValueWrapCases,
     ValidValueWrapCase,
@@ -796,14 +836,13 @@ case!(
     &[("DEC_REQ23", "@swallow")],
     |program| { head: head_of(&program, "a.f") }
 );
+
 case!(
     ValidReturnsCases,
     ValidReturnsCase,
     concat!(
         "namespace a {\n",
         "  fn leaf(): string;\n",
-        "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f() {\n",
         "    return leaf();\n",
         "  }\n",
@@ -812,6 +851,7 @@ case!(
     &[("WIRE_REQ3", "return leaf")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidValNamesCases,
     ValidValNamesCase,
@@ -819,7 +859,6 @@ case!(
         "namespace a {\n",
         "  fn leaf(): string;\n",
         "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f(p: string) {\n",
         "    val p = leaf();\n",
         "    take(p);\n",
@@ -829,6 +868,7 @@ case!(
     &[("WIRE_REQ4", "val p")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidValCountCases,
     ValidValCountCase,
@@ -836,7 +876,6 @@ case!(
         "namespace a {\n",
         "  fn leaf(): string;\n",
         "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f() {\n",
         "    val one = leaf();\n",
         "    val two = leaf();\n",
@@ -848,6 +887,7 @@ case!(
     &[("WIRE_REQ6", "fn f")],
     |program| { body: body_of(&program, "a.f"), limits: Limits { max_bindings: 1, max_nesting: 9 } }
 );
+
 case!(
     ValidAcyclicCases,
     ValidAcyclicCase,
@@ -861,14 +901,13 @@ case!(
     &[("WIRE_REQ7", "fn alone")],
     |program| { found: Lint.cycles(&program).expect("cycles"), unit: op(&program, "a.alone") }
 );
+
 case!(
     ValidValsReadCases,
     ValidValsReadCase,
     concat!(
         "namespace a {\n",
         "  fn leaf(): string;\n",
-        "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f() {\n",
         "    val unused = leaf();\n",
         "  }\n",
@@ -877,14 +916,13 @@ case!(
     &[("WIRE_REQ8", "val unused")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidNeverPlaceCases,
     ValidNeverPlaceCase,
     concat!(
         "namespace a {\n",
-        "  fn leaf(): string;\n",
         "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  exception X;\n",
         "  fn fail(): never throws X;\n",
         "  fn f(): throws X {\n",
@@ -893,9 +931,10 @@ case!(
         "  }\n",
         "}\n",
     ),
-    &[("WIRE_REQ9", "fail();\n    take")],
+    &[("WIRE_REQ9", "fail();")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidAssignedReadsCases,
     ValidAssignedReadsCase,
@@ -903,7 +942,6 @@ case!(
         "namespace a {\n",
         "  fn leaf(): string;\n",
         "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f() {\n",
         "    val late: string;\n",
         "    take(late);\n",
@@ -914,6 +952,7 @@ case!(
     &[("WIRE_REQ10", "late);")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidAssignTargetsCases,
     ValidAssignTargetsCase,
@@ -921,7 +960,6 @@ case!(
         "namespace a {\n",
         "  fn leaf(): string;\n",
         "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f() {\n",
         "    val twice = leaf();\n",
         "    twice = leaf();\n",
@@ -932,14 +970,12 @@ case!(
     &[("WIRE_REQ11", "twice = leaf();\n    take")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidEmptyValsCases,
     ValidEmptyValsCase,
     concat!(
         "namespace a {\n",
-        "  fn leaf(): string;\n",
-        "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f() {\n",
         "    val late: string;\n",
         "  }\n",
@@ -948,14 +984,13 @@ case!(
     &[("WIRE_REQ12", "val late")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidReturnBlocksCases,
     ValidReturnBlocksCase,
     concat!(
         "namespace a {\n",
         "  fn leaf(): string;\n",
-        "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f(xs: string[]): string {\n",
         "    for (val item of xs) {\n",
         "      return item;\n",
@@ -967,13 +1002,13 @@ case!(
     &[("WIRE_REQ13", "return item")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidCollectTargetsCases,
     ValidCollectTargetsCase,
     concat!(
         "namespace a {\n",
         "  fn leaf(): string;\n",
-        "  fn take(x: string);\n",
         "  fn takeAll(xs: string[]);\n",
         "  fn f() {\n",
         "    val all: string[];\n",
@@ -985,6 +1020,7 @@ case!(
     &[("WIRE_REQ14", "all collect")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidExceptionBodyCases,
     ValidExceptionBodyCase,
@@ -1003,14 +1039,13 @@ case!(
     &[("WIRE_REQ17", "for (val item")],
     |program| { body: Lint.exception_body(&program, &exception(&program, "a.Forbidden")).expect("exceptionBody") }
 );
+
 case!(
     ValidNestingCases,
     ValidNestingCase,
     concat!(
         "namespace a {\n",
-        "  fn leaf(): string;\n",
         "  fn take(x: string);\n",
-        "  fn takeAll(xs: string[]);\n",
         "  fn f(xs: string[]) {\n",
         "    for (val x of xs) {\n",
         "      for (val y of xs) {\n",
@@ -1024,6 +1059,7 @@ case!(
     &[("WIRE_REQ18", "fn f")],
     |program| { body: body_of(&program, "a.f"), limits: Limits { max_bindings: 9, max_nesting: 1 } }
 );
+
 case!(
     ValidExternCallsCases,
     ValidExternCallsCase,
@@ -1039,6 +1075,7 @@ case!(
     &[("WIRE_REQ20", "legacy();\n  }")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidExportedCallsCases,
     ValidExportedCallsCase,
@@ -1055,6 +1092,7 @@ case!(
     &[("NS_REQ4", "b.hidden")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidOwnCallsCases,
     ValidOwnCallsCase,
@@ -1072,6 +1110,7 @@ case!(
     &[("NS_REQ5", "b.add")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidOperationsCases,
     ValidOperationsCase,
@@ -1086,6 +1125,7 @@ case!(
     &[("STATE_REQ1", "one.post")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidListWritesCases,
     ValidListWritesCase,
@@ -1100,54 +1140,23 @@ case!(
     &[("STATE_REQ6", "own.put")],
     |program| { body: body_of(&program, "a.f") }
 );
+
 case!(
     ValidCaughtCasesCases,
     ValidCaughtCasesCase,
-    concat!(
-        "namespace a {\n",
-        "  exception Failed;\n",
-        "  exception Broken;\n",
-        "  classify Failure of any exception {\n",
-        "    Soft: any exception as Failed;\n",
-        "  }\n",
-        "  fn send(): throws Failed, Broken;\n",
-        "  fn note();\n",
-        "  fn f() {\n",
-        "    try {\n",
-        "      send();\n",
-        "    } catch (e by Failure) {\n",
-        "      Soft => note();\n",
-        "    }\n",
-        "  }\n",
-        "}\n",
-    ),
+    CAUGHT,
     &[("MATCH_REQ9", "catch (e")],
     |program| { found: Lint.caught_matches(&program, &op(&program, "a.f")).expect("caughtMatches") }
 );
+
 case!(
     ValidDisjointThrowsCases,
     ValidDisjointThrowsCase,
-    concat!(
-        "namespace a {\n",
-        "  model Order { id: string; }\n",
-        "  state orders: list<Order>;\n",
-        "  exception Failed;\n",
-        "  read fn all(): Order[] reads orders;\n",
-        "  effect fn touch(order: Order): effects orders.put;\n",
-        "  fn soft(): throws Failed;\n",
-        "  fn note();\n",
-        "  fn takeAll(xs: Order[]);\n",
-        "  fn f(a: Order) {\n",
-        "    disjoint {\n",
-        "      soft();\n",
-        "      touch(a);\n",
-        "    }\n",
-        "  }\n",
-        "}\n",
-    ),
+    DISJOINT,
     &[("DISJ_REQ1", "disjoint {")],
     |program| { found: Lint.disjoints(&program, &op(&program, "a.f")).expect("disjoints") }
 );
+
 case!(
     ValidDisjointReadsCases,
     ValidDisjointReadsCase,
@@ -1155,11 +1164,8 @@ case!(
         "namespace a {\n",
         "  model Order { id: string; }\n",
         "  state orders: list<Order>;\n",
-        "  exception Failed;\n",
-        "  read fn all(): Order[] reads orders;\n",
         "  effect fn touch(order: Order): effects orders.put;\n",
-        "  fn soft(): throws Failed;\n",
-        "  fn note();\n",
+        "  read fn all(): Order[] reads orders;\n",
         "  fn takeAll(xs: Order[]);\n",
         "  fn f(a: Order) {\n",
         "    disjoint {\n",
@@ -1175,6 +1181,7 @@ case!(
     &[("DISJ_REQ2", "disjoint {")],
     |program| { found: Lint.disjoints(&program, &op(&program, "a.f")).expect("disjoints") }
 );
+
 case!(
     ValidDisjointRowsCases,
     ValidDisjointRowsCase,
@@ -1182,12 +1189,7 @@ case!(
         "namespace a {\n",
         "  model Order { id: string; }\n",
         "  state orders: list<Order>;\n",
-        "  exception Failed;\n",
-        "  read fn all(): Order[] reads orders;\n",
         "  effect fn touch(order: Order): effects orders.put;\n",
-        "  fn soft(): throws Failed;\n",
-        "  fn note();\n",
-        "  fn takeAll(xs: Order[]);\n",
         "  fn f(a: Order) {\n",
         "    disjoint {\n",
         "      touch(a);\n",
@@ -1199,6 +1201,7 @@ case!(
     &[("DISJ_REQ3", "disjoint {")],
     |program| { found: Lint.disjoints(&program, &op(&program, "a.f")).expect("disjoints") }
 );
+
 // ---- 材料を求める葉 ----
 
 impl OpHeadCases for Cases {
@@ -1215,8 +1218,10 @@ impl OpHeadCases for Cases {
             "  fn leaf(): throws E;\n",
             "  @quiet\n",
             "  @doing(put)\n",
-            "  fn f(): reads first effects s.post {\n",
+            "  fn f(x: string): string? reads first effects s.put {\n",
             "    leaf();\n",
+            "    s.put(x);\n",
+            "    return first();\n",
             "  }\n",
             "}\n",
         );
@@ -1226,21 +1231,21 @@ impl OpHeadCases for Cases {
             found: Lint.cycles(&program).expect("cycles"),
             program,
             then: then(|got: &Got<Head>| {
-                let head = value(got);
-                assert_eq!(head.unit.name, "a.f");
-                assert_eq!(head.namespace, "a");
-                assert!(!head.partial);
-                assert!(head.inferring);
+                let material = value(got);
+                assert_eq!(material.unit.name, "a.f");
+                assert_eq!(material.namespace, "a");
+                assert!(!material.partial);
+                assert!(material.inferring);
                 let direct = DirectUse {
                     state: "a.s".to_string(),
                     shape: StateShape::Single,
-                    operation: Operation::Post,
+                    operation: Operation::Put,
                 };
-                assert_eq!(head.direct, vec![direct]);
-                assert_eq!(head.reads, vec!["a.l"]);
-                assert_eq!(head.applied.len(), 2, "{:?}", head.applied);
-                let quiet = &head.applied[0];
-                assert_eq!(quiet.span.start, at(CONTENT, "@quiet"));
+                assert_eq!(material.direct, vec![direct]);
+                assert_eq!(material.reads, vec!["a.l"]);
+                assert_eq!(material.applied.len(), 2, "{:?}", material.applied);
+                let quiet = &material.applied[0];
+                assert_eq!(quiet.span.start, head(CONTENT, "@quiet"));
                 assert_eq!(quiet.text, "@quiet");
                 assert_eq!(quiet.decorator, "a.quiet");
                 assert!(quiet.effects.is_empty() && quiet.halts.is_empty());
@@ -1252,7 +1257,7 @@ impl OpHeadCases for Cases {
                 assert_eq!(quiet.catches, vec![caught]);
                 assert!(quiet.ignoring);
                 assert!(!quiet.trailing && !quiet.quiet);
-                let doing = &head.applied[1];
+                let doing = &material.applied[1];
                 assert_eq!(doing.decorator, "a.doing");
                 let owners: Vec<&str> = doing
                     .effects
@@ -1295,7 +1300,7 @@ impl OpBodyCases for Cases {
                 let body = value(got);
                 assert_eq!(body.unit, UnitKind::Op);
                 assert_eq!(body.name, "a.f");
-                assert_eq!(body.span.start, at(CONTENT, "fn f"));
+                assert_eq!(body.span.start, head(CONTENT, "fn f"));
                 assert!(body.valued && !body.extern_);
                 let kinds = [
                     StatementKind::Val,
@@ -1400,24 +1405,7 @@ impl CyclesCases for Cases {
 
 impl CaughtMatchesCases for Cases {
     fn ok(&self) -> CaughtMatchesCase {
-        let program = program(concat!(
-            "namespace a {\n",
-            "  exception Failed;\n",
-            "  exception Broken;\n",
-            "  classify Failure of any exception {\n",
-            "    Soft: any exception as Failed;\n",
-            "  }\n",
-            "  fn send(): throws Failed, Broken;\n",
-            "  fn note();\n",
-            "  fn f() {\n",
-            "    try {\n",
-            "      send();\n",
-            "    } catch (e by Failure) {\n",
-            "      Soft => note();\n",
-            "    }\n",
-            "  }\n",
-            "}\n",
-        ));
+        let program = program(CAUGHT);
         CaughtMatchesCase {
             unit: op(&program, "a.f"),
             program,
@@ -1433,32 +1421,14 @@ impl CaughtMatchesCases for Cases {
 
 impl DisjointsCases for Cases {
     fn ok(&self) -> DisjointsCase {
-        const CONTENT: &str = concat!(
-            "namespace a {\n",
-            "  model Order { id: string; }\n",
-            "  state orders: list<Order>;\n",
-            "  exception Failed;\n",
-            "  read fn all(): Order[] reads orders;\n",
-            "  effect fn touch(order: Order): effects orders.put;\n",
-            "  fn soft(): throws Failed;\n",
-            "  fn note();\n",
-            "  fn takeAll(xs: Order[]);\n",
-            "  fn f(a: Order) {\n",
-            "    disjoint {\n",
-            "      soft();\n",
-            "      touch(a);\n",
-            "    }\n",
-            "  }\n",
-            "}\n",
-        );
-        let program = program(CONTENT);
+        let program = program(DISJOINT);
         DisjointsCase {
             unit: op(&program, "a.f"),
             program,
             then: then(|got: &Got<Vec<Disjointed>>| {
                 let found = value(got);
                 assert_eq!(found.len(), 1, "{found:?}");
-                assert_eq!(found[0].span.start, at(CONTENT, "disjoint {"));
+                assert_eq!(found[0].span.start, head(DISJOINT, "disjoint {"));
                 assert_eq!(found[0].loop_, None);
                 let arms = &found[0].arms;
                 assert_eq!(arms.len(), 2, "{arms:?}");
@@ -1599,7 +1569,10 @@ impl DeclaredCases for Cases {
                 "}\n",
             )),
             then: then(move |got: &Got<Vec<LintError>>| {
-                assert_eq!(codes(value(got)), [DECLARED, DECLARED, DECLARED].concat());
+                assert_eq!(
+                    answered(value(got)),
+                    [DECLARED, DECLARED, DECLARED].concat()
+                );
                 let asked = told.valid_naming.calls();
                 let units: Vec<&str> = asked.iter().map(|(_, unit)| name_of(unit)).collect();
                 assert_eq!(units, ["a.M", "a.f", "b.g"]);
@@ -1621,7 +1594,7 @@ impl ClassifiedCases for Cases {
                 "}\n",
             )),
             then: then(move |got: &Got<Vec<LintError>>| {
-                assert_eq!(codes(value(got)), [CLASSIFIED, CLASSIFIED].concat());
+                assert_eq!(answered(value(got)), [CLASSIFIED, CLASSIFIED].concat());
                 let asked = told.valid_case_names.calls();
                 let units: Vec<&str> = asked.iter().map(|(unit,)| unit.name.as_str()).collect();
                 assert_eq!(units, ["a.K", "a.L"]);
@@ -1643,7 +1616,7 @@ impl DecoratedCases for Cases {
                 "}\n",
             )),
             then: then(move |got: &Got<Vec<LintError>>| {
-                assert_eq!(codes(value(got)), [DECORATED, DECORATED].concat());
+                assert_eq!(answered(value(got)), [DECORATED, DECORATED].concat());
                 let asked = told.valid_net_throws.calls();
                 let units: Vec<&str> = asked.iter().map(|(unit,)| unit.name.as_str()).collect();
                 assert_eq!(units, ["a.d", "a.e"]);
@@ -1672,7 +1645,7 @@ impl StatedCases for Cases {
                     &["validElement"],
                     &["validBindShape"],
                 ];
-                assert_eq!(codes(value(got)), want.concat());
+                assert_eq!(answered(value(got)), want.concat());
                 let asked = told.valid_element.calls();
                 let states: Vec<&str> = asked.iter().map(|(unit,)| unit.name.as_str()).collect();
                 assert_eq!(states, ["a.s", "a.l"]);
@@ -1700,7 +1673,7 @@ impl SignedCases for Cases {
                 "}\n",
             )),
             then: then(move |got: &Got<Vec<LintError>>| {
-                assert_eq!(codes(value(got)), [SIGNED, SIGNED].concat());
+                assert_eq!(answered(value(got)), [SIGNED, SIGNED].concat());
                 let asked = told.valid_ignores.calls();
                 let units: Vec<&str> = asked
                     .iter()
@@ -1737,10 +1710,18 @@ impl WiredCases for Cases {
             },
             then: then(move |got: &Got<Vec<LintError>>| {
                 let want = [WIRED_OP, WIRED_EXCEPTION, WIRED_DECORATOR, WIRED_EXCEPTION];
-                assert_eq!(codes(value(got)), want.concat());
+                assert_eq!(answered(value(got)), want.concat());
                 let asked = told.valid_returns.calls();
                 let units: Vec<&str> = asked.iter().map(|(body,)| body.name.as_str()).collect();
                 assert_eq!(units, ["a.f", "a.Plain", "a.around", "a.Bodiless"]);
+                let limits = Limits {
+                    max_bindings: 5,
+                    max_nesting: 3,
+                };
+                let counted = told.valid_val_count.calls();
+                assert!(counted.iter().all(|(_, given)| *given == limits));
+                let nested = told.valid_nesting.calls();
+                assert!(nested.iter().all(|(_, given)| *given == limits));
             }),
         }
     }
@@ -1759,7 +1740,7 @@ impl BranchedCases for Cases {
                 "}\n",
             )),
             then: then(move |got: &Got<Vec<LintError>>| {
-                assert_eq!(codes(value(got)), [BRANCHED, BRANCHED].concat());
+                assert_eq!(answered(value(got)), [BRANCHED, BRANCHED].concat());
                 let asked = told.caught_matches.calls();
                 let units: Vec<&str> = asked.iter().map(|(_, unit)| unit.name.as_str()).collect();
                 assert_eq!(units, ["a.f", "a.g"]);
@@ -1777,19 +1758,10 @@ impl ReportedCases for Cases {
             level: Level::Off,
         };
         ReportedCase {
-            errors: vec![named("NAME_REQ1"), named("NS_REQ6")],
+            errors: vec![error_of("NAME_REQ1"), error_of("NS_REQ6")],
             settings: vec![off],
             then: then(|got: &Got<Vec<Diagnostic>>| {
-                let kept = Diagnostic {
-                    severity: Severity::Error,
-                    code: "NS_REQ6".to_string(),
-                    message: "NS_REQ6 の文".to_string(),
-                    file: Some(PATH.to_string()),
-                    range: Some(Range {
-                        start: Position { line: 1, col: 2 },
-                        end: Position { line: 3, col: 4 },
-                    }),
-                };
+                let kept = diagnostic_of("NS_REQ6", Severity::Error);
                 assert_eq!(*value(got), vec![kept]);
             }),
         }
@@ -2019,154 +1991,154 @@ fn leaves() {
 
 impl RuleExamples for Cases {
     fn name_req1(&self) -> LintError {
-        named("NAME_REQ1")
+        error_of("NAME_REQ1")
     }
     fn ns_req6(&self) -> LintError {
-        named("NS_REQ6")
+        error_of("NS_REQ6")
     }
     fn ns_req4(&self) -> LintError {
-        named("NS_REQ4")
+        error_of("NS_REQ4")
     }
     fn dec_req13(&self) -> LintError {
-        named("DEC_REQ13")
+        error_of("DEC_REQ13")
     }
     fn dec_req28(&self) -> LintError {
-        named("DEC_REQ28")
+        error_of("DEC_REQ28")
     }
     fn cls_req1(&self) -> LintError {
-        named("CLS_REQ1")
+        error_of("CLS_REQ1")
     }
     fn cls_req2(&self) -> LintError {
-        named("CLS_REQ2")
+        error_of("CLS_REQ2")
     }
     fn cls_req9(&self) -> LintError {
-        named("CLS_REQ9")
+        error_of("CLS_REQ9")
     }
     fn dec_req6(&self) -> LintError {
-        named("DEC_REQ6")
+        error_of("DEC_REQ6")
     }
     fn dec_req17(&self) -> LintError {
-        named("DEC_REQ17")
+        error_of("DEC_REQ17")
     }
     fn dec_req18(&self) -> LintError {
-        named("DEC_REQ18")
+        error_of("DEC_REQ18")
     }
     fn dec_req22(&self) -> LintError {
-        named("DEC_REQ22")
+        error_of("DEC_REQ22")
     }
     fn rel_req1(&self) -> LintError {
-        named("REL_REQ1")
+        error_of("REL_REQ1")
     }
     fn rel_req4(&self) -> LintError {
-        named("REL_REQ4")
+        error_of("REL_REQ4")
     }
     fn state_req3(&self) -> LintError {
-        named("STATE_REQ3")
+        error_of("STATE_REQ3")
     }
     fn state_req1(&self) -> LintError {
-        named("STATE_REQ1")
+        error_of("STATE_REQ1")
     }
     fn state_req8(&self) -> LintError {
-        named("STATE_REQ8")
+        error_of("STATE_REQ8")
     }
     fn bind_req6(&self) -> LintError {
-        named("BIND_REQ6")
+        error_of("BIND_REQ6")
     }
     fn state_req2(&self) -> LintError {
-        named("STATE_REQ2")
+        error_of("STATE_REQ2")
     }
     fn reads_req1(&self) -> LintError {
-        named("READS_REQ1")
+        error_of("READS_REQ1")
     }
     fn eff_req2(&self) -> LintError {
-        named("EFF_REQ2")
+        error_of("EFF_REQ2")
     }
     fn reads_req2(&self) -> LintError {
-        named("READS_REQ2")
+        error_of("READS_REQ2")
     }
     fn rel_req2(&self) -> LintError {
-        named("REL_REQ2")
+        error_of("REL_REQ2")
     }
     fn dec_req4(&self) -> LintError {
-        named("DEC_REQ4")
+        error_of("DEC_REQ4")
     }
     fn dec_req5(&self) -> LintError {
-        named("DEC_REQ5")
+        error_of("DEC_REQ5")
     }
     fn dec_req14(&self) -> LintError {
-        named("DEC_REQ14")
+        error_of("DEC_REQ14")
     }
     fn dec_req29(&self) -> LintError {
-        named("DEC_REQ29")
+        error_of("DEC_REQ29")
     }
     fn dec_req20(&self) -> LintError {
-        named("DEC_REQ20")
+        error_of("DEC_REQ20")
     }
     fn dec_req21(&self) -> LintError {
-        named("DEC_REQ21")
+        error_of("DEC_REQ21")
     }
     fn dec_req23(&self) -> LintError {
-        named("DEC_REQ23")
+        error_of("DEC_REQ23")
     }
     fn wire_req3(&self) -> LintError {
-        named("WIRE_REQ3")
+        error_of("WIRE_REQ3")
     }
     fn wire_req4(&self) -> LintError {
-        named("WIRE_REQ4")
+        error_of("WIRE_REQ4")
     }
     fn wire_req6(&self) -> LintError {
-        named("WIRE_REQ6")
+        error_of("WIRE_REQ6")
     }
     fn wire_req7(&self) -> LintError {
-        named("WIRE_REQ7")
+        error_of("WIRE_REQ7")
     }
     fn wire_req8(&self) -> LintError {
-        named("WIRE_REQ8")
+        error_of("WIRE_REQ8")
     }
     fn wire_req9(&self) -> LintError {
-        named("WIRE_REQ9")
+        error_of("WIRE_REQ9")
     }
     fn wire_req10(&self) -> LintError {
-        named("WIRE_REQ10")
+        error_of("WIRE_REQ10")
     }
     fn wire_req11(&self) -> LintError {
-        named("WIRE_REQ11")
+        error_of("WIRE_REQ11")
     }
     fn wire_req12(&self) -> LintError {
-        named("WIRE_REQ12")
+        error_of("WIRE_REQ12")
     }
     fn wire_req13(&self) -> LintError {
-        named("WIRE_REQ13")
+        error_of("WIRE_REQ13")
     }
     fn wire_req14(&self) -> LintError {
-        named("WIRE_REQ14")
+        error_of("WIRE_REQ14")
     }
     fn wire_req17(&self) -> LintError {
-        named("WIRE_REQ17")
+        error_of("WIRE_REQ17")
     }
     fn wire_req18(&self) -> LintError {
-        named("WIRE_REQ18")
+        error_of("WIRE_REQ18")
     }
     fn wire_req20(&self) -> LintError {
-        named("WIRE_REQ20")
+        error_of("WIRE_REQ20")
     }
     fn ns_req5(&self) -> LintError {
-        named("NS_REQ5")
+        error_of("NS_REQ5")
     }
     fn state_req6(&self) -> LintError {
-        named("STATE_REQ6")
+        error_of("STATE_REQ6")
     }
     fn match_req9(&self) -> LintError {
-        named("MATCH_REQ9")
+        error_of("MATCH_REQ9")
     }
     fn disj_req1(&self) -> LintError {
-        named("DISJ_REQ1")
+        error_of("DISJ_REQ1")
     }
     fn disj_req2(&self) -> LintError {
-        named("DISJ_REQ2")
+        error_of("DISJ_REQ2")
     }
     fn disj_req3(&self) -> LintError {
-        named("DISJ_REQ3")
+        error_of("DISJ_REQ3")
     }
 }
 
