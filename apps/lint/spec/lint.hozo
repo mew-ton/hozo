@@ -16,7 +16,7 @@
  *   | `decorated` | デコレータの宣言一つ |
  *   | `stated` | 状態、効果、`bind` の宣言一つ |
  *   | `signed` | op 一つの頭（節と、付けたデコレータ） |
- *   | `wired` | op 一つの、配線の本体か `calls` の節と、例外一つの本体 |
+ *   | `wired` | op 一つの、配線の本体か `calls` の節と、例外一つの本体と、`decorator fn` 一つの本体 |
  *   | `branched` | op 一つの、配線の本体の分かれ道（`match`、受けた例外の分類、`disjoint`） |
  *
  * - `hozo.diagnostics.Rule` のケースのうち、分類 `Rule` にないものは、次のどれか。
@@ -326,7 +326,9 @@ namespace hozo.lint {
       validThrowsOnce, validRelationHolder, validRelationKind, validIgnores, validRecovery, validCatches, validSingleCatch,
       validDecoratorReach, validNeverWrap, validValueWrap;
 
-  // ---- 段 `wired`: op 一つの、配線の本体か `calls` の節と、例外一つの本体 ----
+  // ---- 段 `wired`: op 一つの、配線の本体か `calls` の節と、例外一つの本体と、`decorator fn` 一つの本体 ----
+  //
+  // 段は、単位ごとに、本体を一度だけ辿って、材料（`Body`）を求める。判定は、材料のうち、規則に反するものを、誤りにする。
 
   /** 配線の本体の上限。値を決めるのは、設定（`main/spec/config.hozo`「形」の鍵 `max_bindings`、`max_nesting`） */
   export model Limits {
@@ -336,69 +338,275 @@ namespace hozo.lint {
     maxNesting: int;
   }
 
-  /** 値を返さない op の `return` と、値を返す op とアームのブロックの、最後の文でない `return` と、足りない `return` を探す */
-  fn validReturns(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ3>;
+  /** 単位の種類 */
+  union UnitKind {
+    Op: "op";
+    Exception: "exception";
+    /** `decorator fn` */
+    Decorator: "decorator";
+  }
 
-  /** `val` と、`for` の変数の名前のうち、見えている名前と重なるものを探す */
-  fn validValNames(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ4>;
+  /** ブロックの種類 */
+  union BlockKind {
+    /** 本体の、いちばん外 */
+    Outer: "outer";
+    For: "for";
+    /** `disjoint` のアーム（文一つのアームも） */
+    Disjoint: "disjoint";
+    Try: "try";
+    Catch: "catch";
+    /** 値を返す `match` の、アームのブロック */
+    ValueArm: "value-arm";
+    /** 文としての `match` と、`catch (e by 分類)` の、アームのブロック */
+    StatementArm: "statement-arm";
+  }
+
+  /** 文の種類 */
+  union StatementKind {
+    Val: "val";
+    Assign: "assign";
+    Collect: "collect";
+    Return: "return";
+    Call: "call";
+    Match: "match";
+    Disjoint: "disjoint";
+    For: "for";
+    Try: "try";
+    Throw: "throw";
+  }
+
+  /** ブロックの文一つ */
+  model PlacedStatement {
+    kind: StatementKind;
+    span: language.ir.Span;
+    /** 「返らない」式の文か: `never` を返す op の呼び出しと、どのアームも返らない `match` */
+    never: boolean;
+  }
+
+  /** ブロック一つ */
+  model Block {
+    kind: BlockKind;
+    /** ブロックを持つものの位置: いちばん外は、単位。アームのブロックは、アーム。`catch` のブロックは、`catch`。ほかは、その文 */
+    span: language.ir.Span;
+    /** じかに持つ文（書いた順）。値を返す `match` のアームのブロックの、最後の `return` も、文一つ */
+    statements: PlacedStatement[];
+  }
+
+  /** 名前の種類 */
+  union NameKind {
+    Param: "param";
+    Val: "val";
+    /** `for` の変数 */
+    Loop: "loop";
+    /** `catch` が受けた例外の名前 */
+    Caught: "caught";
+  }
+
+  /** 本体で宣言した名前一つ: `val`、`for` の変数、`catch` が受けた例外の名前 */
+  model Declared {
+    name: string;
+    kind: NameKind;
+    /** `val` は、その文。`for` の変数は、`for` の文。受けた例外の名前は、`catch` */
+    span: language.ir.Span;
+    /** そこで見えている名前と同じとき、その名前の種類 */
+    shadows: NameKind?;
+  }
+
+  /** `val` 一つの使われ方。そこで見えている名前と同じ名前の `val` は、持たない */
+  model ValUse {
+    name: string;
+    span: language.ir.Span;
+    /** 空で宣言したか */
+    empty: boolean;
+    /** 断られなかった、値を入れる文か、集める文を、持つか */
+    entered: boolean;
+    /** どこかから、読まれるか */
+    read: boolean;
+  }
+
+  /** 値を入れる文と、集める文を、断るわけ */
+  union Refusal {
+    /** 指すものが、引数 */
+    Param: "param";
+    /** 指すものが、`for` の変数 */
+    Loop: "loop";
+    /** 指すものが、受けた例外の名前 */
+    Caught: "caught";
+    /** 指す `val` が、値と一緒に宣言したもの */
+    Valued: "valued";
+    /** 指す `val` に、分かれ道（`try` と `catch`、`match` のアーム）の、一部の道だけが、値を入れている */
+    Partial: "partial";
+    /** 指す `val` の代入が、もう済んでいる */
+    Assigned: "assigned";
+    /** 値を入れる文を囲む `for` が、`val` の宣言を囲む `for` と、違う */
+    Looped: "looped";
+    /** 同じ `disjoint` の、別のアームが、値を入れている */
+    RivalAssigned: "rival-assigned";
+    /** 同じ `disjoint` の、別のアームが、集めている */
+    RivalCollected: "rival-collected";
+    /** 集める文が、`for` の中にない */
+    Unlooped: "unlooped";
+    /** 集める文と、指す `val` の宣言を、同じ `for` が囲む */
+    Inner: "inner";
+  }
+
+  /** 値を入れる文（`x = 式`）か、集める文（`xs collect 式`）一つ。名前が、見えている名前を指さないものは、持たない */
+  model Entry {
+    /** 集める文か */
+    collect: boolean;
+    name: string;
+    span: language.ir.Span;
+    /** 断るわけ（調べる順は、`Refusal` のケースの順で、最初に当たるもの）。断らないなら、ない */
+    refused: Refusal?;
+  }
+
+  /** 代入の済んでいない `val` の、読み出し一つ */
+  model EarlyRead {
+    name: string;
+    span: language.ir.Span;
+  }
+
+  /**
+   * 呼び出し一つ: 本体の呼び出しと、op の `calls` の節の要素。代わりの名前（`language.IRSpec.Missing`）を指すものと、
+   * 包んだ関数の呼び出しは、持たない
+   */
+  model CallSite {
+    callee: language.ir.Callee;
+    /** 本体の呼び出しは、その呼び出し。`calls` の節の要素は、単位 */
+    span: language.ir.Span;
+    /** 相手（op、`read`、効果、直に呼んだ操作の状態）が、単位と別の名前空間のものか */
+    foreign: boolean;
+    /** 相手の op が、`export` を持つか（op でなければ、偽） */
+    exported: boolean;
+    /** 相手の op が、核の印 `extern` を持つか（op でなければ、偽） */
+    extern: boolean;
+    /** 直に呼んだ操作の、状態の形（直に呼んだ操作でなければ、ない） */
+    shape: language.ir.StateShape?;
+  }
+
+  /** 単位一つの本体を、一度辿って求めたもの */
+  model Body {
+    unit: UnitKind;
+    /** 単位の FQN */
+    name: string;
+    span: language.ir.Span;
+    /** 単位が、値を返すか: 返す型が、`never` でなく、ある op と、例外 */
+    valued: boolean;
+    /** 単位が、核の印 `extern` を持つ op か */
+    extern: boolean;
+    /** ブロック（いちばん外が、最初。ほかは、書いた順）。本体のない単位は、空 */
+    blocks: Block[];
+    declared: Declared[];
+    vals: ValUse[];
+    entries: Entry[];
+    earlyReads: EarlyRead[];
+    calls: CallSite[];
+    /** アームの本体に、じかに書いた `throw` の位置 */
+    armThrows: language.ir.Span[];
+    /** 入れ子の点数（数え方は、`main/spec/check.hozo`「入れ子の深さ」） */
+    nesting: int;
+    /** 点数が、いちばん大きい道筋の、文の種類（外から） */
+    deepest: string[];
+  }
+
+  /** 呼び出しの循環一つ */
+  model Cycle {
+    /** 循環の上の op の FQN（宣言の順）。二つ以上か、自分を呼ぶ op 一つ */
+    ops: string[];
+  }
+
+  /** op 一つの、配線の本体と `calls` の節を辿って、材料を求める */
+  fn opBody(program: language.ir.Program, unit: language.ir.Op): Body;
+
+  /**
+   * 例外一つの本体を辿って、材料を求める。集める文、`disjoint`、`for`、`try`、`throw` の文は、文として数えるだけで、
+   * その中は、辿らない
+   */
+  fn exceptionBody(program: language.ir.Program, unit: language.ir.Exception): Body;
+
+  /** `decorator fn` 一つの本体を辿って、材料を求める */
+  fn decoratorBody(program: language.ir.Program, unit: language.ir.Decorator): Body;
+
+  /**
+   * 呼び出しの循環を求める。呼び出しは、配線の本体の呼び出し、付けた、本体を持つデコレータの本体の呼び出し、`calls` の節の
+   * 要素、付けたデコレータが運ぶ呼び出し
+   */
+  fn cycles(program: language.ir.Program): Cycle[];
+
+  /**
+   * 値を返さない単位の `return` と、ブロックの最後でない `return` と、`return` で終わらない、値を返すブロックを探す。
+   * `decorator fn` の本体の、いちばん外の `return` は、見ない
+   */
+  fn validReturns(body: Body): list<LintError on Rule.WIRE_REQ3>;
+
+  /** 本体で宣言した名前のうち、見えている名前と重なるものを探す */
+  fn validValNames(body: Body): list<LintError on Rule.WIRE_REQ4>;
 
   /** `val` の数が、上限（`Limits.maxBindings`）を超える本体を探す */
-  fn validValCount(program: language.ir.Program, unit: language.ir.Op, limits: Limits): list<LintError on Rule.WIRE_REQ6>;
+  fn validValCount(body: Body, limits: Limits): list<LintError on Rule.WIRE_REQ6>;
 
-  /** 呼び出し（配線の本体の呼び出しと、`calls` の節の要素）の循環のうち、この op を通るものを探す */
-  fn validAcyclic(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ7>;
+  /** 循環のうち、この op が、最初の op であるものを探す */
+  fn validAcyclic(found: Cycle[], unit: language.ir.Op): list<LintError on Rule.WIRE_REQ7>;
 
-  /** 代入が済んで、どこからも読まれない `val` を探す */
-  fn validValsRead(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ8>;
+  /** 値が入って、どこからも読まれない `val` を探す */
+  fn validValsRead(body: Body): list<LintError on Rule.WIRE_REQ8>;
 
   /** 書けない所に書いた、「返らない」式の文を探す */
-  fn validNeverPlace(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ9>;
+  fn validNeverPlace(body: Body): list<LintError on Rule.WIRE_REQ9>;
 
-  /** 代入が済む前に読んだ `val` を探す */
-  fn validAssignedReads(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ10>;
+  /** 代入の済んでいない `val` の、読み出しを探す */
+  fn validAssignedReads(body: Body): list<LintError on Rule.WIRE_REQ10>;
 
-  /** 値を入れる文（`x = 式`）のうち、`x` が、値を入れられないものを探す */
-  fn validAssignTargets(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ11>;
+  /** 値を入れる文のうち、断るものを探す */
+  fn validAssignTargets(body: Body): list<LintError on Rule.WIRE_REQ11>;
 
-  /** 空で宣言した `val` のうち、値を入れる文も、集める文も、持たないものを探す */
-  fn validEmptyVals(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ12>;
+  /** 空で宣言した `val` のうち、断られなかった、値を入れる文も、集める文も、持たないものを探す */
+  fn validEmptyVals(body: Body): list<LintError on Rule.WIRE_REQ12>;
 
   /** 書けないブロックに書いた `return` を探す */
-  fn validReturnBlocks(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ13>;
+  fn validReturnBlocks(body: Body): list<LintError on Rule.WIRE_REQ13>;
 
-  /** 集める文（`xs collect 式`）のうち、`xs` が、集められないものを探す */
-  fn validCollectTargets(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ14>;
+  /** 集める文のうち、断るものを探す */
+  fn validCollectTargets(body: Body): list<LintError on Rule.WIRE_REQ14>;
 
   /** 例外の本体の、形の値を作る文でないものを探す */
-  fn validExceptionBody(program: language.ir.Program, unit: language.ir.Exception): list<LintError on Rule.WIRE_REQ17>;
+  fn validExceptionBody(body: Body): list<LintError on Rule.WIRE_REQ17>;
 
   /** 入れ子の点数が、上限（`Limits.maxNesting`）を超える本体を探す */
-  fn validNesting(program: language.ir.Program, unit: language.ir.Op, limits: Limits): list<LintError on Rule.WIRE_REQ18>;
+  fn validNesting(body: Body, limits: Limits): list<LintError on Rule.WIRE_REQ18>;
 
-  /** 核の印 `extern` のない op の、本体の呼び出しと、`calls` の節の要素のうち、`extern` の付いた op を指すものを探す */
-  fn validExternCalls(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.WIRE_REQ20>;
+  /** 核の印 `extern` のない op の呼び出しのうち、相手が、`extern` の付いた op のものを探す */
+  fn validExternCalls(body: Body): list<LintError on Rule.WIRE_REQ20>;
 
   /** 呼び出しのうち、相手が、別の名前空間の、`export` のない op のものを探す */
-  fn validExportedCalls(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.NS_REQ4>;
+  fn validExportedCalls(body: Body): list<LintError on Rule.NS_REQ4>;
 
   /** 別の名前空間の、`read` と効果の呼び出しを探す */
-  fn validOwnCalls(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.NS_REQ5>;
+  fn validOwnCalls(body: Body): list<LintError on Rule.NS_REQ5>;
 
-  /** `effects` の節と、本体に、直に書いた `状態.操作` のうち、操作が、状態の形にないものを探す */
-  fn validOperations(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.STATE_REQ1>;
+  /** 直に呼んだ `状態.操作` のうち、操作が、状態の形にないものを探す */
+  fn validOperations(body: Body): list<LintError on Rule.STATE_REQ1>;
 
   /** `list` の状態の、`put` と `delete` の、直の呼び出しを探す */
-  fn validListWrites(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.STATE_REQ6>;
+  fn validListWrites(body: Body): list<LintError on Rule.STATE_REQ6>;
 
-  /** 段: op と例外ごとに、配線の本体と `calls` の節の、文、名前、呼び出しを確かめる */
+  /**
+   * 段: op、例外、`decorator fn` ごとに、本体の材料を求めて、文、名前、呼び出しを確かめる。
+   *
+   * - op: どの判定も呼ぶ（`validExceptionBody` を除く）。
+   * - 例外: `validReturns`、`validValNames`、`validValsRead`、`validAssignedReads`、`validAssignTargets`、`validEmptyVals`、
+   *   `validReturnBlocks`、`validExceptionBody`。
+   * - 本体を持つ `decorator fn`: op の判定のうち、`validValCount`、`validAcyclic`、`validExternCalls` を除くもの。
+   */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn wired(program: language.ir.Program, limits: Limits): list<LintError on
     Rule.WIRE_REQ3 | Rule.WIRE_REQ4 | Rule.WIRE_REQ6 | Rule.WIRE_REQ7 | Rule.WIRE_REQ8 | Rule.WIRE_REQ9
     | Rule.WIRE_REQ10 | Rule.WIRE_REQ11 | Rule.WIRE_REQ12 | Rule.WIRE_REQ13 | Rule.WIRE_REQ14 | Rule.WIRE_REQ17
     | Rule.WIRE_REQ18 | Rule.WIRE_REQ20 | Rule.NS_REQ4 | Rule.NS_REQ5 | Rule.STATE_REQ1 | Rule.STATE_REQ6>
-    calls validReturns, validValNames, validValCount, validAcyclic, validValsRead, validNeverPlace,
-      validAssignedReads, validAssignTargets, validEmptyVals, validReturnBlocks, validCollectTargets,
-      validExceptionBody, validNesting, validExternCalls, validExportedCalls, validOwnCalls, validOperations, validListWrites;
+    calls opBody, exceptionBody, decoratorBody, cycles, validReturns, validValNames, validValCount, validAcyclic,
+      validValsRead, validNeverPlace, validAssignedReads, validAssignTargets, validEmptyVals, validReturnBlocks,
+      validCollectTargets, validExceptionBody, validNesting, validExternCalls, validExportedCalls, validOwnCalls,
+      validOperations, validListWrites;
 
   // ---- 段 `branched`: op 一つの、配線の本体の分かれ道 ----
 
