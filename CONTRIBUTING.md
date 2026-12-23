@@ -15,7 +15,7 @@
 | `CLAUDE.md` / `CONTRIBUTING.md` | AI セッション規約 / リポジトリ運用規約（この文書） |
 | `hozo.toml`、`spec/` | リポジトリ全体の設計原則・ブランディング原則・ユースケース・業務フローと決定の記録（ADR） |
 | `brand/` | ブランディングのビジュアル資産（暫定アイコン SVG・デザイントークン・AI 向けガイド） |
-| `Cargo.toml`、`cli/`、`apps/<ツール>/` | 作り直し中の Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
+| `Cargo.toml`、`cli/`、`apps/<ツール>/` | 作り直し中の Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`・`lint`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
 | `main/` | 現行 Go 版本体 `hozoc-old`（`cmd/hozoc-old/`・`internal/`・`hozotest/`・`spec/`・`tests/`） |
 | `plugins/<名前>/` | 語彙・言語基底・相乗りプラグイン（Go 実装は WASM ビルド対象、`spec/` に仕様・語彙・ADR、`internal/spec/` に要求テスト口） |
 | `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`） |
