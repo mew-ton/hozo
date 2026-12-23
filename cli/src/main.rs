@@ -14,6 +14,7 @@ fn main() {
         Ok(cwd) => hozoc::run(
             &cwd,
             Rc::new(hozo_analyzer::ops()),
+            Rc::new(hozo_lint::ops()),
             &args,
             &mut stdout,
             &mut stderr,

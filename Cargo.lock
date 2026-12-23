@@ -97,6 +97,8 @@ dependencies = [
  "hozo-analyzer",
  "hozo-common",
  "hozo-config",
+ "hozo-ir",
+ "hozo-lint",
  "hozo-runtime",
  "serde",
 ]
