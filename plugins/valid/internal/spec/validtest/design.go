@@ -11,21 +11,21 @@ type Requirements interface {
 	//
 	// 付けられる先は、`min` と `max` が、元の型が `int` か `float` のもの、`length` が、元の型が `string` のものと、型が配列（`T[]`、`T[]?`）のフィールド、
 	// `pattern` と `format` が、元の型が `string` のもの（元の型の決め方は `plugins/valid/spec/requirements.hozo`）。先に合わない制約の
-	// ある仕様は、断る: その先の値を、その制約で確かめる方法が、ない。配列のフィールドに付いた、`length` のほかの制約と、インデックスの
+	// ある仕様は、拒否する: その先の値を、その制約で確かめる方法が、ない。配列のフィールドに付いた、`length` のほかの制約と、インデックスの
 	// model を型に持つフィールドに付いた制約（制約を付けるのは、値の型）も、先に合わない制約。
 	//
-	// 形を決めた、ほかの持ち主の決定: LANG_ADR57
+	// 形を決めた、ほかのオーナーの決定: LANG_ADR57
 	// 指している設計: hozo.valid.MisplacedConstraint
 	VALID_REQ3(t *testing.T)
 	// VALID_REQ4 は、要求 hozo.valid.Requirement.VALID_REQ4: 制約の引数は、そろっていて、付けた先に合う。
 	//
 	// 元の型が `int` の先に付けた `min` / `max` の `value` が、整数でない仕様（64 ビット符号付きの範囲の外を含む。小数のリテラルでも、
-	// 値が、その範囲の整数なら、よい）と、`length` に `min` も `max` もない仕様は、断る: 比べる値が、先の型の値でないか、ない。
+	// 値が、その範囲の整数なら、よい）と、`length` に `min` も `max` もない仕様は、拒否する: 比べる値が、先の型の値でないか、ない。
 	// 指している設計: hozo.valid.BadConstraintArgument
 	VALID_REQ4(t *testing.T)
 	// VALID_REQ5 は、要求 hozo.valid.Requirement.VALID_REQ5: `pattern` の `regex` は、RE2 で解釈できる。
 	//
-	// 解釈できない仕様は、断る: 値に当てる正規表現が、ない。正規表現の文法を RE2 に決めているのは、`plugins/valid/spec/valid.hozo` の
+	// 解釈できない仕様は、拒否する: 値に当てる正規表現が、ない。正規表現の文法を RE2 に決めているのは、`plugins/valid/spec/valid.hozo` の
 	// `valid.contracts.Constraint.VALID_REQ1`（通す値と、違反の名前）。
 	//
 	// 未決: #738
@@ -33,7 +33,7 @@ type Requirements interface {
 	VALID_REQ5(t *testing.T)
 	// VALID_REQ6 は、要求 hozo.valid.Requirement.VALID_REQ6: `format` の `name` は、決まった四つの形式の名前のどれか。
 	//
-	// ほかの名前の仕様は、断る: その名前の形式が、どの文字列を通すかを、決めていない。四つの形式の持ち主は、`plugins/valid/spec/valid.hozo` の
+	// ほかの名前の仕様は、拒否する: その名前の形式が、どの文字列を通すかを、決めていない。四つの形式のオーナーは、`plugins/valid/spec/valid.hozo` の
 	// `valid.contracts.Constraint.VALID_REQ2`（形式）。
 	// 指している設計: hozo.valid.UnknownFormat
 	VALID_REQ6(t *testing.T)

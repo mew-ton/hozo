@@ -12,7 +12,7 @@ impl Impl {
         return self.wired(&heads);
     }
 
-    /// diagnostic は誤り一つの診断: 重さは error。位置は、誤りの字句
+    /// diagnostic は誤り一つの診断: 重要度は error。位置は、誤りの字句
     pub(crate) fn diagnostic(&self, error: &ParseError) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
         return Ok(hozo_common::generated::Diagnostic {
             severity: hozo_common::generated::Severity::Error,
@@ -182,7 +182,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// case_diagnostics は classify のケースの誤りの診断: `as` の前、`as` の後ろの型、残りのケースと `as none`、`any exception as …` の順
+    /// case_diagnostics は classify のケースの誤りの診断: `as` の前、`as` の後ろの型、フォールバックケースと `as none`、`any exception as …` の順
     pub(crate) fn case_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let subjects: Vec<ParseError> = self.valid_case_subjects(&names)?;
         let types: Vec<ParseError> = self.valid_case_types(&names)?;

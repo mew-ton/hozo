@@ -19,7 +19,7 @@ type Manifest struct {
 	Protocol string `json:"protocol"`
 	// このプラグインが提供する語彙のファイル。マニフェストからの、相対パス
 	Vocabulary []string `json:"vocabulary,omitempty"`
-	// 約束の名前空間: 語彙のファイルが宣言した名前空間のうち、どの単位の対象にもならないもの
+	// 契約の名前空間: 語彙のファイルが宣言した名前空間のうち、どの単位の対象にもならないもの
 	Contracts []string `json:"contracts,omitempty"`
 	// このプラグインが提供するトランスパイラ（TOML の [[transpiler]]）
 	Transpiler []Transpiler `json:"transpiler,omitempty"`
@@ -37,11 +37,11 @@ type Transpiler struct {
 	Name string `json:"name"`
 	// 出力する言語
 	Language string `json:"language"`
-	// 依存する、トランスパイラとプラグインの名前。トランスパイラへの依存がなければ、基底
+	// 依存する、トランスパイラとプラグインの名前。トランスパイラへの依存がなければ、ベース
 	Requires []string `json:"requires,omitempty"`
 	// 意味を保てない記法（デコレータの FQN）
 	Unsupported []string `json:"unsupported,omitempty"`
-	// 継ぎ目を要るデコレータの FQN
+	// シームを要るデコレータの FQN
 	Seams []string `json:"seams,omitempty"`
 	// 解釈するデコレータの FQN
 	Interprets []string `json:"interprets,omitempty"`
@@ -61,7 +61,7 @@ type ImportTable struct {
 
 // CoverageTable は model language.plugin.CoverageTable。
 type CoverageTable struct {
-	// true なら、hozoc tests で、頼みごと coverage を呼ぶ
+	// true なら、hozoc tests で、リクエスト coverage を呼ぶ
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
@@ -71,7 +71,7 @@ type File struct {
 	Content string `json:"content"`
 }
 
-// Warning は warning。code は、プラグインが決めるコード（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
+// Warning は warning。code は、プラグインが決めるコード（要求と例外ペイロードのプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
 // 省けば、hozoc が表示するコードは PLG_REQ4。at は、FQN か "file:line:col"。省けば、位置なし
 type Warning struct {
 	Code    *string `json:"code,omitempty"`
@@ -79,14 +79,14 @@ type Warning struct {
 	Message string  `json:"message"`
 }
 
-// Diagnostic は error。code は、プラグインが決めるエラーコード（要求と例外の形のプラグインでは、例外が指す、要求のケースの名前）
+// Diagnostic は error。code は、プラグインが決めるエラーコード（要求と例外ペイロードのプラグインでは、例外が指す、要求のケースの名前）
 type Diagnostic struct {
 	Code    string  `json:"code"`
 	At      *string `json:"at,omitempty"`
 	Message string  `json:"message"`
 }
 
-// Refusal は断りの応答（終了コード 2 のときの、標準出力）。code は "protocol"（版が合わない）か "unsupported"（その頼みごとを、実装していない）
+// Refusal は断りの応答（終了コード 2 のときの、標準出力）。code は "protocol"（版が合わない）か "unsupported"（そのリクエストを、実装していない）
 type Refusal struct {
 	Error RefusalError `json:"error"`
 }
