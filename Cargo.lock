@@ -53,6 +53,7 @@ name = "hozo-config"
 version = "0.0.0"
 dependencies = [
  "hozo-common",
+ "hozo-lint",
  "hozo-runtime",
  "serde",
  "toml",

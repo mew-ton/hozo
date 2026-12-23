@@ -329,7 +329,7 @@ impl Requirements for Config {
             assert_accepted("unknown = 1\n[hozo]\nsources = [\"a.hozo\"]\nnope = true\n[server]\nx = 1\n", &["a.hozo"]);
             // ほかの鍵の、値の型の違い
             assert_accepted(
-                "emit = 3\n[hozo]\nprojects = [1, 2]\nmax_bindings = \"many\"\nsources = [\"a.hozo\"]\n",
+                "emit = 3\n[hozo]\nprojects = [1, 2]\nimports = \"many\"\nsources = [\"a.hozo\"]\n",
                 &["a.hozo"],
             );
             // 単位と、オプション

@@ -10,11 +10,12 @@ use hozo_runtime::Error;
 pub mod generated;
 
 use generated::{Loaded, Manifest, Transpiler, VocabularyFile};
+use hozo_lint::generated::{Level, Limits, Setting};
 
 pub struct Config;
 
 impl generated::Leaves for Config {
-    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ6）。
+    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ6、CONFIG_REQ11、CONFIG_REQ12）。
     fn load(&self, file: &Option<SourceFile>) -> Result<Loaded, Error> {
         let Some(file) = file else {
             return Ok(defaults(None, vec![]));
@@ -29,36 +30,75 @@ impl generated::Leaves for Config {
             }
         };
         let transpilers = transpilers(&root);
+        let mut diagnostics = Vec::new();
+        let mut reject = |message: String| diagnostics.push(rejected(&file.path, message));
         let hozo = match root.get("hozo") {
             None => None,
             Some(toml::Value::Table(hozo)) => Some(hozo),
             Some(_) => {
-                let message = "`hozo` が、テーブルでない".to_string();
-                let mut loaded = defaults(path, vec![rejected(&file.path, message)]);
-                loaded.transpilers = transpilers;
-                return Ok(loaded);
+                reject("`hozo` が、テーブルでない".to_string());
+                None
             }
         };
-        let mut diagnostics = Vec::new();
+        // 診断は `Loaded` のフィールド順に並べる。
         let mut key = |name: &str| -> Option<Vec<String>> {
             let value = hozo?.get(name)?;
             let found = strings(value);
             if found.is_none() {
-                let message = format!("`hozo.{name}` が、文字列の配列でない");
-                diagnostics.push(rejected(&file.path, message));
+                reject(format!("`hozo.{name}` が、文字列の配列でない"));
             }
             found
         };
-        // 診断は `Loaded` のフィールド順に並べる。
         let sources = key("sources").unwrap_or_else(default_sources);
         let plugin_dirs = key("plugin_dirs").unwrap_or_default();
         let vocabularies = key("vocabularies").unwrap_or_default();
+        let mut limit = |name: &str, default: i64| -> i64 {
+            let Some(value) = hozo.and_then(|hozo| hozo.get(name)) else {
+                return default;
+            };
+            match value.as_integer() {
+                Some(found) if found >= 0 => found,
+                _ => {
+                    reject(format!("`hozo.{name}` が、0 以上の整数でない"));
+                    default
+                }
+            }
+        };
+        let limits = Limits {
+            max_bindings: limit("max_bindings", DEFAULT_LIMITS.max_bindings),
+            max_nesting: limit("max_nesting", DEFAULT_LIMITS.max_nesting),
+        };
+        let settings = match root.get("lint") {
+            None => vec![],
+            Some(toml::Value::Table(lint)) => {
+                let mut settings = Vec::new();
+                // テーブルの反復は鍵のバイト辞書順。
+                for (key, value) in lint {
+                    match value.as_str().and_then(level) {
+                        Some(level) => settings.push(Setting {
+                            key: key.clone(),
+                            level,
+                        }),
+                        None => reject(format!(
+                            "`lint.{key}` が、重さ（\"off\"、\"warning\"、\"error\"）でない"
+                        )),
+                    }
+                }
+                settings
+            }
+            Some(_) => {
+                reject("`lint` が、テーブルでない".to_string());
+                vec![]
+            }
+        };
         Ok(Loaded {
             file: path,
             sources,
             plugin_dirs,
             vocabularies,
             transpilers,
+            limits,
+            settings,
             diagnostics,
         })
     }
@@ -276,6 +316,20 @@ fn default_sources() -> Vec<String> {
     vec!["**/*.hozo".to_string()]
 }
 
+const DEFAULT_LIMITS: Limits = Limits {
+    max_bindings: 5,
+    max_nesting: 3,
+};
+
+fn level(text: &str) -> Option<Level> {
+    match text {
+        "off" => Some(Level::Off),
+        "warning" => Some(Level::Warning),
+        "error" => Some(Level::Error),
+        _ => None,
+    }
+}
+
 fn defaults(file: Option<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
     Loaded {
         file,
@@ -283,6 +337,8 @@ fn defaults(file: Option<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
         plugin_dirs: vec![],
         vocabularies: vec![],
         transpilers: vec![],
+        limits: DEFAULT_LIMITS,
+        settings: vec![],
         diagnostics,
     }
 }
