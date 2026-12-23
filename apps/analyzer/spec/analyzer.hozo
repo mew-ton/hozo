@@ -2811,6 +2811,23 @@ namespace hozo.analyzer {
      * - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
      */
     ANALYZER_REQ100;
+
+    /**
+     * 配線の本体の `match`（受けた例外を分ける `catch` も）のうち、アームが、分類のケースと合わないものを、診断にする: 重さは
+     * error。
+     *
+     * | 当たるもの | コード | 位置 |
+     * |---|---|---|
+     * | 名前で並べたケースに、分類のケースでないものか、その `match` で二度目のものがある `match` | `MATCH_REQ2` | 分類の名前 |
+     * | `else` のアームがなく、名前で並べていないケースのある `match`。読めなかったアームを持つものと、アームのないものは、除く | `MATCH_REQ2` | 分類の名前 |
+     * | 受けるケース（`MatchArm.cases`）のない、`else` のアーム | `MATCH_REQ8` | そのアーム |
+     *
+     * - `MATCH_REQ2` は、`match` 一つに、診断一つ。
+     * - 分類のケースは、宣言したケース。標準の分類は、`list` が `Empty`、`HasItems`、`nullable` が `None`、`Some`。
+     * - 代わりの名前（`language.IRSpec.Missing`）の分類の `match` は、当たらない。
+     * - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
+     */
+    ANALYZER_REQ101;
   }
 
   // ---- 外に見せる値 ----
@@ -3015,6 +3032,10 @@ namespace hozo.analyzer {
     MATCH_REQ6;
     /** `Requirement.ANALYZER_REQ100` */
     MATCH_REQ7;
+    /** `Requirement.ANALYZER_REQ101` */
+    MATCH_REQ2;
+    /** `Requirement.ANALYZER_REQ101` */
+    MATCH_REQ8;
   }
 
   /**
@@ -3620,13 +3641,15 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ91,
     Requirement.ANALYZER_REQ92,
     Requirement.ANALYZER_REQ99,
-    Requirement.ANALYZER_REQ100
+    Requirement.ANALYZER_REQ100,
+    Requirement.ANALYZER_REQ101
   )
   fn validPlacedValues(names: Names): list<ParseError on
     Rule.TYPE_REQ1 | Rule.TYPE_REQ3 | Rule.TYPE_REQ4 | Rule.TYPE_REQ5 | Rule.TYPE_REQ6 | Rule.TYPE_REQ19 | Rule.MATCH_REQ4
     | Rule.TYPE_REQ7 | Rule.TYPE_REQ8 | Rule.TYPE_REQ16 | Rule.TYPE_REQ22 | Rule.TYPE_REQ23 | Rule.RES_REQ3 | Rule.RES_REQ1
     | Rule.RES_REQ4 | Rule.RES_REQ5 | Rule.RES_REQ9 | Rule.RES_REQ10 | Rule.BIND_REQ4
-    | Rule.WIRE_REQ16 | Rule.DEC_REQ15 | Rule.DEC_REQ19 | Rule.WIRE_REQ2 | Rule.MATCH_REQ6 | Rule.MATCH_REQ7>
+    | Rule.WIRE_REQ16 | Rule.DEC_REQ15 | Rule.DEC_REQ19 | Rule.WIRE_REQ2 | Rule.MATCH_REQ6 | Rule.MATCH_REQ7
+    | Rule.MATCH_REQ2 | Rule.MATCH_REQ8>
     calls subset;
 
   /** デコレータの適用のうち、付けた要素に当たる宣言のないものを探す */

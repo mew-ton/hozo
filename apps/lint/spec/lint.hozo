@@ -154,8 +154,6 @@ namespace hozo.lint {
     STATE_REQ6;
 
     // 段 `branched`
-    MATCH_REQ2;
-    MATCH_REQ8;
     MATCH_REQ9;
     DISJ_REQ1;
     DISJ_REQ2;
@@ -608,24 +606,6 @@ namespace hozo.lint {
 
   // ---- 段 `branched`: op 一つの、配線の本体の分かれ道 ----
 
-  /** アーム一つが、受けるケース */
-  model ArmCases {
-    /** 名前で並べたケース（書いた順）。`else` のアームは、ほかのアームが並べなかったケース */
-    cases: string[];
-    else: boolean;
-    span: language.ir.Span;
-  }
-
-  /** `match` 一つ（受けた例外を分ける `catch` も）。代わりの名前（`language.IRSpec.Missing`）の分類のものは、持たない */
-  model Matched {
-    span: language.ir.Span;
-    /** 分類の名前（言葉に使う） */
-    classify: string;
-    /** 分類の、宣言したケース（宣言の順）。標準の分類は、そのケース */
-    declared: string[];
-    arms: ArmCases[];
-  }
-
   /** 受けた例外を、例外の分類で分ける `match` 一つ */
   model CaughtMatch {
     span: language.ir.Span;
@@ -670,9 +650,6 @@ namespace hozo.lint {
     arms: ArmUse[];
   }
 
-  /** op 一つの、配線の本体の `match` を、書いた順に求める */
-  fn matches(program: language.ir.Program, unit: language.ir.Op): Matched[];
-
   /**
    * op 一つの、配線の本体の、受けた例外を、例外の分類で分ける `match` を、書いた順に求める。`try` のブロックが投げうる例外は、
    * 呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外で、中の `try` が受けるものは、除く
@@ -681,12 +658,6 @@ namespace hozo.lint {
 
   /** op 一つの、配線の本体の `disjoint` と `disjoint for` を、書いた順に求める */
   fn disjoints(program: language.ir.Program, unit: language.ir.Op): Disjointed[];
-
-  /** 分類のケースでないか、二度並べたケースを持つ `match` と、`else` のアームがなくて、並べていないケースのある `match` を探す */
-  fn validExhaustive(found: Matched[]): list<LintError on Rule.MATCH_REQ2>;
-
-  /** ケースを一つも受けない、`else` のアームを探す */
-  fn validElse(found: Matched[]): list<LintError on Rule.MATCH_REQ8>;
 
   /** 分類の、どのケースにも当たらない例外を持つ `match` を探す */
   fn validCaughtCases(found: CaughtMatch[]): list<LintError on Rule.MATCH_REQ9>;
@@ -704,12 +675,11 @@ namespace hozo.lint {
    */
   fn validDisjointRows(found: Disjointed[]): list<LintError on Rule.DISJ_REQ3>;
 
-  /** 段: op ごとに、配線の本体の、`match`、受けた例外の分類、`disjoint` の材料を求めて、確かめる */
+  /** 段: op ごとに、配線の本体の、受けた例外の分類と、`disjoint` の材料を求めて、確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn branched(program: language.ir.Program): list<LintError on
-    Rule.MATCH_REQ2 | Rule.MATCH_REQ8 | Rule.MATCH_REQ9 | Rule.DISJ_REQ1 | Rule.DISJ_REQ2 | Rule.DISJ_REQ3>
-    calls matches, caughtMatches, disjoints, validExhaustive, validElse, validCaughtCases, validDisjointThrows,
-      validDisjointReads, validDisjointRows;
+    Rule.MATCH_REQ9 | Rule.DISJ_REQ1 | Rule.DISJ_REQ2 | Rule.DISJ_REQ3>
+    calls caughtMatches, disjoints, validCaughtCases, validDisjointThrows, validDisjointReads, validDisjointRows;
 
   // ---- 診断 ----
 
