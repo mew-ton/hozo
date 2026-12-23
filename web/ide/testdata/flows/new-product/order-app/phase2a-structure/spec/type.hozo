@@ -1,0 +1,27 @@
+// Phase 2a（StructureModeled）: 共有の値型（Hozo タイプモデリング図・型定義モード）
+
+namespace type {
+  /** 注文の識別子 */
+  export scalar OrderId extends string;
+  /** 客が注文送信ごとに発行する冪等キー */
+  export scalar RequestId extends string;
+  /** 商品の識別子 */
+  export scalar Sku extends string;
+
+  /** メールアドレス */
+  @valid.format("email")
+  export scalar Email extends string;
+
+  /** URL */
+  @valid.format("uri")
+  export scalar Url extends string;
+
+  /** 円の金額（税込み・非負） */
+  @valid.min(0)
+  export scalar Yen extends int;
+
+  /** 注文個数 */
+  @valid.min(1)
+  @valid.max(99)
+  export scalar Quantity extends int;
+}

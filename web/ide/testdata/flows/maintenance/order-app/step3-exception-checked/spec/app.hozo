@@ -1,0 +1,118 @@
+// Step 3（ExceptionChecked）: 変更に伴う例外設計表の再点検を完了し、coupon.CouponExpired の境界対処を追加した状態
+
+namespace type {
+  export scalar OrderId extends string;
+  export scalar RequestId extends string;
+  export scalar Sku extends string;
+  export scalar CouponCode extends string;
+
+  @valid.format("email")
+  export scalar Email extends string;
+}
+
+/** 変更で追加されたクーポン検証境界 */
+namespace coupon {
+  export model RedeemRequest {
+    @http.body code: type.CouponCode;
+  }
+
+  /** クーポンの有効期限が切れている */
+  @http.status(422)
+  export exception CouponExpired(code: type.CouponCode);
+
+  /** クーポンを検証して適用する */
+  @http.post("/coupons/redeem")
+  export fn redeem(req: RedeemRequest):
+    throws CouponExpired;
+}
+
+namespace ordering {
+  export model Checkout {
+    requestId: type.RequestId;
+    email: type.Email;
+    sku: type.Sku;
+    couponCode: type.CouponCode;
+  }
+
+  export model Order {
+    @db.key id: type.OrderId;
+    @db.unique requestId: type.RequestId;
+    email: type.Email;
+  }
+
+  @db.table
+  state orders: list<Order>;
+
+  @http.status(409)
+  export exception OutOfStock(sku: type.Sku);
+
+  @db.insert
+  effect fn createOrder(order: Order): effects orders.post;
+
+  fn buildOrder(checkout: Checkout): Order
+    throws OutOfStock;
+
+  @db.transaction
+  export fn place(checkout: Checkout): Order {
+    val order = buildOrder(checkout);
+    createOrder(order);
+    return order;
+  }
+}
+
+namespace shopApi {
+  export model CheckoutInput {
+    @http.bodyObj checkout: ordering.Checkout;
+  }
+
+  /**
+   * 注文確定 HTTP 入口。
+   *
+   * @throws coupon.CouponExpired 422 応答でクーポン期限切れを返す
+   * @throws ordering.OutOfStock 409 応答で在庫切れを返す
+   */
+  @http.post("/orders")
+  export fn checkout(in: CheckoutInput): ordering.Order {
+    coupon.redeem({ code: in.checkout.couponCode });
+    return ordering.place(in.checkout);
+  }
+}
+
+namespace storefront {
+  @browser.page.path
+  state location: single<browser.page.Route>;
+
+  state problem: nullable<Problem>;
+
+  export model Problem {
+    reason: string;
+  }
+
+  effect fn goToOrder(orderId: type.OrderId): effects location.put;
+  effect fn saySoldOut(): effects problem.put;
+  /** 対処方針：クーポン期限切れ時は画面へ再入力・クーポン解除を案内する */
+  effect fn sayCouponExpired(): effects problem.put;
+  effect fn sayTryLater(): effects problem.put;
+
+  /** 対処方針：UI 操作での業務・通信例外を捕捉し画面案内へ切り替える */
+  @repeatable
+  decorator fn recover(error: any exception, then: any effect):
+    catches error halts then;
+
+  union CheckoutPage {
+    Ready: { problem: Problem?; };
+  }
+
+  @browser.page.route("/checkout")
+  fn openCheckout(): CheckoutPage;
+
+  /** 客が注文を確定する（再点検により coupon.CouponExpired の境界対処を追加し未対処例外 0 件へ復帰） */
+  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Ready)
+  @recover(ordering.OutOfStock, saySoldOut)
+  @recover(coupon.CouponExpired, sayCouponExpired)
+  @recover(http.NetworkError | http.ServerError, sayTryLater)
+  export fn onPlaceOrder(checkout: ordering.Checkout) {
+    val order = shopApi.checkout({ checkout: checkout });
+    goToOrder(order.id);
+  }
+}

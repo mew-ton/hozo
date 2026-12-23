@@ -1,0 +1,65 @@
+// Step 1（Imported）: AI 下書き採択直後のモノリス取り込み状態
+// 単一名前空間へ型・状態・HTTP 入口・手書き葉 op が混在し、export read/effect fn（ロバストネス違反）や仮分岐・未捕捉例外が残る。
+
+namespace legacy_shop {
+  export scalar OrderId extends string;
+  export scalar RequestId extends string;
+  export scalar Sku extends string;
+
+  export model OrderRecord {
+    @db.key id: OrderId;
+    @db.unique requestId: RequestId;
+    hasPhysical: boolean;
+    paid: boolean;
+  }
+
+  @db.table
+  state orders: list<OrderRecord>;
+
+  export exception OrderFailed;
+  export exception GatewayError;
+
+  /** 既存コード由来の乱雑な仮分岐（意味的分類へ未昇格） */
+  classify RawFlagBranch of OrderRecord {
+    FlagTrueAndUnpaid;
+    FlagFalseOrPaid;
+  }
+
+  /** 外部入口から直接呼ばれる read fn（制御層未分離） */
+  @db.find
+  read fn getOrderRaw(requestId: RequestId): OrderRecord? reads orders;
+
+  /** ロバストネス違反：@http.post 入口から制御層を介さず直接呼ばれる effect fn */
+  @db.insert
+  effect fn insertOrderRaw(order: OrderRecord): effects orders.post;
+
+  export model ChargeReq {
+    @http.body orderId: OrderId;
+  }
+
+  /** アンチパターン：同一名前空間内の別の @http.post 入口から直接呼ばれる（自己 API ループバック） */
+  @http.post("/legacy-psp/charge")
+  export fn callPspRaw(req: ChargeReq):
+    throws GatewayError;
+
+  /** 手書き葉 op 集中：注文検証と作成を 1 枚の葉 op に押し込めている */
+  fn legacyPlaceLogic(requestId: RequestId, hasPhysical: boolean): OrderRecord
+    throws OrderFailed;
+
+  export model CheckoutReq {
+    @http.body requestId: RequestId;
+    @http.body hasPhysical: boolean;
+  }
+
+  /** モノリス入口（未整理のまま外部決済・DB・仮分岐が混在） */
+  @http.post("/legacy/checkout")
+  export fn checkout(req: CheckoutReq): OrderRecord {
+    val rec = legacyPlaceLogic(req.requestId, req.hasPhysical);
+    insertOrderRaw(rec);
+    match (rec by RawFlagBranch) {
+      FlagTrueAndUnpaid => callPspRaw({ orderId: rec.id });
+      FlagFalseOrPaid   => none;
+    }
+    return rec;
+  }
+}

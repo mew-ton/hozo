@@ -1,0 +1,109 @@
+// Phase 3（Wired）: HTTP 入口（shopApi）・ブラウザ画面（storefront）・業務フロー（正常系配線完了・異常系未対処）
+
+namespace shopApi {
+  /** 店の画面 URL */
+  state site: single<type.Url>;
+
+  /** カート内容確認の入力 */
+  export model CartInput {
+    @http.required @http.body lines: ordering.CartLine[];
+  }
+
+  /** カート内容を検証してそのまま返す */
+  @http.post("/cart/preview")
+  export fn previewCart(in: CartInput): ordering.CartLine[] {
+    return in.lines;
+  }
+
+  /** 注文確定 API の入力 */
+  export model CheckoutInput {
+    @http.bodyObj checkout: ordering.Checkout;
+  }
+
+  /** 注文確定 API の応答 */
+  export model Placed {
+    orderId: type.OrderId;
+    payAt: type.Url;
+  }
+
+  fn returnUrl(site: type.Url, orderId: type.OrderId): type.Url;
+
+  /** 注文して支払い画面を開く HTTP 入口（@http.post により outer throws が付与） */
+  @http.post("/orders")
+  export fn checkout(in: CheckoutInput): Placed {
+    val order = ordering.place(in.checkout);
+    val returnTo = returnUrl(site, order.id);
+    val session = payment.begin(order, returnTo);
+    notice.accepted(order);
+    return { orderId: order.id, payAt: session.url };
+  }
+}
+
+namespace storefront {
+  @browser.localStorage
+  state cart: list<ordering.CartLine>;
+
+  state problem: nullable<Problem>;
+
+  @browser.page.path
+  state location: single<browser.page.Route>;
+
+  export model Problem {
+    reason: string;
+  }
+
+  effect fn goToOrder(orderId: type.OrderId): effects location.put;
+  effect fn sayCartOutdated(): effects problem.put;
+  effect fn saySoldOut(): effects problem.put;
+  effect fn sayTryLater(): effects problem.put;
+
+  model Unavailable {}
+
+  union CheckoutPage {
+    Ready: { lines: ordering.CartLine[]; problem: Problem?; };
+    EmptyCart: {};
+    Unavailable: Unavailable;
+  }
+
+  fn readyVm(lines: ordering.CartLine[], problem: Problem?): CheckoutPage;
+  fn emptyVm(): CheckoutPage;
+
+  /** 注文確認ページを開く（Phase 3 時点では @unavailableOnFailure 未適用で HTTP 例外がそのまま到達） */
+  @browser.page.route("/checkout")
+  fn openCheckout(): CheckoutPage {
+    return match (cart by list) {
+      Empty    => emptyVm();
+      HasItems => loadCheckout();
+    }
+  }
+
+  fn loadCheckout(): CheckoutPage {
+    val lines = shopApi.previewCart({ lines: cart });
+    return readyVm(lines, problem);
+  }
+
+  /** 客が注文を確定する（Phase 3 時点では境界デコレータ未適用。下流例外と HTTP outer throws が未対処のまま到達） */
+  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Ready)
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  export fn onPlaceOrder(checkout: ordering.Checkout) {
+    val placed = shopApi.checkout({ checkout: checkout });
+    goToOrder(placed.orderId);
+  }
+}
+
+namespace flows {
+  /** 注文申し込みから支払い開始・受付通知までの基本業務フロー */
+  @prd.business.flow
+  export fn orderAndPay(checkout: ordering.Checkout, returnTo: type.Url): psp.Session {
+    val order = ordering.place(checkout);
+    val session = payment.begin(order, returnTo);
+    notice.accepted(order);
+    return session;
+  }
+
+  /** 画面からの注文確定フロー */
+  @prd.business.flow
+  export fn checkoutFromStorefront(checkout: ordering.Checkout) {
+    storefront.onPlaceOrder(checkout);
+  }
+}

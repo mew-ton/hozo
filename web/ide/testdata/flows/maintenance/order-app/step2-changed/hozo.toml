@@ -1,0 +1,5 @@
+# Web IDE 継続運用フロー Step 2（Changed）ゴールデン期待値
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../../../../../../plugins"]
+vocabularies = ["browser", "db", "design", "http", "valid"]
