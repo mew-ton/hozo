@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR3）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR4）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR3 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR4 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -115,5 +115,45 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR2)
     @adr.proposed
     CONFIG_ADR3;
+
+    /**
+     * 設定のツールは、リンターに渡す値を読む: op `hozo.config.load` が、`hozo.toml` から、配線の本体の上限と、規則の重さを読み、
+     * リンターの型（`hozo.lint.Limits`、`hozo.lint.Setting` の並び）で、`hozo.config.Loaded` に持つ。
+     *
+     * ```toml
+     * [hozo]
+     * max_bindings = 5
+     * max_nesting  = 3
+     *
+     * [lint]
+     * unused-val = "error"
+     * naming     = "off"
+     * ```
+     *
+     * - **上限**は、`[hozo].max_bindings` と `[hozo].max_nesting`。0 以上の整数で、既定の値は、5 と 3。
+     * - **規則の重さ**は、トップレベルのテーブル `[lint]` に、規則の鍵（`hozo.lint.Rule` の `@configurable` の鍵）ごとに、重さ
+     *   （`"off"`、`"warning"`、`"error"`）を書く。書かない規則は、既定の重さ。
+     * - **断る中身**は、値の型の違いだけ: 0 以上の整数でない上限、テーブルでない `lint`、重さでない値。どれも、診断のコードは
+     *   `CFG_REQ3`。
+     * - **どの規則の鍵でもない鍵**は、診断にしない。設定のツールは、鍵が、規則の鍵かを確かめず、読んだ鍵を、そのまま渡す。
+     *   読まないのは、リンター（`hozo.lint.Requirement.LINT_REQ2`）。
+     *
+     * @adr.context リンターの op `hozo.lint.lint` は、上限と、規則の重さの設定を、引数で受け取る（決定 LINT_ADR1）。重さを、
+     *   設定のファイルの、どこに、どう書くかと、当たる規則のない鍵の扱いは、設定のツールが決める（決定 LINT_ADR3）。設定の
+     *   ツールが、`hozo.toml` から読む鍵は、それを使うツールを足すときに、足す（決定 CONFIG_ADR2）。
+     * @adr.consequence 設定のプロジェクトは、リンターのプロジェクトを読む（`hozo.toml` の `projects`）。設定のクレートは、
+     *   リンターのクレートに依る。コマンドラインは、読んだ設定の `limits` と `settings` を、そのまま、リンターに渡せる。
+     *   規則の鍵の一覧を、ツールの間で、渡さない。鍵の綴りを間違えた設定は、どの規則の重さも変えず、診断にも、ならない。
+     * @adr.alternative 重さを、`[lint.rules]` に書く: リンターの、ほかの設定の置き場を、空けておけるが、今は、ほかの設定が
+     *   なく、書く段が、一つ深くなる
+     * @adr.alternative 重さを、`[hozo.lint]` に書く: `[hozo]` に、プロジェクトの読み方の鍵（`sources` など）と、規則の鍵が、混ざる
+     * @adr.alternative どの規則の鍵でもない鍵を、診断にする: 綴りの間違いに気づけるが、規則の鍵の一覧を、リンターから、
+     *   設定のツールへ渡す口が要る
+     * @adr.alternative 設定のツールが、自分の型で返し、コマンドラインが、リンターの型に直す: 同じ形の型が、二つでき、直す葉が、
+     *   コマンドラインに要る
+     */
+    @adr.amends(Decision000.CONFIG_ADR2)
+    @adr.proposed
+    CONFIG_ADR4;
   }
 }

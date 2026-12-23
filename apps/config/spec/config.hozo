@@ -78,6 +78,29 @@ namespace hozo.config {
      * ファイルは、そのファイルを挙げたマニフェスト（`VocabularyFile.manifest`）。
      */
     CONFIG_REQ10;
+
+    /**
+     * `[hozo].max_bindings` と `[hozo].max_nesting` は、0 以上の整数で、`Loaded.limits` の `maxBindings` と `maxNesting` になる。
+     * 鍵がなければ、既定の値: `max_bindings` は 5、`max_nesting` は 3。0 以上の整数でなければ、断る: 鍵ごとに、診断を一つ返し、
+     * 値は、既定の値。
+     *
+     * - 小数（`5.0`）、文字列（`"5"`）、負の整数（`-1`）は、0 以上の整数でない。
+     * - 設定のファイルがないときと、TOML として読めないときと、`hozo` がテーブルでないときも、既定の値。
+     */
+    CONFIG_REQ11;
+
+    /**
+     * `[lint]` は、テーブルで、鍵ごとの値は、重さ（`"off"`、`"warning"`、`"error"`）。鍵と重さの組が、`Loaded.settings` になる。
+     * 並びは、鍵の、バイトの辞書順。
+     *
+     * - テーブル `lint` がなければ、空。設定のファイルがないときと、TOML として読めないときも、空。
+     * - `lint` がテーブルでなければ、断る: 診断を一つ返し、`settings` は、空。
+     * - 値が、重さでない鍵（`naming = "silent"`、`naming = 1`）は、断る: 鍵ごとに、診断を一つ返し、その鍵は、`settings` に
+     *   入れない。ほかの鍵は、入れる。
+     * - 鍵が、規則の鍵かは、確かめない: どの規則の鍵でもない鍵も、`settings` に入れ、診断にしない。
+     * - `hozo` がテーブルでないときも、`[lint]` は、読む。
+     */
+    CONFIG_REQ12;
   }
 
   /** 読んだ設定 */
@@ -92,6 +115,10 @@ namespace hozo.config {
     vocabularies: string[];
     /** 単位に書いたトランスパイラの名前 */
     transpilers: string[];
+    /** 配線の本体の上限（`[hozo].max_bindings`、`[hozo].max_nesting`） */
+    limits: hozo.lint.Limits;
+    /** 規則の重さの設定（`[lint]`） */
+    settings: hozo.lint.Setting[];
     /** 設定を読んで見つけた誤り */
     diagnostics: hozo.common.Diagnostic[];
   }
@@ -107,7 +134,9 @@ namespace hozo.config {
     Requirement.CONFIG_REQ3,
     Requirement.CONFIG_REQ4,
     Requirement.CONFIG_REQ5,
-    Requirement.CONFIG_REQ6
+    Requirement.CONFIG_REQ6,
+    Requirement.CONFIG_REQ11,
+    Requirement.CONFIG_REQ12
   )
   export fn load(file: hozo.common.SourceFile?): Loaded;
 
