@@ -1,0 +1,120 @@
+// Web IDE 自身の Phase 2a（StructureModeled）：C4 コンテナ／コンポーネント構成・外部システム・永続化境界の契約（決定 WEBIDE_ADR24、WASM 要件は決定 REPO_ADR166、リポジトリ配置は決定 REPO_ADR140）。
+// 実装着手時に純粋コア（`hozo.ide.core.*`）を `apps/ide/` へ切り出せるよう、名前空間境界を `architecture` / `core.*` / `ui.*` / `bridge.*` へ分離する。
+
+/** Web IDE 自身の C4 構造境界と永続化契約 */
+namespace hozo.ide.architecture {
+  /** C4 L2 コンテナ構成（ブラウザ内 WASM ハイブリッド型：決定 REPO_ADR166・WEBIDE_ADR24） */
+  @spec.contract
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export classify Container of never {
+    /**
+     * ブラウザ UI 層（`web/ide/`）：製図キャンバス・表・レビュービュー・下描きオーバーレイ・UI 状態管理を担う。
+     *
+     * @spec.rule デザイン判断は上位の大原則 5 条（`hozo.brand.DesignPrinciple` / 決定 REPO_ADR182）と `brand/` トークンに従う
+     * @spec.rule 仕様の解析・診断・プロジェクション・`TextEdit` 計算を UI 側で重複実装せず `WasmCore` へ委譲する
+     * @spec.scope `web/ide/` フロントエンド UI
+     */
+    WebUi;
+
+    /**
+     * ブラウザ内 WASM エンジン（`apps/config`・`apps/analyzer`・`apps/lint`・`apps/ide` の `wasm32-unknown-unknown` ビルド）。
+     *
+     * @spec.rule OS I/O（ファイル・ネットワーク・プロセス）へ一切触れず、ファイル集合を受け取って解析・診断・図／表プロジェクション・`SpecOp` 書き戻し計画・ハーネスレベル静的計算を純粋に返す（決定 REPO_ADR166）
+     * @spec.rule `web/sandbox/` と同じ WASM コアを共有できる形を保つ
+     * @spec.scope `hozo.ide.core.*`（将来の `apps/ide/` クレート）
+     */
+    WasmCore;
+
+    /**
+     * ローカル OS I/O ブリッジ（`cli/` の `hozoc ide`）：`WebUi` の静的配信と、ワークスペースファイルの読み書き・監視イベント中継（WebSocket）だけを担う薄いステートレスプロキシ。
+     *
+     * @spec.rule 仕様の解析状態や保留中 `Proposal` をプロセスメモリへ閉じ込めず、すべての永続状態は `WorkspaceFs` を正本とする
+     * @spec.scope `cli/` の `hozoc ide` サブコマンド
+     */
+    LocalBridge;
+
+    /**
+     * MCP サーバー（`cli/` の `hozoc mcp` ＋ `apps/mcp`）：外部 AI エージェント向けに検索・照会・機械検出・`Proposal` 起案を提供する。
+     *
+     * @spec.rule `WasmCore` と同じ純粋クレート群をネイティブ呼び出しし、`Proposal` は `.hozo/local/proposals/*.json` へ書き出すことで `LocalBridge` のファイル監視経由で `WebUi` と共有する
+     * @spec.scope `cli/` の `hozoc mcp`・`apps/mcp/`
+     */
+    McpServer;
+
+    /**
+     * プロジェクトファイルシステム：設計の正本（`hozo.toml`・`spec/` 配下の `.hozo`）と IDE 管理ファイル（`.hozo/`・`.hozo/local/`）を保持する。
+     *
+     * @spec.scope 対象 Hozo プロジェクトの作業ディレクトリ配下
+     */
+    WorkspaceFs;
+  }
+
+  /** C4 L3 コンポーネント構成（`web/ide/spec/design/` 内の名前空間境界と将来の `apps/ide/` 分離単位） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export classify Component of never {
+    /** 共通値型・FQN 参照キー・診断／ハーネス型（`hozo.ide.core.types`） */
+    CoreTypes;
+    /** ワークスペースファイル群・スコープ・コメント・外部検証スナップショット（`hozo.ide.core.workspace`） */
+    CoreWorkspace;
+    /** ボード・フォルダ・配置座標・参照切れ解決・ボード外検出（`hozo.ide.core.board`） */
+    CoreBoard;
+    /** 意味的操作 `SpecOp[]` の検証・`TextEdit[]` 書き戻し計画・仮想適用プレビュー（`hozo.ide.core.patch`） */
+    CorePatch;
+    /** AI 起案 `Proposal` の状態遷移・競合検出・採択／却下／取り下げ（`hozo.ide.core.proposal`） */
+    CoreProposal;
+    /** IR からの全 14 手法プロジェクション・レビュー図／表・ハーネスレベル静的計算（`hozo.ide.core.projection`） */
+    CoreProjection;
+    /** 自由製図紙キャンバス・下描き破線レイヤー・表／インスペクタ／レビュー UI（`hozo.ide.ui`） */
+    UiCanvas;
+    /** ローカルブリッジ通信・ファイル監視反映・個人 UI 設定永続化（`hozo.ide.bridge`） */
+    BridgeClient;
+  }
+
+  /** C4 L1/L2 外部システム */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export classify ExternalSystem of never {
+    /** 外部 AI エージェント（MCP クライアントとして `McpServer` へ接続する `Actor.Assistant`） */
+    AiAgent;
+    /** 外部テキストエディタおよび Git CLI（`.hozo` と `.hozo/` を並行編集・ブランチ切替する） */
+    ExternalEditorAndGit;
+    /** CI または手元のテスト・カバレッジ実行器（Web IDE 自体は実行せず、検証結果レポートのみ取り込む：決定 WEBIDE_ADR18） */
+    CiOrLocalTestRunner;
+  }
+
+  /** `.hozo` 正本と IDE 管理データの永続化境界契約（2 層分離：決定 WEBIDE_ADR2・WEBIDE_ADR3・WEBIDE_ADR24） */
+  @spec.contract
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export classify StorageBoundary of never {
+    /**
+     * 設計の唯一の正本（Git 管理）：`hozo.toml`・`spec/` 配下の `.hozo`。
+     *
+     * @spec.rule ボード座標・UUID・コメント・未承認 `Proposal` 等の UI／一時メタデータを `.hozo` へ混入させない
+     * @spec.scope `hozo.toml`・`spec/` 配下の `.hozo`
+     */
+    SpecSourceOfTruth;
+
+    /**
+     * チーム共有の IDE 管理データ（Git 管理）：`.hozo/boards/*.json`（1 ボード 1 ファイル）・`.hozo/boards/folders.json`・`.hozo/scopes.json`・`.hozo/comments.json`。
+     *
+     * @spec.rule 設計要素は UUID ではなく完全修飾名（FQN）＋要素種別で参照する
+     * @spec.rule ボードやフォルダの削除で `SpecSourceOfTruth` を消さない（決定 WEBIDE_ADR2）
+     * @spec.scope `.hozo/` 直下（`.hozo/local/` を除く）
+     */
+    SharedIdeMetadata;
+
+    /**
+     * ローカル専用の一時・協働データ（`.gitignore` 対象）：`.hozo/local/proposals/*.json`（1 起案 1 ファイル）・`.hozo/local/verification.json`。
+     *
+     * @spec.rule `McpServer` と `WebUi`（`LocalBridge` 監視経由）の協働チャネルとして機能し、`hozoc ide` 未起動時の起案も保持する
+     * @spec.scope `.hozo/local/` 配下
+     */
+    LocalEphemeralData;
+
+    /**
+     * ブラウザ個人設定（ブラウザ `localStorage`）：ライト／ダークテーマ・既定の見た目オプション・直近開いたボード等。
+     *
+     * @spec.scope ブラウザ側ストレージ
+     */
+    BrowserPersonalPrefs;
+  }
+}

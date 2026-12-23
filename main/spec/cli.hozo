@@ -1,5 +1,5 @@
 // 現行 Go 版 hozoc-old のコマンドとユースケース仕様。
-// 生成単位の設定は main/hozo.toml、葉の op と状態の単位の手書き実装は main/internal/app（doc.go）と main/cmd/hozoc-old/main.go が持つ。
+// 生成単位の設定は main/hozo.toml、葉の op と状態ストアの手書き実装は main/internal/app（doc.go）と main/cmd/hozoc-old/main.go が持つ。
 // `hozoc tests` の診断規則（`TESTS_REQ*`）は `hozo.diagnostics.Hozoc`。
 /**
  * hozo の仕様を検査し、各言語のコードに展開するコンパイラの、ユースケース。
@@ -11,15 +11,15 @@
  */
 namespace hozo.compiler {
   /**
-   * 担い手: hozoc を使うもの。どの担い手が、どのユースケースを使うかは、ユースケースの op の @prd.usecase.of が言う
+   * アクター: hozoc を使うもの。どのアクターが、どのユースケースを使うかは、ユースケースの op の @prd.usecase.of が言う
    * （`confirmTests`・CI）。
-   * 担い手は、していることで分ける。道具（エディタ、CLI、MCP サーバー、IDE）は、入口で、担い手ではない。
+   * アクターは、していることで分ける。道具（エディタ、CLI、MCP サーバー、IDE）は、入口で、アクターではない。
      */
   @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export classify Actor of never {
     /** 仕様（.hozo）の文面を書く AI。文面を書くのは、主に AI */
     @prd.actor.ai Agent;
-    /** 仕様の文面と、中身のコードを、自分のエディタで、直に書くエンジニア。エディタと言語サーバー、CLI は、道具（入口）で、担い手ではない */
+    /** 仕様の文面と、中身のコードを、自分のエディタで、直に書くエンジニア。エディタと言語サーバー、CLI は、道具（入口）で、アクターではない */
     @prd.actor.human Engineer;
     /** CI。検査を走らせる。プロジェクトのやり方でテストを走らせ、カバレッジのファイルを渡す */
     @prd.actor.bot Ci;
@@ -32,7 +32,7 @@ namespace hozo.compiler {
    * 
    */
   export classify Requirement of never {
-    /** ただ一つの正: 設計を言うものは、仕様（.hozo）だけ。生成するコードの枠と、テストは、仕様から作る */
+    /** 単一の正: 設計を言うものは、仕様（.hozo）だけ。生成するコードの枠と、テストは、仕様から作る */
     SingleSource;
     /** 共有: 検査だけの実行と、言語サーバーの診断は、同じ検査器の、同じ呼び出しで作る。同じ入力に対する診断が、二つの入口で食い違わない */
     SharedDiagnostics;
@@ -58,7 +58,7 @@ namespace hozo.compiler {
   /** 位置（1 始まりの行と列） */
   export model Position { line: int; col: int; }
 
-  /** 指摘の、機械が読む補足（項目は断り方の例外の引数）。項目の名前から、値の並びを引く。 */
+  /** 指摘の、機械が読む補足（項目はエラー例外の引数）。項目の名前から、値の並びを引く。 */
   export model DiagnosticData { [key: string]: string[]; }
 
   /** 検査やプラグインが報告する一件の指摘（`hozo.diagnostics`） */
@@ -80,16 +80,16 @@ namespace hozo.compiler {
   export model RelatedInfo { file: Path; start: Position; end: Position; message: string; }
 
   /** 仕様のファイル */
-  @fs.files("**/*.hozo")
+  @fs.globs(["**/*.hozo"])
   state sources: list<SourceFile>;
 
   /** プロジェクトの設定 */
-  @fs.files("hozo.toml")
+  @fs.file("hozo.toml")
   state config: nullable<SourceFile>;
 
   /**
    * 生成したファイル。置き場は hozo.toml の各単位の out。置き場は設定で決まり、仕様の宣言の時点では
-   * 決まらないので、@fs.files を付けない
+   * 決まらないので、@fs.* を付けない
    */
   state outputs: list<OutputFile>;
 
@@ -118,7 +118,7 @@ namespace hozo.compiler {
   export exception LanguageMismatch(diagnostics: Diagnostic[]);
 
   /**
-   * 複数の出どころが同じファイルに書こうとした
+   * 複数の発生源が同じファイルに書こうとした
    *
    * @param diagnostics error と warning のすべて
    */
@@ -152,7 +152,7 @@ namespace hozo.compiler {
   @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export exception Crashed;
 
-  /** プラグインの出力が、約束した形（JSON）でなかった */
+  /** プラグインの出力が、規定された形式（JSON）でなかった */
   @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export exception MalformedOutput;
 
@@ -304,9 +304,9 @@ namespace hozo.compiler {
    * @param in ユースケースの入力
    * @param checked 検査の結果
    * @throws ConfigInvalid hozo.toml がない（CFG_REQ3。書き出すものがない）
-   * @throws OutputConflict 同じファイルに二つの出どころが書こうとした
+   * @throws OutputConflict 同じファイルに二つの発生源が書こうとした
    * @throws UnknownNamespace 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない
-   * @throws MalformedOutput トランスパイラの返したファイルのパスか、テストの対応表が、約束の形でない
+   * @throws MalformedOutput トランスパイラの返したファイルのパスか、テストの対応表が、契約の形でない
    */
   fn collectOutputs(in: EmitInput, checked: CheckResult): EmitPlan
     throws ConfigInvalid, OutputConflict, UnknownNamespace
@@ -321,9 +321,9 @@ namespace hozo.compiler {
    *
    * @param in ユースケースの入力
    * @param checked 検査の結果
-   * @throws OutputConflict 同じファイルに二つの出どころが書こうとした
+   * @throws OutputConflict 同じファイルに二つの発生源が書こうとした
    * @throws UnknownNamespace 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない
-   * @throws MalformedOutput トランスパイラの返したファイルのパスか、テストの対応表が、約束の形でない
+   * @throws MalformedOutput トランスパイラの返したファイルのパスか、テストの対応表が、契約の形でない
    */
   fn verifyOutputs(in: EmitInput, checked: CheckResult): BuildResult
     throws OutputConflict, UnknownNamespace
@@ -399,12 +399,12 @@ namespace hozo.compiler {
    *    今回書かないパスのファイルを消す。ファイルがなければ、何もしない。U の対象の名前空間が、in のせいで出力でなくなったとき
    *    も、その Dir(U, N) は、同じに扱う（前回のファイルを消す）。hozo.toml から単位を消した、または、namespace か
    *    out を変えた場合、前の出力先は、もう分からないので、消さない（手で消す）。
-   *    - 記録のパスに従って消すのは、その記録の持ち主の Dir(U, N) の下のファイルだけ。記録に、Dir(U, N) の下でないパス（.. で外へ出るもの、
+   *    - 記録のパスに従って消すのは、その記録のオーナーの Dir(U, N) の下のファイルだけ。記録に、Dir(U, N) の下でないパス（.. で外へ出るもの、
    *      絶対パス、ルートの中の別のディレクトリ、別の出力の Dir）が書かれていても、そのファイルは消さず、removed にも warning にも出さない。
    *      hozoc がこの記録に書くのは、Dir(U, N) の下のパスだけ（PLG_REQ1 を通ったトランスパイラのファイル）なので、それ以外は、hozoc の
    *      書いたものではなく、記録が壊れているか、手で直されている。壊れた記録で、出力先の外や、プロジェクトの外のファイルを消さないための
-   *      規則。黙って無視するのは、単位を消したときの、前の出力先と同じ扱い（hozoc が持ち主だと言えないファイルには触れず、何も言わない）。
-   *    - 消したファイルのディレクトリが空になれば、Dir(U, N) の下の範囲で、そのディレクトリも消す（Go の基底の内側のフォルダ inner が
+   *      規則。黙って無視するのは、単位を消したときの、前の出力先と同じ扱い（hozoc がオーナーだと言えないファイルには触れず、何も言わない）。
+   *    - 消したファイルのディレクトリが空になれば、Dir(U, N) の下の範囲で、そのディレクトリも消す（Go のベースの内側のフォルダ inner が
    *      要らなくなったとき。GO_REQ2）。
    * 6. ファイルを書く。内容が同じなら、書き直さない（written には入れる）。ディレクトリは作る。
    * 7. .hozoc-outputs.json を書く。書くものが一つもない出力（どのトランスパイラも、ファイルを返さなかった）には作らず、前回のものが
@@ -445,7 +445,7 @@ namespace hozo.compiler {
    * @param in ユースケースの入力
    * @param checked 検査の結果
    * @throws ConfigInvalid hozo.toml がない（CFG_REQ3）
-   * @throws OutputConflict 同じファイルに二つの出どころが書こうとした
+   * @throws OutputConflict 同じファイルに二つの発生源が書こうとした
    * @throws TestsNotRun 求めるテストのうち、走ったと確かめられないものがある
    * @throws CoverageUnusable 置き場の出力が今の仕様からのものと違う、または、カバレッジを読めない
    * @throws Crashed カバレッジを読むプラグインが異常終了した
@@ -470,9 +470,9 @@ namespace hozo.compiler {
    *    一つもなければ、ここで終わり（ran は空）。
    * 3. 対応表と、対応表が指すファイルが、置き場にあり、集めたものと同じ内容であることを確かめる。ないか、違えば、ファイルごとに TESTS_REQ2
    *    （置き場の出力が、今の仕様からのものでない。行が、合わない）。一つでもあれば、CoverageUnusable。
-   * 4. coverage のファイルを読み（相対パスの基準は、作業ディレクトリ）、対応表を持つ単位の基底のプラグインごとに、direction "coverage" を
+   * 4. coverage のファイルを読み（相対パスの基準は、作業ディレクトリ）、対応表を持つ単位のベースのプラグインごとに、direction "coverage" を
    *    送る。次のどれかなら、TESTS_REQ3 で、一つでもあれば、CoverageUnusable:
-   *    ファイルを読めない（一つ）。単位の基底のプラグインが [coverage] enabled でない（プラグインごとに一つ）。プラグインの応答が
+   *    ファイルを読めない（一つ）。単位のベースのプラグインが [coverage] enabled でない（プラグインごとに一つ）。プラグインの応答が
    *    recognized: false（プラグインごとに一つ）。
    * 5. 求めるテストごとに、応答の、そのファイルの lines のどれかが、テストの lines の範囲と、一行でも重なれば、**走った**。重ならなければ、
    *    走っていない。応答に、そのファイルがなければ、カバレッジが、そのファイルを測っていない。どちらも、テストごとに TESTS_REQ1 で、一つでも
@@ -483,7 +483,7 @@ namespace hozo.compiler {
    * - 確かめられないこと: カバレッジを取った後に、hozoc build をやり直して、同じ内容でない出力を書いた場合、3 は、今の置き場を見るので、
    *   通る。カバレッジは、前の出力の行を言っているので、突き合わせは、当てにならない。カバレッジと出力の、新しさは、比べない（ファイルの
    *   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致、テスト、hozoc tests を、この順に、
-   *   同じ作業ツリーで走らせる。見つける道は、作らない（順を約束として書く作業: #742）。
+   *   同じ作業ツリーで走らせる。見つける道は、作らない（順を契約として書く作業: #742）。
    * - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（作業: #742）。
    *
    * @param in ユースケースの入力
@@ -551,7 +551,7 @@ namespace hozo.compiler {
    * @param plugin 動かすプラグイン
    * @param req プラグインへの入力
    * @throws Crashed プラグインが異常終了した
-   * @throws MalformedOutput プラグインの出力が、約束した形でない
+   * @throws MalformedOutput プラグインの出力が、規定された形式でない
    */
   fn runEmit(plugin: Plugin, req: EmitRequest): EmitResponse
     throws Crashed, MalformedOutput;

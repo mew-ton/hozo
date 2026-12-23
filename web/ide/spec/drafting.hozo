@@ -1,10 +1,10 @@
 // AI による起案（`Proposal`）の確認・採否・取り下げのユースケース（決定 WEBIDE_ADR3、WEBIDE_ADR8）。
-// 各手法ごとの具体的な起案口（`propose*`）は `methods/*.hozo` に定義する。
+// 各手法ごとの具体的な起案操作（`propose*`）は `methods/*.hozo` に定義する。
 
 namespace hozo.ide {
-  /** 記述の場（起案の一覧・採否・取り下げ） */
+  /** オーサリング（起案の一覧・採否・取り下げ） */
   namespace authoring.drafting {
-    /** 設計に加える案の一つ: 要求、決定、担い手、ユースケース、業務フロー、イベント、状態遷移などの追加・変更・削除案 */
+    /** 設計に加える案の一つ: 要求、決定、アクター、ユースケース、業務フロー、イベント、状態遷移などの追加・変更・削除案 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar Proposal;
 

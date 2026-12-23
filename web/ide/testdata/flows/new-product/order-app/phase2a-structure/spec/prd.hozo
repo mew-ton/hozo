@@ -1,0 +1,40 @@
+// Phase 2a（StructureModeled）: 要求・アクター・初期 ADR
+
+namespace orderapp.prd {
+  /** 注文アプリの担い手 */
+  export classify Actor of never {
+    /** 店で買う客 */
+    @prd.actor.human Customer;
+    /** 支払いを引き受ける外部決済代行 */
+    @prd.actor.bot PaymentProvider;
+    /** 期限監視を行う定期実行ジョブ */
+    @prd.actor.bot Scheduler;
+  }
+
+  /** 製品要求（PRD） */
+  export classify Requirement of never {
+    /** 同じ注文申し込みが二度届いても注文は一つだけ作る */
+    REQ_IDEMPOTENT_ORDER;
+    /** 注文受付時に在庫を取り置き、在庫不足なら注文を受け付けない */
+    REQ_STOCK_RESERVED;
+    /** 客への受付メール送信が失敗しても注文受付の流れは止めない */
+    REQ_BEST_EFFORT_NOTICE;
+    /** 支払枠の期限が近い注文は定期処理で上限額を先行確定し、想定失敗は記録して続行する */
+    REQ_PREPAY_EXPIRING;
+  }
+}
+
+namespace orderapp.decisions {
+  /** アーキテクチャ決定 */
+  export classify Decision000 of never {
+    /**
+     * 注文受付時に在庫を取り置き、支払枠確保と受付通知を独立した境界で処理する。
+     *
+     * @adr.context ダウンロード商品と箱で送る商品が混在する注文では、決済確定と配送準備のタイミングが異なる。
+     * @adr.consequence 注文・支払い・通知を別名前空間として責務分離できる。
+     * @adr.alternative 注文受付の単一関数で決済・在庫・メール送信を直列実行する: 失敗時の切り分けと再実行が困難になる
+     */
+    @adr.accepted
+    DEC_001;
+  }
+}

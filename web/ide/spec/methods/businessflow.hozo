@@ -1,9 +1,9 @@
-// 業務フロー図・サービスブループリントのユースケース（スイムレーン・レビュー方針は決定 WEBIDE_ADR7、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// 業務フロー図・サービスブループリントのユースケース（スイムレーン・レビュー方針は決定 WEBIDE_ADR7、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 
 namespace hozo.ide {
-  /** 記述の場（業務フローの編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（業務フローの編集、検索・参照、MCP 経由の起案） */
   namespace authoring.businessflow {
-    /** 記述の場（業務フロー図のボード配置。UI 上の図形配置操作） */
+    /** オーサリング（業務フロー図のボード配置。UI 上の図形配置操作） */
     namespace board {
       /** 業務フローを新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -34,7 +34,7 @@ namespace hozo.ide {
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn boardsOfFlow(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.authoring.board.Board[];
 
-      /** どのボードにも配置されていない設計（`@prd.business.flow` の op）を、業務フロー図としてボードに描く */
+      /** どのボードにも配置されていない設計（`@prd.business.flow` の関数）を、業務フロー図としてボードに描く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn drawFromDesign(
@@ -43,7 +43,7 @@ namespace hozo.ide {
       ): hozo.ide.authoring.businessflow.Flow;
     }
 
-    /** 一つの業務フロー（`@prd.business.flow` が付く配線の op） */
+    /** 一つの業務フロー（`@prd.business.flow` が付く配線の関数） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
     export ambient scalar Flow;
 
@@ -208,13 +208,13 @@ namespace hozo.ide {
     export fn proposeAddErrorHandling(flow: Flow, step: Step): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（スイムレーン図・E2E テスト状況・フロー規約と例外漏れの検出） */
+  /** レビュー（スイムレーン図・E2E テスト状況・フロー規約と例外漏れの検出） */
   namespace review.businessflow {
-    /** フローごとの E2E テストの口が用意され、走ったか、通ったかの状況 */
+    /** フローごとの E2E テストの枠が用意され、走ったか、通ったかの状況 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
     export ambient scalar FlowTestStatus;
 
-    /** 各手順の担い手（`@prd.usecase.of`）から自動描画したスイムレーン図（サービスブループリント的な見え方）を見る */
+    /** 各手順のアクター（`@prd.usecase.of`）から自動描画したスイムレーン図（サービスブループリント的な見え方）を見る */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn swimlane(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.review.ReviewDiagram;
@@ -234,7 +234,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn findUnhandledExceptions(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.review.Finding[];
 
-    /** フローの配線がユースケース（`@prd.usecase.of`）以外の op を直接呼んでいる違反箇所を探す */
+    /** フローの配線がユースケース（`@prd.usecase.of`）以外の関数を直接呼んでいる違反箇所を探す */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn findNonUsecaseCalls(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];

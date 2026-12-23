@@ -1,0 +1,41 @@
+// 語彙のプラグイン fs の決定の記録（1〜99 番台）。名前空間 hozo.decisions.fs。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.fs {
+  /** 語彙のプラグイン fs の決定（1〜99 番台） */
+  export classify Decision000 of never {
+    /**
+     * 語彙 `fs` は、ファイルシステム上の状態を表す 3 種の境界注記（`@fs.file`・`@fs.files`・`@fs.globs`、いずれも `@hint` 付与）と補助型（`fs.Path`・`fs.Glob`・`fs.Format`）を提供し、読み書き・差分・内容検証の実装は各アプリの `read fn` / `effect fn` 手書き実装に委ねる。
+     *
+     * - **パス指定の 3 分割と相対パス原則**: 単一ファイルは `@fs.file(path, format?)`、複数ファイル列挙は `@fs.files(paths, format?)`、glob 指定は `@fs.globs(patterns, format?)` として明示的に分ける。パスおよび glob はプロジェクトルートからの相対パスのみを許容する（先頭 `/`・`\`・ドライブレター・親遡上 `..` は不可）。
+     * - **型と読み込み形式オプション**: 仕様内の型宣言・関数引数向けに `fs.Path`・`fs.Glob`（ともに `scalar ... extends string`）を提供する。デコレータ引数は Hozo のリテラル→`scalar` 暗黙変換禁止規則（`TYPE_REQ1`）に従い `string` / `string[]` で受け、JSON・CSV・TOML 等をそのまま読み込むための第 2 引数オプションとして省略可能な `format: Format?`（リテラル列挙 `union`、省略時は `"text"`）を用意する。
+     * - **`@hint` の付与と `CFG_REQ19` 解消**: 3 デコレータすべてに核の印 `@hint` を付与し、解釈するトランスパイラを並べない出力単位で `state` に付けても `CFG_REQ19` の warning を出さない。
+     * - **語彙検証プラグイン・相乗りコード生成を当面持たない**: `plugins/fs` は語彙配布のみ（`wasm` なし）とし、Go / Rust 等の相乗りトランスパイラ（`go-fs` / `rust-fs` 等）は設けない。ファイルの列挙（除外ディレクトリ・動的パス）・シリアライズ・差分比較・原子更新は、各プロジェクトの `read fn` / `effect fn` として宣言し、手書き実装と単体テスト口で担保する。
+     *
+     * @adr.context Web IDE（`web/ide/spec/flows/*.hozo`）や CLI（`main/spec/cli.hozo`）では `.hozo` ファイル群や設定ファイルそのものが `state` となる。従来の `@fs.files(glob: string)` 1 種だけでは単一ファイル・複数ファイル列挙・glob 指定の区別や JSON / CSV 等の読み込み形式を表せず、また `@hint` がないと単位対象に付けただけで毎回 `CFG_REQ19` の warning が発生していた。一方、ファイル I/O は除外ディレクトリ・動的出力先・原子更新・差分比較などアプリ固有要件が多岐にわたり、`@db.*` の定型 CRUD のように型非依存で推論せずコード生成する原則（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）に乗りにくい。
+     * @adr.consequence 単一ファイル・複数ファイル・glob と読み込み形式および相対パス制約を語彙として明確に記述しつつ、単位対象でも warning なしで運用でき、複雑なファイル走査や差分同期の自由度と単体テスト口を損なわない。
+     * @adr.alternative 初期段階から `plugins/fs` に WASM 検証プラグインを実装し相対パス文字列や空配列を静的検査する: 現段階では語彙の表現整理が主目的であり、語彙配布のみでも型検査（`Format` 列挙や `string`/`string[]` の別）は本体が担保できるため、検証プラグインは実運用で必要になった段階で追加する
+     * @adr.alternative デコレータ引数の型を直接 `fs.Path` / `fs.Glob` にする: Hozo の型規則（`TYPE_REQ1`）により `@fs.file("hozo.toml")` のような文字列リテラルを渡せなくなる
+     * @adr.alternative `db` 語彙と同様に `@fs.read` / `@fs.write` / `@fs.delete` 等の操作語彙・相乗りトランスパイラ（`go-fs` / `rust-fs`）を設計しファイル I/O コードまで生成する: パストラバーサル防止・glob 仕様統一・シリアライズ形式・原子書き込み・エラー写像の言語非依存契約が肥大化し、除外パターンや動的パスでは結局手書きに落ちる
+     */
+    @adr.accepted
+    FS_ADR1;
+
+    /**
+     * 複数ファイルを対象とする `@fs.files` および `@fs.globs` に省略可能な第 3 引数 `merged: boolean?`（省略時は `false`）を追加し、複数ファイルの束ね方と `state` の形の対応を明示する（決定 FS_ADR1 の複数ファイル指定を拡張）。
+     *
+     * - **`merged: false`（省略時の既定）**: 複数ファイルをマージせず個別要素として扱う。対象 `state` の形は `list<T>` とする。
+     * - **`merged: true`**: 複数ファイルを 1 つの論理オブジェクト（設定・トークン体系・設計全体等）へマージして扱う。対象 `state` の形は `single<T>` または `nullable<T>` とする。
+     * - **検証プラグインへの道筋**: ファイル読み込み後の構造バリデーション自体はアプリの `read fn` / `effect fn` 実装に委ねる方針（決定 FS_ADR1）を維持しつつ、将来 `plugins/fs` に検証プラグインを追加した際は、`merged` の真偽と `state` の形（`list` か `single` / `nullable` か）の整合を型レベルで機械検査できるようにする。
+     *
+     * @adr.context `@fs.files` / `@fs.globs` で複数 JSON や複数 `.hozo` ファイルを参照する際、「ファイルごとの配列（`list<T>`）」として持つのか「複数ファイルを統合した単一オブジェクト（`single<T>`）」として持つのかがデコレータ側から読み取れず、将来の検証プラグインでも `state` の形の妥当性を機械判定できなかった。
+     * @adr.consequence `merged` の有無だけで複数ファイルの束ね方が仕様上明示され、`web/ide/spec/flows/*.hozo` のような集約 `single` 状態と `main/spec/cli.hozo` のような一覧 `list` 状態を一貫した規則で書き分けられる。
+     * @adr.alternative 集約用の別デコレータ（`@fs.mergedFiles` / `@fs.mergedGlobs`）を新設する: デコレータ種別が 3 種から 5 種へ増え、パス指定の 3 分割（単一・列挙・glob）の見通しが悪くなる
+     * @adr.alternative `merged` オプションを持たず `state` の型（`list` か `single` か）から暗黙にマージ有無を推論する: 「出力・意味を型から推論しない」原則に反し、マージ意図の書き誤りを検出できなくなる
+     */
+    @adr.amends(Decision000.FS_ADR1)
+    @adr.accepted
+    FS_ADR2;
+  }
+}

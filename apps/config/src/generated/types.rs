@@ -17,6 +17,10 @@ pub struct Loaded {
     pub vocabularies: Vec<String>,
     /// 単位に書いたトランスパイラの名前
     pub transpilers: Vec<String>,
+    /// 配線の本体の上限（`[hozo].max_bindings`、`[hozo].max_nesting`）
+    pub limits: hozo_lint::generated::Limits,
+    /// 規則の重要度の設定（`[lint]`）
+    pub settings: Vec<hozo_lint::generated::Setting>,
     /// 設定を読んで見つけた誤り
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
@@ -29,6 +33,8 @@ impl hozo_runtime::Json for Loaded {
         hozo_runtime::json::write_field(&mut m, "pluginDirs", &self.plugin_dirs)?;
         hozo_runtime::json::write_field(&mut m, "vocabularies", &self.vocabularies)?;
         hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
+        hozo_runtime::json::write_field(&mut m, "limits", &self.limits)?;
+        hozo_runtime::json::write_field(&mut m, "settings", &self.settings)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
         hozo_runtime::json::end_object(m)
     }
@@ -48,6 +54,8 @@ impl hozo_runtime::json::Object for Loaded {
         let mut f3 = None;
         let mut f4 = None;
         let mut f5 = None;
+        let mut f6 = None;
+        let mut f7 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "file" => f0 = hozo_runtime::json::read_field(&mut a)?,
@@ -55,7 +63,9 @@ impl hozo_runtime::json::Object for Loaded {
                 "pluginDirs" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "vocabularies" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "transpilers" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "diagnostics" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "limits" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "settings" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -65,7 +75,9 @@ impl hozo_runtime::json::Object for Loaded {
             plugin_dirs: hozo_runtime::json::required(f2, "pluginDirs")?,
             vocabularies: hozo_runtime::json::required(f3, "vocabularies")?,
             transpilers: hozo_runtime::json::required(f4, "transpilers")?,
-            diagnostics: hozo_runtime::json::required(f5, "diagnostics")?,
+            limits: hozo_runtime::json::required(f5, "limits")?,
+            settings: hozo_runtime::json::required(f6, "settings")?,
+            diagnostics: hozo_runtime::json::required(f7, "diagnostics")?,
         })
     }
 }
@@ -79,6 +91,8 @@ pub struct LoadedDraft {
     pub plugin_dirs: Vec<String>,
     pub vocabularies: Vec<String>,
     pub transpilers: Vec<String>,
+    pub limits: hozo_lint::generated::Limits,
+    pub settings: Vec<hozo_lint::generated::Setting>,
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
 
@@ -91,6 +105,8 @@ impl Loaded {
             plugin_dirs: draft.plugin_dirs,
             vocabularies: draft.vocabularies,
             transpilers: draft.transpilers,
+            limits: draft.limits,
+            settings: draft.settings,
             diagnostics: draft.diagnostics,
         };
         hozo_runtime::Validate::validate(&value)?;

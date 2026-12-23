@@ -117,7 +117,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validVocabularyUnique"))
     }
 
-    /// valid_core_names は核の型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前
+    /// valid_core_names はコア型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前
     fn valid_core_names(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCoreNames"))
     }
@@ -242,7 +242,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCaseTypes"))
     }
 
-    /// valid_remainder_cases は書けない classify に書いた、残りのケース（`as else`）と、`as none` を探す
+    /// valid_remainder_cases は書けない classify に書いた、フォールバックケース（`as else`）と、`as none` を探す
     fn valid_remainder_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validRemainderCases"))
     }
@@ -493,7 +493,7 @@ impl Impl {
         self.leaves.valid_vocabulary_unique(names)
     }
 
-    /// valid_core_names は核の型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前
+    /// valid_core_names はコア型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前
     pub(crate) fn valid_core_names(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_core_names(names)
     }
@@ -618,7 +618,7 @@ impl Impl {
         self.leaves.valid_case_types(self, names)
     }
 
-    /// valid_remainder_cases は書けない classify に書いた、残りのケース（`as else`）と、`as none` を探す
+    /// valid_remainder_cases は書けない classify に書いた、フォールバックケース（`as else`）と、`as none` を探す
     pub(crate) fn valid_remainder_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_remainder_cases(names)
     }

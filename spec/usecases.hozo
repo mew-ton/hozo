@@ -2,9 +2,9 @@
 // 具体的な設計手法や個別のツール操作（CLI / IDE / LSP / MCP / Sandbox 等）ではなく、
 // 「プロダクト開発に関わる人が、どういう時に Hozo を使いたいか」を定義する。
 
-/** Hozo そのものの担い手・概念型・ユースケース */
+/** Hozo そのもののアクター・概念型・ユースケース */
 namespace hozo.usecases {
-  /** 担い手: Hozo を使う人。企画・設計・実装・レビュー等の役割では分けず 1 アクターにまとめる */
+  /** アクター: Hozo を使う人。企画・設計・実装・レビュー等の役割では分けず 1 アクターにまとめる */
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export classify Actor of never {
     /** プロダクトをつくる人（企画・設計・実装・レビュー等、役割を問わない） */
@@ -28,7 +28,7 @@ namespace hozo.usecases {
   /** 取り込んだ設計や現行設計の分析結果（構造・依存関係・矛盾・漏れ・課題） */
   export ambient scalar Analysis;
 
-  /** 設計から生成した実装の土台（コードの骨格と必須テストの口） */
+  /** 設計から生成した実装の土台（コードのスケルトンと必須テストの枠） */
   export ambient scalar Scaffold;
 
   /** 実装の土台に沿って人や AI が用意した実装とテスト */
@@ -143,11 +143,11 @@ namespace hozo.usecases {
   export fn reviewDesign(proposal: Proposal): Spec;
 
   /**
-   * 実装の土台を作る: 合意した設計からコードの骨格と必須テストの口を生成し、
-   * 人や AI による実装を設計の枠内に収める土台を用意する。
+   * 実装の土台を作る: 合意した設計からコードのスケルトンと必須テストの枠を生成し、
+   * 人や AI による実装を設計の範囲内に収める土台を用意する。
    *
    * @param spec 合意済みの設計仕様
-   * @returns 生成したコードの骨格とテストの口
+   * @returns 生成したコードのスケルトンとテストの枠
    */
   @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)

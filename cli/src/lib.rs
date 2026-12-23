@@ -16,6 +16,7 @@ mod text;
 pub fn run(
     cwd: &Path,
     analyzer: Rc<dyn generated::HozoAnalyzerOps>,
+    linter: Rc<dyn generated::HozoLintOps>,
     args: &[String],
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
@@ -26,17 +27,29 @@ pub fn run(
         Rc::new(diagnostics::ByErrors),
         analyzer,
         Rc::new(hozo_config::ops()),
+        linter,
     );
     generated::rust_cli::main(&ops, &text::Text, args, &|_| None, stdout, stderr)
 }
 
 impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {
-    fn parse(
+    fn analyze(
         &self,
         files: &Vec<SourceFile>,
         vocabulary: &Vec<SourceFile>,
+    ) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error> {
+        hozo_analyzer::generated::Impl::analyze(self, files, vocabulary)
+    }
+}
+
+impl generated::HozoLintOps for hozo_lint::generated::Impl {
+    fn lint(
+        &self,
+        program: &hozo_ir::generated::Program,
+        limits: &hozo_lint::generated::Limits,
+        settings: &Vec<hozo_lint::generated::Setting>,
     ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
-        hozo_analyzer::generated::Impl::parse(self, files, vocabulary)
+        hozo_lint::generated::Impl::lint(self, program, limits, settings)
     }
 }
 

@@ -5,7 +5,7 @@
 use super::*;
 
 impl Impl {
-    /// rejected はマニフェスト一つを、断る: プラグインに数えず、診断（`MAN_REQ3`。ファイルは、そのマニフェスト）にする
+    /// rejected はマニフェスト一つを、拒否する: プラグインに数えず、診断（`MAN_REQ3`。ファイルは、そのマニフェスト）にする
     pub(crate) fn rejected(&self, file: &hozo_common::generated::SourceFile, text: &String) -> Result<Installed, hozo_runtime::Error> {
         return Ok(Installed {
             plugins: Vec::new(),
@@ -19,7 +19,7 @@ impl Impl {
         });
     }
 
-    /// confined は読めたマニフェスト一つ: 語彙のパスが、ディレクトリの上に出なければ、プラグインに数え、出れば、断る
+    /// confined は読めたマニフェスト一つ: 語彙のパスが、ディレクトリの上に出なければ、プラグインに数え、出れば、拒否する
     pub(crate) fn confined(&self, file: &hozo_common::generated::SourceFile, plugin: &Manifest) -> Result<Installed, hozo_runtime::Error> {
         let one: Installed;
         // match (plugin by hozo.config.Paths)
@@ -40,7 +40,7 @@ impl Impl {
         return Ok(<Installed>::clone(&one));
     }
 
-    /// installed_one はマニフェスト一つ: 読めなければ、断る
+    /// installed_one はマニフェスト一つ: 読めなければ、拒否する
     pub(crate) fn installed_one(&self, file: &hozo_common::generated::SourceFile) -> Result<Installed, hozo_runtime::Error> {
         let parsed: Option<Manifest> = self.manifest(&file)?;
         let one: Installed;

@@ -4,7 +4,8 @@
 //!
 //! - 既定の `sources` は、`main/spec/config.hozo`「形」の鍵 `sources` の既定（`["**/*.hozo"]`）。
 //! - 返す診断は、どれも、重さが error で、位置を持たない（`spec/config.hozo` の頭のコメント）。コードとファイルは、決定
-//!   CONFIG_ADR3 の「返す診断」。メッセージの文面は、仕様が決めていないので、空でないことだけを確かめる。
+//!   CONFIG_ADR3 の「返す診断」と、決定 CONFIG_ADR4 の「断る中身」。メッセージの文面は、仕様が決めていないので、空でないことだけを確かめる。
+//! - 上限の既定の値（5 と 3）は、`Requirement.CONFIG_REQ11`。
 //! - op `vocabulary` に渡す設定（`Loaded`）は、手で組み立てる: op `load` の結果に、頼らない。
 //! - 診断の並びは、比べない（要求は、並びを決めていない）: 返った診断と、期待を、コードとファイルの順に並べ替えてから比べる。
 //!   葉の説明が決める、結果の並びは、`tests/testkit.rs` が確かめる。
@@ -12,6 +13,7 @@
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 use hozo_config::generated::rust_design::{run_requirements, Requirements};
 use hozo_config::generated::{Loaded, Selected, VocabularyFile};
+use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
 
 /// 受け取ったファイルのパス。診断のファイルが、決まった名前（`hozo.toml`）でなく、受け取ったパスであることが分かる値にする。
@@ -20,6 +22,39 @@ const PATH: &str = "conf/project.toml";
 /// 既定の `sources`（`main/spec/config.hozo`「形」の鍵 `sources`）。
 fn default_sources() -> Vec<String> {
     vec!["**/*.hozo".to_string()]
+}
+
+/// 既定の上限（`Requirement.CONFIG_REQ11`）。
+fn default_limits() -> Limits {
+    limits(5, 3)
+}
+
+fn limits(max_bindings: i64, max_nesting: i64) -> Limits {
+    Limits {
+        max_bindings,
+        max_nesting,
+    }
+}
+
+fn setting(key: &str, level: Level) -> Setting {
+    Setting {
+        key: key.to_string(),
+        level,
+    }
+}
+
+/// `hozo.toml` の中身 `content` の、上限が `want` で、診断がないことを確かめる。
+fn assert_limits(content: &str, want: Limits) {
+    let got = load(content);
+    assert_eq!(got.limits, want, "content: {content:?}");
+    assert_eq!(got.diagnostics, vec![], "content: {content:?}");
+}
+
+/// `hozo.toml` の中身 `content` の、規則の重さの設定が `want` で、診断がないことを確かめる。
+fn assert_settings(content: &str, want: &[Setting]) {
+    let got = load(content);
+    assert_eq!(got.settings, want, "content: {content:?}");
+    assert_eq!(got.diagnostics, vec![], "content: {content:?}");
 }
 
 fn strings(values: &[&str]) -> Vec<String> {
@@ -95,6 +130,8 @@ fn loaded(vocabularies: &[&str], transpilers: &[&str]) -> Loaded {
         plugin_dirs: strings(&["plugins"]),
         vocabularies: strings(vocabularies),
         transpilers: strings(transpilers),
+        limits: default_limits(),
+        settings: vec![],
         diagnostics: vec![],
     }
 }
@@ -223,6 +260,8 @@ impl Requirements for Config {
                         plugin_dirs: vec![],
                         vocabularies: vec![],
                         transpilers: vec![],
+                        limits: default_limits(),
+                        settings: vec![],
                         diagnostics: vec![],
                     }
                 );
@@ -290,7 +329,7 @@ impl Requirements for Config {
             assert_accepted("unknown = 1\n[hozo]\nsources = [\"a.hozo\"]\nnope = true\n[server]\nx = 1\n", &["a.hozo"]);
             // ほかの鍵の、値の型の違い
             assert_accepted(
-                "emit = 3\n[hozo]\nprojects = [1, 2]\nmax_bindings = \"many\"\nsources = [\"a.hozo\"]\n",
+                "emit = 3\n[hozo]\nprojects = [1, 2]\nimports = \"many\"\nsources = [\"a.hozo\"]\n",
                 &["a.hozo"],
             );
             // 単位と、オプション
@@ -892,6 +931,8 @@ impl Requirements for Config {
                     plugin_dirs: vec![],
                     vocabularies: vec![],
                     transpilers: vec![],
+                    limits: default_limits(),
+                    settings: vec![],
                     diagnostics: vec![],
                 };
                 assert_selected(&empty, &[], &[]);
@@ -1256,6 +1297,175 @@ impl Requirements for Config {
                     &missing(&[file("http", "spec/http.hozo")], &files),
                     &[("MAN_REQ3", "plugins/http/hozo-plugin.toml")],
                 );
+            },
+        );
+    }
+
+    fn config_req11(&self, t: &mut Suite) {
+        t.case(
+            "書いた整数が、そのまま、上限になる",
+            || {
+                assert_limits("[hozo]\nmax_bindings = 8\nmax_nesting = 2\n", limits(8, 2));
+                assert_limits("[hozo]\nmax_bindings = 0\nmax_nesting = 0\n", limits(0, 0));
+            },
+        );
+        t.case("鍵がなければ、既定の値: 鍵ごと", || {
+            assert_limits("", default_limits());
+            assert_limits("[hozo]\n", default_limits());
+            assert_limits("[hozo]\nmax_bindings = 8\n", limits(8, 3));
+            assert_limits("[hozo]\nmax_nesting = 2\n", limits(5, 2));
+        });
+        let wrong = ["5.0", "\"5\"", "-1", "true", "[5]", "{ max = 5 }"];
+        for value in wrong {
+            t.case(
+                &format!(
+                    "max_bindings が 0 以上の整数でなければ、診断を一つ返し、既定の値: {value}"
+                ),
+                || {
+                    let got = load(&format!(
+                        "[hozo]\nmax_bindings = {value}\nmax_nesting = 2\n"
+                    ));
+                    assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                    assert_eq!(got.limits, limits(5, 2));
+                },
+            );
+            t.case(
+                &format!(
+                    "max_nesting が 0 以上の整数でなければ、診断を一つ返し、既定の値: {value}"
+                ),
+                || {
+                    let got = load(&format!(
+                        "[hozo]\nmax_bindings = 8\nmax_nesting = {value}\n"
+                    ));
+                    assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                    assert_eq!(got.limits, limits(8, 3));
+                },
+            );
+        }
+        t.case("二つとも違えば、診断は二つ", || {
+            let got = load("[hozo]\nmax_bindings = -1\nmax_nesting = \"3\"\n");
+            assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+            assert_eq!(got.limits, default_limits());
+        });
+        t.case(
+            "ファイルがないとき、TOML として読めないとき、hozo がテーブルでないときは、既定の値",
+            || {
+                assert_eq!(load_file(None).limits, default_limits());
+                assert_eq!(
+                    load("[hozo]\nmax_bindings = 8\nmax_nesting = \n").limits,
+                    default_limits()
+                );
+                assert_eq!(load("hozo = 1\n").limits, default_limits());
+            },
+        );
+    }
+
+    fn config_req12(&self, t: &mut Suite) {
+        t.case(
+            "鍵と重さの組が、設定になる: 重さは三つ",
+            || {
+                assert_settings(
+                    "[lint]\nnaming = \"off\"\nnesting = \"warning\"\nunused-val = \"error\"\n",
+                    &[
+                        setting("naming", Level::Off),
+                        setting("nesting", Level::Warning),
+                        setting("unused-val", Level::Error),
+                    ],
+                );
+            },
+        );
+        t.case("並びは、書いた順でなく、鍵のバイトの辞書順", || {
+            assert_settings(
+                "[lint]\nval-count = \"off\"\nnaming = \"error\"\nZ = \"off\"\nextra-read = \"off\"\n",
+                &[
+                    setting("Z", Level::Off),
+                    setting("extra-read", Level::Off),
+                    setting("naming", Level::Error),
+                    setting("val-count", Level::Off),
+                ],
+            );
+        });
+        t.case(
+            "テーブル lint がなければ、空。空のテーブルも、空",
+            || {
+                assert_settings("", &[]);
+                assert_settings("[hozo]\nsources = [\"a.hozo\"]\n", &[]);
+                assert_settings("[lint]\n", &[]);
+            },
+        );
+        t.case(
+            "ファイルがないときと、TOML として読めないときは、空",
+            || {
+                assert_eq!(load_file(None).settings, vec![]);
+                assert_eq!(
+                    load("[lint]\nnaming = \"off\"\nnesting = \n").settings,
+                    vec![]
+                );
+            },
+        );
+        for value in ["1", "\"naming\"", "true", "[\"naming\"]"] {
+            t.case(
+                &format!("lint がテーブルでなければ、診断を一つ返し、空: {value}"),
+                || {
+                    let got = load(&format!("lint = {value}\n[hozo]\nsources = [\"a.hozo\"]\n"));
+                    assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                    assert_eq!(got.settings, vec![]);
+                    assert_eq!(got.sources, strings(&["a.hozo"]));
+                },
+            );
+        }
+        t.case("テーブルの配列も、テーブルでない", || {
+            let got = load("[[lint]]\nnaming = \"off\"\n");
+            assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+            assert_eq!(got.settings, vec![]);
+        });
+        let wrong = [
+            "\"silent\"",
+            "\"Off\"",
+            "\"\"",
+            "1",
+            "true",
+            "[\"off\"]",
+            "{ level = \"off\" }",
+        ];
+        for value in wrong {
+            t.case(
+                &format!("値が重さでない鍵は、診断を一つ返し、その鍵だけを入れない: {value}"),
+                || {
+                    let got = load(&format!(
+                        "[lint]\nnaming = {value}\nunused-val = \"error\"\n"
+                    ));
+                    assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                    assert_eq!(got.settings, vec![setting("unused-val", Level::Error)]);
+                },
+            );
+        }
+        t.case(
+            "値が重さでない鍵が二つあれば、診断は二つ",
+            || {
+                let got = load("[lint]\nnaming = 1\nnesting = \"on\"\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+                assert_eq!(got.settings, vec![]);
+            },
+        );
+        t.case(
+            "どの規則の鍵でもない鍵も、入れ、診断にしない",
+            || {
+                assert_settings(
+                    "[lint]\nunsed-val = \"off\"\nWIRE_REQ8 = \"error\"\n",
+                    &[
+                        setting("WIRE_REQ8", Level::Error),
+                        setting("unsed-val", Level::Off),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "hozo がテーブルでないときも、lint は、読む",
+            || {
+                let got = load("hozo = 1\n[lint]\nnaming = \"off\"\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                assert_eq!(got.settings, vec![setting("naming", Level::Off)]);
             },
         );
     }

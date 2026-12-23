@@ -1,6 +1,8 @@
-// 語彙 fs（決定 REPO_ADR118、LANG_ADR57、MAIN_ADR1）。**持ち主は、このファイル**: 語彙のプラグイン fs が、マニフェストの vocabulary で配る
+// 語彙 fs（決定 REPO_ADR118、LANG_ADR57、MAIN_ADR1、FS_ADR1）。**オーナーは、このファイル**: 語彙のプラグイン fs が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/spec/vocab.hozo「読み込み」）。
-// 語彙を実装するプラグインは、ない（main/spec/vocab.hozo「語彙の意味の実装」）。
+// 語彙を実装するプラグインは置かず（決定 FS_ADR1）、`@fs.file`・`@fs.files`・`@fs.globs` は状態がファイル群に対応することを示す境界注記（`@hint`）に留める。
+// パスおよび glob はプロジェクトルートからの相対パスのみを許容する（絶対パス・親ディレクトリ遡上 `..` は不可）。
+// 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
 //
 // ## 出典
 //
@@ -9,10 +11,66 @@
 
 /** ファイルの語彙 */
 namespace fs {
+  /** プロジェクトルートからの相対ファイルパス（先頭 `/`・`\`・ドライブレター・親遡上 `..` は不可） */
+  scalar Path extends string;
+
+  /** プロジェクトルートからの相対 glob パターン（先頭 `/`・`\`・ドライブレター・親遡上 `..` は不可） */
+  scalar Glob extends string;
+
   /**
-   * glob に当たるファイルの集まりを状態として持つ。
-   *
-   * @param glob 対象のファイルの glob
+   * ファイルをそのまま読み込むときの形式。
+   * 省略時は `"text"`（`Format.Text`）。
    */
-  decorator files(glob: string) for state;
+  union Format {
+    /** 生のテキスト（`format` 省略時の既定） */
+    Text: "text";
+    /** バイナリ */
+    Binary: "binary";
+    /** JSON */
+    Json: "json";
+    /** CSV */
+    Csv: "csv";
+    /** TOML */
+    Toml: "toml";
+    /** YAML */
+    Yaml: "yaml";
+  }
+
+  /**
+   * プロジェクトルートからの相対パス path の単一ファイルを状態として持つことを示す境界注記（決定 FS_ADR1）。
+   * 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
+   *
+   * @param path 対象ファイルのプロジェクトルートからの相対パス
+   * @param format ファイルをそのまま読み込むときの形式（省略時は `"text"`）
+   */
+  @hint
+  decorator file(path: string, format: Format?) for state;
+
+  /**
+   * プロジェクトルートからの相対パス paths の複数ファイルを状態として持つことを示す境界注記（決定 FS_ADR1、FS_ADR2）。
+   * 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
+   *
+   * - `merged` 省略時（既定 `false`）: 各ファイルを個別要素として扱う（`state` の形は `list<T>`）
+   * - `merged: true`: 複数ファイルを 1 つの論理オブジェクトへ統合して扱う（`state` の形は `single<T>` または `nullable<T>`）
+   *
+   * @param paths 対象ファイルのプロジェクトルートからの相対パス一覧
+   * @param format ファイルをそのまま読み込むときの形式（省略時は `"text"`）
+   * @param merged 複数ファイルを 1 つの論理オブジェクトへマージするか（省略時は `false`）
+   */
+  @hint
+  decorator files(paths: string[], format: Format?, merged: boolean?) for state;
+
+  /**
+   * プロジェクトルートからの相対 glob パターン patterns に当たるファイル群を状態として持つことを示す境界注記（決定 FS_ADR1、FS_ADR2）。
+   * 読み書き・差分・内容検証は各アプリの `read fn` / `effect fn` 実装に委ねる。
+   *
+   * - `merged` 省略時（既定 `false`）: 一致した各ファイルを個別要素として扱う（`state` の形は `list<T>`）
+   * - `merged: true`: 一致したファイル群を 1 つの論理オブジェクトへ統合して扱う（`state` の形は `single<T>` または `nullable<T>`）
+   *
+   * @param patterns 対象ファイルのプロジェクトルートからの相対 glob パターン一覧
+   * @param format ファイルをそのまま読み込むときの形式（省略時は `"text"`）
+   * @param merged 複数ファイルを 1 つの論理オブジェクトへマージするか（省略時は `false`）
+   */
+  @hint
+  decorator globs(patterns: string[], format: Format?, merged: boolean?) for state;
 }

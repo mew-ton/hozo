@@ -254,6 +254,7 @@ fn decorator_target(word: &str) -> DecoratorTarget {
         "read" => DecoratorTarget::Read,
         "param" => DecoratorTarget::Param,
         "classify" => DecoratorTarget::Classify,
+        "ambient" => DecoratorTarget::Ambient,
         // 文法が、ほかの語を、通さない
         _ => DecoratorTarget::Decorator,
     }

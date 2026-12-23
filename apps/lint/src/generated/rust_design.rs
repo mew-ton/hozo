@@ -5,18 +5,18 @@
 /// Requirements は、要求ごとの、テストの入れ物。要求（hozo.lint.Requirement のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait Requirements {
-    /// lint_req1 は、要求 hozo.lint.Requirement.LINT_REQ1: 規則（`Rule` のケース）ごとに、その規則に反する所を、すべて、誤り（`LintError`）にする。規則の条件と、誤りの位置の持ち主は、
+    /// lint_req1 は、要求 hozo.lint.Requirement.LINT_REQ1: 規則（`Rule` のケース）ごとに、その規則に反する所を、すべて、誤り（`LintError`）にする。規則の条件と、誤りの位置のオーナーは、
     /// `main/spec/diagnostics/rule.hozo` の `hozo.diagnostics.Rule` の、同じ名前のケースと、その規則のテストの例。
     ///
     /// - 誤りのコード（`LintError.code`）は、規則のケース名。
     /// - 規則に反する所のない IR からは、誤りを、一つも作らない。
     /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched、hozo.lint.lint
     fn lint_req1(&self, t: &mut hozo_runtime::testing::Suite);
-    /// lint_req2 は、要求 hozo.lint.Requirement.LINT_REQ2: 誤りは、規則の重さで、診断にする。
+    /// lint_req2 は、要求 hozo.lint.Requirement.LINT_REQ2: 誤りは、規則の重要度で、診断にする。
     ///
-    /// - 規則の重さは、設定（`Setting`）のうち、鍵が、その規則の `@configurable` の鍵と同じものの重さ。なければ、`@configurable`
-    ///   の、既定の重さ。`@configurable` のない規則は、error。
-    /// - 重さが `off` の規則の誤りは、診断にしない。
+    /// - 規則の重要度は、設定（`Setting`）のうち、鍵が、その規則の `@configurable` の鍵と同じものの重要度。なければ、`@configurable`
+    ///   の、既定の重要度。`@configurable` のない規則は、error。
+    /// - 重要度が `off` の規則の誤りは、診断にしない。
     /// - 鍵が、どの規則の `@configurable` の鍵でもない設定は、読まない。
     /// - 診断のコード、メッセージ、位置は、誤りのもの。
     /// 指している設計: hozo.lint.reported、hozo.lint.lint

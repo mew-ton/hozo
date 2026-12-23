@@ -1,0 +1,29 @@
+// Phase 1（ConceptDefined）: 境界ごとの空ユースケース（未配線・入出力未定）
+
+namespace ordering {
+  /** 客が注文を申し込む */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_IDEMPOTENT_ORDER, orderapp.prd.Requirement.REQ_STOCK_RESERVED)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn place();
+}
+
+namespace payment {
+  /** 注文に対する支払い手続きを開始する */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn begin();
+
+  /** 枠の期限が近い支払いを先行確定する */
+  @prd.usecase.of(orderapp.prd.Actor.Scheduler)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_PREPAY_EXPIRING)
+  export fn prepayExpiring();
+}
+
+namespace notice {
+  /** 注文受付を客へ知らせる */
+  @prd.usecase.of(orderapp.prd.Actor.Customer)
+  @prd.satisfies(orderapp.prd.Requirement.REQ_BEST_EFFORT_NOTICE)
+  @adr.decided(orderapp.decisions.Decision000.DEC_001)
+  export fn accepted();
+}

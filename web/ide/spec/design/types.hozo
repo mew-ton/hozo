@@ -1,0 +1,153 @@
+// Web IDE 自身の Phase 2a（StructureModeled）：純粋コア全体が共有する値型・FQN 参照キー・テキスト編集・診断・ハーネスレベル型（決定 WEBIDE_ADR24）。
+
+/** Web IDE 純粋コアの共通値型（将来の `apps/ide/` 切り出し単位） */
+namespace hozo.ide.core.types {
+  /** ボード識別子（`.hozo/boards/<id>.json` のファイル名ベース） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export scalar BoardId extends string;
+
+  /** フォルダ識別子 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export scalar FolderId extends string;
+
+  /** ボード上の配置ノード識別子（ボード内ローカル） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export scalar PlacementId extends string;
+
+  /** AI 起案識別子（`.hozo/local/proposals/<id>.json` のファイル名ベース） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export scalar ProposalId extends string;
+
+  /** 図上コメント識別子 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export scalar CommentId extends string;
+
+  /** 保存スコープ識別子 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export scalar ScopeId extends string;
+
+  /** 設計要素の完全修飾名（例：`ordering.Order`・`ordering.placeOrder`・`ordering.Order.status`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export scalar ElementFqn extends string;
+
+  /** ファイル内容のハッシュ値（書き戻し時の外部変更競合検出・`Proposal` ベース版確認に使用） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export scalar ContentHash extends string;
+
+  /** `.hozo` 仕様要素の宣言種別（FQN と組にして一意に指す） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union ElementKind {
+    Namespace: "namespace";
+    Model: "model";
+    Field: "field";
+    Scalar: "scalar";
+    Union: "union";
+    UnionArm: "union_arm";
+    State: "state";
+    Classify: "classify";
+    ClassifyCase: "classify_case";
+    Exception: "exception";
+    Function: "fn";
+    ReadFn: "read_fn";
+    EffectFn: "effect_fn";
+    Decorator: "decorator";
+    AmbientValue: "ambient";
+  }
+
+  /** `.hozo` 正本内の設計要素への参照キー（UUID を `.hozo` へ埋め込まない：決定 WEBIDE_ADR24） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model ElementRef {
+    fqn: ElementFqn;
+    kind: ElementKind;
+  }
+
+  /** ファイル内の 1 始まり位置（`hozo.common.Position` と同形） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model Position {
+    line: int;
+    col: int;
+  }
+
+  /** ファイル内の半開区間（`hozo.common.Range` と同形） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model Range {
+    start: Position;
+    end: Position;
+  }
+
+  /** `.hozo` ファイルへの単一テキスト置換編集 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model TextEdit {
+    path: fs.Path;
+    range: Range;
+    newText: string;
+  }
+
+  /** 自由製図紙（ボードキャンバス）上の配置矩形 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model CanvasRect {
+    x: float;
+    y: float;
+    width: float;
+    height: float;
+  }
+
+  /** ワークスペースから読み込んだ 1 ファイル */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model SourceFile {
+    path: fs.Path;
+    content: string;
+    hash: ContentHash;
+  }
+
+  /** 診断の重要度（`hozo.common.Severity` と同形） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union DiagnosticSeverity {
+    Error: "error";
+    Warning: "warning";
+  }
+
+  /** 仕様解析・検査から返る診断 1 件 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model Diagnostic {
+    severity: DiagnosticSeverity;
+    code: string;
+    message: string;
+    file: fs.Path?;
+    range: Range?;
+  }
+
+  /** ハーネスレベル 5 段階（`spec/glossary.hozo` 準拠の英語正本名：決定 REPO_ADR183・WEBIDE_ADR18） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union HarnessLevel {
+    /** レベル 0：表現不能 */
+    Unexpressible: 0;
+    /** レベル 1：注記のみ */
+    AnnotationOnly: 1;
+    /** レベル 2：スケルトン */
+    Skeleton: 2;
+    /** レベル 3：テスト契約 */
+    TestContract: 3;
+    /** レベル 4：自動生成 */
+    Generated: 4;
+  }
+
+  /** Web IDE が扱う 14 の設計手法種別 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union MethodKind {
+    Requirements: "requirements";
+    Actors: "actors";
+    Decisions: "decisions";
+    EventStorming: "eventstorming";
+    UmlUsecase: "uml_usecase";
+    BusinessFlow: "businessflow";
+    C4Model: "c4_model";
+    HozoTypeModeling: "hozo_type_modeling";
+    ErDiagram: "er_diagram";
+    StateTable: "statetable";
+    Dmn: "dmn";
+    Ifml: "ifml";
+    HozoWiring: "hozo_wiring";
+    HozoExceptionTable: "hozo_exception_table";
+  }
+}

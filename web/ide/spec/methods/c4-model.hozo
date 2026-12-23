@@ -1,12 +1,12 @@
-// C4 モデル（L1 コンテキスト・L2 コンテナ・L3 コンポーネント）のユースケース（構成用名前空間での正本管理・配置実体への `host` 配置と各視点の非 `host` な関連付け・意図／実依存の分離は決定 WEBIDE_ADR12、系統 prefix は決定 WEBIDE_ADR11、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// C4 モデル（L1 コンテキスト・L2 コンテナ・L3 コンポーネント）のユースケース（構成用名前空間での正本管理・配置実体への `host` 配置と各視点の非 `host` な関連付け・意図／実依存の分離は決定 WEBIDE_ADR12、系統 prefix は決定 WEBIDE_ADR11、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 // 対応するアーキテクチャ構成用の名前空間（例: `architecture`）を 1 つ持ち、その中でシステム・外部システム・コンテナ・コンポーネントの接続構造を記述しつつ、配置実体（`fn`・`read fn`・`effect fn`・単独または集約済みの `model` / `state`）の配置先（`@c4.host` 相当）と、各視点（`Boundary` = `namespace`）の非 `host` な関連付けを管理する。
 // 複数視点の異なるモデルを 1 つの DB エンティティへ型レベル集約する作業（多重 `extends` 等）は ER 図または Hozo タイプモデリング図の責務とし、コンテナ境界をまたいだ `fn` の呼び出しは次の API 設計の対象となる。
-// C4 上の関係矢印（`Relation`）は Hozo の実依存へ直に書き戻さず設計意図として保持し、レビューの場で実依存との差分を検出する。
+// C4 上の関係矢印（`Relation`）は Hozo の実依存へ直に書き戻さず設計意図として保持し、レビューで実依存との差分を検出する。
 
 namespace hozo.ide {
-  /** 記述の場（C4 モデルの編集、`fn`・`state` のコンテナ／コンポーネント集約、検索・ドリルダウン、MCP 経由の起案） */
+  /** オーサリング（C4 モデルの編集、`fn`・`state` のコンテナ／コンポーネント集約、検索・ドリルダウン、MCP 経由の起案） */
   namespace authoring.c4_model {
-    /** 記述の場（C4 モデルのボード配置・レベル切替。UI 上の操作） */
+    /** オーサリング（C4 モデルのボード配置・レベル切替。UI 上の操作） */
     namespace board {
       /** ボードの表示レベルを切り替える（L1 コンテキスト / L2 コンテナ / L3 コンポーネント） */
       @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -127,7 +127,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export ambient scalar Component;
 
-    /** C4 上で設計意図として描く要素間の関係矢印（Hozo の実依存へ直に書き戻さず、レビューの場で実依存と照合する） */
+    /** C4 上で設計意図として描く要素間の関係矢印（Hozo の実依存へ直に書き戻さず、レビューで実依存と照合する） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export ambient scalar Relation;
 
@@ -223,7 +223,7 @@ namespace hozo.ide {
       component: Component?
     );
 
-    /** 記憶の置き場（単独または集約済みの `state`）をデータストアコンテナ（例: 1 つの DB）へ `host` 配置する */
+    /** 状態（単独または集約済みの `state`）をデータストアコンテナ（例: 1 つの DB）へ `host` 配置する */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn assignStoreToContainer(
@@ -317,7 +317,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn operationsInComponent(component: Component): hozo.ide.authoring.hozo_wiring.Operation[];
 
-    /** 1 つのデータストアコンテナ（DB）へ `host` 配置された記憶の置き場（`state`）一覧を取得する */
+    /** 1 つのデータストアコンテナ（DB）へ `host` 配置された状態（`state`）一覧を取得する */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn storesInContainer(container: Container): hozo.ide.authoring.hozo_type_modeling.Store[];
@@ -395,7 +395,7 @@ namespace hozo.ide {
       component: Component?
     ): hozo.ide.authoring.drafting.Proposal;
 
-    /** 記憶の置き場（`state`）をデータストアコンテナへ `host` 配置する案を作る */
+    /** 状態（`state`）をデータストアコンテナへ `host` 配置する案を作る */
     @prd.usecase.of(hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn proposeAssignStoreToContainer(
@@ -431,7 +431,7 @@ namespace hozo.ide {
     export fn proposeRemoveRelation(relation: Relation): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（L1〜L3 自動描画・境界またぎの抽出・意図と実依存の照合・未割り当てや循環の検出） */
+  /** レビュー（L1〜L3 自動描画・境界またぎの抽出・意図と実依存の照合・未割り当てや循環の検出） */
   namespace review.c4_model {
     /** 仕様の実参照から算出された、コンポーネント間の循環依存の 1 組 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
@@ -470,7 +470,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn findUnassignedOperations(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_wiring.Operation[];
 
-    /** まだどのデータストアコンテナにも割り当てられていない記憶の置き場（`state`）を探す */
+    /** まだどのデータストアコンテナにも割り当てられていない状態（`state`）を探す */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn findUnassignedStores(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.Store[];

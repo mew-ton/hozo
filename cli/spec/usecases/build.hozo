@@ -26,7 +26,7 @@ namespace hozo.usecases.cli.build {
   export fn previewOutputs(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.OutputPlan;
 
   /**
-   * コードの骨格とテストの口を生成する: 仕様を検査したうえでプラグインから出力を集め、
+   * コードの骨格とテストの枠を生成する: 仕様を検査したうえでプラグインから出力を集め、
    * 最新の生成物を書き出して不要になった旧生成物を整理する。
    *
    * @param workspace 対象の Hozo プロジェクト

@@ -1,0 +1,79 @@
+// Step 2（Analyzed）: モノリスの課題（境界未分割・ロバストネス違反・手書き集中・未検証分岐）を可視化し、目標 C4 境界と移行方針を定義した状態
+
+namespace architecture {
+  /** 分析で特定した目標コンテナ構成 */
+  export classify Container of never {
+    ShopApi;
+    OrderDb;
+  }
+
+  /** 分析で特定した目標コンポーネント（境界分割案） */
+  export classify TargetComponent of never {
+    Ordering;
+    Payment;
+    ShopApi;
+  }
+}
+
+namespace legacy_shop {
+  export scalar OrderId extends string;
+  export scalar RequestId extends string;
+  export scalar Sku extends string;
+
+  export model OrderRecord {
+    @db.key id: OrderId;
+    @db.unique requestId: RequestId;
+    hasPhysical: boolean;
+    paid: boolean;
+  }
+
+  @db.table
+  state orders: list<OrderRecord>;
+
+  export exception OrderFailed;
+  export exception GatewayError;
+
+  /** 分類逆算表で抽出した未検証分岐（次工程で DeliveryMode / Billing へ昇格予定） */
+  classify RawFlagBranch of OrderRecord {
+    FlagTrueAndUnpaid;
+    FlagFalseOrPaid;
+  }
+
+  /** 分析済：ordering 境界へ移設予定の read fn */
+  @db.find
+  read fn getOrderRaw(requestId: RequestId): OrderRecord? reads orders;
+
+  /** 分析済：@http.post 入口からの直接呼び出しを解消予定の effect fn */
+  @db.insert
+  effect fn insertOrderRaw(order: OrderRecord): effects orders.post;
+
+  export model ChargeReq {
+    @http.body orderId: OrderId;
+  }
+
+  /** 分析済：同一名前空間の自己 API 呼び出しを外部境界 psp へ分離予定 */
+  @http.post("/legacy-psp/charge")
+  export fn callPspRaw(req: ChargeReq):
+    throws GatewayError;
+
+  /** 分析済：手書き集中ホットスポット（冪等検索＋作成へ分解予定） */
+  fn legacyPlaceLogic(requestId: RequestId, hasPhysical: boolean): OrderRecord
+    throws OrderFailed;
+
+  export model CheckoutReq {
+    @http.body requestId: RequestId;
+    @http.body hasPhysical: boolean;
+  }
+
+  /** 分析済：HTTP 入口とドメイン責務の分離対象 */
+  @http.post("/legacy/checkout")
+  export fn checkout(req: CheckoutReq): OrderRecord {
+    val rec = legacyPlaceLogic(req.requestId, req.hasPhysical);
+    insertOrderRaw(rec);
+    match (rec by RawFlagBranch) {
+      FlagTrueAndUnpaid => callPspRaw({ orderId: rec.id });
+      FlagFalseOrPaid   => none;
+    }
+    return rec;
+  }
+}

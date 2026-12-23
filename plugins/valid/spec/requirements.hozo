@@ -1,12 +1,12 @@
-// 語彙のプラグイン valid 自身の要求（決定 LANG_ADR109）。名前空間 hozo.valid。**持ち主は、このファイル**: 語彙 valid を使う仕様が守る、使い方の決まり
-// （要求の分類 hozo.valid.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン valid 自身（読み解きのコードは
+// 語彙のプラグイン valid 自身の要求（決定 LANG_ADR109）。名前空間 hozo.valid。**オーナーは、このファイル**: 語彙 valid を使う仕様が守る、使い方の決まり
+// （要求の分類 hozo.valid.Requirement のケース）と、反した仕様の拒否定義（例外）。確かめるのは、語彙のプラグイン valid 自身（読み解きのコードは
 // plugins/valid/validvocab）。このファイルは、配らない: 語彙のファイル（plugins/valid/spec/valid.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 valid を使うプロジェクトは、読まない。
 //
-// 番号は、語彙 valid で一続き: VALID_REQ1〜VALID_REQ2 は、語彙を実装するトランスパイラが満たす約束（plugins/valid/spec/valid.hozo の分類
+// 番号は、語彙 valid で一続き: VALID_REQ1〜VALID_REQ2 は、語彙を実装するトランスパイラが満たす契約（plugins/valid/spec/valid.hozo の分類
 // valid.contracts.Constraint のケース）で、ここのケースは、その続き（VALID_REQ3〜）。
 //
-// plugins/valid/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/valid/internal/spec/validtest の Requirements と
+// plugins/valid/hozo.toml の単位が、go-design で、要求ごとの、テストの枠（plugins/valid/internal/spec/validtest の Requirements と
 // RunRequirements）を作る: ここの hozo.valid.Requirement の、ケースごとに一つ。満たすのは、語彙のプラグイン valid のテスト
 // （plugins/valid/validvocab/requirements_test.go）。決まりを足すか変えるときは、先に、ここのケースを直す。
 
@@ -14,13 +14,13 @@
  * 語彙 valid を使う仕様が、守ること。
  *
  * 語彙のプラグイン valid は、出力の単位の有無によらず全名前空間の scalar と model のフィールド（継承展開済み）に付いた標準制約を読み、
- * ここの要求（VALID_REQ3〜）に反した仕様を `read` の `errors` で断る（決定 VALID_ADR1、VALID_ADR5。warning は返さない）。
- * 元の型は scalar なら継承を辿った核の型、フィールドなら `?` を外した型。`@http.default` / `@cli.default` の値検証は `validvocab.CheckLiteral` が
+ * ここの要求（VALID_REQ3〜）に反した仕様を `read` の `errors` で拒否する（決定 VALID_ADR1、VALID_ADR5。warning は返さない）。
+ * 元の型は scalar なら継承を辿ったコア型、フィールドなら `?` を外した型。`@http.default` / `@cli.default` の値検証は `validvocab.CheckLiteral` が
  * 元 scalar → 自 scalar → フィールドの順で確かめる。診断順は IR の名前空間順→宣言順→フィールド順→制約順。`spec` を欠く要求は異常終了（Crashed）。
  */
 namespace hozo.valid {
   /**
-   * 要求: 語彙 valid の、使い方の決まり（VALID_REQ3〜。どれも、反した仕様を断る。書き方は plugins/language/spec/plugin-requirements.hozo
+   * 要求: 語彙 valid の、使い方の決まり（VALID_REQ3〜。どれも、反した仕様を拒否する。書き方は plugins/language/spec/plugin-requirements.hozo
    * 「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
@@ -29,10 +29,10 @@ namespace hozo.valid {
      *
      * 付けられる先は、`min` と `max` が、元の型が `int` か `float` のもの、`length` が、元の型が `string` のものと、型が配列（`T[]`、`T[]?`）のフィールド、
      * `pattern` と `format` が、元の型が `string` のもの（元の型の決め方は `plugins/valid/spec/requirements.hozo`）。先に合わない制約の
-     * ある仕様は、断る: その先の値を、その制約で確かめる方法が、ない。配列のフィールドに付いた、`length` のほかの制約と、インデックスの
+     * ある仕様は、拒否する: その先の値を、その制約で確かめる方法が、ない。配列のフィールドに付いた、`length` のほかの制約と、インデックスの
      * model を型に持つフィールドに付いた制約（制約を付けるのは、値の型）も、先に合わない制約。
      *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR57
+     * 形を決めた、ほかのオーナーの決定: LANG_ADR57
      */
     VALID_REQ3;
 
@@ -40,14 +40,14 @@ namespace hozo.valid {
      * 制約の引数は、そろっていて、付けた先に合う。
      *
      * 元の型が `int` の先に付けた `min` / `max` の `value` が、整数でない仕様（64 ビット符号付きの範囲の外を含む。小数のリテラルでも、
-     * 値が、その範囲の整数なら、よい）と、`length` に `min` も `max` もない仕様は、断る: 比べる値が、先の型の値でないか、ない。
+     * 値が、その範囲の整数なら、よい）と、`length` に `min` も `max` もない仕様は、拒否する: 比べる値が、先の型の値でないか、ない。
      */
     VALID_REQ4;
 
     /**
      * `pattern` の `regex` は、RE2 で解釈できる。
      *
-     * 解釈できない仕様は、断る: 値に当てる正規表現が、ない。正規表現の文法を RE2 に決めているのは、`plugins/valid/spec/valid.hozo` の
+     * 解釈できない仕様は、拒否する: 値に当てる正規表現が、ない。正規表現の文法を RE2 に決めているのは、`plugins/valid/spec/valid.hozo` の
      * `valid.contracts.Constraint.VALID_REQ1`（通す値と、違反の名前）。
      *
      * 未決: #738
@@ -57,13 +57,13 @@ namespace hozo.valid {
     /**
      * `format` の `name` は、決まった四つの形式の名前のどれか。
      *
-     * ほかの名前の仕様は、断る: その名前の形式が、どの文字列を通すかを、決めていない。四つの形式の持ち主は、`plugins/valid/spec/valid.hozo` の
+     * ほかの名前の仕様は、拒否する: その名前の形式が、どの文字列を通すかを、決めていない。四つの形式のオーナーは、`plugins/valid/spec/valid.hozo` の
      * `valid.contracts.Constraint.VALID_REQ2`（形式）。
      */
     VALID_REQ6;
   }
 
-  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
+  // ---- 仕様を拒否するときの例外。書き方（説明に書くこと、条件のオーナー）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、制約と、付けた先と、その元の型を示す。位置は、制約の付いた scalar か、フィールドを持つ model */
   @prd.satisfies(Requirement.VALID_REQ3)

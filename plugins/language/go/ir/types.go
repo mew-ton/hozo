@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// CoreName は核の型の名前
+// CoreName はコア型の名前
 type CoreName interface{ isCoreName() }
 
 func (CoreNameString) isCoreName()   {}
@@ -76,7 +76,7 @@ type StateShapeNullable struct{}
 // StateShapeSingle は union language.ir.StateShape のアーム Single（"single"）を包む型。
 type StateShapeSingle struct{}
 
-// Operation は基底の状態への操作
+// Operation は基本状態への操作
 type Operation interface{ isOperation() }
 
 func (OperationPost) isOperation()   {}
@@ -109,7 +109,7 @@ type DecidedByPredicate struct{}
 type DecidedByNone struct{}
 
 // NarrowBy は絞り込みの種類。presence と variant と literal は型で決まる絞り込み、predicate は述語の要る絞り込み。
-// else は、型を書かない `対象 as else`（残りのケース。main/spec/check.hozo「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
+// else は、型を書かない `対象 as else`（フォールバックケース。main/spec/check.hozo「フォールバックケース」）、none は、型を書かない `対象 as none`（不在ケース。同「不在ケース」）
 type NarrowBy interface{ isNarrowBy() }
 
 func (NarrowByPresence) isNarrowBy()  {}
@@ -153,6 +153,7 @@ func (DecoratorTargetParam) isDecoratorTarget()     {}
 func (DecoratorTargetClassify) isDecoratorTarget()  {}
 func (DecoratorTargetDecorator) isDecoratorTarget() {}
 func (DecoratorTargetCase) isDecoratorTarget()      {}
+func (DecoratorTargetAmbient) isDecoratorTarget()   {}
 
 // DecoratorTargetOp は union language.ir.DecoratorTarget のアーム Op（"op"）を包む型。
 type DecoratorTargetOp struct{}
@@ -192,6 +193,9 @@ type DecoratorTargetDecorator struct{}
 
 // DecoratorTargetCase は union language.ir.DecoratorTarget のアーム Case（"case"）を包む型。
 type DecoratorTargetCase struct{}
+
+// DecoratorTargetAmbient は union language.ir.DecoratorTarget のアーム Ambient（"ambient"）を包む型。
+type DecoratorTargetAmbient struct{}
 
 // AnyOf は `any <種類>` の種類（case を除く）
 type AnyOf interface{ isAnyOf() }
@@ -269,7 +273,7 @@ type EffectStateKept struct{}
 // EffectStateUnknown は union language.ir.EffectState のアーム Unknown（"unknown"）を包む型。
 type EffectStateUnknown struct{}
 
-// EntrySourceKind は例外の出どころの種類
+// EntrySourceKind は例外の発生源の種類
 type EntrySourceKind interface{ isEntrySourceKind() }
 
 func (EntrySourceKindLeaf) isEntrySourceKind()      {}
@@ -363,7 +367,7 @@ type Program struct {
 	Binds []Bind `json:"binds"`
 	// 設定の projects で読んだ、別のプロジェクト（設定に書いた順。相手が読んでいる相手は、その後ろ）
 	Projects []Project `json:"projects"`
-	// 語彙の持ち主のプロジェクト（main/spec/config.hozo「型の置き場」）。プラグインの名前の辞書順。なければ []
+	// 語彙のオーナーのプロジェクト（main/spec/config.hozo「型の定義元」）。プラグインの名前の辞書順。なければ []
 	VocabularyOwners []VocabularyOwner `json:"vocabularyOwners"`
 }
 
@@ -377,13 +381,13 @@ type Project struct {
 	Namespaces NamespaceConfigs `json:"namespaces"`
 }
 
-// VocabularyOwner は語彙の持ち主のプロジェクト一つ（main/spec/config.hozo「型の置き場」）
+// VocabularyOwner は語彙のオーナーのプロジェクト一つ（main/spec/config.hozo「型の定義元」）
 type VocabularyOwner struct {
 	// プラグインの名前
 	Plugin string `json:"plugin"`
 	// プラグインのディレクトリ。読む側のルートからの相対パス
 	Dir string `json:"dir"`
-	// 持ち主の、名前空間ごとの単位の設定。名前空間は、このプラグインの語彙が宣言するものだけ。out と dir は、読む側のルートからの相対パス
+	// オーナーの、名前空間ごとの単位の設定。名前空間は、このプラグインの語彙が宣言するものだけ。out と dir は、読む側のルートからの相対パス
 	Namespaces NamespaceConfigs `json:"namespaces"`
 }
 
@@ -477,7 +481,7 @@ func (CaseType) isType()     {}
 func (LiteralType) isType()  {}
 func (NeverType) isType()    {}
 
-// CoreType は核の型（plugins/language/spec/ir-spec.hozo「型」の kind "core"）
+// CoreType はコア型（plugins/language/spec/ir-spec.hozo「型」の kind "core"）
 type CoreType struct {
 	// kind は、いつも "core"（Go の項目は、ない）
 	Name CoreName `json:"name"`
@@ -543,7 +547,7 @@ type Model struct {
 	Index *ModelIndex `json:"index,omitempty"`
 	// 継承した model（`model D extends B { ... }`）の記録
 	Extends *ModelExtends `json:"extends,omitempty"`
-	// その場で書いた model の出どころ（持ち主の FQN。"server.OrderPage.Ready"）
+	// その場で書いた model の発生源（オーナーの FQN。"server.OrderPage.Ready"）
 	SynthesizedFrom *string `json:"synthesizedFrom,omitempty"`
 }
 
@@ -673,7 +677,7 @@ type Exception struct {
 	Exported bool `json:"exported"`
 	// 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
 	Params []OpParam `json:"params"`
-	// 形（`exception X(…): T { … }` の T）の model の FQN（main/spec/check.hozo「例外の形と本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの
+	// 形（`exception X(…): T { … }` の T）の model の FQN（main/spec/check.hozo「例外ペイロードと本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの
 	Shape *string `json:"shape,omitempty"`
 	// 形の値を作る本体。shape があるときだけ、ある。文は、val と return だけ
 	Body *Wiring `json:"body,omitempty"`
@@ -685,7 +689,7 @@ type Ambient struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// いつも空（付けられない。JSON では []）
+	// 宣言に付けたデコレータ（書かれた順）。なければ空（JSON では []）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -715,7 +719,7 @@ type Effect struct {
 	Throws []string `json:"throws"`
 	// 宛先。一つだけ（main/spec/check.hozo「状態の形」の「効果の宛先」）。implicit が真なら、ない
 	Target EffectTarget `json:"target,omitempty"`
-	// この効果が書き込む基底の状態の FQN（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない
+	// この効果が書き込む基本状態の FQN（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない
 	Writes []string `json:"writes,omitempty"`
 	// 行の遷移（`as` の節。main/spec/check.hozo「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
 	Row *RowTransition `json:"row,omitempty"`
@@ -729,7 +733,7 @@ type EffectTarget interface{ isEffectTarget() }
 func (BuiltinTarget) isEffectTarget()    {}
 func (TransitionTarget) isEffectTarget() {}
 
-// BuiltinTarget は基底の状態の組み込みの効果（`effects s.post`。plugins/language/spec/ir-spec.hozo「state / exception / effect」のEffectTarget kind "builtin"）
+// BuiltinTarget は基本状態の組み込みの効果（`effects s.post`。plugins/language/spec/ir-spec.hozo「state / exception / effect」のEffectTarget kind "builtin"）
 type BuiltinTarget struct {
 	// kind は、いつも "builtin"（Go の項目は、ない）
 	// 状態の FQN
@@ -791,7 +795,7 @@ type Read struct {
 	Params []OpParam `json:"params"`
 	// 結果の型。NeverType には、ならない
 	Returns Type `json:"returns"`
-	// 読む基底の状態の FQN。宛先は一つだけ（main/spec/check.hozo「read の宛先」）。implicit が真なら、ない
+	// 読む基本状態の FQN。宛先は一つだけ（main/spec/check.hozo「read の宛先」）。implicit が真なら、ない
 	State *string `json:"state,omitempty"`
 	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76）
 	Carried CarriedCalls `json:"carried"`
@@ -811,13 +815,13 @@ type Classify struct {
 	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
-	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject）、例外の分類なら ExceptionSubject
+	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基本状態（StatesSubject）、例外の分類なら ExceptionSubject
 	Subject ClassifySubject `json:"subject"`
 	// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/spec/check.hozo「閉じた分類」）
 	Cases []ClassifyCase `json:"cases"`
 	// ケースが何で決まるか（main/spec/check.hozo「ケースの判定」）。type なら述語を持たない
 	DecidedBy DecidedBy `json:"decidedBy"`
-	// ない側のケース（値がないことで決まるケース）の名前: `as none` を書いたケースか、残りが、値がないことだけの、`as else` を書いたケース。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
+	// 不在ケース（値がないことで決まるケース）の名前: `as none` を書いたケースか、残りが、値がないことだけの、`as else` を書いたケース。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
 	Absent *string `json:"absent,omitempty"`
 }
 
@@ -847,7 +851,7 @@ type OpSubject struct {
 // StatesSubject は状態の分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject kind "states"）
 type StatesSubject struct {
 	// kind は、いつも "states"（Go の項目は、ない）
-	// 基底の状態の FQN（書かれた順）
+	// 基本状態の FQN（書かれた順）
 	States []string `json:"states"`
 }
 
@@ -865,16 +869,16 @@ type ClassifyCase struct {
 	As []CaseTyping `json:"as"`
 	// 例外の分類のケースに当たる例外の FQN（書かれた順。例外のユニオンは、展開済み）。ほかの分類では持たない
 	Exceptions []string `json:"exceptions,omitempty"`
-	// 例外の分類の、残りのケース（`any exception as else`）か
+	// 例外の分類の、フォールバックケース（`any exception as else`）か
 	Rest *bool `json:"rest,omitempty"`
 	Span Span  `json:"span"`
 }
 
-// CaseTyping はケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。main/spec/check.hozo「ケースの型」「残りのケース」「ない側のケース」）
+// CaseTyping はケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。main/spec/check.hozo「ケースの型」「フォールバックケース」「不在ケース」）
 type CaseTyping struct {
 	// 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ）
 	State *string `json:"state,omitempty"`
-	// そのケースでの対象の型。by が else か none なら、書いた型がないので、main/spec/types.hozo「残りのケースでの対象の型」
+	// そのケースでの対象の型。by が else か none なら、書いた型がないので、main/spec/types.hozo「フォールバックケースでの対象の型」
 	Type Type `json:"type"`
 	// 絞り込みの種類
 	By   NarrowBy `json:"by"`
@@ -918,7 +922,7 @@ type Decorator struct {
 	OuterThrows []ThrowsClause  `json:"outerThrows"`
 	Catches     []CatchesClause `json:"catches"`
 	// `reads` の節の要素（書かれた順。節が複数なら連結）。FQN の位置に、デコレータの引数名 "$param:名前" も来る: any state の引数は DirectRead の state に。
-	// 付いた op に何が運ばれるかは Op.carried（main/spec/check.hozo「デコレータが運ぶ reads と effects」）
+	// 付いた op に何が付随しるかは Op.carried（main/spec/check.hozo「デコレータが運ぶ reads と effects」）
 	Reads []ReadRef `json:"reads"`
 	// `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前"
 	Effects []EffectRef `json:"effects"`
@@ -1022,7 +1026,7 @@ type Op struct {
 	Exported bool `json:"exported"`
 	// `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空
 	Implicit bool `json:"implicit"`
-	// 核の印 `@extern` の引数の、文字列の値（既存のコードの場所。中身は、解釈しない）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444）
+	// コアマーカー `@extern` の引数の、文字列の値（既存のコードの場所。中身は、解釈しない）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444）
 	Extern *string   `json:"extern,omitempty"`
 	Params []OpParam `json:"params"`
 	// ないのは void
@@ -1052,7 +1056,7 @@ type Op struct {
 type Inferred struct {
 	// 起こす効果
 	Effects []EffectRef `json:"effects"`
-	// 読む基底の状態の FQN。read の宣言は、その state として入る
+	// 読む基本状態の FQN。read の宣言は、その state として入る
 	Reads []string `json:"reads"`
 }
 
@@ -1067,9 +1071,9 @@ type OpParam struct {
 
 // Carried はデコレータが op に運ぶもの（plugins/language/spec/ir-spec.hozo「op」の carried）。書いたもの（Op.reads / Op.effects）とは分けて持つ
 type Carried struct {
-	// 運ばれた reads の要素。decorators の順、節の順、引数に書いた順。重複は最初の出現に寄せる
+	// 付随する reads の要素。decorators の順、節の順、引数に書いた順。重複は最初の出現に寄せる
 	Reads []ReadRef `json:"reads"`
-	// 運ばれた effects の要素（ユニオンは展開済み）。同じ順
+	// 付随する effects の要素（ユニオンは展開済み）。同じ順
 	Effects []EffectRef `json:"effects"`
 	// 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []）。決定 LANG_ADR76）
 	Calls []CarriedCall `json:"calls"`
@@ -1084,9 +1088,9 @@ type CarriedCalls struct {
 // CarriedCall はデコレータの `implicit calls` が運ぶ呼び出し一つ（plugins/language/spec/ir-spec.hozo「op」の CarriedCall。決定 LANG_ADR430、LANG_ADR76）。
 // 同じ関数への複数回の適用を区別するため、重複は最初の出現に寄せない
 type CarriedCall struct {
-	// 運ばれた呼び出し先（ProceedCallee は入らない）
+	// 付随する呼び出し先（ProceedCallee は入らない）
 	Callee Callee `json:"callee"`
-	// どの適用から運ばれたか
+	// どの適用から付随するか
 	From CarriedFrom `json:"from"`
 	// callee が `implicit read fn` のとき、付けた先の Read の state を当てはめた FQN
 	State *string `json:"state,omitempty"`
@@ -1096,19 +1100,19 @@ type CarriedCall struct {
 	Writes []string `json:"writes,omitempty"`
 }
 
-// CarriedFrom は運ばれた呼び出しの出どころ。JSON では、印 kind（"decl"、"param"）で見分ける
+// CarriedFrom は付随する呼び出しの発生源。JSON では、印 kind（"decl"、"param"）で見分ける
 type CarriedFrom interface{ isCarriedFrom() }
 
 func (DeclOrigin) isCarriedFrom()  {}
 func (ParamOrigin) isCarriedFrom() {}
 
-// DeclOrigin は宣言の decorators[index] から運ばれた
+// DeclOrigin は宣言の decorators[index] から付随する
 type DeclOrigin struct {
 	// kind は、いつも "decl"（Go の項目は、ない）
 	Index int64 `json:"index"`
 }
 
-// ParamOrigin は引数 param の decorators[index] から運ばれた
+// ParamOrigin は引数 param の decorators[index] から付随する
 type ParamOrigin struct {
 	// kind は、いつも "param"（Go の項目は、ない）
 	Param string `json:"param"`
@@ -1131,7 +1135,7 @@ type NamedRead struct {
 // DirectRead は直に書いた reads の要素（`reads users`）
 type DirectRead struct {
 	// kind は、いつも "direct"（Go の項目は、ない）
-	// 基底の状態の FQN
+	// 基本状態の FQN
 	State string `json:"state"`
 }
 
@@ -1148,10 +1152,10 @@ type NamedEffect struct {
 	Effect string `json:"effect"`
 }
 
-// DirectEffect は直に書いた effects の要素（`effects users.post`）: 基底の状態の組み込みの効果
+// DirectEffect は直に書いた effects の要素（`effects users.post`）: 基本状態の組み込みの効果
 type DirectEffect struct {
 	// kind は、いつも "direct"（Go の項目は、ない）
-	// 基底の状態の FQN
+	// 基本状態の FQN
 	State     string    `json:"state"`
 	Operation Operation `json:"operation"`
 }
@@ -1166,7 +1170,7 @@ type Signature struct {
 	Relations []SignatureRelation `json:"relations"`
 	// 成功のアームでの効果の状態
 	SuccessEffects []SuccessEffect `json:"successEffects"`
-	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
+	// 読む基本状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
 	Reads []string `json:"reads"`
 	// 純粋か（main/spec/check.hozo「純粋」）。見る側によらない
 	Pure bool `json:"pure"`
@@ -1204,7 +1208,7 @@ func (ForStmt) isStatement()      {}
 func (TryStmt) isStatement()      {}
 func (ThrowStmt) isStatement()    {}
 
-// ValStmt は値の入れ物の宣言（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "val"）: `val name = expr;`、`val name;`。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分けてある
+// ValStmt は変数束縛の宣言（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "val"）: `val name = expr;`、`val name;`。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分けてある
 type ValStmt struct {
 	// kind は、いつも "val"（Go の項目は、ない）
 	Name string `json:"name"`
@@ -1811,7 +1815,7 @@ type ViewedSignature struct {
 	Relations []SignatureRelation `json:"relations"`
 	// 成功のアームでの効果の状態
 	SuccessEffects []SuccessEffect `json:"successEffects"`
-	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
+	// 読む基本状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
 	Reads []string `json:"reads"`
 	// 純粋か（main/spec/check.hozo「純粋」）。見る側によらない
 	Pure bool `json:"pure"`
@@ -1826,9 +1830,9 @@ type ViewedSignature struct {
 type NamespaceConfig struct {
 	// U が、何番目の [[emit]] か（1 始まり）
 	Index int64 `json:"index"`
-	// U の言語（U の基底の language。main/spec/config.hozo「基底と相乗り」）
+	// U の言語（U のベースの language。main/spec/config.hozo「ベースとアドオン」）
 	Language string `json:"language"`
-	// U の基底のトランスパイラの名前（同上）
+	// U のベースのトランスパイラの名前（同上）
 	Base string `json:"base"`
 	// U の out
 	Out string `json:"out"`
@@ -1838,10 +1842,10 @@ type NamespaceConfig struct {
 	Transpilers []string `json:"transpilers"`
 	// トランスパイラの名前から、そのオプション
 	Options TranspilerOptions `json:"options"`
-	// U の継ぎ目（main/spec/config.hozo「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
+	// U のシーム（main/spec/config.hozo「シーム」）。キーはシームを持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
 	Seams Seams `json:"seams"`
 	// U のトランスパイラの、マニフェストの language_options（plugins/language/spec/plugin-protocol.hozo「マニフェスト `hozo-plugin.toml`」。決定 LANG_ADR17）。
-	// キーはトランスパイラの名前で、書いていないトランスパイラのキーはない。中身は、その言語の基底が読む
+	// キーはトランスパイラの名前で、書いていないトランスパイラのキーはない。中身は、その言語のベースが読む
 	LanguageOptions TranspilerOptions `json:"languageOptions"`
 }
 
@@ -1851,7 +1855,7 @@ type TranspilerOptions map[string]Options
 // Options はオプションのキーから、値。値の形は、トランスパイラが決める
 type Options map[string]any
 
-// Seams は継ぎ目を持つデコレータの FQN から、その中身を出すトランスパイラの名前
+// Seams はシームを持つデコレータの FQN から、その中身を出すトランスパイラの名前
 type Seams map[string]string
 
 // Entry は入口の op 一つの、求めるケース（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の Entry）
@@ -1860,22 +1864,22 @@ type Entry struct {
 	Op string `json:"op"`
 	// 正常の結果が、あるか（never を返す op には、ない）
 	Normal bool `json:"normal"`
-	// 流れを辿れない理由（通す先の名前空間を出力する、同じ基底の単位が、二つ以上ある）。辿れたなら ""。空でなければ、sources と caught は、空
+	// 流れを辿れない理由（通す先の名前空間を出力する、同じベースの単位が、二つ以上ある）。辿れたなら ""。空でなければ、sources と caught は、空
 	Blocked string `json:"blocked"`
-	// op が投げうる例外（op.signature.exceptions の順）の、出どころ。その中は、辿った順
+	// op が投げうる例外（op.signature.exceptions の順）の、発生源。その中は、辿った順
 	Sources []EntrySource `json:"sources"`
-	// 受ける道: 例外を受ける文（try）の中の出どころが投げた例外を、catch が受けて、投げずに終わる道。辿った順
+	// 受ける道: 例外を受ける文（try）の中の発生源が投げた例外を、catch が受けて、投げずに終わる道。辿った順
 	Caught []EntrySource `json:"caught"`
 }
 
-// EntrySource は出どころ一つ（Entry.sources）か、受ける道一つ（Entry.caught）
+// EntrySource は発生源一つ（Entry.sources）か、受ける道一つ（Entry.caught）
 type EntrySource struct {
 	// 例外の FQN（受ける道なら、受けられる例外）
 	Exception string          `json:"exception"`
 	Kind      EntrySourceKind `json:"kind"`
-	// テストの名前の <出どころ>（main/spec/check.hozo「入口ごとの、求めるケース」の「出どころの名前」）。unknown は ""
+	// テストの名前の <発生源>（main/spec/check.hozo「入口ごとの、求めるケース」の「発生源の名前」）。unknown は ""
 	Label string `json:"label"`
-	// 出どころの宣言の FQN: 葉・流れの端の op・never を返す op・境界の op・デコレータの付いた op・アームのある配線の op。effect は、効果の FQN。unknown は ""
+	// 発生源の宣言の FQN: 葉・終端の op・never を返す op・境界の op・デコレータの付いた op・アームのある配線の op。effect は、効果の FQN。unknown は ""
 	Name string `json:"name"`
 	// デコレータの FQN（boundary と decorator。デコレータの本体の中の arm）。それ以外は ""
 	Decorator string `json:"decorator"`
@@ -1959,6 +1963,7 @@ func init() {
 		{Type: reflect.TypeFor[DecoratorTargetClassify](), Value: `"classify"`},
 		{Type: reflect.TypeFor[DecoratorTargetDecorator](), Value: `"decorator"`},
 		{Type: reflect.TypeFor[DecoratorTargetCase](), Value: `"case"`},
+		{Type: reflect.TypeFor[DecoratorTargetAmbient](), Value: `"ambient"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[AnyOf](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[AnyOfException](), Value: `"exception"`},

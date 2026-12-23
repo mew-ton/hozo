@@ -7,6 +7,8 @@ publish = false
 
 [dependencies]
 hozo-common = { path = "../common" }
+# 読んだ上限と規則の重さの型
+hozo-lint = { path = "../lint" }
 # 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../../plugins/rust/runtime" }
 serde = "1"

@@ -1,4 +1,4 @@
-// IFML インタラクションフロー図（OMG 標準 IFML ベースの UI モデリング手法＋プラットフォーム非依存 UI 設計語彙 `plugins/ui` 接続）のユースケース（IFML 採用・画面遷移図の上位スコープ連動・外部画面戻り・E2E／UI デザイン連動は決定 WEBIDE_ADR15、`plugins/ui` 接続・`onLoad` 統一・意味要素 `ui.Semantic`／`@ui.at`・状態分離と 3 段階 `ui.Loading`・描画シミュレーション表示出し分け表は決定 WEBIDE_ADR23、語彙属性の分離は決定 WEBIDE_ADR14、作図と技術語彙の境界は決定 WEBIDE_ADR9、系統 prefix 規則は決定 WEBIDE_ADR11、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// IFML インタラクションフロー図（OMG 標準 IFML ベースの UI モデリング手法＋プラットフォーム非依存 UI 設計語彙 `plugins/ui` 接続）のユースケース（IFML 採用・画面遷移図の上位スコープ連動・外部画面戻り・E2E／UI デザイン連動は決定 WEBIDE_ADR15、`plugins/ui` 接続・`onLoad` 統一・意味要素 `ui.Semantic`／`@ui.at`・状態分離と 3 段階 `ui.Loading`・描画シミュレーション表示出し分け表は決定 WEBIDE_ADR23、語彙属性の分離は決定 WEBIDE_ADR14、ダイアグラムと技術語彙の境界は決定 WEBIDE_ADR9、系統 prefix 規則は決定 WEBIDE_ADR11、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 // Web（URL ルート・DOM）に限らず、モバイルネイティブアプリ・デスクトップ／ウィンドウアプリ・インストーラー等の UI 全般をプラットフォーム非依存で扱う。
 // 見た目・レイアウト・デザインシステム・プロダクション描画コードは Hozo の外（外部デザイン参照 `UiDesignRef` と実装側）へ分離し、本手法では「状態・ユーザー操作・描画結果テストハーネス（何が画面に出ているべきか）」を設計する（決定 UI_ADR1・WEBIDE_ADR23）。
 // 画面の現在位置・モーダル／ドロワーの開閉・表示データ（View Model `state`）・非同期進行（3 段階 `ui.Loading`：`Pending` / `Completed` / `Error`）は互いに別 `state` へ分離し（決定 UI_ADR2）、画面遷移や開閉は `effect fn`（`effects <分類> as A -> B`）で表す。
@@ -6,9 +6,9 @@
 // コンテナ／部品の内部では「意味要素（`ui.Semantic`）＆ View Model フィールド `@ui.at` 紐づけ表」と「表示出し分け表（平たい 1 段 `classify` ＋ `render*(): ui.Simulate`）」を編集でき、Web 接地時の `@html.byRole` / `@html.byLabelText` や URL パス等のプラットフォーム固有属性は `vocabulary.hozo` で後載せする（決定 BROWSER_ADR10・WEBIDE_ADR14）。
 
 namespace hozo.ide {
-  /** 記述の場（IFML インタラクションフロー・意味要素＆`@ui.at` 紐づけ・描画シミュレーション表示出し分け表の編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（IFML インタラクションフロー・意味要素＆`@ui.at` 紐づけ・描画シミュレーション表示出し分け表の編集、検索・参照、MCP 経由の起案） */
   namespace authoring.ifml {
-    /** 記述の場（IFML のボード配置。UI 上の図形配置操作） */
+    /** オーサリング（IFML のボード配置。UI 上の図形配置操作） */
     namespace board {
       /** UI コンテナ（画面・別ウィンドウ・モーダル・ドロワー・画面内の部分領域。Hozo 正本では居場所・開閉の `state` ＋ `classify` に対応）を新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -749,7 +749,7 @@ namespace hozo.ide {
     ): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（IFML 全体俯瞰・画面遷移図出力・意味要素＆`@ui.at` 表・表示出し分け表・業務フロー E2E 逆算・各種抜け漏れ検出） */
+  /** レビュー（IFML 全体俯瞰・画面遷移図出力・意味要素＆`@ui.at` 表・表示出し分け表・業務フロー E2E 逆算・各種抜け漏れ検出） */
   namespace review.ifml {
     /** 業務フロー（`businessflow.Flow`）から逆算された、ユーザーアクション（`OnLoad`/`OnClick`/`OnSubmit`）→ 状態遷移 `effect fn`（`@ui.effectAfter`）→ 遷移先 `onLoad` および影響範囲 `render*`（`@ui.simulate`）をたどる E2E シナリオ経路 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15, hozo.decisions.web_ide.Decision000.WEBIDE_ADR23)

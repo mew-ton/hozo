@@ -1,0 +1,144 @@
+// Phase 3（Wired）: 要求・アクター・ADR・C4 構成・共有値型・外部システム境界（psp / mailer）
+
+namespace orderapp.prd {
+  /** 注文アプリの担い手 */
+  export classify Actor of never {
+    /** 店で買う客 */
+    @prd.actor.human Customer;
+    /** 支払いを引き受ける外部決済代行 */
+    @prd.actor.bot PaymentProvider;
+    /** 期限監視を行う定期実行ジョブ */
+    @prd.actor.bot Scheduler;
+  }
+
+  /** 製品要求（PRD） */
+  export classify Requirement of never {
+    /** 同じ注文申し込みが二度届いても注文は一つだけ作る */
+    REQ_IDEMPOTENT_ORDER;
+    /** 注文受付時に在庫を取り置き、在庫不足なら注文を受け付けない */
+    REQ_STOCK_RESERVED;
+    /** 客への受付メール送信が失敗しても注文受付の流れは止めない */
+    REQ_BEST_EFFORT_NOTICE;
+    /** 支払枠の期限が近い注文は定期処理で上限額を先行確定し、想定失敗は記録して続行する */
+    REQ_PREPAY_EXPIRING;
+  }
+}
+
+namespace orderapp.decisions {
+  /** アーキテクチャ決定 */
+  export classify Decision000 of never {
+    /**
+     * 注文受付時に在庫を取り置き、支払枠確保と受付通知を独立した境界で処理する。
+     *
+     * @adr.context ダウンロード商品と箱で送る商品が混在する注文では、決済確定と配送準備のタイミングが異なる。
+     * @adr.consequence 注文・支払い・通知を別名前空間として責務分離できる。
+     * @adr.alternative 注文受付の単一関数で決済・在庫・メール送信を直列実行する: 失敗時の切り分けと再実行が困難になる
+     */
+    @adr.accepted
+    DEC_001;
+  }
+}
+
+namespace architecture {
+  /** C4 L2 コンテナ構成 */
+  export classify Container of never {
+    /** 客向けブラウザ画面（storefront） */
+    Storefront;
+    /** 注文・支払い HTTP API サーバー（shopApi / ordering / payment / notice） */
+    ShopApi;
+    /** 注文・支払いデータストア（orders / payments） */
+    OrderDb;
+  }
+
+  /** C4 L1/L2 外部システム */
+  export classify ExternalSystem of never {
+    /** 外部決済代行サービス（psp） */
+    Psp;
+    /** 外部メール送信サービス（mailer） */
+    Mailer;
+  }
+}
+
+namespace type {
+  /** 注文の識別子 */
+  export scalar OrderId extends string;
+  /** 客が注文送信ごとに発行する冪等キー */
+  export scalar RequestId extends string;
+  /** 商品の識別子 */
+  export scalar Sku extends string;
+
+  /** メールアドレス */
+  @valid.format("email")
+  export scalar Email extends string;
+
+  /** URL */
+  @valid.format("uri")
+  export scalar Url extends string;
+
+  /** 円の金額（税込み・非負） */
+  @valid.min(0)
+  export scalar Yen extends int;
+
+  /** 注文個数 */
+  @valid.min(1)
+  @valid.max(99)
+  export scalar Quantity extends int;
+}
+
+/** 外部決済代行サービスの境界 */
+namespace psp {
+  /** 外部決済セッション識別子 */
+  export scalar SessionId extends string;
+
+  /** 支払い画面を開く依頼 */
+  export model SessionRequest {
+    @http.body orderId: type.OrderId;
+    @http.body amount: type.Yen;
+    @http.body returnTo: type.Url;
+  }
+
+  /** 支払い画面セッション */
+  export model Session {
+    id: SessionId;
+    url: type.Url;
+  }
+
+  /** 請求確定の依頼 */
+  export model CaptureRequest {
+    @http.body session: SessionId;
+    @http.body amount: type.Yen;
+  }
+
+  /** 支払枠の期限が切れている */
+  export exception HoldExpired;
+
+  /** 枠確保の支払い画面を開く（@http.post により outer throws http.NetworkError, http.ServerError が付与） */
+  @http.post("/sessions/hold")
+  export fn openHold(request: SessionRequest): Session;
+
+  /** 即時請求の支払い画面を開く（@http.post により outer throws http.NetworkError, http.ServerError が付与） */
+  @http.post("/sessions/charge")
+  export fn openCharge(request: SessionRequest): Session;
+
+  /** 枠から請求を確定する */
+  @http.post("/captures")
+  export fn capture(request: CaptureRequest):
+    throws HoldExpired;
+}
+
+/** 外部メール送信サービスの境界 */
+namespace mailer {
+  /** 送信メール */
+  export model Mail {
+    to: type.Email;
+    subject: string;
+    body: string;
+  }
+
+  /** メール送信に失敗した */
+  export exception Undelivered;
+
+  /** メールを送信する */
+  export fn send(mail: Mail):
+    throws Undelivered;
+}

@@ -1,0 +1,135 @@
+// Step 3（Restructured）: 境界分割・非 export 化・意味的分類（決定表昇格）・異常系境界整理・ADR 記録まで完了
+
+namespace architecture {
+  export classify Container of never {
+    ShopApi;
+    OrderDb;
+  }
+
+  export classify TargetComponent of never {
+    Ordering;
+    Payment;
+    ShopApi;
+  }
+}
+
+namespace orderapp.decisions {
+  /** 移行再構成の決定記録 */
+  export classify Decision000 of never {
+    /**
+     * モノリス `legacy_shop` を `ordering`・`payment`・`shopApi` の 3 境界へ分割し、エンティティの `read fn` / `effect fn` を非公開に閉じ込める。
+     *
+     * @adr.context 単一名前空間へ DB 直接公開と外部決済呼び出しが混在し、分岐条件も未検証のまま結合していた。
+     * @adr.consequence ロバストネス違反が解消され、請求方式の意味的分類と決済失敗の境界変換が明確になる。
+     * @adr.alternative 既存 `legacy_shop` 名前空間のまま関数だけ増やす: エンティティ直出しと責務混在が解消されない
+     */
+    @adr.accepted
+    DEC_002;
+  }
+}
+
+namespace type {
+  export scalar OrderId extends string;
+  export scalar RequestId extends string;
+}
+
+namespace psp {
+  export model ChargeReq {
+    @http.body orderId: type.OrderId;
+  }
+
+  export exception GatewayError;
+
+  @http.post("/psp/hold")
+  export fn openHold(req: ChargeReq):
+    throws GatewayError;
+
+  @http.post("/psp/charge")
+  export fn openCharge(req: ChargeReq):
+    throws GatewayError;
+}
+
+namespace ordering {
+  export model Order {
+    @db.key id: type.OrderId;
+    @db.unique requestId: type.RequestId;
+    hasPhysical: boolean;
+  }
+
+  @db.table
+  state orders: list<Order>;
+
+  classify Known of Order? {
+    Found: Order? as Order;
+    Missing: Order? as else;
+  }
+
+  export exception InvalidOrder;
+
+  /** エンティティ read fn は名前空間内部に閉じる */
+  @db.find
+  read fn orderByRequest(requestId: type.RequestId): Order? reads orders;
+
+  /** エンティティ effect fn は名前空間内部に閉じる */
+  @db.insert
+  effect fn createOrder(order: Order): effects orders.post;
+
+  fn buildOrder(requestId: type.RequestId, hasPhysical: boolean): Order
+    throws InvalidOrder;
+
+  @db.transaction
+  @adr.decided(orderapp.decisions.Decision000.DEC_002)
+  export fn place(requestId: type.RequestId, hasPhysical: boolean): Order {
+    val existing = orderByRequest(requestId);
+    return match (existing by Known) {
+      Found => existing;
+      Missing => createNew(requestId, hasPhysical);
+    }
+  }
+
+  fn createNew(requestId: type.RequestId, hasPhysical: boolean): Order {
+    val order = buildOrder(requestId, hasPhysical);
+    createOrder(order);
+    return order;
+  }
+}
+
+namespace payment {
+  /** 決定表へ昇格した意味的分類（旧 RawFlagBranch を置換） */
+  classify Billing of ordering.Order {
+    Deferred;
+    Immediate;
+  }
+
+  @http.status(503)
+  export exception ProviderUnavailable;
+
+  /** 対処方針：外部決済の通信障害・ゲートウェイ異常は境界で ProviderUnavailable へ統一変換する */
+  decorator fn failsAs(error: any exception):
+    catches psp.GatewayError, http.NetworkError, http.ServerError recovers
+    throws error;
+
+  @failsAs(ProviderUnavailable)
+  @adr.decided(orderapp.decisions.Decision000.DEC_002)
+  export fn begin(order: ordering.Order) {
+    match (order by Billing) {
+      Deferred  => psp.openHold({ orderId: order.id });
+      Immediate => psp.openCharge({ orderId: order.id });
+    }
+  }
+}
+
+namespace shopApi {
+  export model CheckoutReq {
+    @http.body requestId: type.RequestId;
+    @http.body hasPhysical: boolean;
+  }
+
+  @http.post("/orders")
+  @adr.decided(orderapp.decisions.Decision000.DEC_002)
+  export fn checkout(req: CheckoutReq): ordering.Order {
+    val order = ordering.place(req.requestId, req.hasPhysical);
+    payment.begin(order);
+    return order;
+  }
+}

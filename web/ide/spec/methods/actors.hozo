@@ -1,7 +1,7 @@
-// アクターの一覧・分類軸のユースケース（分割は決定 WEBIDE_ADR5、ユースケース参照は決定 WEBIDE_ADR6、AI の口は決定 WEBIDE_ADR8）。
+// アクターの一覧・分類軸のユースケース（分割は決定 WEBIDE_ADR5、ユースケース参照は決定 WEBIDE_ADR6、AI 向けツールは決定 WEBIDE_ADR8）。
 
 namespace hozo.ide {
-  /** 記述の場（アクターの一覧・分類軸の編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（アクターの一覧・分類軸の編集、検索・参照、MCP 経由の起案） */
   namespace authoring.actors {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar Actor;
@@ -9,11 +9,11 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar ActorList;
 
-    /** 担い手を分ける軸。人間、ボット、AI の種類は、初めからある軸 */
+    /** アクターを分ける軸。人間、ボット、AI の種類は、初めからある軸 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar Classification;
 
-    /** 分類の付いていない担い手を許すか、など */
+    /** 分類の付いていないアクターを許すか、など */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar ClassificationOptions;
 
@@ -83,7 +83,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn toUsecases(actor: Actor): hozo.ide.authoring.uml_usecase.Usecase[];
 
-    /** ユースケースを行う担い手を引く */
+    /** ユースケースを行うアクターを引く */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn actorsOfUsecase(usecase: hozo.ide.authoring.uml_usecase.Usecase): Actor[];
@@ -120,7 +120,7 @@ namespace hozo.ide {
     export fn proposeUnassignFromUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（アクター・ユースケースの紐づけ漏れ検出） */
+  /** レビュー（アクター・ユースケースの紐づけ漏れ検出） */
   namespace review.actors {
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)

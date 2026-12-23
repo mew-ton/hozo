@@ -1,0 +1,29 @@
+// 語彙プラグイン l10n の決定の記録（1〜99 番台）。名前空間 hozo.decisions.l10n。
+// 決定の置き場・番号・指し方の規約はリポジトリルートの CONTRIBUTING.md。
+// コード生成しない（hozo.toml の出力単位の対象外）。
+
+namespace hozo.decisions.l10n {
+  /** 語彙プラグイン l10n の決定（1〜99 番台） */
+  export classify Decision000 of never {
+    /**
+     * 多言語ラベル・ローカライズを表す独立語彙プラグイン `l10n`（`plugins/l10n/`、名前空間 `l10n`）を新設し、
+     * まずは `ambient` 値宣言に対して言語ごとの表示ラベルを付与する `@l10n.label(lang: string, text: string)` の 1 種から始める。
+     *
+     * - **独立プラグインとする理由**: 翻訳・ローカライズは設計文書語彙（`design`）と独立した関心事であり、
+     *   プロジェクトの用語集だけでなくアプリのエラー文言・UI メッセージ等にも共通で適用でき、
+     *   将来的な言語タグ重複検証（`[read]`）や言語別リソース生成アドオンへ拡張しやすい。
+     * - **付け先をまず `ambient` に絞る**: 多言語テキストの実体は仕様外の不変文字列（`ambient ...: string;`）として扱うのが自然なため、
+     *   初期は `for ambient` のみに限定する（決定 LANG_ADR511）。`export ambient` は現時点で要件がないため拡張しない。
+     * - **最小構成（`@hint` + `@repeatable`）**: 実行時変換を強制しない注記（`@hint`）とし、BCP 47 言語タグ `lang` と `text` の 2 引数を
+     *   言語ごとに繰り返し付与できる形（`@repeatable`）に絞る。
+     *
+     * @adr.context 用語集の英語正本と多言語訳、およびエラー文言等の多言語ラベルを Hozo 仕様上で構造化して管理する語彙が存在しなかった。
+     * @adr.consequence `vocabularies` に `"l10n"` を追加するだけで任意のプロジェクトの `ambient` 値へ多言語ラベルを型安全に付与できる。
+     * @adr.alternative 既存の `plugins/design/` へ `l10n` 語彙を同居させる: 設計文書専用の `design` とアプリの実行時文言・ローカライズ責務が混ざる
+     * @adr.alternative `classify ... of never` を対象にして用語・ラベルを定義する: エラー文言など実行時に文字列値として扱う `ambient` 宣言とモデルが分断される
+     * @adr.alternative 言語ごとに `@l10n.en(...)` / `@l10n.ja(...)` のように個別デコレータを定義する: 対応言語が増えるたびに語彙宣言の改訂が必要になる
+     */
+    @adr.accepted
+    L10N_ADR1;
+  }
+}

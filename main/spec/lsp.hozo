@@ -7,8 +7,8 @@
 //
 // 構成の補足:
 //   hozo.lsp        入口。LSP の要求と通知。位置の数え方、URI、Markdown など、LSP の形を知っているのは、ここだけ
-//   hozo.operation  入口から入る操作。担い手は、ここに結ぶ
-//   hozo.editor     hozoc の外: 言語サーバーのクライアント（文面のエディタ）。サーバーから送る通知を、op として言う（`hozo.toolchain` と同じ形）。担い手ではなく入口の相手
+//   hozo.operation  入口から入る操作。アクターは、ここに結ぶ
+//   hozo.editor     hozoc の外: 言語サーバーのクライアント（文面のエディタ）。サーバーから送る通知を、op として言う（`hozo.toolchain` と同じ形）。アクターではなく入口の相手
 //   この三つは Go の型（main/internal/lsp/protocol）の写しであり、生成に使うようになるまでは単位の対象外。
 //   言語サーバーの振る舞いの正本は、このファイル末尾の hozo.lsp.server.Requirement（写しではない）。
 //   `hozo.compiler.serve`（葉）との重なりの整理は未決: #735。
@@ -79,7 +79,7 @@ namespace hozo.operation {
   /**
    * プラグインの check（Requirement.PluginDiagnostics）: プラグインを起動して、hozoc 自身の診断に、プラグインの診断を足したものを返す
    * （hozoc build --no-emit と同じ診断）。最後まで走らなければ、そこまでの診断と LSP_REQ2。
-   * hozo.compiler.verify（検査する）と同じ頼みごとをするが、その op を呼ぶ配線としては、書けていない（穴 21）: 葉にしてある。
+   * hozo.compiler.verify（検査する）と同じリクエストをするが、その op を呼ぶ配線としては、書けていない（穴 21）: 葉にしてある。
    *
    * @param in プロジェクト
    * @returns 診断（error と warning）
@@ -108,7 +108,7 @@ namespace hozo.operation {
     throws: string[];
     /** op の効果 */
     effects: string[];
-    /** op が読む、基底の状態 */
+    /** op が読む、基本状態 */
     reads: string[];
     /** op が純粋か */
     pure: boolean;
@@ -240,7 +240,7 @@ namespace hozo.lsp {
   export model Settings { hozo: HozoSettings?; }
   export model DidChangeConfigurationParams { settings: Settings?; }
 
-  /** 重さ（Requirement.Diagnostics の表: hozoc の Error は 1、Warning は 2） */
+  /** 重要度（Requirement.Diagnostics の表: hozoc の Error は 1、Warning は 2） */
   export union DiagnosticSeverity { Error: 1; Warning: 2; }
   export model DiagnosticRelatedInformation { location: Location; message: string; }
   /** hozoc の Diagnostic（`hozo.diagnostics`）を写したもの（Requirement.Diagnostics の表）。source は、いつも "hozoc" */
@@ -535,7 +535,7 @@ namespace hozo.lsp {
  * 言語サーバー（`hozoc lsp`）が、満たし続けること。 Language Server Protocol（3.17）の
  * どの範囲を話し、各機能が、何を返すか。
  *
- * 本体の main/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（main/internal/gen/hozo/lsp/server/servertest の Requirements と
+ * 本体の main/hozo.toml の単位が、go-design で、要求ごとの、テストの枠（main/internal/gen/hozo/lsp/server/servertest の Requirements と
  * RunRequirements）を作る。満たすのは、言語サーバーの単体テスト（main/internal/lsp/requirements_test.go）。
  * 振る舞いを足すか変えるときは、先に、ここのケースを直す。
  */
@@ -596,7 +596,7 @@ namespace hozo.lsp.server {
      * `hozoc build --no-emit` と同じ `main/internal/check` の呼び出しなので、同じ入力に同じ診断が出る。設定とマニフェストだけで決まる診断（CFG_REQ2・CFG_REQ19 など）も、プラグインを起動せずに、解析のたびに出る。違いは、二つ。
      *
      * - プラグインの診断（HTTP_REQ11 など、語彙のプラグインが返す誤りと、GOHTTP_REQ13 など、トランスパイラが返す誤りと、warning）は、解析のたびには出さず、後から足す（Requirement.PluginDiagnostics）。
-     * - 言語サーバーだけが出す診断（LSP_REQ*）の、エラーコードと条件と重さの持ち主は、`hozo.diagnostics.Hozoc`。
+     * - 言語サーバーだけが出す診断（LSP_REQ*）の、エラーコードと条件と重要度のオーナーは、`hozo.diagnostics.Hozoc`。
      */
     @adr.decided(hozo.decisions.main.Decision100.MAIN_ADR134)
     Diagnostics;
@@ -668,7 +668,7 @@ namespace hozo.lsp.server {
      * | `model D extends B` の `B` | model `B` の名前 |
      * | `override f` の `f` | 元の model の `fields` の、そのフィールドの位置（`Field.span`。元の model が受け継いだままのフィールドなら、さらに元の宣言の位置になる） |
      * | `classify C of op` の `op`、ケースの `op as T` の `op` | その op の名前 |
-     * | ケースの `X as T` の `X`（状態、型）と `T` | 状態なら `state` の名前、型ならその宣言。残りのケースの `X as else` の `else` と、ない側のケースの `X as none` の `none` は宣言を持たないので `null` |
+     * | ケースの `X as T` の `X`（状態、型）と `T` | 状態なら `state` の名前、型ならその宣言。フォールバックケースの `X as else` の `else` と、不在ケースの `X as none` の `none` は宣言を持たないので `null` |
      * | 行の遷移のケース `C.K`（`effect fn e(…): effects s.put as C.K`）と、絞り込んだ型のケース（`order: Order on C.K`） | `C` のセグメントは `classify` の名前、`K` のセグメントは、その `classify` のケース。`as else` の `else` は宣言を持たないので `null` |
      * | `reads` の要素 | `read` の名前（名前で書いた要素）か、`state` の名前（直に書いた要素） |
      * | `effects` の要素 | `effect` か効果の `union` の名前（名前で書いた要素）。直に書いた `状態.操作` は、状態の名前のセグメントが `state` の名前、操作の語（`post` / `put` / `delete`）は宣言を持たないので `null` |
@@ -702,15 +702,15 @@ namespace hozo.lsp.server {
      *
      * Markdown の `MarkupContent`。順に:
      *
-     * 1. Hozo の構文で書いた宣言の見出し（コードブロック、言語 `hozo`）。IR から組み立てる: `fn login(in: LoginInput): LoginOk`、`export fn login(in: LoginInput): LoginOk`（`Op.exported`）、`export model User`、`@repeatable export decorator where(column: string) for read`（`export` を書いた宣言は、op、型（model、scalar、union）、例外、分類、デコレータのどれも、IR の `exported` から、見出しに `export` を書く。場所は宣言キーワードの直前）、`fn unauthorized(): never`、`model User`、`model PublicUser extends User`（`Model.extends.base`）、インデックスの model なら `model Attrs { [name: string]: string[] }`（`Model.index`）、`scalar Email extends string`、`exception InvalidCredentials`、`exception LimitExceeded(wait: duration)`、`effect fn createSession(session: Session on Stage.Accepted): effects sessions.post`、`effect fn placeOrder(): effects Checkout as Shopping -> Ordered`、例外を投げる効果なら `effect fn createUser(user: User): throws EmailTaken effects users.post`（`Effect.throws`。例外は、見ている名前空間から見た名前）、行の遷移を持つ効果なら `effect fn startProduction(order: Order): effects orders.put as Stage.InProduction`（`Effect.row` から、GO_REQ14 の行遷移表示と同じ形で組み立てる。分類の名前は、見ている名前空間から見た修飾）、`read fn userByEmail(email: Email): User? reads users`、`decorator validated throws ClientError prevents effects`、`decorator limit(counter: any state) reads counter`、`decorator effects(...targets: any effect) effects targets`（残りの引数は `...名前: 型`。節は `throws`、`catches`、`reads`、`effects` の順にまとめて書き、並びの区切りは `,`）、`decorator insert for effect`、`decorator find for read`、`decorator human for case of Actor`、`decorator of(who: any case of never)`、`decorator note for case of any`（分類のケースは、`Decorator.caseTargets` と、`ParamType` の `case` の絞りごとに、もとの形 `case of …` で書く。絞りがなければ `case of any`）、`@repeatable decorator where(column: string, value: string | int | float | boolean) for read`（核の印 `@repeatable` / `@entry` / `@hint` は、`decorator` の前に、この順で。`outer throws` の節は、`throws` の節の後ろに）、`state users: list<User>`、`classify WarrantyKind of server.Item`、`classify Registration of findUser`（op の分類）、`classify Checkout of carts, orders`、フィールドなら `token: Token?`、`as` を持つケースなら `Registered: findUser as type.User`、残りのケースなら `Unregistered: findUser as else`、`as none` のケースなら `Absent: Order? as none`。名前は見ている名前空間から見た修飾（同じなら修飾なし）。
-     *    - 型は `T?` と `T[]` で書く。状態の見出しだけは、形の語で書く（`State.shape` と `State.element` から `list<T>` / `nullable<T>` / `single<T>`）。リテラルの型（`literal`）は、仕様の綴りで書く（`severity: "error"`、`times: 3`、`boolean as true`）。
+     * 1. Hozo の構文で書いた宣言の見出し（コードブロック、言語 `hozo`）。IR から組み立てる: `fn login(in: LoginInput): LoginOk`、`export fn login(in: LoginInput): LoginOk`（`Op.exported`）、`export model User`、`@repeatable export decorator where(column: string) for read`（`export` を書いた宣言は、op、型（model、scalar、union）、例外、分類、デコレータのどれも、IR の `exported` から、見出しに `export` を書く。場所は宣言キーワードの直前）、`fn unauthorized(): never`、`model User`、`model PublicUser extends User`（`Model.extends.base`）、インデックスの model なら `model Attrs { [name: string]: string[] }`（`Model.index`）、`scalar Email extends string`、`exception InvalidCredentials`、`exception LimitExceeded(wait: duration)`、`effect fn createSession(session: Session on Stage.Accepted): effects sessions.post`、`effect fn placeOrder(): effects Checkout as Shopping -> Ordered`、例外を投げる効果なら `effect fn createUser(user: User): throws EmailTaken effects users.post`（`Effect.throws`。例外は、見ている名前空間から見た名前）、行の遷移を持つ効果なら `effect fn startProduction(order: Order): effects orders.put as Stage.InProduction`（`Effect.row` から、GO_REQ14 の行遷移表示と同じ形で組み立てる。分類の名前は、見ている名前空間から見た修飾）、`read fn userByEmail(email: Email): User? reads users`、`decorator validated throws ClientError prevents effects`、`decorator limit(counter: any state) reads counter`、`decorator effects(...targets: any effect) effects targets`（残りの引数は `...名前: 型`。節は `throws`、`catches`、`reads`、`effects` の順にまとめて書き、並びの区切りは `,`）、`decorator insert for effect`、`decorator find for read`、`decorator human for case of Actor`、`decorator of(who: any case of never)`、`decorator note for case of any`（分類のケースは、`Decorator.caseTargets` と、`ParamType` の `case` の絞りごとに、もとの形 `case of …` で書く。絞りがなければ `case of any`）、`@repeatable decorator where(column: string, value: string | int | float | boolean) for read`（コアマーカー `@repeatable` / `@entry` / `@hint` は、`decorator` の前に、この順で。`outer throws` の節は、`throws` の節の後ろに）、`state users: list<User>`、`classify WarrantyKind of server.Item`、`classify Registration of findUser`（op の分類）、`classify Checkout of carts, orders`、フィールドなら `token: Token?`、`as` を持つケースなら `Registered: findUser as type.User`、フォールバックケースなら `Unregistered: findUser as else`、`as none` のケースなら `Absent: Order? as none`。名前は見ている名前空間から見た修飾（同じなら修飾なし）。
+     *    - 型は `T?` と `T[]` で書く。状態の見出しだけは、コンテナ型キーワードで書く（`State.shape` と `State.element` から `list<T>` / `nullable<T>` / `single<T>`）。リテラルの型（`literal`）は、仕様の綴りで書く（`severity: "error"`、`times: 3`、`boolean as true`）。
      *    - デコレータの見出しは、宣言の形のまま: 関数に付けるデコレータは `decorator fn limited(): throws LimitExceeded prevents effects`（節は、`:` の後ろに、`throws`、`catches`、`reads`、`effects` の順。本体は、出さない）。そのほかは `decorator table for state`。
      *    - デコレータの本体の中の名前（呼び出し、`val`、値の引数）も、op の配線の中と同じに、ホバーと、定義への移動が働く。値の引数の定義は、そのデコレータの宣言の引数。包んだ関数の引数の呼び出しも、定義は、宣言のその引数で、ホバーは、見出し（デコレータの宣言。付ける側が書く引数だけ）と、`<名前>: fn` の一行。
      *    - 配線の呼び出しの名前は、呼び出し先の宣言（op、`read`、`effect`）の見出し。直に呼ぶ `状態.操作(…)` の状態のセグメントは、その状態の見出し。
      *    - 配線の値の位置の状態の名前は、ほかの宣言への参照と同じく、その状態の見出し。アームの中で絞り込まれていても、見出しは宣言のまま。
      *    - 継承した model のフィールドは、受け継いだものも `fields` にあるので、同じ形で出る。
      * 2. `description.body`。
-     * 3. op なら `throws:` と `effects:` の一覧（`Signature`）。例外ごとの効果の状態（`relations`）が `unknown` でないものを添える。効果は、宣言なら見ている名前空間から見た名前、直に書いた効果なら `状態.操作`。続けて、`Signature.reads` が空でなければ `reads:` の一覧（基底の状態）、`Signature.pure` が真なら `純粋` の一行。どれも、計算した結果で、配線の op が、`throws`、`reads`、`effects` の節を書いていなくても、出る: 節を書かなくてよい opの関数の型を、見る所。
+     * 3. op なら `throws:` と `effects:` の一覧（`Signature`）。例外ごとの効果の状態（`relations`）が `unknown` でないものを添える。効果は、宣言なら見ている名前空間から見た名前、直に書いた効果なら `状態.操作`。続けて、`Signature.reads` が空でなければ `reads:` の一覧（基本状態）、`Signature.pure` が真なら `純粋` の一行。どれも、計算した結果で、配線の op が、`throws`、`reads`、`effects` の節を書いていなくても、出る: 節を書かなくてよい opの関数の型を、見る所。
      * 4. デコレータの適用なら、適用先ではなくデコレータの宣言の 1〜2 と、固定した引数。
      */
     @adr.decided(hozo.decisions.main.Decision100.MAIN_ADR134)

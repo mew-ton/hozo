@@ -1,10 +1,10 @@
-// ER 図（DB 設計手法）のユースケース（論理 ER 範囲・型レベル集約・カラム型非二重管理は決定 WEBIDE_ADR13、作図と技術語彙の境界は決定 WEBIDE_ADR9、C4 データストアコンテナとの連動は決定 WEBIDE_ADR12、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// ER 図（DB 設計手法）のユースケース（論理 ER 範囲・型レベル集約・カラム型非二重管理は決定 WEBIDE_ADR13、ダイアグラムと技術語彙の境界は決定 WEBIDE_ADR9、C4 データストアコンテナとの連動は決定 WEBIDE_ADR12、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 // 特定 DB 製品の物理仕様や汎用カラム型の二重指定は持ち込まず、Hozo の型定義を単一正本として論理 ER 設計（エンティティ・複数視点モデルの型レベル集約・PK / UK / FK・カーディナリティ・正規化／埋め込み・論理インデックス）を扱う。
 
 namespace hozo.ide {
-  /** 記述の場（ER 図の編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（ER 図の編集、検索・参照、MCP 経由の起案） */
   namespace authoring.er_diagram {
-    /** 記述の場（ER 図のボード配置。UI 上の図形配置操作） */
+    /** オーサリング（ER 図のボード配置。UI 上の図形配置操作） */
     namespace board {
       /** 既存の概念モデル（`hozo_type_modeling.Model`）から 1 対 1 でエンティティを作成してボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -358,7 +358,7 @@ namespace hozo.ide {
     ): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（論理 ER 図俯瞰・複数視点集約の型競合・PK/FK/未マッピングの検出） */
+  /** レビュー（論理 ER 図俯瞰・複数視点集約の型競合・PK/FK/未マッピングの検出） */
   namespace review.er_diagram {
     /** 複数視点モデルの型レベル集約で生じた、同名フィールドの型競合 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
@@ -404,7 +404,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findIsolatedEntities(scope: hozo.ide.review.Scope): hozo.ide.authoring.er_diagram.Entity[];
 
-    /** ドメイン側に記憶の置き場（`Store`）があるのに ER エンティティへ未対応のものを探す */
+    /** ドメイン側に状態（`Store`）があるのに ER エンティティへ未対応のものを探す */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findUnmappedStores(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.Store[];

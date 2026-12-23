@@ -8,13 +8,13 @@ namespace hozo.spec {
   @spec.contract
   export classify Principle of never {
     /**
-     * 設計の正本は仕様（`.hozo`）のみとする（ただ一つの正 / SSOT）。
+     * 設計の正本は仕様（`.hozo`）のみとする（単一の正 / SSOT）。
      *
-     * @spec.rule レビュー用の図、生成コードの枠、テストの口はいずれも仕様から生成し、設計資料を仕様の横で手動保守しない（`main/spec/cli.hozo` の `Requirement.SingleSource`）
-     * @spec.rule 要件や設計を AI が下書きしても人が UI でレビュー・手直しでき、そのまま検証可能なコード枠とハーネスに変換できることを中心価値とする
+     * @spec.rule レビュー用の図、生成コードのスケルトン、テストの枠はいずれも仕様から生成し、設計資料を仕様の横で手動保守しない（`main/spec/cli.hozo` の `Requirement.SingleSource`）
+     * @spec.rule 要件や設計を AI が下書きしても人が UI でレビュー・手直しでき、そのまま検証可能なコードスケルトンとハーネスに変換できることを中心価値とする
      * @spec.rule マネージャー（PdM / PjM）が UI でユースケースを先に置き、開発者が配線をつないで仕上げる流れも要件とする（未決: #744）
      * @spec.rule UI での編集結果は共通 IR 経由で `.hozo` へ書き戻し、変更した宣言範囲のみ書き換え、不能な場合のみ IR からファイル全体を再生成する（未決: #744）
-     * @spec.scope PRD 水準の記述は `plugins/design/spec/prd.hozo` で紐づける（要求から設計への流れは未決: #744、約束検証・PRD 取り込みは未決: #151）
+     * @spec.scope PRD 水準の記述は `plugins/design/spec/prd.hozo` で紐づける（要求から設計への流れは未決: #744、契約検証・PRD 取り込みは未決: #151）
      */
     @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR25)
     SingleSourceAndValue;
@@ -22,9 +22,9 @@ namespace hozo.spec {
     /**
      * コード生成を前提とせず、モデル・設計だけを先に書ける言語とする（モデルが先）。
      *
-     * @spec.rule どの単位の対象でもない名前空間、出力しない op、どのトランスパイラも解釈しない印だけのデコレータも記述し同じ検査を掛ける
+     * @spec.rule どの出力単位の対象でもない名前空間、出力しない関数、どのトランスパイラも解釈しない注記のみのデコレータも記述し同じ検査を掛ける
      * @spec.rule 設計段階では `hozo.toml` なしでも `hozoc build --no-emit` や LSP が動作する
-     * @spec.rule 人の操作を名前空間で分けるか op の印で分けるかは言語側で縛らない
+     * @spec.rule 人の操作を名前空間で分けるか関数の注記で分けるかは言語側で縛らない
      */
     ModelFirst;
 
@@ -32,34 +32,34 @@ namespace hozo.spec {
      * Hozo の型システムは変換先言語や保存先の語彙を持たず、値の形と意味だけを表す（決定 LANG_ADR259）。
      *
      * @spec.rule 出力先ごとの補足は語彙と契約へ分離する（SQL 列型は `@db.*`、JSON 表現は `language.contracts.Base.JSON`、HTTP 通信形は `http.contracts.Wire`）
-     * @spec.rule 特定言語専用の型指定が必要になった場合も核の型には入れず、言語固有語彙のデコレータで表現する（未決: #736）
-     * @spec.scope 核の型・`model`・`scalar`・`union`・`classify`・関数の引数と戻り値
+     * @spec.rule 特定言語専用の型指定が必要になった場合もコア型には入れず、言語固有語彙のデコレータで表現する（未決: #736）
+     * @spec.scope コア型・`model`・`scalar`・`union`・`classify`・関数の引数と戻り値
      */
     TargetAgnosticTypes;
 
     /**
-     * 仕様の完全さ・レビュー用ビュー・ハーネスの段（決定 LANG_ADR39）。
+     * 仕様の完全さ・レビュー用ビュー・ハーネスレベル（決定 LANG_ADR39）。
      *
-     * @spec.rule 葉の op と効果の `throws` は投げうる例外の網羅を求める。配線の op は本体とデコレータから検査器が自動計算するため節の明記は不要（関係指定のみ `REL_REQ3` で照合）
-     * @spec.rule ハーネス全体は仕様内整合性検査・プラグイン 2 原則・コンパイルエラー検出・閉じた分類・行の遷移・テスト規約（`hozo.language.TestConventions`）から成り、段 0〜4 で機械検証の範囲と人の責任を明示する
-     * @spec.scope 段 0〜4 の一覧は `README.ja.md`。レビュー用ビューは `web/ide/spec/ide.hozo`（未実装）。AI 不完全下書きの受理は未決: #744、配線 slot 保護は未決: #744
+     * @spec.rule 葉の関数と効果の `throws` は投げうる例外の網羅を求める。配線の関数は本体とデコレータから検査器が自動計算するため節の明記は不要（関係指定のみ `REL_REQ3` で照合）
+     * @spec.rule ハーネス全体は仕様内整合性検査・プラグイン 2 原則・コンパイルエラー検出・閉じた分類・行の遷移・テスト契約（`hozo.language.TestConventions`）から成り、レベル 0〜4 で機械検証の範囲と人の責任を明示する
+     * @spec.scope レベル 0〜4 の一覧は `README.ja.md`。レビュー用ビューは `web/ide/spec/ide.hozo`（未実装）。AI 不完全下書きの受理は未決: #744、配線 slot 保護は未決: #744
      */
     @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR36, hozo.decisions.repo.Decision000.REPO_ADR45)
     CompletenessAndHarness;
 
     /**
-     * `hozoc` 自身の境界を `.hozo` で書き、骨組みと要求テスト口を自己生成する（自己展開）。
+     * `hozoc` 自身の境界を `.hozo` で書き、スケルトンと要求テストの枠を自己生成する（セルフホスティング）。
      *
      * @spec.rule コマンド・ファイル・プラグイン呼び出しの境界だけを仕様に書き、解析や検査の中身は実装に任せる
-     * @spec.rationale `hozoc` 自身を最初の利用者とし、基底出力とプラグインプロトコルを実入力で検証するため
+     * @spec.rationale `hozoc` 自身を最初の利用者とし、ベース出力とプラグインプロトコルを実入力で検証するため
      * @spec.scope 現行 Go 版は `main/spec/cli.hozo`、Rust 再構築版は `cli/spec/cli.hozo`・`apps/<ツール>/spec/<ツール>.hozo`
      */
     SelfHosting;
 
     /**
-     * 仕様に書く粒度は一律に強制せず、守りたい強さをハーネスの段で見極めて人が選ぶ。
+     * 仕様に書く粒度は一律に強制せず、守りたい強さをハーネスレベルで見極めて人が選ぶ。
      *
-     * @spec.rule 最低限 PRD 水準の概念と境界（入口・読む状態・起こす効果・返す失敗）を定め、配線・分類述語・例は必要な箇所にだけ足す
+     * @spec.rule 最低限 PRD 水準の概念と境界（エントリポイント・読む状態・起こす効果・返す失敗）を定め、配線・分類述語・例は必要な箇所にだけ足す
      * @spec.rule `calls` は移行途中の仮置きだけでなく、「依存境界だけ型で縛り制御細部は実装に任せる」最終形としても使える
      */
     @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR136)
@@ -77,7 +77,7 @@ namespace hozo.spec {
      * @spec.rule `match` は入れ子にせず、複数条件は 1 つの分類へまとめ、別事柄の分岐は名前付き関数へ切り出す
      * @spec.rule `disjoint` のアームは 1 動作にし、`try` や `match` が要る場合は関数に切り出す
      * @spec.rule 状態を持つ名前空間の `export fn` は業務操作にし、`read` や効果を薄くラップしただけの公開関数を並べない
-     * @spec.rule 配線 op には `throws` / `reads` / `effects` を書かず、関係指定（`prevents effects` 等）だけを書く
+     * @spec.rule 配線関数には `throws` / `reads` / `effects` を書かず、関係指定（`prevents effects` 等）だけを書く
      */
     @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR136)
     WiringAndOps;
@@ -88,7 +88,7 @@ namespace hozo.spec {
      * @spec.rule 値有無（`by nullable` / `by list`）ではなく意味のある業務状態として名前付き分類を優先する
      * @spec.rule 分類には仕様が扱うケースだけ宣言してすべてに名前を付け、想定外を握りつぶさず `ClassificationError` で顕在化させる
      * @spec.rule `match` の `else` は「1 : 多」のときにだけ使い、複数グループに分かれるときは全アームでケース名を列挙する
-     * @spec.rule 行のライフサイクルは行の遷移で書き、状態を変えない更新は `as` なしの `put`、`as else` は遷移先を約束できない効果にだけ使う
+     * @spec.rule 行のライフサイクルは行の遷移で書き、状態を変えない更新は `as` なしの `put`、`as else` は遷移先を保証できない効果にだけ使う
      * @spec.rule 履歴が要るものは `delete` せずケースで持ち、`delete` は消滅自体に意味があるデータ（下書き・期限切れセッション等）に絞る
      */
     ClassifyAndState;
@@ -97,35 +97,35 @@ namespace hozo.spec {
      * デコレータ・外部副作用・トランザクションの指針。
      *
      * @spec.rule 共有型へ特定名前空間でのみ語彙デコレータを足したい場合はモデル継承を使う
-     * @spec.rule 外部仕組みを呼ぶ op には対応する語彙デコレータを付け、非純粋であることを仕様から読み取れるようにする
-     * @spec.rule デコレータは入出力の値を変えず、値変換は変換用 op として配線で呼ぶ
+     * @spec.rule 外部システムを呼ぶ関数には対応する語彙デコレータを付け、非純粋であることを仕様から読み取れるようにする
+     * @spec.rule デコレータは入出力の値を変えず、値変換は変換用関数として配線で呼ぶ
      * @spec.rule `for` 内の失敗しうる外部呼び出しはバッチ等で `try` / `catch` により想定例外を状態へ記録し、想定外例外はそのまま止める
-     * @spec.rule `@db.transaction` の op から外部仕組みを呼ばず、外部通知はトランザクション確定後に行う（決定 DB_ADR20。確定後通知用の `eventstorming` 語彙は未決: #738）
+     * @spec.rule `@db.transaction` の関数から外部システムを呼ばず、外部通知はトランザクション確定後に行う（決定 DB_ADR20。確定後通知用の `eventstorming` 語彙は未決: #738）
      */
     DecoratorsAndEffects;
   }
 
-  /** 実装の段階・未実装要件・品質要件の補足 */
+  /** 実装フェーズ・未実装要件・品質要件の補足 */
   @spec.roadmap
   export classify Roadmap of never {
     /**
-     * 段階と実装言語。
+     * フェーズと実装言語。
      *
      * @spec.rule 現行本体・LSP（`main/`）は Go、作り直し中の新 `hozoc`（`cli/`・`apps/`）は Rust で実装する（作業: #410）
-     * @spec.rule 段階 0〜4（設計文書 → 仮 CLI → 自己展開 → 置き換え → LSP とシンタックスハイライト）および R1〜R6・`hozoc tests` は Go 版で実装済み
-     * @spec.rule 段階 5（TS 基底・一次プラグイン）と段階 6（`hozoc import` / `extract`・アサーション・カバレッジ拡張）の設計は未決: #745
+     * @spec.rule フェーズ 0〜4（設計文書 → 仮 CLI → セルフホスティング → 置き換え → LSP とシンタックスハイライト）および R1〜R6・`hozoc tests` は Go 版で実装済み
+     * @spec.rule フェーズ 5（TS ベース・一次プラグイン）とフェーズ 6（`hozoc import` / `extract`・アサーション・カバレッジ拡張）の設計は未決: #745
      */
     @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR149)
     Phases;
 
     /**
-     * 価値から導かれる未実装要件（段階は実装時に割り当てる）。
+     * 価値から導かれる未実装要件（フェーズは実装時に割り当てる）。
      *
      * @spec.rule 行の遷移の実行時保証・生成テスト（宣言・型検査・IR `RowTransition` まで実装済み。生成テスト設計は未決: #736）
      * @spec.rule レビューと手直しの UI（IDE: `web/ide/spec/ide.hozo`）
      * @spec.rule PRD の取り込みと仕様要素の紐づけ（未決: #151、#744）
      * @spec.rule AI 下書きの不完全な仕様を受け付ける仕組み（未決: #744）
-     * @spec.rule アサーションのテスト生成（段階 6）と MCP サーバー（`apps/mcp/` を予定）
+     * @spec.rule アサーションのテスト生成（フェーズ 6）と MCP サーバー（`apps/mcp/` を予定）
      */
     @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR25, hozo.decisions.repo.Decision100.REPO_ADR166)
     UnimplementedRequirements;
@@ -133,8 +133,8 @@ namespace hozo.spec {
     /**
      * R1〜R6 作り直しの残件。
      *
-     * @spec.rule `order-app` 適用時の論点: ユースケース op 同士の呼び出し（未決: #744）、現在の入口の層分け（未決: #744）
-     * @spec.rule テストの口の配置・段付け残件（未決: #742）、要求と内部検証・開発プロセス要件の紐づけ（未決: #735）
+     * @spec.rule `order-app` 適用時の論点: ユースケース関数同士の呼び出し（未決: #744）、現在のエントリポイントの層分け（未決: #744）
+     * @spec.rule テストの枠の配置・レベル分類残件（未決: #742）、要求と内部検証・開発プロセス要件の紐づけ（未決: #735）
      */
     RebuildOpenItems;
 

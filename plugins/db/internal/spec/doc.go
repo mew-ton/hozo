@@ -3,7 +3,7 @@
 // Package db は語彙 db を使う仕様が、守ること。
 //
 // 語彙のプラグイン db は、出力の単位の有無によらず全名前空間を一つずつ検査し、表の状態（`@db.table`）・`@db.ref`・`db` デコレータ付きの
-// `read` と効果の論理整合（DB_REQ11〜）を `read` の `errors` で断る（決定 DB_ADR5、DB_ADR10。しまい方と `@db.transaction` は対象外、warning は返さない）。
+// `read` と効果の論理整合（DB_REQ11〜）を `read` の `errors` で拒否する（決定 DB_ADR5、DB_ADR10。しまい方と `@db.transaction` は対象外、warning は返さない）。
 // 列と引数の型比較規則は「引数の型は列の型と等しいか、列が union（`T?` を含む）ならその一部であること」（決定 GOSQL_ADR1）。
 // 診断順は IR の名前空間順（内側は表の状態→`@db.ref`→`read`→効果の宣言順）で、同じ食い違いの連鎖報告は抑止する。`spec` を欠く要求は異常終了（Crashed）。
 package db

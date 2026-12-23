@@ -2,20 +2,20 @@
 
 // Package gosqlite は go-sqlite が、生成したコードについて、満たし続けること。
 //
-// go-sqlite は、db の語彙（plugins/db/spec/db.hozo）の付いた状態を、SQLite の表と、その上の読み書きにする。Go の基底 go（plugins/go/spec/go.hozo）に
-// 相乗りし、基底の状態の単位（<状態>State）を満たす型と、db.transaction の継ぎ目の実装を出す。期待する出力の実物は、サンプル
+// go-sqlite は、db の語彙（plugins/db/spec/db.hozo）の付いた状態を、SQLite の表と、その上の読み書きにする。Go のベース go（plugins/go/spec/go.hozo）に
+// アドオンし、基本状態ストア（<状態>State）を満たす型と、db.transaction のシームの実装を出す。期待する出力の実物は、サンプル
 // tests/samples/shop-server/ の gen/go/store/db.go。
 //
-// 出すものは、付ける先で二つに分かれる（原則の持ち主は plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）。
+// 出すものは、付ける先で二つに分かれる（原則のオーナーは plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）。
 //
 // | 付ける先 | go-sqlite がすること |
 // |---|---|
-// | op 以外（状態、表の model のフィールド、read、効果） | **宣言の全体から、中身を作る。** 表は、read なら reads の状態、効果なら宛先（effects の後ろ）の状態。列は、引数の名前。引くものは、read の結果の型。列が値を持たなくてよいかは、フィールドの型の `?`。デコレータが言うのは、宣言が言っていないことだけ（表であること、しまい方、キー、引くか足すか消すか、決まった値の条件、並べ方）。書いたものが食い違っていれば、語彙のプラグイン db の error（plugins/db/spec/requirements.hozoの DB_REQ*）か、go-sqlite の、断る要求（Requirement.GOSQL_REQ13〜GOSQL_REQ21）の error |
-// | op（db.transaction） | **op の中身は決めない。** 中身の前後に、トランザクションの始めと終わりを足すだけ（継ぎ目）。出すコードは、op の型に依らない |
+// | op 以外（状態、表の model のフィールド、read、効果） | **宣言の全体から、中身を作る。** 表は、read なら reads の状態、効果なら宛先（effects の後ろ）の状態。列は、引数の名前。引くものは、read の結果の型。列が値を持たなくてよいかは、フィールドの型の `?`。デコレータが言うのは、宣言が言っていないことだけ（表であること、しまい方、キー、引くか足すか消すか、決まった値の条件、並べ方）。書いたものが食い違っていれば、語彙のプラグイン db の error（plugins/db/spec/requirements.hozoの DB_REQ*）か、go-sqlite の、拒否する要求（Requirement.GOSQL_REQ13〜GOSQL_REQ21）の error |
+// | op（db.transaction） | **op の中身は決めない。** 中身の前後に、トランザクションの始めと終わりを足すだけ（シーム）。出すコードは、op の型に依らない |
 //
 // db のデコレータを付けていない read と効果の中身は出さず、人が書き足す（足りなければコンパイルエラーになる。Requirement.GOSQL_REQ4（状態ごとの型））。
 // しまい方だけは、型から当てない: 同じ型を、いくつものしまい方でしまえる（Requirement.GOSQL_REQ3（しまい方））。
 //
-// 制約（valid の語彙）は確かめない（go-valid に依存しない）。足す前に確かめるかどうかは、境界を持つ相乗りの仕事（plugins/go-valid/spec/go-valid.hozo の
+// 制約（valid の語彙）は確かめない（go-valid に依存しない）。足す前に確かめるかどうかは、境界を持つアドオンの仕事（plugins/go-valid/spec/go-valid.hozo の
 // 名前空間 hozo.govalid の説明）。
 package gosqlite

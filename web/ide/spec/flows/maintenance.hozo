@@ -12,6 +12,7 @@ namespace hozo.ide {
     }
 
     /** 運用中のプロダクト設計仕様（状態） */
+    @fs.globs(["**/*.hozo"], merged: true)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
     state design: single<ManagedProductDesign>;
 
@@ -94,7 +95,7 @@ namespace hozo.ide {
     }
 
     /**
-     * 外部検証結果を取り込んでボトルネック・失敗・手書き集中箇所を特定し、仕様具体化でハーネス段を引き上げる。
+     * 外部検証結果を取り込んでボトルネック・失敗・手書き集中箇所を特定し、仕様具体化でハーネスレベルを引き上げる。
      *
      * @see hozo.ide.review.harness.importVerificationReport
      * @see hozo.ide.review.harness.summarize
@@ -114,7 +115,7 @@ namespace hozo.ide {
     }
   }
 
-  /** 合意済み設計の継続運用・変更・ハーネス引き上げ業務フロー（操作の op と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
+  /** 合意済み設計の継続運用・変更・ハーネス引き上げ業務フロー（操作の関数と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
   namespace flows.maintenance {
     /**
      * AI 協働の仕様変更・レビュー業務フロー（`Stable` → `Changed` → `ExceptionChecked` → `Stable`）。
@@ -128,7 +129,7 @@ namespace hozo.ide {
     }
 
     /**
-     * 検証結果取込・ハーネス引き上げサイクル（`Stable` 状態を維持しつつ継続的に段を引き上げる）。
+     * 検証結果取込・ハーネス引き上げサイクル（`Stable` 状態を維持しつつ継続的にハーネスレベルを引き上げる）。
      */
     @prd.business.flow
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)

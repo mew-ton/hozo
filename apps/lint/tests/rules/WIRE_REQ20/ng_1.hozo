@@ -1,5 +1,5 @@
 // WIRE_REQ20（main/spec/check.hozo「`calls` を持つ op」）: 核の印 extern のない op は、核の印 extern の付いた op を呼ばない。
-// 本体の呼び出しと、calls の要素ごとに、一件。位置は、その名前
+// 本体の呼び出しと、calls の要素ごとに、一件
 namespace a {
   model M { id: string; }
   @extern("legacy/orders.go:Find")
@@ -9,7 +9,5 @@ namespace a {
   fn find(id: string): M? {
     return legacyFind(id);             // ERROR: WIRE_REQ20
   }
-  fn summary(id: string): int
-    calls legacyFind,                  // ERROR: WIRE_REQ20
-      legacyCount;                     // ERROR: WIRE_REQ20
+  fn summary(id: string): int calls legacyFind, legacyCount; // ERROR: WIRE_REQ20
 }

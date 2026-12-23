@@ -540,7 +540,8 @@ pub(crate) fn sites(tree: &Tree) -> Vec<Placed<'_>> {
             };
             found.push(head("decorator", modifiers));
         }
-        Tree::Ambient(_) | Tree::Bind(_) => {}
+        Tree::Ambient(decl) => found.push(head("ambient", &decl.modifiers)),
+        Tree::Bind(_) => {}
     }
     found
 }

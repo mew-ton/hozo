@@ -1,0 +1,17 @@
+// 語彙 l10n（多言語ラベル・ローカライズの語彙。決定 L10N_ADR1）。
+// 語彙プラグイン l10n がマニフェストの vocabulary で配る（読み込みの規則は main/spec/vocab.hozo）。
+// 実行本体（wasm）は持たず、ambient 値宣言に対する多言語ラベルの注記（@hint）を提供する。
+
+/** 多言語ラベル・ローカライズの語彙 */
+namespace l10n {
+  /**
+   * 対象 ambient 値の指定言語（BCP 47 言語タグ）における表示ラベルを定義する。
+   * 言語ごとに繰り返し付与でき、正本となる英語（`"en"`）と各言語訳（`"ja"` 等）を並べて記述する。
+   *
+   * @param lang BCP 47 言語タグ（例: `"en"`, `"ja"`）
+   * @param text その言語における表示ラベル文字列
+   */
+  @hint
+  @repeatable
+  decorator label(lang: string, text: string) for ambient;
+}

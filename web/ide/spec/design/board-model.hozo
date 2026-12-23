@@ -1,0 +1,89 @@
+// Web IDE 自身の Phase 2a（StructureModeled）：ボード・フォルダ・ノード配置の永続化モデル（1 ボード 1 ファイル `.hozo/boards/*.json`、Git 共有：決定 WEBIDE_ADR2・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR24）。
+
+/** ボード・フォルダ・多対多配置のデータモデルと永続化状態 */
+namespace hozo.ide.core.board {
+  /** ボード上ノードの見た目切替モード（決定 WEBIDE_ADR17・WEBIDE_ADR18） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union VisualMode {
+    /** 標準表示（手法ごとの通常表現） */
+    Standard: "standard";
+    /** ICONIX ロバストネスアイコン表示（境界／制御／実体） */
+    RobustnessIcon: "robustness_icon";
+    /** ハーネスレベル数字アイコン表示（4 / 3 / 2 / 1） */
+    HarnessLevelIcon: "harness_level_icon";
+  }
+
+  /** ボード上 1 配置の指し先（`.hozo` 正本要素への FQN 参照、またはまだ仕様化していない自由付箋） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export union PlacementTarget {
+    /** `.hozo` 正本の設計要素への多対多配置参照 */
+    Bound: {
+      element: hozo.ide.core.types.ElementRef;
+    };
+    /** EventStorming の未昇格付箋やボード上の自由メモ（仕様昇格後は `Bound` へ差し替える） */
+    StickyNote: {
+      label: string;
+      colorTag: string?;
+      note: string;
+    };
+  }
+
+  /** ボード上の 1 ノード配置 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model NodePlacement {
+    id: hozo.ide.core.types.PlacementId;
+    target: PlacementTarget;
+    rect: hozo.ide.core.types.CanvasRect;
+    collapsed: boolean;
+  }
+
+  /** ボードをまとめるフォルダ定義（`.hozo/boards/folders.json`、Git 共有） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model FolderEntry {
+    id: hozo.ide.core.types.FolderId;
+    name: string;
+    parentId: hozo.ide.core.types.FolderId?;
+  }
+
+  /** 1 ボードの永続化ドキュメント（`.hozo/boards/<id>.json`、1 ボード 1 ファイルで Git コンフリクトを最小化） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export model BoardDocument {
+    id: hozo.ide.core.types.BoardId;
+    folderId: hozo.ide.core.types.FolderId?;
+    name: string;
+    description: string;
+    primaryMethod: hozo.ide.core.types.MethodKind?;
+    visualMode: VisualMode;
+    placements: NodePlacement[];
+  }
+
+  // ---- 永続化状態（Git 共有層） ----
+
+  /** フォルダ階層一覧（`.hozo/boards/folders.json`） */
+  @fs.file(".hozo/boards/folders.json", format: "json")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state folders: list<FolderEntry>;
+
+  /** ボード定義ファイル群（1 ボード 1 ファイル `.hozo/boards/*.json`） */
+  @fs.globs([".hozo/boards/*.json"], format: "json")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  state boards: list<BoardDocument>;
+
+  // ---- ボード操作の例外 ----
+
+  /** 指定されたボードが存在しない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception BoardNotFound(id: hozo.ide.core.types.BoardId);
+
+  /** 指定されたフォルダが存在しない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception FolderNotFound(id: hozo.ide.core.types.FolderId);
+
+  /** 外部リネーム・削除によりボード上の配置先 FQN が `.hozo` 正本から見つからなくなっている */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  export exception OrphanedPlacement(
+    boardId: hozo.ide.core.types.BoardId,
+    placementId: hozo.ide.core.types.PlacementId,
+    missingRef: hozo.ide.core.types.ElementRef
+  );
+}

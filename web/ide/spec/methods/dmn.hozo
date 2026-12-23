@@ -1,13 +1,13 @@
-// DMN 意思決定モデル（OMG 標準 DMN の DRD＋決定表、TDM 1NF〜3NF 正規化、分類逆算表との 2 分類・未検証ルール管理・マイクロサービス境界分割ヒントは決定 WEBIDE_ADR16、作図と技術語彙の境界は決定 WEBIDE_ADR9、系統 prefix 規則は決定 WEBIDE_ADR11、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// DMN 意思決定モデル（OMG 標準 DMN の DRD＋決定表、TDM 1NF〜3NF 正規化、分類逆算表との 2 分類・未検証ルール管理・マイクロサービス境界分割ヒントは決定 WEBIDE_ADR16、ダイアグラムと技術語彙の境界は決定 WEBIDE_ADR9、系統 prefix 規則は決定 WEBIDE_ADR11、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 // ゼロから業務ルールを俯瞰・正規化する「決定表（DMN）」と、既存モノリス／配線から条件と配線の対応を逆算する「分類逆算表（`review.hozo_wiring.branchInferenceTable`）」の 2 種類に分けて扱う。
 // 分類逆算表から DMN 決定表への詳細な変換手順（条件塊の意味的抽象化と先行正規化・スライスの使い分け等）および変換可能性の Lean 4 証明は極端な具体例で検証するまで未決（未決: #777）とし、本仕様では粗い粒度のユースケースに留める。
 
 namespace hozo.ide {
-  /** 記述の場（DMN 意思決定モデル：DRD・決定表の編集、分類逆算表の粗い取り込み、ルール検証、1NF〜3NF 正規化分解、検索・参照、MCP 経由の起案） */
+  /** オーサリング（DMN 意思決定モデル：DRD・決定表の編集、分類逆算表の粗い取り込み、ルール検証、1NF〜3NF 正規化分解、検索・参照、MCP 経由の起案） */
   namespace authoring.dmn {
-    /** 記述の場（DMN のボード配置。UI 上の図形配置操作） */
+    /** オーサリング（DMN のボード配置。UI 上の図形配置操作） */
     namespace board {
-      /** DRD 上の意思決定ノード（決定表の持ち主）を新しく作ってボードに置く */
+      /** DRD 上の意思決定ノード（決定表のオーナー）を新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addDecision(
@@ -472,7 +472,7 @@ namespace hozo.ide {
     ): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（DRD／決定表の俯瞰、未検証ルール・意図的挙動変更の追跡、網羅・矛盾・冗長・1NF〜3NF 正規化違反・推論整合性検査、配線突き合わせ、境界分割ヒント、テストケース導出） */
+  /** レビュー（DRD／決定表の俯瞰、未検証ルール・意図的挙動変更の追跡、網羅・矛盾・冗長・1NF〜3NF 正規化違反・推論整合性検査、配線突き合わせ、境界分割ヒント、テストケース導出） */
   namespace review.dmn {
     /** 決定表の 1 ルール列から導出されたテストケース（入力条件組み合わせ × 期待結論・動作／例外 × 回帰／バグ修正区分） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
@@ -522,7 +522,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findNormalizationViolations(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
 
-    /** TDM 推論整合性（サブ決定の出力値と下流決定の入力条件の不一致・受け漏れ。Hozo の `match` 網羅性に対応）を検出する */
+    /** TDM 推論整合性（サブ決定の出力値と下流決定の入力条件の不一致・未処理ケース。Hozo の `match` 網羅性に対応）を検出する */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findInferentialIntegrityIssues(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];

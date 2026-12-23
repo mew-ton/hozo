@@ -2,4 +2,4 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../../plugins"]
-vocabularies = ["design"]
+vocabularies = ["design", "fs"]
