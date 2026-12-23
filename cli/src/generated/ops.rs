@@ -68,7 +68,7 @@ pub trait HozoLintOps {
     /// 引数:
     ///   - program: 確かめる IR
     ///   - limits: 配線の本体の上限
-    ///   - settings: 規則の重さの設定
+    ///   - settings: 規則の重要度の設定
     fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 

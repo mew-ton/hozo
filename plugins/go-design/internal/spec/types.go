@@ -45,7 +45,7 @@ func (InvalidOption) HozoException() string { return "hozo.godesign.InvalidOptio
 var _ runtime.Exception = InvalidOption{}
 
 // UnusableTestName: 名前が、当たるだけでなく、Go の公開の名前にならない場合（`_` で始まる）も含むので、go-http の TestNameCollision と、名前を分ける。
-// メッセージに、当たった二つの名前の出どころを示す。位置は、当たった自分の名前を生んだフローの op か、要求の分類。決まった名前
+// メッセージに、当たった二つの名前の発生源を示す。位置は、当たった自分の名前を生んだフローの op か、要求の分類。決まった名前
 // （`FlowCases`、`RunFlows`、`Requirements`、`RunRequirements`）が当たったなら、相手の名前を生んだ宣言
 type UnusableTestName struct{}
 

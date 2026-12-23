@@ -11,7 +11,7 @@ pub trait Ops {
     /// 引数:
     ///   - program: 確かめる IR
     ///   - limits: 配線の本体の上限
-    ///   - settings: 規則の重さの設定
+    ///   - settings: 規則の重要度の設定
     fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
@@ -50,7 +50,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.declared"))
     }
 
-    /// valid_case_names は重なるケース名と、二つ目からの、残りのケース（`as else`）と、`as none` のケースを探す
+    /// valid_case_names は重なるケース名と、二つ目からの、フォールバックケース（`as else`）と、`as none` のケースを探す
     fn valid_case_names(&self, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCaseNames"))
     }
@@ -140,7 +140,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.opHead"))
     }
 
-    /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
+    /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、オーナーが、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
     /// op 一つに、一度だけ数える
     fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCarriedEffects"))
@@ -284,7 +284,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validAssignedReads"))
     }
 
-    /// valid_assign_targets は値を入れる文のうち、断るものを探す
+    /// valid_assign_targets は値を入れる文のうち、拒否するものを探す
     fn valid_assign_targets(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validAssignTargets"))
     }
@@ -299,7 +299,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validReturnBlocks"))
     }
 
-    /// valid_collect_targets は集める文のうち、断るものを探す
+    /// valid_collect_targets は集める文のうち、拒否するものを探す
     fn valid_collect_targets(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCollectTargets"))
     }
@@ -314,7 +314,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNesting"))
     }
 
-    /// valid_extern_calls は核の印 `extern` のない op の呼び出しのうち、相手が、`extern` の付いた op のものを探す
+    /// valid_extern_calls はコアマーカー `extern` のない op の呼び出しのうち、相手が、`extern` の付いた op のものを探す
     fn valid_extern_calls(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExternCalls"))
     }
@@ -390,7 +390,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.branched"))
     }
 
-    /// reported は誤りを、規則の重さで、診断にする。重さが `off` の規則の誤りは、捨てる。並びは、誤りの並び
+    /// reported は誤りを、規則の重要度で、診断にする。重要度が `off` の規則の誤りは、捨てる。並びは、誤りの並び
     fn reported(&self, errors: &Vec<LintError>, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.reported"))
     }
@@ -598,7 +598,7 @@ impl Impl {
         self.leaves.declared(self, program)
     }
 
-    /// valid_case_names は重なるケース名と、二つ目からの、残りのケース（`as else`）と、`as none` のケースを探す
+    /// valid_case_names は重なるケース名と、二つ目からの、フォールバックケース（`as else`）と、`as none` のケースを探す
     pub(crate) fn valid_case_names(&self, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_case_names(unit)
     }
@@ -688,7 +688,7 @@ impl Impl {
         self.leaves.op_head(program, unit, found)
     }
 
-    /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
+    /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、オーナーが、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
     /// op 一つに、一度だけ数える
     pub(crate) fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_carried_effects(head)
@@ -832,7 +832,7 @@ impl Impl {
         self.leaves.valid_assigned_reads(body)
     }
 
-    /// valid_assign_targets は値を入れる文のうち、断るものを探す
+    /// valid_assign_targets は値を入れる文のうち、拒否するものを探す
     pub(crate) fn valid_assign_targets(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_assign_targets(body)
     }
@@ -847,7 +847,7 @@ impl Impl {
         self.leaves.valid_return_blocks(body)
     }
 
-    /// valid_collect_targets は集める文のうち、断るものを探す
+    /// valid_collect_targets は集める文のうち、拒否するものを探す
     pub(crate) fn valid_collect_targets(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_collect_targets(body)
     }
@@ -862,7 +862,7 @@ impl Impl {
         self.leaves.valid_nesting(body, limits)
     }
 
-    /// valid_extern_calls は核の印 `extern` のない op の呼び出しのうち、相手が、`extern` の付いた op のものを探す
+    /// valid_extern_calls はコアマーカー `extern` のない op の呼び出しのうち、相手が、`extern` の付いた op のものを探す
     pub(crate) fn valid_extern_calls(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_extern_calls(body)
     }
@@ -938,7 +938,7 @@ impl Impl {
         self.leaves.branched(self, program)
     }
 
-    /// reported は誤りを、規則の重さで、診断にする。重さが `off` の規則の誤りは、捨てる。並びは、誤りの並び
+    /// reported は誤りを、規則の重要度で、診断にする。重要度が `off` の規則の誤りは、捨てる。並びは、誤りの並び
     pub(crate) fn reported(&self, errors: &Vec<LintError>, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.leaves.reported(errors, settings)
     }

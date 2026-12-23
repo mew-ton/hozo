@@ -1,12 +1,12 @@
-// 語彙のプラグイン cli 自身の要求（決定 LANG_ADR109、CLI_ADR1）。名前空間 hozo.cli（決定 CLI_ADR1）。**持ち主は、このファイル**: 語彙 cli を使う仕様が守る、使い方の決まり
-// （要求の分類 hozo.cli.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン cli 自身（読み解きのコードは
+// 語彙のプラグイン cli 自身の要求（決定 LANG_ADR109、CLI_ADR1）。名前空間 hozo.cli（決定 CLI_ADR1）。**オーナーは、このファイル**: 語彙 cli を使う仕様が守る、使い方の決まり
+// （要求の分類 hozo.cli.Requirement のケース）と、反した仕様の拒否定義（例外）。確かめるのは、語彙のプラグイン cli 自身（読み解きのコードは
 // plugins/cli/clivocab）。このファイルは、配らない: 語彙のファイル（plugins/cli/spec/cli.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 cli を使うプロジェクトは、読まない。
 //
-// 番号は、ここのケースだけで、CLI_REQ1 から一続き: 語彙を実装するトランスパイラが満たす約束（plugins/cli/spec/cli.hozo の分類 cli.contracts.Run）の
+// 番号は、ここのケースだけで、CLI_REQ1 から一続き: 語彙を実装するトランスパイラが満たす契約（plugins/cli/spec/cli.hozo の分類 cli.contracts.Run）の
 // ケースは、中身を言う名前で、番号を持たない（決定 CLI_ADR1）。
 //
-// plugins/cli/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/cli/internal/spec/clitest の Requirements と
+// plugins/cli/hozo.toml の単位が、go-design で、要求ごとの、テストの枠（plugins/cli/internal/spec/clitest の Requirements と
 // RunRequirements）を作る: ここの hozo.cli.Requirement の、ケースごとに一つ。満たすのは、語彙のプラグイン cli のテスト
 // （plugins/cli/clivocab/requirements_test.go）。決まりを足すか変えるときは、先に、ここのケースを直す。
 
@@ -14,28 +14,28 @@
  * 語彙 cli を使う仕様が、守ること。
  *
  * 語彙のプラグイン cli は、仕様の、すべての名前空間の、`@cli.command` の付いた op（コマンドの op）と、その引数の model（入力の model。
- * Requirement.CLI_REQ1（コマンドの op の引数））を読み、ここの要求に反した仕様を断る。同じ入力の model を、いくつのコマンドの op が使っていても、
+ * Requirement.CLI_REQ1（コマンドの op の引数））を読み、ここの要求に反した仕様を拒否する。同じ入力の model を、いくつのコマンドの op が使っていても、
  * その model の診断は、一度だけ返す。単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。
  */
 namespace hozo.cli {
   /**
-   * 要求: 語彙 cli の、使い方の決まり（CLI_REQ1〜。どれも、反した仕様を断る。書き方は plugins/language/spec/plugin-requirements.hozo
+   * 要求: 語彙 cli の、使い方の決まり（CLI_REQ1〜。どれも、反した仕様を拒否する。書き方は plugins/language/spec/plugin-requirements.hozo
    * 「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
     /**
      * `@cli.command` の op の引数は、0 個か、model 一つ。
      *
-     * 引数が二つ以上あるか、一つの引数の型が、model への参照でない（核の型、scalar、省略可能、配列）仕様は、断る。その model を、
+     * 引数が二つ以上あるか、一つの引数の型が、model への参照でない（コア型、scalar、省略可能、配列）仕様は、拒否する。その model を、
      * 下の要求は「入力の model」と呼ぶ。
      */
     CLI_REQ1;
 
     /**
-     * 入力の model のフィールドは、値の出どころ（`@cli.arg`、`@cli.flag`、`@cli.env`）を持ち、位置引数（`@cli.arg`）とフラグ（`@cli.flag`）は、どちらか一つ。
+     * 入力の model のフィールドは、値の発生源（`@cli.arg`、`@cli.flag`、`@cli.env`）を持ち、位置引数（`@cli.arg`）とフラグ（`@cli.flag`）は、どちらか一つ。
      *
-     * 出どころを一つも持たないフィールドか、`@cli.arg` と `@cli.flag` の両方が付いたフィールドのある仕様は、断る。`@cli.required` か
-     * `@cli.default` だけが付いたフィールドも、出どころを持たない（この二つは、値が与えられなかったときの扱いで、値の出どころではない）。
+     * 発生源を一つも持たないフィールドか、`@cli.arg` と `@cli.flag` の両方が付いたフィールドのある仕様は、拒否する。`@cli.required` か
+     * `@cli.default` だけが付いたフィールドも、発生源を持たない（この二つは、値が与えられなかったときの扱いで、値の発生源ではない）。
      * `@cli.env` は、`@cli.arg` か `@cli.flag` と一緒に付けられる（与えられなかったときの代わり。`plugins/cli/spec/cli.hozo` の
      * `cli.contracts.Run.Arguments`（引数の解釈））。
      */
@@ -45,7 +45,7 @@ namespace hozo.cli {
      * 入力の model のフィールドの型は、コマンドラインの文字列から読めるものだけ。
      *
      * 受け付ける型は、`string`、`boolean`、`int`、`float`、元がこれらの `scalar`、それらの `optional`、`@cli.arg` に限り `string`（と
-     * `string` の scalar）の `array`。次のどれかのフィールドのある仕様は、断る:
+     * `string` の scalar）の `array`。次のどれかのフィールドのある仕様は、拒否する:
      *
      * - そのほかの型（model（インデックスの model を含む）、`datetime`、`duration`、`bytes`、`unknown`）。
      * - `optional` の `array`（`array` は、0 個を表せるので、`optional` は付けない）。
@@ -63,7 +63,7 @@ namespace hozo.cli {
      * `array` の `@cli.arg` は、いちばん後ろの位置の一つだけ。
      *
      * `array` のフィールドは、その位置から後ろの、残りの位置引数をすべて受け取る（`plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments`
-     * （引数の解釈））。いちばん後ろの位置でない `array` の `@cli.arg`（`array` の `@cli.arg` が二つ以上あるときを含む）のある仕様は、断る。
+     * （引数の解釈））。いちばん後ろの位置でない `array` の `@cli.arg`（`array` の `@cli.arg` が二つ以上あるときを含む）のある仕様は、拒否する。
      */
     CLI_REQ4;
 
@@ -71,14 +71,14 @@ namespace hozo.cli {
      * フラグの名前は、入力の model の中で、コマンドの名前は、名前空間の中で、重ならない。
      *
      * 一つの入力の model に、同じフラグの名前（`@cli.flag` の引数。省いていれば、フィールドの名前）が二つあるか、一つの名前空間の op に、
-     * 同じ `@cli.command` の名前が二つある仕様は、断る。コマンドの名前の綴りに、重なりのほかの決まりがあるかは、決まっていない（未決: #738）。
+     * 同じ `@cli.command` の名前が二つある仕様は、拒否する。コマンドの名前の綴りに、重なりのほかの決まりがあるかは、決まっていない（未決: #738）。
      */
     CLI_REQ5;
 
     /**
      * `@cli.command` の付いた op は、`export` を持つ。
      *
-     * 持たない仕様は、断る。黙って、そのサブコマンドを飛ばすことも、`@cli.command` が付いていれば `export` と見なすことも、しない。
+     * 持たない仕様は、拒否する。黙って、そのサブコマンドを飛ばすことも、`@cli.command` が付いていれば `export` と見なすことも、しない。
      * 理由は、語彙 `http` の経路の op と同じ（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ7`）。
      */
     CLI_REQ6;
@@ -86,14 +86,14 @@ namespace hozo.cli {
     /**
      * `@cli.arg` の位置は、1 から、重なりも抜けもなく続く（一つなら 1、三つなら 1、2、3）。
      *
-     * 一つの入力の model に、1 より小さい位置、同じ位置が二つ、抜けた位置のどれかがある仕様は、断る。
+     * 一つの入力の model に、1 より小さい位置、同じ位置が二つ、抜けた位置のどれかがある仕様は、拒否する。
      */
     CLI_REQ7;
 
     /**
      * `@cli.required` と `@cli.default` は、省略可能でないフィールドにだけ付く。
      *
-     * 省略可能なフィールド（`T?`）に、どちらかが付いた仕様は、断る: 型は「なくてよい」と言っている。なければ誤りにするなら、また、
+     * 省略可能なフィールド（`T?`）に、どちらかが付いた仕様は、拒否する: 型は「なくてよい」と言っている。なければ誤りにするなら、また、
      * なければ値を入れるなら、省略可能にしない。
      */
     CLI_REQ8;
@@ -101,20 +101,20 @@ namespace hozo.cli {
     /**
      * 一つのフィールドに付く、`@cli.required` と `@cli.default` は、どちらか一つ。
      *
-     * 両方が付いたフィールドのある仕様は、断る（値が与えられなかったときの扱いは、一つ）。
+     * 両方が付いたフィールドのある仕様は、拒否する（値が与えられなかったときの扱いは、一つ）。
      */
     CLI_REQ9;
 
     /**
-     * `@cli.default` のリテラルは、フィールドの型（scalar は、元の核の型）に渡せる。
+     * `@cli.default` のリテラルは、フィールドの型（scalar は、元のコア型）に渡せる。
      *
-     * 渡せない仕様は、断る。渡せるかどうかの決まりは `main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。`array` の
+     * 渡せない仕様は、拒否する。渡せるかどうかの決まりは `main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。`array` の
      * フィールドに渡せるリテラルは、ない。
      */
     CLI_REQ10;
   }
 
-  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
+  // ---- 仕様を拒否するときの例外。書き方（説明に書くこと、条件のオーナー）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置は op */
   @prd.satisfies(Requirement.CLI_REQ1)

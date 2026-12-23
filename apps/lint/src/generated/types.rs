@@ -74,12 +74,12 @@ impl LintError {
     }
 }
 
-/// Owned は名前空間が持つもの一つ。持ち主の見つからないものは、材料に入れない
+/// Owned は名前空間が持つもの一つ。オーナーの見つからないものは、材料に入れない
 #[derive(Debug, Clone, PartialEq)]
 pub struct Owned {
     /// 言葉に使う呼び名
     pub text: String,
-    /// 持ち主の名前空間: 宣言は、その名前空間。直に書いた効果は、その状態の名前空間
+    /// オーナーの名前空間: 宣言は、その名前空間。直に書いた効果は、その状態の名前空間
     pub namespace: String,
 }
 
@@ -1047,7 +1047,7 @@ impl ValUse {
     }
 }
 
-/// Refusal は値を入れる文と、集める文を、断るわけ
+/// Refusal は値を入れる文と、集める文を、拒否するわけ
 #[derive(Debug, Clone, PartialEq)]
 pub enum Refusal {
     /// 指すものが、引数
@@ -1127,7 +1127,7 @@ pub struct Entry {
     pub collect: bool,
     pub name: String,
     pub span: hozo_ir::generated::Span,
-    /// 断るわけ（調べる順は、`Refusal` のケースの順で、最初に当たるもの）。断らないなら、ない
+    /// 拒否するわけ（調べる順は、`Refusal` のケースの順で、最初に当たるもの）。断らないなら、ない
     pub refused: Option<Refusal>,
 }
 
@@ -1267,7 +1267,7 @@ pub struct CallSite {
     pub foreign: bool,
     /// 相手の op が、`export` を持つか（op でなければ、偽）
     pub exported: bool,
-    /// 相手の op が、核の印 `extern` を持つか（op でなければ、偽）
+    /// 相手の op が、コアマーカー `extern` を持つか（op でなければ、偽）
     pub extern_: bool,
     /// 直に呼んだ操作の、状態の形（直に呼んだ操作でなければ、ない）
     pub shape: Option<hozo_ir::generated::StateShape>,
@@ -1359,7 +1359,7 @@ pub struct Body {
     pub span: hozo_ir::generated::Span,
     /// 単位が、`return` を書けるか: 返す型（`never` も）を書いた op と、例外
     pub valued: bool,
-    /// 単位が、核の印 `extern` を持つ op か
+    /// 単位が、コアマーカー `extern` を持つ op か
     pub extern_: bool,
     /// ブロック（いちばん外が、最初。ほかは、書いた順）。本体のない単位は、空
     pub blocks: Vec<Block>,
@@ -1893,7 +1893,7 @@ impl Disjointed {
     }
 }
 
-/// Level は規則の重さ
+/// Level は規則の重要度
 #[derive(Debug, Clone, PartialEq)]
 pub enum Level {
     /// 診断にしない
@@ -1929,7 +1929,7 @@ impl hozo_runtime::Json for Level {
 
 impl hozo_runtime::Validate for Level {}
 
-/// Setting は規則の重さの設定一つ
+/// Setting は規則の重要度の設定一つ
 #[derive(Debug, Clone, PartialEq)]
 pub struct Setting {
     /// 規則の `@configurable` の鍵

@@ -26,7 +26,7 @@ namespace hozo.vocab {
      * @spec.rule 語彙ファイル（`Span.file` が `hozo:` 始まり）が宣言した名前空間とその配下を語彙の名前空間とする
      * @spec.rule 語彙の名前空間は閉じており、プロジェクトの仕様ファイルから宣言も子名前空間も追加できない（違反 `RES_REQ8`）。使用・参照・単位の `namespace` 指定は可。語彙が子名前空間のみ宣言した場合、親名前空間は閉じない
      * @spec.rule 語彙ファイル同士の同名前空間は現状併合するが、2 つのプラグインが同じ名前空間を持つ場合は読み込み時 error とする方針（実装未着手: #737）
-     * @spec.rule 語彙の型（`http` の例外や `browser.page.Route` 等）を使う出力は、その語彙の名前空間に同じ基底の単位を置くこと。語彙ファイルの宣言は `in` によらず常に単位の対象となる。デコレータのみの語彙は単位不要
+     * @spec.rule 語彙の型（`http` の例外や `browser.page.Route` 等）を使う出力は、その語彙の名前空間に同じベースの単位を置くこと。語彙ファイルの宣言は `in` によらず常に単位の対象となる。デコレータのみの語彙は単位不要
      * @spec.rationale 語彙側へ新宣言を追加しても利用者仕様が `RES_REQ6` で壊れないようにする
      */
     @spec.follows(hozo.language.IRSpec.Principles, hozo.config.ConfigSpec.UnitTargetsAndIn, hozo.config.ConfigSpec.TypeOwnership)
@@ -38,7 +38,7 @@ namespace hozo.vocab {
      *
      * @spec.rule 検証ロジック（`[read]` + `wasm`）を持つ語彙プラグイン: `http`（`http`/`http.contracts`、`HTTP_REQ7`〜）、`db`（`db`/`db.contracts`、`DB_REQ11`〜）、`valid`（`valid`/`valid.contracts`、`VALID_REQ3`〜）、`cli`（`cli`/`cli.contracts`、`CLI_REQ1`〜）
      * @spec.rule 語彙配布のみ（`wasm` なし・非起動）の語彙プラグイン: `design`（`prd`・`prd.{actor,usecase,business,contracts}`・`adr`・`spec`）、`browser`（`browser`・`browser.page`）、`fs`（`fs`）、`l10n`（`l10n`）、`ui`（`ui`）、`language`（`language.{contracts,ir,plugin}`・`@error`/`error.Severity`）
-     * @spec.rule 語彙ファイルは原則として最外名前空間ごとに 1 ファイルとし、大きい語彙は子名前空間ごとに分割してよい。トランスパイラが満たす約束は `<語彙>.contracts` に置き（例外: グローバル `@error`）、マニフェストの `contracts` に明記して全単位の出力対象から外す
+     * @spec.rule 語彙ファイルは原則として最外名前空間ごとに 1 ファイルとし、大きい語彙は子名前空間ごとに分割してよい。トランスパイラが満たす契約は `<語彙>.contracts` に置き（例外: グローバル `@error`）、マニフェストの `contracts` に明記して全単位の出力対象から外す
      * @spec.scope 配布方法は未決: #147。通信運び方・設定形式の語彙は未決: #738。`cache` は現スコープ外
      */
     @spec.follows(hozo.language.PluginProtocol.Manifest, hozo.language.PluginRequirements.ErrorsFromRequirements)
@@ -48,7 +48,7 @@ namespace hozo.vocab {
     /**
      * 解釈されなくてよいデコレータ（`@hint`）の境界。
      *
-     * @spec.rule 核の印 `@hint` を持つ標準語彙デコレータは、`design` の `prd` 7 種（`prd.satisfies`・`prd.retired`・`prd.actor.{human,bot,ai}`・`prd.usecase.of`・`prd.business.flow`）、`adr` の全デコレータ、`spec` の全デコレータ、`fs` の 3 種（`fs.file`・`fs.files`・`fs.globs`、決定 FS_ADR1）、`l10n` の `l10n.label`（決定 L10N_ADR1）、および `language` の `@error`（テスト読み取り用）とする
+     * @spec.rule コアマーカー `@hint` を持つ標準語彙デコレータは、`design` の `prd` 7 種（`prd.satisfies`・`prd.retired`・`prd.actor.{human,bot,ai}`・`prd.usecase.of`・`prd.business.flow`）、`adr` の全デコレータ、`spec` の全デコレータ、`fs` の 3 種（`fs.file`・`fs.files`・`fs.globs`、決定 FS_ADR1）、`l10n` の `l10n.label`（決定 L10N_ADR1）、および `language` の `@error`（テスト読み取り用）とする
      * @spec.rule `@hint` を持つデコレータは解釈するトランスパイラを並べない設定で使っても `CFG_REQ19` の warning を出さない
      * @spec.rule その他の語彙（`db`・`http`・`valid`・`cli`・`browser`・`browser.page`）は振る舞いに効くため `@hint` を持たず、解釈トランスパイラなしで単位対象に使えば `CFG_REQ19` となる
      */
@@ -59,7 +59,7 @@ namespace hozo.vocab {
     /**
      * 語彙宣言と意味実装の対応関係。
      *
-     * @spec.rule 語彙宣言は名前・説明・関係のみを持ち、言語非依存の決まりは語彙プラグインが、言語固有の出力は各相乗りトランスパイラ（`go-valid`・`go-cli`・`go-http`・`go-sqlite`・`go-design`・`rust-valid`・`rust-cli`・`rust-design` 等）が実装する
+     * @spec.rule 語彙宣言は名前・説明・関係のみを持ち、言語非依存の決まりは語彙プラグインが、言語固有の出力は各アドオントランスパイラ（`go-valid`・`go-cli`・`go-http`・`go-sqlite`・`go-design`・`rust-valid`・`rust-cli`・`rust-design` 等）が実装する
      * @spec.scope 境界注記のみ（実装プラグインを持たない）: `fs`（`@fs.file`・`@fs.files`・`@fs.globs` は `@hint` 付きの境界注記、決定 FS_ADR1）、`l10n`（`@l10n.label` は `@hint` 付きの多言語ラベル注記、決定 L10N_ADR1）、`prd.actor`（`@hint` のため警告なし）。未実装の語彙: `http` クライアントおよび `browser` 系（段階 5）
      */
     Implementations;

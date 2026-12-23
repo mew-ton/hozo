@@ -8,7 +8,7 @@
 //! - `hozo.toml` から読む鍵は、`Loaded` のフィールドに当たるものだけ。ほかの鍵は、読まず、確かめない（決定 CONFIG_ADR2、CONFIG_ADR3、CONFIG_ADR4）。
 //! - 読む語彙のファイルは、op `vocabulary` が選ぶ: 入っているプラグイン（`installed`）のうち、語彙を読むプラグイン（`readers`）の、
 //!   マニフェストの `vocabulary`（決定 CONFIG_ADR3）。
-//! - 返す診断は、どれも、重さが error で、位置を持たない。
+//! - 返す診断は、どれも、重要度が error で、位置を持たない。
 
 #[rustfmt::skip]
 mod classify;

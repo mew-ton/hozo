@@ -5,7 +5,7 @@
 /// Requirements は、要求ごとの、テストの入れ物。要求（hozo.analyzer.Requirement のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait Requirements {
-    /// analyzer_req1 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ1: 字句の並びが、`main/spec/grammar.hozo` の生成規則の順序でない所は、診断にする: 重さは error、コードは `SYN_REQ3`、
+    /// analyzer_req1 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ1: 字句の並びが、`main/spec/grammar.hozo` の生成規則の順序でない所は、診断にする: 重要度は error、コードは `SYN_REQ3`、
     /// 位置は、順序を外した字句。
     ///
     /// - 字句が足りない所の位置は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）。後ろに字句がなければ、ファイルの終わり: 中身の、最後の文字の
@@ -14,11 +14,11 @@ pub trait Requirements {
     /// - 説明のコメントの中の、タグの違反の位置は、そのタグ。
     /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostics、hozo.analyzer.parse
     fn analyzer_req1(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req2 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ2: 字句として読めない文字の並び（`main/spec/grammar.hozo`「字句」）は、診断にする: 重さは error、コードは `SYN_REQ3`、
+    /// analyzer_req2 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ2: 字句として読めない文字の並び（`main/spec/grammar.hozo`「字句」）は、診断にする: 重要度は error、コードは `SYN_REQ3`、
     /// 位置は、その文字の並び。
     /// 指している設計: hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostics、hozo.analyzer.parse
     fn analyzer_req2(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。名前空間の頭にあるものは、
+    /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重要度は error、コードは `LIT_REQ1`、位置は、そのリテラル。名前空間の頭にあるものは、
     /// 順序の違反（`SYN_REQ3`。`Mistakes.scopes`）。
     ///
     /// - 整数のリテラル（`main/spec/grammar.hozo`「リテラル」の `Int`）の範囲は、64 ビット符号付きの整数: -9223372036854775808 から
@@ -41,19 +41,19 @@ pub trait Requirements {
     /// - 誤りのある単位が、木から欠ける決まりは、`Requirement.ANALYZER_REQ8`（宣言と、本体の要素）と、`Requirement.ANALYZER_REQ13`（配線の本体）。
     /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.parse
     fn analyzer_req4(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req5 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ5: 仕様の宣言のうち、同じスコープに、同じ名前の、前の仕様の宣言か、語彙の宣言があるものは、診断にする: 重さは error、
+    /// analyzer_req5 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ5: 仕様の宣言のうち、同じスコープに、同じ名前の、前の仕様の宣言か、語彙の宣言があるものは、診断にする: 重要度は error、
     /// コードは `RES_REQ6`、位置は、その宣言の名前。
     ///
     /// - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
     /// - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。ただし、デコレータの宣言どうしは、付け先が一つも
-    ///   重ならなければ、当たらない。付け先の比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。付け先の読めない宣言は、未決: #734。
+    ///   重ならなければ、当たらない。付け先の比べ方のオーナーは `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。付け先の読めない宣言は、未決: #734。
     /// - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
     /// - 比べるのは、名前の読めた宣言: 宣言の頭の、名前までに誤りのない宣言。名前の後ろの頭や、修飾や、本体に誤りがあっても、
     ///   比べる。`bind`（名前を宣言しない）と、頭に違反のある名前空間の中の宣言は、比べない。`export` の有無は、比べない。
     /// 指している設計: hozo.analyzer.validUnique、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req5(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/spec/grammar.hozo`
-    /// 「予約語」の 14 語）なら、診断にする（`main/spec/resolve.hozo`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
+    /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、コア型と形の名前（`main/spec/grammar.hozo`
+    /// 「予約語」の 14 語）なら、診断にする（`main/spec/resolve.hozo`「名前空間の併合と重複」）: 重要度は error、コードは `RES_REQ7`、
     /// 位置は、その宣言の名前。どのスコープでも、同じ。語彙の宣言も、同じ。
     /// 指している設計: hozo.analyzer.validCoreNames、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req6(&self, t: &mut hozo_runtime::testing::Suite);
@@ -175,7 +175,7 @@ pub trait Requirements {
     ///   `else`）から、アームの終わりの `;` まで。`throw` は、`throw` から、名前か `)` まで。
     /// 指している設計: hozo.analyzer.validBody、hozo.analyzer.wired、hozo.analyzer.trees
     fn analyzer_req15(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req16 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ16: 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるものは、診断にする: 重さは error、コードは `NS_REQ3`、
+    /// analyzer_req16 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ16: 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるものは、診断にする: 重要度は error、コードは `NS_REQ3`、
     /// 位置は、その宣言の名前。スコープと、比べる宣言は、`Requirement.ANALYZER_REQ5` と同じ。宣言の順は、op `parse` に渡した、
     /// 語彙のファイルの順。
     /// 指している設計: hozo.analyzer.validVocabularyUnique、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
@@ -184,7 +184,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.parse
     fn analyzer_req17(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req18 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ18: 仕様の名前空間のブロックのうち、名前が、語彙の名前空間と同じか、その下にあり、外側のブロックが、そうでないものは、
-    /// ブロックごとに、診断にする: 重さは error、コードは `RES_REQ8`、位置は、ブロックに書いた名前（`namespace a.b { }` の `a.b`）。
+    /// ブロックごとに、診断にする: 重要度は error、コードは `RES_REQ8`、位置は、ブロックに書いた名前（`namespace a.b { }` の `a.b`）。
     ///
     /// - 語彙の名前空間は、語彙のファイルのブロックに書いた名前の、すべて。入れ子のブロックと、中身が空のブロックの名前も、入る。
     ///   `namespace acme.auth { }` が入れるのは `acme.auth` で、`acme` は、入らない。
@@ -193,7 +193,7 @@ pub trait Requirements {
     /// - 中の宣言の数に、よらない。中の宣言は、ほかの宣言と同じに、比べる（`Requirement.ANALYZER_REQ5`、`Requirement.ANALYZER_REQ19`）。
     /// 指している設計: hozo.analyzer.validBlocks、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req18(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req19 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ19: 宣言のうち、同じスコープの、同じ組に、畳んだ名前が同じで、名前の違う、前の宣言があるものは、診断にする: 重さは error、
+    /// analyzer_req19 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ19: 宣言のうち、同じスコープの、同じ組に、畳んだ名前が同じで、名前の違う、前の宣言があるものは、診断にする: 重要度は error、
     /// コードは `RES_REQ11`、位置は、その宣言の名前。
     ///
     /// - 組は、二つ: 型の位置に書く名前（`model`、`scalar`（`ambient` の型も）、`union`、`exception`、`classify`）と、呼ぶ、付ける、
@@ -207,7 +207,7 @@ pub trait Requirements {
     /// 未決: #734
     /// 指している設計: hozo.analyzer.validSimilar、hozo.analyzer.distinctnessDiagnostics、hozo.analyzer.parse
     fn analyzer_req19(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req20 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ20: 宣言の中で宣言する名前のうち、比べる相手と重なるものは、診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。
+    /// analyzer_req20 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ20: 宣言の中で宣言する名前のうち、比べる相手と重なるものは、診断にする: 重要度は error、コードは `RES_REQ12`、位置は、その名前。
     /// 語彙のファイルの宣言も、同じ。
     ///
     /// | 名前 | 畳んだ名前（`Requirement.ANALYZER_REQ19`）が同じなら、重なる相手 | 畳んだ名前が同じで、名前が違えば、重なる相手 |
@@ -226,14 +226,14 @@ pub trait Requirements {
     /// 未決: #734
     /// 指している設計: hozo.analyzer.validMembers、hozo.analyzer.distinctnessDiagnostics、hozo.analyzer.parse
     fn analyzer_req20(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req21 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ21: 宣言の木に書いた、宣言を指す名前のうち、指す宣言が見つからないものは、診断にする: 重さは error、コードは `RES_REQ1`、
+    /// analyzer_req21 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ21: 宣言の木に書いた、宣言を指す名前のうち、指す宣言が見つからないものは、診断にする: 重要度は error、コードは `RES_REQ1`、
     /// 位置は、その名前（未決: #734）。語彙のファイルに書いた名前も、同じ。
     ///
     /// - 解決する名前は、宣言の名前を書く位置の字句: 型の式、`extends` の先、節と効果の `throws`、`read` の `reads` の先、効果の
     ///   宛先、union の名前だけのメンバー、デコレータの適用と、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元、
     ///   `bind` の状態、`calls` と `implicit calls` の相手、型の式の `on` の後ろのケース、行の遷移の `as` の後ろの名前。型の式は、
     ///   配線の本体の `val` の型を含む。配線の本体の中の、ほかの名前は、ここでは、解決しない（診断は、
-    ///   `Requirement.ANALYZER_REQ81`。IR に写す決まりは、`Requirement.ANALYZER_REQ64`）。型の式の、核の型と形の名前は、
+    ///   `Requirement.ANALYZER_REQ81`。IR に写す決まりは、`Requirement.ANALYZER_REQ64`）。型の式の、コア型と形の名前は、
     ///   解決しない。
     /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
     ///   しない。包む相手を受ける引数（`next`）は、ここで言う引数に、数えない。
@@ -253,7 +253,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validFound、hozo.analyzer.targetDiagnostics、hozo.analyzer.parse
     fn analyzer_req21(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req22 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ22: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）のうち、修飾した名前の、途中までか、全体が、名前空間の名前でもあり、
-    /// 宣言の名前でもある所を通るものは、診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前（未決: #734）。先頭の要素
+    /// 宣言の名前でもある所を通るものは、診断にする: 重要度は error、コードは `RES_REQ2`、位置は、その名前（未決: #734）。先頭の要素
     /// 一つだけが、そうであるとき（`error.Severity` の `error`）は、当たらない: 先頭の要素は、名前空間として読む（未決: #734）。
     /// 指している設計: hozo.analyzer.validUnambiguous、hozo.analyzer.targetDiagnostics、hozo.analyzer.parse
     fn analyzer_req22(&self, t: &mut hozo_runtime::testing::Suite);
@@ -263,7 +263,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req23(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req25 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ25: 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）のうち、書いた位置が受け付けない種類の宣言を指すものは、診断にする:
-    /// 重さは error、コードは `RES_REQ4`、位置は、その名前。その名前も、参照（`Requirement.ANALYZER_REQ23`）には、なる。
+    /// 重要度は error、コードは `RES_REQ4`、位置は、その名前。その名前も、参照（`Requirement.ANALYZER_REQ23`）には、なる。
     ///
     /// | 名前を書いた位置 | 受け付ける宣言の種類 |
     /// |---|---|
@@ -332,7 +332,7 @@ pub trait Requirements {
     ///
     /// | 型の式 | IR の型 |
     /// |---|---|
-    /// | 核の型の名前 | `CoreType` |
+    /// | コア型の名前 | `CoreType` |
     /// | その位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の宣言を指す名前 | `RefType`。`target` は、指す宣言の、`name` と同じ作りの名前 |
     /// | 指す宣言が一つに決まらない名前（`language.IRSpec.Missing`。`RES_REQ1`、`RES_REQ2`、`RES_REQ4` の診断のある名前）と、名前空間を指す名前、宣言の先を辿る名前 | `RefType`。`target` は、代わり（`language.IRSpec.Missing`）: scalar の `extends` の先に名前だけを書いたものは `$missing:scalar`、ほかは `$missing:type` |
     /// | リテラル | `LiteralType`。値は、`main/spec/grammar.hozo` のリテラルと `TextBlock` の決まりで読んだ値 |
@@ -352,12 +352,12 @@ pub trait Requirements {
     ///   それを中に持つ型。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req28(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req29 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ29: scalar の `extends` の先が、次のどれかなら、診断にする: 重さは error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式の、最初の字句。
+    /// analyzer_req29 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ29: scalar の `extends` の先が、次のどれかなら、診断にする: 重要度は error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式の、最初の字句。
     ///
     /// | 宣言 | 誤りになる `extends` の先 |
     /// |---|---|
     /// | `ambient` でない scalar | 名前だけでない型の式（リテラル、`[]`、`?`、形、`on` の付いたもの）、`ambient` の scalar |
-    /// | `ambient` の scalar | 名前だけでない型の式、核の型、`ambient` でない scalar |
+    /// | `ambient` の scalar | 名前だけでない型の式、コア型、`ambient` でない scalar |
     /// | どちらも | 継承が循環する scalar |
     ///
     /// - 見るのは、仕様のファイルと、語彙のファイルの scalar。
@@ -403,7 +403,7 @@ pub trait Requirements {
     /// - union のアームに、その場で書いた model の IR は、`Requirement.ANALYZER_REQ34`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req30(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req31 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ31: model の継承が、次のどれかに当たれば、診断にする: 重さは error、コードは `TYPE_REQ10`。
+    /// analyzer_req31 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ31: model の継承が、次のどれかに当たれば、診断にする: 重要度は error、コードは `TYPE_REQ10`。
     ///
     /// | 誤り | 位置 |
     /// |---|---|
@@ -419,21 +419,21 @@ pub trait Requirements {
     ///   同じ決まりで、`Requirement.ANALYZER_REQ29` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validModelBases、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
     fn analyzer_req31(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req32 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ32: model のインデックスのキーの型が、`string` でも、元を辿ると `string` に着く scalar でもなければ、診断にする: 重さは error、コードは
+    /// analyzer_req32 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ32: model のインデックスのキーの型が、`string` でも、元を辿ると `string` に着く scalar でもなければ、診断にする: 重要度は error、コードは
     /// `TYPE_REQ11`、位置は、キーの型の式の、最初の字句。
     ///
     /// - 元を辿るのは、`ambient` でない scalar の、名前だけを書いた `extends` の先。
-    ///   `string` でない核の型、名前だけでない型の式、循環に着けば、誤り。
+    ///   `string` でないコア型、名前だけでない型の式、循環に着けば、誤り。
     /// - キーの型か、辿った先が、代わりに写る名前（`Requirement.ANALYZER_REQ28`）なら、診断にしない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   `Requirement.ANALYZER_REQ31` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validIndexKeys、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
     fn analyzer_req32(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req33 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ33: 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）の本体に書いたフィールドの名前が、元の model の `fields` にあれば、
-    /// 診断にする: 重さは error、コードは `TYPE_REQ13`、位置は、フィールドの名前。
+    /// 診断にする: 重要度は error、コードは `TYPE_REQ13`、位置は、フィールドの名前。
     ///
     /// 元の model の `fields` にない名前が、受け継ぐフィールドの名前のどれかと、畳んだ名前（`Requirement.ANALYZER_REQ19`）が
-    /// 同じなら、診断にする: 重さは error、コードは `RES_REQ12`、位置は、フィールドの名前。
+    /// 同じなら、診断にする: 重要度は error、コードは `RES_REQ12`、位置は、フィールドの名前。
     ///
     /// - 受け継ぐフィールドは、元の model の `fields` から、同じ本体の `override … : never` でなくした名前を、除いたもの。
     /// - `TYPE_REQ13` は、同じ本体の `override` でなくした名前でも、誤り。
@@ -475,7 +475,7 @@ pub trait Requirements {
     /// | `decorators` | 空 |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req34(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req35 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ35: union のメンバーが、次のどれかに当たれば、診断にする: 重さは error、コードは `UNION_REQ1`。
+    /// analyzer_req35 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ35: union のメンバーが、次のどれかに当たれば、診断にする: 重要度は error、コードは `UNION_REQ1`。
     ///
     /// | 誤り | 位置 |
     /// |---|---|
@@ -493,7 +493,7 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ33` の診断の後ろ。一つの union の中は、アームの名前、union の名前、メンバーの名前の順。
     /// 指している設計: hozo.analyzer.validUnionMembers、hozo.analyzer.unionDiagnostics、hozo.analyzer.parse
     fn analyzer_req35(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req36 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ36: union のアームの型が、リテラルの型で、前のアームのリテラルの型と、種類も値も等しければ、診断にする: 重さは error、コードは
+    /// analyzer_req36 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ36: union のアームの型が、リテラルの型で、前のアームのリテラルの型と、種類も値も等しければ、診断にする: 重要度は error、コードは
     /// `UNION_REQ2`、位置は、後ろのアームの、型の式の最初の字句。
     ///
     /// - 比べるのは、リテラルだけを書いた型の式。`?` や `[]`、`on` の付いた型の式は、比べない。
@@ -503,7 +503,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.distinctLiteralArms、hozo.analyzer.unionDiagnostics、hozo.analyzer.parse
     fn analyzer_req36(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req37 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ37: 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）が、`override f: T` で当てた型 `T`（`never` でないもの）が、元の
-    /// model の `fields` の `f` の型から、変えられる型でなければ、診断にする: 重さは error、コードは `TYPE_REQ14`、位置は、`T` の
+    /// model の `fields` の `f` の型から、変えられる型でなければ、診断にする: 重要度は error、コードは `TYPE_REQ14`、位置は、`T` の
     /// 型の式の、最初の字句。
     ///
     /// 元の型 `O` から、`T` の型 `N`（どちらも、`Requirement.ANALYZER_REQ28` の表で写した IR の型。型が等しいかも、
@@ -526,7 +526,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validOverrideTypes、hozo.analyzer.overrideDiagnostics、hozo.analyzer.parse
     fn analyzer_req37(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req38 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ38: 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）の、元の model の `fields` にある名前への `override` が、次の
-    /// どれかに当たれば、診断にする: 重さは error、コードは `TYPE_REQ15`、位置は、`override` したフィールドの名前。
+    /// どれかに当たれば、診断にする: 重要度は error、コードは `TYPE_REQ15`、位置は、`override` したフィールドの名前。
     ///
     /// | 誤り | 当たる `override` |
     /// |---|---|
@@ -540,7 +540,7 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ37` の診断の後ろ。一つの model の中は、`override` を書いた順。
     /// 指している設計: hozo.analyzer.validOverrideShapes、hozo.analyzer.overrideDiagnostics、hozo.analyzer.parse
     fn analyzer_req38(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req39 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ39: 値を、有限に作れない model と、アームを持つ union の循環は、循環ごとに、診断にする: 重さは error、コードは `TYPE_REQ18`、
+    /// analyzer_req39 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ39: 値を、有限に作れない model と、アームを持つ union の循環は、循環ごとに、診断にする: 重要度は error、コードは `TYPE_REQ18`、
     /// 位置は、循環の宣言のうち、宣言の順で、先頭に来るものの名前。
     ///
     /// 値を、有限に作れる宣言は、二つの表を、当たるものがなくなるまで、繰り返し当てて決める。残った model と union が、作れない宣言。
@@ -612,7 +612,7 @@ pub trait Requirements {
     /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req41(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req42 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ42: exception の `shape` が、model の `name` にならない形（`Requirement.ANALYZER_REQ41`）を、診断にする: 重さは error、コードは
+    /// analyzer_req42 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ42: exception の `shape` が、model の `name` にならない形（`Requirement.ANALYZER_REQ41`）を、診断にする: 重要度は error、コードは
     /// `TYPE_REQ21`、位置は、形の型の式の、最初の字句。
     ///
     /// - 形の型の式が、名前だけで、その名前を、型の式（`Requirement.ANALYZER_REQ28` の表）として写すと、代わりの `RefType` に
@@ -631,12 +631,12 @@ pub trait Requirements {
     /// | `subject` | 対象の表 |
     /// | `cases` | ケースを、書いた順に（ケースの表）。同じ名前のケースは、どちらも入る |
     /// | `decidedBy` | 判定の表 |
-    /// | `absent` | `as none` を書いた、最初のケースの名前。なければ、値がないことだけに当たる、残りのケースの名前。それもなければ、持たない |
+    /// | `absent` | `as none` を書いた、最初のケースの名前。なければ、値がないことだけに当たる、フォールバックケースの名前。それもなければ、持たない |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
-    /// 値がないことだけに当たる、残りのケースは、次のすべてを満たす classify の、`as else` を書いた、最初のケース。
+    /// 値がないことだけに当たる、フォールバックケースは、次のすべてを満たす classify の、`as else` を書いた、最初のケース。
     ///
     /// - 対象が、一つ（`subject` が `StatesSubject` なら、`states` が、一つ）。
     /// - そのケースのほかに、ケースがある。
@@ -707,7 +707,7 @@ pub trait Requirements {
     ///   `RES_REQ4` の診断がなくても、代わりに写す。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req43(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req44 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ44: classify の対象（`of` の後ろの型の式）のうち、次の表に当たるものを、診断にする: 重さは error、コードは `CLS_REQ3`、位置は、
+    /// analyzer_req44 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ44: classify の対象（`of` の後ろの型の式）のうち、次の表に当たるものを、診断にする: 重要度は error、コードは `CLS_REQ3`、位置は、
     /// その型の式の、最初の字句。一つの型の式が、二つの行に当たっても、診断は一つ。
     ///
     /// | 対象の型の式の数 | 診断にする型の式 |
@@ -726,14 +726,14 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validClassifySubjects、hozo.analyzer.subjectDiagnostics、hozo.analyzer.parse
     fn analyzer_req44(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req45 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ45: classify の対象が、型の式一つで、名前だけで、`fn` の宣言を指し、その宣言が、戻り値を書かないか、戻り値が `void`、`never` なら、
-    /// 診断にする: 重さは error、コードは `CLS_REQ4`、位置は、対象の名前。
+    /// 診断にする: 重要度は error、コードは `CLS_REQ4`、位置は、対象の名前。
     ///
     /// - `fn` の宣言は、`read fn`、`effect fn`、`decorator fn` を含まない。
     /// - 名前の指す宣言と、診断にしない名前、見る classify、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ44` の
     ///   診断の後ろ。
     /// 指している設計: hozo.analyzer.validOpSubjects、hozo.analyzer.subjectDiagnostics、hozo.analyzer.parse
     fn analyzer_req45(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req46 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ46: classify のケースの `X as T`、`X as else`、`X as none` の `X` が、その classify の対象でなければ、診断にする: 重さは error、
+    /// analyzer_req46 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ46: classify のケースの `X as T`、`X as else`、`X as none` の `X` が、その classify の対象でなければ、診断にする: 重要度は error、
     /// コードは `CLS_REQ5`、位置は、`X` の最初の字句。
     ///
     /// | `subject`（`Requirement.ANALYZER_REQ43`） | `X` が、対象である |
@@ -744,7 +744,7 @@ pub trait Requirements {
     ///
     /// - 対象である `X` でも、同じケースの、前の、対象である `X` と、同じ対象なら、診断にする。`StatesSubject` では、同じ state を
     ///   指す `X` が、同じ対象。ほかの `subject` では、どの `X` も、同じ対象。
-    /// - `X` の頭の名前（形の語の中は、その中の型の式の頭の名前）が、`RES_REQ1` か `RES_REQ2` の診断のある名前か、頭に誤りのある
+    /// - `X` の頭の名前（コンテナ型キーワードの中は、その中の型の式の頭の名前）が、`RES_REQ1` か `RES_REQ2` の診断のある名前か、頭に誤りのある
     ///   宣言を指す名前なら、その `X` は、診断にせず、前の `X` にも数えない。名前空間を指す名前と、宣言の先を辿る名前は、どの宣言も
     ///   指さない名前として、表に当てる。
     /// - `TypeSubject` の `type` が、代わり（`language.IRSpec.Missing`）を含むか、`StatesSubject` の `states` に、代わりが
@@ -753,10 +753,10 @@ pub trait Requirements {
     /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ45` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validCaseSubjects、hozo.analyzer.caseDiagnostics、hozo.analyzer.parse
     fn analyzer_req46(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req47 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ47: classify のケースの `X as else`（残りのケース）は、その classify が、次の表のどれかに当たれば、診断にする: 重さは error、コードは
+    /// analyzer_req47 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ47: classify のケースの `X as else`（フォールバックケース）は、その classify が、次の表のどれかに当たれば、診断にする: 重要度は error、コードは
     /// `CLS_REQ7`、位置は、`else`。二つ以上の行に当たっても、診断は一つ。
     ///
-    /// | 残りのケースを書けない classify |
+    /// | フォールバックケースを書けない classify |
     /// |---|
     /// | `subject` が `StatesSubject` で、対象の型の式が、二つ以上 |
     /// | ほかのケースが、一つもない |
@@ -779,7 +779,7 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ48` の診断と合わせて、書いた順。`Requirement.ANALYZER_REQ50` と `Requirement.ANALYZER_REQ51` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validRemainderCases、hozo.analyzer.caseDiagnostics、hozo.analyzer.parse
     fn analyzer_req47(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req48 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ48: classify のケースの `X as none` は、その classify が、次のすべてを満たさなければ、診断にする: 重さは error、コードは `CLS_REQ8`、
+    /// analyzer_req48 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ48: classify のケースの `X as none` は、その classify が、次のすべてを満たさなければ、診断にする: 重要度は error、コードは `CLS_REQ8`、
     /// 位置は、`none`。
     ///
     /// - `subject` が、`TypeSubject` か `OpSubject`。
@@ -800,7 +800,7 @@ pub trait Requirements {
     /// | どの型でも | scalar を指す `RefType` で、その scalar の `base` が、`B` の部分集合 |
     /// | どの型でも | `CaseType` で、その `of` が、`B` の部分集合 |
     /// | `CaseType` | `CaseType` で、`classify` が、`B` と同じで、`cases` のどの名前も、`B` の `cases` にあり、`of` が、`B` の `of` と等しい |
-    /// | `CoreType` | その核の型の値の `LiteralType`。整数のリテラルは、`int` と `float` の値 |
+    /// | `CoreType` | そのコア型の値の `LiteralType`。整数のリテラルは、`int` と `float` の値 |
     /// | `unknown` の `CoreType` | `CoreType`、`LiteralType`、model か、アームを持つ union（`Requirement.ANALYZER_REQ34`）を指す `RefType`、中の型が `unknown` の部分集合の `ArrayType` |
     /// | 小数の `LiteralType` | 同じ値の、整数の `LiteralType` |
     /// | `OptionalType` | `B` の中の型の部分集合 |
@@ -816,7 +816,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.subset、hozo.analyzer.parse
     fn analyzer_req49(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req50 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ50: classify のケースの `X as T` の `T` を写した型が、`S` の部分集合（`Requirement.ANALYZER_REQ49`）でなければ、診断にする:
-    /// 重さは error、コードは `CLS_REQ6`、位置は、`T` の型の式の、最初の字句。
+    /// 重要度は error、コードは `CLS_REQ6`、位置は、`T` の型の式の、最初の字句。
     ///
     /// - `S` は、`Requirement.ANALYZER_REQ43` の、絞り込みの表の `S`。
     /// - 対象が `never` か `any exception` の classify は、見ない。
@@ -826,7 +826,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validCaseTypes、hozo.analyzer.caseDiagnostics、hozo.analyzer.parse
     fn analyzer_req50(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req51 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ51: classify のケースの `X as T` の `T` を写した型が、`LiteralType` で、その `by`（`Requirement.ANALYZER_REQ43` の、`by` の表）が
-    /// `predicate` で、`Requirement.ANALYZER_REQ50` の診断にならなければ、診断にする: 重さは error、コードは `CLS_REQ11`、位置は、
+    /// `predicate` で、`Requirement.ANALYZER_REQ50` の診断にならなければ、診断にする: 重要度は error、コードは `CLS_REQ11`、位置は、
     /// `T` の型の式の、最初の字句。
     ///
     /// - `S`（`Requirement.ANALYZER_REQ50`）が、代わり（`language.IRSpec.Missing`）を含めば、診断にしない。
@@ -863,7 +863,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req53(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req54 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ54: read（`read fn`、`implicit read fn`）と効果（`effect fn`、`implicit effect fn`）の宣言の、戻り値が、次のどれかなら、
-    /// 診断にする: 重さは error、コードは `TYPE_REQ17`。
+    /// 診断にする: 重要度は error、コードは `TYPE_REQ17`。
     ///
     /// | 宣言 | 誤りになる戻り値 | 位置 |
     /// |---|---|---|
@@ -935,7 +935,7 @@ pub trait Requirements {
     ///   （`Requirement.ANALYZER_REQ8`）を指す名前は、どの種類の宣言も、指さない。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req56(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req57 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ57: 効果の宛先 `X as A -> B`（`Requirement.ANALYZER_REQ56`）が、次のどれかに当たれば、診断にする: 重さは error、コードは
+    /// analyzer_req57 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ57: 効果の宛先 `X as A -> B`（`Requirement.ANALYZER_REQ56`）が、次のどれかに当たれば、診断にする: 重要度は error、コードは
     /// `STATE_REQ4`。
     ///
     /// | 誤り | 位置 |
@@ -1024,13 +1024,13 @@ pub trait Requirements {
     /// | 項目 | 中身 |
     /// |---|---|
     /// | `name` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
-    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、核の印、`export`、`implicit`、`decorator` のうち、最初に書いた字句から、終わりの `;` か、本体の `}` まで。説明のコメントは、入らない |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、コアマーカー、`export`、`implicit`、`decorator` のうち、最初に書いた字句から、終わりの `;` か、本体の `}` まで。説明のコメントは、入らない |
     /// | `exported` | `export` を書いたか |
     /// | `fn` | `decorator fn` か |
     /// | `params` | 引数を、書いた順に、引数の表の `Param`。残りの引数（`...名前: 型`）は、最後。包む相手を受ける引数（`next: fn`）は、入らない |
     /// | `targets` | `decorator fn` は、`op` 一つ。`for` の後ろの付け先を、書いた順に: `read fn` は `read`、`effect fn` は `effect`、`case`（`of` を続けたものを含む）は `case`、ほかは、書いた語 |
     /// | `caseTargets` | 付け先の `case` ごとに、書いた順に、ケースの絞りの表の `CaseKind` |
-    /// | `entry`、`hint`、`repeatable`、`fakeable` | 核の印 `@entry`、`@hint`、`@repeatable`、`@fakeable` を書いたか |
+    /// | `entry`、`hint`、`repeatable`、`fakeable` | コアマーカー `@entry`、`@hint`、`@repeatable`、`@fakeable` を書いたか |
     /// | `throws` | `outer` のない `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ（`Requirement.ANALYZER_REQ58` の `throws` と同じ） |
     /// | `outerThrows` | `outer throws` の節ごとに、同じ |
     /// | `catches` | `catches` の節ごとに、書いた順に、`CatchesClause` 一つ。`exceptions` は、`throws` の節と同じ。`mode` は、書いた語（`recovers`、`halts`、`ignores`）。`halts` は、`halts` の後ろの名前が、効果を指せば、その効果の `name`。ほかは、代わり `$missing:effect`（`language.IRSpec.Missing`）。`halts` を書かなければ、持たない |
@@ -1081,7 +1081,7 @@ pub trait Requirements {
     ///   `put`）は、IR に残らず、引数の種類が、節に合うかは、見ない（未決: #737）。`implicit calls` の名前は、引数の名前で
     ///   始まっても、呼び出し先の表を引く。
     /// - `decorator fn` の前に書いた `implicit` は、`language.ir.Decorator` に項目がなく、IR に残らない。
-    /// - 名前付きデコレータは、`params`、`targets`、`caseTargets`、節の並びが、空で、`fn` と、核の印の四つが、偽。
+    /// - 名前付きデコレータは、`params`、`targets`、`caseTargets`、節の並びが、空で、`fn` と、コアマーカーの四つが、偽。
     /// - 名前の探し方と、同じ名前の宣言、頭に誤りのある宣言の扱いは、`Requirement.ANALYZER_REQ58` と同じ。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req59(&self, t: &mut hozo_runtime::testing::Suite);
@@ -1134,7 +1134,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req61(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req62 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ62: デコレータの適用は、IR の `language.ir.Application` 一つになり、付けた要素の `decorators` に入る。適用は、要素の前の
-    /// `@名前` か `@名前(…)` と、説明のコメントの、文章のあるデコレータのタグ。核の印（`@entry` など）は、適用でない。
+    /// `@名前` か `@名前(…)` と、説明のコメントの、文章のあるデコレータのタグ。コアマーカー（`@entry` など）は、適用でない。
     ///
     /// | `decorators` を持つ要素 | 付け先の種類 |
     /// |---|---|
@@ -1407,7 +1407,7 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ81`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req64(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req65 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ65: `on` の付いた型の式 `T on C.K1 | C.K2` は、次の表に当たれば、診断にする: 重さは error、コードは `TYPE_REQ12`。
+    /// analyzer_req65 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ65: `on` の付いた型の式 `T on C.K1 | C.K2` は、次の表に当たれば、診断にする: 重要度は error、コードは `TYPE_REQ12`。
     ///
     /// | 誤り | 位置 |
     /// |---|---|
@@ -1442,7 +1442,7 @@ pub trait Requirements {
     ///
     /// | 入れる式 | 型 |
     /// |---|---|
-    /// | その `val` に書いた式と、その `val` を指す名前を左に書いた、値を入れる文の式 | 式の型。式が `LiteralAtom` なら、そのリテラルの核の型（時間の長さは、`duration`） |
+    /// | その `val` に書いた式と、その `val` を指す名前を左に書いた、値を入れる文の式 | 式の型。式が `LiteralAtom` なら、そのリテラルのコア型（時間の長さは、`duration`） |
     /// | その `val` を指す名前を左に書いた、集める文の式 | 上の行の型を、中に持つ `ArrayType` |
     ///
     /// - 集める文の式から型を決めた `val` は、後ろの集める文の式が、型（この表の型）を持ち、その型が、決めた型と
@@ -1465,7 +1465,7 @@ pub trait Requirements {
     /// | `NameAtom` | 先頭の要素が、見えている名前なら、その名前の型（名前の型の表）から、残りの要素を辿った型。ほかは、持たない |
     /// | `StateAtom` | その state の `type`（`ArrayType` で、中の型が `OptionalType` なら、中の型を、その `OptionalType` の中の型に替える）から、`path` を辿った型 |
     /// | `AmbientAtom` | その ambient の `type` から、`path` を辿った型 |
-    /// | `CaughtAtom` | 受ける例外を決めたアーム（`Requirement.ANALYZER_REQ64`）の `cases` に、例外の分類の、残りのケース（`rest` が真）がなく、`exceptions` が、一つ以上あり、どの例外も、形に、`path` の最初の要素の名前のものを持ち、その型が、どれも等しければ、その型から、`path` の残りを辿った型。ほかは、持たない。例外の形は、`shape` を持てば、その model の `fields`。持たなければ、`params` |
+    /// | `CaughtAtom` | 受ける例外を決めたアーム（`Requirement.ANALYZER_REQ64`）の `cases` に、例外の分類の、フォールバックケース（`rest` が真）がなく、`exceptions` が、一つ以上あり、どの例外も、形に、`path` の最初の要素の名前のものを持ち、その型が、どれも等しければ、その型から、`path` の残りを辿った型。ほかは、持たない。例外ペイロードは、`shape` を持てば、その model の `fields`。持たなければ、`params` |
     /// | `LiteralAtom` | そのリテラルの `LiteralType`。時間の長さは、`duration` の `CoreType` |
     /// | `CoalesceAtom` | その `type` |
     /// | `ListAtom` | その `type`（`Requirement.ANALYZER_REQ67`）。それが、代わり `$missing:type` の `RefType` なら、持たない |
@@ -1610,7 +1610,7 @@ pub trait Requirements {
     ///
     /// 要素の型をそろえる:
     ///
-    /// - 要素の型は、`LiteralAtom` なら、そのリテラルの核の型（`Requirement.ANALYZER_REQ66` の、入れる式の表と同じ）。ほかは、
+    /// - 要素の型は、`LiteralAtom` なら、そのリテラルのコア型（`Requirement.ANALYZER_REQ66` の、入れる式の表と同じ）。ほかは、
     ///   値の型。`NoneAtom` の要素は、数えない。
     /// - 数える要素がないか、型を持たない要素があれば、そろわない。
     /// - そろえた型 `T` は、書いた順に、最初の、ほかのどの要素の型も、その部分集合になる、要素の型。なければ、どの要素の型も、
@@ -1629,7 +1629,7 @@ pub trait Requirements {
     /// | アームの本体 | 数え方 |
     /// |---|---|
     /// | `NoneBody` | `none` の本体 |
-    /// | `AtomExpr` | `LiteralAtom` は、リテラルの本体（型は、そのリテラルの核の型。`Requirement.ANALYZER_REQ66` の、入れる式の表と同じ）。`RecordAtom` は、レコードの本体。`NoneAtom` は、`none` の本体。型の決まらない並び（`Requirement.ANALYZER_REQ75`）は、並びの本体。ほかは、型を持つ本体（型は、値の型）。型を持たなければ、決まらない |
+    /// | `AtomExpr` | `LiteralAtom` は、リテラルの本体（型は、そのリテラルのコア型。`Requirement.ANALYZER_REQ66` の、入れる式の表と同じ）。`RecordAtom` は、レコードの本体。`NoneAtom` は、`none` の本体。型の決まらない並び（`Requirement.ANALYZER_REQ75`）は、並びの本体。ほかは、型を持つ本体（型は、値の型）。型を持たなければ、決まらない |
     /// | `CallExpr` | 返らない呼び出し（`returns` が `NeverType` の op）は、数えない。`returns` を持たない op の呼び出しと、効果の呼び出しは、値のない本体。ほかは、型を持てば、型を持つ本体（型は、呼び出しの型。`Requirement.ANALYZER_REQ66`）。持たなければ、決まらない |
     /// | `ThrowBody` | 数えない |
     /// | `BlockBody` | `never` が真なら、数えない。`value` を持てば、`AtomExpr` と `CallExpr` は、その行と同じに数え、`MatchExpr` は、型を持つ本体（型は、その式の型。型を持たなければ、決まらない）。`value` を持たなければ、値のない本体 |
@@ -1702,8 +1702,8 @@ pub trait Requirements {
     ///
     /// | op | 読む state。この順 |
     /// |---|---|
-    /// | 循環の op | 節の state、運ばれた state |
-    /// | ほかの op | `body` を持てば、本体の文の読む state。持たなければ、`calls` の順に、相手の読む state。続けて、`decorators` の順に、本体を持つデコレータの、本体の文の読む state。節の state、運ばれた state |
+    /// | 循環の op | 節の state、付随する state |
+    /// | ほかの op | `body` を持てば、本体の文の読む state。持たなければ、`calls` の順に、相手の読む state。続けて、`decorators` の順に、本体を持つデコレータの、本体の文の読む state。節の state、付随する state |
     ///
     /// - 循環の op は、呼び出しの辺を、一つ以上辿って、自分に戻る op。op `O` から op `P` への、呼び出しの辺は、次のどれかに、
     ///   `P` の `OpCallee` があるとき: `O` の本体の中の `Call`、`O` に付けた、本体を持つデコレータの本体の中の `Call`、`O` の
@@ -1711,7 +1711,7 @@ pub trait Requirements {
     /// - op に付けた、本体を持つデコレータは、`decorators` の適用の運ぶ宣言（`Requirement.ANALYZER_REQ63`）のうち、`body` を
     ///   持つもの。
     /// - 節の state は、`Op.reads` の順に、その `ReadRef` の state。
-    /// - 運ばれた state は、`carried.reads` の順に、その `ReadRef` の state、続けて、`carried.calls` の順に、その `callee` の読む
+    /// - 付随する state は、`carried.reads` の順に、その `ReadRef` の state、続けて、`carried.calls` の順に、その `callee` の読む
     ///   state。循環の op は、`carried.calls` のうち、相手が循環の op のものを、読まない。
     /// - 同じ名前の op の宣言が、二つ以上あるとき、名前の指す op は、先頭の宣言。後ろの宣言は、循環の op でなく、`signature`
     ///   は、その宣言の中身から、同じ決まりで決まる。
@@ -1743,7 +1743,7 @@ pub trait Requirements {
     /// 効果の、手順 1 の後の効果。どれも、同じものは、最初の一つだけ。代わり（`language.IRSpec.Missing`）の名前の例外と、
     /// 代わりの名前を持つ効果は、入らない。
     ///
-    /// 名前空間 `v` から見た、op の例外と効果は、元の例外と効果に、出どころごとの結果を合わせて、決まる。「足す」は、まだない
+    /// 名前空間 `v` から見た、op の例外と効果は、元の例外と効果に、発生源ごとの結果を合わせて、決まる。「足す」は、まだない
     /// ものを、末尾に足す。循環の op と、同じ名前の op の宣言の扱いは、`Requirement.ANALYZER_REQ70`。
     ///
     /// 元の例外と効果は、デコレータを当てる前の、op の例外と効果。空の並びから、次の順に決まる:
@@ -1752,15 +1752,15 @@ pub trait Requirements {
     ///    足す。
     /// 2. `throws` の節の順に、その `exceptions` を、足す。`Op.effects` を、足す。
     ///
-    /// 出どころは、次の順。出どころの結果は、元の例外と効果から始めて、その出どころだけを当てたもの。ほかの出どころの結果は、
+    /// 発生源は、次の順。発生源の結果は、元の例外と効果から始めて、その発生源だけを当てたもの。ほかの発生源の結果は、
     /// 見ない:
     ///
     /// 1. 運ぶもの: `carried.effects` の順に、その効果と、その効果の投げる例外を、足す。続けて、`carried.calls` の順に、その
     ///    `callee` の例外と効果を、足す。循環の op は、相手が循環の op のものを、飛ばす。
     /// 2. `decorators` の適用を、書いた順に、一つずつ: 適用の運ぶ宣言（`Requirement.ANALYZER_REQ63`）`D` の、デコレータの表。
-    ///    運ぶ宣言のない適用は、出どころにならない。
+    ///    運ぶ宣言のない適用は、発生源にならない。
     ///
-    /// op の例外は、元の例外のうち、どの出どころの結果にもあるものを、元の順に。続けて、出どころの順に、その結果にあって、元の
+    /// op の例外は、元の例外のうち、どの発生源の結果にもあるものを、元の順に。続けて、発生源の順に、その結果にあって、元の
     /// 例外にないものを、結果の順に、足す。op の効果も、同じ。
     ///
     /// デコレータの表。節の例外は、節の順に、その `exceptions` を、その順に。`$param:名前` は、引数の値
@@ -1825,7 +1825,7 @@ pub trait Requirements {
     /// | 合流（二つの道が、一つになる） | 同じなら、その状態。ほかは、`unknown` |
     ///
     /// 名前空間 `v` から見た、op の状態は、`Requirement.ANALYZER_REQ71` の手順に沿って、決まる。例外と効果の並びと、言葉
-    /// （元の例外と効果、出どころ、循環の op、運ぶ宣言 `D`、節の例外、外から見る、相手、効果の投げる例外）は、その要求のもの。
+    /// （元の例外と効果、発生源、循環の op、運ぶ宣言 `D`、節の例外、外から見る、相手、効果の投げる例外）は、その要求のもの。
     /// 状態の決まっていない組の、今の状態は、いつも `unknown`。
     ///
     /// 元の状態は、元の例外と効果の手順に沿って、決まる:
@@ -1835,17 +1835,17 @@ pub trait Requirements {
     /// 2. `throws` の節の例外のうち、ここで足したものは、今の効果ごとに、`Op.throws` の節の状態。`Op.effects` のうち、ここで
     ///    足した効果は、今の例外ごとに、`Op.throws` の節の状態で、成功の状態は、`kept`。
     ///
-    /// 出どころの結果の状態は、元の状態から始めて、その出どころだけを当てたもの:
+    /// 発生源の結果の状態は、元の状態から始めて、その発生源だけを当てたもの:
     ///
-    /// 1. 運ぶもの: `carried.effects` の順に、運ばれた効果の表。続けて、その順に、その効果の投げる例外ごとに、投げる例外の表。
+    /// 1. 運ぶもの: `carried.effects` の順に、付随する効果の表。続けて、その順に、その効果の投げる例外ごとに、投げる例外の表。
     ///    続けて、`carried.calls` の順に（循環の op は、相手が循環の op のものを、飛ばす）、その `callee` の例外ごとに、今の
     ///    効果との組を、`unknown`。その `callee` の効果ごとに、今の例外との組と、成功の状態を、`unknown`。
     /// 2. `decorators` の適用: デコレータの状態の表。
     ///
-    /// op の、例外と効果の組の状態は、その組の状態を決めた出どころの、結果の状態が、どれも同じなら、その状態。違えば、`unknown`。
-    /// 決めた出どころがなければ、元の状態。元の例外と効果に、その組がなければ、`unknown`。成功の状態も、同じ決まり。
+    /// op の、例外と効果の組の状態は、その組の状態を決めた発生源の、結果の状態が、どれも同じなら、その状態。違えば、`unknown`。
+    /// 決めた発生源がなければ、元の状態。元の例外と効果に、その組がなければ、`unknown`。成功の状態も、同じ決まり。
     ///
-    /// 出どころが、組の状態を決めるのは、その結果に、その組があり、次のどちらかが成り立つとき:
+    /// 発生源が、組の状態を決めるのは、その結果に、その組があり、次のどちらかが成り立つとき:
     ///
     /// - 元の例外と効果に、その組がない。
     /// - 結果の状態が、元の状態と違う。
@@ -1853,7 +1853,7 @@ pub trait Requirements {
     /// 節の状態は、節の並びのうち、その例外を、節の例外に持つ節の `relations` が、`prevents` だけなら `prevented`、`keeps` だけ
     /// なら `kept`。ほか（どちらもない、どちらもある）は、`unknown`。
     ///
-    /// 運ばれた効果の表:
+    /// 付随する効果の表:
     ///
     /// | 効果 | 状態 |
     /// |---|---|
@@ -1883,9 +1883,9 @@ pub trait Requirements {
     /// | `halts` | 足す効果 `h` ごとに: ここで足した効果なら、今の例外（`X` を除いた後）との組は、`prevented`、成功の状態は、`prevented`。続けて、`h` の投げる例外ごとに、投げる例外の表。自分の効果は、`h` を、ここで足したときだけ、`h`（ほかは、どの効果も、ほかの効果） |
     ///
     /// 文の状態は、文を、書いた順に辿って決まる。辿る間、効果ごとに、今の状態を持つ。初めは、どの効果も `prevented`。例外の
-    /// 出どころは、例外と、そのときの、効果ごとの状態:
+    /// 発生源は、例外と、そのときの、効果ごとの状態:
     ///
-    /// | 書いたもの | 例外の出どころ | 先へ進むときの、今の状態 |
+    /// | 書いたもの | 例外の発生源 | 先へ進むときの、今の状態 |
     /// |---|---|---|
     /// | `Call` | 相手の例外ごとに、一つ。効果ごとに、今の状態に、相手の、その例外と効果の組の状態を、続けたもの | 効果ごとに、今の状態に、相手の、成功の状態を、続けたもの。相手が、`returns` が `NeverType` の op なら、進まない |
     /// | `exception` が空でない `ThrowBody` | その例外で、一つ。今の状態 | 進まない |
@@ -1897,20 +1897,20 @@ pub trait Requirements {
     ///
     /// - 相手の状態は、`OpCallee` なら、文を書いた op の名前空間から見た、指す op の状態。`EffectCallee` なら、その効果の、
     ///   成功の状態が `kept`、効果の投げる例外との組が `prevented`。`ProceedCallee` なら、元の状態。相手の効果でない効果の状態は、どれも `prevented`。`returns` を見るのは、`OpCallee` だけ。
-    /// - 代わりの名前の例外は、出どころにならない。
+    /// - 代わりの名前の例外は、発生源にならない。
     /// - 回の初めの状態は、効果ごとに: `for` の前の状態から、`body` を一度辿って進んだ状態が、前の状態と同じなら、その状態。
     ///   違えば、`unknown`。進まなければ、前の状態。`ForStmt` の `disjoint` は、見ない。
-    /// - `TryStmt` は、今の状態から、`body` を辿る。`body` の中の出どころは、文の出どころにならず、その try の受ける例外の
-    ///   出どころ。続けて、受ける例外ごとに、その出どころの状態を合流したものから、`catch.body` を辿る。その間、その `catch` の
+    /// - `TryStmt` は、今の状態から、`body` を辿る。`body` の中の発生源は、文の発生源にならず、その try の受ける例外の
+    ///   発生源。続けて、受ける例外ごとに、その発生源の状態を合流したものから、`catch.body` を辿る。その間、その `catch` の
     ///   名前の受けた例外は、その例外（同じ名前の `catch` が囲めば、いちばん内側のもの）: `CaughtSubject` の `name` が、その名前の `Match` は、`classify` の指す classify で、その
     ///   例外の当たるケース（`Requirement.ANALYZER_REQ71`）を、`cases` に持つアームだけを、辿る。先へ進むときの状態は、`body`
     ///   を進んだ状態と、受ける例外ごとに `catch.body` を進んだ状態の、合流。
-    /// - 例外と効果の組の状態は、文の出どころのうち、その例外のものの、その効果の状態の、合流。出どころのない例外の組は、
+    /// - 例外と効果の組の状態は、文の発生源のうち、その例外のものの、その効果の状態の、合流。発生源のない例外の組は、
     ///   決まらない。成功の状態は、文の終わりまで進んだときの、今の状態。進まなければ、`prevented`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req73(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req74 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ74: 配線の本体（`Requirement.ANALYZER_REQ64`）の、型の誤りを、診断にする: 受ける側の型に当てはまらない、呼び出しの引数と、
-    /// `return` の式（その中の、レコードの項目と、並びの要素も）と、相手より多い引数。重さは error。言葉（受ける側の型、引数の表、入るアーム、当てはめる先、`P'`、`D'`、レコードの model、当てはまる）は、
+    /// `return` の式（その中の、レコードの項目と、並びの要素も）と、相手より多い引数。重要度は error。言葉（受ける側の型、引数の表、入るアーム、当てはめる先、`P'`、`D'`、レコードの model、当てはまる）は、
     /// `Requirement.ANALYZER_REQ67` のもの。
     ///
     /// | 確かめる位置 | 外れたときのコード |
@@ -1962,7 +1962,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req74(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req75 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ75: 配線の本体（`Requirement.ANALYZER_REQ64`）の、`val`、値を入れる文、集める文、`for` の `of`、`??` の、型の誤りを、診断に
-    /// する: 重さは error。言葉（受ける側の型、当てはまる）は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
+    /// する: 重要度は error。言葉（受ける側の型、当てはまる）は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
     /// 決まりは、`Requirement.ANALYZER_REQ74` のもの。診断の位置は、どれも、その値か式。
     ///
     /// 入れる位置（`ValStmt.expr`、`AssignStmt.expr`、`CollectStmt.expr`）の表。`N` は、`AssignStmt` と `CollectStmt` では、
@@ -2019,7 +2019,7 @@ pub trait Requirements {
     /// - `MatchExpr` の、アームの本体の診断は、`Requirement.ANALYZER_REQ76`。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req75(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req76 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ76: 値の `match`（`MatchExpr`）の、アームの本体の、型の誤りを、診断にする: 重さは error。本体の数え方は、
+    /// analyzer_req76 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ76: 値の `match`（`MatchExpr`）の、アームの本体の、型の誤りを、診断にする: 重要度は error。本体の数え方は、
     /// `Requirement.ANALYZER_REQ68` のもの。受ける側の型は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
     /// 決まりは、`Requirement.ANALYZER_REQ74` のもの。
     ///
@@ -2051,7 +2051,7 @@ pub trait Requirements {
     ///   書いた順。`match` の表の診断は、その `match` の、アームの中の診断の前。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req76(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req77 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ77: 次の表の位置に書いた型の式のうち、当たるものは、診断にする: 重さは error、コードは `TYPE_REQ20`、位置は、その型の式の、
+    /// analyzer_req77 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ77: 次の表の位置に書いた型の式のうち、当たるものは、診断にする: 重要度は error、コードは `TYPE_REQ20`、位置は、その型の式の、
     /// 最初の字句。`U` は、`unknown` の `CoreType` と、それを中に持つ `OptionalType`。
     ///
     /// | 位置 | 当たる型の式 |
@@ -2064,7 +2064,7 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ39` の診断の後ろ。一つの宣言の中は、位置の順。
     /// 指している設計: hozo.analyzer.validKnownTypes、hozo.analyzer.positionDiagnostics、hozo.analyzer.parse
     fn analyzer_req77(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req78 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ78: 次の位置に書いた型の式のうち、写した型が、ambient の型を含むものは、診断にする: 重さは error、コードは `TYPE_REQ24`、位置は、
+    /// analyzer_req78 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ78: 次の位置に書いた型の式のうち、写した型が、ambient の型を含むものは、診断にする: 重要度は error、コードは `TYPE_REQ24`、位置は、
     /// その型の式の、最初の字句。
     ///
     /// - model の本体のフィールドの型、`override` の型、インデックスの値の型（union のアームに、その場で書いた model のものも）
@@ -2083,7 +2083,7 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ77` の診断の後ろ。一つの宣言の中は、位置の順。
     /// 指している設計: hozo.analyzer.validInspectableTypes、hozo.analyzer.positionDiagnostics、hozo.analyzer.parse
     fn analyzer_req78(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req79 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ79: 配線の本体の値のうち、要素を辿れないものは、最初の辿れない要素を、診断にする: 重さは error、コードは `RES_REQ3`、位置は、
+    /// analyzer_req79 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ79: 配線の本体の値のうち、要素を辿れないものは、最初の辿れない要素を、診断にする: 重要度は error、コードは `RES_REQ3`、位置は、
     /// その要素一つ（前後の `.` は、入らない）。
     ///
     /// 見る値と、辿る要素（値の IR は、`Requirement.ANALYZER_REQ64` の、名前の表）:
@@ -2130,7 +2130,7 @@ pub trait Requirements {
     /// `Requirement.ANALYZER_REQ82`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req80(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req81 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ81: 配線の本体（`Requirement.ANALYZER_REQ64`）に書いた名前は、次の表の、最初に当たる行のコードの診断にする: 重さは
+    /// analyzer_req81 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ81: 配線の本体（`Requirement.ANALYZER_REQ64`）に書いた名前は、次の表の、最初に当たる行のコードの診断にする: 重要度は
     /// error。表は、名前を書いた位置ごとに一つ。コードが「なし」の行は、診断にしない。
     ///
     /// 名前の「宣言の部分」と「残り」は、`Requirement.ANALYZER_REQ64` の、名前の値の表のもの。classify は、状態の分類と、
@@ -2197,7 +2197,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.analyze
     fn analyzer_req81(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req82 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ82: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）のうち、宣言の先を辿る名前は、次の表の、最初に当たる行のコードの
-    /// 診断にする: 重さは error。コードが「なし」の行は、診断にしない。
+    /// 診断にする: 重要度は error。コードが「なし」の行は、診断にしない。
     ///
     /// 残りの要素が辿れるかは、`Requirement.ANALYZER_REQ81` の、辿れる要素の表。state の `post`、`put`、`delete` は、どの
     /// 位置でも、辿れる。「別の名前空間」は、`Requirement.ANALYZER_REQ81` と同じ。
@@ -2213,7 +2213,7 @@ pub trait Requirements {
     /// | op の `calls` の節の名前で、宣言の部分が、state を指す | なし | |
     /// | ほか | `RES_REQ4` | 名前の全体 |
     ///
-    /// 効果の宛先 `effects X as A -> B` の `X` が、別の名前空間の、state か、状態の分類を指せば、診断にする: 重さは error、
+    /// 効果の宛先 `effects X as A -> B` の `X` が、別の名前空間の、state か、状態の分類を指せば、診断にする: 重要度は error、
     /// コードは `RES_REQ5`、位置は、その名前。
     ///
     /// - 宣言の部分が、頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指す名前は、診断にしない。
@@ -2222,7 +2222,7 @@ pub trait Requirements {
     /// - 語彙のファイルに書いた名前も、同じ。
     /// 指している設計: hozo.analyzer.validReached、hozo.analyzer.targetDiagnostics、hozo.analyzer.analyze
     fn analyzer_req82(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req83 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ83: デコレータの適用の引数に書いた値のうち、宣言の引数の型に当てはまらないものは、診断にする: 重さは error。言葉（受ける側の
+    /// analyzer_req83 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ83: デコレータの適用の引数に書いた値のうち、宣言の引数の型に当てはまらないものは、診断にする: 重要度は error。言葉（受ける側の
     /// 型、当てはまる）は、`Requirement.ANALYZER_REQ67` のもの。
     ///
     /// 見る適用は、要素の前に書いた適用（`Requirement.ANALYZER_REQ62`）のうち、指す宣言が、`decorator fn` か
@@ -2244,7 +2244,7 @@ pub trait Requirements {
     /// |---|---|
     /// | `\|` でつないだ、二つ以上で、`types` のどれかが、名前だけの union（`Requirement.ANALYZER_REQ25`）を指す `RefType` | なし |
     /// | `\|` でつないだ、二つ以上 | コードは `TYPE_REQ4` |
-    /// | `types` が、一つ | `Requirement.ANALYZER_REQ74` の値の表と、並びの中の確かめ。外れたときのコードは、「ほかの `CallArg.value`」の行のもの |
+    /// | `types` が、一つ | `Requirement.ANALYZER_REQ74` の値の表と、並びの中の検証。外れたときのコードは、「ほかの `CallArg.value`」の行のもの |
     /// | `types` が、二つ以上で、値が、どの受ける側の型にも、当てはまらない | コードは `TYPE_REQ4` |
     ///
     /// 値は、`Requirement.ANALYZER_REQ67` の値として、次のように読む:
@@ -2272,7 +2272,7 @@ pub trait Requirements {
     ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
     /// 指している設計: hozo.analyzer.validAppliedValues、hozo.analyzer.applicationDiagnostics、hozo.analyzer.analyze
     fn analyzer_req83(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req84 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ84: 配線の本体（`Requirement.ANALYZER_REQ64`）の、呼び出しとレコードに、必須の入力が欠けていれば、診断にする: 重さは error、
+    /// analyzer_req84 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ84: 配線の本体（`Requirement.ANALYZER_REQ64`）の、呼び出しとレコードに、必須の入力が欠けていれば、診断にする: 重要度は error、
     /// コードは `BIND_REQ4`。言葉（受ける側の型、当てはめる先、`D'`、レコードの model）は、`Requirement.ANALYZER_REQ67` のもの。
     ///
     /// 欠けている道。受ける側の型を持つ位置の値を、上の行から当てる:
@@ -2299,7 +2299,7 @@ pub trait Requirements {
     ///   見る所の診断は、その中の値の、型の診断の後ろ。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.analyze
     fn analyzer_req84(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req85 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ85: 配線の本体（`Requirement.ANALYZER_REQ64`）の、受けた例外の名前（`catch` の名前）の、書けない使い方を、診断にする: 重さは
+    /// analyzer_req85 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ85: 配線の本体（`Requirement.ANALYZER_REQ64`）の、受けた例外の名前（`catch` の名前）の、書けない使い方を、診断にする: 重要度は
     /// error、コードは `WIRE_REQ16`。言葉（受ける例外、受ける例外を決めたアーム）は、`Requirement.ANALYZER_REQ64` のもの。
     ///
     /// | 見る所 | 当たる条件 | 位置 |
@@ -2320,7 +2320,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.placedDiagnostics、hozo.analyzer.analyze
     fn analyzer_req85(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req86 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ86: デコレータの適用（`Requirement.ANALYZER_REQ62`）のうち、名前が、デコレータの宣言を指すのに、付けた要素に当たる宣言が、
-    /// 一つもないものは、診断にする: 重さは error、コードは `DEC_REQ1`、位置は、適用の名前（`@` の後ろ。タグも、同じ）。
+    /// 一つもないものは、診断にする: 重要度は error、コードは `DEC_REQ1`、位置は、適用の名前（`@` の後ろ。タグも、同じ）。
     ///
     /// - 名前が、デコレータの宣言を指さない適用は、ここでは、診断にしない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの、`Requirement.ANALYZER_REQ62` の表の要素に付けた適用。
@@ -2330,7 +2330,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validApplicationTargets、hozo.analyzer.applicationDiagnostics、hozo.analyzer.analyze
     fn analyzer_req86(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req87 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ87: 要素に付けた適用と、名前付きデコレータの宣言の、`=` の後ろの適用に書いた引数のうち、数か名前が、宣言の引数
-    /// （`Requirement.ANALYZER_REQ62` の引数の表の「宣言の引数」）に合わないものは、診断にする: 重さは error。コードは、
+    /// （`Requirement.ANALYZER_REQ62` の引数の表の「宣言の引数」）に合わないものは、診断にする: 重要度は error。コードは、
     /// 要素に付けた適用では `DEC_REQ11`、名前付きデコレータの宣言では `DEC_REQ12`。
     ///
     /// | 合わないもの | 位置 |
@@ -2353,7 +2353,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validApplicationArguments、hozo.analyzer.applicationDiagnostics
     fn analyzer_req87(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req88 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ88: `Requirement.ANALYZER_REQ83` の見る適用に書いた引数の値のうち、名前の指す宣言が、値を受ける宣言の引数
-    /// （`Requirement.ANALYZER_REQ83`）の型の、受けるものでない名前は、診断にする: 重さは error、コードは `DEC_REQ7`、
+    /// （`Requirement.ANALYZER_REQ83`）の型の、受けるものでない名前は、診断にする: 重要度は error、コードは `DEC_REQ7`、
     /// 位置は、その名前。`|` でつないだ値は、項ごとに見る。`[…]` の中は、見ない。
     ///
     /// | 受ける宣言の引数の `type` | 診断にする名前 |
@@ -2377,7 +2377,7 @@ pub trait Requirements {
     ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
     /// 指している設計: hozo.analyzer.validAppliedNames、hozo.analyzer.applicationDiagnostics
     fn analyzer_req88(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req89 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ89: 説明のコメント（`Requirement.ANALYZER_REQ61`）のタグのうち、次の表に当たるものは、診断にする: 重さは error。上の行が、
+    /// analyzer_req89 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ89: 説明のコメント（`Requirement.ANALYZER_REQ61`）のタグのうち、次の表に当たるものは、診断にする: 重要度は error。上の行が、
     /// 先で、タグ一つに、診断は一つ。誤りのあるタグ（`Requirement.ANALYZER_REQ1`）は、見ない。
     ///
     /// | タグ | 診断にするもの | コード | 位置 |
@@ -2411,7 +2411,7 @@ pub trait Requirements {
     ///   書いた順で、一つのコメントの中は、タグを書いた順。
     /// 指している設計: hozo.analyzer.validCommentTags、hozo.analyzer.commentDiagnostics
     fn analyzer_req89(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req90 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ90: classify のケースの書き方のうち、次の表に当たるものを、診断にする: 重さは error、コードは `CLS_REQ10`。
+    /// analyzer_req90 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ90: classify のケースの書き方のうち、次の表に当たるものを、診断にする: 重要度は error、コードは `CLS_REQ10`。
     ///
     /// | classify | 当たるもの | 位置 |
     /// |---|---|---|
@@ -2426,7 +2426,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validExceptionCases、hozo.analyzer.caseDiagnostics
     fn analyzer_req90(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req91 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ91: `decorator fn` の本体の、値の位置の名前と、呼び出しの名前（`Requirement.ANALYZER_REQ81` の表の名前）のうち、次の表に
-    /// 当たるものを、診断にする: 重さは error、位置は、名前の最初の要素。
+    /// 当たるものを、診断にする: 重要度は error、位置は、名前の最初の要素。
     ///
     /// | 名前 | コード |
     /// |---|---|
@@ -2437,7 +2437,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validPlacedValues
     fn analyzer_req91(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req92 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ92: `decorator fn` の本体の、包む相手の呼び出し（包む相手を受ける引数の名前を呼ぶもの）のうち、次の表に当たるものを、
-    /// 診断にする: 重さは error、コードは `DEC_REQ15`。
+    /// 診断にする: 重要度は error、コードは `DEC_REQ15`。
     ///
     /// | 呼び出し | 位置 |
     /// |---|---|
@@ -2449,7 +2449,7 @@ pub trait Requirements {
     /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
     /// 指している設計: hozo.analyzer.validPlacedValues
     fn analyzer_req92(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req93 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ93: デコレータの宣言のうち、次の表に当たるものを、診断にする: 重さは error。
+    /// analyzer_req93 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ93: デコレータの宣言のうち、次の表に当たるものを、診断にする: 重要度は error。
     ///
     /// | 宣言 | 当たるもの | コード | 位置 |
     /// |---|---|---|---|
@@ -2471,7 +2471,7 @@ pub trait Requirements {
     ///   `trees` と同じ順で、一つの宣言の中は、書いた順。
     /// 指している設計: hozo.analyzer.validDecoratorDecls、hozo.analyzer.decoratorDiagnostics
     fn analyzer_req93(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req94 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ94: 効果の、行の遷移（`Requirement.ANALYZER_REQ80` の `as` の節）のうち、次の表に当たるものを、診断にする: 重さは error、
+    /// analyzer_req94 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ94: 効果の、行の遷移（`Requirement.ANALYZER_REQ80` の `as` の節）のうち、次の表に当たるものを、診断にする: 重要度は error、
     /// コードは `STATE_REQ7`。上の行が、先で、一つの効果に、診断は、一つまで。言葉（`T`、行の引数、行の分類）は、
     /// `Requirement.ANALYZER_REQ80` のもの。
     ///
@@ -2491,7 +2491,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validRows、hozo.analyzer.transitionDiagnostics
     fn analyzer_req94(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req95 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ95: `bind` が、op に当たる位置（`Requirement.ANALYZER_REQ69` の「`b` が `O` に当たる位置」）のうち、次の表に当たるものを、
-    /// 診断にする: 重さは error。位置は、どれも、その `bind` の、状態の名前。`b` は、`Program.binds` の `Bind`、`O` は、
+    /// 診断にする: 重要度は error。位置は、どれも、その `bind` の、状態の名前。`b` は、`Program.binds` の `Bind`、`O` は、
     /// IR の op（同じ名前の op は、先頭だけ）。
     ///
     /// | 当たるもの | コード | 数 |
@@ -2505,7 +2505,7 @@ pub trait Requirements {
     ///   `BIND_REQ5` を、`a` の順。
     /// 指している設計: hozo.analyzer.validBinds、hozo.analyzer.decoratorDiagnostics
     fn analyzer_req95(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req96 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ96: op の宣言の節のうち、次の表に当たるものを、診断にする: 重さは error。
+    /// analyzer_req96 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ96: op の宣言の節のうち、次の表に当たるものを、診断にする: 重要度は error。
     ///
     /// | 当たるもの | コード | 位置 | 数 |
     /// |---|---|---|---|
@@ -2519,7 +2519,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validOpClauses、hozo.analyzer.opDiagnostics
     fn analyzer_req96(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req97 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ97: 本体を持つ op の、`throws` の節に書いた `prevents` と `keeps` のうち、本体の文の状態と合わないものを、診断にする:
-    /// 重さは error、コードは `REL_REQ3`。位置は、その op の `span` の始まり（長さは、ない）。op ごとに、一つまで。
+    /// 重要度は error、コードは `REL_REQ3`。位置は、その op の `span` の始まり（長さは、ない）。op ごとに、一つまで。
     ///
     /// 合わないのは、`Op.throws` の節の例外 `x` と、`own.effects` の効果 `e` の組で、次のどちらも成り立つもの。節の状態と、
     /// `own` は、`Requirement.ANALYZER_REQ73` のもの:
@@ -2533,7 +2533,7 @@ pub trait Requirements {
     /// - 診断の並びは、`Requirement.ANALYZER_REQ96` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
     /// 指している設計: hozo.analyzer.validRelations、hozo.analyzer.opDiagnostics
     fn analyzer_req97(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req98 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ98: `never` を返す op（`returns` が `NeverType`）のうち、次の表に当たるものを、診断にする: 重さは error、コードは
+    /// analyzer_req98 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ98: `never` を返す op（`returns` が `NeverType`）のうち、次の表に当たるものを、診断にする: 重要度は error、コードは
     /// `THROWS_REQ1`。当たる行ごとに、一つで、並びは、表の順。
     ///
     /// | 当たるもの | 位置 |
@@ -2549,7 +2549,7 @@ pub trait Requirements {
     /// - 診断の並びは、`Requirement.ANALYZER_REQ97` の診断の後ろで、`Requirement.ANALYZER_REQ29` の診断と同じ決まりの順。
     /// 指している設計: hozo.analyzer.validNeverOps、hozo.analyzer.opDiagnostics
     fn analyzer_req98(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req99 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ99: 配線の本体の、値の位置に書いた式のうち、次の表に当たるものを、診断にする: 重さは error、コードは `WIRE_REQ2`、
+    /// analyzer_req99 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ99: 配線の本体の、値の位置に書いた式のうち、次の表に当たるものを、診断にする: 重要度は error、コードは `WIRE_REQ2`、
     /// 位置は、その式。
     ///
     /// | 値の位置 | 当たる式 |
@@ -2566,7 +2566,7 @@ pub trait Requirements {
     /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
     /// 指している設計: hozo.analyzer.validPlacedValues
     fn analyzer_req99(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req100 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ100: 配線の本体の `match`（受けた例外を分ける `catch` も）のうち、対象が、分類に合わないものを、診断にする: 重さは error。
+    /// analyzer_req100 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ100: 配線の本体の `match`（受けた例外を分ける `catch` も）のうち、対象が、分類に合わないものを、診断にする: 重要度は error。
     /// 次の表を、上から見て、最初に当たる行だけ。
     ///
     /// | 分類（`by` の名前） | 当たる `match` | コード | 位置 |
@@ -2586,7 +2586,7 @@ pub trait Requirements {
     /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
     /// 指している設計: hozo.analyzer.validPlacedValues
     fn analyzer_req100(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req101 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ101: 配線の本体の `match`（受けた例外を分ける `catch` も）のうち、アームが、分類のケースと合わないものを、診断にする: 重さは
+    /// analyzer_req101 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ101: 配線の本体の `match`（受けた例外を分ける `catch` も）のうち、アームが、分類のケースと合わないものを、診断にする: 重要度は
     /// error。
     ///
     /// | 当たるもの | コード | 位置 |

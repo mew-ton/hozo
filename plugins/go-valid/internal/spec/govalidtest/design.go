@@ -17,8 +17,8 @@ type Requirements interface {
 	//   - アームの型が、union と同じ名前空間の model で、その model が `Validate` を持つ（その構造体が、アームの値）。
 	//   - アームの型が、`Validate` を持つ型への `ref` で、アームの値が、包む型（別の名前空間の model、scalar）。包む型に、`Validate` を出す（`Requirement.GOVALID_REQ2`（出力するファイル））。
 	//
-	// - そのほかの形のアームの中に、`Validate` を持つ型がある仕様は、`Requirement.GOVALID_REQ8` が断る。
-	// - `View` が見る側のために合成した model（基底が出さない: 言語の約束 `language.contracts.Base.Targets`。`plugins/language/spec/language.hozo`）は、確かめる型に数えない（`Check.Targets`）。Go の型にもならない。
+	// - そのほかの形のアームの中に、`Validate` を持つ型がある仕様は、`Requirement.GOVALID_REQ8` が拒否する。
+	// - `View` が見る側のために合成した model（ベースが出さない: 言語の契約 `language.contracts.Base.Targets`。`plugins/language/spec/language.hozo`）は、確かめる型に数えない（`Check.Targets`）。Go の型にもならない。
 	//
 	// このケースの細部は、決定 GOVALID_ADR1 が決めた。
 	// 指している設計: なし
@@ -30,7 +30,7 @@ type Requirements interface {
 	// - メソッドは、宣言順に、型ごとに一つ: `func (v <Scalar>) Validate() error`、`func (m <Model>) Validate() error`。値のレシーバ。入口のパッケージの別名からも、そのまま呼べる。
 	// - N の union（`arms`）の、包む型のアーム（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「union」）で、アームの型が `Validate` を持つ型への `ref` のものには、union の宣言の位置に、アームの順で、`func (v <Union><アーム名>) Validate() error { return v.Value.Validate() }` を出す（コメントは `// Validate は union <FQN> のアーム <名前>（<型>）の制約を確かめる。違反がなければ nil。`）。
 	// - 違反の列（`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列））は `*runtime.ValidationError`（`Requirement.GOVALID_REQ6`（違反の形））で返す。列が空なら `nil`。
-	// - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`main/spec/config.hozo`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていない仕様は、`Requirement.GOVALID_REQ7` が断る（黙って確かめずに済ませない）。
+	// - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の定義元（`main/spec/config.hozo`「型の定義元」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていない仕様は、`Requirement.GOVALID_REQ7` が拒否する（黙って確かめずに済ませない）。
 	// - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`（違反の形））と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`（model の Validate））の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り（作れる正規表現の上限は、Go の標準ライブラリ `regexp` のもの。go-valid は、自分では測らない）、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
 	// - メソッドの中の局所の名前（レシーバ `v` / `m`、違反を集める `violations`）が、このファイルが import するパッケージの名前（元の scalar の名前空間のパッケージ）と当たれば、局所の名前の方の末尾に `_` を足す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3` の「局所の名前」と同じ扱い）。
 	// 指している設計: なし
@@ -54,7 +54,7 @@ type Requirements interface {
 	// ```
 	//
 	// 確かめる順と、違反の道は、`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列）、`Check.Path`（違反の道）の
-	// scalar のもの。元の scalar の確かめは `violations = validAppend(violations, "", <元の型>(v).Validate())`、自分に付いた制約は
+	// scalar のもの。元の scalar の検証は `violations = validAppend(violations, "", <元の型>(v).Validate())`、自分に付いた制約は
 	// `Requirement.GOVALID_REQ5`（制約の条件の、Go の式）の式。
 	// 指している設計: なし
 	GOVALID_REQ3(t *testing.T)
@@ -80,7 +80,7 @@ type Requirements interface {
 	// 確かめる順と、違反の道は、`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列）、`Check.Path`（違反の道）の
 	// model のもの。フィールドごとの二つは、次のとおりに書く。
 	//
-	// 1. フィールドの型の確かめ: `violations = validAppend(violations, "<フィールド名>", m.<F>.Validate())`。
+	// 1. フィールドの型の検証: `violations = validAppend(violations, "<フィールド名>", m.<F>.Validate())`。
 	// 2. フィールドに付いた制約: 値を `m.<F>` とした、`Requirement.GOVALID_REQ5`（制約の条件の、Go の式）の式。
 	//
 	// フィールドの型が包まれているとき:
@@ -100,7 +100,7 @@ type Requirements interface {
 	GOVALID_REQ4(t *testing.T)
 	// GOVALID_REQ5 は、要求 hozo.govalid.Requirement.GOVALID_REQ5: 制約の条件の、Go の式。
 	//
-	// どの制約が、何に付けられるかの持ち主は `plugins/valid/spec/requirements.hozo`、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
+	// どの制約が、何に付けられるかのオーナーは `plugins/valid/spec/requirements.hozo`、どの値を通すかのオーナーは `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
 	//
 	// | `valid` | 条件（違反のとき真） | 元の型 |
 	// |---|---|---|
@@ -113,12 +113,12 @@ type Requirements interface {
 	//
 	// - 「元の型」は、`plugins/valid/spec/requirements.hozo`の言うもの。
 	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`（通す値と、違反の名前） の表のもの。
-	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない（未決: #738）。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/spec/vocab.hozo「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR1）。利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で書き、go-valid は読まない。
+	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない（未決: #738）。使われた仕様は、`Requirement.GOVALID_REQ9` が拒否する。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/spec/vocab.hozo「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR1）。利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で書き、go-valid は読まない。
 	// 指している設計: なし
 	GOVALID_REQ5(t *testing.T)
 	// GOVALID_REQ6 は、要求 hozo.govalid.Requirement.GOVALID_REQ6: 違反の形。
 	//
-	// `go-valid` の出力と、それを呼ぶ相乗りが使う `github.com/mew-ton/hozo/plugins/go/runtime` の型（置き場は、パッケージ `runtime` の説明 `plugins/go/runtime/doc.go`）。
+	// `go-valid` の出力と、それを呼ぶアドオンが使う `github.com/mew-ton/hozo/plugins/go/runtime` の型（置き場は、パッケージ `runtime` の説明 `plugins/go/runtime/doc.go`）。
 	//
 	// ```go
 	// type Violation struct { Path, Constraint string }       // Path は違反の道（Check.Path）、Constraint は違反の名前
@@ -129,10 +129,10 @@ type Requirements interface {
 	// `validAppend(dst, path, err)` は、`err` が `*runtime.ValidationError` なら、その違反の `Path` に `path` を、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の前置の規則で前置して、`dst` に足す。それ以外のエラーは、`Constraint` にその文言を入れた違反一つにする。
 	// 指している設計: なし
 	GOVALID_REQ6(t *testing.T)
-	// GOVALID_REQ7 は、要求 hozo.govalid.Requirement.GOVALID_REQ7: `Validate` を持つ、別の名前空間の型を使うなら、その型の置き場の単位は、go-valid を並べている。
+	// GOVALID_REQ7 は、要求 hozo.govalid.Requirement.GOVALID_REQ7: `Validate` を持つ、別の名前空間の型を使うなら、その型の定義元の単位は、go-valid を並べている。
 	//
-	// 別の名前空間 M の、`Validate` を持つ型を、フィールドに持つか、scalar の元の型にする仕様は、M の型の置き場の単位（`main/spec/config.hozo`
-	// 「型の置き場」）が go-valid を並べていなければ、断る: `Validate` は、型の定義のパッケージにしか書けず（`Requirement.GOVALID_REQ2`（出力するファイル））、
+	// 別の名前空間 M の、`Validate` を持つ型を、フィールドに持つか、scalar の元の型にする仕様は、M の型の定義元の単位（`main/spec/config.hozo`
+	// 「型の定義元」）が go-valid を並べていなければ、拒否する: `Validate` は、型の定義のパッケージにしか書けず（`Requirement.GOVALID_REQ2`（出力するファイル））、
 	// その単位が出さなければ、呼ぶ先がない。
 	// 指している設計: hozo.govalid.ValidateHomeWithoutGoValid
 	GOVALID_REQ7(t *testing.T)
@@ -140,26 +140,26 @@ type Requirements interface {
 	//
 	// フィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）が union で、そのアームの型が、`ref` でないか
 	// （`optional`、`array`）、インデックスの model か、別の union への `ref` で、その中（同じに、通して見たもの。union なら、
-	// そのアームも）に `Validate` を持つ型がある仕様は、断る（断る範囲は、未決: #738）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、
+	// そのアームも）に `Validate` を持つ型がある仕様は、拒否する（拒否する範囲は、未決: #738）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、
 	// `Requirement.GOVALID_REQ1`（Validate を持つ型） の「union のアームの検証」が言う二つ。
 	// 指している設計: hozo.govalid.UncheckableArm
 	GOVALID_REQ8(t *testing.T)
 	// GOVALID_REQ9 は、要求 hozo.govalid.Requirement.GOVALID_REQ9: 確かめる制約は、語彙 `valid` の、標準の五つだけ。
 	//
-	// 標準でない `valid` の制約（ほかのプラグインの語彙のファイルが、名前空間 `valid` に足したデコレータ）が付いた仕様は、断る:
+	// 標準でない `valid` の制約（ほかのプラグインの語彙のファイルが、名前空間 `valid` に足したデコレータ）が付いた仕様は、拒否する:
 	// 中身を人が書く制約に、実装を渡す形が、まだない（`Requirement.GOVALID_REQ5`（制約の条件の、Go の式））。
 	//
-	// 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR1。
+	// 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかのオーナーの決定 VALID_ADR1。
 	// 指している設計: hozo.govalid.CustomConstraint
 	GOVALID_REQ9(t *testing.T)
 	// GOVALID_REQ10 は、要求 hozo.govalid.Requirement.GOVALID_REQ10: `Validate` を持つ model は、`validate` という名前のフィールドを持たない。
 	//
-	// 持つ仕様は、断る: Go で、フィールド `Validate` と、メソッド `Validate` が、当たる。
+	// 持つ仕様は、拒否する: Go で、フィールド `Validate` と、メソッド `Validate` が、当たる。
 	// 指している設計: hozo.govalid.FieldNamedValidate
 	GOVALID_REQ10(t *testing.T)
 	// GOVALID_REQ11 は、要求 hozo.govalid.Requirement.GOVALID_REQ11: 設定 `[emit.options.go-valid]` は、キーを持たない。
 	//
-	// 知らないキーのある設定は、断る（go-valid のオプションは、ない）。
+	// 知らないキーのある設定は、拒否する（go-valid のオプションは、ない）。
 	// 指している設計: hozo.govalid.UnknownOption
 	GOVALID_REQ11(t *testing.T)
 	// VALID_REQ1 は、要求 valid.contracts.Constraint.VALID_REQ1: 通す値と、違反の名前。
@@ -173,7 +173,7 @@ type Requirements interface {
 	// | `pattern(regex)` | 元の型が `string` | 正規表現 `regex` が、値のどこかに当たる（値の全体に当てるなら、`^` と `$` を書く） | `pattern` |
 	// | `format(name)` | 元の型が `string` | 名前 `name` の形式（Constraint.VALID_REQ2）の文字列 | `format` |
 	//
-	// 「元の型」の決め方の持ち主は `plugins/valid/spec/requirements.hozo`。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）の持ち主は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
+	// 「元の型」の決め方のオーナーは `plugins/valid/spec/requirements.hozo`。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）のオーナーは、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
 	//
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
 	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/spec/requirements.hozo`）。
@@ -184,7 +184,7 @@ type Requirements interface {
 	// このケースの細部は、決定 GOVALID_ADR1 が決めた。
 	// 指している設計: なし
 	VALID_REQ1(t *testing.T)
-	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #738）。
+	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が拒否する。形式を足す道: 未決: #738）。
 	//
 	// | `name` | 通す文字列 |
 	// |---|---|
@@ -215,7 +215,7 @@ type Requirements interface {
 	//     引数（`main/spec/grammar.hozo`「exception / effect / read」）。
 	//   - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
 	//   - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
-	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
+	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を拒否するかと、拒否する範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
 	//     違ってよい（未決: #738）。
 	//
 	// 規則の写しは、`plugins/valid/validvocab` の `Checked`。
@@ -227,12 +227,12 @@ type Requirements interface {
 	// 違反の名前（`Constraint.VALID_REQ1`（通す値と、違反の名前）の表）を持つ。違反は、次の順に確かめて、**すべて集める**（最初の一つで
 	// 止めない）。
 	//
-	// - **scalar**: 元の型が、確かめる scalar なら、まず、その確かめ。次に、自分に付いた制約を、書かれた順に。
+	// - **scalar**: 元の型が、確かめる scalar なら、まず、その検証。次に、自分に付いた制約を、書かれた順に。
 	// - **model**: フィールドの順に、フィールドごとに、次の二つを、この順で。どちらもないフィールドは、飛ばす。
-	//  1. フィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）が、確かめる型なら、その値の確かめ。
+	//  1. フィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）が、確かめる型なら、その値の検証。
 	//  2. フィールドに付いた制約を、書かれた順に。
 	//
-	// - **union**: 値が当たっているアームの型が、確かめる scalar か model なら、その値の確かめ。そうでなければ、違反はない。
+	// - **union**: 値が当たっているアームの型が、確かめる scalar か model なら、その値の検証。そうでなければ、違反はない。
 	//
 	// フィールドの型が包まれているとき:
 	//
@@ -259,10 +259,10 @@ type Requirements interface {
 	// | 配列のフィールドの要素 | `<フィールドの名前>[<添字>]`。添字は、0 から数えた十進。入れ子の配列は、続けて書く（`grid[0][1]`） |
 	// | インデックスの model の値 | `<フィールドの名前>[<キー>]`。キーは、キーの文字列 |
 	//
-	//   - **中の値の確かめ**（`Check.Order`（確かめる順と、違反の列）の、フィールドの型の確かめ）が返した違反は、その違反の道に、
+	//   - **中の値の検証**（`Check.Order`（確かめる順と、違反の列）の、フィールドの型の検証）が返した違反は、その違反の道に、
 	//     その値への道（上の表）を前置する: 違反の道が `""` なら、その値への道だけ。そうでなければ、`<その値への道>.<違反の道>`
 	//     （`lines[2].quantity`、`next.next.name`）。
-	//   - 元の scalar の確かめが返した違反と、union の、値が当たっているアームの確かめが返した違反は、道を変えない: 道に、アームの名前は、
+	//   - 元の scalar の検証が返した違反と、union の、値が当たっているアームの検証が返した違反は、道を変えない: 道に、アームの名前は、
 	//     入れない（通信の上の値にも、アームの名前は、ない）。
 	//   - 道に足すのは、この規則の文字だけ。フィールドの名前と、キーの文字列は、そのまま書く（逃がさない）。
 	//

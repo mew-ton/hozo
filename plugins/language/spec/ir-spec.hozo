@@ -36,14 +36,14 @@ namespace hozo.language {
      * 表面構文から IR への正規化規則（一つの意味は一つの形にする）。
      *
      * @spec.rule 名前空間の入れ子・分割は FQN 1 つに併合し `decls` を出現順連結。修飾なし参照は FQN 化。戻り値省略は `returns` なし。`T??` は `T?`
-     * @spec.rule 形の語 `list<T>` / `nullable<T>` / `single<T>` は `array(T)` / `optional(T)` / `T` へ展開し、`state` は正規化型から `shape` と `element` を決める
+     * @spec.rule コンテナ型キーワード `list<T>` / `nullable<T>` / `single<T>` は `array(T)` / `optional(T)` / `T` へ展開し、`state` は正規化型から `shape` と `element` を決める
      * @spec.rule `model D extends B` は `B.fields` を複写して `Override` を適用し追加フィールドを末尾に連結、`extends` に `base` / `removed` / `overridden` を記録（デコレータ・説明も継承）
      * @spec.rule `export` は `exported: true`（付けられない宣言は持たない）。`reads` / `effects` / `throws` / ユニオンメンバーのユニオンは平らに展開し、`reads` 重複は最初の出現へ寄せる
      * @spec.rule `val a, b: T;` は名前ごとの `val` 文に分解。`disjoint` の単文アームは `block: false`、ブロックアームは `block: true`。`{ item }` は `{ item: item }`。位置引数は呼び出し先 `param` 名へ対応付け。`5m` はナノ秒整数へ変換
      * @spec.rule `X as else` は `by: "else"`、`X as none` は `by: "none"` かつ `Classify.absent` に記録。`match` の `else =>` は残余ケースを宣言順に `cases` へ展開し `else: true`。アーム本体 `none` は `body: none`
      * @spec.rule ユニオン内インライン model `Ready: { ... }` は `<ユニオン FQN>.Ready`（`synthesizedFrom` 付き）としてユニオン直後に合成しアーム型を `ref` にする。名前付きデコレータ適用は元デコレータへ展開し `via` を記録。残りの引数は `list` 値 1 件へまとめる
      * @spec.rule デコレータの `reads` / `effects` 節は `$param:` を置換して `Op.carried` に置き、`Op.reads` / `Op.effects` には足さない。複数行 `throws` は節ごとに `Relation` が異なるためまとめない
-     * @spec.rule op の型は、出どころごとに分けて持つ: 書いたもの（`Op.reads` / `Op.effects` / `Op.throws`）、本体か `calls` の節から算出した型のうち、効果と読む状態（`Op.inferred`）、算出した型に、書いたものを合わせた、デコレータを当てる前の型（`Op.own`）、デコレータを合わせた後の型（`Op.signature`）
+     * @spec.rule op の型は、発生源ごとに分けて持つ: 書いたもの（`Op.reads` / `Op.effects` / `Op.throws`）、本体か `calls` の節から算出した型のうち、効果と読む状態（`Op.inferred`）、算出した型に、書いたものを合わせた、デコレータを当てる前の型（`Op.own`）、デコレータを合わせた後の型（`Op.signature`）
      * @spec.scope 正規化しないもの: op の引数並び（そのまま保持）、デコレータの `throws` / `catches` 節順（差し引き結果は `Signature` に保持）
      */
     Normalization;
@@ -52,7 +52,7 @@ namespace hozo.language {
      * その名前空間から見た IR（`View`）とプラグイン送信用分割形（`Spec` + `OutputView`）。
      *
      * @spec.rule `View` は単位と出力対象名前空間の組ごとに作成し、`Program` 全体に加えて `viewer`・`config`（単位設定とマニフェスト由来の `seams` / `languageOptions`）・`files`・`namespaces`・`ops`（`Sig(O, viewer)` と `viewer` 側 `bind` 反映済み `ViewedSignature`）・`entries` を持つ
-     * @spec.rule `namespaces[M]` の他名前空間の型置き場は `config.index` 一致、なければ `config.base` 一致の先頭を選ぶ。`ops` は `export` 有無によらず全 op を持ち、`Entry` / `EntrySource` / `EntryStep` のフィールドは省略しない
+     * @spec.rule `namespaces[M]` の他名前空間の型の定義元は `config.index` 一致、なければ `config.base` 一致の先頭を選ぶ。`ops` は `export` 有無によらず全 op を持ち、`Entry` / `EntrySource` / `EntryStep` のフィールドは省略しない
      * @spec.rule `emit` 要求では複数出力で重複する `Spec`（`version`・`program`・`namespaces`）と出力ごとの `OutputView`（`viewer`・`config`・`files`・`entries`・`ops`・`synthesized`）へ分けて送り、SDK が `viewer` の `decls` 末尾へ `synthesized` を連結して `View` を復元する
      * @spec.scope 正本型は `plugins/language/spec/ir.hozo` の `View`・`Spec`・`OutputView` 等
      */
@@ -73,7 +73,7 @@ namespace hozo.language {
      * IR の版と互換性方針。
      *
      * @spec.rule `Program.version` と `View.version` は同じ値で、今の版は `"0.42"` とする
-     * @spec.rule `Program` / `View` 構造、プラグインとのやり取りの形、プラグインが分岐に使う IR 固定名（核の型名・標準分類ケース名）、マニフェストのキー、配布語彙宣言が変わったときに版を上げる（構造が変わらない意味変更では上げない）
+     * @spec.rule `Program` / `View` 構造、プラグインとのやり取りの形、プラグインが分岐に使う IR 固定名（コア型名・標準分類ケース名）、マニフェストのキー、配布語彙宣言が変わったときに版を上げる（構造が変わらない意味変更では上げない）
      * @spec.rule 0.x の間はあらゆる変更で版を上げ、hozoc とプラグインの版を完全一致させる
      * @spec.rule 1.0 以降は `<major>.<minor>` 形式とし、追加のみはマイナー版、破壊的変更はメジャー版を上げる
      * @spec.scope 版の照合手順は `plugins/language/spec/plugin-protocol.hozo`「版の合わせ方」。過去の版履歴は git 履歴に委ねる
@@ -89,7 +89,7 @@ namespace hozo.language {
      * | FQN の位置が持つ宣言の種類 | 代わり | 中身 |
      * |---|---|---|
      * | 型（`RefType.target`） | `$missing:type` | どの型にも渡せ、どの型からも受ける型。フィールドや要素を辿った先の型も、`$missing:type` |
-     * | `model` の `extends` の先と、例外の形（`Exception.shape`） | `$missing:model` | どの名前のフィールドも持つ model。フィールドの型は `$missing:type` |
+     * | `model` の `extends` の先と、例外ペイロード（`Exception.shape`） | `$missing:model` | どの名前のフィールドも持つ model。フィールドの型は `$missing:type` |
      * | `scalar` の `extends` の先 | `$missing:scalar` | 元が `$missing:type` の scalar |
      * | 呼び出しと、`calls`、`implicit calls` の相手 | `$missing:fn` | 引数を幾つでも受け、`$missing:type` を返す op。読む状態、効果、例外は、何でもありうる |
      * | `reads` の節の read か状態 | `$missing:read` | 引数を幾つでも受け、`$missing:type` を返す read。読む状態は `$missing:state` |

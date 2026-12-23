@@ -25,7 +25,7 @@ type Position struct {
 	Col  int64 `json:"col"`
 }
 
-// DiagnosticData は指摘の、機械が読む補足（項目は断り方の例外の引数）。項目の名前から、値の並びを引く。
+// DiagnosticData は指摘の、機械が読む補足（項目はエラー例外の引数）。項目の名前から、値の並びを引く。
 type DiagnosticData map[string][]string
 
 // Diagnostic は検査やプラグインが報告する一件の指摘（`hozo.diagnostics`）
@@ -81,7 +81,7 @@ func (LanguageMismatch) HozoException() string { return "hozo.compiler.LanguageM
 
 var _ runtime.Exception = LanguageMismatch{}
 
-// OutputConflict: 複数の出どころが同じファイルに書こうとした
+// OutputConflict: 複数の発生源が同じファイルに書こうとした
 type OutputConflict struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -128,7 +128,7 @@ func (Crashed) HozoException() string { return "hozo.compiler.Crashed" }
 
 var _ runtime.Exception = Crashed{}
 
-// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった
+// MalformedOutput: プラグインの出力が、規定された形式（JSON）でなかった
 type MalformedOutput struct{}
 
 func (MalformedOutput) Error() string         { return "hozo.compiler.MalformedOutput" }

@@ -16,7 +16,7 @@ type OutputFile = types.OutputFile
 // Position は位置（1 始まりの行と列）
 type Position = types.Position
 
-// DiagnosticData は指摘の、機械が読む補足（項目は断り方の例外の引数）。項目の名前から、値の並びを引く。
+// DiagnosticData は指摘の、機械が読む補足（項目はエラー例外の引数）。項目の名前から、値の並びを引く。
 type DiagnosticData = types.DiagnosticData
 
 // Diagnostic は検査やプラグインが報告する一件の指摘（`hozo.diagnostics`）
@@ -34,7 +34,7 @@ type ConfigInvalid = types.ConfigInvalid
 // LanguageMismatch: 一つの単位のトランスパイラの language がそろっていない
 type LanguageMismatch = types.LanguageMismatch
 
-// OutputConflict: 複数の出どころが同じファイルに書こうとした
+// OutputConflict: 複数の発生源が同じファイルに書こうとした
 type OutputConflict = types.OutputConflict
 
 // TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（TESTS_REQ1）
@@ -50,7 +50,7 @@ type UnknownNamespace = types.UnknownNamespace
 // 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
 type Crashed = types.Crashed
 
-// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった
+// MalformedOutput: プラグインの出力が、規定された形式（JSON）でなかった
 type MalformedOutput = types.MalformedOutput
 
 // CheckResult は検査の結果（誤りではない指摘）

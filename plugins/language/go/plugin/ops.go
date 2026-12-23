@@ -6,25 +6,25 @@ import "context"
 
 // Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。New が返す。
 type Ops interface {
-	// ReadVocabulary は語彙の、言語に依らない決まりを確かめる（頼みごと read。穴 17: read は予約語で、op の名前に書けない）。
+	// ReadVocabulary は語彙の、言語に依らない決まりを確かめる（リクエスト read。穴 17: read は予約語で、op の名前に書けない）。
 	//
 	// 引数:
 	//   - req: 要求 @returns 応答
 	ReadVocabulary(ctx context.Context, req ReadRequest) (ReadResponse, error)
 
-	// Emit は受け持つ出力のすべてを、まとめて展開する（頼みごと emit）。
+	// Emit は受け持つ出力のすべてを、まとめて展開する（リクエスト emit）。
 	//
 	// 引数:
 	//   - req: 要求 @returns 応答
 	Emit(ctx context.Context, req EmitRequest) (EmitResponse, error)
 
-	// Coverage はカバレッジのファイルから、どのファイルの、どの行が実行されたかを取り出す（頼みごと coverage）。
+	// Coverage はカバレッジのファイルから、どのファイルの、どの行が実行されたかを取り出す（リクエスト coverage）。
 	//
 	// 引数:
 	//   - req: 要求 @returns 応答
 	Coverage(ctx context.Context, req CoverageRequest) (CoverageResponse, error)
 
-	// Import はほかの形式のファイルを、IR に取り込む（頼みごと import。形だけ）。
+	// Import はほかの形式のファイルを、IR に取り込む（リクエスト import。形だけ）。
 	//
 	// 引数:
 	//   - req: 要求 @returns 応答
@@ -34,25 +34,25 @@ type Ops interface {
 // Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
-	// ReadVocabulary は語彙の、言語に依らない決まりを確かめる（頼みごと read。穴 17: read は予約語で、op の名前に書けない）。
+	// ReadVocabulary は語彙の、言語に依らない決まりを確かめる（リクエスト read。穴 17: read は予約語で、op の名前に書けない）。
 	//
 	// 引数:
 	//   - req: 要求 @returns 応答
 	ReadVocabulary(ctx context.Context, req ReadRequest) (ReadResponse, error)
 
-	// Emit は受け持つ出力のすべてを、まとめて展開する（頼みごと emit）。
+	// Emit は受け持つ出力のすべてを、まとめて展開する（リクエスト emit）。
 	//
 	// 引数:
 	//   - req: 要求 @returns 応答
 	Emit(ctx context.Context, req EmitRequest) (EmitResponse, error)
 
-	// Coverage はカバレッジのファイルから、どのファイルの、どの行が実行されたかを取り出す（頼みごと coverage）。
+	// Coverage はカバレッジのファイルから、どのファイルの、どの行が実行されたかを取り出す（リクエスト coverage）。
 	//
 	// 引数:
 	//   - req: 要求 @returns 応答
 	Coverage(ctx context.Context, req CoverageRequest) (CoverageResponse, error)
 
-	// Import はほかの形式のファイルを、IR に取り込む（頼みごと import。形だけ）。
+	// Import はほかの形式のファイルを、IR に取り込む（リクエスト import。形だけ）。
 	//
 	// 引数:
 	//   - req: 要求 @returns 応答

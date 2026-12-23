@@ -19,7 +19,7 @@ pub struct Loaded {
     pub transpilers: Vec<String>,
     /// 配線の本体の上限（`[hozo].max_bindings`、`[hozo].max_nesting`）
     pub limits: hozo_lint::generated::Limits,
-    /// 規則の重さの設定（`[lint]`）
+    /// 規則の重要度の設定（`[lint]`）
     pub settings: Vec<hozo_lint::generated::Setting>,
     /// 設定を読んで見つけた誤り
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,

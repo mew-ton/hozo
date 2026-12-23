@@ -37,7 +37,7 @@ func (UnreadableFieldType) HozoException() string { return "hozo.http.Unreadable
 var _ runtime.Exception = UnreadableFieldType{}
 
 // UnsendableUnion: メッセージに、union と、満たさないアームと、理由（アームの型が、フィールドを持つ model でも、リテラルの型でもない。リテラルの型の
-// 二つのアームの、JSON の値が同じ。印も、決め手もない）を示す。位置は op
+// 二つのアームの、JSON の値が同じ。印も、固有フィールドもない）を示す。位置は op
 type UnsendableUnion struct{}
 
 func (UnsendableUnion) Error() string         { return "hozo.http.UnsendableUnion" }

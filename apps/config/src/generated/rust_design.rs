@@ -7,7 +7,7 @@
 pub trait Requirements {
     /// config_req1 は、要求 hozo.config.Requirement.CONFIG_REQ1: 設定のファイルがなければ、設定は、既定の値。診断は、返さない。
     ///
-    /// `sources` の既定の値の持ち主は、`main/spec/config.hozo`「形」の鍵 `sources`。
+    /// `sources` の既定の値のオーナーは、`main/spec/config.hozo`「形」の鍵 `sources`。
     /// 指している設計: hozo.config.load
     fn config_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req2 は、要求 hozo.config.Requirement.CONFIG_REQ2: `[hozo].sources` は、文字列の配列で、書いた並びが、そのまま、設定の `sources` になる。
@@ -15,15 +15,15 @@ pub trait Requirements {
     /// テーブル `hozo` か、その鍵 `sources` がなければ、`sources` は、既定の値（`Requirement.CONFIG_REQ1`）。
     /// 指している設計: hozo.config.load
     fn config_req2(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req3 は、要求 hozo.config.Requirement.CONFIG_REQ3: TOML として読めない中身は、断る: 診断を一つ返し、設定は、既定の値（`Requirement.CONFIG_REQ1`）。
+    /// config_req3 は、要求 hozo.config.Requirement.CONFIG_REQ3: TOML として読めない中身は、拒否する: 診断を一つ返し、設定は、既定の値（`Requirement.CONFIG_REQ1`）。
     /// 指している設計: hozo.config.load
     fn config_req3(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req4 は、要求 hozo.config.Requirement.CONFIG_REQ4: `hozo` がテーブルでないか、`hozo.sources` が文字列の配列でない中身は、断る: 診断を一つ返し、`sources` は、既定の値
+    /// config_req4 は、要求 hozo.config.Requirement.CONFIG_REQ4: `hozo` がテーブルでないか、`hozo.sources` が文字列の配列でない中身は、拒否する: 診断を一つ返し、`sources` は、既定の値
     /// （`Requirement.CONFIG_REQ1`）。
     /// 指している設計: hozo.config.load
     fn config_req4(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req5 は、要求 hozo.config.Requirement.CONFIG_REQ5: `[hozo].plugin_dirs` と `[hozo].vocabularies` は、文字列の配列で、書いた並びが、そのまま、`Loaded.pluginDirs` と
-    /// `Loaded.vocabularies` になる。鍵がなければ、空。文字列の配列でなければ、断る: 鍵ごとに、診断を一つ返し、値は、空。
+    /// `Loaded.vocabularies` になる。鍵がなければ、空。文字列の配列でなければ、拒否する: 鍵ごとに、診断を一つ返し、値は、空。
     ///
     /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
     /// - 設定のファイルがないときと、TOML として読めないときも、空。
@@ -57,19 +57,19 @@ pub trait Requirements {
     /// 指している設計: hozo.config.missing
     fn config_req10(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req11 は、要求 hozo.config.Requirement.CONFIG_REQ11: `[hozo].max_bindings` と `[hozo].max_nesting` は、0 以上の整数で、`Loaded.limits` の `maxBindings` と `maxNesting` になる。
-    /// 鍵がなければ、既定の値: `max_bindings` は 5、`max_nesting` は 3。0 以上の整数でなければ、断る: 鍵ごとに、診断を一つ返し、
+    /// 鍵がなければ、既定の値: `max_bindings` は 5、`max_nesting` は 3。0 以上の整数でなければ、拒否する: 鍵ごとに、診断を一つ返し、
     /// 値は、既定の値。
     ///
     /// - 小数（`5.0`）、文字列（`"5"`）、負の整数（`-1`）は、0 以上の整数でない。
     /// - 設定のファイルがないときと、TOML として読めないときと、`hozo` がテーブルでないときも、既定の値。
     /// 指している設計: hozo.config.load
     fn config_req11(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req12 は、要求 hozo.config.Requirement.CONFIG_REQ12: `[lint]` は、テーブルで、鍵ごとの値は、重さ（`"off"`、`"warning"`、`"error"`）。鍵と重さの組が、`Loaded.settings` になる。
+    /// config_req12 は、要求 hozo.config.Requirement.CONFIG_REQ12: `[lint]` は、テーブルで、鍵ごとの値は、重要度（`"off"`、`"warning"`、`"error"`）。鍵と重要度の組が、`Loaded.settings` になる。
     /// 並びは、鍵の、バイトの辞書順。
     ///
     /// - テーブル `lint` がなければ、空。設定のファイルがないときと、TOML として読めないときも、空。
-    /// - `lint` がテーブルでなければ、断る: 診断を一つ返し、`settings` は、空。
-    /// - 値が、重さでない鍵（`naming = "silent"`、`naming = 1`）は、断る: 鍵ごとに、診断を一つ返し、その鍵は、`settings` に
+    /// - `lint` がテーブルでなければ、拒否する: 診断を一つ返し、`settings` は、空。
+    /// - 値が、重要度でない鍵（`naming = "silent"`、`naming = 1`）は、拒否する: 鍵ごとに、診断を一つ返し、その鍵は、`settings` に
     ///   入れない。ほかの鍵は、入れる。
     /// - 鍵が、規則の鍵かは、確かめない: どの規則の鍵でもない鍵も、`settings` に入れ、診断にしない。
     /// - `hozo` がテーブルでないときも、`[lint]` は、読む。

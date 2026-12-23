@@ -1,5 +1,5 @@
 // Hozo の字句・構文仕様（EBNF）。
-// パーサーは main/internal/syntax、予約語・核の型一致検証は main/internal/syntax/token/token_test.go。
+// パーサーは main/internal/syntax、予約語・コア型一致検証は main/internal/syntax/token/token_test.go。
 
 namespace hozo.grammar {
   /**
@@ -21,7 +21,7 @@ namespace hozo.grammar {
     LexicalAndComments;
 
     /**
-     * 予約語・文脈キーワード・核の型と形の名前 14 語・核の印（`main/internal/syntax/token/token_test.go` がこの節と実装の一致を検証する）。
+     * 予約語・文脈キーワード・コア型と形の名前 14 語・コアマーカー（`main/internal/syntax/token/token_test.go` がこの節と実装の一致を検証する）。
      *
      * @spec.rule 予約語（宣言の頭）: `namespace` `model` `scalar` `union` `state` `fn` `op` `exception` `effect` `read` `classify` `decorator` `bind` `ambient`
      * @spec.rule 予約語（修飾）: `export` `override`
@@ -29,8 +29,8 @@ namespace hozo.grammar {
      * @spec.rule 予約語（文の頭と値）: `val` `return` `match` `disjoint` `collect` `default` `else` `none` `throw` `try` `catch`
      * @spec.rule 予約語（リテラル）: `true` `false`
      * @spec.rule 文脈キーワード: `outer`（`outer throws` 直前）、`implicit`（`implicit fn`/`read`/`effect`/`decorator`/`calls` 直前）、`field` `variant` `param`（デコレータの `for`/`any` 位置）、`post` `put` `delete`（状態操作位置）
-     * @spec.rule 核の型と形の名前（予約語ではない）: `string` `boolean` `int` `float` `datetime` `date` `time` `duration` `unknown` `void` `never` `list` `nullable` `single` の 14 語は字句として `Ident` とし、型の位置でのみその型になる（同名型・分類宣言は `RES_REQ7`）
-     * @spec.rule 核の印: `@repeatable`・`@entry`・`@hint`・`@fakeable`（デコレータ宣言専用）、`@extern`（op 宣言専用）。`default` は旧記法誤認防止のため予約語維持（`FieldName`/`DecoratorName` のみ使用可）。`is`・`omit`・`const`・`condition` は非予約語
+     * @spec.rule コア型と形の名前（予約語ではない）: `string` `boolean` `int` `float` `datetime` `date` `time` `duration` `unknown` `void` `never` `list` `nullable` `single` の 14 語は字句として `Ident` とし、型の位置でのみその型になる（同名型・分類宣言は `RES_REQ7`）
+     * @spec.rule コアマーカー: `@repeatable`・`@entry`・`@hint`・`@fakeable`（デコレータ宣言専用）、`@extern`（op 宣言専用）。`default` は旧記法誤認防止のため予約語維持（`FieldName`/`DecoratorName` のみ使用可）。`is`・`omit`・`const`・`condition` は非予約語
      */
     @spec.follows(hozo.resolve.ResolveSpec.MergingAndDuplicates)
     @adr.decided(hozo.decisions.language.Decision400.LANG_ADR430, hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.language.Decision200.LANG_ADR259, hozo.decisions.language.Decision400.LANG_ADR444)
@@ -87,7 +87,7 @@ namespace hozo.grammar {
      * 型の構文。
      *
      * @spec.rule `Type = TypePrefix { "[" "]" | "?" } [ OnType ]`, `TypePrefix = CoreType | LiteralType | ( "list" | "nullable" | "single" ) "<" Type ">" | QualifiedName`, `LiteralType = String | Int | Float | Bool`, `OnType = "on" CaseRef { "|" CaseRef }`, `CaseRef = QualifiedName`, `CoreType = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "time" | "duration" | "unknown"`
-     * @spec.rule 日時 4 型の意味: `datetime`（ある瞬間）、`date`（時刻帯なし暦日）、`time`（時刻帯なし時刻）、`duration`（時間長）。`Duration` リテラルは型不可（`SYN_REQ3`）。型 union `A | B` と旧 `T<C.K>` は `SYN_REQ3`（`<>` は形の語専用、`on` 後ろに `[]`/`?` 不可、`CaseRef` は 2 要素以上必須）
+     * @spec.rule 日時 4 型の意味: `datetime`（ある瞬間）、`date`（時刻帯なし暦日）、`time`（時刻帯なし時刻）、`duration`（時間長）。`Duration` リテラルは型不可（`SYN_REQ3`）。型 union `A | B` と旧 `T<C.K>` は `SYN_REQ3`（`<>` はコンテナ型キーワード専用、`on` 後ろに `[]`/`?` 不可、`CaseRef` は 2 要素以上必須）
      * @spec.rule `void` は `ReturnType` 専用、`never` は `ReturnType`/`Override`/`classify of`/`case of` の 4 箇所専用。`match`/`catch` の `by` 後続は任意の修飾名として構文受理し、単一語 `list`/`nullable` は標準分類、それ以外の分類判定は名前解決で行う（`single` のコードは未決: #733）
      */
     @spec.follows(hozo.types.TypesSpec.TypeKinds, hozo.types.TypesSpec.ShapesAndEquality)

@@ -1,10 +1,10 @@
-// 語彙 cli（決定 CLI_ADR1）。**持ち主は、このファイル**: 語彙のプラグイン cli が、マニフェストの vocabulary で配る（読み込みの規則は
+// 語彙 cli（決定 CLI_ADR1）。**オーナーは、このファイル**: 語彙のプラグイン cli が、マニフェストの vocabulary で配る（読み込みの規則は
 // main/spec/vocab.hozo「読み込み」）。名前空間は二つ。
 //   - cli: 語彙の宣言（デコレータ）と、その意味。語彙を使う仕様が読む。
-//   - cli.contracts: 語彙 cli を実装するトランスパイラが、生成した CLI の振る舞いで満たす約束（引数の解釈、終了コード、表示、使い方）。実装する
-//     プラグイン（Go は go-cli）のプロジェクトが、ケースごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
+//   - cli.contracts: 語彙 cli を実装するトランスパイラが、生成した CLI の振る舞いで満たす契約（引数の解釈、終了コード、表示、使い方）。実装する
+//     プラグイン（Go は go-cli）のプロジェクトが、ケースごとの、テストの枠を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-cli/spec/go-cli.hozo）は、ここの意味の上に、その言語での書き方を重ねる。語彙を使う仕様が守る、使い方の決まり
-// （入力の model に書けるもの。反した仕様は、語彙のプラグイン cli が断る）の持ち主は、配らない要求 plugins/cli/spec/requirements.hozo の
+// （入力の model に書けるもの。反した仕様は、語彙のプラグイン cli が拒否する）のオーナーは、配らない要求 plugins/cli/spec/requirements.hozo の
 // hozo.cli.Requirement。
 //
 // ## 出典からの変更
@@ -15,7 +15,7 @@
 /** コマンドラインの語彙（http と同じ位置づけの語彙プラグイン） */
 namespace cli {
   /**
-   * op をサブコマンドとして公開する。付ける op には export が要る（断るのは、語彙のプラグイン cli。plugins/cli/spec/requirements.hozo の
+   * op をサブコマンドとして公開する。付ける op には export が要る（拒否するのは、語彙のプラグイン cli。plugins/cli/spec/requirements.hozo の
    * hozo.cli.Requirement.CLI_REQ6）。
    *
    * @param name サブコマンドの名前
@@ -25,7 +25,7 @@ namespace cli {
 
   /**
    * 位置引数として受け取る。位置は、この引数で言い、フィールドの宣言の順からは読まない。位置は、1 から、重なりも抜けもなく続く
-   * （断るのは、語彙のプラグイン cli。plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ7）。array のフィールドは、
+   * （拒否するのは、語彙のプラグイン cli。plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ7）。array のフィールドは、
    * その位置から後ろの、残りすべてを受け取る（cli.contracts.Run.Arguments）。
    *
    * @param position 1 から数える位置
@@ -73,12 +73,12 @@ namespace cli {
    */
   decorator exitCode(code: int) for exception;
 
-  /** 語彙 cli の、言語に依らない約束 */
+  /** 語彙 cli の、言語に依らない契約 */
   namespace contracts {
     /**
      * 生成した CLI の振る舞い: 語彙 cli を実装するトランスパイラ（Go は go-cli: plugins/go-cli/spec/go-cli.hozo）が出す CLI が、引数をどう読み、
      * op をどう呼び、何をどこに表示し、どの終了コードで終わるかは、この分類のケースが言うとおりでなければならない。実装するトランスパイラは、
-     * どれも、これに合わせ、自分のプロジェクトの要求として、ケースごとのテストの口を埋める。その言語での書き方（関数と型の名前と形、
+     * どれも、これに合わせ、自分のプロジェクトの要求として、ケースごとのテストの枠を埋める。その言語での書き方（関数と型の名前と形、
      * 表示の差し替え方、値の読み方の細目）は、そのトランスパイラの仕様が決める（決定 CLI_ADR1）。違ってよい振る舞いは、ケースが、違ってよいと
      * 書く。書いていなければ、違いは、トランスパイラの不具合。
      *
@@ -135,7 +135,7 @@ namespace cli {
        * - 例外: `{"error": "<例外の FQN>", "value": <運ぶ値>}`。運ぶ値は、例外の値の JSON（引数の名前をキーにしたオブジェクト）で、引数のない
        *   例外は、`value` を省く。形は、語彙 `http` の失敗の応答と同じ（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ5`（失敗の応答））。
        *   宣言の例外に当たらない誤りは `{"error": "<誤りのメッセージ>"}`。
-       * - 値の JSON の形は、言語の基底への約束 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。
+       * - 値の JSON の形は、言語のベースへの契約 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。
        *   合わせる作業（未決: #739）が済むまで、トランスパイラごとに違ってよい。
        */
       Outcome;
@@ -150,7 +150,7 @@ namespace cli {
        * - 位置引数の名前は、フィールドの名前を大文字と `_` にしたもの（`dryRun` は `DRY_RUN`）。残りを受け取る位置引数は `<名前>...`。
        *   値を取らないフラグは `--name` だけ、ほかは `--name <型の名前>`。
        * - `<prog>` は、実行したプログラムのパスの、最後の要素。
-       * - 見出し、括弧、付記の書き方と、コマンドの一行の説明の整え方の持ち主は、未決: #738。
+       * - 見出し、括弧、付記の書き方と、コマンドの一行の説明の整え方のオーナーは、未決: #738。
        */
       Usage;
     }

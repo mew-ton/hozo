@@ -12,7 +12,7 @@ func (UnionColumn) HozoException() string { return "hozo.gosqlite.UnionColumn" }
 
 var _ runtime.Exception = UnionColumn{}
 
-// NameCollision: メッセージに、入口のパッケージと、当たった名前と、当たった二つを示す。位置は、当たった宣言（基底の名前を生んだ宣言。go-sqlite の
+// NameCollision: メッセージに、入口のパッケージと、当たった名前と、当たった二つを示す。位置は、当たった宣言（ベースの名前を生んだ宣言。go-sqlite の
 // 名前どうしなら、後ろの状態）
 type NameCollision struct{}
 
