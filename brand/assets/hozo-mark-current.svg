@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Hozo">
+  <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.23 22.21 L25.77 31.76 L31.74 28.31 L39.69 37.45 L54.78 28.74" />
+    <path d="M44.91 20.70 L38.94 24.15 L44.91 25.88" />
+    <path d="M25.77 31.76 V47.17 M31.74 28.31 V43.72 M39.69 37.45 V52.86" />
+  </g>
+  <path d="M28.38 11.16 L44.91 20.70 V25.88 L54.78 28.74 V44.15 L39.69 52.86 L31.74 43.72 L25.77 47.17 L9.23 37.62 V22.21 Z" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

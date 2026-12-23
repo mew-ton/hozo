@@ -1,0 +1,105 @@
+// Hozo 全体のブランディング方針とデザイン大原則（正本）。
+// 大原則（判断軸・思想）を上位に置き、具体的なアイコン SVG やデザイントークンは下位の `brand/` 配下へ分離して管理する（決定 REPO_ADR182）。
+// このプロジェクト（ルート hozo.toml）は出力単位を持たずコード生成しない。
+
+/** Hozo のブランディング方針・デザイン大原則 */
+namespace hozo.brand {
+  /**
+   * Hozo のデザイン大原則（判断軸・思想）。
+   * 具体的な UI 表現や色・線種の選定は、この大原則に照らして下位のビジュアルシステム（`brand/`）と各 UI 設計で判断する。
+   */
+  @spec.contract
+  export classify DesignPrinciple of never {
+    /**
+     * 設計図は自由に描けるべきだ。
+     *
+     * @spec.rule 思考や作図に構造的なレイアウトや決まった型を積極的に持ち込まない
+     * @spec.rationale 設計の思考は一方向に整列せず、自由な余白と配置の中で構造が立ち上がるため
+     * @spec.scope Web IDE を含む Hozo の作図・設計 UI 全般
+     */
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    FreeformDrafting;
+
+    /**
+     * 人間も AI も自由に描け、その記述すべてが設計として意味を持つ。
+     *
+     * @spec.rule 人も AI も同じ場で自由に描けるようにし、置かれた記述はすべて設計（`.hozo`）として意味を持たせる
+     * @spec.rule 設計と無関係な装飾を UI 側に置かない
+     * @spec.rationale 単なる自由描画（使い捨ての絵）と、窮屈な厳密入力の二項対立を超え、自由な記述がそのまま生きた仕様になる体験を作るため
+     * @spec.scope Web IDE・レビュービュー・設計支援 UI 全般
+     */
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    EveryMarkIsDesign;
+
+    /**
+     * 共に製図し、責務の領域を分ける（下描きと墨入れ）。
+     *
+     * @spec.rule AI は一緒に設計し共に製図するパートナーとして扱う一方、設計の最終的な責務は明確に人間にあるものとする
+     * @spec.rule AI の提案（下描き）と人が責任を持って確定した設計（墨入れ）を含め、人と AI の責務の領域をデザインによって明確に分ける
+     * @spec.rationale AI 駆動で設計を高速化しつつ、仕様の責任境界を曖昧にしないため
+     * @spec.scope AI 協働・起案レビュー・仕様確定に関わる UI 設計全般
+     */
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    SharedDraftingSplitResponsibility;
+
+    /**
+     * 木組みの精密さと建築製図の静けさを保つ。
+     *
+     * @spec.rule 主役は設計の構造と境界そのものとし、道具としての静けさと精密さを保って設計の事実を濁らせない
+     * @spec.rationale 過度な装飾や視覚ノイズが、境界の整合性や設計上の欠けの読み取りを妨げるため
+     * @spec.scope Hozo のプロダクト UI・図面表現・ドキュメント全般
+     */
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    QuietJoineryAndDrafting;
+
+    /**
+     * 釘を打たないし、打たせない。
+     *
+     * @spec.rule 特定のプログラミング言語・フレームワーク・製品・実装技術に固執させるデザインにはしない
+     * @spec.rationale ほぞ接ぎが釘を使わず接合部の形だけで構造を組むように、Hozo も特定技術への固定を避け、構造と境界そのものの普遍的な視覚言語を守るため
+     * @spec.scope Hozo のブランド・UI 語彙・図面記法・アイコン全般
+     */
+    @spec.follows(hozo.spec.Principle.TargetAgnosticTypes)
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    NoNails;
+  }
+
+  /**
+   * 大原則から導くビジュアルシステムの方向性（具体的な SVG・色トークンの正本は `brand/` 配下に置く）。
+   */
+  @spec.guideline
+  export classify VisualDirection of never {
+    /**
+     * ブランドの世界観は「精密な木組み × 建築製図」とする。
+     *
+     * @spec.rule 民芸的な装飾和風に寄せず、現代建築の製図と精密な木組み（ジョイナリー）の構造美を基調とする
+     * @spec.scope Hozo 全体のブランド・UI・ドキュメント
+     */
+    @spec.follows(DesignPrinciple.QuietJoineryAndDrafting, DesignPrinciple.NoNails)
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    Worldview;
+
+    /**
+     * 暫定シンボルアイコンは「蟻枘（凸パーツ 1 つ）の立体アウトライン（建築製図スタイル）」とする。
+     *
+     * @spec.rule アルファベットや複数部品の噛み合わせ図にせず、凸パーツ 1 つだけを立体（等角投影）の純粋なアウトラインで描く
+     * @spec.rule 外郭をやや太く、内側稜線をやや細くした建築製図の線幅強弱を用い、中身は透過とする
+     * @spec.rationale 平面の凹凸はプラグイン・パズルと誤認されやすく、立体の蟻枘アウトラインにすることで「中身は書かず接合部の形だけ定義する」思想と木工の枘を固有に伝えられるため
+     * @spec.scope 正本 SVG は `brand/assets/` に置く（暫定版として運用し、必要に応じて比率・細部を改訂する）
+     */
+    @spec.follows(DesignPrinciple.QuietJoineryAndDrafting, DesignPrinciple.NoNails)
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    SymbolMark;
+
+    /**
+     * カラーシステムは「墨藍 × 製図和紙 × 檜・真鍮」を基調とし、ライト優先・ダーク両対応とする。
+     *
+     * @spec.rule ブランドアクセントに檜・真鍮を採り、赤系は診断エラー・契約違反専用として衝突を避ける
+     * @spec.rule 人と AI の責務分離（下描きと墨入れ）およびハーネス段・診断状態は、色だけに頼らず線種や数字と組み合わせて識別できるようにする
+     * @spec.scope 正本トークンは `brand/tokens.json` と `brand/tokens.css` に置く
+     */
+    @spec.follows(DesignPrinciple.SharedDraftingSplitResponsibility, DesignPrinciple.QuietJoineryAndDrafting)
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    ColorSystem;
+  }
+}

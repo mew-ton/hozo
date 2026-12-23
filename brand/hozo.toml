@@ -1,0 +1,6 @@
+# Hozo ブランドのビジュアルシステム（トークン・アイコン資産）のプロジェクト（コード生成なし）
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../plugins"]
+projects     = [".."]
+vocabularies = ["design", "fs"]
