@@ -189,13 +189,13 @@ namespace hozo.lint {
   // ---- 段 `classified`: 分類の宣言一つ ----
 
   /** 重なるケース名と、二つ目からの、残りのケース（`as else`）と、`as none` のケースを探す */
-  fn validCaseNames(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ1>;
+  fn validCaseNames(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ1>;
 
   /** ケースを一つも持たない分類を探す */
-  fn validCaseCount(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ2>;
+  fn validCaseCount(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ2>;
 
   /** 対象のない分類（`of never`）の、`as` を持つケースを探す */
-  fn validBareCases(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ9>;
+  fn validBareCases(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ9>;
 
   /** 段: 分類の宣言ごとに、ケースを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
@@ -206,22 +206,22 @@ namespace hozo.lint {
   // ---- 段 `decorated`: デコレータの宣言一つ ----
 
   /** `throws` と `catches` が、打ち消し合う例外を探す */
-  fn validNetThrows(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ6>;
+  fn validNetThrows(unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ6>;
 
   /** 本体の `return` を探す */
-  fn validNoReturn(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ17>;
+  fn validNoReturn(unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ17>;
 
   /** 本体のあるデコレータの、`catches` の節を探す */
-  fn validBodyClauses(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ18>;
+  fn validBodyClauses(unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ18>;
 
   /** 振る舞いを言う節か、本体か、`@entry` を持つ宣言に付けた `@hint` を探す */
-  fn validHint(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ22>;
+  fn validHint(unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ22>;
 
   /** `throws` の節に、二度書いた例外を探す */
-  fn validDecoratorThrowsOnce(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.REL_REQ1>;
+  fn validDecoratorThrowsOnce(unit: language.ir.Decorator): list<LintError on Rule.REL_REQ1>;
 
   /** `prevents` と `keeps` を、両方持つ、例外の節を探す */
-  fn validDecoratorRelationKind(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.REL_REQ4>;
+  fn validDecoratorRelationKind(unit: language.ir.Decorator): list<LintError on Rule.REL_REQ4>;
 
   /** 段: デコレータの宣言ごとに、節、本体を確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
@@ -232,7 +232,7 @@ namespace hozo.lint {
   // ---- 段 `stated`: 状態、効果、bind の宣言一つ ----
 
   /** 要素の型が `optional` の状態を探す */
-  fn validElement(program: language.ir.Program, unit: language.ir.State): list<LintError on Rule.STATE_REQ3>;
+  fn validElement(unit: language.ir.State): list<LintError on Rule.STATE_REQ3>;
 
   /** 効果の宛先の操作のうち、状態の形にないものを探す */
   fn validTargetOperation(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ1>;
@@ -241,7 +241,7 @@ namespace hozo.lint {
   fn validRowForm(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ8>;
 
   /** `throws` に、二度書いた例外を探す */
-  fn validEffectThrowsOnce(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.REL_REQ1>;
+  fn validEffectThrowsOnce(unit: language.ir.Effect): list<LintError on Rule.REL_REQ1>;
 
   /** 形が、`single` でも `nullable` でもない状態の `bind` を探す */
   fn validBindShape(program: language.ir.Program, unit: language.ir.Bind): list<LintError on Rule.BIND_REQ6>;
