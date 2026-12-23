@@ -943,7 +943,7 @@ pub struct Body {
     /// 単位の FQN
     pub name: String,
     pub span: hozo_ir::generated::Span,
-    /// 単位が、値を返すか: 返す型が、`never` でなく、ある op と、例外
+    /// 単位が、`return` を書けるか: 返す型（`never` も）を書いた op と、例外
     pub valued: bool,
     /// 単位が、核の印 `extern` を持つ op か
     pub extern_: bool,
