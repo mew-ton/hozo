@@ -69,8 +69,6 @@ pub struct LeavesFake {
     pub valid_list_writes: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
     pub wired: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, crate::generated::Limits), Vec<crate::generated::LintError>>,
     pub valid_exhaustive: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_subject_type: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_match_form: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_else: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_caught_cases: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_disjoint_throws: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
@@ -337,14 +335,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_exhaustive.call("LeavesFake.valid_exhaustive", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_exhaustive(program, unit)))
-    }
-
-    fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_subject_type.call("LeavesFake.valid_subject_type", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_subject_type(program, unit)))
-    }
-
-    fn valid_match_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_match_form.call("LeavesFake.valid_match_form", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_match_form(program, unit)))
     }
 
     fn valid_else(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

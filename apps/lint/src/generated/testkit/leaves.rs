@@ -869,34 +869,6 @@ pub struct ValidExhaustiveCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidSubjectTypeCases は、op hozo.lint.validSubjectType の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidSubjectTypeCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidSubjectTypeCase;
-}
-
-/// ValidSubjectTypeCase は、op hozo.lint.validSubjectType の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidSubjectTypeCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
-/// ValidMatchFormCases は、op hozo.lint.validMatchForm の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidMatchFormCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidMatchFormCase;
-}
-
-/// ValidMatchFormCase は、op hozo.lint.validMatchForm の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidMatchFormCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidElseCases は、op hozo.lint.validElse の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidElseCases {
     /// ok は、正常に終わるケース。
@@ -1061,8 +1033,6 @@ pub trait LeafCases {
     fn valid_list_writes(&self) -> &dyn ValidListWritesCases;
     fn wired(&self) -> &dyn WiredCases;
     fn valid_exhaustive(&self) -> &dyn ValidExhaustiveCases;
-    fn valid_subject_type(&self) -> &dyn ValidSubjectTypeCases;
-    fn valid_match_form(&self) -> &dyn ValidMatchFormCases;
     fn valid_else(&self) -> &dyn ValidElseCases;
     fn valid_caught_cases(&self) -> &dyn ValidCaughtCasesCases;
     fn valid_disjoint_throws(&self) -> &dyn ValidDisjointThrowsCases;
@@ -1699,26 +1669,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validExhaustive/OK", || {
         let k = c.valid_exhaustive().ok();
         let got = leaves.valid_exhaustive(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validSubjectType/OK", || {
-        let k = c.valid_subject_type().ok();
-        let got = leaves.valid_subject_type(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validMatchForm/OK", || {
-        let k = c.valid_match_form().ok();
-        let got = leaves.valid_match_form(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

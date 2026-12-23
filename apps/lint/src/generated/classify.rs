@@ -54,8 +54,6 @@ pub enum Rule {
     NsReq5,
     StateReq6,
     MatchReq2,
-    MatchReq6,
-    MatchReq7,
     MatchReq8,
     MatchReq9,
     DisjReq1,
@@ -114,8 +112,6 @@ impl Rule {
             Rule::NsReq5 => "NS_REQ5",
             Rule::StateReq6 => "STATE_REQ6",
             Rule::MatchReq2 => "MATCH_REQ2",
-            Rule::MatchReq6 => "MATCH_REQ6",
-            Rule::MatchReq7 => "MATCH_REQ7",
             Rule::MatchReq8 => "MATCH_REQ8",
             Rule::MatchReq9 => "MATCH_REQ9",
             Rule::DisjReq1 => "DISJ_REQ1",
@@ -317,14 +313,6 @@ pub trait RuleCases {
     fn match_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ2"))
     }
-    /// match_req6 はケース MATCH_REQ6 の述語。
-    fn match_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ6"))
-    }
-    /// match_req7 はケース MATCH_REQ7 の述語。
-    fn match_req7(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ7"))
-    }
     /// match_req8 はケース MATCH_REQ8 の述語。
     fn match_req8(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ8"))
@@ -399,8 +387,6 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("NS_REQ5", Rule::NsReq5, c.ns_req5(v)),
             ("STATE_REQ6", Rule::StateReq6, c.state_req6(v)),
             ("MATCH_REQ2", Rule::MatchReq2, c.match_req2(v)),
-            ("MATCH_REQ6", Rule::MatchReq6, c.match_req6(v)),
-            ("MATCH_REQ7", Rule::MatchReq7, c.match_req7(v)),
             ("MATCH_REQ8", Rule::MatchReq8, c.match_req8(v)),
             ("MATCH_REQ9", Rule::MatchReq9, c.match_req9(v)),
             ("DISJ_REQ1", Rule::DisjReq1, c.disj_req1(v)),

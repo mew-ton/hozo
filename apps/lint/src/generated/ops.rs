@@ -349,16 +349,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExhaustive"))
     }
 
-    /// valid_subject_type は `match` の対象のうち、型を、分類の対象の型に渡せないものを探す
-    fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validSubjectType"))
-    }
-
-    /// valid_match_form は `match` のうち、形が、分類に合わないものを探す
-    fn valid_match_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validMatchForm"))
-    }
-
     /// valid_else はケースを一つも受けない、`else` のアームを探す
     fn valid_else(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validElse"))
@@ -535,10 +525,6 @@ pub trait WiredCalls {
 pub trait BranchedCalls {
     /// valid_exhaustive は op hozo.lint.validExhaustive を呼ぶ。
     fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_subject_type は op hozo.lint.validSubjectType を呼ぶ。
-    fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_match_form は op hozo.lint.validMatchForm を呼ぶ。
-    fn valid_match_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_else は op hozo.lint.validElse を呼ぶ。
     fn valid_else(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_caught_cases は op hozo.lint.validCaughtCases を呼ぶ。
@@ -896,16 +882,6 @@ impl Impl {
         self.leaves.valid_exhaustive(program, unit)
     }
 
-    /// valid_subject_type は `match` の対象のうち、型を、分類の対象の型に渡せないものを探す
-    pub(crate) fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_subject_type(program, unit)
-    }
-
-    /// valid_match_form は `match` のうち、形が、分類に合わないものを探す
-    pub(crate) fn valid_match_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_match_form(program, unit)
-    }
-
     /// valid_else はケースを一つも受けない、`else` のアームを探す
     pub(crate) fn valid_else(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_else(program, unit)
@@ -1187,14 +1163,6 @@ impl WiredCalls for Impl {
 impl BranchedCalls for Impl {
     fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_exhaustive(program, unit)
-    }
-
-    fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_subject_type(program, unit)
-    }
-
-    fn valid_match_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_match_form(program, unit)
     }
 
     fn valid_else(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {

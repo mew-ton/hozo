@@ -153,6 +153,10 @@ pub trait RuleExamples {
     fn throws_req1(&self) -> crate::generated::ParseError;
     /// wire_req2 は、ケース WIRE_REQ2 に当たる値。
     fn wire_req2(&self) -> crate::generated::ParseError;
+    /// match_req6 は、ケース MATCH_REQ6 に当たる値。
+    fn match_req6(&self) -> crate::generated::ParseError;
+    /// match_req7 は、ケース MATCH_REQ7 に当たる値。
+    fn match_req7(&self) -> crate::generated::ParseError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -675,6 +679,20 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::WireReq2) => {}
             Ok(kind) => panic!("want case WIRE_REQ2, got {}", kind.name()),
             Err(err) => panic!("want case WIRE_REQ2, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/MATCH_REQ6", || {
+        match crate::generated::classify_rule(cases, &x.match_req6()) {
+            Ok(crate::generated::Rule::MatchReq6) => {}
+            Ok(kind) => panic!("want case MATCH_REQ6, got {}", kind.name()),
+            Err(err) => panic!("want case MATCH_REQ6, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/MATCH_REQ7", || {
+        match crate::generated::classify_rule(cases, &x.match_req7()) {
+            Ok(crate::generated::Rule::MatchReq7) => {}
+            Ok(kind) => panic!("want case MATCH_REQ7, got {}", kind.name()),
+            Err(err) => panic!("want case MATCH_REQ7, got error {}", err),
         }
     });
     s.finish();
