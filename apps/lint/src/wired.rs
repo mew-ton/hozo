@@ -184,7 +184,7 @@ pub(crate) fn many_vals(body: &Body, limits: &Limits) -> Vec<LintError> {
 }
 
 /// WIRE_REQ7
-pub(crate) fn cyclic(found: &[Cycle], unit: &Op) -> Vec<LintError> {
+pub(crate) fn led_cycles(found: &[Cycle], unit: &Op) -> Vec<LintError> {
     let led = found
         .iter()
         .filter(|cycle| cycle.ops.first() == Some(&unit.name));

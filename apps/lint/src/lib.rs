@@ -259,7 +259,7 @@ impl generated::Leaves for Lint {
     }
 
     fn valid_acyclic(&self, found: &Vec<Cycle>, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(wired::cyclic(found, unit))
+        Ok(wired::led_cycles(found, unit))
     }
 
     fn valid_vals_read(&self, body: &Body) -> Result<Vec<LintError>, Error> {

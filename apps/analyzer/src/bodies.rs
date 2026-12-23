@@ -223,7 +223,7 @@ enum Holds {
     Void,
     /// 返らない。
     Never,
-    /// 決まらない: 代わりの名前の呼び出しと、包む相手の呼び出し。
+    /// 決まらない: 代わりの名前の呼び出しと、包む相手の呼び出しと、返るブロック。
     Unsettled,
 }
 
@@ -2201,11 +2201,11 @@ impl Body<'_> {
         }
     }
 
-    /// ANALYZER_REQ99: `into` は、値を受ける先の呼び名。返らない式は、`never` が真のときだけ、誤り。
-    fn valued(&self, written: &tree::Expr, placed: &Expr, into: &str, never: bool) {
+    /// ANALYZER_REQ99: `into` は、値を受ける先の呼び名。返らない式は、`rejects_never` が真のときだけ、誤り。
+    fn valued(&self, written: &tree::Expr, placed: &Expr, into: &str, rejects_never: bool) {
         let reason = match self.holds(placed) {
             Holds::Void => "値を持たない",
-            Holds::Never if never => "決して返らない",
+            Holds::Never if rejects_never => "決して返らない",
             _ => return,
         };
         let message = format!("{into}式は、{reason}");

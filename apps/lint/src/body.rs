@@ -19,7 +19,7 @@ struct Binding {
     kind: NameKind,
     /// `val` なら、`Body.vals` の添字。
     val: Option<usize>,
-    /// 読めないか: 空で宣言して、代入が、まだ済んでいない。
+    /// 読めないか: 代入が、済んでいない。
     unassigned: bool,
     /// 分かれ道の、一部の道だけが、値を入れたか。
     partial: bool,
@@ -28,14 +28,17 @@ struct Binding {
     loops: usize,
 }
 
-/// 囲む `disjoint` 一つの、辿り終えたアームと、いまのアームの書き込み。いまのアームが、値を入れた名前は、代入が済んでいて、
-/// 集めた名前は、`for` を抜けるまで、値を入れられないので、アームは、分けて持たない。
+/// 囲む `disjoint` 一つの、アームの書き込み。断るのは、辿り終えたアームの書き込みだけ。
 #[derive(Default)]
 struct Rivals {
-    /// 値を入れた名前。
+    /// 辿り終えたアームが、値を入れた名前。
     assigned: HashSet<usize>,
-    /// 集めた名前。
+    /// 辿り終えたアームが、集めた名前。
     collected: HashSet<usize>,
+    /// いまのアームが、値を入れた名前。
+    assigning: HashSet<usize>,
+    /// いまのアームが、集めた名前。
+    collecting: HashSet<usize>,
 }
 
 struct Walk<'a> {
@@ -278,6 +281,12 @@ impl<'a> Walk<'a> {
                         let entered = self.drained();
                         self.unassigned(&entered);
                         all.extend(entered);
+                        if let Some(rivals) = self.rivals.last_mut() {
+                            let assigning = std::mem::take(&mut rivals.assigning);
+                            rivals.assigned.extend(assigning);
+                            let collecting = std::mem::take(&mut rivals.collecting);
+                            rivals.collected.extend(collecting);
+                        }
                     }
                     self.sinks.pop();
                     self.rivals.pop();
@@ -329,7 +338,7 @@ impl<'a> Walk<'a> {
             .unwrap_or_default()
     }
 
-    /// `catch` は、`try` の前の代入から始める。合流の後は、`try` が値を入れ、`catch` も入れたか、返らない名前だけが、代入の済んだ名前。
+    /// `catch` は、`try` の前の代入から始める。合流の後は、`try` が値を入れ、`catch` も値を入れたか、`catch` が返らない名前だけが、代入の済んだ名前。
     fn try_(&mut self, x: &TryStmt) {
         self.sinks.push(Vec::new());
         self.block(BlockKind::Inner, &x.span, &x.body, None);
@@ -377,13 +386,13 @@ impl<'a> Walk<'a> {
         }
         if !collect {
             for rivals in &mut self.rivals {
-                rivals.assigned.insert(at);
+                rivals.assigning.insert(at);
             }
             self.assigned(at);
             return;
         }
         for rivals in &mut self.rivals {
-            rivals.collected.insert(at);
+            rivals.collecting.insert(at);
         }
         if !self.bindings[at].collected {
             self.bindings[at].collected = true;
@@ -596,7 +605,7 @@ fn deeper(best: &mut Score, head: &str, weight: i64, (score, path): Score) {
     }
 }
 
-/// 文の並びの、入れ子の点数: `for` は 1（`disjoint for` は 2）、`disjoint`、`try`、`match` は 2 で、中の点数を足す。
+/// 文の並びの、入れ子の点数と、その道筋。
 fn nesting(statements: &[Statement]) -> Score {
     let mut best = (0, Vec::new());
     for statement in statements {
