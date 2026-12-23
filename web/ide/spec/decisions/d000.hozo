@@ -399,6 +399,25 @@ namespace hozo.decisions.web_ide {
     WEBIDE_ADR22;
 
     /**
+     * プラットフォーム非依存の UI 設計語彙 `plugins/ui`（決定 UI_ADR1〜UI_ADR3）および Web 接地境界（決定 BROWSER_ADR10）に合わせ、既存の **IFML インタラクションフロー図（`methods/ifml.hozo`、決定 WEBIDE_ADR15）** を拡張・統合する（別手法へ分離せず、IFML 図＋コンテナ／部品内の 2 つの表として 1 つの正本を共有する）。
+     *
+     * - **見た目・レイアウトの外部維持と「描画結果テストハーネス」への接続（決定 UI_ADR1）**: 見た目・レイアウト・デザインシステム・プロダクション描画コードは引き続き Hozo の外（`UiDesignRef` 参照と実装側）に置き、独自のワイヤーフレーム／トークンお絵描きエディタは作らない。一方、`WEBIDE_ADR15` で排除していた `render*` を、プロダクション描画コードではなく **描画結果テストハーネスを生成する描画シミュレーション（`RenderSimulation` ＝ `render*(): ui.Simulate` ＋ 対象 `state` 群の平たい 1 段 `classify`）** として正式導入し、コンテナ／部品内で「**表示出し分け表**（`addRenderSimulation` / `addDisplayCase` / `displaySimulationTable`：`Model`・`Busy`・`Error`・`Hidden`・`Semantic`・`All`）」として編集・検証できるようにする。
+     * - **UI 意味要素（`ui.Semantic`）と `@ui.at` 紐づけ表（決定 UI_ADR1・BROWSER_ADR10・WEBIDE_ADR14）**: コンテナ／部品内の操作対象・表示先を `SemanticElement`（`ui.Semantic` の `ambient` 値）として定義し、View Model フィールドを `@ui.at(target)`（`bindFieldToSemantic`）で結ぶ。ゼロから設計時は抽象 `ui.Semantic` のまま保ち、Web 等のプラットフォーム接地時に既存の `vocabulary.hozo`（`applyOption`）で `@html.byRole` / `@html.byLabelText` 等を後載せする。
+     * - **状態分離と 3 段階 `ui.Loading`（決定 UI_ADR2）**: 表示データ（View Model `state`、`bindViewModelStore`）・非同期進行状態（3 段階 `ui.Loading`：`Pending`/`Completed`/`Error`、`@ui.async(loading)` = `setEventAsyncLoading`）・コンテナの居場所／モーダル開閉 `state` を別 `state` に分離する（`nullable` の有無で開閉を兼用せず、巨大な `union` も作らない）。`@ui.async(loading)` は例外を捕捉せず素通りさせ、`loading` を `Error` に倒す副作用だけを持つ。
+     * - **`onEnter` の `onLoad` 統一とユーザーアクション 3 分離（決定 UI_ADR3）**: 従来の入場トリガ（`onEnter`：`bindEntryUsecase` / `bindEntryFunction` / `addEntryExceptionFlow`）を **`EventKind.OnLoad`（`@ui.onLoad`）へ完全統一** し、`OnLoad` / `OnClick` / `OnSubmit` のすべての `Event` に対して動詞的命名のユースケース `fn` 直結、対象 `SemanticElement` 指定（`setEventTrigger`）、`@ui.async`（`setEventAsyncLoading`）、`@ui.effectAfter`（`setEventEffects` ＋ `NavigationFlow`、純粋 UI 操作は本体省略可）、`@ui.simulate`（`linkEventToSimulation`、複数可）を同一操作体系で扱えるようにする。
+     * - **レビュー（`review.ifml`）の拡張**: `semanticBindingTable`・`displaySimulationTable` の 2 表と、`findUnboundViewModelFields`（`@ui.at` 漏れ）・`findUnlinkedSimulations`（`@ui.simulate` 孤立／未紐づけ）・`findIncompleteDisplayCases`（表示出し分け抜け・`nullable` 渡し違反）・`findUngroundedSemantics`（プラットフォーム接地漏れ）の 4 検出を追加する。
+     *
+     * @adr.context `plugins/ui`（決定 UI_ADR1〜UI_ADR3）と `BROWSER_ADR10` が合流したことで、Hozo における UI 設計の正体が「見た目やレイアウトのお絵描きではなく、分離された UI 状態・1 デコレータ 1 責務のユーザーアクション・意味要素 `@ui.at`・平たい 1 段 `classify` の描画シミュレーションテストハーネス」として確定した。既存 `ifml.hozo` の `onEnter` と `@ui.onLoad` の二重化を解消し、IFML 図のコンテナ／部品内に 2 つの表（意味要素＆`@ui.at` 表・表示出し分け表）を統合すれば、遷移フローと表示検証が 1 つの手法で途切れなく繋がる。
+     * @adr.consequence ゼロからのプラットフォーム非依存 UI 設計（IFML＋`ui` 語彙）から、Web 接地（`vocabulary.hozo` での `@html.*` 後載せ）・例外設計表連動・描画結果テストハーネス＆E2E 導線検証までが `ifml.hozo` 1 本で一貫する。
+     * @adr.alternative 描画シミュレーション表と意味要素 `@ui.at` 編集を `ifml.hozo` とは別の独立手法ファイルへ切り出す: `Event`（`@ui.onLoad`/`@ui.onClick`/`@ui.onSubmit`）や `ViewComponent`・`NavigationFlow`（`@ui.effectAfter`）が同じ正本を指すため二重管理になり、操作と影響範囲（`@ui.simulate`）の編集が分断される
+     * @adr.alternative 従来の `onEnter`（`bindEntryUsecase` 等）と `Event`（`@ui.onLoad`）を併存させる: 入場時処理とクリック／送信処理で `@ui.async`・`@ui.simulate`・例外遷移の設定操作が二重化する
+     * @adr.alternative 独自のワイヤーフレーム／Auto Layout お絵描きエディタやデザイントークン表を Web IDE へ持ち込む: 見た目・レイアウト・描画コードを Hozo の外へ分離する決定 UI_ADR1 と衝突する
+     */
+    @adr.amends(Decision000.WEBIDE_ADR15)
+    @adr.accepted
+    WEBIDE_ADR23;
+
+    /**
      * Web IDE の具体構造設計（Phase 2a：`web/ide/spec/design/`）は、**ブラウザ内 WASM ハイブリッド構成**・**`.hozo/` 2 層永続化**・**FQN 参照＋意味的操作 `SpecOp[]` 共通パイプライン**の 3 軸で構成し、将来の `apps/ide/` 切り出しに備えて名前空間境界（`architecture` / `core.*` / `ui.*` / `bridge.*`）を分離する。
      *
      * - **C4 L2 コンテナ構成（ブラウザ内 WASM ハイブリッド型：決定 REPO_ADR166・REPO_ADR140）**: `apps/config`・`apps/analyzer`・`apps/lint`・`apps/ide` を `wasm32-unknown-unknown` としてブラウザ内で動かし、ファイル集合からの解析・診断・14 手法の図／表プロジェクション・書き戻し `TextEdit[]` 計算・ハーネスレベル静的計算をブラウザ内で完結させる（`web/sandbox/` と同じ WASM コアを共有）。`cli/` の `hozoc ide` は静的配信・ファイル読み書き・ファイル監視イベント中継（WebSocket）だけを担う薄いステートレスプロキシとし、`cli/` の `hozoc mcp`（`apps/mcp`）は同じ純粋クレートをネイティブ呼び出しする。
@@ -411,7 +430,7 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative 解析・プロジェクションをローカルサーバー（`hozoc ide`）側へ集約する: `REPO_ADR166` のブラウザ内 WASM 実行要件や `web/sandbox/` との計算基盤共通化から外れる
      * @adr.alternative `Proposal` や検証スナップショットを `hozoc ide` のプロセスメモリに保持し MCP とは専用ローカル API で通信する: `hozoc ide` 未起動時に起案できず、ローカルブリッジが状態持ちサーバー化して複雑になる
      * @adr.alternative `Proposal` をテキスト差分（`TextEdit[]`）またはファイル全文スナップショットのみで保持する: 1 件目の採択や人の 1 行編集で行番号ズレ・連鎖失効が起き、複数起案の独立採否や図上の破線下描き描画が破綻する
-     * @adr.alternative Phase 2a の段階から `apps/ide/` プロジェクトを別設して 2 プロジェクト並行で設計する: 実装前の反復中に ADR 持ち主とプロジェクト境界を跨ぐ調整コストが先行する
+     * @adr.alternative Phase 2a の段階から `apps/ide/` プロジェクトを別設して 2 プロジェクト並行で設計する: 実装前の反復中に ADR オーナーとプロジェクト境界を跨ぐ調整コストが先行する
      */
     @adr.accepted
     WEBIDE_ADR24;
