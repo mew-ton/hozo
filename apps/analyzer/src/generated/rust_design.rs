@@ -2581,8 +2581,8 @@ pub trait Requirements {
     /// | 値の分類、op の分類 | 対象が、分類の対象の型（`TypeSubject.type`、`OpSubject.type`）に当てはまらない | `MATCH_REQ6` | 対象 |
     ///
     /// - 当てはまるは、`Requirement.ANALYZER_REQ67` のもの。
-    /// - 代わりの名前（`language.IRSpec.Missing`）の分類と、型の決まらない対象は、当たらない。対象の `none` は、`T?` として
-    ///   扱う。
+    /// - 代わりの名前（`language.IRSpec.Missing`）の分類は、当たらない。型の決まらない対象は、対象の型を見る行（`list`、
+    ///   `nullable`、`MATCH_REQ6`）に、当たらない。対象の `none` は、`T?` として扱う。
     /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
     /// 指している設計: hozo.analyzer.validPlacedValues
     fn analyzer_req100(&self, t: &mut hozo_runtime::testing::Suite);
@@ -2592,7 +2592,7 @@ pub trait Requirements {
     /// | 当たるもの | コード | 位置 |
     /// |---|---|---|
     /// | 名前で並べたケースに、分類のケースでないものか、その `match` で二度目のものがある `match` | `MATCH_REQ2` | 分類の名前 |
-    /// | `else` のアームがなく、名前で並べていないケースのある `match`。読めなかったアームを持つものと、アームのないものは、除く | `MATCH_REQ2` | 分類の名前 |
+    /// | `else` のアームがなく、名前で並べていないケースのある `match`。読めなかったアームを持つものは、除く | `MATCH_REQ2` | 分類の名前 |
     /// | 受けるケース（`MatchArm.cases`）のない、`else` のアーム | `MATCH_REQ8` | そのアーム |
     ///
     /// - `MATCH_REQ2` は、`match` 一つに、診断一つ。

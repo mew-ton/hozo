@@ -1200,7 +1200,6 @@ impl CaughtMatch {
 /// RowWrite は `disjoint` のアーム一つが、効果で、状態一つに書く呼び出し
 #[derive(Debug, Clone, PartialEq)]
 pub struct RowWrite {
-    pub span: hozo_ir::generated::Span,
     /// 状態の行を受け取る引数に、渡した値。行を受け取る引数が、ちょうど一つでなければ、ない
     pub row: Option<hozo_ir::generated::Atom>,
 }
@@ -1208,7 +1207,6 @@ pub struct RowWrite {
 impl hozo_runtime::Json for RowWrite {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
-        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "row", &self.row)?;
         hozo_runtime::json::end_object(m)
     }
@@ -1223,17 +1221,14 @@ impl hozo_runtime::json::Object for RowWrite {
 
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
-        let mut f1 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
-                "span" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "row" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "row" => f0 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
-            span: hozo_runtime::json::required(f0, "span")?,
-            row: f1,
+            row: f0,
         })
     }
 }
@@ -1242,7 +1237,6 @@ impl hozo_runtime::Validate for RowWrite {}
 
 /// RowWrite の下書き。値を入れてから、RowWrite::build で仕上げる。
 pub struct RowWriteDraft {
-    pub span: hozo_ir::generated::Span,
     pub row: Option<hozo_ir::generated::Atom>,
 }
 
@@ -1250,7 +1244,6 @@ impl RowWrite {
     /// 下書きから RowWrite を仕上げる。
     pub fn build(draft: RowWriteDraft) -> Result<RowWrite, hozo_runtime::ValidationError> {
         let value = RowWrite {
-            span: draft.span,
             row: draft.row,
         };
         hozo_runtime::Validate::validate(&value)?;

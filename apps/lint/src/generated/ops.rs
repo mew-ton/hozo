@@ -345,7 +345,8 @@ pub trait Leaves {
     }
 
     /// caught_matches は op 一つの、配線の本体の、受けた例外を、例外の分類で分ける `match` を、書いた順に求める。`try` のブロックが投げうる例外は、
-    /// 呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外で、中の `try` が受けるものは、除く
+    /// 呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外で、中の `try` が受けるものは、除く。受けた例外を投げ直す
+    /// `throw` の例外は、その名前で受けうる例外のうち、囲むアームのケースに当たるもの
     fn caught_matches(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<CaughtMatch>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.caughtMatches"))
     }
@@ -360,19 +361,21 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCaughtCases"))
     }
 
-    /// valid_disjoint_throws は例外を出しうるアームと、効果を持つ、別のアームを持つ `disjoint` と、例外を出しうるのに、効果を持つ `disjoint for` を探す
+    /// valid_disjoint_throws は例外を出しうるアームと、効果を持つ、別のアームの組と、例外を出しうるのに、効果を持つ `disjoint for` のブロックを探す。
+    /// 誤りは、組ごとに一つ
     fn valid_disjoint_throws(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validDisjointThrows"))
     }
 
-    /// valid_disjoint_reads はアームが、効果で書く状態のうち、別のアームが読むものと、`disjoint for` のブロックが、書いて、読む状態を探す
+    /// valid_disjoint_reads はアームが、効果で書く状態のうち、別のアームが読むものと、`disjoint for` のブロックが、書いて、読む状態を探す。誤りは、
+    /// アームの組と、状態ごとに一つ
     fn valid_disjoint_reads(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validDisjointReads"))
     }
 
     /// valid_disjoint_rows は二つのアームが、どちらも、効果で書く状態と、`disjoint for` のブロックが、効果で書く状態のうち、別の行に書くと言えないものを
-    /// 探す。言えるのは、並びの状態で、どの書き込みも、行の値を持ち、二つのアームの間で、同じ値（同じ名前か、同じ状態の、同じ
-    /// 要素）がないとき。`disjoint for` は、どの行の値も、回の変数から始まるとき
+    /// 探す。言えるのは、並びの状態で、どの書き込みも、行の値を持ち、二つのアームの間で、同じ値（要素まで同じ名前か、要素まで同じ
+    /// 状態）がないとき。`disjoint for` は、どの行の値も、回の変数から始まるとき。誤りは、アームの組と、状態ごとに一つ
     fn valid_disjoint_rows(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validDisjointRows"))
     }
@@ -881,7 +884,8 @@ impl Impl {
     }
 
     /// caught_matches は op 一つの、配線の本体の、受けた例外を、例外の分類で分ける `match` を、書いた順に求める。`try` のブロックが投げうる例外は、
-    /// 呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外で、中の `try` が受けるものは、除く
+    /// 呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外で、中の `try` が受けるものは、除く。受けた例外を投げ直す
+    /// `throw` の例外は、その名前で受けうる例外のうち、囲むアームのケースに当たるもの
     pub(crate) fn caught_matches(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<CaughtMatch>, hozo_runtime::Error> {
         self.leaves.caught_matches(program, unit)
     }
@@ -896,19 +900,21 @@ impl Impl {
         self.leaves.valid_caught_cases(found)
     }
 
-    /// valid_disjoint_throws は例外を出しうるアームと、効果を持つ、別のアームを持つ `disjoint` と、例外を出しうるのに、効果を持つ `disjoint for` を探す
+    /// valid_disjoint_throws は例外を出しうるアームと、効果を持つ、別のアームの組と、例外を出しうるのに、効果を持つ `disjoint for` のブロックを探す。
+    /// 誤りは、組ごとに一つ
     pub(crate) fn valid_disjoint_throws(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_disjoint_throws(found)
     }
 
-    /// valid_disjoint_reads はアームが、効果で書く状態のうち、別のアームが読むものと、`disjoint for` のブロックが、書いて、読む状態を探す
+    /// valid_disjoint_reads はアームが、効果で書く状態のうち、別のアームが読むものと、`disjoint for` のブロックが、書いて、読む状態を探す。誤りは、
+    /// アームの組と、状態ごとに一つ
     pub(crate) fn valid_disjoint_reads(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_disjoint_reads(found)
     }
 
     /// valid_disjoint_rows は二つのアームが、どちらも、効果で書く状態と、`disjoint for` のブロックが、効果で書く状態のうち、別の行に書くと言えないものを
-    /// 探す。言えるのは、並びの状態で、どの書き込みも、行の値を持ち、二つのアームの間で、同じ値（同じ名前か、同じ状態の、同じ
-    /// 要素）がないとき。`disjoint for` は、どの行の値も、回の変数から始まるとき
+    /// 探す。言えるのは、並びの状態で、どの書き込みも、行の値を持ち、二つのアームの間で、同じ値（要素まで同じ名前か、要素まで同じ
+    /// 状態）がないとき。`disjoint for` は、どの行の値も、回の変数から始まるとき。誤りは、アームの組と、状態ごとに一つ
     pub(crate) fn valid_disjoint_rows(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_disjoint_rows(found)
     }
