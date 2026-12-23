@@ -2153,7 +2153,6 @@ impl Body<'_> {
     }
 
     fn call_holds(&self, call: &Call) -> Holds {
-        let settled = |name: &str| !name.starts_with("$missing:");
         match &call.callee {
             Callee::Op(callee) => match self.firsts.get(&callee.op) {
                 Some(Decl::Op(op)) => match &op.returns {
@@ -2163,13 +2162,9 @@ impl Body<'_> {
                 },
                 _ => Holds::Unsettled,
             },
-            Callee::Effect(callee) => match &callee.effect {
-                EffectRef::Named(named) if settled(&named.effect) => Holds::Void,
-                EffectRef::Direct(direct) if settled(&direct.state) => Holds::Void,
-                _ => Holds::Unsettled,
-            },
-            Callee::Read(callee) if settled(&callee.read) => Holds::Value,
-            Callee::Read(_) | Callee::Proceed(_) => Holds::Unsettled,
+            Callee::Effect(_) => Holds::Void,
+            Callee::Read(_) => Holds::Value,
+            Callee::Proceed(_) => Holds::Unsettled,
         }
     }
 
@@ -2183,14 +2178,11 @@ impl Body<'_> {
                 ArmBody::Atom(_) | ArmBody::None(_) => Holds::Value,
                 ArmBody::Block(body) if body.never => Holds::Never,
                 // `return` の、値のない式は、その式の誤り。`return` で終わらないブロックは、ブロックの形の誤り。
-                ArmBody::Block(body) => match body.value.as_ref().map(|value| self.holds(value)) {
-                    Some(Holds::Void) | None => Holds::Unsettled,
-                    Some(holds) => holds,
-                },
+                ArmBody::Block(_) => Holds::Unsettled,
             })
             .collect();
         let has = |holds: Holds| arms.contains(&holds);
-        if has(Holds::Value) || arms.is_empty() {
+        if has(Holds::Value) {
             Holds::Value
         } else if has(Holds::Unsettled) {
             Holds::Unsettled
