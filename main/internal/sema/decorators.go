@@ -26,10 +26,11 @@ const (
 	siteDecorator
 	siteCase
 	siteParam
+	siteAmbient
 )
 
 func (k siteKind) String() string {
-	return [...]string{"op", "field", "state", "exception", "scalar", "model", "union", "effect", "read", "classify", "decorator", "分類のケース", "引数"}[k]
+	return [...]string{"op", "field", "state", "exception", "scalar", "model", "union", "effect", "read", "classify", "decorator", "分類のケース", "引数", "ambient"}[k]
 }
 
 // target は対応する Decorator.targets の値。付けられない種類なら ok が false。
@@ -61,6 +62,8 @@ func (k siteKind) target() (ir.DecoratorTarget, bool) {
 		return ir.TargetCase, true
 	case siteParam:
 		return ir.TargetParam, true
+	case siteAmbient:
+		return ir.TargetAmbient, true
 	}
 	return nil, false
 }

@@ -1,0 +1,27 @@
+// DEC_REQ1: 付け先 ambient のデコレータは ambient 値以外に付けられず、ambient を含まないデコレータは ambient 値に付けられない。
+namespace a {
+  @hint
+  decorator onAmbient for ambient;
+
+  @hint
+  decorator onState for state;
+
+  @hint
+  decorator fn onFn();
+
+  @onAmbient                           // ERROR: DEC_REQ1
+  model M { id: string; }
+
+  @onAmbient                           // ERROR: DEC_REQ1
+  state s: int;
+
+  @onAmbient                           // ERROR: DEC_REQ1
+  fn f();
+
+  @onAmbient                           // ERROR: DEC_REQ1
+  ambient scalar S;
+
+  @onState                             // ERROR: DEC_REQ1
+  @onFn                                // ERROR: DEC_REQ1
+  ambient v: string;
+}

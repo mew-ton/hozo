@@ -1625,13 +1625,15 @@ func (p *parser) parseTarget() *ast.Target {
 		t.Kind = ast.TargetUnion
 	case p.at(token.Decorator):
 		t.Kind = ast.TargetDecorator
+	case p.at(token.Ambient):
+		t.Kind = ast.TargetAmbient
 	case p.at(token.Classify):
 		if next := p.peek(1).Kind; next == token.Case || next == token.Of || next == token.Ident {
 			p.failClassifyKind()
 		}
 		t.Kind = ast.TargetClassify
 	default:
-		p.failExpected("for の対象（op / field / state / exception / scalar / model / union / effect / read / param / classify / decorator / case）")
+		p.failExpected("for の対象（op / field / state / exception / scalar / model / union / effect / read / param / classify / decorator / ambient / case）")
 	}
 	p.advance()
 	t.Span = p.spanFrom(t.Span.Start)

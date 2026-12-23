@@ -153,6 +153,7 @@ func (DecoratorTargetParam) isDecoratorTarget()     {}
 func (DecoratorTargetClassify) isDecoratorTarget()  {}
 func (DecoratorTargetDecorator) isDecoratorTarget() {}
 func (DecoratorTargetCase) isDecoratorTarget()      {}
+func (DecoratorTargetAmbient) isDecoratorTarget()   {}
 
 // DecoratorTargetOp は union language.ir.DecoratorTarget のアーム Op（"op"）を包む型。
 type DecoratorTargetOp struct{}
@@ -192,6 +193,9 @@ type DecoratorTargetDecorator struct{}
 
 // DecoratorTargetCase は union language.ir.DecoratorTarget のアーム Case（"case"）を包む型。
 type DecoratorTargetCase struct{}
+
+// DecoratorTargetAmbient は union language.ir.DecoratorTarget のアーム Ambient（"ambient"）を包む型。
+type DecoratorTargetAmbient struct{}
 
 // AnyOf は `any <種類>` の種類（case を除く）
 type AnyOf interface{ isAnyOf() }
@@ -685,7 +689,7 @@ type Ambient struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// いつも空（付けられない。JSON では []）
+	// 宣言に付けたデコレータ（書かれた順）。なければ空（JSON では []）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -1959,6 +1963,7 @@ func init() {
 		{Type: reflect.TypeFor[DecoratorTargetClassify](), Value: `"classify"`},
 		{Type: reflect.TypeFor[DecoratorTargetDecorator](), Value: `"decorator"`},
 		{Type: reflect.TypeFor[DecoratorTargetCase](), Value: `"case"`},
+		{Type: reflect.TypeFor[DecoratorTargetAmbient](), Value: `"ambient"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[AnyOf](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[AnyOfException](), Value: `"exception"`},

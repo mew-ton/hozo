@@ -40,7 +40,7 @@ use crate::resolve::{bare, Lookup, Place};
 use crate::signed;
 use crate::unions;
 
-const VERSION: &str = "0.41";
+const VERSION: &str = "0.42";
 
 /// 代わりの名前の頭。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
 pub(crate) const MISSING_PREFIX: &str = "$missing:";
@@ -366,7 +366,13 @@ fn ambient(names: &Names, written: &Written<'_, AmbientDecl>) -> Ambient {
     Ambient {
         name: fqn(written.namespace, &decl.name.text),
         description: described(names, written.namespace, &decl.modifiers),
-        decorators: Vec::new(),
+        decorators: applied(
+            names,
+            (written.file, written.namespace),
+            "ambient",
+            &[],
+            &decl.modifiers,
+        ),
         span: span(written.file, written.start, &decl.range.end),
         project: None,
         type_: lowered(

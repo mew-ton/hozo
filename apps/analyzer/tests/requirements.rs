@@ -9401,7 +9401,7 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     got,
                     Program {
-                        version: "0.41".to_string(),
+                        version: "0.42".to_string(),
                         namespaces: vec![Namespace {
                             name: String::new(),
                             description: None,
@@ -9535,7 +9535,7 @@ impl Requirements for Analyzer {
                 assert!(got.binds.is_empty());
                 assert!(got.projects.is_empty());
                 assert!(got.vocabulary_owners.is_empty());
-                assert_eq!(got.version, "0.41");
+                assert_eq!(got.version, "0.42");
             },
         );
     }
@@ -13133,14 +13133,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "デコレータを付けた宣言の `span` は、最初のデコレータから。`decorators` は、空",
+            "デコレータを付けた宣言の `span` は、最初のデコレータから。`decorators` に適用が入る",
             || {
                 let ambient = "@tag()\nambient label: string;";
-                let content = format!("decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n/** 説明 */\n{ambient}\n");
+                let content = format!("decorator tag for ambient;\n/** 説明 */\n{ambient}\n");
                 let got = ir(&content);
                 let found = ambients(&got, "");
                 assert_eq!(found[0].span, span_of(PATH, &content, ambient));
-                assert!(found[0].decorators.is_empty());
+                assert_eq!(found[0].decorators.len(), 1);
+                assert_eq!(found[0].decorators[0].decorator, "tag");
             },
         );
         t.case("宣言のない名前の型は、代わり", || {
@@ -14193,7 +14194,7 @@ impl Requirements for Analyzer {
         t.case(
             "`targets` と `caseTargets`: `for` の後ろを、書いた順に。`read fn` は `read`、`effect fn` は `effect`、`case` は `case` で、絞りを `caseTargets` に",
             || {
-                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  classify S of rows { Empty; Full; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[], case of S;\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  classify S of rows { Empty; Full; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator, ambient;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[], case of S;\n}\n");
                 let found = decorators(&got, "a");
                 assert!(!found[0].fn_);
                 assert_eq!(
@@ -14211,6 +14212,7 @@ impl Requirements for Analyzer {
                         DecoratorTarget::Param,
                         DecoratorTarget::Classify,
                         DecoratorTarget::Decorator,
+                        DecoratorTarget::Ambient,
                     ]
                 );
                 assert!(found[0].case_targets.is_empty());
