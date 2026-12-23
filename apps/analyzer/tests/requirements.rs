@@ -19264,6 +19264,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "返らない本体は、`throw`、返らない呼び出し、返らない文で終わるブロック、返らない式の `return` で終わるブロック。どのアームも返らない `match` は、`val` に入れると WIRE_REQ2 で、`return` の式では、診断にしない。値のない呼び出しを一つ持てば、`return` の式でも WIRE_REQ2",
+            || {
+                assert_eq!(
+                    lines("  fn f(m: M): void throws E {\n    val a = match (m by C) {\n      A => {\n        fail();\n      };\n      B => {\n        fail();\n      };\n    };\n    val b = match (m by C) {\n      A => {\n        return fail();\n      };\n      B => throw E;\n    };\n  }\n  fn g(m: M): M throws E {\n    return match (m by C) { A => noValue(); B => throw E; };\n  }\n  fn h(m: M): M throws E {\n    return match (m by C) { A => fail(); B => throw E; };\n  }"),
+                    vec![12, 20, 28]
+                );
+            },
+        );
+        t.case(
             "値のある式（値を返す op、read、値）と、文として書いた、値のない式と、返らない式は、診断にしない",
             || {
                 assert_eq!(
