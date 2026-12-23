@@ -11,6 +11,7 @@ use hozo_config::generated::{
     classify_paths, Leaves, Loaded, Manifest, Paths, Transpiler, VocabularyFile,
 };
 use hozo_config::Config;
+use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
 use hozo_runtime::Error;
 
@@ -126,7 +127,7 @@ struct Cases;
 
 impl LoadCases for Cases {
     fn ok(&self) -> LoadCase {
-        let content = "[hozo]\nsources = [\"spec/**/*.hozo\"]\nplugin_dirs = [\"plugins\", \"vendor\"]\nvocabularies = [\"http\"]\n[[emit]]\ntranspilers = [\"go\", \"go-http\"]\n";
+        let content = "[hozo]\nsources = [\"spec/**/*.hozo\"]\nplugin_dirs = [\"plugins\", \"vendor\"]\nvocabularies = [\"http\"]\nmax_bindings = 8\nmax_nesting = 2\n[lint]\nunused-val = \"error\"\nnaming = \"off\"\n[[emit]]\ntranspilers = [\"go\", \"go-http\"]\n";
         LoadCase {
             file: Some(source("conf/hozo.toml", content)),
             then: then(|got: &Got<Loaded>| {
@@ -138,6 +139,20 @@ impl LoadCases for Cases {
                         plugin_dirs: strings(&["plugins", "vendor"]),
                         vocabularies: strings(&["http"]),
                         transpilers: strings(&["go", "go-http"]),
+                        limits: Limits {
+                            max_bindings: 8,
+                            max_nesting: 2,
+                        },
+                        settings: vec![
+                            Setting {
+                                key: "naming".to_string(),
+                                level: Level::Off,
+                            },
+                            Setting {
+                                key: "unused-val".to_string(),
+                                level: Level::Error,
+                            },
+                        ],
                         diagnostics: vec![],
                     }
                 );
