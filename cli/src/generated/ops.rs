@@ -22,7 +22,7 @@ pub trait Leaves {
     /// 引数:
     ///   - config: 設定の診断
     ///   - plugins: 語彙を選ぶときの診断
-    ///   - spec: 仕様の診断
+    ///   - spec: 配線 `analyzed` の診断
     fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.inOrder"))
     }
@@ -107,7 +107,7 @@ impl Impl {
     /// 引数:
     ///   - config: 設定の診断
     ///   - plugins: 語彙を選ぶときの診断
-    ///   - spec: 仕様の診断
+    ///   - spec: 配線 `analyzed` の診断
     pub(crate) fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.leaves.in_order(config, plugins, spec)
     }

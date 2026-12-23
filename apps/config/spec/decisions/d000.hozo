@@ -132,7 +132,7 @@ namespace hozo.decisions.config {
      *
      * - **上限**は、`[hozo].max_bindings` と `[hozo].max_nesting`。0 以上の整数で、既定の値は、5 と 3。
      * - **規則の重さ**は、トップレベルのテーブル `[lint]` に、規則の鍵（`hozo.lint.Rule` の `@configurable` の鍵）ごとに、重さ
-     *   （`"off"`、`"warning"`、`"error"`）を書く。書かない規則は、既定の重さ。
+     *   （`hozo.lint.Level`: `"off"`、`"warning"`、`"error"`）を書く。書かない規則の重さは、`hozo.lint.Requirement.LINT_REQ2`。
      * - **断る中身**は、値の型の違いだけ: 0 以上の整数でない上限、テーブルでない `lint`、重さでない値。どれも、診断のコードは
      *   `CFG_REQ3`。
      * - **どの規則の鍵でもない鍵**は、診断にしない。設定のツールは、鍵が、規則の鍵かを確かめず、読んだ鍵を、そのまま渡す。
@@ -152,7 +152,7 @@ namespace hozo.decisions.config {
      * @adr.alternative 設定のツールが、自分の型で返し、コマンドラインが、リンターの型に直す: 同じ形の型が、二つでき、直す葉が、
      *   コマンドラインに要る
      */
-    @adr.amends(Decision000.CONFIG_ADR2)
+    @adr.amends(Decision000.CONFIG_ADR2, Decision000.CONFIG_ADR3)
     @adr.proposed
     CONFIG_ADR4;
   }

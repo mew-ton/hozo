@@ -15,7 +15,7 @@ pub trait Requirements {
     /// - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
     /// - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
     /// - リンターに渡す上限と、規則の重さの設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
-    /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ。
+    /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
     /// 指している設計: hozo.cli.inOrder、hozo.cli.selection、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。

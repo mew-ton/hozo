@@ -58,8 +58,8 @@ impl Impl {
         let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
         let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
         let selected: hozo_config::generated::Selected = self.selection(&loaded)?;
-        let parsed: Vec<hozo_common::generated::Diagnostic> = self.analyzed(&loaded, &selected)?;
-        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &parsed)?;
+        let found: Vec<hozo_common::generated::Diagnostic> = self.analyzed(&loaded, &selected)?;
+        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &found)?;
         // match (diagnostics by hozo.cli.Verdict)
         return Ok(match super::classify_verdict(&*self.verdict, &diagnostics)? {
             // Misconfigured

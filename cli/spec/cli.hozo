@@ -21,7 +21,7 @@ namespace hozo.cli {
      * - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
      * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
      * - リンターに渡す上限と、規則の重さの設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
-     * - リンターは、設定か、解析に、誤りがあっても、呼ぶ。
+     * - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
      */
     CLI_REQ11;
 
@@ -120,7 +120,7 @@ namespace hozo.cli {
    *
    * @param config 設定の診断
    * @param plugins 語彙を選ぶときの診断
-   * @param spec 仕様の診断
+   * @param spec 配線 `analyzed` の診断
    */
   @prd.satisfies(Requirement.CLI_REQ11)
   fn inOrder(
@@ -188,8 +188,8 @@ namespace hozo.cli {
     val file = configFile();
     val loaded = hozo.config.load(file);
     val selected = selection(loaded);
-    val parsed = analyzed(loaded, selected);
-    val diagnostics = inOrder(loaded.diagnostics, selected.diagnostics, parsed);
+    val found = analyzed(loaded, selected);
+    val diagnostics = inOrder(loaded.diagnostics, selected.diagnostics, found);
     return match (diagnostics by Verdict) {
       Misconfigured => throw ConfigInvalid(diagnostics);
       Failed => throw CheckFailed(diagnostics);
