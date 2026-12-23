@@ -1147,7 +1147,7 @@ impl Requirements for Cases {
             "例外の本体: `return`、名前、`val` の判定と、WIRE_REQ17。`val` の数と、入れ子は、見ない。集める文、`disjoint`、`for`、`try`、`throw` の文は、誤り一つで、その中は、見ない",
             || {
                 assert_wired(
-                    "namespace a {\n  model Body { note: string; size: int; }\n  classify C of string { A; B; }\n  fn lookup(): string;\n  exception Plain(note: string);\n  exception NoReturn(note: string): Body {\n    val x = note;\n  }\n  exception Early(note: string): Body {\n    return { note: note, size: 1 };\n    val note = \"a\";\n    val unused = \"b\";\n    val late: string;\n    val seen = late;\n    val kept = seen;\n    val twice = \"c\";\n    twice = \"d\";\n  }\n  exception Forbidden(note: string, items: string[]): Body {\n    val all: string[];\n    all collect note;\n    for (val item of items) {\n      val item = lookup();\n      return { note: item, size: 1 };\n    }\n    disjoint {\n      lookup();\n      lookup();\n    }\n    try {\n      lookup();\n    } catch (e) {\n      lookup();\n    }\n    match (note by C) {\n      A => throw Plain(note);\n      B => { return { note: note, size: 2 }; };\n    }\n    match (note by C) {\n      A => { throw Plain(note); };\n      B => { lookup(); };\n    }\n    val text = match (note by C) { A => lookup(); B => \"x\"; };\n    return { note: text, size: 3 };\n  }\n}\n",
+                    "namespace a {\n  model Body { note: string; size: int; }\n  classify C of string { A; B; }\n  fn lookup(): string;\n  exception Plain(note: string);\n  exception NoReturn(note: string): Body {\n    val x = note;\n  }\n  exception Early(note: string): Body {\n    return { note: note, size: 1 };\n    val note = \"a\";\n    val unused = \"b\";\n    val late: string;\n    val seen = late;\n    val kept = seen;\n    val twice = \"c\";\n    twice = \"d\";\n  }\n  exception Forbidden(note: string, items: string[]): Body {\n    val text = match (note by C) { A => lookup(); B => \"x\"; };\n    val gathered = \"g\";\n    val all: string[];\n    all collect gathered;\n    for (val item of items) {\n      val item = lookup();\n      return { note: item, size: 1 };\n    }\n    disjoint {\n      lookup();\n      lookup();\n    }\n    try {\n      lookup();\n    } catch (e) {\n      lookup();\n    }\n    match (note by C) {\n      A => throw Plain(note);\n      B => { return { note: note, size: 2 }; };\n    }\n    match (note by C) {\n      A => { throw Plain(note); };\n      B => { lookup(); };\n    }\n    return { note: text, size: 3 };\n  }\n}\n",
                     (1, 1),
                     &["TYPE_REQ16"],
                     &[
@@ -1161,8 +1161,10 @@ impl Requirements for Cases {
                         ("WIRE_REQ10", "late;"),
                         ("WIRE_REQ11", "twice = \"d"),
                         ("WIRE_REQ12", "val la"),
+                        ("WIRE_REQ8", "val gathered"),
                         ("WIRE_REQ12", "val al"),
                         ("WIRE_REQ13", "return { note: note, size: 2"),
+                        ("WIRE_REQ17", "lookup(); B"),
                         ("WIRE_REQ17", "all co"),
                         ("WIRE_REQ17", "for (v"),
                         ("WIRE_REQ17", "disjoi"),
@@ -1170,7 +1172,6 @@ impl Requirements for Cases {
                         ("WIRE_REQ17", "throw Plain(note);\n"),
                         ("WIRE_REQ17", "throw Plain(note); "),
                         ("WIRE_REQ17", "lookup(); }"),
-                        ("WIRE_REQ17", "lookup(); B"),
                     ],
                 );
             },
@@ -1280,6 +1281,45 @@ impl Requirements for Cases {
                         ("WIRE_REQ7", "fn fir"),
                         ("WIRE_REQ7", "fn alo"),
                     ],
+                );
+            },
+        );
+        t.case(
+            "分かれ道の後の代入: `catch` だけが値を入れた `val` と、一部のアームだけが値を入れた `val` は、読めず、もう、値を入れられない。`catch` が受けた名前も、見えている名前と重ねない。返らない文で終わる、値を返すアームのブロックは、`return` が要らないが、op の本体は、要る",
+            || {
+                assert_wired(
+                    "namespace b {\n  state rows: list<string>;\n}\nnamespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  exception X;\n  fn send(): throws X;\n  fn fail(): never throws X;\n  fn take(x: string);\n  fn caughtOnly(p: string) {\n    val x: string;\n    try {\n      send();\n    } catch (p) {\n      x = \"a\";\n    }\n    take(x);\n  }\n  fn oneArm(m: M) {\n    val y: string;\n    match (m by C) {\n      A => { y = \"a\"; };\n      B => take(\"b\");\n    }\n    y = \"c\";\n  }\n  fn neverArm(m: M): string {\n    val v = match (m by C) { A => { fail(); }; B => \"y\"; };\n    take(v);\n    fail();\n  }\n  fn far(q: string) {\n    b.rows.put(q);\n  }\n}\n",
+                    (5, 3),
+                    &["RES_REQ5"],
+                    &[
+                        ("WIRE_REQ4", "catch (p)"),
+                        ("WIRE_REQ10", "x);"),
+                        ("WIRE_REQ8", "val y: string;"),
+                        ("WIRE_REQ11", "y = \"c\";"),
+                        ("WIRE_REQ3", "fn neverArm"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "葉 `cycles`: 循環ごとに、その上の op（宣言の順）。循環の上にない op は、どの循環にも、入らない",
+            || {
+                let program = program_with(
+                    "namespace a {\n  fn leaf();\n  fn outside() {\n    pairA();\n  }\n  fn pairA() {\n    pairB();\n  }\n  fn first() {\n    second();\n  }\n  fn pairB() {\n    pairA();\n    leaf();\n  }\n  fn second() {\n    first();\n  }\n  fn alone() {\n    alone();\n  }\n}\n",
+                    None,
+                    &[],
+                );
+                let found = Lint
+                    .cycles(&program)
+                    .unwrap_or_else(|err| panic!("cycles: want no error, got {err}"));
+                let ops: Vec<Vec<String>> = found.into_iter().map(|cycle| cycle.ops).collect();
+                assert_eq!(
+                    ops,
+                    [
+                        vec!["a.pairA", "a.pairB"],
+                        vec!["a.first", "a.second"],
+                        vec!["a.alone"]
+                    ]
                 );
             },
         );
