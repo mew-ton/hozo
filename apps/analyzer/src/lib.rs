@@ -463,6 +463,12 @@ impl generated::RuleCases for Analyzer {
     fn match_req4(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::MatchReq4)
     }
+    fn match_req6(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::MatchReq6)
+    }
+    fn match_req7(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::MatchReq7)
+    }
     fn type_req7(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq7)
     }

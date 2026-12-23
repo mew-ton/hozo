@@ -2383,6 +2383,12 @@ impl Body<'_> {
             }
             (None, None) => (MatchSubject::Classify(ClassifyOwnedSubject {}), Over::Owned),
         };
+        self.suited(
+            &written.classifier,
+            written.subject.as_ref(),
+            &classify,
+            &subject,
+        );
         let before = self.locals.clone();
         let judged = self.mistakes.borrow().len();
         let (mut arms, bodies) = self.arms(&classify, &over, &written.body, valued, to);
@@ -2410,6 +2416,84 @@ impl Body<'_> {
             span: self.span(&written.range),
         };
         (found, type_)
+    }
+
+    /// ANALYZER_REQ100: `match` の対象が、分類に合うか。
+    fn suited(
+        &self,
+        classifier: &Token,
+        written: Option<&tree::Atom>,
+        classify: &str,
+        subject: &MatchSubject,
+    ) {
+        let standard = standard_cases(classify).is_some();
+        let kind = match self.firsts.get(classify) {
+            Some(Decl::Classify(decl)) => Some(&decl.subject),
+            _ => None,
+        };
+        if !standard && kind.is_none() {
+            return;
+        }
+        let named = || classifier.clone();
+        let value = match (subject, written) {
+            (MatchSubject::Caught(_), _) => {
+                if !matches!(kind, Some(ClassifySubject::Exception(_))) {
+                    let message = "受けた例外の match に書ける分類は、例外の分類だけ";
+                    self.mistake(Rule::MatchReq7, named(), message);
+                }
+                return;
+            }
+            (MatchSubject::Value(value), Some(atom)) => Some((&value.atom, value_token(atom))),
+            _ => None,
+        };
+        let want = match kind {
+            Some(ClassifySubject::Exception(_)) => {
+                let message = "例外の分類は、受けた例外の match にだけ書ける";
+                return self.mistake(Rule::MatchReq7, named(), message);
+            }
+            Some(ClassifySubject::Type(of)) if matches!(of.type_, Type::Never(_)) => {
+                let message = "対象のない分類は、match に書けない";
+                return self.mistake(Rule::MatchReq7, named(), message);
+            }
+            Some(ClassifySubject::States(_)) => {
+                if let Some((_, at)) = value {
+                    let message = "状態の分類の match に、対象は書けない";
+                    self.mistake(Rule::MatchReq7, at, message);
+                }
+                return;
+            }
+            Some(ClassifySubject::Type(of)) => Some(&of.type_),
+            Some(ClassifySubject::Op(of)) => Some(&of.type_),
+            None => None,
+        };
+        let Some((atom, at)) = value else {
+            return self.mistake(Rule::MatchReq7, named(), "match に、対象が要る");
+        };
+        match want {
+            Some(want) => {
+                if !self.fits(&Put::Atom(atom), want, true) {
+                    let message =
+                        format!("match の対象が、分類 {classify} の対象の型に当てはまらない");
+                    self.mistake(Rule::MatchReq6, at, &message);
+                }
+            }
+            None => {
+                let optional = classify == "nullable";
+                let suits = match (atom, self.known(&Put::Atom(atom))) {
+                    (Atom::None(_), _) => optional,
+                    (_, Some(type_)) => match widened(&type_) {
+                        Type::Array(_) => !optional,
+                        Type::Optional(_) => optional,
+                        _ => false,
+                    },
+                    (_, None) => true,
+                };
+                if !suits {
+                    let message = format!("match の対象の型が、分類 {classify} に合わない");
+                    self.mistake(Rule::MatchReq7, at, &message);
+                }
+            }
+        }
     }
 
     /// アームの本体と、その値の、入るアームと、数え方。
@@ -2808,8 +2892,10 @@ impl Body<'_> {
                     tree::Handler::Block(block) => self.statements(block),
                     tree::Handler::Arms(arms) => {
                         let classify = self.classify(&arms.classifier);
+                        let subject = MatchSubject::Caught(CaughtSubject { name: name.clone() });
+                        self.suited(&arms.classifier, None, &classify, &subject);
                         let match_ = Match {
-                            subject: MatchSubject::Caught(CaughtSubject { name: name.clone() }),
+                            subject,
                             arms: self
                                 .arms(
                                     &classify,
