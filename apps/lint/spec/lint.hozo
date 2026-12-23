@@ -404,7 +404,7 @@ namespace hozo.lint {
   //
   // 段は、単位ごとに、本体を一度だけ辿って、材料（`Body`）を求める。判定は、材料のうち、規則に反するものを、誤りにする。
 
-  /** 配線の本体の上限。値を決めるのは、設定（`main/spec/config.hozo`「形」の鍵 `max_bindings`、`max_nesting`） */
+  /** 配線の本体の上限。値を決めるのは、呼ぶ側 */
   export model Limits {
     /** 本体の `val` の数の上限 */
     maxBindings: int;

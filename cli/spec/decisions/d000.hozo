@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR12。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR13。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR12。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR13。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -163,5 +163,30 @@ namespace hozo.decisions.hozoc {
      */
     @adr.proposed
     CLI_ADR12;
+
+    /**
+     * `hozoc build --no-emit` は、解析が返した IR を、リンターで確かめる: IR 生成の op `hozo.analyzer.analyze` で、IR と、解析の
+     * 診断を受け取り、IR を、リンターの op `hozo.lint.lint` に渡して、返った診断を、ほかの診断と合わせる。
+     *
+     * - **上限と、規則の重さ**は、設定のツールが読んだもの（`hozo.config.Loaded` の `limits` と `settings`）を、そのまま渡す。
+     * - **リンターは、設定か、解析に、誤りがあっても、呼ぶ**: 設定に誤りがあれば、返った設定の値（読めなかった鍵は、既定の値）で、
+     *   解析に誤りがあれば、返った IR で。
+     * - **コマンドを一つ走らせる関数 `run`** は、`hozo.analyzer` の op の実装と並べて、`hozo.lint` の op の実装を受け取る。
+     *   要求ごとのテストは、`hozo.lint` の op も、基底が出したにせもの（`generated::testkit::HozoLintOpsFake`）に替える。
+     *
+     * @adr.context `hozoc build --no-emit` は、IR 生成の op `hozo.analyzer.parse` を呼び、解析の診断だけを、結果にしていた
+     *   （決定 CLI_ADR11）。IR の規則を確かめるリンター（決定 LINT_ADR1）は、どのコマンドからも、呼ばれていなかった。IR 生成は、
+     *   誤りのある仕様からも、IR を返す: 見つからない宣言を指す所は、代わりの型になり、それに触れる規則は、誤りにしない。
+     *   要求ごとのテストは、解析の診断を選ぶために、`hozo.analyzer` の op を、にせものに替えている（決定 CLI_ADR7）。
+     * @adr.consequence 一度の実行で、設定の誤り、解析の誤り、規則に反する所が、一緒に出る。要求ごとのテストは、リンターの
+     *   診断も選べ、リンターが受け取った IR、上限、規則の重さの設定を、確かめられる。コマンドラインのプロジェクトは、
+     *   リンターのプロジェクトを読み、クレートは、リンターのクレートに依る。
+     * @adr.alternative 解析に誤りがあれば、リンターを呼ばない: 誤りを一つ直すたびに、隠れていた、規則に反する所が、新しく出る
+     * @adr.alternative 要求ごとのテストで、リンターは、本物を使う: リンターの診断を出すために、IR を、手で組み立てることになり、
+     *   リンターの規則が変わると、コマンドラインのテストが落ちる
+     */
+    @adr.amends(Decision000.CLI_ADR7, Decision000.CLI_ADR11)
+    @adr.proposed
+    CLI_ADR13;
   }
 }
