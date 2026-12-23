@@ -21,9 +21,17 @@ AI 駆動で Hozo の UI・図面・ドキュメントを設計する際に参�
 | [`assets/hozo-mark-16.svg`](assets/hozo-mark-16.svg) | 16px ファビコン用（線幅を `3.6 / 2.4` に光学補正） |
 | [`assets/hozo-tile.svg`](assets/hozo-tile.svg) | アプリアイコン・GitHub タイル用（墨藍背景＋生成り線） |
 
-## 3. カラーシステムとトークン
+## 3. カラーシステムとトークン（W3C DTCG 2025.10 準拠）
 
-正本は [`tokens.json`](tokens.json) と [`tokens.css`](tokens.css) です。既定はライト（製図和紙）優先とし、ダーク（墨盤）も同等のコントラストで両立します。
+トークン正本は **W3C DTCG（Design Tokens Community Group）2025.10**（Format / Color / Resolver Module）に準拠し、Web 向け CSS カスタムプロパティは [`tokens.css`](tokens.css) に置いています。既定はライト（製図和紙）優先とし、ダーク（墨盤）も同等のコントラストで両立します。
+
+| ファイル | 役割（DTCG 2025.10） |
+|---|---|
+| [`tokens/hozo.resolver.json`](tokens/hozo.resolver.json) | Resolver Module 2025.10（`theme` modifier: `light` 既定 / `dark`） |
+| [`tokens/base.tokens.json`](tokens/base.tokens.json) | Format Module 2025.10（線幅 `dimension`・線種 `strokeStyle`・書体 `fontFamily`・マーク寸法 `number`・`$extensions`） |
+| [`tokens/light.tokens.json`](tokens/light.tokens.json) | Color Module 2025.10（ライトテーマ：製図和紙・`srgb`） |
+| [`tokens/dark.tokens.json`](tokens/dark.tokens.json) | Color Module 2025.10（ダークテーマ：墨盤・`srgb`） |
+| [`tokens.css`](tokens.css) | ブラウザ・Web UI から直接読み込む CSS カスタムプロパティ |
 
 - **紙面と墨（構造の主体）**: 製図和紙 `--hozo-canvas`（`#F6F4EE`）・墨藍 `--hozo-ink`（`#1E2A38`）
 - **ブランド主軸（印・選択・主要操作）**: 檜・真鍮 `--hozo-accent`（`#A67238` / ダーク `#D49E62`）

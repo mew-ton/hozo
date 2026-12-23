@@ -1,0 +1,42 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "name": "hozo-brand-tokens",
+  "version": "2025.10",
+  "description": "Hozo ブランドのデザイントークン解決定義（W3C DTCG 2025.10 Resolver Module 準拠）",
+  "sets": {
+    "base": {
+      "description": "テーマ非依存の基本トークン（線幅・線種・書体・マーク寸法）",
+      "sources": [
+        {
+          "$ref": "base.tokens.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "theme": {
+      "description": "カラーテーマ切替（ライト＝製図和紙〔既定〕／ダーク＝墨盤）",
+      "contexts": {
+        "light": [
+          {
+            "$ref": "light.tokens.json"
+          }
+        ],
+        "dark": [
+          {
+            "$ref": "dark.tokens.json"
+          }
+        ]
+      },
+      "default": "light"
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/theme"
+    }
+  ]
+}

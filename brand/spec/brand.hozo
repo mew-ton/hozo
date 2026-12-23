@@ -1,10 +1,10 @@
 // Hozo ブランドのビジュアルシステム実体ファイル仕様。
 // 上位の大原則（`spec/branding.hozo`）に従いつつ、トークンや SVG の実体は語彙 `fs` 経由で
-// ファイル参照として束ね、色値や SVG 座標を `.hozo` 側に二重管理しない（決定 REPO_ADR182）。
+// ファイル参照として束ね、色値や SVG 座標を `.hozo` 側に二重管理しない（決定 REPO_ADR182、FS_ADR2）。
 
 /** Hozo ブランドのビジュアルシステム実体資産 */
 namespace hozo.brand.visual {
-  /** ファイルとして保持するブランド資産（トークン・SVG 等） */
+  /** 生テキスト／SVG 等のファイル資産 */
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
   export model BrandFile {
     /** プロジェクトルート（`brand/`）からの相対パス */
@@ -13,13 +13,35 @@ namespace hozo.brand.visual {
     content: string;
   }
 
-  /** デザイントークン正本（JSON） */
-  @fs.file("tokens.json", format: "json")
+  /** W3C DTCG 2025.10 Resolver ドキュメント（`tokens/hozo.resolver.json`） */
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  export model TokenResolver {
+    /** DTCG Resolver 仕様バージョン（`"2025.10"`） */
+    version: string;
+    /** ドキュメント名 */
+    name: string;
+  }
+
+  /** W3C DTCG 2025.10 トークン体系（`tokens/*.tokens.json` を 1 つに統合した論理モデル） */
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  export model TokenSystem {
+    /** 色・線幅・線種・書体などの DTCG トークン群（詳細スキーマは DTCG 2025.10 仕様に従う） */
+    tokens: unknown;
+  }
+
+  /** デザイントークン解決定義（W3C DTCG 2025.10 Resolver Module） */
+  @fs.file("tokens/hozo.resolver.json", format: "json")
   @spec.follows(hozo.brand.VisualDirection.ColorSystem)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
-  state tokens: single<BrandFile>;
+  state tokenResolver: single<TokenResolver>;
 
-  /** Web 向け CSS カスタムプロパティ正本 */
+  /** デザイントークン正本群（W3C DTCG 2025.10 Format / Color Module を 1 体系へ統合） */
+  @fs.globs(["tokens/*.tokens.json"], format: "json", merged: true)
+  @spec.follows(hozo.brand.VisualDirection.ColorSystem)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  state tokens: single<TokenSystem>;
+
+  /** Web 向け CSS カスタムプロパティ */
   @fs.file("tokens.css")
   @spec.follows(hozo.brand.VisualDirection.ColorSystem)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
