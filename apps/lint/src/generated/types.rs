@@ -74,7 +74,7 @@ impl LintError {
     }
 }
 
-/// Owned は名前空間が持つもの一つ
+/// Owned は名前空間が持つもの一つ。持ち主の見つからないものは、材料に入れない
 #[derive(Debug, Clone, PartialEq)]
 pub struct Owned {
     /// 言葉に使う呼び名
@@ -410,9 +410,9 @@ pub struct Head {
     pub partial: bool,
     /// 本体か `calls` の節から、効果と、読む状態を、欠けずに算出したか: 本体か `calls` の節を持ち、`partial` でなく、呼び出しが循環しない
     pub inferring: bool,
-    /// `effects` の節に、直に書いた効果（書いた順）
+    /// `effects` の節に、直に書いた効果（書いた順）。状態の見つからないものは、持たない
     pub direct: Vec<DirectUse>,
-    /// `reads` の節の状態（書いた順）。read は、その宛先
+    /// `reads` の節の状態（書いた順）。read は、その宛先（宛先のない read は、持たない）
     pub reads: Vec<String>,
     /// 付けた順
     pub applied: Vec<Applied>,

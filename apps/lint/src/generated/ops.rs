@@ -135,17 +135,18 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.stated"))
     }
 
-    /// op_head は op 一つの頭から、材料を求める。`found` は、呼び出しの循環
+    /// op_head は op 一つの頭から、材料を求める。`found` は、`cycles` が求めた、呼び出しの循環
     fn op_head(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, found: &Vec<Cycle>) -> Result<Head, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.opHead"))
     }
 
-    /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。前の適用が運んだ効果は、数えない
+    /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
+    /// op 一つに、一度だけ数える
     fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCarriedEffects"))
     }
 
-    /// valid_carried_reads は適用が運ぶ `reads` の状態と read のうち、op の名前空間のものでないものを探す。前の適用が運んだものは、数えない
+    /// valid_carried_reads は適用が運ぶ `reads` の状態と read のうち、op の名前空間のものでないものを探す。同じ呼び名のものは、op 一つに、一度だけ数える
     fn valid_carried_reads(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCarriedReads"))
     }
@@ -682,17 +683,18 @@ impl Impl {
         self.leaves.stated(self, program)
     }
 
-    /// op_head は op 一つの頭から、材料を求める。`found` は、呼び出しの循環
+    /// op_head は op 一つの頭から、材料を求める。`found` は、`cycles` が求めた、呼び出しの循環
     pub(crate) fn op_head(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, found: &Vec<Cycle>) -> Result<Head, hozo_runtime::Error> {
         self.leaves.op_head(program, unit, found)
     }
 
-    /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。前の適用が運んだ効果は、数えない
+    /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
+    /// op 一つに、一度だけ数える
     pub(crate) fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_carried_effects(head)
     }
 
-    /// valid_carried_reads は適用が運ぶ `reads` の状態と read のうち、op の名前空間のものでないものを探す。前の適用が運んだものは、数えない
+    /// valid_carried_reads は適用が運ぶ `reads` の状態と read のうち、op の名前空間のものでないものを探す。同じ呼び名のものは、op 一つに、一度だけ数える
     pub(crate) fn valid_carried_reads(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_carried_reads(head)
     }
