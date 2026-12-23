@@ -350,10 +350,8 @@ namespace hozo.lint {
   union BlockKind {
     /** 本体の、いちばん外 */
     Outer: "outer";
-    For: "for";
-    /** `disjoint` のアーム（文一つのアームも） */
-    Disjoint: "disjoint";
-    Try: "try";
+    /** `for` のブロック、`disjoint` のアーム（文一つのアームも）、`try` のブロック */
+    Inner: "inner";
     Catch: "catch";
     /** 値を返す `match` の、アームのブロック */
     ValueArm: "value-arm";
@@ -432,11 +430,9 @@ namespace hozo.lint {
     Loop: "loop";
     /** 指すものが、受けた例外の名前 */
     Caught: "caught";
-    /** 指す `val` が、値と一緒に宣言したもの */
-    Valued: "valued";
     /** 指す `val` に、分かれ道（`try` と `catch`、`match` のアーム）の、一部の道だけが、値を入れている */
     Partial: "partial";
-    /** 指す `val` の代入が、もう済んでいる */
+    /** 指す `val` の代入が、もう済んでいる（値と一緒に宣言した `val` も） */
     Assigned: "assigned";
     /** 値を入れる文を囲む `for` が、`val` の宣言を囲む `for` と、違う */
     Looped: "looped";
