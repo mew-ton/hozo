@@ -490,7 +490,7 @@ namespace hozo.lint {
     /** 単位の FQN */
     name: string;
     span: language.ir.Span;
-    /** 単位が、値を返すか: 返す型が、`never` でなく、ある op と、例外 */
+    /** 単位が、`return` を書けるか: 返す型（`never` も）を書いた op と、例外 */
     valued: boolean;
     /** 単位が、核の印 `extern` を持つ op か */
     extern: boolean;
