@@ -223,7 +223,7 @@ make generate && git diff --exit-code
 | `language` | 言語仕様（構文・解決・型・検査）、本体〜プラグイン契約（IR・View・マニフェスト・プロトコル・SDK・プラグイン原則・テスト規約） | `plugins/language/spec/decisions/` |
 | `go`、`rust` | 各言語基底トランスパイラの出力形 | `plugins/<名前>/spec/decisions/` |
 | `go-{http,sqlite,valid,cli,design}`、`rust-{valid,design,cli}` | 各相乗りトランスパイラの出力形と診断 | `plugins/<名前>/spec/decisions/` |
-| `http`、`db`、`valid`、`cli`、`browser`、`fs` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
+| `http`、`db`、`valid`、`cli`、`ui`、`browser`、`fs` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
 | `web-ide` | Web IDE フロントエンド設計 | `web/ide/spec/decisions/` |
 | `hozoc` | 作り直す Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
@@ -253,7 +253,8 @@ make generate && git diff --exit-code
 | `cli` | `CLI` | `rust-design` | `RUSTDESIGN` |
 | `rust-cli` | `RUSTCLI` | `hozoc` | `CLI` |
 | `common` | `COMMON` | `config` | `CONFIG` |
-| `lint` | `LINT` | `fs` | `FS` |
+| `lint` | `LINT` | `ui` | `UI` |
+| `fs` | `FS` | | |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 

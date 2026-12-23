@@ -47,5 +47,20 @@ namespace hozo.decisions.browser {
      */
     @adr.accepted
     BROWSER_ADR9;
+
+    /**
+     * プラットフォーム非依存の UI 設計語彙 `ui`（`plugins/ui`）と Web 固有語彙 `browser` / `html`（`plugins/browser`）の責務を分離し、`html` が WAI-ARIA / DOM 要素を `ui.Semantic` の具体型として `ui` へ供給する。
+     *
+     * - **責務の分離**: 表示状態（View Model `state`）・3 段階非同期進行（`ui.Loading`）・`@ui.async`・描画シミュレーション（`ui.Simulate` / `ui.render` / `@ui.simulate`）・View Model フィールド紐づけ（`@ui.at`）・プラットフォーム非依存イベント（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit`）は `plugins/ui` が担う（決定 UI_ADR1〜UI_ADR3）。`plugins/browser` は Web 固有の URL・履歴・保存（`browser`、決定 BROWSER_ADR5）および WAI-ARIA / testing-library 準拠の DOM 要素特定・DOM イベント・要素状態（`html`、決定 BROWSER_ADR8・BROWSER_ADR9）に専念する。
+     * - **`ui.Semantic` への供給（依存の逆転）**: `html` 名前空間の要素型（`html.Element`）は `ui.Semantic` を継承（`extends ui.Semantic`）する形とし、`@html.byRole` / `@html.byLabelText` 等で特定した要素をそのまま `ui.render(...)` や `@ui.at(...)` へ渡せるようにする。`plugins/browser/spec/browser.hozo` 本体の書き換えは未決: #396 と合流して進める。
+     * - **段階的詳細化**: ゼロからの設計段階では `ambient` 要素へ `@html.*` を付けず `ui` 語彙のみで記述し、Web 接地・テストハーネス生成時に `ambient` 側へ `@html.byRole` / `@html.byLabelText` 等を後載せする。これにより View Model や描画シミュレーション関数を Web 非依存のまま保ちつつ、既存の `@browser.onOpen` や `@html.onClick` へ `@ui.simulate(...)` を重ね付けできる。
+     *
+     * @adr.context UI 設計の共通モデル（View Model・非同期進行・描画結果テストハーネス）を `plugins/browser` へ抱え込むと Web 以外の媒体へ展開できず、逆に WAI-ARIA のロール体系を `plugins/ui` へ持ち込むと `ui` が Web 固有概念に汚染される。
+     * @adr.consequence `plugins/ui` のプラットフォーム非依存性と、`plugins/browser` 側の WAI-ARIA / testing-library 準拠テストハーネス生成（決定 BROWSER_ADR8）が矛盾なく両立する。
+     * @adr.alternative UI の共通概念（`Loading`・`Simulate`・`render`）もすべて `plugins/browser` 配下へ置く: モバイル・デスクトップ等の非 Web UI へ共通語彙として流用できない
+     * @adr.alternative `html.Element` と `ui.Semantic` を別系統のままにして変換アダプタを都度書かせる: Web 接地時に全要素の変換ボイラープレートが発生し、ゼロから設計した仕様への後載せが煩雑になる
+     */
+    @adr.proposed
+    BROWSER_ADR10;
   }
 }
