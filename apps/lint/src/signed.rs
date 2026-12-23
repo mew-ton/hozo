@@ -181,7 +181,6 @@ fn applied(
     let effects = brought_effects(program, application, carrier).into_iter();
     let halting = carrier.catches.iter();
     let halts = halting
-        .filter(|clause| clause.mode == CatchMode::Halts)
         .filter_map(|clause| clause.halts.as_ref())
         .flat_map(|halts| find::substituted(halts, &application.args));
     let reads = carrier.reads.iter().flat_map(|read| match read {
@@ -511,12 +510,8 @@ pub(crate) fn caught_again(head: &Head) -> Vec<LintError> {
     let mut errors = Vec::new();
     let mut before: Vec<&str> = Vec::new();
     for applied in &head.applied {
-        let mut own: Vec<&str> = Vec::new();
-        for each in &applied.catches {
-            if !own.contains(&each.exception.as_str()) {
-                own.push(&each.exception);
-            }
-        }
+        let own = applied.catches.iter().map(|each| each.exception.as_str());
+        let own: Vec<&str> = own.collect();
         let again = own.iter().copied().filter(|name| before.contains(name));
         let again: Vec<&str> = again.collect();
         if !again.is_empty() {

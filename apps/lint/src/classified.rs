@@ -19,9 +19,9 @@ pub(crate) fn classified(
             let Decl::Classify(unit) = decl else {
                 continue;
             };
-            errors.extend(calls.valid_case_names(program, unit)?);
-            errors.extend(calls.valid_case_count(program, unit)?);
-            errors.extend(calls.valid_bare_cases(program, unit)?);
+            errors.extend(calls.valid_case_names(unit)?);
+            errors.extend(calls.valid_case_count(unit)?);
+            errors.extend(calls.valid_bare_cases(unit)?);
         }
     }
     Ok(errors)

@@ -67,15 +67,15 @@ impl generated::Leaves for Lint {
         declared::declared(calls, program)
     }
 
-    fn valid_case_names(&self, _: &Program, unit: &Classify) -> Result<Vec<LintError>, Error> {
+    fn valid_case_names(&self, unit: &Classify) -> Result<Vec<LintError>, Error> {
         Ok(classified::repeated(unit))
     }
 
-    fn valid_case_count(&self, _: &Program, unit: &Classify) -> Result<Vec<LintError>, Error> {
+    fn valid_case_count(&self, unit: &Classify) -> Result<Vec<LintError>, Error> {
         Ok(classified::empty(unit))
     }
 
-    fn valid_bare_cases(&self, _: &Program, unit: &Classify) -> Result<Vec<LintError>, Error> {
+    fn valid_bare_cases(&self, unit: &Classify) -> Result<Vec<LintError>, Error> {
         Ok(classified::typed(unit))
     }
 
@@ -87,35 +87,27 @@ impl generated::Leaves for Lint {
         classified::classified(calls, program)
     }
 
-    fn valid_net_throws(&self, _: &Program, unit: &Decorator) -> Result<Vec<LintError>, Error> {
+    fn valid_net_throws(&self, unit: &Decorator) -> Result<Vec<LintError>, Error> {
         Ok(decorated::cancelled(unit))
     }
 
-    fn valid_no_return(&self, _: &Program, unit: &Decorator) -> Result<Vec<LintError>, Error> {
+    fn valid_no_return(&self, unit: &Decorator) -> Result<Vec<LintError>, Error> {
         Ok(decorated::returned(unit))
     }
 
-    fn valid_body_clauses(&self, _: &Program, unit: &Decorator) -> Result<Vec<LintError>, Error> {
+    fn valid_body_clauses(&self, unit: &Decorator) -> Result<Vec<LintError>, Error> {
         Ok(decorated::caught_with_body(unit))
     }
 
-    fn valid_hint(&self, _: &Program, unit: &Decorator) -> Result<Vec<LintError>, Error> {
+    fn valid_hint(&self, unit: &Decorator) -> Result<Vec<LintError>, Error> {
         Ok(decorated::hinted(unit))
     }
 
-    fn valid_decorator_throws_once(
-        &self,
-        _: &Program,
-        unit: &Decorator,
-    ) -> Result<Vec<LintError>, Error> {
+    fn valid_decorator_throws_once(&self, unit: &Decorator) -> Result<Vec<LintError>, Error> {
         Ok(decorated::thrown_twice(unit))
     }
 
-    fn valid_decorator_relation_kind(
-        &self,
-        _: &Program,
-        unit: &Decorator,
-    ) -> Result<Vec<LintError>, Error> {
+    fn valid_decorator_relation_kind(&self, unit: &Decorator) -> Result<Vec<LintError>, Error> {
         Ok(decorated::mixed_relations(unit))
     }
 
@@ -127,7 +119,7 @@ impl generated::Leaves for Lint {
         decorated::decorated(calls, program)
     }
 
-    fn valid_element(&self, _: &Program, unit: &State) -> Result<Vec<LintError>, Error> {
+    fn valid_element(&self, unit: &State) -> Result<Vec<LintError>, Error> {
         Ok(stated::optional_element(unit))
     }
 
@@ -143,11 +135,7 @@ impl generated::Leaves for Lint {
         Ok(stated::misformed(program, unit))
     }
 
-    fn valid_effect_throws_once(
-        &self,
-        _: &Program,
-        unit: &Effect,
-    ) -> Result<Vec<LintError>, Error> {
+    fn valid_effect_throws_once(&self, unit: &Effect) -> Result<Vec<LintError>, Error> {
         Ok(stated::thrown_twice(unit))
     }
 
