@@ -1304,6 +1304,12 @@ impl RuleExamples for Cases {
     fn match_req7(&self) -> ParseError {
         error("MATCH_REQ7")
     }
+    fn match_req2(&self) -> ParseError {
+        error("MATCH_REQ2")
+    }
+    fn match_req8(&self) -> ParseError {
+        error("MATCH_REQ8")
+    }
     fn type_req7(&self) -> ParseError {
         error("TYPE_REQ7")
     }

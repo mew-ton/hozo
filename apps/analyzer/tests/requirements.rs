@@ -7566,7 +7566,7 @@ impl Requirements for Analyzer {
             "`match` のアームのブロックの中も、見る: 文の `match`、`val` と `return` の値、入れる値、集める値。`val` の値の中では、その `val` の名前は、まだ見えていない",
             || {
                 assert_eq!(
-                    marked("model M { n: int; }\nclassify K of M { A; }\nfn g(): int;\nfn f(m: M, userId: int): int {\n  match (m by K) {\n    A => { val user_id = g(); };\n    else => { val USERID = g(); };\n  };\n  val held = match (m by K) { A => { val UserId = g(); val HELD = g(); return 1; }; else => 2; };\n  val out: int;\n  out = match (m by K) { A => { val Out = g(); return 1; }; else => 2; };\n  val all: int[];\n  all collect match (m by K) { A => { val All = g(); return 1; }; else => 2; };\n  return match (m by K) { A => { val Held = g(); return 1; }; else => 2; };\n}\n"),
+                    marked("model M { n: int; }\nclassify K of M { A; B; }\nfn g(): int;\nfn f(m: M, userId: int): int {\n  match (m by K) {\n    A => { val user_id = g(); };\n    else => { val USERID = g(); };\n  };\n  val held = match (m by K) { A => { val UserId = g(); val HELD = g(); return 1; }; else => 2; };\n  val out: int;\n  out = match (m by K) { A => { val Out = g(); return 1; }; else => 2; };\n  val all: int[];\n  all collect match (m by K) { A => { val All = g(); return 1; }; else => 2; };\n  return match (m by K) { A => { val Held = g(); return 1; }; else => 2; };\n}\n"),
                     marks(&[("RES_REQ12", "user_id"), ("RES_REQ12", "USERID"), ("RES_REQ12", "UserId"), ("RES_REQ12", "Out"), ("RES_REQ12", "All"), ("RES_REQ12", "Held")]),
                 );
             },
@@ -7584,7 +7584,7 @@ impl Requirements for Analyzer {
             "アームの形の `catch` の中と、一文のアームの `disjoint` の中も、見る。`,` で並べた `val` の名前どうしは、比べない",
             || {
                 assert_eq!(
-                    marked("exception Lost;\nclassify K of any exception { A: any exception as else; }\nfn g(): int throws Lost;\nfn f(items: int[], err: int) {\n  try {\n    g();\n  } catch (Err by K) {\n    A => { val ERR = g(); };\n    else => { val e_r_r = g(); };\n  }\n  disjoint {\n    for (val Items of items) { g(); }\n    g();\n  }\n  val one: int, ONE: int, I_tems: int;\n  val On_e = g();\n}\n"),
+                    marked("exception Lost;\nclassify K of any exception { A: any exception as Lost; B: any exception as else; }\nfn g(): int throws Lost;\nfn f(items: int[], err: int) {\n  try {\n    g();\n  } catch (Err by K) {\n    A => { val ERR = g(); };\n    else => { val e_r_r = g(); };\n  }\n  disjoint {\n    for (val Items of items) { g(); }\n    g();\n  }\n  val one: int, ONE: int, I_tems: int;\n  val On_e = g();\n}\n"),
                     marks(&[("RES_REQ12", "Err"), ("RES_REQ12", "ERR"), ("RES_REQ12", "e_r_r"), ("RES_REQ12", "Items"), ("RES_REQ12", "I_tems"), ("RES_REQ12", "On_e")]),
                 );
             },
@@ -18281,7 +18281,7 @@ impl Requirements for Analyzer {
             || {
                 assert_eq!(
                     marked("namespace a {\n  model Body { status: int; note: string; }\n  model Other { status: string; }\n  model Deep { body: Body; }\n  exception Missing(status: int);\n  exception Gone: Body { return { status: 410, note: \"gone\" }; }\n  exception Shaped(code: int): Body { return { status: code, note: \"n\" }; }\n  exception Wrong: Other { return { status: \"x\" }; }\n  exception Nested(body: Body);\n  exception Plain;\n  classify Lost of any exception { Found: any exception as Missing | Gone; Rest: any exception as else; }\n  classify Mixed of any exception { Found: any exception as Missing | Wrong; Rest: any exception as else; }\n  classify Bare of any exception { Found: any exception as Plain | Gone; Rest: any exception as else; }\n  classify Form of any exception { Found: any exception as Shaped; Deep: any exception as Nested; Rest: any exception as else; }\n  classify Kind of Body { A; B; }\n  fn send(): throws Missing, Gone, Shaped, Wrong, Nested, Plain;\n  fn use(code: int);\n  fn note(text: string);\n  fn two(text: string, code: int);\n  exception Odd: Nobody { return { status: 1 }; }\n  classify Loose of any exception { Found: any exception as Missing | Nope; Odd: any exception as Shaped | Odd; Rest: any exception as else; }\n  fn f() {\n    try {\n      send();\n    } catch (e) {\n      match (e by Nowhere) {\n        Found => use(e.status);\n        Rest => throw e;\n      };\n      match (e by Lost) {\n        Found => use(e.status);\n        Zzz => use(e.status);\n        Rest => throw e;\n      };\n      match (e by Loose) {\n        Found => use(e.status);\n        Odd => use(e.status);\n        Rest => throw e;\n      };\n      match (e by Kind) {\n        A => use(e.status);\n        B => throw e;\n      };\n    }\n  }\n}\n"),
-                    marks(&[("RES_REQ1", "Nobody"), ("RES_REQ1", "Nope"), ("RES_REQ1", "Nowhere"), ("MATCH_REQ7", "Kind"), ("WIRE_REQ16", "e.status")]),
+                    marks(&[("RES_REQ1", "Nobody"), ("RES_REQ1", "Nope"), ("RES_REQ1", "Nowhere"), ("MATCH_REQ2", "Lost"), ("MATCH_REQ7", "Kind"), ("WIRE_REQ16", "e.status")]),
                 );
             },
         );
@@ -19392,6 +19392,88 @@ impl Requirements for Analyzer {
             "代わりの名前の分類と、型の決まらない対象は、診断にしない",
             || {
                 let content = "namespace b {\n  state far: nullable<string>;\n}\nnamespace a {\n  model M { id: string; }\n  model N { id: string; }\n  exception Failed;\n  state rows: list<M>;\n  state token: nullable<string>;\n  state title: single<string>;\n  classify Kind of M { A; B; }\n  classify Empty of never { A; }\n  classify Session of token { In; Out; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn find(): M?;\n  classify Found of find { Hit: find as M; Miss: find as else; }\n  fn send(): throws Failed;\n  fn note();\n  fn f(m: M) {\n    match (m by Nope) { A => note(); }\n    match (gone by Kind) { A => note(); B => note(); }\n    match (gone by list) { Empty => note(); HasItems => note(); }\n  }\n}\n";
+                let wants = marks(&[
+                ]);
+                assert_eq!(found(content), wants);
+            },
+        );
+    }
+
+    fn analyzer_req101(&self, t: &mut Suite) {
+        let found = |content: &str| {
+            let arms = marked(content).into_iter();
+            arms.filter(|(code, _)| code == "MATCH_REQ2" || code == "MATCH_REQ8")
+                .collect::<Vec<_>>()
+        };
+        t.case(
+            "名前で並べたケースに、分類のケースでないものか、二度目のものがあれば MATCH_REQ2。`match` 一つに、一つで、位置は、分類の名前。`else` があっても、当たる",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  exception Failed;\n  exception Other;\n  classify Kind of M { A; B; C; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn send(): throws Failed, Other;\n  fn note();\n  fn f(m: M) {\n    match (m by Kind) { A => note(); B, C => note(); }\n    match (m by Kind) { A, X => note(); B, C => note(); }\n    match (m by Kind) { A => note(); A, B => note(); C => note(); }\n    match (m by Kind) { A, X => note(); A => note(); else => note(); }\n  }\n}\n";
+                let wants = marks(&[
+                    ("MATCH_REQ2", "Kind"),
+                    ("MATCH_REQ2", "Kind"),
+                    ("MATCH_REQ2", "Kind"),
+                ]);
+                assert_eq!(found(content), wants);
+            },
+        );
+        t.case(
+            "`else` のアームがなく、並べていないケースがあれば MATCH_REQ2。`else` があれば、当たらない。アームのない `match`（読めない）も、当たらない",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  exception Failed;\n  exception Other;\n  classify Kind of M { A; B; C; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn send(): throws Failed, Other;\n  fn note();\n  fn f(m: M) {\n    match (m by Kind) { A => note(); B => note(); }\n    match (m by Kind) { A => note(); else => note(); }\n    match (m by Kind) { }\n  }\n}\n";
+                let wants = marks(&[
+                    ("MATCH_REQ2", "Kind"),
+                ]);
+                assert_eq!(found(content), wants);
+            },
+        );
+        t.case(
+            "読めなかったアームを持つ `match` は、足りないケースでは、当たらない。分類にないケースでは、当たる",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  exception Failed;\n  exception Other;\n  classify Kind of M { A; B; C; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn send(): throws Failed, Other;\n  fn note();\n  fn f(m: M) {\n    match (m by Kind) { A => note(); default => note(); }\n    match (m by Kind) { X => note(); default => note(); }\n  }\n}\n";
+                let wants = marks(&[
+                    ("MATCH_REQ2", "Kind"),
+                ]);
+                assert_eq!(found(content), wants);
+            },
+        );
+        t.case(
+            "標準の分類のケースは、`list` が `Empty`、`HasItems`、`nullable` が `None`、`Some`",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  exception Failed;\n  exception Other;\n  classify Kind of M { A; B; C; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn send(): throws Failed, Other;\n  fn note();\n  fn f(ms: M[], o: M?) {\n    match (ms by list) { Empty => note(); HasItems => note(); }\n    match (o by nullable) { None => note(); Some => note(); }\n    match (ms by list) { Empty => note(); }\n    match (o by nullable) { None => note(); HasItems => note(); }\n  }\n}\n";
+                let wants = marks(&[
+                    ("MATCH_REQ2", "list"),
+                    ("MATCH_REQ2", "nullable"),
+                ]);
+                assert_eq!(found(content), wants);
+            },
+        );
+        t.case(
+            "受けた例外を分ける `catch` と `match` も、同じに確かめる",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  exception Failed;\n  exception Other;\n  classify Kind of M { A; B; C; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn send(): throws Failed, Other;\n  fn note();\n  fn f() {\n    try {\n      send();\n    } catch (e by Failure) {\n      Soft => note();\n    }\n    try {\n      send();\n    } catch (e) {\n      match (e by Failure) { Soft => note(); Rest => note(); else => note(); }\n    }\n  }\n}\n";
+                let wants = marks(&[
+                    ("MATCH_REQ2", "Failure"),
+                    ("MATCH_REQ8", "else => note();"),
+                ]);
+                assert_eq!(found(content), wants);
+            },
+        );
+        t.case(
+            "受けるケースのない `else` のアームは MATCH_REQ8 で、位置は、そのアーム。分類にないケースや、二度目のケースは、並べたうちに数えない",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  exception Failed;\n  exception Other;\n  classify Kind of M { A; B; C; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn send(): throws Failed, Other;\n  fn note();\n  fn f(m: M) {\n    match (m by Kind) { A => note(); B, C => note(); else => note(); }\n    match (m by Kind) { A, B => note(); X, A => note(); else => note(); }\n  }\n}\n";
+                let wants = marks(&[
+                    ("MATCH_REQ8", "else => note();"),
+                    ("MATCH_REQ2", "Kind"),
+                ]);
+                assert_eq!(found(content), wants);
+            },
+        );
+        t.case(
+            "代わりの名前の分類の `match` は、当たらない",
+            || {
+                let content = "namespace a {\n  model M { id: string; }\n  exception Failed;\n  exception Other;\n  classify Kind of M { A; B; C; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn send(): throws Failed, Other;\n  fn note();\n  fn f(m: M) {\n    match (m by Nowhere) { A => note(); else => note(); }\n    match (m by Nowhere) { A => note(); A => note(); }\n  }\n}\n";
                 let wants = marks(&[
                 ]);
                 assert_eq!(found(content), wants);

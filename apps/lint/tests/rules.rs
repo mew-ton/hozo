@@ -89,6 +89,10 @@ passing! {
     wire_req20 => "WIRE_REQ20",
     ns_req5 => "NS_REQ5",
     state_req6 => "STATE_REQ6",
+    match_req9 => "MATCH_REQ9",
+    disj_req1 => "DISJ_REQ1",
+    disj_req2 => "DISJ_REQ2",
+    disj_req3 => "DISJ_REQ3",
 }
 
 /// 段の葉一つ: IR と、配線の本体の上限から、その段の誤りを返す。
@@ -102,6 +106,7 @@ const STAGES: &[Stage] = &[
     |ops, program, _| Lint.stated(ops, program),
     |ops, program, _| Lint.signed(ops, program),
     |ops, program, limits| Lint.wired(ops, program, limits),
+    |ops, program, _| Lint.branched(ops, program),
 ];
 
 /// 例の設定の、鍵 `key` の整数。書いていなければ、`default`。

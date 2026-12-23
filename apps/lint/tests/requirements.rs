@@ -156,6 +156,15 @@ fn assert_wired(content: &str, limits: (i64, i64), codes: &[&str], wants: &[(&st
     assert_errors(errors, content, wants);
 }
 
+/// 仕様 `content` の、段 `branched` の誤りが、`wants` であることを確かめる。
+fn assert_branched(content: &str, wants: &[(&str, &str)]) {
+    let program = program_with(content, None, &[]);
+    let errors = Lint
+        .branched(&hozo_lint::ops(), &program)
+        .unwrap_or_else(|err| panic!("branched: want no error, got {err}"));
+    assert_errors(errors, content, wants);
+}
+
 /// 段 `stage` が、`content` の IR `program` から返す誤りが、`wants`（コードと、位置の頭の綴り）であることを確かめる。
 fn assert_stage(
     stage: fn(&Program) -> Vec<LintError>,
@@ -1334,6 +1343,100 @@ impl Requirements for Cases {
                 );
             },
         );
+        t.case(
+            "MATCH_REQ9: `try` のブロックが投げうる例外は、呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外。位置は、その `match`（アームの形の `catch` は、`catch`）",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn use(x: Order[]);\n  fn viaEffect(o: Order) {\n    try {\n      risky(o);\n    } catch (e1 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn viaThrow(o: Order) {\n    try {\n      match (o by Life) {\n        Draft => throw Lost;\n        Placed => note();\n      }\n    } catch (e2) {\n      match (e2 by Failure) {\n        Soft => note();\n        Hard => note();\n      }\n    }\n  }\n  fn viaRead() {\n    try {\n      val got = all();\n      use(got);\n      soft();\n    } catch (e3 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n}\n",
+                    &[
+                    ("MATCH_REQ9", "catch (e1"),
+                    ("MATCH_REQ9", "match (e2"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "MATCH_REQ9: 中の `try` が受ける例外は、数えない。中の `catch` のブロックが出す例外は、数える。投げ直す例外は、そのアームのケースに当たるものだけ",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn use(x: Order[]);\n  fn inner() {\n    try {\n      try {\n        send();\n      } catch (x1) {\n        note();\n      }\n      soft();\n    } catch (e1 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn fromCatch() {\n    try {\n      try {\n        soft();\n      } catch (x2) {\n        send();\n      }\n    } catch (e2 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn rethrowRest() {\n    try {\n      try {\n        send();\n      } catch (x3 by Open) {\n        Soft => note();\n        Rest => throw x3;\n      }\n    } catch (e3 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn rethrowSoft() {\n    try {\n      try {\n        send();\n      } catch (x4 by Open) {\n        Soft => throw x4;\n        Rest => note();\n      }\n    } catch (e4 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn rethrowAll() {\n    try {\n      try {\n        send();\n      } catch (x5) {\n        throw x5;\n      }\n    } catch (e5 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n}\n",
+                    &[
+                    ("MATCH_REQ9", "catch (e2"),
+                    ("MATCH_REQ9", "catch (e3"),
+                    ("MATCH_REQ9", "catch (e5"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "MATCH_REQ9: 同じ名前で受けた例外は、内側の `catch` のもの。`match` のアームの中の `try` も、見る",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn use(x: Order[]);\n  fn shadowed() {\n    try {\n      send();\n    } catch (e) {\n      try {\n        soft();\n      } catch (e) {\n        match (e by Failure) {\n          Soft => note();\n          Hard => note();\n        }\n      }\n    }\n  }\n  fn inArm(o: Order) {\n    match (o by Life) {\n      Draft => {\n        try {\n          send();\n        } catch (e1 by Failure) {\n          Soft => note();\n          Hard => note();\n        }\n      };\n      Placed => note();\n    }\n  }\n}\n",
+                    &[
+                    ("MATCH_REQ9", "catch (e1"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ1: 例外を出しうるアームと、効果を持つ、別のアームの組ごと。効果は、呼んだ op の、関数の型の効果も。同じアームだけが、出して、効果を持つなら、当たらない",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn use(x: Order[]);\n  fn viaOp(a: Order) {\n    disjoint {\n      soft();\n      save(a);\n    }\n  }\n  fn both(a: Order, b: Order) {\n    disjoint {\n      risky(a);\n      risky(b);\n    }\n  }\n  fn alone(a: Order) {\n    disjoint {\n      risky(a);\n      note();\n    }\n  }\n  fn three(a: Order, l: Line) {\n    disjoint {\n      send();\n      touch(a);\n      addLine(l);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ1", "disjoint {\n      soft"),
+                    ("DISJ_REQ1", "disjoint {\n      risky(a);\n      risky(b)"),
+                    ("DISJ_REQ1", "disjoint {\n      risky(a);\n      risky(b)"),
+                    ("DISJ_REQ1", "disjoint {\n      send"),
+                    ("DISJ_REQ1", "disjoint {\n      send"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ2: 読む状態は、呼んだ op の、関数の型の読む状態、値に書いた状態、`for` の並びの状態も。同じアームが、書いて、読むなら、当たらない。`disjoint for` は、ブロックが、書いて、読む",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn use(x: Order[]);\n  fn viaOp(a: Order) {\n    disjoint {\n      touch(a);\n      {\n        val got = peek();\n        use(got);\n      }\n    }\n  }\n  fn viaValue(b: Order) {\n    disjoint {\n      touch(b);\n      use(orders);\n    }\n  }\n  fn viaFor(c: Order) {\n    disjoint {\n      save(c);\n      {\n        for (val each of orders) {\n          note();\n        }\n      }\n    }\n  }\n  fn same(d: Order, l: Line) {\n    disjoint {\n      {\n        touch(d);\n        use(orders);\n      }\n      addLine(l);\n    }\n  }\n  fn looped(items: Order[], ls: Line[]) {\n    disjoint for (val l of ls) {\n      use(orders);\n      addLine(l);\n    }\n    disjoint for (val p of items) {\n      use(orders);\n      touch(p);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ2", "disjoint {\n      touch(a)"),
+                    ("DISJ_REQ2", "disjoint {\n      touch(b)"),
+                    ("DISJ_REQ2", "disjoint {\n      save(c)"),
+                    ("DISJ_REQ2", "disjoint for (val p"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ3: 行を受け取る引数が、ちょうど一つの呼び出しどうしで、渡した値が違えば、当たらない: 効果、直に呼んだ操作、op。同じ値は、アームの組ごとに、一つ",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn use(x: Order[]);\n  fn fine(a: Order, b: Order, l: Line) {\n    disjoint {\n      orders.put(a);\n      orders.put(b);\n    }\n    disjoint {\n      save(a);\n      save(b);\n      addLine(l);\n    }\n  }\n  fn direct(c: Order) {\n    disjoint {\n      orders.put(c);\n      orders.put(c);\n    }\n  }\n  fn viaOp(d: Order) {\n    disjoint {\n      save(d);\n      touch(d);\n    }\n  }\n  fn two(e: Order, f: Order, g: Order) {\n    disjoint {\n      pair(e, f);\n      touch(g);\n    }\n  }\n  fn three(h: Order, i: Order) {\n    disjoint {\n      touch(h);\n      touch(i);\n      {\n        touch(h);\n        touch(h);\n      }\n    }\n  }\n  fn deep(w: Wrap, x: Wrap) {\n    disjoint {\n      touch(w.order);\n      touch(x.order);\n    }\n    disjoint {\n      touch(x.order);\n      save(x.order);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ3", "disjoint {\n      orders.put(c)"),
+                    ("DISJ_REQ3", "disjoint {\n      save(d)"),
+                    ("DISJ_REQ3", "disjoint {\n      pair"),
+                    ("DISJ_REQ3", "disjoint {\n      touch(h)"),
+                    ("DISJ_REQ3", "disjoint {\n      touch(x.order);\n      save"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ3: `disjoint for` は、どの行の値も、回の変数から始まれば、当たらない。外の `disjoint` を、中の `disjoint` より先に並べる",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn use(x: Order[]);\n  fn looped(items: Wrap[], a: Order) {\n    disjoint for (val w of items) {\n      touch(w.order);\n      save(w.order);\n    }\n    disjoint for (val v of items) {\n      touch(v.order);\n      touch(a);\n    }\n    disjoint for (val u of items) {\n      bump(1);\n    }\n  }\n  fn nested(b: Order) {\n    disjoint {\n      {\n        disjoint {\n          touch(b);\n          save(b);\n        }\n      }\n      touch(b);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ3", "disjoint for (val v"),
+                    ("DISJ_REQ3", "disjoint for (val u"),
+                    ("DISJ_REQ3", "disjoint {\n      {\n        disjoint"),
+                    ("DISJ_REQ3", "disjoint {\n          touch(b)"),
+                ],
+                );
+            },
+        );
     }
 
     fn lint_req2(&self, t: &mut Suite) {
@@ -1562,6 +1665,23 @@ impl Requirements for Cases {
                         ("NS_REQ5", "b.firs"),
                         ("STATE_REQ1", "one.po"),
                         ("STATE_REQ6", "own.pu"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "段 `branched`: 名前空間の順、宣言の順。一つの op の中は、判定の順",
+            || {
+                assert_branched(
+                    "namespace b {\n  model Order { id: string; }\n  state orders: list<Order>;\n  effect fn touch(order: Order): effects orders.put;\n  fn last(z: Order) {\n    disjoint {\n      touch(z);\n      touch(z);\n    }\n  }\n}\nnamespace a {\n  exception Failed;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n  }\n  state own: list<b.Order>;\n  effect fn risky(order: b.Order): throws Lost effects own.put;\n  fn use(x: b.Order[]);\n  fn note();\n  fn all(a: b.Order) {\n    disjoint {\n      {\n        risky(a);\n        use(own);\n      }\n      risky(a);\n    }\n    try {\n      risky(a);\n    } catch (e by Failure) {\n      Soft => note();\n    }\n  }\n  fn next(y: b.Order) {\n    disjoint {\n      b.touch(y);\n      b.touch(y);\n    }\n  }\n}\n",
+                    &[
+                        ("DISJ_REQ3", "disjoint {\n      touch(z)"),
+                        ("MATCH_REQ9", "catch (e by"),
+                        ("DISJ_REQ1", "disjoint {\n      {"),
+                        ("DISJ_REQ1", "disjoint {\n      {"),
+                        ("DISJ_REQ2", "disjoint {\n      {"),
+                        ("DISJ_REQ3", "disjoint {\n      {"),
+                        ("DISJ_REQ3", "disjoint {\n      b.touch"),
                     ],
                 );
             },
