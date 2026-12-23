@@ -278,7 +278,7 @@ fn refused(body: &Body, collect: bool, rule: Rule) -> Vec<LintError> {
             "値を入れられない"
         };
         let message = format!("{} に{verb}: {}", entry.name, refusal(entry, refused));
-        errors.push(error(rule.clone(), &entry.span, message));
+        errors.push(error(rule, &entry.span, message));
     }
     errors
 }
@@ -384,7 +384,7 @@ fn sites(body: &Body, rule: Rule, wrong: impl Fn(&CallSite) -> bool, why: &str) 
     found
         .map(|site| {
             let message = format!("{} は、{} を呼べない: {why}", unit(body), callee(site));
-            error(rule.clone(), &site.span, message)
+            error(rule, &site.span, message)
         })
         .collect()
 }
