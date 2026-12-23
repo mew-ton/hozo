@@ -21,5 +21,21 @@ namespace hozo.decisions.fs {
      */
     @adr.accepted
     FS_ADR1;
+
+    /**
+     * 複数ファイルを対象とする `@fs.files` および `@fs.globs` に省略可能な第 3 引数 `merged: boolean?`（省略時は `false`）を追加し、複数ファイルの束ね方と `state` の形の対応を明示する（決定 FS_ADR1 の複数ファイル指定を拡張）。
+     *
+     * - **`merged: false`（省略時の既定）**: 複数ファイルをマージせず個別要素として扱う。対象 `state` の形は `list<T>` とする。
+     * - **`merged: true`**: 複数ファイルを 1 つの論理オブジェクト（設定・トークン体系・設計全体等）へマージして扱う。対象 `state` の形は `single<T>` または `nullable<T>` とする。
+     * - **検証プラグインへの道筋**: ファイル読み込み後の構造バリデーション自体はアプリの `read fn` / `effect fn` 実装に委ねる方針（決定 FS_ADR1）を維持しつつ、将来 `plugins/fs` に検証プラグインを追加した際は、`merged` の真偽と `state` の形（`list` か `single` / `nullable` か）の整合を型レベルで機械検査できるようにする。
+     *
+     * @adr.context `@fs.files` / `@fs.globs` で複数 JSON や複数 `.hozo` ファイルを参照する際、「ファイルごとの配列（`list<T>`）」として持つのか「複数ファイルを統合した単一オブジェクト（`single<T>`）」として持つのかがデコレータ側から読み取れず、将来の検証プラグインでも `state` の形の妥当性を機械判定できなかった。
+     * @adr.consequence `merged` の有無だけで複数ファイルの束ね方が仕様上明示され、`web/ide/spec/flows/*.hozo` のような集約 `single` 状態と `main/spec/cli.hozo` のような一覧 `list` 状態を一貫した規則で書き分けられる。
+     * @adr.alternative 集約用の別デコレータ（`@fs.mergedFiles` / `@fs.mergedGlobs`）を新設する: デコレータ種別が 3 種から 5 種へ増え、パス指定の 3 分割（単一・列挙・glob）の見通しが悪くなる
+     * @adr.alternative `merged` オプションを持たず `state` の型（`list` か `single` か）から暗黙にマージ有無を推論する: 「出力・意味を型から推論しない」原則に反し、マージ意図の書き誤りを検出できなくなる
+     */
+    @adr.amends(Decision000.FS_ADR1)
+    @adr.accepted
+    FS_ADR2;
   }
 }

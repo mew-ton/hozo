@@ -50,8 +50,20 @@ func TestFSVocabulary(t *testing.T) {
   @fs.files(["a.json", "b.json"], format: "json")
   state fixedConfigs: list<Config>;
 
+  @fs.files(["base.json", "override.json"], format: "json", merged: true)
+  state mergedConfig: single<Config>;
+
+  @fs.files(["a.json", "b.json"], "json", false)
+  state unmergedConfigs: list<Config>;
+
   @fs.globs(["**/*.hozo"])
   state sources: list<Entry>;
+
+  @fs.globs(["**/*.hozo"], merged: true)
+  state mergedDesign: nullable<Entry>;
+
+  @fs.globs(["tokens/*.json"], format: "json", merged: true)
+  state mergedTokens: single<Config>;
 
   @fs.globs(["data/*.csv", "extra/*.csv"], format: "csv")
   state datasets: list<Row>;
@@ -86,12 +98,16 @@ func TestFSVocabulary(t *testing.T) {
 			t.Fatal("名前空間 app が IR にない")
 		}
 		wantStateDec := map[string]string{
-			"app.rawConfig":    "fs.file",
-			"app.jsonConfig":   "fs.file",
-			"app.usersCsv":     "fs.file",
-			"app.fixedConfigs": "fs.files",
-			"app.sources":      "fs.globs",
-			"app.datasets":     "fs.globs",
+			"app.rawConfig":       "fs.file",
+			"app.jsonConfig":      "fs.file",
+			"app.usersCsv":        "fs.file",
+			"app.fixedConfigs":    "fs.files",
+			"app.mergedConfig":    "fs.files",
+			"app.unmergedConfigs": "fs.files",
+			"app.sources":         "fs.globs",
+			"app.mergedDesign":    "fs.globs",
+			"app.mergedTokens":    "fs.globs",
+			"app.datasets":        "fs.globs",
 		}
 		gotStateDec := map[string]string{}
 		for _, d := range appNS.Decls {
@@ -141,6 +157,36 @@ func TestFSVocabulary(t *testing.T) {
 }
 `,
 				wantCode: "TYPE_REQ4",
+			},
+			{
+				name: "non-boolean passed to merged in @fs.files",
+				src: `namespace app {
+  model Config { name: string; }
+  @fs.files(["a.json", "b.json"], merged: "yes")
+  state cfg: single<Config>;
+}
+`,
+				wantCode: "TYPE_REQ4",
+			},
+			{
+				name: "non-boolean passed to merged in @fs.globs",
+				src: `namespace app {
+  model Config { name: string; }
+  @fs.globs(["*.json"], format: "json", merged: 1)
+  state cfg: single<Config>;
+}
+`,
+				wantCode: "TYPE_REQ4",
+			},
+			{
+				name: "merged passed to @fs.file",
+				src: `namespace app {
+  model Config { name: string; }
+  @fs.file("a.json", merged: true)
+  state cfg: single<Config>;
+}
+`,
+				wantCode: "DEC_REQ11",
 			},
 		}
 		for _, tc := range cases {
