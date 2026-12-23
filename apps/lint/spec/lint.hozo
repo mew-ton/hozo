@@ -155,8 +155,6 @@ namespace hozo.lint {
 
     // 段 `branched`
     MATCH_REQ2;
-    MATCH_REQ6;
-    MATCH_REQ7;
     MATCH_REQ8;
     MATCH_REQ9;
     DISJ_REQ1;
@@ -613,12 +611,6 @@ namespace hozo.lint {
   /** 分類のケースのうち、受けるアームが、ちょうど一つでないものを探す */
   fn validExhaustive(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ2>;
 
-  /** `match` の対象のうち、型を、分類の対象の型に渡せないものを探す */
-  fn validSubjectType(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ6>;
-
-  /** `match` のうち、形が、分類に合わないものを探す */
-  fn validMatchForm(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ7>;
-
   /** ケースを一つも受けない、`else` のアームを探す */
   fn validElse(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.MATCH_REQ8>;
 
@@ -637,10 +629,8 @@ namespace hozo.lint {
   /** 段: op ごとに、配線の本体の、`match`、受けた例外の分類、`disjoint` を確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn branched(program: language.ir.Program): list<LintError on
-    Rule.MATCH_REQ2 | Rule.MATCH_REQ6 | Rule.MATCH_REQ7 | Rule.MATCH_REQ8 | Rule.MATCH_REQ9 | Rule.DISJ_REQ1
-    | Rule.DISJ_REQ2 | Rule.DISJ_REQ3>
-    calls validExhaustive, validSubjectType, validMatchForm, validElse, validCaughtCases, validDisjointThrows,
-      validDisjointReads, validDisjointRows;
+    Rule.MATCH_REQ2 | Rule.MATCH_REQ8 | Rule.MATCH_REQ9 | Rule.DISJ_REQ1 | Rule.DISJ_REQ2 | Rule.DISJ_REQ3>
+    calls validExhaustive, validElse, validCaughtCases, validDisjointThrows, validDisjointReads, validDisjointRows;
 
   // ---- 診断 ----
 
