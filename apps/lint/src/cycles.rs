@@ -43,11 +43,6 @@ fn reached<'a>(program: &'a Program, from: &'a Op) -> HashSet<&'a str> {
     reached
 }
 
-/// 呼び出しの辺を、一つ以上辿って、自分に戻る op か。
-pub(crate) fn cyclic(program: &Program, unit: &Op) -> bool {
-    reached(program, unit).contains(unit.name.as_str())
-}
-
 /// 循環ごとに、その上の op（宣言の順）。循環の並びは、最初の op の、宣言の順。
 pub(crate) fn cycles(program: &Program) -> Vec<Cycle> {
     let decls = program.namespaces.iter().flat_map(|each| &each.decls);

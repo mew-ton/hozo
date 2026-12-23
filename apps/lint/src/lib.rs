@@ -8,7 +8,7 @@ use hozo_runtime::Error;
 
 use generated::{
     Body, BranchedCalls, CaughtMatch, ClassifiedCalls, Cycle, DeclaredCalls, DecoratedCalls,
-    Disjointed, Limits, LintError, Rule, Setting, SignedCalls, StatedCalls, WiredCalls,
+    Disjointed, Head, Limits, LintError, Rule, Setting, SignedCalls, StatedCalls, WiredCalls,
 };
 
 #[rustfmt::skip]
@@ -159,72 +159,68 @@ impl generated::Leaves for Lint {
         stated::stated(calls, program)
     }
 
-    fn valid_carried_effects(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::foreign_effects(program, unit))
+    fn op_head(&self, program: &Program, unit: &Op, found: &Vec<Cycle>) -> Result<Head, Error> {
+        Ok(signed::head(program, unit, found))
     }
 
-    fn valid_carried_reads(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::foreign_reads(program, unit))
+    fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::foreign_effects(head))
     }
 
-    fn valid_effect_operations(
-        &self,
-        program: &Program,
-        unit: &Op,
-    ) -> Result<Vec<LintError>, Error> {
-        Ok(signed::unshaped(program, unit))
+    fn valid_carried_reads(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::foreign_reads(head))
     }
 
-    fn valid_declared_effects(
-        &self,
-        program: &Program,
-        unit: &Op,
-    ) -> Result<Vec<LintError>, Error> {
-        Ok(signed::extra_effects(program, unit))
+    fn valid_effect_operations(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unshaped(head))
     }
 
-    fn valid_declared_reads(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::extra_reads(program, unit))
+    fn valid_declared_effects(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::extra_effects(head))
     }
 
-    fn valid_throws_once(&self, _: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::thrown_twice(unit))
+    fn valid_declared_reads(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::extra_reads(head))
     }
 
-    fn valid_relation_holder(&self, _: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::unrelated(unit))
+    fn valid_throws_once(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::thrown_twice(head))
     }
 
-    fn valid_relation_kind(&self, _: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::mixed_relations(unit))
+    fn valid_relation_holder(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unrelated(head))
     }
 
-    fn valid_ignores(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::ignoring(program, unit))
+    fn valid_relation_kind(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::mixed_relations(head))
     }
 
-    fn valid_recovery(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::unknown_recovery(program, unit))
+    fn valid_ignores(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::ignoring(head))
     }
 
-    fn valid_catches(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::unthrown(program, unit))
+    fn valid_recovery(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unknown_recovery(head))
     }
 
-    fn valid_single_catch(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::caught_again(program, unit))
+    fn valid_catches(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unthrown(head))
     }
 
-    fn valid_decorator_reach(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::unreachable(program, unit))
+    fn valid_single_catch(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::caught_again(head))
     }
 
-    fn valid_never_wrap(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::wrapped_never(program, unit))
+    fn valid_decorator_reach(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::unreachable_bodies(head))
     }
 
-    fn valid_value_wrap(&self, program: &Program, unit: &Op) -> Result<Vec<LintError>, Error> {
-        Ok(signed::wrapped_value(program, unit))
+    fn valid_never_wrap(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::wrapped_never(head))
+    }
+
+    fn valid_value_wrap(&self, head: &Head) -> Result<Vec<LintError>, Error> {
+        Ok(signed::wrapped_value(head))
     }
 
     fn signed(&self, calls: &dyn SignedCalls, program: &Program) -> Result<Vec<LintError>, Error> {
