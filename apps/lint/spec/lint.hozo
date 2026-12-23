@@ -5,9 +5,9 @@
  *   （決定 REPO_ADR166）。
  * - この仕様が持つのは、規則ごとの判定と、判定が確かめる IR の単位と、段と、誤りを診断にすること（決定 LINT_ADR2）。規則の条件の
  *   持ち主は、`Requirement.LINT_REQ1`。IR の歩き方と、条件の確かめ方は、葉の実装が持つ。
- * - 判定の葉（`valid` で始まる名前）は、IR の単位一つ（引数 `unit`）を確かめ、規則一つの誤りを返す。戻り値の型の絞り込みが、その規則。
- *   引数 `program` は、ほかの宣言を引くための IR。
- * - 段の葉は、`calls` の op: 本体を持たず、IR から、その段の単位を取り出して、判定の葉だけを呼ぶ。
+ * - 判定の葉（`valid` で始まる名前）は、IR の単位一つ（引数 `unit`）か、その単位から求めた材料を確かめ、規則一つの誤りを返す。
+ *   戻り値の型の絞り込みが、その規則。引数 `program` は、ほかの宣言を引くための IR。
+ * - 段の葉は、`calls` の op: 本体を持たず、IR から、その段の単位を取り出して、材料を求める葉と、判定の葉だけを呼ぶ。
  *
  *   | 段 | 単位 |
  *   |---|---|
@@ -254,7 +254,7 @@ namespace hozo.lint {
 
   // ---- 段 `signed`: op 一つの頭 ----
 
-  /** 名前空間が持つもの一つ */
+  /** 名前空間が持つもの一つ。持ち主の見つからないものは、材料に入れない */
   model Owned {
     /** 言葉に使う呼び名 */
     text: string;
@@ -319,23 +319,24 @@ namespace hozo.lint {
     partial: boolean;
     /** 本体か `calls` の節から、効果と、読む状態を、欠けずに算出したか: 本体か `calls` の節を持ち、`partial` でなく、呼び出しが循環しない */
     inferring: boolean;
-    /** `effects` の節に、直に書いた効果（書いた順） */
+    /** `effects` の節に、直に書いた効果（書いた順）。状態の見つからないものは、持たない */
     direct: DirectUse[];
-    /** `reads` の節の状態（書いた順）。read は、その宛先 */
+    /** `reads` の節の状態（書いた順）。read は、その宛先（宛先のない read は、持たない） */
     reads: string[];
     /** 付けた順 */
     applied: Applied[];
   }
 
-  /** op 一つの頭から、材料を求める。`found` は、呼び出しの循環 */
+  /** op 一つの頭から、材料を求める。`found` は、`cycles` が求めた、呼び出しの循環 */
   fn opHead(program: language.ir.Program, unit: language.ir.Op, found: Cycle[]): Head;
 
   /**
-   * 適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。前の適用が運んだ効果は、数えない
+   * 適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
+   * op 一つに、一度だけ数える
    */
   fn validCarriedEffects(head: Head): list<LintError on Rule.STATE_REQ2>;
 
-  /** 適用が運ぶ `reads` の状態と read のうち、op の名前空間のものでないものを探す。前の適用が運んだものは、数えない */
+  /** 適用が運ぶ `reads` の状態と read のうち、op の名前空間のものでないものを探す。同じ呼び名のものは、op 一つに、一度だけ数える */
   fn validCarriedReads(head: Head): list<LintError on Rule.READS_REQ1>;
 
   /** `effects` の節に、直に書いた効果のうち、`single` の状態への、`put` でない操作を探す */
