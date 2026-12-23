@@ -5,9 +5,9 @@
  *   （決定 REPO_ADR166）。
  * - この仕様が持つのは、規則ごとの判定と、判定が確かめる IR の単位と、段と、誤りを診断にすること（決定 LINT_ADR2）。規則の条件の
  *   持ち主は、`Requirement.LINT_REQ1`。IR の歩き方と、条件の確かめ方は、葉の実装が持つ。
- * - 判定の葉（`valid` で始まる名前）は、IR の単位一つ（引数 `unit`）を確かめ、規則一つの誤りを返す。戻り値の型の絞り込みが、その規則。
- *   引数 `program` は、ほかの宣言を引くための IR。
- * - 段の葉は、`calls` の op: 本体を持たず、IR から、その段の単位を取り出して、判定の葉だけを呼ぶ。
+ * - 判定の葉（`valid` で始まる名前）は、IR の単位一つ（引数 `unit`）か、その単位から求めた材料を確かめ、規則一つの誤りを返す。
+ *   戻り値の型の絞り込みが、その規則。引数 `program` は、ほかの宣言を引くための IR。
+ * - 段の葉は、`calls` の op: 本体を持たず、IR から、その段の単位を取り出して、材料を求める葉と、判定の葉だけを呼ぶ。
  *
  *   | 段 | 単位 |
  *   |---|---|
@@ -189,13 +189,13 @@ namespace hozo.lint {
   // ---- 段 `classified`: 分類の宣言一つ ----
 
   /** 重なるケース名と、二つ目からの、残りのケース（`as else`）と、`as none` のケースを探す */
-  fn validCaseNames(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ1>;
+  fn validCaseNames(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ1>;
 
   /** ケースを一つも持たない分類を探す */
-  fn validCaseCount(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ2>;
+  fn validCaseCount(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ2>;
 
   /** 対象のない分類（`of never`）の、`as` を持つケースを探す */
-  fn validBareCases(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ9>;
+  fn validBareCases(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ9>;
 
   /** 段: 分類の宣言ごとに、ケースを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
@@ -206,22 +206,22 @@ namespace hozo.lint {
   // ---- 段 `decorated`: デコレータの宣言一つ ----
 
   /** `throws` と `catches` が、打ち消し合う例外を探す */
-  fn validNetThrows(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ6>;
+  fn validNetThrows(unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ6>;
 
   /** 本体の `return` を探す */
-  fn validNoReturn(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ17>;
+  fn validNoReturn(unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ17>;
 
   /** 本体のあるデコレータの、`catches` の節を探す */
-  fn validBodyClauses(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ18>;
+  fn validBodyClauses(unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ18>;
 
   /** 振る舞いを言う節か、本体か、`@entry` を持つ宣言に付けた `@hint` を探す */
-  fn validHint(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ22>;
+  fn validHint(unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ22>;
 
   /** `throws` の節に、二度書いた例外を探す */
-  fn validDecoratorThrowsOnce(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.REL_REQ1>;
+  fn validDecoratorThrowsOnce(unit: language.ir.Decorator): list<LintError on Rule.REL_REQ1>;
 
   /** `prevents` と `keeps` を、両方持つ、例外の節を探す */
-  fn validDecoratorRelationKind(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.REL_REQ4>;
+  fn validDecoratorRelationKind(unit: language.ir.Decorator): list<LintError on Rule.REL_REQ4>;
 
   /** 段: デコレータの宣言ごとに、節、本体を確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
@@ -232,7 +232,7 @@ namespace hozo.lint {
   // ---- 段 `stated`: 状態、効果、bind の宣言一つ ----
 
   /** 要素の型が `optional` の状態を探す */
-  fn validElement(program: language.ir.Program, unit: language.ir.State): list<LintError on Rule.STATE_REQ3>;
+  fn validElement(unit: language.ir.State): list<LintError on Rule.STATE_REQ3>;
 
   /** 効果の宛先の操作のうち、状態の形にないものを探す */
   fn validTargetOperation(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ1>;
@@ -241,7 +241,7 @@ namespace hozo.lint {
   fn validRowForm(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ8>;
 
   /** `throws` に、二度書いた例外を探す */
-  fn validEffectThrowsOnce(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.REL_REQ1>;
+  fn validEffectThrowsOnce(unit: language.ir.Effect): list<LintError on Rule.REL_REQ1>;
 
   /** 形が、`single` でも `nullable` でもない状態の `bind` を探す */
   fn validBindShape(program: language.ir.Program, unit: language.ir.Bind): list<LintError on Rule.BIND_REQ6>;
@@ -254,73 +254,151 @@ namespace hozo.lint {
 
   // ---- 段 `signed`: op 一つの頭 ----
 
-  /** デコレータが運ぶ効果と、デコレータの `halts` の効果のうち、op の名前空間が、持ち主でないものを探す */
-  fn validCarriedEffects(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.STATE_REQ2>;
+  /** 名前空間が持つもの一つ。持ち主の見つからないものは、材料に入れない */
+  model Owned {
+    /** 言葉に使う呼び名 */
+    text: string;
+    /** 持ち主の名前空間: 宣言は、その名前空間。直に書いた効果は、その状態の名前空間 */
+    namespace: string;
+  }
 
-  /** デコレータが運ぶ `reads` の状態のうち、op の名前空間のものでないものを探す */
-  fn validCarriedReads(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.READS_REQ1>;
+  /** 適用が、`catches` で受ける例外一つ */
+  model CaughtException {
+    mode: language.ir.CatchMode;
+    /** 例外の FQN。引数で渡した名前は、その名前 */
+    exception: string;
+  }
 
-  /** `effects` の節に、直に書いた効果の操作のうち、状態の形にないものを探す */
-  fn validEffectOperations(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.STATE_REQ1>;
+  /** op に付けた適用のうち、運ぶ宣言（`language.ir.Decorator`）を持つもの一つ */
+  model Applied {
+    span: language.ir.Span;
+    /** 適用の `@名前` */
+    text: string;
+    /** 運ぶ宣言の FQN */
+    decorator: string;
+    /** 運ぶ効果。引数で渡した名前は、その名前の効果。名前だけの union は、そのメンバー */
+    effects: Owned[];
+    /** `halts` の効果 */
+    halts: Owned[];
+    /** 運ぶ `reads` の状態と read */
+    reads: Owned[];
+    /** `catches` で受ける例外（節の順、その中は、書いた順） */
+    catches: CaughtException[];
+    /** `ignores` の節を持つか */
+    ignoring: boolean;
+    /**
+     * 運ぶ宣言が、op と別の名前空間のもので、本体を持つとき、その本体が触れるもののうち、op の名前空間の配線から、呼べないもの:
+     * `export` のない op、read、効果、状態、状態の分類
+     */
+    unreachable: string[];
+    /**
+     * 本体が、包んだ関数の呼び出しを持つ文の後ろに、文を持つか。後ろには、`try` のブロックと、`match` のアームのブロックの
+     * 中の後ろと、その文の後ろを含む
+     */
+    trailing: boolean;
+    /** 本体が、包んだ関数の呼び出しで始まる `try` のうち、`catch` のブロックが「返らない」でないものを持つか */
+    quiet: boolean;
+  }
+
+  /** `effects` の節に、直に書いた効果一つ */
+  model DirectUse {
+    state: string;
+    shape: language.ir.StateShape;
+    operation: language.ir.Operation;
+  }
+
+  /** op 一つの頭（節と、付けたデコレータ）から求めたもの */
+  model Head {
+    unit: language.ir.Op;
+    /** op の名前空間 */
+    namespace: string;
+    /**
+     * 本体か `calls` の節が、代わりの名前（`language.IRSpec.Missing`）を呼ぶか。その op の、算出した分（`Op.inferred`）と、
+     * デコレータを当てる前の型（`Op.own`）は、欠けている
+     */
+    partial: boolean;
+    /** 本体か `calls` の節から、効果と、読む状態を、欠けずに算出したか: 本体か `calls` の節を持ち、`partial` でなく、呼び出しが循環しない */
+    inferring: boolean;
+    /** `effects` の節に、直に書いた効果（書いた順）。状態の見つからないものは、持たない */
+    direct: DirectUse[];
+    /** `reads` の節の状態（書いた順）。read は、その宛先（宛先のない read は、持たない） */
+    reads: string[];
+    /** 付けた順 */
+    applied: Applied[];
+  }
+
+  /** op 一つの頭から、材料を求める。`found` は、`cycles` が求めた、呼び出しの循環 */
+  fn opHead(program: language.ir.Program, unit: language.ir.Op, found: Cycle[]): Head;
 
   /**
-   * `effects` の節に書いた効果のうち、本体か `calls` の節から算出した分（`Op.inferred.effects`）にないものを探す。代わりの名前
-   * （`language.IRSpec.Missing`）の効果と、本体か `calls` の節が、代わりの名前を呼ぶ op は、見ない（算出した分が、欠けている）。
-   * 呼び出しが循環する op も、見ない
+   * 適用が運ぶ効果と、`halts` の効果のうち、持ち主が、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
+   * op 一つに、一度だけ数える
    */
-  fn validDeclaredEffects(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.EFF_REQ2>;
+  fn validCarriedEffects(head: Head): list<LintError on Rule.STATE_REQ2>;
+
+  /** 適用が運ぶ `reads` の状態と read のうち、op の名前空間のものでないものを探す。同じ呼び名のものは、op 一つに、一度だけ数える */
+  fn validCarriedReads(head: Head): list<LintError on Rule.READS_REQ1>;
+
+  /** `effects` の節に、直に書いた効果のうち、`single` の状態への、`put` でない操作を探す */
+  fn validEffectOperations(head: Head): list<LintError on Rule.STATE_REQ1>;
 
   /**
-   * `reads` の節に書いた状態のうち、本体か `calls` の節から算出した分（`Op.inferred.reads`）にないものを探す。本体か `calls` の節が、
-   * 代わりの名前（`language.IRSpec.Missing`）を呼ぶ op は、見ない（算出した分が、欠けている）。呼び出しが循環する op も、見ない
+   * `effects` の節に書いた効果のうち、本体か `calls` の節から算出した分（`Op.inferred.effects`）にないものを探す。代わりの名前の
+   * 効果と、`Head.inferring` でない op は、見ない
    */
-  fn validDeclaredReads(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.READS_REQ2>;
+  fn validDeclaredEffects(head: Head): list<LintError on Rule.EFF_REQ2>;
+
+  /**
+   * `reads` の節に書いた状態のうち、本体か `calls` の節から算出した分（`Op.inferred.reads`）にないものを探す。`Head.inferring` で
+   * ない op は、見ない
+   */
+  fn validDeclaredReads(head: Head): list<LintError on Rule.READS_REQ2>;
 
   /** `throws` の節に、二度書いた例外を探す */
-  fn validThrowsOnce(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.REL_REQ1>;
+  fn validThrowsOnce(head: Head): list<LintError on Rule.REL_REQ1>;
 
-  /** 効果を持たない op の、`throws` の節の、`prevents` と `keeps` を探す。本体か `calls` の節が、代わりの名前を呼ぶ op は、見ない */
-  fn validRelationHolder(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.REL_REQ2>;
+  /** 効果を持たない op の、`throws` の節の、`prevents` と `keeps` を探す。`Head.partial` の op は、見ない */
+  fn validRelationHolder(head: Head): list<LintError on Rule.REL_REQ2>;
 
   /** `prevents` と `keeps` を、両方持つ、例外の節を探す */
-  fn validRelationKind(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.REL_REQ4>;
+  fn validRelationKind(head: Head): list<LintError on Rule.REL_REQ4>;
 
-  /** 値を返す op に付けた、`ignores` のデコレータを探す */
-  fn validIgnores(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DEC_REQ4>;
-
-  /**
-   * 付けたデコレータが `recovers` で吸収する例外のうち、デコレータを当てる前の型（`Op.own`）で、起きたときに、起きたと決まらない
-   * 効果を持つものを探す
-   */
-  fn validRecovery(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DEC_REQ5>;
+  /** 値を返す op に付けた、`ignores` の節を持つ適用を探す */
+  fn validIgnores(head: Head): list<LintError on Rule.DEC_REQ4>;
 
   /**
-   * 付けたデコレータの `catches` の例外のうち、デコレータを当てる前の型（`Op.own`）が、投げないものを探す。代わりの名前の例外と、
-   * 本体か `calls` の節が、代わりの名前を呼ぶ op は、見ない
+   * 適用が `recovers` で受ける例外のうち、デコレータを当てる前の型（`Op.own`）で、起きたときに、起きたと決まらない効果を持つものを
+   * 探す
    */
-  fn validCatches(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DEC_REQ14>;
+  fn validRecovery(head: Head): list<LintError on Rule.DEC_REQ5>;
 
-  /** 付けたデコレータのうち、前に書いたデコレータと、同じ例外を `catches` で受けるものを探す */
-  fn validSingleCatch(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DEC_REQ29>;
+  /**
+   * 適用が `catches` で受ける例外のうち、デコレータを当てる前の型（`Op.own`）が、投げないものを探す。代わりの名前の例外と、
+   * `Head.partial` の op は、見ない
+   */
+  fn validCatches(head: Head): list<LintError on Rule.DEC_REQ14>;
 
-  /** 付けた、本体のあるデコレータの本体が触れるもののうち、op の名前空間の配線から、呼べないものを探す */
-  fn validDecoratorReach(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DEC_REQ20>;
+  /** 前に書いた適用と、同じ例外を `catches` で受ける適用を探す */
+  fn validSingleCatch(head: Head): list<LintError on Rule.DEC_REQ29>;
 
-  /** `never` を返す op に付けた、包んだ関数の呼び出しの後ろに文を持つデコレータを探す */
-  fn validNeverWrap(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DEC_REQ21>;
+  /** `Applied.unreachable` を持つ適用を探す */
+  fn validDecoratorReach(head: Head): list<LintError on Rule.DEC_REQ20>;
 
-  /** 値を返す op に付けた、包んだ関数の例外を受けて、「返らない」でない `catch` を持つデコレータを探す */
-  fn validValueWrap(program: language.ir.Program, unit: language.ir.Op): list<LintError on Rule.DEC_REQ23>;
+  /** `never` を返す op に付けた、`Applied.trailing` の適用を探す */
+  fn validNeverWrap(head: Head): list<LintError on Rule.DEC_REQ21>;
 
-  /** 段: op ごとに、節と、付けたデコレータが運ぶものを確かめる */
+  /** 値を返す op に付けた、`Applied.quiet` の適用を探す */
+  fn validValueWrap(head: Head): list<LintError on Rule.DEC_REQ23>;
+
+  /** 段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn signed(program: language.ir.Program): list<LintError on
     Rule.STATE_REQ2 | Rule.READS_REQ1 | Rule.STATE_REQ1 | Rule.EFF_REQ2 | Rule.READS_REQ2 | Rule.REL_REQ1 | Rule.REL_REQ2
     | Rule.REL_REQ4 | Rule.DEC_REQ4 | Rule.DEC_REQ5 | Rule.DEC_REQ14 | Rule.DEC_REQ29 | Rule.DEC_REQ20 | Rule.DEC_REQ21
     | Rule.DEC_REQ23>
-    calls validCarriedEffects, validCarriedReads, validEffectOperations, validDeclaredEffects, validDeclaredReads,
-      validThrowsOnce, validRelationHolder, validRelationKind, validIgnores, validRecovery, validCatches, validSingleCatch,
-      validDecoratorReach, validNeverWrap, validValueWrap;
+    calls cycles, opHead, validCarriedEffects, validCarriedReads, validEffectOperations, validDeclaredEffects,
+      validDeclaredReads, validThrowsOnce, validRelationHolder, validRelationKind, validIgnores, validRecovery, validCatches,
+      validSingleCatch, validDecoratorReach, validNeverWrap, validValueWrap;
 
   // ---- 段 `wired`: op 一つの、配線の本体か `calls` の節と、例外一つの本体と、`decorator fn` 一つの本体 ----
   //

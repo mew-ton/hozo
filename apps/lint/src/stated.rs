@@ -23,11 +23,11 @@ pub(crate) fn stated(calls: &dyn StatedCalls, program: &Program) -> Result<Vec<L
     for namespace in &program.namespaces {
         for decl in &namespace.decls {
             match decl {
-                Decl::State(unit) => errors.extend(calls.valid_element(program, unit)?),
+                Decl::State(unit) => errors.extend(calls.valid_element(unit)?),
                 Decl::Effect(unit) => {
                     errors.extend(calls.valid_target_operation(program, unit)?);
                     errors.extend(calls.valid_row_form(program, unit)?);
-                    errors.extend(calls.valid_effect_throws_once(program, unit)?);
+                    errors.extend(calls.valid_effect_throws_once(unit)?);
                 }
                 _ => {}
             }
