@@ -1,6 +1,6 @@
 //! 単位一つの本体を、一度辿って、段 `wired` の材料を求める。
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use hozo_ir::generated::{
     ArmBody, Atom, Call, Callee, Decorator, EffectRef, Exception, Expr, Match, MatchSubject, Op,
@@ -19,7 +19,6 @@ struct Binding {
     kind: NameKind,
     /// `val` なら、`Body.vals` の添字。
     val: Option<usize>,
-    empty: bool,
     /// 読めないか: 空で宣言して、代入が、まだ済んでいない。
     unassigned: bool,
     /// 分かれ道の、一部の道だけが、値を入れたか。
@@ -29,15 +28,14 @@ struct Binding {
     loops: usize,
 }
 
-/// 囲む `disjoint` 一つの、アームごとの書き込み。
+/// 囲む `disjoint` 一つの、辿り終えたアームと、いまのアームの書き込み。いまのアームが、値を入れた名前は、代入が済んでいて、
+/// 集めた名前は、`for` を抜けるまで、値を入れられないので、アームは、分けて持たない。
 #[derive(Default)]
 struct Rivals {
-    /// いま辿っているアームの番号。
-    arm: usize,
-    /// 名前ごとの、値を入れたアーム。
-    assigned: HashMap<usize, usize>,
-    /// 名前ごとの、集めたアーム。
-    collected: HashMap<usize, HashSet<usize>>,
+    /// 値を入れた名前。
+    assigned: HashSet<usize>,
+    /// 集めた名前。
+    collected: HashSet<usize>,
 }
 
 struct Walk<'a> {
@@ -155,7 +153,6 @@ impl<'a> Walk<'a> {
             name: name.to_string(),
             kind,
             val,
-            empty,
             unassigned: empty,
             partial: false,
             collected: false,
@@ -276,11 +273,8 @@ impl<'a> Walk<'a> {
                     self.rivals.push(Rivals::default());
                     self.sinks.push(Vec::new());
                     let mut all = Vec::new();
-                    for (number, arm) in x.arms.iter().enumerate() {
-                        if let Some(rivals) = self.rivals.last_mut() {
-                            rivals.arm = number;
-                        }
-                        self.block(BlockKind::Disjoint, &arm.span, &arm.statements, None);
+                    for arm in &x.arms {
+                        self.block(BlockKind::Inner, &arm.span, &arm.statements, None);
                         let entered = self.drained();
                         self.unassigned(&entered);
                         all.extend(entered);
@@ -299,7 +293,7 @@ impl<'a> Walk<'a> {
                     self.loops.push(Vec::new());
                     self.frames.push(Vec::new());
                     self.declare(&x.var, NameKind::Loop, &x.span, false);
-                    self.block(BlockKind::For, &x.span, &x.body, None);
+                    self.block(BlockKind::Inner, &x.span, &x.body, None);
                     self.frames.pop();
                     for at in self.loops.pop().unwrap_or_default() {
                         self.assigned(at);
@@ -338,7 +332,7 @@ impl<'a> Walk<'a> {
     /// `catch` は、`try` の前の代入から始める。合流の後は、`try` が値を入れ、`catch` も入れたか、返らない名前だけが、代入の済んだ名前。
     fn try_(&mut self, x: &TryStmt) {
         self.sinks.push(Vec::new());
-        self.block(BlockKind::Try, &x.span, &x.body, None);
+        self.block(BlockKind::Inner, &x.span, &x.body, None);
         let tried = self.drained();
         self.unassigned(&tried);
         self.frames.push(Vec::new());
@@ -383,13 +377,13 @@ impl<'a> Walk<'a> {
         }
         if !collect {
             for rivals in &mut self.rivals {
-                rivals.assigned.insert(at, rivals.arm);
+                rivals.assigned.insert(at);
             }
             self.assigned(at);
             return;
         }
         for rivals in &mut self.rivals {
-            rivals.collected.entry(at).or_default().insert(rivals.arm);
+            rivals.collected.insert(at);
         }
         if !self.bindings[at].collected {
             self.bindings[at].collected = true;
@@ -406,9 +400,6 @@ impl<'a> Walk<'a> {
             NameKind::Caught => return Some(Refusal::Caught),
             NameKind::Val => {}
         }
-        if !binding.empty {
-            return Some(Refusal::Valued);
-        }
         if binding.partial {
             return Some(Refusal::Partial);
         }
@@ -418,15 +409,10 @@ impl<'a> Walk<'a> {
         if !collect && self.loops.len() != binding.loops {
             return Some(Refusal::Looped);
         }
-        let rival = |arms: &Rivals| arms.assigned.get(&at).is_some_and(|arm| *arm != arms.arm);
-        if self.rivals.iter().any(rival) {
+        if self.rivals.iter().any(|arms| arms.assigned.contains(&at)) {
             return Some(Refusal::RivalAssigned);
         }
-        let gathering = |arms: &Rivals| {
-            let collected = arms.collected.get(&at);
-            collected.is_some_and(|by| by.iter().any(|arm| *arm != arms.arm))
-        };
-        if !collect && self.rivals.iter().any(gathering) {
+        if !collect && self.rivals.iter().any(|arms| arms.collected.contains(&at)) {
             return Some(Refusal::RivalCollected);
         }
         if collect && self.loops.is_empty() {

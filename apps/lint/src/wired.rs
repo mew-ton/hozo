@@ -217,7 +217,7 @@ pub(crate) fn misplaced_nevers(body: &Body) -> Vec<LintError> {
             continue;
         }
         let message = match block.kind {
-            BlockKind::For | BlockKind::Disjoint | BlockKind::Try => {
+            BlockKind::Inner => {
                 "この文は、決して返らないので、for のブロック、disjoint のアーム、try のブロックの中には、書けない"
             }
             _ if last => continue,
@@ -245,13 +245,12 @@ pub(crate) fn early_reads(body: &Body) -> Vec<LintError> {
 /// 断るわけの文。
 fn refusal(entry: &Entry, refused: &Refusal) -> &'static str {
     match (refused, entry.collect) {
-        (Refusal::Param | Refusal::Loop | Refusal::Caught | Refusal::Valued, true) => {
+        (Refusal::Param | Refusal::Loop | Refusal::Caught, true) => {
             "集められるのは、空で宣言した val だけ"
         }
         (Refusal::Param, false) => "引数には、値を入れられない",
         (Refusal::Loop, false) => "for の変数には、値を入れられない",
         (Refusal::Caught, false) => "受けた例外には、値を入れられない",
-        (Refusal::Valued, false) => "値と一緒に宣言した val には、もう、値を入れられない",
         (Refusal::Partial, _) => {
             "分かれ道（try と catch、match のアーム）の、一部の道だけが値を入れた val には、もう、書けない"
         }
@@ -391,8 +390,7 @@ fn sites(body: &Body, rule: Rule, wrong: impl Fn(&CallSite) -> bool, why: &str) 
 
 /// WIRE_REQ20
 pub(crate) fn extern_calls(body: &Body) -> Vec<LintError> {
-    let plain = body.unit == UnitKind::Op && !body.extern_;
-    let wrong = |site: &CallSite| plain && site.extern_;
+    let wrong = |site: &CallSite| !body.extern_ && site.extern_;
     let why = "核の印 extern の付いた op を呼べるのは、extern の付いた op だけ";
     sites(body, Rule::WireReq20, wrong, why)
 }
