@@ -2260,6 +2260,74 @@ impl Body<'_> {
         MISSING_CLASSIFY.to_string()
     }
 
+    /// 分類 `classify` のケースの名前と、その `exceptions`（宣言の順）。
+    fn cases(&self, classify: &str) -> Vec<(String, Vec<String>)> {
+        match standard_cases(classify) {
+            Some(cases) => cases.map(|case| (case.to_string(), Vec::new())).to_vec(),
+            None => match self.seen.get(classify) {
+                Some(Seen::Classify(cases)) => cases.clone(),
+                _ => Vec::new(),
+            },
+        }
+    }
+
+    /// アームが、分類のケースと合うかを確かめる（ANALYZER_REQ101）。
+    fn covered(&self, classifier: &Token, classify: &str, written: &tree::MatchArms) {
+        if classify == MISSING_CLASSIFY {
+            return;
+        }
+        let declared: Vec<String> = self
+            .cases(classify)
+            .into_iter()
+            .map(|each| each.0)
+            .collect();
+        let mut taken: Vec<&str> = Vec::new();
+        let mut extra: Vec<&str> = Vec::new();
+        for case in written.arms.iter().flat_map(|arm| &arm.cases) {
+            let known = declared.contains(&case.text);
+            if known && !taken.contains(&case.text.as_str()) {
+                taken.push(&case.text);
+            } else {
+                extra.push(&case.text);
+            }
+        }
+        let left = declared
+            .iter()
+            .filter(|case| !taken.contains(&case.as_str()));
+        let left: Vec<&str> = left.map(String::as_str).collect();
+        let open = written.rest.is_none() && written.unread.is_empty();
+        let mut problems = Vec::new();
+        if open && !left.is_empty() {
+            problems.push(format!("足りないケース: {}", left.join("、")));
+        }
+        if !extra.is_empty() {
+            problems.push(format!(
+                "分類にないか、二度目のケース: {}",
+                extra.join("、")
+            ));
+        }
+        if !problems.is_empty() {
+            let message = format!(
+                "match のアームが、分類 {} のケース（{}）と合わない。{}",
+                classifier.text,
+                declared.join("、"),
+                problems.join("。")
+            );
+            self.mistake(Rule::MatchReq2, classifier.clone(), &message);
+        }
+        if let Some(rest) = written.rest.as_ref().filter(|_| left.is_empty()) {
+            let at = Token {
+                text: "else".to_string(),
+                range: rest.range.clone(),
+            };
+            let message = format!(
+                "else のアームが受けるケースがない: ほかのアームが、分類 {} のケースを、すべて並べている",
+                classifier.text
+            );
+            self.mistake(Rule::MatchReq8, at, &message);
+        }
+    }
+
     /// `valued` は、値の `match` か。`to` は、その受ける側の型（文の `match` は、持たない）。
     fn arms(
         &mut self,
@@ -2269,13 +2337,7 @@ impl Body<'_> {
         valued: bool,
         to: Option<&Type>,
     ) -> (Vec<MatchArm>, Vec<Part>) {
-        let declared: Vec<(String, Vec<String>)> = match standard_cases(classify) {
-            Some(cases) => cases.map(|case| (case.to_string(), Vec::new())).to_vec(),
-            None => match self.seen.get(classify) {
-                Some(Seen::Classify(cases)) => cases.clone(),
-                _ => Vec::new(),
-            },
-        };
+        let declared = self.cases(classify);
         let rests: Vec<&str> = match self.firsts.get(classify) {
             Some(Decl::Classify(decl)) => {
                 let rests = decl.cases.iter().filter(|case| case.rest == Some(true));
@@ -2389,6 +2451,7 @@ impl Body<'_> {
             &classify,
             &subject,
         );
+        self.covered(&written.classifier, &classify, &written.body);
         let before = self.locals.clone();
         let judged = self.mistakes.borrow().len();
         let (mut arms, bodies) = self.arms(&classify, &over, &written.body, valued, to);
@@ -2894,6 +2957,7 @@ impl Body<'_> {
                         let classify = self.classify(&arms.classifier);
                         let subject = MatchSubject::Caught(CaughtSubject { name: name.clone() });
                         self.suited(&arms.classifier, None, &classify, &subject);
+                        self.covered(&arms.classifier, &classify, &arms.body);
                         let match_ = Match {
                             subject,
                             arms: self

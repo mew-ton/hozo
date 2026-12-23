@@ -7,14 +7,15 @@ use hozo_ir::generated::{Bind, Classify, Decl, Decorator, Effect, Exception, Op,
 use hozo_runtime::Error;
 
 use generated::{
-    Body, ClassifiedCalls, Cycle, DeclaredCalls, DecoratedCalls, Limits, LintError, Rule, Setting,
-    SignedCalls, StatedCalls, WiredCalls,
+    Body, BranchedCalls, CaughtMatch, ClassifiedCalls, Cycle, DeclaredCalls, DecoratedCalls,
+    Disjointed, Limits, LintError, Rule, Setting, SignedCalls, StatedCalls, WiredCalls,
 };
 
 #[rustfmt::skip]
 pub mod generated;
 
 mod body;
+mod branched;
 mod carried;
 mod classified;
 mod cycles;
@@ -327,6 +328,38 @@ impl generated::Leaves for Lint {
         wired::wired(calls, program, limits)
     }
 
+    fn caught_matches(&self, program: &Program, unit: &Op) -> Result<Vec<CaughtMatch>, Error> {
+        Ok(branched::caught_matches(program, unit))
+    }
+
+    fn disjoints(&self, program: &Program, unit: &Op) -> Result<Vec<Disjointed>, Error> {
+        Ok(branched::disjoints(program, unit))
+    }
+
+    fn valid_caught_cases(&self, found: &Vec<CaughtMatch>) -> Result<Vec<LintError>, Error> {
+        Ok(branched::unclassified(found))
+    }
+
+    fn valid_disjoint_throws(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, Error> {
+        Ok(branched::throwing_arms(found))
+    }
+
+    fn valid_disjoint_reads(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, Error> {
+        Ok(branched::read_writes(found))
+    }
+
+    fn valid_disjoint_rows(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, Error> {
+        Ok(branched::shared_rows(found))
+    }
+
+    fn branched(
+        &self,
+        calls: &dyn BranchedCalls,
+        program: &Program,
+    ) -> Result<Vec<LintError>, Error> {
+        branched::branched(calls, program)
+    }
+
     fn reported(
         &self,
         errors: &Vec<LintError>,
@@ -479,6 +512,18 @@ impl generated::RuleCases for Lint {
     }
     fn state_req6(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::StateReq6)
+    }
+    fn match_req9(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::MatchReq9)
+    }
+    fn disj_req1(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DisjReq1)
+    }
+    fn disj_req2(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DisjReq2)
+    }
+    fn disj_req3(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DisjReq3)
     }
 }
 
