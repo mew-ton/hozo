@@ -81,6 +81,8 @@ passing! {
     type_req6 => "TYPE_REQ6",
     type_req19 => "TYPE_REQ19",
     match_req4 => "MATCH_REQ4",
+    match_req6 => "MATCH_REQ6",
+    match_req7 => "MATCH_REQ7",
     type_req7 => "TYPE_REQ7",
     type_req8 => "TYPE_REQ8",
     res_req3 => "RES_REQ3",
