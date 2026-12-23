@@ -45,24 +45,28 @@ pub struct LeavesFake {
     pub valid_never_wrap: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_value_wrap: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub signed: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
-    pub valid_returns: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_val_names: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_val_count: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op, crate::generated::Limits), Vec<crate::generated::LintError>>,
-    pub valid_acyclic: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_vals_read: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_never_place: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_assigned_reads: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_assign_targets: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_empty_vals: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_return_blocks: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_collect_targets: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_exception_body: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Exception), Vec<crate::generated::LintError>>,
-    pub valid_nesting: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op, crate::generated::Limits), Vec<crate::generated::LintError>>,
-    pub valid_extern_calls: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_exported_calls: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_own_calls: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_operations: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
-    pub valid_list_writes: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
+    pub op_body: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), crate::generated::Body>,
+    pub exception_body: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Exception), crate::generated::Body>,
+    pub decorator_body: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decorator), crate::generated::Body>,
+    pub cycles: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::Cycle>>,
+    pub valid_returns: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_val_names: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_val_count: hozo_runtime::testing::Fake<(crate::generated::Body, crate::generated::Limits), Vec<crate::generated::LintError>>,
+    pub valid_acyclic: hozo_runtime::testing::Fake<(Vec<crate::generated::Cycle>, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
+    pub valid_vals_read: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_never_place: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_assigned_reads: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_assign_targets: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_empty_vals: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_return_blocks: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_collect_targets: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_exception_body: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_nesting: hozo_runtime::testing::Fake<(crate::generated::Body, crate::generated::Limits), Vec<crate::generated::LintError>>,
+    pub valid_extern_calls: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_exported_calls: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_own_calls: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_operations: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_list_writes: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
     pub wired: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, crate::generated::Limits), Vec<crate::generated::LintError>>,
     pub valid_exhaustive: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
     pub valid_subject_type: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Op), Vec<crate::generated::LintError>>,
@@ -239,76 +243,92 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.signed.call("LeavesFake.signed", (<hozo_ir::generated::Program>::clone(program),), Some(&|| self.real.signed(calls, program)))
     }
 
-    fn valid_returns(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_returns.call("LeavesFake.valid_returns", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_returns(program, unit)))
+    fn op_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<crate::generated::Body, hozo_runtime::Error> {
+        self.fake.op_body.call("LeavesFake.op_body", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.op_body(program, unit)))
     }
 
-    fn valid_val_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_val_names.call("LeavesFake.valid_val_names", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_val_names(program, unit)))
+    fn exception_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Exception) -> Result<crate::generated::Body, hozo_runtime::Error> {
+        self.fake.exception_body.call("LeavesFake.exception_body", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Exception>::clone(unit)), Some(&|| self.real.exception_body(program, unit)))
     }
 
-    fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &crate::generated::Limits) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_val_count.call("LeavesFake.valid_val_count", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit), <crate::generated::Limits>::clone(limits)), Some(&|| self.real.valid_val_count(program, unit, limits)))
+    fn decorator_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<crate::generated::Body, hozo_runtime::Error> {
+        self.fake.decorator_body.call("LeavesFake.decorator_body", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decorator>::clone(unit)), Some(&|| self.real.decorator_body(program, unit)))
     }
 
-    fn valid_acyclic(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_acyclic.call("LeavesFake.valid_acyclic", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_acyclic(program, unit)))
+    fn cycles(&self, program: &hozo_ir::generated::Program) -> Result<Vec<crate::generated::Cycle>, hozo_runtime::Error> {
+        self.fake.cycles.call("LeavesFake.cycles", (<hozo_ir::generated::Program>::clone(program),), Some(&|| self.real.cycles(program)))
     }
 
-    fn valid_vals_read(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_vals_read.call("LeavesFake.valid_vals_read", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_vals_read(program, unit)))
+    fn valid_returns(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_returns.call("LeavesFake.valid_returns", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_returns(body)))
     }
 
-    fn valid_never_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_never_place.call("LeavesFake.valid_never_place", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_never_place(program, unit)))
+    fn valid_val_names(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_val_names.call("LeavesFake.valid_val_names", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_val_names(body)))
     }
 
-    fn valid_assigned_reads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_assigned_reads.call("LeavesFake.valid_assigned_reads", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_assigned_reads(program, unit)))
+    fn valid_val_count(&self, body: &crate::generated::Body, limits: &crate::generated::Limits) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_val_count.call("LeavesFake.valid_val_count", (<crate::generated::Body>::clone(body), <crate::generated::Limits>::clone(limits)), Some(&|| self.real.valid_val_count(body, limits)))
     }
 
-    fn valid_assign_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_assign_targets.call("LeavesFake.valid_assign_targets", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_assign_targets(program, unit)))
+    fn valid_acyclic(&self, found: &Vec<crate::generated::Cycle>, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_acyclic.call("LeavesFake.valid_acyclic", (<Vec<crate::generated::Cycle>>::clone(found), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_acyclic(found, unit)))
     }
 
-    fn valid_empty_vals(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_empty_vals.call("LeavesFake.valid_empty_vals", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_empty_vals(program, unit)))
+    fn valid_vals_read(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_vals_read.call("LeavesFake.valid_vals_read", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_vals_read(body)))
     }
 
-    fn valid_return_blocks(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_return_blocks.call("LeavesFake.valid_return_blocks", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_return_blocks(program, unit)))
+    fn valid_never_place(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_never_place.call("LeavesFake.valid_never_place", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_never_place(body)))
     }
 
-    fn valid_collect_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_collect_targets.call("LeavesFake.valid_collect_targets", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_collect_targets(program, unit)))
+    fn valid_assigned_reads(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_assigned_reads.call("LeavesFake.valid_assigned_reads", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_assigned_reads(body)))
     }
 
-    fn valid_exception_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Exception) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_exception_body.call("LeavesFake.valid_exception_body", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Exception>::clone(unit)), Some(&|| self.real.valid_exception_body(program, unit)))
+    fn valid_assign_targets(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_assign_targets.call("LeavesFake.valid_assign_targets", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_assign_targets(body)))
     }
 
-    fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &crate::generated::Limits) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_nesting.call("LeavesFake.valid_nesting", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit), <crate::generated::Limits>::clone(limits)), Some(&|| self.real.valid_nesting(program, unit, limits)))
+    fn valid_empty_vals(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_empty_vals.call("LeavesFake.valid_empty_vals", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_empty_vals(body)))
     }
 
-    fn valid_extern_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_extern_calls.call("LeavesFake.valid_extern_calls", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_extern_calls(program, unit)))
+    fn valid_return_blocks(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_return_blocks.call("LeavesFake.valid_return_blocks", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_return_blocks(body)))
     }
 
-    fn valid_exported_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_exported_calls.call("LeavesFake.valid_exported_calls", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_exported_calls(program, unit)))
+    fn valid_collect_targets(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_collect_targets.call("LeavesFake.valid_collect_targets", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_collect_targets(body)))
     }
 
-    fn valid_own_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_own_calls.call("LeavesFake.valid_own_calls", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_own_calls(program, unit)))
+    fn valid_exception_body(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_exception_body.call("LeavesFake.valid_exception_body", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_exception_body(body)))
     }
 
-    fn valid_operations(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_operations.call("LeavesFake.valid_operations", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_operations(program, unit)))
+    fn valid_nesting(&self, body: &crate::generated::Body, limits: &crate::generated::Limits) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_nesting.call("LeavesFake.valid_nesting", (<crate::generated::Body>::clone(body), <crate::generated::Limits>::clone(limits)), Some(&|| self.real.valid_nesting(body, limits)))
     }
 
-    fn valid_list_writes(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_list_writes.call("LeavesFake.valid_list_writes", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Op>::clone(unit)), Some(&|| self.real.valid_list_writes(program, unit)))
+    fn valid_extern_calls(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_extern_calls.call("LeavesFake.valid_extern_calls", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_extern_calls(body)))
+    }
+
+    fn valid_exported_calls(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_exported_calls.call("LeavesFake.valid_exported_calls", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_exported_calls(body)))
+    }
+
+    fn valid_own_calls(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_own_calls.call("LeavesFake.valid_own_calls", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_own_calls(body)))
+    }
+
+    fn valid_operations(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_operations.call("LeavesFake.valid_operations", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_operations(body)))
+    }
+
+    fn valid_list_writes(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_list_writes.call("LeavesFake.valid_list_writes", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_list_writes(body)))
     }
 
     fn wired(&self, calls: &dyn crate::generated::WiredCalls, program: &hozo_ir::generated::Program, limits: &crate::generated::Limits) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

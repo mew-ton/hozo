@@ -548,6 +548,61 @@ pub struct SignedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
+/// OpBodyCases は、op hozo.lint.opBody の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OpBodyCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OpBodyCase;
+}
+
+/// OpBodyCase は、op hozo.lint.opBody の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OpBodyCase {
+    pub program: hozo_ir::generated::Program,
+    pub unit: hozo_ir::generated::Op,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Body, hozo_runtime::Error>)>>,
+}
+
+/// ExceptionBodyCases は、op hozo.lint.exceptionBody の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ExceptionBodyCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ExceptionBodyCase;
+}
+
+/// ExceptionBodyCase は、op hozo.lint.exceptionBody の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ExceptionBodyCase {
+    pub program: hozo_ir::generated::Program,
+    pub unit: hozo_ir::generated::Exception,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Body, hozo_runtime::Error>)>>,
+}
+
+/// DecoratorBodyCases は、op hozo.lint.decoratorBody の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DecoratorBodyCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DecoratorBodyCase;
+}
+
+/// DecoratorBodyCase は、op hozo.lint.decoratorBody の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DecoratorBodyCase {
+    pub program: hozo_ir::generated::Program,
+    pub unit: hozo_ir::generated::Decorator,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Body, hozo_runtime::Error>)>>,
+}
+
+/// CyclesCases は、op hozo.lint.cycles の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait CyclesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> CyclesCase;
+}
+
+/// CyclesCase は、op hozo.lint.cycles の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct CyclesCase {
+    pub program: hozo_ir::generated::Program,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Cycle>, hozo_runtime::Error>)>>,
+}
+
 /// ValidReturnsCases は、op hozo.lint.validReturns の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidReturnsCases {
     /// ok は、正常に終わるケース。
@@ -556,8 +611,7 @@ pub trait ValidReturnsCases {
 
 /// ValidReturnsCase は、op hozo.lint.validReturns の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidReturnsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -570,8 +624,7 @@ pub trait ValidValNamesCases {
 
 /// ValidValNamesCase は、op hozo.lint.validValNames の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidValNamesCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -584,8 +637,7 @@ pub trait ValidValCountCases {
 
 /// ValidValCountCase は、op hozo.lint.validValCount の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidValCountCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     pub limits: crate::generated::Limits,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
@@ -599,7 +651,7 @@ pub trait ValidAcyclicCases {
 
 /// ValidAcyclicCase は、op hozo.lint.validAcyclic の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidAcyclicCase {
-    pub program: hozo_ir::generated::Program,
+    pub found: Vec<crate::generated::Cycle>,
     pub unit: hozo_ir::generated::Op,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
@@ -613,8 +665,7 @@ pub trait ValidValsReadCases {
 
 /// ValidValsReadCase は、op hozo.lint.validValsRead の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidValsReadCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -627,8 +678,7 @@ pub trait ValidNeverPlaceCases {
 
 /// ValidNeverPlaceCase は、op hozo.lint.validNeverPlace の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidNeverPlaceCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -641,8 +691,7 @@ pub trait ValidAssignedReadsCases {
 
 /// ValidAssignedReadsCase は、op hozo.lint.validAssignedReads の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidAssignedReadsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -655,8 +704,7 @@ pub trait ValidAssignTargetsCases {
 
 /// ValidAssignTargetsCase は、op hozo.lint.validAssignTargets の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidAssignTargetsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -669,8 +717,7 @@ pub trait ValidEmptyValsCases {
 
 /// ValidEmptyValsCase は、op hozo.lint.validEmptyVals の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidEmptyValsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -683,8 +730,7 @@ pub trait ValidReturnBlocksCases {
 
 /// ValidReturnBlocksCase は、op hozo.lint.validReturnBlocks の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidReturnBlocksCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -697,8 +743,7 @@ pub trait ValidCollectTargetsCases {
 
 /// ValidCollectTargetsCase は、op hozo.lint.validCollectTargets の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidCollectTargetsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -711,8 +756,7 @@ pub trait ValidExceptionBodyCases {
 
 /// ValidExceptionBodyCase は、op hozo.lint.validExceptionBody の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidExceptionBodyCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Exception,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -725,8 +769,7 @@ pub trait ValidNestingCases {
 
 /// ValidNestingCase は、op hozo.lint.validNesting の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidNestingCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     pub limits: crate::generated::Limits,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
@@ -740,8 +783,7 @@ pub trait ValidExternCallsCases {
 
 /// ValidExternCallsCase は、op hozo.lint.validExternCalls の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidExternCallsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -754,8 +796,7 @@ pub trait ValidExportedCallsCases {
 
 /// ValidExportedCallsCase は、op hozo.lint.validExportedCalls の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidExportedCallsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -768,8 +809,7 @@ pub trait ValidOwnCallsCases {
 
 /// ValidOwnCallsCase は、op hozo.lint.validOwnCalls の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidOwnCallsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -782,8 +822,7 @@ pub trait ValidOperationsCases {
 
 /// ValidOperationsCase は、op hozo.lint.validOperations の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidOperationsCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -796,8 +835,7 @@ pub trait ValidListWritesCases {
 
 /// ValidListWritesCase は、op hozo.lint.validListWrites の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidListWritesCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Op,
+    pub body: crate::generated::Body,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
@@ -999,6 +1037,10 @@ pub trait LeafCases {
     fn valid_never_wrap(&self) -> &dyn ValidNeverWrapCases;
     fn valid_value_wrap(&self) -> &dyn ValidValueWrapCases;
     fn signed(&self) -> &dyn SignedCases;
+    fn op_body(&self) -> &dyn OpBodyCases;
+    fn exception_body(&self) -> &dyn ExceptionBodyCases;
+    fn decorator_body(&self) -> &dyn DecoratorBodyCases;
+    fn cycles(&self) -> &dyn CyclesCases;
     fn valid_returns(&self) -> &dyn ValidReturnsCases;
     fn valid_val_names(&self) -> &dyn ValidValNamesCases;
     fn valid_val_count(&self) -> &dyn ValidValCountCases;
@@ -1424,9 +1466,49 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
+    s.case("hozo.lint.opBody/OK", || {
+        let k = c.op_body().ok();
+        let got = leaves.op_body(&k.program, &k.unit);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.exceptionBody/OK", || {
+        let k = c.exception_body().ok();
+        let got = leaves.exception_body(&k.program, &k.unit);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.decoratorBody/OK", || {
+        let k = c.decorator_body().ok();
+        let got = leaves.decorator_body(&k.program, &k.unit);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.cycles/OK", || {
+        let k = c.cycles().ok();
+        let got = leaves.cycles(&k.program);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
     s.case("hozo.lint.validReturns/OK", || {
         let k = c.valid_returns().ok();
-        let got = leaves.valid_returns(&k.program, &k.unit);
+        let got = leaves.valid_returns(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1436,7 +1518,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validValNames/OK", || {
         let k = c.valid_val_names().ok();
-        let got = leaves.valid_val_names(&k.program, &k.unit);
+        let got = leaves.valid_val_names(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1446,7 +1528,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validValCount/OK", || {
         let k = c.valid_val_count().ok();
-        let got = leaves.valid_val_count(&k.program, &k.unit, &k.limits);
+        let got = leaves.valid_val_count(&k.body, &k.limits);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1456,7 +1538,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validAcyclic/OK", || {
         let k = c.valid_acyclic().ok();
-        let got = leaves.valid_acyclic(&k.program, &k.unit);
+        let got = leaves.valid_acyclic(&k.found, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1466,7 +1548,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validValsRead/OK", || {
         let k = c.valid_vals_read().ok();
-        let got = leaves.valid_vals_read(&k.program, &k.unit);
+        let got = leaves.valid_vals_read(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1476,7 +1558,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validNeverPlace/OK", || {
         let k = c.valid_never_place().ok();
-        let got = leaves.valid_never_place(&k.program, &k.unit);
+        let got = leaves.valid_never_place(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1486,7 +1568,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validAssignedReads/OK", || {
         let k = c.valid_assigned_reads().ok();
-        let got = leaves.valid_assigned_reads(&k.program, &k.unit);
+        let got = leaves.valid_assigned_reads(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1496,7 +1578,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validAssignTargets/OK", || {
         let k = c.valid_assign_targets().ok();
-        let got = leaves.valid_assign_targets(&k.program, &k.unit);
+        let got = leaves.valid_assign_targets(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1506,7 +1588,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validEmptyVals/OK", || {
         let k = c.valid_empty_vals().ok();
-        let got = leaves.valid_empty_vals(&k.program, &k.unit);
+        let got = leaves.valid_empty_vals(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1516,7 +1598,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validReturnBlocks/OK", || {
         let k = c.valid_return_blocks().ok();
-        let got = leaves.valid_return_blocks(&k.program, &k.unit);
+        let got = leaves.valid_return_blocks(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1526,7 +1608,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validCollectTargets/OK", || {
         let k = c.valid_collect_targets().ok();
-        let got = leaves.valid_collect_targets(&k.program, &k.unit);
+        let got = leaves.valid_collect_targets(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1536,7 +1618,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validExceptionBody/OK", || {
         let k = c.valid_exception_body().ok();
-        let got = leaves.valid_exception_body(&k.program, &k.unit);
+        let got = leaves.valid_exception_body(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1546,7 +1628,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validNesting/OK", || {
         let k = c.valid_nesting().ok();
-        let got = leaves.valid_nesting(&k.program, &k.unit, &k.limits);
+        let got = leaves.valid_nesting(&k.body, &k.limits);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1556,7 +1638,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validExternCalls/OK", || {
         let k = c.valid_extern_calls().ok();
-        let got = leaves.valid_extern_calls(&k.program, &k.unit);
+        let got = leaves.valid_extern_calls(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1566,7 +1648,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validExportedCalls/OK", || {
         let k = c.valid_exported_calls().ok();
-        let got = leaves.valid_exported_calls(&k.program, &k.unit);
+        let got = leaves.valid_exported_calls(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1576,7 +1658,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validOwnCalls/OK", || {
         let k = c.valid_own_calls().ok();
-        let got = leaves.valid_own_calls(&k.program, &k.unit);
+        let got = leaves.valid_own_calls(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1586,7 +1668,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validOperations/OK", || {
         let k = c.valid_operations().ok();
-        let got = leaves.valid_operations(&k.program, &k.unit);
+        let got = leaves.valid_operations(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1596,7 +1678,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.lint.validListWrites/OK", || {
         let k = c.valid_list_writes().ok();
-        let got = leaves.valid_list_writes(&k.program, &k.unit);
+        let got = leaves.valid_list_writes(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
