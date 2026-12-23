@@ -5,7 +5,7 @@
 
 namespace hozo.language {
   /**
-   * プラグインのマニフェスト・探索・語彙プラグイン・WASM 起動・版照合・要求応答・テスト対応表・相乗り規約の仕様。
+   * プラグインのマニフェスト・探索・語彙プラグイン・WASM 起動・版照合・要求応答・テスト対応表・アドオン規約の仕様。
    * hozoc 側実装は `main/internal/plugin`、Go SDK は `plugins/language/go/{plugin,sdk}`。
    */
   @spec.contract
@@ -14,7 +14,7 @@ namespace hozo.language {
      * プラグイン・トランスパイラ・語彙のプラグインの用語定義と責務境界。
      *
      * @spec.rule プラグインは導入単位（マニフェスト・WASM 本体・任意の語彙を 1 ディレクトリに持つ）、トランスパイラは `hozo.toml` の単位 `transpilers` が選ぶ名前付き変換、語彙のプラグインは語彙配布と言語非依存の診断検証を担う役割とする
-     * @spec.rule hozoc 本体はコードを出力せず特定の言語も知らない。書き出すファイルはすべてトランスパイラの `emit` 応答から得て、出力形は言語ごとの基底トランスパイラが決める
+     * @spec.rule hozoc 本体はコードを出力せず特定の言語も知らない。書き出すファイルはすべてトランスパイラの `emit` 応答から得て、出力形式は言語ごとのベーストランスパイラが決める
      * @spec.rationale 実行単位（プラグイン）・設定の選択単位（トランスパイラ）・言語非依存検証（語彙プラグイン）の責務を分離し、本体の言語非依存性を保つ
      */
     Terminology;
@@ -22,13 +22,13 @@ namespace hozo.language {
     /**
      * マニフェスト `hozo-plugin.toml` のキー規則と検証（型定義の正本は `plugins/language/spec/plugin.hozo`）。
      *
-     * @spec.rule 必須キーは `name`、`protocol`（省略・不一致は `MAN_REQ1`）、および起動口（`[[transpiler]]`・`[read]`・`[import]`）を持つ場合の `wasm`（語彙配布のみのプラグインは `wasm` 省略可、決定 MAIN_ADR1）
+     * @spec.rule 必須キーは `name`、`protocol`（省略・不一致は `MAN_REQ1`）、およびエントリポイント（`[[transpiler]]`・`[read]`・`[import]`）を持つ場合の `wasm`（語彙配布のみのプラグインは `wasm` 省略可、決定 MAIN_ADR1）
      * @spec.rule `wasm` は WASI preview 1 コマンド形（`_start`）の相対パスとし、絶対パス・`..` で外に出るパス・空文字列・非文字列は `MAN_REQ3`。存在確認は読込時ではなく起動時に行い、不在なら `Crashed`。廃止キー `command` は `MAN_REQ5`
      * @spec.rule `[[transpiler]]` の `name` はマニフェスト内で一意、`language` は空でない文字列（言語名の一覧は本体が持たず単位内一致 `CFG_REQ9` のみ検証）。違反は `MAN_REQ3`
-     * @spec.rule `requires` は依存先のトランスパイラ名またはプラグイン名の一覧。トランスパイラ依存なしが基底・ありが相乗り。自己参照・重複・空文字列・非文字列配列は `MAN_REQ3`。廃止キー `requires_vocabulary` は `MAN_REQ6`
-     * @spec.rule `seams` は継ぎ目を要する汎用デコレータ FQN 一覧、`interprets` は解釈するデコレータ FQN 一覧（ワイルドカード不可、未解釈検出 `CFG_REQ19`、未決: #741）。重複・空文字列・非文字列配列、または `seams` と `interprets` の重複は `MAN_REQ3`
-     * @spec.rule `language_options` は言語基底へ渡す申告テーブル。テーブル以外は `MAN_REQ3`、中身は本体が検証せず `View.config.languageOptions` へ集約し基底仕様が解釈する
-     * @spec.rule `[read].namespaces` は 1 つ以上の語彙名前空間 FQN、`contracts` はどの単位の対象にもならない約束の名前空間一覧。配列系既定値は `[]`、`[coverage].enabled` 既定値は `false`。旧キー `[check]` を含む未知キーはすべて `MAN_REQ3`
+     * @spec.rule `requires` は依存先のトランスパイラ名またはプラグイン名の一覧。トランスパイラ依存なしがベース・ありがアドオン。自己参照・重複・空文字列・非文字列配列は `MAN_REQ3`。廃止キー `requires_vocabulary` は `MAN_REQ6`
+     * @spec.rule `seams` はシームを要する汎用デコレータ FQN 一覧、`interprets` は解釈するデコレータ FQN 一覧（ワイルドカード不可、未解釈検出 `CFG_REQ19`、未決: #741）。重複・空文字列・非文字列配列、または `seams` と `interprets` の重複は `MAN_REQ3`
+     * @spec.rule `language_options` は言語ベースへ渡す申告テーブル。テーブル以外は `MAN_REQ3`、中身は本体が検証せず `View.config.languageOptions` へ集約しベース仕様が解釈する
+     * @spec.rule `[read].namespaces` は 1 つ以上の語彙名前空間 FQN、`contracts` はどの単位の対象にもならない契約の名前空間一覧。配列系既定値は `[]`、`[coverage].enabled` 既定値は `false`。旧キー `[check]` を含む未知キーはすべて `MAN_REQ3`
      * @spec.rule トランスパイラ固有オプションはマニフェストに書かず、トランスパイラ自身が `View.config.options` を検証する
      */
     @spec.follows(IRSpec.ViewAndSplitting)
@@ -107,7 +107,7 @@ namespace hozo.language {
      * @spec.rule `read`: `spec` のみを受け取り `errors`・`warnings` を返す（`files` は不可）。`code` は語彙側が決める（言語名なし）。`warnings` の `code` 省略時は `PLG_REQ4` + プラグイン名接頭
      * @spec.rule `emit`: 分割 `View`（`spec` + `outputs`）を受け取り、SDK が `View` を復元して `Handler.Emit` を順次呼ぶ。オプションは `view.config.options[<トランスパイラ名>]`。`path` は `Dir(U, N)` 配下の相対パス必須（違反 `PLG_REQ1`、単一結果内重複 `PLG_REQ2`、同一出力の他トランスパイラ重複 `CFG_REQ1`）、`content` は UTF-8。要求サイズ上限なし（未決: #741）
      * @spec.rule `emit` の `warnings` は検査のみの実行でも報告する（`code` ありはそのまま、なし・空は `PLG_REQ4` + `<トランスパイラ名>: `）。`errors` が 1 件でもあれば書き出さず `CheckFailed`。`at` は FQN または `"file:line:col"`（該当なしは位置なし）。重さ・`code`・位置・メッセージがすべて一致する診断は最初の 1 件へ重複排除する
-     * @spec.rule `coverage`: `[coverage].enabled = true` の基底プラグインごとに単位設定順で 1 回起動（無効単位は `TESTS_REQ3`）。`coverage.{path,content}`（UTF-8）・`files`（重複なし辞書順）・`outputs`（設定順）を渡す。読めない形式は `recognized: false`・`files: []`、途中破損は終了コード 1（`Crashed`）。未計測ファイルは応答から除き、計測済み未実行は `lines: []`（TS 対応は未決: #745）
+     * @spec.rule `coverage`: `[coverage].enabled = true` のベースプラグインごとに単位設定順で 1 回起動（無効単位は `TESTS_REQ3`）。`coverage.{path,content}`（UTF-8）・`files`（重複なし辞書順）・`outputs`（設定順）を渡す。読めない形式は `recognized: false`・`files: []`、途中破損は終了コード 1（`Crashed`）。未計測ファイルは応答から除き、計測済み未実行は `lines: []`（TS 対応は未決: #745）
      * @spec.rule `import`: `plugins/language/spec/plugin.hozo` に形のみ定義し、詳細は段階 6（`spec/requirements.hozo`）で決める
      */
     @spec.follows(IRSpec.ViewAndSplitting, PluginRequirements.ErrorsFromRequirements)
@@ -125,10 +125,10 @@ namespace hozo.language {
     TestMap;
 
     /**
-     * 相乗りの独立性と基底の形を知る方法、および廃止済み機構。
+     * アドオンの独立性と出力形式を知る方法、および廃止済み機構。
      *
-     * @spec.rule 各出力の応答は他の出力や他トランスパイラの応答から独立させる。相乗りは `requires` に書いた相手の出力形だけを前提とし、基底の応答ではなく `View`（`config`・`files`・`namespaces`・`program`・`ops`・`entries`）と公開 SDK（`plugins/go/golang`・`plugins/go-valid/govalid` 等）から決定的に求める
-     * @spec.rule 廃止した direction `check`は送信時に `code: "unsupported"` で拒否する。廃止した `emit` 応答の `select`/`wraps`や旧マニフェスト項目 `decorate`/`entry`/`stop` は持たず、出力対象は基底が決め、op 包み込みはマニフェスト `seams` で宣言する
+     * @spec.rule 各出力の応答は他の出力や他トランスパイラの応答から独立させる。アドオンは `requires` に書いた相手の出力形式だけを前提とし、ベースの応答ではなく `View`（`config`・`files`・`namespaces`・`program`・`ops`・`entries`）と公開 SDK（`plugins/go/golang`・`plugins/go-valid/govalid` 等）から決定的に求める
+     * @spec.rule 廃止した direction `check`は送信時に `code: "unsupported"` で拒否する。廃止した `emit` 応答の `select`/`wraps`や旧マニフェスト項目 `decorate`/`entry`/`stop` は持たず、出力対象はベースが決め、op 包み込みはマニフェスト `seams` で宣言する
      */
     @spec.follows(IRSpec.ViewAndSplitting)
     @adr.decided(hozo.decisions.language.Decision100.LANG_ADR113, hozo.decisions.language.Decision000.LANG_ADR58, hozo.decisions.language.Decision000.LANG_ADR17)

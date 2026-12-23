@@ -1,5 +1,5 @@
 // Hozo の字句・構文仕様（EBNF）。
-// パーサーは main/internal/syntax、予約語・核の型一致検証は main/internal/syntax/token/token_test.go。
+// パーサーは main/internal/syntax、予約語・コア型一致検証は main/internal/syntax/token/token_test.go。
 
 namespace hozo.grammar {
   /**
@@ -21,7 +21,7 @@ namespace hozo.grammar {
     LexicalAndComments;
 
     /**
-     * 予約語・文脈キーワード・核の型と形の名前 14 語・核の印（`main/internal/syntax/token/token_test.go` がこの節と実装の一致を検証する）。
+     * 予約語・文脈キーワード・コア型と形の名前 14 語・コアマーカー（`main/internal/syntax/token/token_test.go` がこの節と実装の一致を検証する）。
      *
      * @spec.rule 予約語（宣言の頭）: `namespace` `model` `scalar` `union` `state` `fn` `op` `exception` `effect` `read` `classify` `decorator` `bind` `ambient`
      * @spec.rule 予約語（修飾）: `export` `override`
@@ -29,8 +29,8 @@ namespace hozo.grammar {
      * @spec.rule 予約語（文の頭と値）: `val` `return` `match` `disjoint` `collect` `default` `else` `none` `throw` `try` `catch`
      * @spec.rule 予約語（リテラル）: `true` `false`
      * @spec.rule 文脈キーワード: `outer`（`outer throws` 直前）、`implicit`（`implicit fn`/`read`/`effect`/`decorator`/`calls` 直前）、`field` `variant` `param`（デコレータの `for`/`any` 位置）、`post` `put` `delete`（状態操作位置）
-     * @spec.rule 核の型と形の名前（予約語ではない）: `string` `boolean` `int` `float` `datetime` `date` `time` `duration` `unknown` `void` `never` `list` `nullable` `single` の 14 語は字句として `Ident` とし、型の位置でのみその型になる（同名型・分類宣言は `RES_REQ7`）
-     * @spec.rule 核の印: `@repeatable`・`@entry`・`@hint`・`@fakeable`（デコレータ宣言専用）、`@extern`（op 宣言専用）。`default` は旧記法誤認防止のため予約語維持（`FieldName`/`DecoratorName` のみ使用可）。`is`・`omit`・`const`・`condition` は非予約語
+     * @spec.rule コア型と形の名前（予約語ではない）: `string` `boolean` `int` `float` `datetime` `date` `time` `duration` `unknown` `void` `never` `list` `nullable` `single` の 14 語は字句として `Ident` とし、型の位置でのみその型になる（同名型・分類宣言は `RES_REQ7`）
+     * @spec.rule コアマーカー: `@repeatable`・`@entry`・`@hint`・`@fakeable`（デコレータ宣言専用）、`@extern`（op 宣言専用）。`default` は旧記法誤認防止のため予約語維持（`FieldName`/`DecoratorName` のみ使用可）。`is`・`omit`・`const`・`condition` は非予約語
      */
     @spec.follows(hozo.resolve.ResolveSpec.MergingAndDuplicates)
     @adr.decided(hozo.decisions.language.Decision400.LANG_ADR430, hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.language.Decision200.LANG_ADR259, hozo.decisions.language.Decision400.LANG_ADR444)
@@ -53,7 +53,7 @@ namespace hozo.grammar {
      * @spec.rule `model`: `ModelDecl = [ "export" ] "model" Ident [ "extends" QualifiedName ] ModelBody`, `ModelBody = "{" ( { Member } | Index ) "}"`, `Member = Field | Override`, `Index = "[" FieldName ":" Type "]" ":" Type ";"`, `Field = [ DocComment ] { Decorator } FieldName ":" Type ";"`, `Override = [ DocComment ] { Decorator } "override" FieldName [ ":" ( Type | "never" ) ] ";"`（直後が `:` の `override` はフィールド名、`Index` と `Member`/`extends`/インライン model の併用や重複・修飾は `SYN_REQ3`。廃止記法 `= 既定値`・`Record<K, V>`・`model A is B omit f` は新記法を示して `SYN_REQ3`）
      * @spec.rule `scalar`: `ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";" | [ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"`（通常 `scalar` の `extends` 省略は `SYN_REQ3`）
      * @spec.rule `union`: `UnionDecl = [ "export" ] "union" Ident "{" { UnionMember } "}"`, `UnionMember = [ DocComment ] ( Ident ":" ArmType ";" | QualifiedName ";" )`, `ArmType = Type | ModelBody`（インライン model はユニオンアームのみ、列挙はアーム型に `LiteralType`）
-     * @spec.rule `state` / `ambient`: `StateDecl = "state" Ident ":" Type ";"`, `AmbientDecl = "ambient" Ident ":" Type ";"`（`ambient` 値は初期値不可・デコレータ不可）
+     * @spec.rule `state` / `ambient`: `StateDecl = "state" Ident ":" Type ";"`, `AmbientDecl = "ambient" Ident ":" Type ";"`（`ambient` 値は初期値不可）
      * @spec.rule `classify`: `ClassifyDecl = [ "export" ] "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}"`, `ClassifyCase = [ DocComment ] { Decorator } Ident [ ":" CaseTyping { "," CaseTyping } ] ";"`, `CaseTyping = Type "as" ( Type | "else" | "none" ) | "any" "exception" "as" ( ExcRef { "|" ExcRef } | "else" )`, `ClassifySubject = "never" | "any" "exception" | Type { "," Type }`（全ケース名必須、`of never` に `CaseTyping` は `CLS_REQ9`、例外分類に `as none` は `SYN_REQ3`。廃止記法 `default;`・`condition` は `SYN_REQ3` 案内）
      */
     @adr.decided(hozo.decisions.language.Decision400.LANG_ADR456, hozo.decisions.language.Decision500.LANG_ADR501)
@@ -75,7 +75,7 @@ namespace hozo.grammar {
      *
      * @spec.rule 3 形式: (1) `{ CoreMark } [ "export" ] [ "implicit" ] "decorator" "fn" DecoratorName FnParams [ ":" DecoratorClause+ ] ( ";" | Block )`（op 専用、本体可、`fn` というデコレータ名不可、旧 `for op` は `SYN_REQ3` 案内）、(2) `{ CoreMark } [ "export" ] "decorator" DecoratorName [ Params ] "for" Target { "," Target } [ ":" ImplicitCallsClause+ ] ";"`（`for` 区切り `,` で `|` は `SYN_REQ3`、他節/本体不可、`for read fn`/`for effect fn` は作業 #737）、(3) `[ "export" ] "decorator" DecoratorName "=" DecoratorRef Args ";"`（別名、多重宣言汎用側への別名は未決: #737）
      * @spec.rule `CoreMark`: `@repeatable`・`@entry`（`decorator fn` のみ）・`@hint`・`@fakeable` を宣言頭直前（`for decorator` 適用より後ろ）に各最大 1 回。廃止 `@external` は `outer throws` 案内で `SYN_REQ3`
-     * @spec.rule 引数と対象: `Params = "(" [ Param+ [ "," RestParam ] | RestParam ] ")"`, `FnParams = "(" [ WrappedParam [ "," ParamList ] | ParamList ] ")"`, `WrappedParam = Ident ":" "fn"`, `RestParam = "..." Ident ":" RestType`, `ParamType = AnyType [ "?" ] | Type { "|" Type }`, `AnyType = "any" AnyKind [ "on" QualifiedName "." StateOp ]`, `AnyKind = "exception" | "effect" | "state" | "op" | "model" | "variant" | CaseKind`（`any classify` 不可）, `Target = "op" | "field" | "state" | "exception" | "scalar" | "model" | "union" | "effect" [ "fn" ] | "read" [ "fn" ] | "param" | "classify" | "decorator" | CaseKind`, `CaseKind = "case" [ "of" ( "any" | "never" | Type ) ]`（型絞り対象に最外 `?`/`nullable<...>` は `SYN_REQ3`、旧 `classify case` は `SYN_REQ3`）
+     * @spec.rule 引数と対象: `Params = "(" [ Param+ [ "," RestParam ] | RestParam ] ")"`, `FnParams = "(" [ WrappedParam [ "," ParamList ] | ParamList ] ")"`, `WrappedParam = Ident ":" "fn"`, `RestParam = "..." Ident ":" RestType`, `ParamType = AnyType [ "?" ] | Type { "|" Type }`, `AnyType = "any" AnyKind [ "on" QualifiedName "." StateOp ]`, `AnyKind = "exception" | "effect" | "state" | "op" | "model" | "variant" | CaseKind`（`any classify` 不可）, `Target = "op" | "field" | "state" | "exception" | "scalar" | "model" | "union" | "effect" [ "fn" ] | "read" [ "fn" ] | "param" | "classify" | "decorator" | "ambient" | CaseKind`, `CaseKind = "case" [ "of" ( "any" | "never" | Type ) ]`（型絞り対象に最外 `?`/`nullable<...>` は `SYN_REQ3`、旧 `classify case` は `SYN_REQ3`）
      * @spec.rule 節: `ThrowsClause = [ "outer" ] "throws" ExcRef+ { ( "prevents" | "keeps" ) "effects" }`（境界単位は未決: #737）、`CatchesClause = "catches" ExcRef+ ( "recovers" | "halts" QualifiedName | "ignores" )`、`DecoReadsClause`、`DecoEffectsClause`、`ImplicitCallsClause = "implicit" "calls" CallTarget+`（本体なし `decorator fn` と関数/引数付け先のみの `for` 形のみ）
      * @spec.rule デコレータ本体: 本体ありなら先頭 `WrappedParam`（`next: fn`）必須・本体なしは不可（`DEC_REQ24`、型の位置の `fn` はここ専用、`?`/`[]` 不可、`IR.Decorator.params` には入れず呼出側も渡さない）。`next()` は文または `match` アーム本体のみ（引数なし・値なし・`try` 内先頭のみ、`DEC_REQ15`）、`return` 不可（`DEC_REQ17`）、全経路でちょうど 1 回呼出または例外（`DEC_REQ16`）。未対応機能の拡張は未決: #737
      */
@@ -87,7 +87,7 @@ namespace hozo.grammar {
      * 型の構文。
      *
      * @spec.rule `Type = TypePrefix { "[" "]" | "?" } [ OnType ]`, `TypePrefix = CoreType | LiteralType | ( "list" | "nullable" | "single" ) "<" Type ">" | QualifiedName`, `LiteralType = String | Int | Float | Bool`, `OnType = "on" CaseRef { "|" CaseRef }`, `CaseRef = QualifiedName`, `CoreType = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "time" | "duration" | "unknown"`
-     * @spec.rule 日時 4 型の意味: `datetime`（ある瞬間）、`date`（時刻帯なし暦日）、`time`（時刻帯なし時刻）、`duration`（時間長）。`Duration` リテラルは型不可（`SYN_REQ3`）。型 union `A | B` と旧 `T<C.K>` は `SYN_REQ3`（`<>` は形の語専用、`on` 後ろに `[]`/`?` 不可、`CaseRef` は 2 要素以上必須）
+     * @spec.rule 日時 4 型の意味: `datetime`（ある瞬間）、`date`（時刻帯なし暦日）、`time`（時刻帯なし時刻）、`duration`（時間長）。`Duration` リテラルは型不可（`SYN_REQ3`）。型 union `A | B` と旧 `T<C.K>` は `SYN_REQ3`（`<>` はコンテナ型キーワード専用、`on` 後ろに `[]`/`?` 不可、`CaseRef` は 2 要素以上必須）
      * @spec.rule `void` は `ReturnType` 専用、`never` は `ReturnType`/`Override`/`classify of`/`case of` の 4 箇所専用。`match`/`catch` の `by` 後続は任意の修飾名として構文受理し、単一語 `list`/`nullable` は標準分類、それ以外の分類判定は名前解決で行う（`single` のコードは未決: #733）
      */
     @spec.follows(hozo.types.TypesSpec.TypeKinds, hozo.types.TypesSpec.ShapesAndEquality)

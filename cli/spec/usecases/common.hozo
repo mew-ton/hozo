@@ -1,5 +1,5 @@
 // CLI 各コマンドのユースケースが共有する概念型（コード生成しない）。
-// 担い手はルート仕様 `hozo.usecases.Actor.Builder` を共有する。
+// アクターはルート仕様 `hozo.usecases.Actor.Builder` を共有する。
 
 /** CLI 各コマンドのユースケースが共有する概念型 */
 namespace hozo.usecases.cli {
@@ -12,7 +12,7 @@ namespace hozo.usecases.cli {
   /** 書き出さずに確認する生成予定ファイルと変更内容 */
   export ambient scalar OutputPlan;
 
-  /** 仕様から書き出したコードの骨格・必須テストの口・テスト対応表 */
+  /** 仕様から書き出したコードの骨格・必須テストの枠・テスト対応表 */
   export ambient scalar GeneratedFiles;
 
   /** プロジェクト側のテスト実行で採取したカバレッジ情報 */

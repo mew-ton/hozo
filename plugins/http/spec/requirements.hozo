@@ -1,12 +1,12 @@
-// 語彙のプラグイン http 自身の要求（決定 LANG_ADR109）。名前空間 hozo.http。**持ち主は、このファイル**: 語彙 http を使う仕様が守る、使い方の決まり
-// （要求の分類 hozo.http.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン http 自身（読み解きのコードは
+// 語彙のプラグイン http 自身の要求（決定 LANG_ADR109）。名前空間 hozo.http。**オーナーは、このファイル**: 語彙 http を使う仕様が守る、使い方の決まり
+// （要求の分類 hozo.http.Requirement のケース）と、反した仕様の拒否定義（例外）。確かめるのは、語彙のプラグイン http 自身（読み解きのコードは
 // plugins/http/httpvocab）。このファイルは、配らない: 語彙のファイル（plugins/http/spec/http.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 http を使うプロジェクトは、読まない。
 //
-// 番号は、語彙 http で一続き: HTTP_REQ1〜HTTP_REQ6 は、語彙を実装するトランスパイラが満たす約束（plugins/http/spec/http.hozo の分類
+// 番号は、語彙 http で一続き: HTTP_REQ1〜HTTP_REQ6 は、語彙を実装するトランスパイラが満たす契約（plugins/http/spec/http.hozo の分類
 // http.contracts.Wire のケース）で、ここのケースは、その続き（HTTP_REQ7〜）。
 //
-// plugins/http/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/http/internal/spec/httptest の Requirements と
+// plugins/http/hozo.toml の単位が、go-design で、要求ごとの、テストの枠（plugins/http/internal/spec/httptest の Requirements と
 // RunRequirements）を作る: ここの hozo.http.Requirement の、ケースごとに一つ。満たすのは、語彙のプラグイン http のテスト
 // （plugins/http/httpvocab/requirements_test.go）。決まりを足すか変えるときは、先に、ここのケースを直す。
 
@@ -14,30 +14,30 @@
  * 語彙 http を使う仕様が、守ること。
  *
  * 語彙のプラグイン http は、出力の単位の有無によらず全名前空間の経路の op、その入力の model、例外の応答デコレータを読み、
- * ここの要求（HTTP_REQ7〜）に反した仕様を `read` の `errors` で断る（決定 HTTP_ADR5、HTTP_ADR22、HTTP_ADR23。warning は返さない）。
+ * ここの要求（HTTP_REQ7〜）に反した仕様を `read` の `errors` で拒否する（決定 HTTP_ADR5、HTTP_ADR22、HTTP_ADR23。warning は返さない）。
  * 同じ入力の model を複数経路が使っていても、その model の診断は一度だけ返す。診断順は IR の名前空間順→op の宣言順。`spec` を欠く要求は異常終了（Crashed）。
  */
 namespace hozo.http {
   /**
-   * 要求: 語彙 http の、使い方の決まり（HTTP_REQ7〜。どれも、反した仕様を断る。書き方は plugins/language/spec/plugin-requirements.hozo
+   * 要求: 語彙 http の、使い方の決まり（HTTP_REQ7〜。どれも、反した仕様を拒否する。書き方は plugins/language/spec/plugin-requirements.hozo
    * 「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
     /**
      * 経路の op は、`export` を持つ。
      *
-     * 持たない仕様は、断る: 経路の op は、名前空間の外からの呼び出しが届く入口。黙って、その経路を飛ばすことは、しない（仕様に書いた
+     * 持たない仕様は、拒否する: 経路の op は、名前空間の外からの呼び出しが届く入口。黙って、その経路を飛ばすことは、しない（仕様に書いた
      * 経路が、気づかないうちに、サーバーから消える）。`@http.get` か `@http.post` が付いていれば `export` と見なすことも、しない（語彙の
      * デコレータが、本体の検査の結果を変えることになる）。
      *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR57
+     * 形を決めた、ほかのオーナーの決定: LANG_ADR57
      */
     HTTP_REQ7;
 
     /**
      * 経路の op の引数は、0 個か、フィールドを持つ model 一つ（入力の model）。
      *
-     * ほかの引数を持つ仕様は、断る: request から読む先が、決まらない。インデックスの model は、フィールドを持たないので、入力の model に
+     * ほかの引数を持つ仕様は、拒否する: request から読む先が、決まらない。インデックスの model は、フィールドを持たないので、入力の model に
      * できない。
      */
     HTTP_REQ8;
@@ -46,16 +46,16 @@ namespace hozo.http {
      * 入力の model のフィールドは、request のどこから読むかを言うデコレータを、ちょうど一つ持つ。
      *
      * デコレータは、六つ: `@http.header`、`@http.query`、`@http.body`、`@http.headerObj`、`@http.queryObj`、`@http.bodyObj`。どれも
-     * 持たないか、二つ以上持つフィールドのある仕様は、断る: そのフィールドを、どこから読むかが、決まらない。
+     * 持たないか、二つ以上持つフィールドのある仕様は、拒否する: そのフィールドを、どこから読むかが、決まらない。
      */
     HTTP_REQ9;
 
     /**
      * ヘッダかクエリから読むフィールドの型は、文字列一つから読める型。
      *
-     * 読める型は、ヘッダが、`string` と、その省略可能。クエリが、`string`、`int`、`float`、`boolean` と、その省略可能（scalar は、元の核の型で
+     * 読める型は、ヘッダが、`string` と、その省略可能。クエリが、`string`、`int`、`float`、`boolean` と、その省略可能（scalar は、元のコア型で
      * 見る）。全体の形（`@http.headerObj`、`@http.queryObj`）では、その model のフィールドの一つずつを、同じ場所の項目として見る。ほかの型の
-     * フィールドのある仕様は、断る: ヘッダとクエリの値は、文字列一つで、ほかの型を読む形が、ない。本文から読むフィールドの型は、
+     * フィールドのある仕様は、拒否する: ヘッダとクエリの値は、文字列一つで、ほかの型を読む形が、ない。本文から読むフィールドの型は、
      * `Requirement.HTTP_REQ11`（通信に出る型の中の union は、通信に出せる union）と `Requirement.HTTP_REQ22`（本文の項目のフィールドの型は、
      * リテラルの型そのものでない）が見る。
      */
@@ -66,7 +66,7 @@ namespace hozo.http {
      *
      * 通信に出る型は、経路の op の、本文から読むフィールド（`@http.body`、`@http.bodyObj`）の型、結果の型、`@http.status` を持つ例外の引数の型。
      * 通信に出せる union は、JSON から読める union（`plugins/language/spec/language.hozo` の `language.contracts.Base.UnionJSON` の三つの条件を
-     * 満たすもの。`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ3`（union））。満たさない union を、中に持つ型のある仕様は、断る:
+     * 満たすもの。`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ3`（union））。満たさない union を、中に持つ型のある仕様は、拒否する:
      * 受け取った側が、JSON から、アームを決められない。
      */
     HTTP_REQ11;
@@ -74,14 +74,14 @@ namespace hozo.http {
     /**
      * `@http.get` の op の入力は、本文から読むフィールドを持たない。
      *
-     * 本文のデコレータ（`@http.body`、`@http.bodyObj`）のフィールドを持つ仕様は、断る: GET の request は、本文を持たない。
+     * 本文のデコレータ（`@http.body`、`@http.bodyObj`）のフィールドを持つ仕様は、拒否する: GET の request は、本文を持たない。
      */
     HTTP_REQ12;
 
     /**
      * 経路のパスは、`/` で始まる、決まった文字列。
      *
-     * `/` で始まらないパスと、`{` か `}` を含むパス（パスの中の値）のある仕様は、断る: パスの中の値を、入力のフィールドに結ぶ語彙が、
+     * `/` で始まらないパスと、`{` か `}` を含むパス（パスの中の値）のある仕様は、拒否する: パスの中の値を、入力のフィールドに結ぶ語彙が、
      * まだない（未決: #738）。
      */
     HTTP_REQ13;
@@ -89,7 +89,7 @@ namespace hozo.http {
     /**
      * 一つの名前空間の中の経路は、メソッドとパスの組が、どれも違う。
      *
-     * 同じ組の経路が二つある仕様は、断る: request が、どちらの op に届くかが、決まらない。別の名前空間の経路とは、比べない（別の
+     * 同じ組の経路が二つある仕様は、拒否する: request が、どちらの op に届くかが、決まらない。別の名前空間の経路とは、比べない（別の
      * サーバーでありうる）。
      */
     HTTP_REQ14;
@@ -98,7 +98,7 @@ namespace hozo.http {
      * 全体の形を付けるフィールドの型は、フィールドを持つ model。
      *
      * 全体の形（`@http.headerObj`、`@http.queryObj`、`@http.bodyObj`）を、ほかの型（省略可能な model、配列、インデックスの model を含む）の
-     * フィールドに付けた仕様は、断る: その場所の項目の名前にする、フィールドの名前が、ない。
+     * フィールドに付けた仕様は、拒否する: その場所の項目の名前にする、フィールドの名前が、ない。
      */
     HTTP_REQ15;
 
@@ -106,14 +106,14 @@ namespace hozo.http {
      * 入力の model の一つの場所に、全体の形は、高々一つで、項目の形とは、一緒に書かない。
      *
      * 場所は、ヘッダ、クエリ、本文の三つ。一つの場所に、全体の形が二つ以上あるか、全体の形と項目の形（`@http.header`、`@http.query`、
-     * `@http.body`）の両方がある仕様は、断る: その場所の全体を、どのフィールドが受け取るかが、決まらない。
+     * `@http.body`）の両方がある仕様は、拒否する: その場所の全体を、どのフィールドが受け取るかが、決まらない。
      */
     HTTP_REQ16;
 
     /**
      * `@http.required` と `@http.default` は、項目の形を持つフィールドにだけ付ける。
      *
-     * 項目の形（`@http.header`、`@http.query`、`@http.body`）を持たないフィールドに付けた仕様は、断る。見るのは、入力の model のフィールドと、
+     * 項目の形（`@http.header`、`@http.query`、`@http.body`）を持たないフィールドに付けた仕様は、拒否する。見るのは、入力の model のフィールドと、
      * 全体の形で受け取る model のフィールド: 全体の形のフィールドにも、その model の中のフィールドにも、付けられない。全体の形の中の項目は、
      * request になければ、いつも零値のままで、扱いを言いたい項目は、項目の形で書く。
      */
@@ -122,7 +122,7 @@ namespace hozo.http {
     /**
      * `@http.required` と `@http.default` は、省略可能なフィールドに付けない。
      *
-     * 型が `T?` のフィールドに付けた仕様は、断る: 型は「なくてよい」と言っている。項目がなければ誤りにするか、値を入れるなら、省略可能に
+     * 型が `T?` のフィールドに付けた仕様は、拒否する: 型は「なくてよい」と言っている。項目がなければ誤りにするか、値を入れるなら、省略可能に
      * しない。見るのは、入力の model のフィールドと、全体の形で受け取る model のフィールド。
      */
     HTTP_REQ18;
@@ -130,7 +130,7 @@ namespace hozo.http {
     /**
      * 一つのフィールドに、`@http.required` と `@http.default` の両方は、付けない。
      *
-     * 両方を付けた仕様は、断る: 項目がなければ誤りにするか、値を入れるかの、どちらか。見るのは、入力の model のフィールドと、全体の形で
+     * 両方を付けた仕様は、拒否する: 項目がなければ誤りにするか、値を入れるかの、どちらか。見るのは、入力の model のフィールドと、全体の形で
      * 受け取る model のフィールド。
      */
     HTTP_REQ19;
@@ -138,7 +138,7 @@ namespace hozo.http {
     /**
      * `@http.default` のリテラルは、フィールドの型に渡せる。
      *
-     * フィールドの型（scalar は、元の核の型）に渡せないリテラルのある仕様は、断る: サーバーが、その値を、フィールドに入れられない。
+     * フィールドの型（scalar は、元のコア型）に渡せないリテラルのある仕様は、拒否する: サーバーが、その値を、フィールドに入れられない。
      * 渡せるかどうかは、`main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。見るのは、入力の model のフィールドと、
      * 全体の形で受け取る model のフィールド。
      */
@@ -147,9 +147,9 @@ namespace hozo.http {
     /**
      * `@http.default` の値は、フィールドの制約に合う。
      *
-     * 制約は、`@valid.*` の、フィールドに付いたものと、型の scalar に付いたもの。合わない仕様は、断る: 書いたものどうしの矛盾で、実行時の
+     * 制約は、`@valid.*` の、フィールドに付いたものと、型の scalar に付いたもの。合わない仕様は、拒否する: 書いたものどうしの矛盾で、実行時の
      * 検査に任せると、その項目のない request が、いつも 400 になる。サーバーが、入力の制約を確かめる設定かどうかに、よらない。確かめ方の
-     * 持ち主は `plugins/valid/spec/requirements.hozo`。リテラルが、型に渡せないフィールド（`Requirement.HTTP_REQ20`
+     * オーナーは `plugins/valid/spec/requirements.hozo`。リテラルが、型に渡せないフィールド（`Requirement.HTTP_REQ20`
      * （`@http.default` のリテラルは、フィールドの型に渡せる）に反したもの）は、見ない。
      */
     HTTP_REQ21;
@@ -157,7 +157,7 @@ namespace hozo.http {
     /**
      * 本文の項目のフィールドの型は、リテラルの型そのものでない。
      *
-     * 本文の項目（`@http.body`）のフィールドの型が、リテラルの型そのものの仕様は、断る: 入力の model の項目を、リテラルの型で読む形を、
+     * 本文の項目（`@http.body`）のフィールドの型が、リテラルの型そのものの仕様は、拒否する: 入力の model の項目を、リテラルの型で読む形を、
      * まだ決めていない（未決: #739）。リテラルの型のフィールドを持つ model を、本文の全体（`@http.bodyObj`）か、
      * 項目の型にすることは、できる。
      */
@@ -166,7 +166,7 @@ namespace hozo.http {
     /**
      * 一つの例外に、`@http.status` と `@http.badRequest` の両方は、付けない。
      *
-     * 両方を付けた仕様は、断る: 通信の上の形（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ5`（失敗の応答））は、どちらか一つ。
+     * 両方を付けた仕様は、拒否する: 通信の上の形（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ5`（失敗の応答））は、どちらか一つ。
      * 経路の op が投げるかどうかによらず、どの例外も見る。
      */
     HTTP_REQ23;
@@ -174,7 +174,7 @@ namespace hozo.http {
     /**
      * `@http.badRequest` のステータスは、400 から 499 まで。
      *
-     * 範囲の外のステータスを書いた仕様は、断る: op を呼ぶ前の失敗と同じ形で返すのは、request の側の誤り。経路の op が投げるかどうかに
+     * 範囲の外のステータスを書いた仕様は、拒否する: op を呼ぶ前の失敗と同じ形で返すのは、request の側の誤り。経路の op が投げるかどうかに
      * よらず、どの例外も見る。
      */
     HTTP_REQ24;
@@ -182,13 +182,13 @@ namespace hozo.http {
     /**
      * `@http.badRequest` の文言の中の `{<名前>}` は、その例外の、型が `string` の引数を指す。
      *
-     * 引数の型は、scalar なら、元の核の型で見る。引数にない名前、型が `string` でない引数の名前、閉じていない `{`、開いていない `}` の
-     * ある仕様は、断る: 文言の、その場所に入れる値が、決まらない。経路の op が投げるかどうかによらず、どの例外も見る。
+     * 引数の型は、scalar なら、元のコア型で見る。引数にない名前、型が `string` でない引数の名前、閉じていない `{`、開いていない `}` の
+     * ある仕様は、拒否する: 文言の、その場所に入れる値が、決まらない。経路の op が投げるかどうかによらず、どの例外も見る。
      */
     HTTP_REQ25;
   }
 
-  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
+  // ---- 仕様を拒否するときの例外。書き方（説明に書くこと、条件のオーナー）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置は op */
   @prd.satisfies(Requirement.HTTP_REQ7)
@@ -212,7 +212,7 @@ namespace hozo.http {
 
   /**
    * メッセージに、union と、満たさないアームと、理由（アームの型が、フィールドを持つ model でも、リテラルの型でもない。リテラルの型の
-   * 二つのアームの、JSON の値が同じ。印も、決め手もない）を示す。位置は op
+   * 二つのアームの、JSON の値が同じ。印も、固有フィールドもない）を示す。位置は op
    */
   @prd.satisfies(Requirement.HTTP_REQ11)
   @error(Requirement.HTTP_REQ11)

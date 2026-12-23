@@ -1,9 +1,9 @@
-// 状態遷移図・状態遷移表のユースケース（対象未定時の表現は決定 DESIGN_ADR34、表示と編集の分離は決定 WEBIDE_ADR4、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8）。
+// 状態遷移図・状態遷移表のユースケース（対象未定時の表現は決定 DESIGN_ADR34、表示と編集の分離は決定 WEBIDE_ADR4、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8）。
 
 namespace hozo.ide {
-  /** 記述の場（状態遷移図・状態遷移表の編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（状態遷移図・状態遷移表の編集、検索・参照、MCP 経由の起案） */
   namespace authoring.statetable {
-    /** 記述の場（状態遷移図のボード配置。UI 上の図形配置操作） */
+    /** オーサリング（状態遷移図のボード配置。UI 上の図形配置操作） */
     namespace board {
       /** 状態を持つもの（型か、置き場の状態）は、決めずに新しく作ってボードに置ける（決定 DESIGN_ADR34） */
       @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -172,7 +172,7 @@ namespace hozo.ide {
     export fn proposeRemoveTransition(transition: Transition): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（状態遷移の到達性・出口・対象未定の検出） */
+  /** レビュー（状態遷移の到達性・出口・対象未定の検出） */
   namespace review.statetable {
     /** 入る遷移のない状態 */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)

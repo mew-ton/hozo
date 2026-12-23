@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 
 use hozo_common::generated::SourceFile;
 use hozo_ir::generated::Program;
-use hozo_lint::generated::{Impl, Leaves, LintError};
+use hozo_lint::generated::{Impl, Leaves, Limits, LintError};
 use hozo_lint::Lint;
 use hozo_runtime::testing::Suite;
 use hozo_runtime::Error;
@@ -73,32 +73,54 @@ passing! {
     dec_req20 => "DEC_REQ20",
     dec_req21 => "DEC_REQ21",
     dec_req23 => "DEC_REQ23",
+    wire_req3 => "WIRE_REQ3",
+    wire_req4 => "WIRE_REQ4",
+    wire_req6 => "WIRE_REQ6",
+    wire_req7 => "WIRE_REQ7",
+    wire_req8 => "WIRE_REQ8",
+    wire_req9 => "WIRE_REQ9",
+    wire_req10 => "WIRE_REQ10",
+    wire_req11 => "WIRE_REQ11",
+    wire_req12 => "WIRE_REQ12",
+    wire_req13 => "WIRE_REQ13",
+    wire_req14 => "WIRE_REQ14",
+    wire_req17 => "WIRE_REQ17",
+    wire_req18 => "WIRE_REQ18",
+    wire_req20 => "WIRE_REQ20",
+    ns_req5 => "NS_REQ5",
+    state_req6 => "STATE_REQ6",
+    match_req9 => "MATCH_REQ9",
+    disj_req1 => "DISJ_REQ1",
+    disj_req2 => "DISJ_REQ2",
+    disj_req3 => "DISJ_REQ3",
 }
 
-/// 段の葉一つ: IR から、その段の誤りを返す。
-type Stage = fn(&Impl, &Program) -> Result<Vec<LintError>, Error>;
+/// 段の葉一つ: IR と、配線の本体の上限から、その段の誤りを返す。
+type Stage = fn(&Impl, &Program, &Limits) -> Result<Vec<LintError>, Error>;
 
 /// 書いてある段の葉。段の順。
 const STAGES: &[Stage] = &[
-    |ops, program| Lint.declared(ops, program),
-    |ops, program| Lint.classified(ops, program),
-    |ops, program| Lint.decorated(ops, program),
-    |ops, program| Lint.stated(ops, program),
-    |ops, program| Lint.signed(ops, program),
+    |ops, program, _| Lint.declared(ops, program),
+    |ops, program, _| Lint.classified(ops, program),
+    |ops, program, _| Lint.decorated(ops, program),
+    |ops, program, _| Lint.stated(ops, program),
+    |ops, program, _| Lint.signed(ops, program),
+    |ops, program, limits| Lint.wired(ops, program, limits),
+    |ops, program, _| Lint.branched(ops, program),
 ];
 
+/// 例の設定の、鍵 `key` の整数。書いていなければ、`default`。
+fn limit(example: &Example, key: &str, default: i64) -> i64 {
+    let lines = example.config.iter().flat_map(|config| config.lines());
+    let mut values = lines.filter_map(|line| {
+        let (name, value) = line.split_once('=')?;
+        (name.trim() == key).then(|| value.trim().parse::<i64>().ok())?
+    });
+    values.next().unwrap_or(default)
+}
+
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
-const PENDING: &[(&str, i64, &str)] = &[
-    // 配線の呼び出しの NS_REQ4 は、段 `wired` の判定
-    ("NS_REQ4/ng_1.hozo", 6, "NS_REQ4"),
-    ("NS_REQ4/ng_1.hozo", 9, "NS_REQ4"),
-    ("NS_REQ4/ng_1.hozo", 10, "NS_REQ4"),
-    ("NS_REQ4/ng_1.hozo", 14, "NS_REQ4"),
-    ("NS_REQ4/ng_1.hozo", 22, "NS_REQ4"),
-    // 配線の呼び出しの STATE_REQ1 は、段 `wired` の判定
-    ("STATE_REQ1/ng_3.hozo", 6, "STATE_REQ1"),
-    ("STATE_REQ1/ng_3.hozo", 7, "STATE_REQ1"),
-];
+const PENDING: &[(&str, i64, &str)] = &[];
 
 /// エラーコード `code` の例を、一つずつ、ケースにして走らせる。
 fn run_examples(code: &str) {
@@ -172,9 +194,13 @@ fn check_example(code: &str, example: &Example) {
         .analyze(&files, &vocabulary)
         .unwrap_or_else(|err| panic!("{code}/{name}: analyze: want no error, got {err}"));
     let ops = hozo_lint::ops();
+    let limits = Limits {
+        max_bindings: limit(example, "max_bindings", 5),
+        max_nesting: limit(example, "max_nesting", 3),
+    };
     let mut errors = Vec::new();
     for stage in STAGES {
-        let found = stage(&ops, &analysis.program);
+        let found = stage(&ops, &analysis.program, &limits);
         errors
             .extend(found.unwrap_or_else(|err| panic!("{code}/{name}: want no error, got {err}")));
     }

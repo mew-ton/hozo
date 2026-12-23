@@ -215,6 +215,18 @@ fn expr_token(expr: &tree::Expr) -> Token {
 /// 受ける側の型の位置に書いた式と、その入るアームと、式の型。
 type Placed = (Expr, Option<ArmRef>, Option<Type>);
 
+/// 式が、値を持つか。
+#[derive(PartialEq)]
+enum Holds {
+    Value,
+    /// 値がない。
+    Void,
+    /// 返らない。
+    Never,
+    /// 決まらない: 代わりの名前の呼び出しと、包む相手の呼び出しと、返るブロック。
+    Unsettled,
+}
+
 /// 型をそろえるときの、要素か、アームの本体の、数え方。
 enum Part {
     Typed(Type),
@@ -2140,6 +2152,66 @@ impl Body<'_> {
         }
     }
 
+    fn call_holds(&self, call: &Call) -> Holds {
+        match &call.callee {
+            Callee::Op(callee) => match self.firsts.get(&callee.op) {
+                Some(Decl::Op(op)) => match &op.returns {
+                    None => Holds::Void,
+                    Some(Type::Never(_)) => Holds::Never,
+                    Some(_) => Holds::Value,
+                },
+                _ => Holds::Unsettled,
+            },
+            Callee::Effect(_) => Holds::Void,
+            Callee::Read(_) => Holds::Value,
+            Callee::Proceed(_) => Holds::Unsettled,
+        }
+    }
+
+    fn match_holds(&self, found: &Match) -> Holds {
+        let arms: Vec<Holds> = found
+            .arms
+            .iter()
+            .map(|arm| match &arm.body {
+                ArmBody::Throw(_) => Holds::Never,
+                ArmBody::Call(body) => self.call_holds(&body.call),
+                ArmBody::Atom(_) | ArmBody::None(_) => Holds::Value,
+                ArmBody::Block(body) if body.never => Holds::Never,
+                // `return` の、値のない式は、その式の誤り。`return` で終わらないブロックは、ブロックの形の誤り。
+                ArmBody::Block(_) => Holds::Unsettled,
+            })
+            .collect();
+        let has = |holds: Holds| arms.contains(&holds);
+        if has(Holds::Value) {
+            Holds::Value
+        } else if has(Holds::Unsettled) {
+            Holds::Unsettled
+        } else if has(Holds::Void) {
+            Holds::Void
+        } else {
+            Holds::Never
+        }
+    }
+
+    fn holds(&self, expr: &Expr) -> Holds {
+        match expr {
+            Expr::Call(expr) => self.call_holds(&expr.call),
+            Expr::Match(expr) => self.match_holds(&expr.match_),
+            Expr::Atom(_) => Holds::Value,
+        }
+    }
+
+    /// ANALYZER_REQ99: `into` は、値を受ける先の呼び名。返らない式は、`rejects_never` が真のときだけ、誤り。
+    fn valued(&self, written: &tree::Expr, placed: &Expr, into: &str, rejects_never: bool) {
+        let reason = match self.holds(placed) {
+            Holds::Void => "値を持たない",
+            Holds::Never if rejects_never => "決して返らない",
+            _ => return,
+        };
+        let message = format!("{into}式は、{reason}");
+        self.mistake(Rule::WireReq2, expr_token(written), &message);
+    }
+
     fn never_match(&self, found: &Match) -> bool {
         !found.arms.is_empty()
             && found.arms.iter().all(|arm| match &arm.body {
@@ -2188,6 +2260,74 @@ impl Body<'_> {
         MISSING_CLASSIFY.to_string()
     }
 
+    /// 分類 `classify` のケースの名前と、その `exceptions`（宣言の順）。
+    fn cases(&self, classify: &str) -> Vec<(String, Vec<String>)> {
+        match standard_cases(classify) {
+            Some(cases) => cases.map(|case| (case.to_string(), Vec::new())).to_vec(),
+            None => match self.seen.get(classify) {
+                Some(Seen::Classify(cases)) => cases.clone(),
+                _ => Vec::new(),
+            },
+        }
+    }
+
+    /// アームが、分類のケースと合うかを確かめる（ANALYZER_REQ101）。
+    fn covered(&self, classifier: &Token, classify: &str, written: &tree::MatchArms) {
+        if classify == MISSING_CLASSIFY {
+            return;
+        }
+        let declared: Vec<String> = self
+            .cases(classify)
+            .into_iter()
+            .map(|each| each.0)
+            .collect();
+        let mut taken: Vec<&str> = Vec::new();
+        let mut extra: Vec<&str> = Vec::new();
+        for case in written.arms.iter().flat_map(|arm| &arm.cases) {
+            let known = declared.contains(&case.text);
+            if known && !taken.contains(&case.text.as_str()) {
+                taken.push(&case.text);
+            } else {
+                extra.push(&case.text);
+            }
+        }
+        let left = declared
+            .iter()
+            .filter(|case| !taken.contains(&case.as_str()));
+        let left: Vec<&str> = left.map(String::as_str).collect();
+        let open = written.rest.is_none() && written.unread.is_empty();
+        let mut problems = Vec::new();
+        if open && !left.is_empty() {
+            problems.push(format!("足りないケース: {}", left.join("、")));
+        }
+        if !extra.is_empty() {
+            problems.push(format!(
+                "分類にないか、二度目のケース: {}",
+                extra.join("、")
+            ));
+        }
+        if !problems.is_empty() {
+            let message = format!(
+                "match のアームが、分類 {} のケース（{}）と合わない。{}",
+                classifier.text,
+                declared.join("、"),
+                problems.join("。")
+            );
+            self.mistake(Rule::MatchReq2, classifier.clone(), &message);
+        }
+        if let Some(rest) = written.rest.as_ref().filter(|_| left.is_empty()) {
+            let at = Token {
+                text: "else".to_string(),
+                range: rest.range.clone(),
+            };
+            let message = format!(
+                "else のアームが受けるケースがない: ほかのアームが、分類 {} のケースを、すべて並べている",
+                classifier.text
+            );
+            self.mistake(Rule::MatchReq8, at, &message);
+        }
+    }
+
     /// `valued` は、値の `match` か。`to` は、その受ける側の型（文の `match` は、持たない）。
     fn arms(
         &mut self,
@@ -2197,13 +2337,7 @@ impl Body<'_> {
         valued: bool,
         to: Option<&Type>,
     ) -> (Vec<MatchArm>, Vec<Part>) {
-        let declared: Vec<(String, Vec<String>)> = match standard_cases(classify) {
-            Some(cases) => cases.map(|case| (case.to_string(), Vec::new())).to_vec(),
-            None => match self.seen.get(classify) {
-                Some(Seen::Classify(cases)) => cases.clone(),
-                _ => Vec::new(),
-            },
-        };
+        let declared = self.cases(classify);
         let rests: Vec<&str> = match self.firsts.get(classify) {
             Some(Decl::Classify(decl)) => {
                 let rests = decl.cases.iter().filter(|case| case.rest == Some(true));
@@ -2311,6 +2445,13 @@ impl Body<'_> {
             }
             (None, None) => (MatchSubject::Classify(ClassifyOwnedSubject {}), Over::Owned),
         };
+        self.suited(
+            &written.classifier,
+            written.subject.as_ref(),
+            &classify,
+            &subject,
+        );
+        self.covered(&written.classifier, &classify, &written.body);
         let before = self.locals.clone();
         let judged = self.mistakes.borrow().len();
         let (mut arms, bodies) = self.arms(&classify, &over, &written.body, valued, to);
@@ -2338,6 +2479,84 @@ impl Body<'_> {
             span: self.span(&written.range),
         };
         (found, type_)
+    }
+
+    /// ANALYZER_REQ100: `match` の対象が、分類に合うか。
+    fn suited(
+        &self,
+        classifier: &Token,
+        written: Option<&tree::Atom>,
+        classify: &str,
+        subject: &MatchSubject,
+    ) {
+        let standard = standard_cases(classify).is_some();
+        let kind = match self.firsts.get(classify) {
+            Some(Decl::Classify(decl)) => Some(&decl.subject),
+            _ => None,
+        };
+        if !standard && kind.is_none() {
+            return;
+        }
+        let named = || classifier.clone();
+        let value = match (subject, written) {
+            (MatchSubject::Caught(_), _) => {
+                if !matches!(kind, Some(ClassifySubject::Exception(_))) {
+                    let message = "受けた例外の match に書ける分類は、例外の分類だけ";
+                    self.mistake(Rule::MatchReq7, named(), message);
+                }
+                return;
+            }
+            (MatchSubject::Value(value), Some(atom)) => Some((&value.atom, value_token(atom))),
+            _ => None,
+        };
+        let want = match kind {
+            Some(ClassifySubject::Exception(_)) => {
+                let message = "例外の分類は、受けた例外の match にだけ書ける";
+                return self.mistake(Rule::MatchReq7, named(), message);
+            }
+            Some(ClassifySubject::Type(of)) if matches!(of.type_, Type::Never(_)) => {
+                let message = "対象のない分類は、match に書けない";
+                return self.mistake(Rule::MatchReq7, named(), message);
+            }
+            Some(ClassifySubject::States(_)) => {
+                if let Some((_, at)) = value {
+                    let message = "状態の分類の match に、対象は書けない";
+                    self.mistake(Rule::MatchReq7, at, message);
+                }
+                return;
+            }
+            Some(ClassifySubject::Type(of)) => Some(&of.type_),
+            Some(ClassifySubject::Op(of)) => Some(&of.type_),
+            None => None,
+        };
+        let Some((atom, at)) = value else {
+            return self.mistake(Rule::MatchReq7, named(), "match に、対象が要る");
+        };
+        match want {
+            Some(want) => {
+                if !self.fits(&Put::Atom(atom), want, true) {
+                    let message =
+                        format!("match の対象が、分類 {classify} の対象の型に当てはまらない");
+                    self.mistake(Rule::MatchReq6, at, &message);
+                }
+            }
+            None => {
+                let optional = classify == "nullable";
+                let suits = match (atom, self.known(&Put::Atom(atom))) {
+                    (Atom::None(_), _) => optional,
+                    (_, Some(type_)) => match &type_ {
+                        Type::Array(_) => !optional,
+                        Type::Optional(_) => optional,
+                        _ => false,
+                    },
+                    (_, None) => true,
+                };
+                if !suits {
+                    let message = format!("match の対象の型が、分類 {classify} に合わない");
+                    self.mistake(Rule::MatchReq7, at, &message);
+                }
+            }
+        }
     }
 
     /// アームの本体と、その値の、入るアームと、数え方。
@@ -2460,6 +2679,7 @@ impl Body<'_> {
         }
         let value = returned.map(|expr| {
             let (placed, arm, type_) = self.expr(expr, to);
+            self.valued(expr, &placed, "return の", false);
             if let Some(to) = to {
                 self.tight(expr, &placed, type_.clone(), to, Position::Body);
             }
@@ -2505,6 +2725,7 @@ impl Body<'_> {
                 let (expr, arm, entered, first) = match &decl.value {
                     Some(value) => {
                         let (expr, arm, type_) = self.expr(value, to);
+                        self.valued(value, &expr, "val に入れる", true);
                         let first = match to {
                             Some(to) => {
                                 self.tight(value, &expr, type_.clone(), to, Position::Entry);
@@ -2543,9 +2764,13 @@ impl Body<'_> {
                 self.locals.extend(declared);
             }
             tree::StmtForm::Assign(assign) => {
+                if self.at(&assign.name.text).is_none() {
+                    self.unfound(&assign.name);
+                }
                 let plain = self.plain(&assign.name.text);
                 let to = self.named(&assign.name.text).filter(|_| plain.is_none());
                 let (expr, arm, type_) = self.expr(&assign.value, to.as_ref());
+                self.valued(&assign.value, &expr, "val に入れる", true);
                 match (plain, &to) {
                     (Some(at), _) => {
                         let compared = self.loose(&assign.value, &expr, type_.clone(), false);
@@ -2565,6 +2790,9 @@ impl Body<'_> {
                 }));
             }
             tree::StmtForm::Collect(collect) => {
+                if self.at(&collect.name.text).is_none() {
+                    self.unfound(&collect.name);
+                }
                 let plain = self.plain(&collect.name.text);
                 let target = self.named(&collect.name.text).filter(|_| plain.is_none());
                 let to = match &target {
@@ -2572,6 +2800,7 @@ impl Body<'_> {
                     _ => None,
                 };
                 let (expr, arm, type_) = self.expr(&collect.value, to.as_ref());
+                self.valued(&collect.value, &expr, "集める", true);
                 match (plain, &to, &target) {
                     (Some(at), ..) => {
                         let compared = self.loose(&collect.value, &expr, type_.clone(), true);
@@ -2610,6 +2839,7 @@ impl Body<'_> {
             tree::StmtForm::Return(expr) => {
                 let to = self.returns.clone();
                 let (placed, arm, type_) = self.expr(expr, to.as_ref());
+                self.valued(expr, &placed, "return の", false);
                 match (expr, &placed, &to) {
                     (tree::Expr::Atom(written), Expr::Atom(placed), _) => {
                         self.check(written, &placed.atom, to.as_ref(), Position::Return);
@@ -2725,8 +2955,11 @@ impl Body<'_> {
                     tree::Handler::Block(block) => self.statements(block),
                     tree::Handler::Arms(arms) => {
                         let classify = self.classify(&arms.classifier);
+                        let subject = MatchSubject::Caught(CaughtSubject { name: name.clone() });
+                        self.suited(&arms.classifier, None, &classify, &subject);
+                        self.covered(&arms.classifier, &classify, &arms.body);
                         let match_ = Match {
-                            subject: MatchSubject::Caught(CaughtSubject { name: name.clone() }),
+                            subject,
                             arms: self
                                 .arms(
                                     &classify,

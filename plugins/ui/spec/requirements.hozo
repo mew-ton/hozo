@@ -1,14 +1,14 @@
-// 語彙プラグイン ui 自身の要求（決定 LANG_ADR109）。名前空間 hozo.ui。**持ち主は、このファイル**: 語彙 ui を使う仕様が守る使い方の決まり
+// 語彙プラグイン ui 自身の要求（決定 LANG_ADR109）。名前空間 hozo.ui。**オーナーは、このファイル**: 語彙 ui を使う仕様が守る使い方の決まり
 // （要求の分類 hozo.ui.Requirement のケース）と、反した仕様の断り方（例外）。このファイルはマニフェストの vocabulary に並べず、配布しない。
 //
-// 番号は語彙 ui で一続き: UI_REQ1〜UI_REQ4 は語彙を実装するトランスパイラが満たす約束（plugins/ui/spec/ui.hozo の ui.contracts.Harness）、
+// 番号は語彙 ui で一続き: UI_REQ1〜UI_REQ4 は語彙を実装するトランスパイラが満たす契約（plugins/ui/spec/ui.hozo の ui.contracts.Harness）、
 // ここのケースはその続き（UI_REQ5〜UI_REQ10）。
 
 /**
  * 語彙 ui を使う仕様が守ること。
  *
  * 語彙プラグイン ui は出力単位の有無によらず仕様内の ui デコレータと描画シミュレーション呼び出しを検査し、
- * ここの要求（UI_REQ5〜UI_REQ10）に反した仕様をエラーで断る。
+ * ここの要求（UI_REQ5〜UI_REQ10）に反した仕様をエラーで拒否する。
  */
 namespace hozo.ui {
   /**
@@ -18,7 +18,7 @@ namespace hozo.ui {
     /**
      * `@ui.async(loading)` の対象状態は `single<ui.Loading>` 型である。
      *
-     * `single<ui.Loading>` 以外の型や形（`nullable`・`list`・別型）の状態を `@ui.async` に渡した仕様は、断る:
+     * `single<ui.Loading>` 以外の型や形（`nullable`・`list`・別型）の状態を `@ui.async` に渡した仕様は、拒否する:
      * 3 段階の非同期進行状態（`Pending` / `Completed` / `Error`）を自動反映できない（決定 UI_ADR2）。
      */
     @adr.decided(hozo.decisions.ui.Decision000.UI_ADR2)
@@ -27,7 +27,7 @@ namespace hozo.ui {
     /**
      * `@ui.simulate(view)` が指す関数は引数を持たず、戻り値型が `ui.Simulate` である。
      *
-     * 引数を取る関数や、戻り値型が `ui.Simulate` でない関数を `@ui.simulate` に渡した仕様は、断る:
+     * 引数を取る関数や、戻り値型が `ui.Simulate` でない関数を `@ui.simulate` に渡した仕様は、拒否する:
      * 状態分類から描画結果テストハーネスを自動評価する口として呼び出せない（決定 UI_ADR1、UI_ADR3）。
      */
     @adr.decided(hozo.decisions.ui.Decision000.UI_ADR1, hozo.decisions.ui.Decision000.UI_ADR3)
@@ -36,7 +36,7 @@ namespace hozo.ui {
     /**
      * `@ui.simulate(view)` は入口デコレータ（`@entry`）を持つユーザーアクション `op` に付ける。
      *
-     * `@entry` を持たない内部関数へ `@ui.simulate` を付けた仕様は、断る:
+     * `@entry` を持たない内部関数へ `@ui.simulate` を付けた仕様は、拒否する:
      * 描画シミュレーションの影響範囲はユーザーアクション入口に対して紐づける（決定 UI_ADR3）。
      */
     @adr.decided(hozo.decisions.ui.Decision000.UI_ADR3)
@@ -45,7 +45,7 @@ namespace hozo.ui {
     /**
      * `@ui.effectAfter(...targets)` は 1 つ以上の効果を受け取る。
      *
-     * 引数が 0 個の `@ui.effectAfter()` を付けた仕様は、断る:
+     * 引数が 0 個の `@ui.effectAfter()` を付けた仕様は、拒否する:
      * 実行すべき副作用が何も指定されていない（決定 UI_ADR3）。
      */
     @adr.decided(hozo.decisions.ui.Decision000.UI_ADR3)
@@ -54,7 +54,7 @@ namespace hozo.ui {
     /**
      * `ui.from` / `ui.renderModel` に渡す値は `model` または `model` を要素とする配列であり、`@ui.at` が付いたフィールドを 1 つ以上持つ（入れ子 `model`・配列要素を含む）。
      *
-     * 核の型・`scalar`・`ambient` 等、または `@ui.at` の付いたフィールドを 1 つも含まない `model` を渡した仕様は、断る:
+     * コア型・`scalar`・`ambient` 等、または `@ui.at` の付いたフィールドを 1 つも含まない `model` を渡した仕様は、拒否する:
      * どの UI 意味要素へ値を反映・検証すべきかの手掛かりが仕様に存在しない（決定 UI_ADR1）。
      */
     @adr.decided(hozo.decisions.ui.Decision000.UI_ADR1)
@@ -63,14 +63,14 @@ namespace hozo.ui {
     /**
      * 描画シミュレーション関数（戻り値型が `ui.Simulate` の `op`）は状態を変更する副作用（`effects`）を持たない。
      *
-     * 自身または呼び出し先で `effects` を起こす描画シミュレーション関数の仕様は、断る:
+     * 自身または呼び出し先で `effects` を起こす描画シミュレーション関数の仕様は、拒否する:
      * 描画シミュレーションは現在の状態から期待表示を観測する純粋な検証仕様であり、状態を変更しない（決定 UI_ADR1、UI_ADR2）。
      */
     @adr.decided(hozo.decisions.ui.Decision000.UI_ADR1, hozo.decisions.ui.Decision000.UI_ADR2)
     UI_REQ10;
   }
 
-  // ---- 仕様を断るときの例外 ----
+  // ---- 仕様を拒否するときの例外 ----
 
   /** メッセージに `@ui.async` に渡された状態名と実際の型を示す。位置は `@ui.async` が付いた op */
   @prd.satisfies(Requirement.UI_REQ5)

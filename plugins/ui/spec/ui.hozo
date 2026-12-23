@@ -123,10 +123,10 @@ namespace ui {
   /** 非表示（ui.hidden）の描画シミュレーション結果を返す */
   export fn renderHidden(): Simulate;
 
-  /** 語彙 ui の、言語・フレームワークに依らない約束 */
+  /** 語彙 ui の、言語・フレームワークに依らない契約 */
   namespace contracts {
     /**
-     * 描画結果テストハーネスと状態反映の約束（UI_REQ1〜UI_REQ4）。
+     * 描画結果テストハーネスと状態反映の契約（UI_REQ1〜UI_REQ4）。
      * 語彙 ui を実装するトランスパイラは、出力先の言語・フレームワークを問わず、この分類のケースが定める振る舞いを満たす。
      */
     classify Harness of never {

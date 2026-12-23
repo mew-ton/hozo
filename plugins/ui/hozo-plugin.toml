@@ -1,6 +1,6 @@
 # 語彙プラグイン ui（語彙配布のみ・実行本体なし）
 name     = "ui"
-protocol = "0.41"
+protocol = "0.42"
 
 vocabulary = ["spec/ui.hozo"]
 contracts  = ["ui.contracts"]

@@ -640,6 +640,7 @@ const (
 	TargetClassify
 	TargetDecorator
 	TargetParam
+	TargetAmbient
 )
 
 func (k TargetKind) String() string {
@@ -670,6 +671,8 @@ func (k TargetKind) String() string {
 		return "decorator"
 	case TargetParam:
 		return "param"
+	case TargetAmbient:
+		return "ambient"
 	}
 	return "?"
 }

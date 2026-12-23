@@ -1,0 +1,17 @@
+// DEC_REQ1: 付け先 ambient のデコレータは ambient 値の宣言に付けられる。
+namespace a {
+  @hint
+  @repeatable
+  decorator label(lang: string, text: string) for ambient;
+
+  @hint
+  decorator tagged for state, ambient;
+
+  @label("en", "Harness Level")
+  @label("ja", "ハーネスレベル")
+  @tagged
+  ambient harnessLevel: string;
+
+  @tagged
+  state count: int;
+}

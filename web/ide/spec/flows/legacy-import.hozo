@@ -13,7 +13,7 @@ namespace hozo.ide {
     }
 
     /** 既存プロダクトの設計仕様（状態） */
-    @fs.globs(["**/*.hozo"])
+    @fs.globs(["**/*.hozo"], merged: true)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
     state design: single<LegacyProductDesign>;
 
@@ -118,7 +118,7 @@ namespace hozo.ide {
     }
   }
 
-  /** 既存システム取り込み・改善の業務フロー（操作の op と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
+  /** 既存システム取り込み・改善の業務フロー（操作の関数と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
   namespace flows.legacy_import {
     /**
      * 既存システム（モノリス等）の取り込み・分析・改善業務フロー（`Unmanaged` → `Imported` → `Analyzed` → `Restructured` → `Reviewed`）。

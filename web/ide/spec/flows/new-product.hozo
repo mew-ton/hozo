@@ -13,7 +13,7 @@ namespace hozo.ide {
     }
 
     /** 新規開発中のプロダクト設計（状態） */
-    @fs.globs(["**/*.hozo"])
+    @fs.globs(["**/*.hozo"], merged: true)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
     state design: single<ProductDesign>;
 
@@ -22,15 +22,15 @@ namespace hozo.ide {
     export classify Phase of design {
       /** 未着手（新規プロジェクト直後） */
       Blank;
-      /** Phase 1 完了：構想・要件・アクター・業務フロー・ADR が揃った状態（ハーネス段 1） */
+      /** Phase 1 完了：構想・要件・アクター・業務フロー・ADR が揃った状態（ハーネスレベル 1） */
       ConceptDefined;
-      /** Phase 2a 完了：C4 境界・Hozo 型モデリング・ER 図が揃った状態（ハーネス段 2） */
+      /** Phase 2a 完了：C4 境界・Hozo 型モデリング・ER 図が揃った状態（ハーネスレベル 2） */
       StructureModeled;
-      /** Phase 2b 完了：状態遷移表・DMN 決定表・IFML UI フローまで揃った状態（ハーネス段 2〜3） */
+      /** Phase 2b 完了：状態遷移表・DMN 決定表・IFML UI フローまで揃った状態（ハーネスレベル 2〜3） */
       Modeled;
-      /** Phase 3 完了：正常系配線と語彙境界設定が終わり、全到達例外が出揃った状態（ハーネス段 3〜4） */
+      /** Phase 3 完了：正常系配線と語彙境界設定が終わり、全到達例外が出揃った状態（ハーネスレベル 3〜4） */
       Wired;
-      /** Phase 4 完了：Hozo 例外設計表で境界デコレータと `try-catch` が入り異常系まで閉じた状態（ハーネス段 4） */
+      /** Phase 4 完了：Hozo 例外設計表で境界デコレータと `try-catch` が入り異常系まで閉じた状態（ハーネスレベル 4） */
       ExceptionHandled;
       /** Phase 5 完了：横串レビュー・ハーネス確認を経て合意された状態 */
       Reviewed;
@@ -79,7 +79,7 @@ namespace hozo.ide {
     }
 
     /**
-     * Phase 2a：C4 境界・Hozo 型モデリング（概念・記憶・例外）・ER 図を設計し、`ConceptDefined` → `StructureModeled` へ進める。
+     * Phase 2a：C4 境界・Hozo 型モデリング（概念・状態・例外）・ER 図を設計し、`ConceptDefined` → `StructureModeled` へ進める。
      *
      * @see hozo.ide.authoring.c4_model.board.addContainer
      * @see hozo.ide.authoring.c4_model.board.placeBoundaryAsComponent
@@ -140,7 +140,7 @@ namespace hozo.ide {
     }
 
     /**
-     * Phase 5：Read/Effect 表・ロバストネス検証・例外設計表・IFML 業務フロー逆算・ハーネス段確認で横串レビューし、`ExceptionHandled` → `Reviewed` へ進める。
+     * Phase 5：Read/Effect 表・ロバストネス検証・例外設計表・IFML 業務フロー逆算・ハーネスレベル確認で横串レビューし、`ExceptionHandled` → `Reviewed` へ進める。
      *
      * @see hozo.ide.review.hozo_wiring.readEffectTable
      * @see hozo.ide.review.hozo_wiring.robustnessDiagram
@@ -162,7 +162,7 @@ namespace hozo.ide {
     }
   }
 
-  /** 新規プロダクト設計の業務フロー（操作の op と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
+  /** 新規プロダクト設計の業務フロー（操作の関数と分けた専用名前空間。決定 DESIGN_ADR1、WEBIDE_ADR22） */
   namespace flows.new_product {
     /**
      * 新規プロダクト設計の全体業務フロー（`Blank` → `ConceptDefined` → `StructureModeled` → `Modeled` → `Wired` → `ExceptionHandled` → `Reviewed`）。

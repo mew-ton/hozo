@@ -1,9 +1,9 @@
-// イベントストーミングのユースケース（語彙方針は決定 DESIGN_ADR31、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// イベントストーミングのユースケース（語彙方針は決定 DESIGN_ADR31、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 
 namespace hozo.ide {
-  /** 記述の場（イベントストーミングの編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（イベントストーミングの編集、検索・参照、MCP 経由の起案） */
   namespace authoring.eventstorming {
-    /** 記述の場（イベントストーミングのボード配置。UI 上の図形配置操作） */
+    /** オーサリング（イベントストーミングのボード配置。UI 上の図形配置操作） */
     namespace board {
       /** 起きたことを新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -158,7 +158,7 @@ namespace hozo.ide {
     export fn proposeRemoveTimeout(timeout: Timeout): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（イベントストーミングの時系列・漏れ検出） */
+  /** レビュー（イベントストーミングの時系列・漏れ検出） */
   namespace review.eventstorming {
     /** コマンド、起きたこと、反応を、起きる順に並べた図 */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)

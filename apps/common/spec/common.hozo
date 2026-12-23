@@ -12,7 +12,7 @@ namespace hozo.common {
     content: string;
   }
 
-  /** 診断の重さ */
+  /** 診断の重要度 */
   export union Severity {
     Error: "error";
     Warning: "warning";
@@ -34,9 +34,9 @@ namespace hozo.common {
     end: Position;
   }
 
-  /** 診断一つ。位置の数え方の持ち主は、`main/spec/diagnostics.hozo`「位置」 */
+  /** 診断一つ。位置の数え方のオーナーは、`main/spec/diagnostics.hozo`「位置」 */
   export model Diagnostic {
-    /** 重さ */
+    /** 重要度 */
     severity: Severity;
     /** エラーコード（`CFG_REQ3`） */
     code: string;

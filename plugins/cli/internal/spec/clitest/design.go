@@ -9,14 +9,14 @@ import "testing"
 type Requirements interface {
 	// CLI_REQ1 は、要求 hozo.cli.Requirement.CLI_REQ1: `@cli.command` の op の引数は、0 個か、model 一つ。
 	//
-	// 引数が二つ以上あるか、一つの引数の型が、model への参照でない（核の型、scalar、省略可能、配列）仕様は、断る。その model を、
+	// 引数が二つ以上あるか、一つの引数の型が、model への参照でない（コア型、scalar、省略可能、配列）仕様は、拒否する。その model を、
 	// 下の要求は「入力の model」と呼ぶ。
 	// 指している設計: hozo.cli.CommandParameters
 	CLI_REQ1(t *testing.T)
-	// CLI_REQ2 は、要求 hozo.cli.Requirement.CLI_REQ2: 入力の model のフィールドは、値の出どころ（`@cli.arg`、`@cli.flag`、`@cli.env`）を持ち、位置引数（`@cli.arg`）とフラグ（`@cli.flag`）は、どちらか一つ。
+	// CLI_REQ2 は、要求 hozo.cli.Requirement.CLI_REQ2: 入力の model のフィールドは、値の発生源（`@cli.arg`、`@cli.flag`、`@cli.env`）を持ち、位置引数（`@cli.arg`）とフラグ（`@cli.flag`）は、どちらか一つ。
 	//
-	// 出どころを一つも持たないフィールドか、`@cli.arg` と `@cli.flag` の両方が付いたフィールドのある仕様は、断る。`@cli.required` か
-	// `@cli.default` だけが付いたフィールドも、出どころを持たない（この二つは、値が与えられなかったときの扱いで、値の出どころではない）。
+	// 発生源を一つも持たないフィールドか、`@cli.arg` と `@cli.flag` の両方が付いたフィールドのある仕様は、拒否する。`@cli.required` か
+	// `@cli.default` だけが付いたフィールドも、発生源を持たない（この二つは、値が与えられなかったときの扱いで、値の発生源ではない）。
 	// `@cli.env` は、`@cli.arg` か `@cli.flag` と一緒に付けられる（与えられなかったときの代わり。`plugins/cli/spec/cli.hozo` の
 	// `cli.contracts.Run.Arguments`（引数の解釈））。
 	// 指している設計: hozo.cli.FieldSource
@@ -24,7 +24,7 @@ type Requirements interface {
 	// CLI_REQ3 は、要求 hozo.cli.Requirement.CLI_REQ3: 入力の model のフィールドの型は、コマンドラインの文字列から読めるものだけ。
 	//
 	// 受け付ける型は、`string`、`boolean`、`int`、`float`、元がこれらの `scalar`、それらの `optional`、`@cli.arg` に限り `string`（と
-	// `string` の scalar）の `array`。次のどれかのフィールドのある仕様は、断る:
+	// `string` の scalar）の `array`。次のどれかのフィールドのある仕様は、拒否する:
 	//
 	//   - そのほかの型（model（インデックスの model を含む）、`datetime`、`duration`、`bytes`、`unknown`）。
 	//   - `optional` の `array`（`array` は、0 個を表せるので、`optional` は付けない）。
@@ -40,40 +40,40 @@ type Requirements interface {
 	// CLI_REQ4 は、要求 hozo.cli.Requirement.CLI_REQ4: `array` の `@cli.arg` は、いちばん後ろの位置の一つだけ。
 	//
 	// `array` のフィールドは、その位置から後ろの、残りの位置引数をすべて受け取る（`plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments`
-	// （引数の解釈））。いちばん後ろの位置でない `array` の `@cli.arg`（`array` の `@cli.arg` が二つ以上あるときを含む）のある仕様は、断る。
+	// （引数の解釈））。いちばん後ろの位置でない `array` の `@cli.arg`（`array` の `@cli.arg` が二つ以上あるときを含む）のある仕様は、拒否する。
 	// 指している設計: hozo.cli.ArrayArgNotLast
 	CLI_REQ4(t *testing.T)
 	// CLI_REQ5 は、要求 hozo.cli.Requirement.CLI_REQ5: フラグの名前は、入力の model の中で、コマンドの名前は、名前空間の中で、重ならない。
 	//
 	// 一つの入力の model に、同じフラグの名前（`@cli.flag` の引数。省いていれば、フィールドの名前）が二つあるか、一つの名前空間の op に、
-	// 同じ `@cli.command` の名前が二つある仕様は、断る。コマンドの名前の綴りに、重なりのほかの決まりがあるかは、決まっていない（未決: #738）。
+	// 同じ `@cli.command` の名前が二つある仕様は、拒否する。コマンドの名前の綴りに、重なりのほかの決まりがあるかは、決まっていない（未決: #738）。
 	// 指している設計: hozo.cli.DuplicateName
 	CLI_REQ5(t *testing.T)
 	// CLI_REQ6 は、要求 hozo.cli.Requirement.CLI_REQ6: `@cli.command` の付いた op は、`export` を持つ。
 	//
-	// 持たない仕様は、断る。黙って、そのサブコマンドを飛ばすことも、`@cli.command` が付いていれば `export` と見なすことも、しない。
+	// 持たない仕様は、拒否する。黙って、そのサブコマンドを飛ばすことも、`@cli.command` が付いていれば `export` と見なすことも、しない。
 	// 理由は、語彙 `http` の経路の op と同じ（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ7`）。
 	// 指している設計: hozo.cli.CommandNotExported
 	CLI_REQ6(t *testing.T)
 	// CLI_REQ7 は、要求 hozo.cli.Requirement.CLI_REQ7: `@cli.arg` の位置は、1 から、重なりも抜けもなく続く（一つなら 1、三つなら 1、2、3）。
 	//
-	// 一つの入力の model に、1 より小さい位置、同じ位置が二つ、抜けた位置のどれかがある仕様は、断る。
+	// 一つの入力の model に、1 より小さい位置、同じ位置が二つ、抜けた位置のどれかがある仕様は、拒否する。
 	// 指している設計: hozo.cli.ArgPositionsNotContiguous
 	CLI_REQ7(t *testing.T)
 	// CLI_REQ8 は、要求 hozo.cli.Requirement.CLI_REQ8: `@cli.required` と `@cli.default` は、省略可能でないフィールドにだけ付く。
 	//
-	// 省略可能なフィールド（`T?`）に、どちらかが付いた仕様は、断る: 型は「なくてよい」と言っている。なければ誤りにするなら、また、
+	// 省略可能なフィールド（`T?`）に、どちらかが付いた仕様は、拒否する: 型は「なくてよい」と言っている。なければ誤りにするなら、また、
 	// なければ値を入れるなら、省略可能にしない。
 	// 指している設計: hozo.cli.RequiredOrDefaultOnOptional
 	CLI_REQ8(t *testing.T)
 	// CLI_REQ9 は、要求 hozo.cli.Requirement.CLI_REQ9: 一つのフィールドに付く、`@cli.required` と `@cli.default` は、どちらか一つ。
 	//
-	// 両方が付いたフィールドのある仕様は、断る（値が与えられなかったときの扱いは、一つ）。
+	// 両方が付いたフィールドのある仕様は、拒否する（値が与えられなかったときの扱いは、一つ）。
 	// 指している設計: hozo.cli.RequiredAndDefault
 	CLI_REQ9(t *testing.T)
-	// CLI_REQ10 は、要求 hozo.cli.Requirement.CLI_REQ10: `@cli.default` のリテラルは、フィールドの型（scalar は、元の核の型）に渡せる。
+	// CLI_REQ10 は、要求 hozo.cli.Requirement.CLI_REQ10: `@cli.default` のリテラルは、フィールドの型（scalar は、元のコア型）に渡せる。
 	//
-	// 渡せない仕様は、断る。渡せるかどうかの決まりは `main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。`array` の
+	// 渡せない仕様は、拒否する。渡せるかどうかの決まりは `main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。`array` の
 	// フィールドに渡せるリテラルは、ない。
 	// 指している設計: hozo.cli.DefaultLiteralMismatch
 	CLI_REQ10(t *testing.T)

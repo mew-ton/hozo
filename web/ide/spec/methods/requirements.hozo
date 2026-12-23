@@ -1,7 +1,7 @@
-// 要求の一覧・トレーサビリティのユースケース（分割は決定 WEBIDE_ADR5、AI の口は決定 WEBIDE_ADR8）。
+// 要求の一覧・トレーサビリティのユースケース（分割は決定 WEBIDE_ADR5、AI 向けツールは決定 WEBIDE_ADR8）。
 
 namespace hozo.ide {
-  /** 記述の場（要求の一覧の編集、検索・参照、MCP 経由の起案） */
+  /** オーサリング（要求の一覧の編集、検索・参照、MCP 経由の起案） */
   namespace authoring.requirements {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar Requirement;
@@ -103,13 +103,13 @@ namespace hozo.ide {
     export fn proposeMoveToCategory(requirement: Requirement, category: Category): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビューの場（要求のトレーサビリティ・テスト状況） */
+  /** レビュー（要求のトレーサビリティ・テスト状況） */
   namespace review.requirements {
-    /** 要求ごとの、指している設計と、要求のテストの入れ物 */
+    /** 要求ごとの、指している設計と、要求のテストの枠 */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar Traceability;
 
-    /** 入れ物の中のテストが、走ったか、通ったか */
+    /** 枠の中のテストが、走ったか、通ったか */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
     export ambient scalar RequirementTestStatus;
 

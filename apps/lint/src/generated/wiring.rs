@@ -39,7 +39,7 @@ impl Impl {
     /// 引数:
     ///   - program: 確かめる IR
     ///   - limits: 配線の本体の上限
-    ///   - settings: 規則の重さの設定
+    ///   - settings: 規則の重要度の設定
     pub fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let declarations: Vec<LintError> = self.declaration_errors(&program)?;
         let ops: Vec<LintError> = self.op_errors(&program, &limits)?;

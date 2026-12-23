@@ -7,45 +7,17 @@
 //! - 誤りは、書いてある段の葉（`Lint::declared`）を、じかに呼んで得る。期待は、コードと、位置の始まり（仕様の文字列の中の、
 //!   一度だけ現れる綴りの頭）。メッセージの文面は、仕様が決めていないので、比べない。
 
-use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
-use hozo_ir::generated::{Pos, Program, Span};
+mod common;
+
+use common::{assert_errors, diagnostic_of, error_of, head, program_with};
+use hozo_common::generated::{Diagnostic, Severity};
+use hozo_ir::generated::{Decl, Program};
 use hozo_lint::generated::rust_design::{run_requirements, Requirements};
-use hozo_lint::generated::{Leaves, Level, LintError, Setting};
+use hozo_lint::generated::{Leaves, Level, Limits, LintError, Setting};
 use hozo_lint::Lint;
 use hozo_runtime::testing::Suite;
 
-/// 渡すファイルのパス。
-const PATH: &str = "spec/a.hozo";
-
-/// 語彙のファイルの、渡すパス。
-const VOCABULARY: &str = "hozo:plugin/note/spec/note.hozo";
-
 struct Cases;
-
-/// 仕様 `content` と、語彙 `vocabulary` の IR。IR 生成の診断のコードが、`codes`（返った順）であることも、確かめる。
-fn program_with(content: &str, vocabulary: Option<&str>, codes: &[&str]) -> Program {
-    let files = vec![SourceFile {
-        path: PATH.to_string(),
-        content: content.to_string(),
-    }];
-    let vocabulary: Vec<SourceFile> = vocabulary
-        .iter()
-        .map(|content| SourceFile {
-            path: VOCABULARY.to_string(),
-            content: content.to_string(),
-        })
-        .collect();
-    let analysis = hozo_analyzer::ops()
-        .analyze(&files, &vocabulary)
-        .unwrap_or_else(|err| panic!("analyze: want no error, got {err}"));
-    let got: Vec<&str> = analysis
-        .diagnostics
-        .iter()
-        .map(|diagnostic| diagnostic.code.as_str())
-        .collect();
-    assert_eq!(got, codes, "analyzer diagnostics of {content}");
-    analysis.program
-}
 
 /// 段 `declared` の誤り。
 fn declared(program: &Program) -> Vec<LintError> {
@@ -75,22 +47,6 @@ fn stated(program: &Program) -> Vec<LintError> {
 fn signed(program: &Program) -> Vec<LintError> {
     Lint.signed(&hozo_lint::ops(), program)
         .unwrap_or_else(|err| panic!("signed: want no error, got {err}"))
-}
-
-/// `content` の中の、ちょうど一度だけ現れる `needle` の頭の位置。行と列は 1 始まりで、列は、コードポイントで数える。
-fn head(content: &str, needle: &str) -> Pos {
-    let mut found = content.match_indices(needle);
-    let (at, _) = found
-        .next()
-        .unwrap_or_else(|| panic!("{needle:?}: not in the content"));
-    assert!(found.next().is_none(), "{needle:?}: more than once");
-    let before = &content[..at];
-    let line = before.matches('\n').count() + 1;
-    let col = before.rsplit('\n').next().unwrap().chars().count() + 1;
-    Pos {
-        line: i64::try_from(line).unwrap(),
-        col: i64::try_from(col).unwrap(),
-    }
 }
 
 /// 仕様 `content`（IR 生成の診断は、ない）の、段 `declared` の誤りが、`wants`（コードと、位置の頭の綴り）であることを確かめる。
@@ -142,6 +98,29 @@ fn assert_signed(content: &str, codes: &[&str], wants: &[(&str, &str)]) {
     assert_stage(signed, program_with(content, None, codes), content, wants);
 }
 
+/// 仕様 `content` の、IR 生成の診断のコードが `codes` で、段 `wired` の誤りが、`wants` であることを確かめる。上限 `limits` は、
+/// `val` の数と、入れ子の点数。
+fn assert_wired(content: &str, limits: (i64, i64), codes: &[&str], wants: &[(&str, &str)]) {
+    let limits = Limits {
+        max_bindings: limits.0,
+        max_nesting: limits.1,
+    };
+    let program = program_with(content, None, codes);
+    let errors = Lint
+        .wired(&hozo_lint::ops(), &program, &limits)
+        .unwrap_or_else(|err| panic!("wired: want no error, got {err}"));
+    assert_errors(errors, content, wants);
+}
+
+/// 仕様 `content` の、段 `branched` の誤りが、`wants` であることを確かめる。
+fn assert_branched(content: &str, wants: &[(&str, &str)]) {
+    let program = program_with(content, None, &[]);
+    let errors = Lint
+        .branched(&hozo_lint::ops(), &program)
+        .unwrap_or_else(|err| panic!("branched: want no error, got {err}"));
+    assert_errors(errors, content, wants);
+}
+
 /// 段 `stage` が、`content` の IR `program` から返す誤りが、`wants`（コードと、位置の頭の綴り）であることを確かめる。
 fn assert_stage(
     stage: fn(&Program) -> Vec<LintError>,
@@ -149,15 +128,7 @@ fn assert_stage(
     content: &str,
     wants: &[(&str, &str)],
 ) {
-    let got: Vec<(String, String, Pos)> = stage(&program)
-        .into_iter()
-        .map(|error| (error.code, error.at.file, error.at.start))
-        .collect();
-    let want: Vec<(String, String, Pos)> = wants
-        .iter()
-        .map(|(code, needle)| (code.to_string(), PATH.to_string(), head(content, needle)))
-        .collect();
-    assert_eq!(got, want, "errors of {content}");
+    assert_errors(stage(&program), content, wants);
 }
 
 /// 仕様 `lint.hozo` の分類 `Rule` のケースと、`@configurable` の鍵と既定の重さ（ケースの順）。
@@ -181,33 +152,6 @@ fn rules() -> Vec<(String, Option<(String, String)>)> {
         }
     }
     rules
-}
-
-/// 位置 `1:2`〜`3:4` の、コード `code` の誤り。
-fn error_of(code: &str) -> LintError {
-    LintError {
-        code: code.to_string(),
-        at: Span {
-            file: PATH.to_string(),
-            start: Pos { line: 1, col: 2 },
-            end: Pos { line: 3, col: 4 },
-        },
-        message: format!("{code} の文"),
-    }
-}
-
-/// 誤り `error_of(code)` の診断。
-fn diagnostic_of(code: &str, severity: Severity) -> Diagnostic {
-    Diagnostic {
-        severity,
-        code: code.to_string(),
-        message: format!("{code} の文"),
-        file: Some(PATH.to_string()),
-        range: Some(Range {
-            start: Position { line: 1, col: 2 },
-            end: Position { line: 3, col: 4 },
-        }),
-    }
 }
 
 fn reported(errors: &[LintError], settings: &[(&str, Level)]) -> Vec<Diagnostic> {
@@ -1094,6 +1038,396 @@ impl Requirements for Cases {
                 );
             },
         );
+        t.case(
+            "`decorator fn` の本体にも、op の判定を当てる。当てないのは、`val` の数（WIRE_REQ6）、いちばん外の `return`（WIRE_REQ3）、`extern` の op の呼び出し（WIRE_REQ20）",
+            || {
+                assert_wired(
+                    "namespace b {\n  state rows: list<string>;\n  read fn first(): string? reads rows;\n  effect fn add(x: string): effects rows.post;\n  fn hidden(): string;\n  exception X;\n  fn fail(): never throws X;\n}\nnamespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  state own: list<string>;\n  state one: single<string>;\n  fn leaf(): string;\n  @extern(\"legacy.go:Find\")\n  fn legacy(): string;\n  decorator fn around(next: fn, label: string, m: M, xs: string[]) {\n    val label = leaf();\n    val unused = leaf();\n    val late: string;\n    val twice = legacy();\n    val all: string[];\n    twice = late;\n    all collect leaf();\n    for (val item of xs) {\n      return item;\n    }\n    val picked = match (m by C) {\n      A => { leaf(); };\n      B => twice;\n    };\n    b.fail();\n    b.hidden();\n    b.add(picked);\n    val got = b.first();\n    one.post(twice);\n    own.put(twice);\n    next();\n    disjoint {\n      leaf();\n      {\n        try {\n          leaf();\n        } catch (e) {\n          leaf();\n        }\n      }\n    }\n    return leaf();\n  }\n  decorator fn bodiless(label: string);\n}\n",
+                    (2, 3),
+                    &["TYPE_REQ8"],
+                    &[
+                        ("WIRE_REQ3", "A => {"),
+                        ("WIRE_REQ4", "val lab"),
+                        ("WIRE_REQ8", "val un"),
+                        ("WIRE_REQ8", "val go"),
+                        ("WIRE_REQ9", "b.fail"),
+                        ("WIRE_REQ10", "late;"),
+                        ("WIRE_REQ11", "twice = la"),
+                        ("WIRE_REQ12", "val lat"),
+                        ("WIRE_REQ12", "val al"),
+                        ("WIRE_REQ13", "return i"),
+                        ("WIRE_REQ14", "all co"),
+                        ("WIRE_REQ18", "decorator fn a"),
+                        ("NS_REQ4", "b.fail"),
+                        ("NS_REQ4", "b.hidd"),
+                        ("NS_REQ5", "b.add("),
+                        ("NS_REQ5", "b.firs"),
+                        ("STATE_REQ1", "one.po"),
+                        ("STATE_REQ6", "own.pu"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "例外の本体: `return`、名前、`val` の判定と、WIRE_REQ17。`val` の数と、入れ子は、見ない。集める文、`disjoint`、`for`、`try`、`throw` の文は、誤り一つで、その中は、見ない",
+            || {
+                assert_wired(
+                    "namespace a {\n  model Body { note: string; size: int; }\n  classify C of string { A; B; }\n  fn lookup(): string;\n  exception Plain(note: string);\n  exception NoReturn(note: string): Body {\n    val x = note;\n  }\n  exception Early(note: string): Body {\n    return { note: note, size: 1 };\n    val note = \"a\";\n    val unused = \"b\";\n    val late: string;\n    val seen = late;\n    val kept = seen;\n    val twice = \"c\";\n    twice = \"d\";\n  }\n  exception Forbidden(note: string, items: string[]): Body {\n    val text = match (note by C) { A => lookup(); B => \"x\"; };\n    val gathered = \"g\";\n    val all: string[];\n    all collect gathered;\n    for (val item of items) {\n      val item = lookup();\n      return { note: item, size: 1 };\n    }\n    disjoint {\n      lookup();\n      lookup();\n    }\n    try {\n      lookup();\n    } catch (e) {\n      lookup();\n    }\n    match (note by C) {\n      A => throw Plain(note);\n      B => { return { note: note, size: 2 }; };\n    }\n    match (note by C) {\n      A => { throw Plain(note); };\n      B => { lookup(); };\n    }\n    return { note: text, size: 3 };\n  }\n}\n",
+                    (1, 1),
+                    &["TYPE_REQ16"],
+                    &[
+                        ("WIRE_REQ3", "exception N"),
+                        ("WIRE_REQ8", "val x "),
+                        ("WIRE_REQ3", "return { note: note, size: 1"),
+                        ("WIRE_REQ4", "val no"),
+                        ("WIRE_REQ8", "val un"),
+                        ("WIRE_REQ8", "val ke"),
+                        ("WIRE_REQ8", "val tw"),
+                        ("WIRE_REQ10", "late;"),
+                        ("WIRE_REQ11", "twice = \"d"),
+                        ("WIRE_REQ12", "val la"),
+                        ("WIRE_REQ8", "val gathered"),
+                        ("WIRE_REQ12", "val al"),
+                        ("WIRE_REQ13", "return { note: note, size: 2"),
+                        ("WIRE_REQ17", "lookup(); B"),
+                        ("WIRE_REQ17", "all co"),
+                        ("WIRE_REQ17", "for (v"),
+                        ("WIRE_REQ17", "disjoi"),
+                        ("WIRE_REQ17", "try {"),
+                        ("WIRE_REQ17", "throw Plain(note);\n"),
+                        ("WIRE_REQ17", "throw Plain(note); "),
+                        ("WIRE_REQ17", "lookup(); }"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "代わりの名前を指す呼び出しは、どの判定も、黙る。見えている名前を指さない、値を入れる文と、集める文も、黙るが、その式の読み出しは、数える",
+            || {
+                assert_wired(
+                    "namespace a {\n  model Body { note: string; }\n  fn f(m: string, ms: string[]) {\n    val x = m;\n    val y = m;\n    gone = x;\n    for (val each of ms) {\n      lost collect y;\n    }\n    nowhere(m);\n    b.nowhere(m);\n  }\n  exception E(note: string): Body {\n    val z = nowhere();\n    return { note: z };\n  }\n}\n",
+                    (5, 3),
+                    &["RES_REQ1", "RES_REQ1", "RES_REQ1", "RES_REQ1", "RES_REQ1"],
+                    &[
+                    ],
+                );
+            },
+        );
+        t.case(
+            "`calls` の節の要素にも、呼び出しの判定を当てる。位置は、op。`extern` の付いた op は、`extern` の op を呼べる",
+            || {
+                assert_wired(
+                    "namespace b {\n  state rows: list<string>;\n  read fn first(): string? reads rows;\n  effect fn add(x: string): effects rows.post;\n  fn hidden(): string;\n  export fn open(): string;\n}\nnamespace a {\n  state own: list<string>;\n  state one: single<string>;\n  state maybe: nullable<string>;\n  read fn mine(): string? reads maybe;\n  effect fn keep(x: string): effects own.post;\n  fn near(): string;\n  @extern(\"legacy.go:Find\")\n  fn legacy(): string;\n  fn allowed(): calls b.open, near, mine, keep, own.post, one.put, maybe.post, maybe.put, maybe.delete;\n  fn viaHidden(): calls b.hidden;\n  fn viaRead(): calls b.first;\n  fn viaEffect(): calls b.add;\n  fn viaPost(): calls one.post;\n  fn viaDelete(): calls one.delete;\n  fn viaPut(): calls own.put;\n  fn viaListDelete(): calls own.delete;\n  fn viaExtern(): calls legacy;\n  @extern(\"legacy.go:Other\")\n  fn other(): calls legacy;\n}\n",
+                    (5, 3),
+                    &[],
+                    &[
+                        ("NS_REQ4", "fn viaH"),
+                        ("NS_REQ5", "fn viaR"),
+                        ("NS_REQ5", "fn viaEf"),
+                        ("STATE_REQ1", "fn viaPo"),
+                        ("STATE_REQ1", "fn viaD"),
+                        ("STATE_REQ6", "fn viaPu"),
+                        ("STATE_REQ6", "fn viaL"),
+                        ("WIRE_REQ20", "fn viaEx"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "WIRE_REQ18 の点数: `for` は 1、`disjoint for`、`disjoint`、`try`、`match` は 2。受けた例外の `match` だけの `catch` は、`try` の一部。式の `match` と、アームの値の `match` も、数える",
+            || {
+                assert_wired(
+                    "namespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  exception Failed;\n  exception Broken;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn leaf(): string;\n  fn take(x: string);\n  fn send(): throws Failed, Broken;\n  fn loops(xs: string[]) {\n    for (val x of xs) {\n      for (val y of xs) {\n        take(y);\n      }\n      take(x);\n    }\n  }\n  fn disjointFor(xs: string[]) {\n    disjoint for (val x of xs) {\n      for (val y of xs) {\n        take(y);\n      }\n    }\n  }\n  fn tried(xs: string[]) {\n    try {\n      for (val x of xs) {\n        take(x);\n      }\n      send();\n    } catch (e) {\n      take(\"a\");\n    }\n  }\n  fn caught(xs: string[]) {\n    try {\n      send();\n    } catch (e) {\n      for (val x of xs) {\n        take(x);\n      }\n    }\n  }\n  fn caughtMatch() {\n    try {\n      send();\n    } catch (e by Failure) {\n      Soft => { take(\"a\"); };\n      Rest => { take(\"b\"); };\n    }\n  }\n  fn caughtMatchDeep(xs: string[]) {\n    try {\n      send();\n    } catch (e by Failure) {\n      Soft => { take(\"a\"); };\n      Rest => {\n        for (val x of xs) {\n          take(x);\n        }\n      };\n    }\n  }\n  fn disjointed(xs: string[]) {\n    disjoint {\n      take(\"a\");\n      {\n        for (val x of xs) {\n          take(x);\n        }\n      }\n    }\n  }\n  fn matched(m: M, xs: string[]) {\n    match (m by C) {\n      A => {\n        for (val x of xs) {\n          take(x);\n        }\n      };\n      B => take(\"b\");\n    }\n  }\n  fn valMatch(m: M, xs: string[]) {\n    val v = match (m by C) {\n      A => {\n        for (val x of xs) {\n          take(x);\n        }\n        return \"x\";\n      };\n      B => \"y\";\n    };\n    take(v);\n  }\n  fn assignMatch(m: M, xs: string[]) {\n    val v: string;\n    v = match (m by C) {\n      A => {\n        for (val x of xs) {\n          take(x);\n        }\n        return \"x\";\n      };\n      B => \"y\";\n    };\n    take(v);\n  }\n  fn collectMatch(m: M, xs: string[]) {\n    val all: string[];\n    for (val x of xs) {\n      all collect match (m by C) {\n        A => { return x; };\n        B => \"y\";\n      };\n    }\n    take2(all);\n  }\n  fn take2(xs: string[]);\n  fn returnMatch(m: M): string {\n    return match (m by C) {\n      A => {\n        return match (m by C) { A => { return \"x\"; }; B => \"y\"; };\n      };\n      B => \"z\";\n    };\n  }\n  fn flat(m: M): string {\n    return match (m by C) { A => { return \"x\"; }; B => \"y\"; };\n  }\n}\n",
+                    (9, 2),
+                    &[],
+                    &[
+                        ("WIRE_REQ18", "fn disjointF"),
+                        ("WIRE_REQ18", "fn tri"),
+                        ("WIRE_REQ18", "fn caught("),
+                        ("WIRE_REQ18", "fn caughtMatchD"),
+                        ("WIRE_REQ18", "fn disjointe"),
+                        ("WIRE_REQ18", "fn mat"),
+                        ("WIRE_REQ18", "fn val"),
+                        ("WIRE_REQ18", "fn ass"),
+                        ("WIRE_REQ18", "fn col"),
+                        ("WIRE_REQ18", "fn ret"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "WIRE_REQ6 が数えるのは、op の本体の `val` の文のすべて: 入れ子のブロックの中も、見えている名前と同じ名前の `val` も。上限と同じ数は、誤りにしない",
+            || {
+                assert_wired(
+                    "namespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  model Body { note: string; }\n  fn leaf(): string;\n  fn take(x: string);\n  fn two() {\n    val p = leaf();\n    val q = p;\n    take(q);\n  }\n  fn nested(m: M, xs: string[]) {\n    val p = leaf();\n    for (val item of xs) {\n      val q = item;\n      take(q);\n    }\n    match (m by C) {\n      A => {\n        val r = p;\n        take(r);\n      };\n      B => take(p);\n    }\n  }\n  fn shadowed(p: string) {\n    val q = p;\n    val q = leaf();\n    val p = q;\n  }\n  exception Many(note: string): Body {\n    val p = note;\n    val q = p;\n    val r = q;\n    return { note: r };\n  }\n}\n",
+                    (2, 9),
+                    &[],
+                    &[
+                        ("WIRE_REQ6", "fn nes"),
+                        ("WIRE_REQ4", "val q = l"),
+                        ("WIRE_REQ4", "val p = q"),
+                        ("WIRE_REQ6", "fn sha"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "読み出しは、値の中の値（レコードのフィールド、並びの要素、`??` の両辺）、`for` の並び、`match` の対象、アームの値と呼び出しの引数、`throw` の引数でも、数える",
+            || {
+                assert_wired(
+                    "namespace a {\n  model M { id: string; tags: string[]; }\n  classify C of string { A; B; }\n  exception X(id: string);\n  fn take(m: M);\n  fn tags(xs: string[]);\n  fn used(id: string?, xs: string[]): throws X {\n    val inRecord = \"a\";\n    val inList = \"b\";\n    val inCoalesce = id;\n    val inFallback = \"c\";\n    val inSeq = xs;\n    val inSubject = \"d\";\n    val inThrow = \"e\";\n    val inArmThrow = \"f\";\n    val inArmValue = \"g\";\n    val inArmCall = \"h\";\n    take({ id: inRecord, tags: [inList] });\n    val joined = inCoalesce ?? inFallback;\n    for (val each of inSeq) {\n      tags([each]);\n    }\n    val picked = match (inSubject by C) { A => inArmValue; B => throw X(inArmThrow); };\n    match (picked by C) { A => tags([inArmCall]); B => tags([joined]); };\n    match (picked by C) { A => { throw X(inThrow); }; B => tags(xs); };\n  }\n  fn early(xs: string[], maybe: string?): throws X {\n    val late: string;\n    val lateList: string[];\n    take({ id: late, tags: xs });\n    tags([late, \"a\"]);\n    val other = maybe ?? late;\n    for (val each of lateList) {\n      tags([each]);\n    }\n    val picked = match (late by C) { A => \"x\"; B => other; };\n    val armValue = match (picked by C) { A => late; B => \"y\"; };\n    match (armValue by C) { A => tags([late]); B => tags(xs); };\n    match (armValue by C) { A => throw X(late); B => tags(xs); };\n    match (armValue by C) { A => tags(xs); B => { throw X(late); }; };\n  }\n}\n",
+                    (99, 9),
+                    &[],
+                    &[
+                        ("WIRE_REQ10", "late, t"),
+                        ("WIRE_REQ10", "late, \""),
+                        ("WIRE_REQ10", "late;\n"),
+                        ("WIRE_REQ10", "lateList)"),
+                        ("WIRE_REQ10", "late b"),
+                        ("WIRE_REQ10", "late; "),
+                        ("WIRE_REQ10", "late])"),
+                        ("WIRE_REQ10", "late); B"),
+                        ("WIRE_REQ10", "late); }"),
+                        ("WIRE_REQ12", "val late:"),
+                        ("WIRE_REQ12", "val lateL"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "WIRE_REQ7: 循環ごとに一つで、位置は、循環の上の op のうち、宣言が最初のもの。循環の上の op を呼ぶだけの op は、循環の上にない",
+            || {
+                assert_wired(
+                    "namespace a {\n  fn leaf();\n  fn outside() {\n    pairA();\n  }\n  fn pairA() {\n    pairB();\n  }\n  fn first() {\n    second();\n  }\n  fn pairB() {\n    pairA();\n    leaf();\n  }\n  fn second() {\n    third();\n  }\n  fn third() {\n    first();\n    second();\n  }\n  fn alone() {\n    alone();\n  }\n}\n",
+                    (5, 3),
+                    &[],
+                    &[
+                        ("WIRE_REQ7", "fn pairA"),
+                        ("WIRE_REQ7", "fn fir"),
+                        ("WIRE_REQ7", "fn alo"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "分かれ道の後の代入: `catch` だけが値を入れた `val` は、読めない。一部のアームだけが値を入れた `val` は、もう、値を入れられない。`catch` が受けた名前も、見えている名前と重ねない。返らない文で終わる、値を返すアームのブロックは、`return` が要らないが、op の本体は、要る。別の名前空間の状態の、じかの操作は、形を確かめない",
+            || {
+                assert_wired(
+                    "namespace b {\n  state rows: list<string>;\n}\nnamespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  exception X;\n  fn send(): throws X;\n  fn fail(): never throws X;\n  fn take(x: string);\n  fn caughtOnly(p: string) {\n    val x: string;\n    try {\n      send();\n    } catch (p) {\n      x = \"a\";\n    }\n    take(x);\n  }\n  fn oneArm(m: M) {\n    val y: string;\n    match (m by C) {\n      A => { y = \"a\"; };\n      B => take(\"b\");\n    }\n    y = \"c\";\n  }\n  fn neverArm(m: M): string {\n    val v = match (m by C) { A => { fail(); }; B => \"y\"; };\n    take(v);\n    fail();\n  }\n  fn far(q: string) {\n    b.rows.put(q);\n  }\n}\n",
+                    (5, 3),
+                    &["RES_REQ5"],
+                    &[
+                        ("WIRE_REQ4", "catch (p)"),
+                        ("WIRE_REQ10", "x);"),
+                        ("WIRE_REQ8", "val y: string;"),
+                        ("WIRE_REQ11", "y = \"c\";"),
+                        ("WIRE_REQ3", "fn neverArm"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "葉 `cycles`: 循環ごとに、その上の op（宣言の順）。循環の上にない op は、どの循環にも、入らない",
+            || {
+                let program = program_with(
+                    "namespace a {\n  fn leaf();\n  fn outside() {\n    pairA();\n  }\n  fn pairA() {\n    pairB();\n  }\n  fn first() {\n    second();\n  }\n  fn pairB() {\n    pairA();\n    leaf();\n  }\n  fn second() {\n    first();\n  }\n  fn alone() {\n    alone();\n  }\n}\n",
+                    None,
+                    &[],
+                );
+                let found = Lint
+                    .cycles(&program)
+                    .unwrap_or_else(|err| panic!("cycles: want no error, got {err}"));
+                let ops: Vec<Vec<String>> = found.into_iter().map(|cycle| cycle.ops).collect();
+                assert_eq!(
+                    ops,
+                    [
+                        vec!["a.pairA", "a.pairB"],
+                        vec!["a.first", "a.second"],
+                        vec!["a.alone"]
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`disjoint` のアーム一つの中の、`match` のアームどうしと、`try` と `catch` の代入と、`match` のアームの集める文と、別のアームの代入は、`disjoint` の別のアームの書き込みではない。`calls` の節の `extern` の相手は、相手ごとに WIRE_REQ20",
+            || {
+                assert_wired(
+                    "namespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  exception X;\n  fn send(): string throws X;\n  fn take(x: string);\n  @extern(\"legacy.go:Find\")\n  fn legacy();\n  @extern(\"legacy.go:Count\")\n  fn legacyToo();\n  fn arms(m: M, xs: string[]) {\n    val x: string;\n    val y: string;\n    val all: string[];\n    disjoint {\n      {\n        match (m by C) {\n          A => { x = \"a\"; };\n          B => { x = \"b\"; };\n        }\n      }\n      {\n        try {\n          y = send();\n        } catch (e) {\n          y = \"c\";\n        }\n      }\n      {\n        match (m by C) {\n          A => {\n            for (val each of xs) {\n              all collect each;\n            }\n          };\n          B => { all = xs; };\n        }\n      }\n    }\n    take(x);\n    take(y);\n    for (val each of all) {\n      take(each);\n    }\n  }\n  fn viaTwo(): calls legacy, legacyToo;\n}\n",
+                    (5, 5),
+                    &[],
+                    &[("WIRE_REQ20", "fn viaTwo"), ("WIRE_REQ20", "fn viaTwo")],
+                );
+            },
+        );
+        t.case(
+            "MATCH_REQ9: `try` のブロックが投げうる例外は、呼んだ op の、関数の型の例外と、呼んだ効果の例外と、`throw` の例外。位置は、その `match`（アームの形の `catch` は、`catch`）",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn viaEffect(o: Order) {\n    try {\n      risky(o);\n    } catch (e1 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn viaThrow(o: Order) {\n    try {\n      match (o by Life) {\n        Draft => throw Lost;\n        Placed => note();\n      }\n    } catch (e2) {\n      match (e2 by Failure) {\n        Soft => note();\n        Hard => note();\n      }\n    }\n  }\n  fn viaRead() {\n    try {\n      val got = all();\n      use(got);\n      soft();\n    } catch (e3 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn viaOp() {\n    try {\n      send();\n    } catch (e4 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n}\n",
+                    &[
+                    ("MATCH_REQ9", "catch (e1"),
+                    ("MATCH_REQ9", "match (e2"),
+                        ("MATCH_REQ9", "catch (e4"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "MATCH_REQ9: 中の `try` が受ける例外は、数えない。中の `catch` のブロックが出す例外は、数える。投げ直す例外は、そのアームのケースに当たるものだけ",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn inner() {\n    try {\n      try {\n        send();\n      } catch (x1) {\n        note();\n      }\n      soft();\n    } catch (e1 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn fromCatch() {\n    try {\n      try {\n        soft();\n      } catch (x2) {\n        send();\n      }\n    } catch (e2 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn rethrowRest() {\n    try {\n      try {\n        send();\n      } catch (x3 by Open) {\n        Soft => note();\n        Rest => throw x3;\n      }\n    } catch (e3 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn rethrowSoft() {\n    try {\n      try {\n        send();\n      } catch (x4 by Open) {\n        Soft => throw x4;\n        Rest => note();\n      }\n    } catch (e4 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn rethrowAll() {\n    try {\n      try {\n        send();\n      } catch (x5) {\n        throw x5;\n      }\n    } catch (e5 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n}\n",
+                    &[
+                    ("MATCH_REQ9", "catch (e2"),
+                    ("MATCH_REQ9", "catch (e3"),
+                    ("MATCH_REQ9", "catch (e5"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "MATCH_REQ9: 同じ名前で受けた例外は、内側の `catch` のもの。`match` のアームの中の `try` も、見る",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn shadowed() {\n    try {\n      send();\n    } catch (e) {\n      try {\n        soft();\n      } catch (e) {\n        match (e by Failure) {\n          Soft => note();\n          Hard => note();\n        }\n      }\n    }\n  }\n  fn inArm(o: Order) {\n    match (o by Life) {\n      Draft => {\n        try {\n          send();\n        } catch (e1 by Failure) {\n          Soft => note();\n          Hard => note();\n        }\n      };\n      Placed => note();\n    }\n  }\n}\n",
+                    &[
+                    ("MATCH_REQ9", "catch (e1"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ1: 例外を出しうるアームと、効果を持つ、別のアームの組ごと。効果は、呼んだ op の、関数の型の効果も。同じアームだけが、出して、効果を持つなら、当たらない",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn viaOp(a: Order) {\n    disjoint {\n      soft();\n      save(a);\n    }\n  }\n  fn both(a: Order, b: Order) {\n    disjoint {\n      risky(a);\n      risky(b);\n    }\n  }\n  fn alone(a: Order) {\n    disjoint {\n      risky(a);\n      note();\n    }\n  }\n  fn three(a: Order, l: Line) {\n    disjoint {\n      send();\n      touch(a);\n      addLine(l);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ1", "disjoint {\n      soft"),
+                    ("DISJ_REQ1", "disjoint {\n      risky(a);\n      risky(b)"),
+                    ("DISJ_REQ1", "disjoint {\n      risky(a);\n      risky(b)"),
+                    ("DISJ_REQ1", "disjoint {\n      send"),
+                    ("DISJ_REQ1", "disjoint {\n      send"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ2: 読む状態は、呼んだ op の、関数の型の読む状態、値に書いた状態、`for` の並びの状態も。同じアームが、書いて、読むなら、当たらない。`disjoint for` は、ブロックが、書いて、読む",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn viaOp(a: Order) {\n    disjoint {\n      touch(a);\n      {\n        val got = peek();\n        use(got);\n      }\n    }\n  }\n  fn viaValue(b: Order) {\n    disjoint {\n      touch(b);\n      use(orders);\n    }\n  }\n  fn viaFor(c: Order) {\n    disjoint {\n      save(c);\n      {\n        for (val each of orders) {\n          note();\n        }\n      }\n    }\n  }\n  fn same(d: Order, l: Line) {\n    disjoint {\n      {\n        touch(d);\n        use(orders);\n      }\n      addLine(l);\n    }\n  }\n  fn looped(items: Order[], ls: Line[]) {\n    disjoint for (val l of ls) {\n      use(orders);\n      addLine(l);\n    }\n    disjoint for (val p of items) {\n      use(orders);\n      touch(p);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ2", "disjoint {\n      touch(a)"),
+                    ("DISJ_REQ2", "disjoint {\n      touch(b)"),
+                    ("DISJ_REQ2", "disjoint {\n      save(c)"),
+                    ("DISJ_REQ2", "disjoint for (val p"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ3: 行を受け取る引数が、ちょうど一つの呼び出しどうしで、渡した値が違えば、当たらない: 効果、直に呼んだ操作、op。同じ値は、アームの組ごとに、一つ",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn fine(a: Order, b: Order, l: Line) {\n    disjoint {\n      orders.put(a);\n      orders.put(b);\n    }\n    disjoint {\n      save(a);\n      save(b);\n      addLine(l);\n    }\n  }\n  fn direct(c: Order) {\n    disjoint {\n      orders.put(c);\n      orders.put(c);\n    }\n  }\n  fn viaOp(d: Order) {\n    disjoint {\n      save(d);\n      touch(d);\n    }\n  }\n  fn two(e: Order, f: Order, g: Order) {\n    disjoint {\n      pair(e, f);\n      touch(g);\n    }\n  }\n  fn three(h: Order, i: Order) {\n    disjoint {\n      touch(h);\n      touch(i);\n      {\n        touch(h);\n        touch(h);\n      }\n    }\n  }\n  fn deep(w: Wrap, x: Wrap) {\n    disjoint {\n      touch(w.order);\n      touch(x.order);\n    }\n    disjoint {\n      touch(x.order);\n      save(x.order);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ3", "disjoint {\n      orders.put(c)"),
+                    ("DISJ_REQ3", "disjoint {\n      save(d)"),
+                    ("DISJ_REQ3", "disjoint {\n      pair"),
+                    ("DISJ_REQ3", "disjoint {\n      touch(h)"),
+                    ("DISJ_REQ3", "disjoint {\n      touch(x.order);\n      save"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ3: `disjoint for` は、どの行の値も、回の変数から始まれば、当たらない。外の `disjoint` を、中の `disjoint` より先に並べる",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn looped(items: Wrap[], a: Order) {\n    disjoint for (val w of items) {\n      touch(w.order);\n      save(w.order);\n    }\n    disjoint for (val v of items) {\n      touch(v.order);\n      touch(a);\n    }\n    disjoint for (val u of items) {\n      bump(1);\n    }\n  }\n  fn nested(b: Order) {\n    disjoint {\n      {\n        disjoint {\n          touch(b);\n          save(b);\n        }\n      }\n      touch(b);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ3", "disjoint for (val v"),
+                    ("DISJ_REQ3", "disjoint for (val u"),
+                    ("DISJ_REQ3", "disjoint {\n      {\n        disjoint"),
+                    ("DISJ_REQ3", "disjoint {\n          touch(b)"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "MATCH_REQ9: `val` の値、入れる値、集める値、`return` の値、`for` の中、値の `match` のアーム（呼び出し、ブロックの文、ブロックの値）の例外も、数える",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn viaVal() {\n    try {\n      val x = fetch();\n      save(x);\n    } catch (e1 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn viaAssign() {\n    val x: Order;\n    try {\n      x = fetch();\n    } catch (e2 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn viaCollect(xs: Order[]): Order[] {\n    val all: Order[];\n    try {\n      for (val each of xs) {\n        all collect fetch();\n      }\n    } catch (e3 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n    return all;\n  }\n  fn viaReturn(): Order {\n    try {\n      return fetch();\n    } catch (e4 by Failure) {\n      Soft => throw e4;\n      Hard => throw e4;\n    }\n  }\n  fn viaArmCall(o: Order) {\n    try {\n      val x = match (o by Life) { Draft => fetch(); Placed => o; };\n      save(x);\n    } catch (e5 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn viaArmBlock(o: Order) {\n    try {\n      match (o by Life) {\n        Draft => { send(); };\n        Placed => note();\n      }\n    } catch (e6 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn viaArmValue(o: Order) {\n    try {\n      val x = match (o by Life) {\n        Draft => { note(); return fetch(); };\n        Placed => o;\n      };\n      save(x);\n    } catch (e7 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n}\n",
+                    &[
+                    ("MATCH_REQ9", "catch (e1"),
+                    ("MATCH_REQ9", "catch (e2"),
+                    ("MATCH_REQ9", "catch (e3"),
+                    ("MATCH_REQ9", "catch (e4"),
+                    ("MATCH_REQ9", "catch (e5"),
+                    ("MATCH_REQ9", "catch (e6"),
+                    ("MATCH_REQ9", "catch (e7"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "MATCH_REQ9: 受けた例外は、名前で探す。`catch` と、`match` のアームを出たら、その外の受けた例外に戻る",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn outer() {\n    try {\n      send();\n    } catch (e) {\n      try {\n        soft();\n      } catch (x) {\n        match (e by Failure) {\n          Soft => note();\n          Hard => note();\n        }\n      }\n    }\n  }\n  fn afterTry() {\n    try {\n      try {\n        send();\n      } catch (e) {\n        try {\n          soft();\n        } catch (e) {\n          note();\n        }\n        throw e;\n      }\n    } catch (e1 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n  fn afterMatch() {\n    try {\n      try {\n        send();\n      } catch (e) {\n        match (e by Open) {\n          Rest => note();\n          Soft => note();\n        }\n        throw e;\n      }\n    } catch (e2 by Failure) {\n      Soft => note();\n      Hard => note();\n    }\n  }\n}\n",
+                    &[
+                    ("MATCH_REQ9", "match (e by Failure"),
+                    ("MATCH_REQ9", "catch (e1"),
+                    ("MATCH_REQ9", "catch (e2"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ2: `bind` で埋まる引数の状態と、対象を書かない `match` の、状態の分類の状態も、読む状態",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn viaBind(t: Token) {\n    disjoint {\n      token.put(t);\n      needs();\n    }\n  }\n  fn viaClassify(a: Order) {\n    disjoint {\n      touch(a);\n      {\n        match (by Stock) {\n          Full => note();\n          Bare => note();\n        }\n      }\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ2", "disjoint {\n      token"),
+                    ("DISJ_REQ2", "disjoint {\n      touch(a)"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "DISJ_REQ3: 同じ値は、要素まで同じ名前か、要素まで同じ状態。行の値は、行を受け取る引数に渡したもの。比べるのは、同じ状態の書き込みどうし。`disjoint for` は、名前でない行の値も、当たる",
+            || {
+                assert_branched(
+                    "namespace a {\n  model Order { id: string; }\n  model Wrap { order: Order; other: Order; }\n  model Line { id: string; }\n  state orders: list<Order>;\n  state lines: list<Line>;\n  state counter: single<int>;\n  state current: single<Order>;\n  state spare: single<Order>;\n  state boxed: single<Wrap>;\n  scalar Token extends string;\n  state token: single<Token>;\n  bind token to a.*;\n  classify Stock of orders { Full; Bare; }\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Hard: any exception as Broken;\n  }\n  classify Open of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  classify Life of Order { Draft; Placed; }\n  read fn all(): Order[] reads orders;\n  effect fn touch(order: Order): effects orders.put;\n  effect fn pair(one: Order, two: Order): effects orders.put;\n  effect fn risky(order: Order): throws Lost effects orders.put;\n  effect fn addLine(line: Line): effects lines.post;\n  effect fn bump(n: int): effects counter.put;\n  fn send(): throws Failed, Broken, Lost;\n  fn soft(): throws Failed;\n  fn save(order: Order) {\n    touch(order);\n  }\n  fn peek(): Order[] {\n    return all();\n  }\n  fn note();\n  fn fetch(): Order throws Lost;\n  fn needs(t: Token);\n  effect fn tag(label: string, order: Order): effects orders.put;\n  fn use(x: Order[]);\n  fn paths(w: Wrap) {\n    disjoint {\n      touch(w.order);\n      touch(w.other);\n    }\n    disjoint {\n      touch(current);\n      touch(spare);\n    }\n    disjoint {\n      touch(boxed.order);\n      touch(boxed.other);\n    }\n  }\n  fn sameState() {\n    disjoint {\n      touch(spare);\n      touch(spare);\n    }\n  }\n  fn labels(n: string, a: Order, b: Order) {\n    disjoint {\n      tag(n, a);\n      tag(n, b);\n    }\n  }\n  fn second(c: Order, l: Line) {\n    disjoint {\n      touch(c);\n      {\n        addLine(l);\n        touch(c);\n      }\n    }\n  }\n  fn looped(items: Order[]) {\n    disjoint for (val o of items) {\n      touch(current);\n    }\n  }\n}\n",
+                    &[
+                    ("DISJ_REQ3", "disjoint {\n      touch(spare);\n      touch(spare)"),
+                    ("DISJ_REQ3", "disjoint {\n      touch(c)"),
+                    ("DISJ_REQ3", "disjoint for (val o"),
+                ],
+                );
+            },
+        );
+        t.case(
+            "MATCH_REQ9: 代わりの名前の例外の `throw` は、数えない。材料は、同じ例外を、一度だけ持つ",
+            || {
+                let content = "namespace a {\n  model Order { id: string; }\n  exception Failed;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n  }\n  classify Life of Order { Draft; Placed; }\n  fn send(): throws Failed, Lost;\n  fn note();\n  fn unknown(o: Order) {\n    try {\n      match (o by Life) {\n        Draft => throw Nowhere;\n        Placed => note();\n      }\n    } catch (e by Failure) {\n      Soft => note();\n    }\n  }\n  fn twice() {\n    try {\n      send();\n      send();\n    } catch (e by Failure) {\n      Soft => note();\n    }\n  }\n}\n";
+                let program = program_with(content, None, &["RES_REQ1"]);
+                let caught: Vec<Vec<String>> = program
+                    .namespaces
+                    .iter()
+                    .flat_map(|each| &each.decls)
+                    .filter_map(|decl| match decl {
+                        Decl::Op(unit) => Some(unit),
+                        _ => None,
+                    })
+                    .flat_map(|unit| Lint.caught_matches(&program, unit).unwrap())
+                    .map(|found| found.unclassified)
+                    .collect();
+                assert_eq!(caught, vec![vec![], vec!["a.Lost".to_string()]]);
+            },
+        );
     }
 
     fn lint_req2(&self, t: &mut Suite) {
@@ -1287,6 +1621,58 @@ impl Requirements for Cases {
                         ("DEC_REQ20", "@b.wrap\n  fn second"),
                         ("DEC_REQ21", "@b.wrap\n  fn second"),
                         ("DEC_REQ23", "@b.wrap\n  fn second"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "段 `wired`: 名前空間の順、宣言の順（op、例外、`decorator fn` を、通して）。一つの単位の中は、判定の順",
+            || {
+                assert_wired(
+                    "namespace b {\n  state rows: list<string>;\n  read fn first(): string? reads rows;\n  fn hidden(): string;\n  exception X;\n  fn fail(): never throws X;\n  decorator fn late(next: fn) {\n    val unused = hidden();\n    next();\n  }\n  fn last() {\n    val unusedToo = hidden();\n  }\n}\nnamespace a {\n  model Body { note: string; }\n  state own: list<string>;\n  state one: single<string>;\n  @extern(\"legacy.go:Find\")\n  fn legacy(): string;\n  exception Odd(note: string): Body {\n    val note = \"a\";\n    b.hidden();\n  }\n  fn all(p: string, xs: string[]) {\n    own.put(p);\n    one.post(p);\n    val got = b.first();\n    b.fail();\n    val bare: string[];\n    val idle: string;\n    for (val item of xs) {\n      for (val p of xs) {\n        bare collect item;\n        got collect item;\n        return p;\n      }\n    }\n    val lateOne: string;\n    val early = lateOne;\n    lateOne = legacy();\n    p = b.hidden();\n    all(early, xs);\n    return got;\n  }\n}\n",
+                    (1, 1),
+                    &["TYPE_REQ16"],
+                    &[
+                        ("WIRE_REQ8", "val unused "),
+                        ("WIRE_REQ8", "val unusedT"),
+                        ("WIRE_REQ3", "exception O"),
+                        ("WIRE_REQ4", "val no"),
+                        ("WIRE_REQ17", "b.hidden();\n  }"),
+                        ("WIRE_REQ3", "return g"),
+                        ("WIRE_REQ4", "for (val p"),
+                        ("WIRE_REQ6", "fn all"),
+                        ("WIRE_REQ7", "fn all"),
+                        ("WIRE_REQ8", "val ba"),
+                        ("WIRE_REQ9", "b.fail"),
+                        ("WIRE_REQ10", "lateOne;"),
+                        ("WIRE_REQ11", "p = b."),
+                        ("WIRE_REQ12", "val id"),
+                        ("WIRE_REQ13", "return p"),
+                        ("WIRE_REQ14", "got co"),
+                        ("WIRE_REQ18", "fn all"),
+                        ("WIRE_REQ20", "legacy();"),
+                        ("NS_REQ4", "b.fail"),
+                        ("NS_REQ4", "b.hidden();\n   "),
+                        ("NS_REQ5", "b.firs"),
+                        ("STATE_REQ1", "one.po"),
+                        ("STATE_REQ6", "own.pu"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "段 `branched`: 名前空間の順、宣言の順。一つの op の中は、判定の順",
+            || {
+                assert_branched(
+                    "namespace b {\n  model Order { id: string; }\n  state orders: list<Order>;\n  effect fn touch(order: Order): effects orders.put;\n  fn last(z: Order) {\n    disjoint {\n      touch(z);\n      touch(z);\n    }\n  }\n}\nnamespace a {\n  exception Failed;\n  exception Lost;\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n  }\n  state own: list<b.Order>;\n  effect fn risky(order: b.Order): throws Lost effects own.put;\n  fn use(x: b.Order[]);\n  fn note();\n  fn all(a: b.Order) {\n    disjoint {\n      {\n        risky(a);\n        use(own);\n      }\n      risky(a);\n    }\n    try {\n      risky(a);\n    } catch (e by Failure) {\n      Soft => note();\n    }\n  }\n  fn next(y: b.Order) {\n    disjoint {\n      b.touch(y);\n      b.touch(y);\n    }\n  }\n}\n",
+                    &[
+                        ("DISJ_REQ3", "disjoint {\n      touch(z)"),
+                        ("MATCH_REQ9", "catch (e by"),
+                        ("DISJ_REQ1", "disjoint {\n      {"),
+                        ("DISJ_REQ1", "disjoint {\n      {"),
+                        ("DISJ_REQ2", "disjoint {\n      {"),
+                        ("DISJ_REQ3", "disjoint {\n      {"),
+                        ("DISJ_REQ3", "disjoint {\n      b.touch"),
                     ],
                 );
             },

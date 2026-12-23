@@ -74,7 +74,434 @@ impl LintError {
     }
 }
 
-/// Limits は配線の本体の上限。値を決めるのは、設定（`main/spec/config.hozo`「形」の鍵 `max_bindings`、`max_nesting`）
+/// Owned は名前空間が持つもの一つ。オーナーの見つからないものは、材料に入れない
+#[derive(Debug, Clone, PartialEq)]
+pub struct Owned {
+    /// 言葉に使う呼び名
+    pub text: String,
+    /// オーナーの名前空間: 宣言は、その名前空間。直に書いた効果は、その状態の名前空間
+    pub namespace: String,
+}
+
+impl hozo_runtime::Json for Owned {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "text", &self.text)?;
+        hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Owned {
+    const NAME: &'static str = "hozo.lint.Owned";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "text" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "namespace" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            text: hozo_runtime::json::required(f0, "text")?,
+            namespace: hozo_runtime::json::required(f1, "namespace")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Owned {}
+
+/// Owned の下書き。値を入れてから、Owned::build で仕上げる。
+pub struct OwnedDraft {
+    pub text: String,
+    pub namespace: String,
+}
+
+impl Owned {
+    /// 下書きから Owned を仕上げる。
+    pub fn build(draft: OwnedDraft) -> Result<Owned, hozo_runtime::ValidationError> {
+        let value = Owned {
+            text: draft.text,
+            namespace: draft.namespace,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// CaughtException は適用が、`catches` で受ける例外一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct CaughtException {
+    pub mode: hozo_ir::generated::CatchMode,
+    /// 例外の FQN。引数で渡した名前は、その名前
+    pub exception: String,
+}
+
+impl hozo_runtime::Json for CaughtException {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "mode", &self.mode)?;
+        hozo_runtime::json::write_field(&mut m, "exception", &self.exception)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for CaughtException {
+    const NAME: &'static str = "hozo.lint.CaughtException";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "mode" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exception" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            mode: hozo_runtime::json::required(f0, "mode")?,
+            exception: hozo_runtime::json::required(f1, "exception")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for CaughtException {}
+
+/// CaughtException の下書き。値を入れてから、CaughtException::build で仕上げる。
+pub struct CaughtExceptionDraft {
+    pub mode: hozo_ir::generated::CatchMode,
+    pub exception: String,
+}
+
+impl CaughtException {
+    /// 下書きから CaughtException を仕上げる。
+    pub fn build(draft: CaughtExceptionDraft) -> Result<CaughtException, hozo_runtime::ValidationError> {
+        let value = CaughtException {
+            mode: draft.mode,
+            exception: draft.exception,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Applied は op に付けた適用のうち、運ぶ宣言（`language.ir.Decorator`）を持つもの一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Applied {
+    pub span: hozo_ir::generated::Span,
+    /// 適用の `@名前`
+    pub text: String,
+    /// 運ぶ宣言の FQN
+    pub decorator: String,
+    /// 運ぶ効果。引数で渡した名前は、その名前の効果。名前だけの union は、そのメンバー
+    pub effects: Vec<Owned>,
+    /// `halts` の効果
+    pub halts: Vec<Owned>,
+    /// 運ぶ `reads` の状態と read
+    pub reads: Vec<Owned>,
+    /// `catches` で受ける例外（節の順、その中は、書いた順）
+    pub catches: Vec<CaughtException>,
+    /// `ignores` の節を持つか
+    pub ignoring: bool,
+    /// 運ぶ宣言が、op と別の名前空間のもので、本体を持つとき、その本体が触れるもののうち、op の名前空間の配線から、呼べないもの:
+    /// `export` のない op、read、効果、状態、状態の分類
+    pub unreachable: Vec<String>,
+    /// 本体が、包んだ関数の呼び出しを持つ文の後ろに、文を持つか。後ろには、`try` のブロックと、`match` のアームのブロックの
+    /// 中の後ろと、その文の後ろを含む
+    pub trailing: bool,
+    /// 本体が、包んだ関数の呼び出しで始まる `try` のうち、`catch` のブロックが「返らない」でないものを持つか
+    pub quiet: bool,
+}
+
+impl hozo_runtime::Json for Applied {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_field(&mut m, "text", &self.text)?;
+        hozo_runtime::json::write_field(&mut m, "decorator", &self.decorator)?;
+        hozo_runtime::json::write_field(&mut m, "effects", &self.effects)?;
+        hozo_runtime::json::write_field(&mut m, "halts", &self.halts)?;
+        hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
+        hozo_runtime::json::write_field(&mut m, "catches", &self.catches)?;
+        hozo_runtime::json::write_field(&mut m, "ignoring", &self.ignoring)?;
+        hozo_runtime::json::write_field(&mut m, "unreachable", &self.unreachable)?;
+        hozo_runtime::json::write_field(&mut m, "trailing", &self.trailing)?;
+        hozo_runtime::json::write_field(&mut m, "quiet", &self.quiet)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Applied {
+    const NAME: &'static str = "hozo.lint.Applied";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        let mut f5 = None;
+        let mut f6 = None;
+        let mut f7 = None;
+        let mut f8 = None;
+        let mut f9 = None;
+        let mut f10 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "span" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "text" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "decorator" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "effects" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "halts" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "catches" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "ignoring" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "unreachable" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "trailing" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "quiet" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            span: hozo_runtime::json::required(f0, "span")?,
+            text: hozo_runtime::json::required(f1, "text")?,
+            decorator: hozo_runtime::json::required(f2, "decorator")?,
+            effects: hozo_runtime::json::required(f3, "effects")?,
+            halts: hozo_runtime::json::required(f4, "halts")?,
+            reads: hozo_runtime::json::required(f5, "reads")?,
+            catches: hozo_runtime::json::required(f6, "catches")?,
+            ignoring: hozo_runtime::json::required(f7, "ignoring")?,
+            unreachable: hozo_runtime::json::required(f8, "unreachable")?,
+            trailing: hozo_runtime::json::required(f9, "trailing")?,
+            quiet: hozo_runtime::json::required(f10, "quiet")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Applied {}
+
+/// Applied の下書き。値を入れてから、Applied::build で仕上げる。
+pub struct AppliedDraft {
+    pub span: hozo_ir::generated::Span,
+    pub text: String,
+    pub decorator: String,
+    pub effects: Vec<Owned>,
+    pub halts: Vec<Owned>,
+    pub reads: Vec<Owned>,
+    pub catches: Vec<CaughtException>,
+    pub ignoring: bool,
+    pub unreachable: Vec<String>,
+    pub trailing: bool,
+    pub quiet: bool,
+}
+
+impl Applied {
+    /// 下書きから Applied を仕上げる。
+    pub fn build(draft: AppliedDraft) -> Result<Applied, hozo_runtime::ValidationError> {
+        let value = Applied {
+            span: draft.span,
+            text: draft.text,
+            decorator: draft.decorator,
+            effects: draft.effects,
+            halts: draft.halts,
+            reads: draft.reads,
+            catches: draft.catches,
+            ignoring: draft.ignoring,
+            unreachable: draft.unreachable,
+            trailing: draft.trailing,
+            quiet: draft.quiet,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// DirectUse は `effects` の節に、直に書いた効果一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct DirectUse {
+    pub state: String,
+    pub shape: hozo_ir::generated::StateShape,
+    pub operation: hozo_ir::generated::Operation,
+}
+
+impl hozo_runtime::Json for DirectUse {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "state", &self.state)?;
+        hozo_runtime::json::write_field(&mut m, "shape", &self.shape)?;
+        hozo_runtime::json::write_field(&mut m, "operation", &self.operation)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for DirectUse {
+    const NAME: &'static str = "hozo.lint.DirectUse";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "state" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "shape" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "operation" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            state: hozo_runtime::json::required(f0, "state")?,
+            shape: hozo_runtime::json::required(f1, "shape")?,
+            operation: hozo_runtime::json::required(f2, "operation")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for DirectUse {}
+
+/// DirectUse の下書き。値を入れてから、DirectUse::build で仕上げる。
+pub struct DirectUseDraft {
+    pub state: String,
+    pub shape: hozo_ir::generated::StateShape,
+    pub operation: hozo_ir::generated::Operation,
+}
+
+impl DirectUse {
+    /// 下書きから DirectUse を仕上げる。
+    pub fn build(draft: DirectUseDraft) -> Result<DirectUse, hozo_runtime::ValidationError> {
+        let value = DirectUse {
+            state: draft.state,
+            shape: draft.shape,
+            operation: draft.operation,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Head は op 一つの頭（節と、付けたデコレータ）から求めたもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Head {
+    pub unit: hozo_ir::generated::Op,
+    /// op の名前空間
+    pub namespace: String,
+    /// 本体か `calls` の節が、代わりの名前（`language.IRSpec.Missing`）を呼ぶか。その op の、算出した分（`Op.inferred`）と、
+    /// デコレータを当てる前の型（`Op.own`）は、欠けている
+    pub partial: bool,
+    /// 本体か `calls` の節から、効果と、読む状態を、欠けずに算出したか: 本体か `calls` の節を持ち、`partial` でなく、呼び出しが循環しない
+    pub inferring: bool,
+    /// `effects` の節に、直に書いた効果（書いた順）。状態の見つからないものは、持たない
+    pub direct: Vec<DirectUse>,
+    /// `reads` の節の状態（書いた順）。read は、その宛先（宛先のない read は、持たない）
+    pub reads: Vec<String>,
+    /// 付けた順
+    pub applied: Vec<Applied>,
+}
+
+impl hozo_runtime::Json for Head {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "unit", &self.unit)?;
+        hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
+        hozo_runtime::json::write_field(&mut m, "partial", &self.partial)?;
+        hozo_runtime::json::write_field(&mut m, "inferring", &self.inferring)?;
+        hozo_runtime::json::write_field(&mut m, "direct", &self.direct)?;
+        hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
+        hozo_runtime::json::write_field(&mut m, "applied", &self.applied)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Head {
+    const NAME: &'static str = "hozo.lint.Head";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        let mut f5 = None;
+        let mut f6 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "unit" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "namespace" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "partial" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "inferring" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "direct" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "applied" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            unit: hozo_runtime::json::required(f0, "unit")?,
+            namespace: hozo_runtime::json::required(f1, "namespace")?,
+            partial: hozo_runtime::json::required(f2, "partial")?,
+            inferring: hozo_runtime::json::required(f3, "inferring")?,
+            direct: hozo_runtime::json::required(f4, "direct")?,
+            reads: hozo_runtime::json::required(f5, "reads")?,
+            applied: hozo_runtime::json::required(f6, "applied")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Head {}
+
+/// Head の下書き。値を入れてから、Head::build で仕上げる。
+pub struct HeadDraft {
+    pub unit: hozo_ir::generated::Op,
+    pub namespace: String,
+    pub partial: bool,
+    pub inferring: bool,
+    pub direct: Vec<DirectUse>,
+    pub reads: Vec<String>,
+    pub applied: Vec<Applied>,
+}
+
+impl Head {
+    /// 下書きから Head を仕上げる。
+    pub fn build(draft: HeadDraft) -> Result<Head, hozo_runtime::ValidationError> {
+        let value = Head {
+            unit: draft.unit,
+            namespace: draft.namespace,
+            partial: draft.partial,
+            inferring: draft.inferring,
+            direct: draft.direct,
+            reads: draft.reads,
+            applied: draft.applied,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Limits は配線の本体の上限。値を決めるのは、呼ぶ側
 #[derive(Debug, Clone, PartialEq)]
 pub struct Limits {
     /// 本体の `val` の数の上限
@@ -136,7 +563,1337 @@ impl Limits {
     }
 }
 
-/// Level は規則の重さ
+/// UnitKind は単位の種類
+#[derive(Debug, Clone, PartialEq)]
+pub enum UnitKind {
+    Op,
+    Exception,
+    /// `decorator fn`
+    Decorator,
+}
+
+impl hozo_runtime::Json for UnitKind {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Op => hozo_runtime::json::write_literal_value(s, "\"op\""),
+            Self::Exception => hozo_runtime::json::write_literal_value(s, "\"exception\""),
+            Self::Decorator => hozo_runtime::json::write_literal_value(s, "\"decorator\""),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("hozo.lint.UnitKind", &[
+            hozo_runtime::json::Arm::Literal("\"op\""),
+            hozo_runtime::json::Arm::Literal("\"exception\""),
+            hozo_runtime::json::Arm::Literal("\"decorator\""),
+        ])?;
+        match arm {
+            0 => Ok(Self::Op),
+            1 => Ok(Self::Exception),
+            2 => Ok(Self::Decorator),
+            _ => Err(v.unreadable("hozo.lint.UnitKind")),
+        }
+    }
+}
+
+impl hozo_runtime::Validate for UnitKind {}
+
+/// BlockKind はブロックの種類
+#[derive(Debug, Clone, PartialEq)]
+pub enum BlockKind {
+    /// 本体の、いちばん外
+    Outer,
+    /// `for` のブロック、`disjoint` のアーム（文一つのアームも）、`try` のブロック
+    Inner,
+    Catch,
+    /// 値を返す `match` の、アームのブロック
+    ValueArm,
+    /// 文としての `match` と、`catch (e by 分類)` の、アームのブロック
+    StatementArm,
+}
+
+impl hozo_runtime::Json for BlockKind {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Outer => hozo_runtime::json::write_literal_value(s, "\"outer\""),
+            Self::Inner => hozo_runtime::json::write_literal_value(s, "\"inner\""),
+            Self::Catch => hozo_runtime::json::write_literal_value(s, "\"catch\""),
+            Self::ValueArm => hozo_runtime::json::write_literal_value(s, "\"value-arm\""),
+            Self::StatementArm => hozo_runtime::json::write_literal_value(s, "\"statement-arm\""),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("hozo.lint.BlockKind", &[
+            hozo_runtime::json::Arm::Literal("\"outer\""),
+            hozo_runtime::json::Arm::Literal("\"inner\""),
+            hozo_runtime::json::Arm::Literal("\"catch\""),
+            hozo_runtime::json::Arm::Literal("\"value-arm\""),
+            hozo_runtime::json::Arm::Literal("\"statement-arm\""),
+        ])?;
+        match arm {
+            0 => Ok(Self::Outer),
+            1 => Ok(Self::Inner),
+            2 => Ok(Self::Catch),
+            3 => Ok(Self::ValueArm),
+            4 => Ok(Self::StatementArm),
+            _ => Err(v.unreadable("hozo.lint.BlockKind")),
+        }
+    }
+}
+
+impl hozo_runtime::Validate for BlockKind {}
+
+/// StatementKind は文の種類
+#[derive(Debug, Clone, PartialEq)]
+pub enum StatementKind {
+    Val,
+    Assign,
+    Collect,
+    Return,
+    Call,
+    Match,
+    Disjoint,
+    For,
+    Try,
+    Throw,
+}
+
+impl hozo_runtime::Json for StatementKind {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Val => hozo_runtime::json::write_literal_value(s, "\"val\""),
+            Self::Assign => hozo_runtime::json::write_literal_value(s, "\"assign\""),
+            Self::Collect => hozo_runtime::json::write_literal_value(s, "\"collect\""),
+            Self::Return => hozo_runtime::json::write_literal_value(s, "\"return\""),
+            Self::Call => hozo_runtime::json::write_literal_value(s, "\"call\""),
+            Self::Match => hozo_runtime::json::write_literal_value(s, "\"match\""),
+            Self::Disjoint => hozo_runtime::json::write_literal_value(s, "\"disjoint\""),
+            Self::For => hozo_runtime::json::write_literal_value(s, "\"for\""),
+            Self::Try => hozo_runtime::json::write_literal_value(s, "\"try\""),
+            Self::Throw => hozo_runtime::json::write_literal_value(s, "\"throw\""),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("hozo.lint.StatementKind", &[
+            hozo_runtime::json::Arm::Literal("\"val\""),
+            hozo_runtime::json::Arm::Literal("\"assign\""),
+            hozo_runtime::json::Arm::Literal("\"collect\""),
+            hozo_runtime::json::Arm::Literal("\"return\""),
+            hozo_runtime::json::Arm::Literal("\"call\""),
+            hozo_runtime::json::Arm::Literal("\"match\""),
+            hozo_runtime::json::Arm::Literal("\"disjoint\""),
+            hozo_runtime::json::Arm::Literal("\"for\""),
+            hozo_runtime::json::Arm::Literal("\"try\""),
+            hozo_runtime::json::Arm::Literal("\"throw\""),
+        ])?;
+        match arm {
+            0 => Ok(Self::Val),
+            1 => Ok(Self::Assign),
+            2 => Ok(Self::Collect),
+            3 => Ok(Self::Return),
+            4 => Ok(Self::Call),
+            5 => Ok(Self::Match),
+            6 => Ok(Self::Disjoint),
+            7 => Ok(Self::For),
+            8 => Ok(Self::Try),
+            9 => Ok(Self::Throw),
+            _ => Err(v.unreadable("hozo.lint.StatementKind")),
+        }
+    }
+}
+
+impl hozo_runtime::Validate for StatementKind {}
+
+/// PlacedStatement はブロックの文一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlacedStatement {
+    pub kind: StatementKind,
+    pub span: hozo_ir::generated::Span,
+    /// 「返らない」式の文か: `never` を返す op の呼び出しと、どのアームも返らない `match`
+    pub never: bool,
+}
+
+impl hozo_runtime::Json for PlacedStatement {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "kind", &self.kind)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_field(&mut m, "never", &self.never)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for PlacedStatement {
+    const NAME: &'static str = "hozo.lint.PlacedStatement";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "kind" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "never" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            kind: hozo_runtime::json::required(f0, "kind")?,
+            span: hozo_runtime::json::required(f1, "span")?,
+            never: hozo_runtime::json::required(f2, "never")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for PlacedStatement {}
+
+/// PlacedStatement の下書き。値を入れてから、PlacedStatement::build で仕上げる。
+pub struct PlacedStatementDraft {
+    pub kind: StatementKind,
+    pub span: hozo_ir::generated::Span,
+    pub never: bool,
+}
+
+impl PlacedStatement {
+    /// 下書きから PlacedStatement を仕上げる。
+    pub fn build(draft: PlacedStatementDraft) -> Result<PlacedStatement, hozo_runtime::ValidationError> {
+        let value = PlacedStatement {
+            kind: draft.kind,
+            span: draft.span,
+            never: draft.never,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Block はブロック一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Block {
+    pub kind: BlockKind,
+    /// ブロックを持つものの位置: いちばん外は、単位。アームのブロックは、アーム。`catch` のブロックは、`catch`。ほかは、その文
+    pub span: hozo_ir::generated::Span,
+    /// じかに持つ文（書いた順）。値を返す `match` のアームのブロックの、最後の `return` も、文一つ
+    pub statements: Vec<PlacedStatement>,
+}
+
+impl hozo_runtime::Json for Block {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "kind", &self.kind)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_field(&mut m, "statements", &self.statements)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Block {
+    const NAME: &'static str = "hozo.lint.Block";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "kind" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "statements" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            kind: hozo_runtime::json::required(f0, "kind")?,
+            span: hozo_runtime::json::required(f1, "span")?,
+            statements: hozo_runtime::json::required(f2, "statements")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Block {}
+
+/// Block の下書き。値を入れてから、Block::build で仕上げる。
+pub struct BlockDraft {
+    pub kind: BlockKind,
+    pub span: hozo_ir::generated::Span,
+    pub statements: Vec<PlacedStatement>,
+}
+
+impl Block {
+    /// 下書きから Block を仕上げる。
+    pub fn build(draft: BlockDraft) -> Result<Block, hozo_runtime::ValidationError> {
+        let value = Block {
+            kind: draft.kind,
+            span: draft.span,
+            statements: draft.statements,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// NameKind は名前の種類
+#[derive(Debug, Clone, PartialEq)]
+pub enum NameKind {
+    Param,
+    Val,
+    /// `for` の変数
+    Loop,
+    /// `catch` が受けた例外の名前
+    Caught,
+}
+
+impl hozo_runtime::Json for NameKind {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Param => hozo_runtime::json::write_literal_value(s, "\"param\""),
+            Self::Val => hozo_runtime::json::write_literal_value(s, "\"val\""),
+            Self::Loop => hozo_runtime::json::write_literal_value(s, "\"loop\""),
+            Self::Caught => hozo_runtime::json::write_literal_value(s, "\"caught\""),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("hozo.lint.NameKind", &[
+            hozo_runtime::json::Arm::Literal("\"param\""),
+            hozo_runtime::json::Arm::Literal("\"val\""),
+            hozo_runtime::json::Arm::Literal("\"loop\""),
+            hozo_runtime::json::Arm::Literal("\"caught\""),
+        ])?;
+        match arm {
+            0 => Ok(Self::Param),
+            1 => Ok(Self::Val),
+            2 => Ok(Self::Loop),
+            3 => Ok(Self::Caught),
+            _ => Err(v.unreadable("hozo.lint.NameKind")),
+        }
+    }
+}
+
+impl hozo_runtime::Validate for NameKind {}
+
+/// Declared は本体で宣言した名前一つ: `val`、`for` の変数、`catch` が受けた例外の名前
+#[derive(Debug, Clone, PartialEq)]
+pub struct Declared {
+    pub name: String,
+    pub kind: NameKind,
+    /// `val` は、その文。`for` の変数は、`for` の文。受けた例外の名前は、`catch`
+    pub span: hozo_ir::generated::Span,
+    /// そこで見えている名前と同じとき、その名前の種類
+    pub shadows: Option<NameKind>,
+}
+
+impl hozo_runtime::Json for Declared {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "kind", &self.kind)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_optional(&mut m, "shadows", &self.shadows)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Declared {
+    const NAME: &'static str = "hozo.lint.Declared";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "kind" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "shadows" => f3 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            kind: hozo_runtime::json::required(f1, "kind")?,
+            span: hozo_runtime::json::required(f2, "span")?,
+            shadows: f3,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Declared {}
+
+/// Declared の下書き。値を入れてから、Declared::build で仕上げる。
+pub struct DeclaredDraft {
+    pub name: String,
+    pub kind: NameKind,
+    pub span: hozo_ir::generated::Span,
+    pub shadows: Option<NameKind>,
+}
+
+impl Declared {
+    /// 下書きから Declared を仕上げる。
+    pub fn build(draft: DeclaredDraft) -> Result<Declared, hozo_runtime::ValidationError> {
+        let value = Declared {
+            name: draft.name,
+            kind: draft.kind,
+            span: draft.span,
+            shadows: draft.shadows,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// ValUse は `val` 一つの使われ方。そこで見えている名前と同じ名前の `val` は、持たない
+#[derive(Debug, Clone, PartialEq)]
+pub struct ValUse {
+    pub name: String,
+    pub span: hozo_ir::generated::Span,
+    /// 空で宣言したか
+    pub empty: bool,
+    /// 断られなかった、値を入れる文か、集める文を、持つか
+    pub entered: bool,
+    /// どこかから、読まれるか
+    pub read: bool,
+}
+
+impl hozo_runtime::Json for ValUse {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_field(&mut m, "empty", &self.empty)?;
+        hozo_runtime::json::write_field(&mut m, "entered", &self.entered)?;
+        hozo_runtime::json::write_field(&mut m, "read", &self.read)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for ValUse {
+    const NAME: &'static str = "hozo.lint.ValUse";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "empty" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "entered" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "read" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            span: hozo_runtime::json::required(f1, "span")?,
+            empty: hozo_runtime::json::required(f2, "empty")?,
+            entered: hozo_runtime::json::required(f3, "entered")?,
+            read: hozo_runtime::json::required(f4, "read")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for ValUse {}
+
+/// ValUse の下書き。値を入れてから、ValUse::build で仕上げる。
+pub struct ValUseDraft {
+    pub name: String,
+    pub span: hozo_ir::generated::Span,
+    pub empty: bool,
+    pub entered: bool,
+    pub read: bool,
+}
+
+impl ValUse {
+    /// 下書きから ValUse を仕上げる。
+    pub fn build(draft: ValUseDraft) -> Result<ValUse, hozo_runtime::ValidationError> {
+        let value = ValUse {
+            name: draft.name,
+            span: draft.span,
+            empty: draft.empty,
+            entered: draft.entered,
+            read: draft.read,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Refusal は値を入れる文と、集める文を、拒否するわけ
+#[derive(Debug, Clone, PartialEq)]
+pub enum Refusal {
+    /// 指すものが、引数
+    Param,
+    /// 指すものが、`for` の変数
+    Loop,
+    /// 指すものが、受けた例外の名前
+    Caught,
+    /// 指す `val` に、分かれ道（`try` と `catch`、`match` のアーム）の、一部の道だけが、値を入れている
+    Partial,
+    /// 指す `val` の代入が、もう済んでいる（値と一緒に宣言した `val` も）
+    Assigned,
+    /// 値を入れる文を囲む `for` が、`val` の宣言を囲む `for` と、違う
+    Looped,
+    /// 同じ `disjoint` の、別のアームが、値を入れている
+    RivalAssigned,
+    /// 同じ `disjoint` の、別のアームが、集めている
+    RivalCollected,
+    /// 集める文が、`for` の中にない
+    Unlooped,
+    /// 集める文と、指す `val` の宣言を、同じ `for` が囲む
+    Inner,
+}
+
+impl hozo_runtime::Json for Refusal {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Param => hozo_runtime::json::write_literal_value(s, "\"param\""),
+            Self::Loop => hozo_runtime::json::write_literal_value(s, "\"loop\""),
+            Self::Caught => hozo_runtime::json::write_literal_value(s, "\"caught\""),
+            Self::Partial => hozo_runtime::json::write_literal_value(s, "\"partial\""),
+            Self::Assigned => hozo_runtime::json::write_literal_value(s, "\"assigned\""),
+            Self::Looped => hozo_runtime::json::write_literal_value(s, "\"looped\""),
+            Self::RivalAssigned => hozo_runtime::json::write_literal_value(s, "\"rival-assigned\""),
+            Self::RivalCollected => hozo_runtime::json::write_literal_value(s, "\"rival-collected\""),
+            Self::Unlooped => hozo_runtime::json::write_literal_value(s, "\"unlooped\""),
+            Self::Inner => hozo_runtime::json::write_literal_value(s, "\"inner\""),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("hozo.lint.Refusal", &[
+            hozo_runtime::json::Arm::Literal("\"param\""),
+            hozo_runtime::json::Arm::Literal("\"loop\""),
+            hozo_runtime::json::Arm::Literal("\"caught\""),
+            hozo_runtime::json::Arm::Literal("\"partial\""),
+            hozo_runtime::json::Arm::Literal("\"assigned\""),
+            hozo_runtime::json::Arm::Literal("\"looped\""),
+            hozo_runtime::json::Arm::Literal("\"rival-assigned\""),
+            hozo_runtime::json::Arm::Literal("\"rival-collected\""),
+            hozo_runtime::json::Arm::Literal("\"unlooped\""),
+            hozo_runtime::json::Arm::Literal("\"inner\""),
+        ])?;
+        match arm {
+            0 => Ok(Self::Param),
+            1 => Ok(Self::Loop),
+            2 => Ok(Self::Caught),
+            3 => Ok(Self::Partial),
+            4 => Ok(Self::Assigned),
+            5 => Ok(Self::Looped),
+            6 => Ok(Self::RivalAssigned),
+            7 => Ok(Self::RivalCollected),
+            8 => Ok(Self::Unlooped),
+            9 => Ok(Self::Inner),
+            _ => Err(v.unreadable("hozo.lint.Refusal")),
+        }
+    }
+}
+
+impl hozo_runtime::Validate for Refusal {}
+
+/// Entry は値を入れる文（`x = 式`）か、集める文（`xs collect 式`）一つ。名前が、見えている名前を指さないものは、持たない
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    /// 集める文か
+    pub collect: bool,
+    pub name: String,
+    pub span: hozo_ir::generated::Span,
+    /// 拒否するわけ（調べる順は、`Refusal` のケースの順で、最初に当たるもの）。断らないなら、ない
+    pub refused: Option<Refusal>,
+}
+
+impl hozo_runtime::Json for Entry {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "collect", &self.collect)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_optional(&mut m, "refused", &self.refused)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Entry {
+    const NAME: &'static str = "hozo.lint.Entry";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "collect" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "refused" => f3 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            collect: hozo_runtime::json::required(f0, "collect")?,
+            name: hozo_runtime::json::required(f1, "name")?,
+            span: hozo_runtime::json::required(f2, "span")?,
+            refused: f3,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Entry {}
+
+/// Entry の下書き。値を入れてから、Entry::build で仕上げる。
+pub struct EntryDraft {
+    pub collect: bool,
+    pub name: String,
+    pub span: hozo_ir::generated::Span,
+    pub refused: Option<Refusal>,
+}
+
+impl Entry {
+    /// 下書きから Entry を仕上げる。
+    pub fn build(draft: EntryDraft) -> Result<Entry, hozo_runtime::ValidationError> {
+        let value = Entry {
+            collect: draft.collect,
+            name: draft.name,
+            span: draft.span,
+            refused: draft.refused,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// EarlyRead は代入の済んでいない `val` の、読み出し一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct EarlyRead {
+    pub name: String,
+    pub span: hozo_ir::generated::Span,
+}
+
+impl hozo_runtime::Json for EarlyRead {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for EarlyRead {
+    const NAME: &'static str = "hozo.lint.EarlyRead";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            span: hozo_runtime::json::required(f1, "span")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for EarlyRead {}
+
+/// EarlyRead の下書き。値を入れてから、EarlyRead::build で仕上げる。
+pub struct EarlyReadDraft {
+    pub name: String,
+    pub span: hozo_ir::generated::Span,
+}
+
+impl EarlyRead {
+    /// 下書きから EarlyRead を仕上げる。
+    pub fn build(draft: EarlyReadDraft) -> Result<EarlyRead, hozo_runtime::ValidationError> {
+        let value = EarlyRead {
+            name: draft.name,
+            span: draft.span,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// CallSite は呼び出し一つ: 本体の呼び出しと、op の `calls` の節の要素。代わりの名前（`language.IRSpec.Missing`）を指すものと、
+/// 包んだ関数の呼び出しは、持たない
+#[derive(Debug, Clone, PartialEq)]
+pub struct CallSite {
+    pub callee: hozo_ir::generated::Callee,
+    /// 本体の呼び出しは、その呼び出し。`calls` の節の要素は、単位
+    pub span: hozo_ir::generated::Span,
+    /// 相手（op、`read`、効果、直に呼んだ操作の状態）が、単位と別の名前空間のものか
+    pub foreign: bool,
+    /// 相手の op が、`export` を持つか（op でなければ、偽）
+    pub exported: bool,
+    /// 相手の op が、コアマーカー `extern` を持つか（op でなければ、偽）
+    pub extern_: bool,
+    /// 直に呼んだ操作の、状態の形（直に呼んだ操作でなければ、ない）
+    pub shape: Option<hozo_ir::generated::StateShape>,
+}
+
+impl hozo_runtime::Json for CallSite {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "callee", &self.callee)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_field(&mut m, "foreign", &self.foreign)?;
+        hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
+        hozo_runtime::json::write_field(&mut m, "extern", &self.extern_)?;
+        hozo_runtime::json::write_optional(&mut m, "shape", &self.shape)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for CallSite {
+    const NAME: &'static str = "hozo.lint.CallSite";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        let mut f5 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "callee" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "foreign" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exported" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "extern" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "shape" => f5 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            callee: hozo_runtime::json::required(f0, "callee")?,
+            span: hozo_runtime::json::required(f1, "span")?,
+            foreign: hozo_runtime::json::required(f2, "foreign")?,
+            exported: hozo_runtime::json::required(f3, "exported")?,
+            extern_: hozo_runtime::json::required(f4, "extern")?,
+            shape: f5,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for CallSite {}
+
+/// CallSite の下書き。値を入れてから、CallSite::build で仕上げる。
+pub struct CallSiteDraft {
+    pub callee: hozo_ir::generated::Callee,
+    pub span: hozo_ir::generated::Span,
+    pub foreign: bool,
+    pub exported: bool,
+    pub extern_: bool,
+    pub shape: Option<hozo_ir::generated::StateShape>,
+}
+
+impl CallSite {
+    /// 下書きから CallSite を仕上げる。
+    pub fn build(draft: CallSiteDraft) -> Result<CallSite, hozo_runtime::ValidationError> {
+        let value = CallSite {
+            callee: draft.callee,
+            span: draft.span,
+            foreign: draft.foreign,
+            exported: draft.exported,
+            extern_: draft.extern_,
+            shape: draft.shape,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Body は単位一つの本体を、一度辿って求めたもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Body {
+    pub unit: UnitKind,
+    /// 単位の FQN
+    pub name: String,
+    pub span: hozo_ir::generated::Span,
+    /// 単位が、`return` を書けるか: 返す型（`never` も）を書いた op と、例外
+    pub valued: bool,
+    /// 単位が、コアマーカー `extern` を持つ op か
+    pub extern_: bool,
+    /// ブロック（いちばん外が、最初。ほかは、書いた順）。本体のない単位は、空
+    pub blocks: Vec<Block>,
+    pub declared: Vec<Declared>,
+    pub vals: Vec<ValUse>,
+    pub entries: Vec<Entry>,
+    pub early_reads: Vec<EarlyRead>,
+    pub calls: Vec<CallSite>,
+    /// アームの本体に、じかに書いた `throw` の位置
+    pub arm_throws: Vec<hozo_ir::generated::Span>,
+    /// 入れ子の点数: `for` は 1、`disjoint for`、`disjoint`、`try`、`match` は 2 で、中の点数のいちばん大きいものを足す。`catch` は、
+    /// `try` と同じ深さ。受けた例外の `match` だけを持つ `catch` は、その `match` を数えない
+    pub nesting: i64,
+    /// 点数が、いちばん大きい道筋の、文の種類（外から）
+    pub deepest: Vec<String>,
+}
+
+impl hozo_runtime::Json for Body {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "unit", &self.unit)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_field(&mut m, "valued", &self.valued)?;
+        hozo_runtime::json::write_field(&mut m, "extern", &self.extern_)?;
+        hozo_runtime::json::write_field(&mut m, "blocks", &self.blocks)?;
+        hozo_runtime::json::write_field(&mut m, "declared", &self.declared)?;
+        hozo_runtime::json::write_field(&mut m, "vals", &self.vals)?;
+        hozo_runtime::json::write_field(&mut m, "entries", &self.entries)?;
+        hozo_runtime::json::write_field(&mut m, "earlyReads", &self.early_reads)?;
+        hozo_runtime::json::write_field(&mut m, "calls", &self.calls)?;
+        hozo_runtime::json::write_field(&mut m, "armThrows", &self.arm_throws)?;
+        hozo_runtime::json::write_field(&mut m, "nesting", &self.nesting)?;
+        hozo_runtime::json::write_field(&mut m, "deepest", &self.deepest)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Body {
+    const NAME: &'static str = "hozo.lint.Body";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        let mut f5 = None;
+        let mut f6 = None;
+        let mut f7 = None;
+        let mut f8 = None;
+        let mut f9 = None;
+        let mut f10 = None;
+        let mut f11 = None;
+        let mut f12 = None;
+        let mut f13 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "unit" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "valued" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "extern" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "blocks" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "declared" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "vals" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "entries" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "earlyReads" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "calls" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "armThrows" => f11 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "nesting" => f12 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "deepest" => f13 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            unit: hozo_runtime::json::required(f0, "unit")?,
+            name: hozo_runtime::json::required(f1, "name")?,
+            span: hozo_runtime::json::required(f2, "span")?,
+            valued: hozo_runtime::json::required(f3, "valued")?,
+            extern_: hozo_runtime::json::required(f4, "extern")?,
+            blocks: hozo_runtime::json::required(f5, "blocks")?,
+            declared: hozo_runtime::json::required(f6, "declared")?,
+            vals: hozo_runtime::json::required(f7, "vals")?,
+            entries: hozo_runtime::json::required(f8, "entries")?,
+            early_reads: hozo_runtime::json::required(f9, "earlyReads")?,
+            calls: hozo_runtime::json::required(f10, "calls")?,
+            arm_throws: hozo_runtime::json::required(f11, "armThrows")?,
+            nesting: hozo_runtime::json::required(f12, "nesting")?,
+            deepest: hozo_runtime::json::required(f13, "deepest")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Body {}
+
+/// Body の下書き。値を入れてから、Body::build で仕上げる。
+pub struct BodyDraft {
+    pub unit: UnitKind,
+    pub name: String,
+    pub span: hozo_ir::generated::Span,
+    pub valued: bool,
+    pub extern_: bool,
+    pub blocks: Vec<Block>,
+    pub declared: Vec<Declared>,
+    pub vals: Vec<ValUse>,
+    pub entries: Vec<Entry>,
+    pub early_reads: Vec<EarlyRead>,
+    pub calls: Vec<CallSite>,
+    pub arm_throws: Vec<hozo_ir::generated::Span>,
+    pub nesting: i64,
+    pub deepest: Vec<String>,
+}
+
+impl Body {
+    /// 下書きから Body を仕上げる。
+    pub fn build(draft: BodyDraft) -> Result<Body, hozo_runtime::ValidationError> {
+        let value = Body {
+            unit: draft.unit,
+            name: draft.name,
+            span: draft.span,
+            valued: draft.valued,
+            extern_: draft.extern_,
+            blocks: draft.blocks,
+            declared: draft.declared,
+            vals: draft.vals,
+            entries: draft.entries,
+            early_reads: draft.early_reads,
+            calls: draft.calls,
+            arm_throws: draft.arm_throws,
+            nesting: draft.nesting,
+            deepest: draft.deepest,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Cycle は呼び出しの循環一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cycle {
+    /// 循環の上の op の FQN（宣言の順）。二つ以上か、自分を呼ぶ op 一つ
+    pub ops: Vec<String>,
+}
+
+impl hozo_runtime::Json for Cycle {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "ops", &self.ops)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Cycle {
+    const NAME: &'static str = "hozo.lint.Cycle";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "ops" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            ops: hozo_runtime::json::required(f0, "ops")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Cycle {}
+
+/// Cycle の下書き。値を入れてから、Cycle::build で仕上げる。
+pub struct CycleDraft {
+    pub ops: Vec<String>,
+}
+
+impl Cycle {
+    /// 下書きから Cycle を仕上げる。
+    pub fn build(draft: CycleDraft) -> Result<Cycle, hozo_runtime::ValidationError> {
+        let value = Cycle {
+            ops: draft.ops,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// CaughtMatch は受けた例外を、例外の分類で分ける `match` 一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct CaughtMatch {
+    pub span: hozo_ir::generated::Span,
+    pub classify: String,
+    /// その例外を受けた `try` のブロックが、投げうる例外（FQN）のうち、分類の、どのケースにも当たらないもの
+    pub unclassified: Vec<String>,
+}
+
+impl hozo_runtime::Json for CaughtMatch {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_field(&mut m, "classify", &self.classify)?;
+        hozo_runtime::json::write_field(&mut m, "unclassified", &self.unclassified)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for CaughtMatch {
+    const NAME: &'static str = "hozo.lint.CaughtMatch";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "span" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "classify" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "unclassified" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            span: hozo_runtime::json::required(f0, "span")?,
+            classify: hozo_runtime::json::required(f1, "classify")?,
+            unclassified: hozo_runtime::json::required(f2, "unclassified")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for CaughtMatch {}
+
+/// CaughtMatch の下書き。値を入れてから、CaughtMatch::build で仕上げる。
+pub struct CaughtMatchDraft {
+    pub span: hozo_ir::generated::Span,
+    pub classify: String,
+    pub unclassified: Vec<String>,
+}
+
+impl CaughtMatch {
+    /// 下書きから CaughtMatch を仕上げる。
+    pub fn build(draft: CaughtMatchDraft) -> Result<CaughtMatch, hozo_runtime::ValidationError> {
+        let value = CaughtMatch {
+            span: draft.span,
+            classify: draft.classify,
+            unclassified: draft.unclassified,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// RowWrite は `disjoint` のアーム一つが、効果で、状態一つに書く呼び出し
+#[derive(Debug, Clone, PartialEq)]
+pub struct RowWrite {
+    /// 状態の行を受け取る引数に、渡した値。行を受け取る引数が、ちょうど一つでなければ、ない
+    pub row: Option<hozo_ir::generated::Atom>,
+}
+
+impl hozo_runtime::Json for RowWrite {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_optional(&mut m, "row", &self.row)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for RowWrite {
+    const NAME: &'static str = "hozo.lint.RowWrite";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "row" => f0 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            row: f0,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for RowWrite {}
+
+/// RowWrite の下書き。値を入れてから、RowWrite::build で仕上げる。
+pub struct RowWriteDraft {
+    pub row: Option<hozo_ir::generated::Atom>,
+}
+
+impl RowWrite {
+    /// 下書きから RowWrite を仕上げる。
+    pub fn build(draft: RowWriteDraft) -> Result<RowWrite, hozo_runtime::ValidationError> {
+        let value = RowWrite {
+            row: draft.row,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Written は `disjoint` のアーム一つが、効果で書く状態一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Written {
+    pub state: String,
+    /// 並びの状態（行を持つ）か
+    pub listed: bool,
+    pub writes: Vec<RowWrite>,
+}
+
+impl hozo_runtime::Json for Written {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "state", &self.state)?;
+        hozo_runtime::json::write_field(&mut m, "listed", &self.listed)?;
+        hozo_runtime::json::write_field(&mut m, "writes", &self.writes)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Written {
+    const NAME: &'static str = "hozo.lint.Written";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "state" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "listed" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "writes" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            state: hozo_runtime::json::required(f0, "state")?,
+            listed: hozo_runtime::json::required(f1, "listed")?,
+            writes: hozo_runtime::json::required(f2, "writes")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Written {}
+
+/// Written の下書き。値を入れてから、Written::build で仕上げる。
+pub struct WrittenDraft {
+    pub state: String,
+    pub listed: bool,
+    pub writes: Vec<RowWrite>,
+}
+
+impl Written {
+    /// 下書きから Written を仕上げる。
+    pub fn build(draft: WrittenDraft) -> Result<Written, hozo_runtime::ValidationError> {
+        let value = Written {
+            state: draft.state,
+            listed: draft.listed,
+            writes: draft.writes,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// ArmUse は `disjoint` のアーム一つ（`disjoint for` は、ブロック）の、呼び出しのまとめ
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArmUse {
+    /// 外へ、例外を出しうるか（アームの中の `try` が受けるものは、数えない）
+    pub throwing: bool,
+    /// 効果を持つか
+    pub effectful: bool,
+    /// 効果で書く状態（最初に書いた順）
+    pub written: Vec<Written>,
+    /// 読む状態
+    pub reads: Vec<String>,
+}
+
+impl hozo_runtime::Json for ArmUse {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "throwing", &self.throwing)?;
+        hozo_runtime::json::write_field(&mut m, "effectful", &self.effectful)?;
+        hozo_runtime::json::write_field(&mut m, "written", &self.written)?;
+        hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for ArmUse {
+    const NAME: &'static str = "hozo.lint.ArmUse";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "throwing" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "effectful" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "written" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            throwing: hozo_runtime::json::required(f0, "throwing")?,
+            effectful: hozo_runtime::json::required(f1, "effectful")?,
+            written: hozo_runtime::json::required(f2, "written")?,
+            reads: hozo_runtime::json::required(f3, "reads")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for ArmUse {}
+
+/// ArmUse の下書き。値を入れてから、ArmUse::build で仕上げる。
+pub struct ArmUseDraft {
+    pub throwing: bool,
+    pub effectful: bool,
+    pub written: Vec<Written>,
+    pub reads: Vec<String>,
+}
+
+impl ArmUse {
+    /// 下書きから ArmUse を仕上げる。
+    pub fn build(draft: ArmUseDraft) -> Result<ArmUse, hozo_runtime::ValidationError> {
+        let value = ArmUse {
+            throwing: draft.throwing,
+            effectful: draft.effectful,
+            written: draft.written,
+            reads: draft.reads,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Disjointed は `disjoint` 一つか、`disjoint for` 一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Disjointed {
+    pub span: hozo_ir::generated::Span,
+    /// `disjoint for` の、回の変数。`disjoint` は、ない
+    pub loop_: Option<String>,
+    /// `disjoint` のアーム（書いた順）。`disjoint for` は、ブロック一つ
+    pub arms: Vec<ArmUse>,
+}
+
+impl hozo_runtime::Json for Disjointed {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
+        hozo_runtime::json::write_optional(&mut m, "loop", &self.loop_)?;
+        hozo_runtime::json::write_field(&mut m, "arms", &self.arms)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Disjointed {
+    const NAME: &'static str = "hozo.lint.Disjointed";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "span" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "loop" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "arms" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            span: hozo_runtime::json::required(f0, "span")?,
+            loop_: f1,
+            arms: hozo_runtime::json::required(f2, "arms")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Disjointed {}
+
+/// Disjointed の下書き。値を入れてから、Disjointed::build で仕上げる。
+pub struct DisjointedDraft {
+    pub span: hozo_ir::generated::Span,
+    pub loop_: Option<String>,
+    pub arms: Vec<ArmUse>,
+}
+
+impl Disjointed {
+    /// 下書きから Disjointed を仕上げる。
+    pub fn build(draft: DisjointedDraft) -> Result<Disjointed, hozo_runtime::ValidationError> {
+        let value = Disjointed {
+            span: draft.span,
+            loop_: draft.loop_,
+            arms: draft.arms,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Level は規則の重要度
 #[derive(Debug, Clone, PartialEq)]
 pub enum Level {
     /// 診断にしない
@@ -172,7 +1929,7 @@ impl hozo_runtime::Json for Level {
 
 impl hozo_runtime::Validate for Level {}
 
-/// Setting は規則の重さの設定一つ
+/// Setting は規則の重要度の設定一つ
 #[derive(Debug, Clone, PartialEq)]
 pub struct Setting {
     /// 規則の `@configurable` の鍵

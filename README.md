@@ -41,9 +41,9 @@ Hozo classifies harness strength into five levels based on where human responsib
 | Level | Name | What Hozo Guarantees | What Remains Human Responsibility |
 |---:|---|---|---|
 | 4 | Generated | Either the implementation body or the tests verifying it are completely generated from the spec | The design only |
-| 3 | Test contract | Required test cases are determined, supplied without omission, and verified to have run | The design and the assertions inside human/AI-written tests |
+| 3 | Test Contract | Required test cases are determined, supplied without omission, and verified to have run | The design and the assertions inside human/AI-written tests |
 | 2 | Skeleton | Code shape (types and interfaces; missing pieces fail to compile) | All correctness of implementation bodies |
-| 1 | Annotation only | No mechanical constraint (retained as design documentation) | Everything |
+| 1 | Annotation Only | No mechanical constraint (retained as design documentation) | Everything |
 | 0 | Unexpressible | No place in the specification to express it | Everything (design lives outside the spec) |
 
 Independently of these levels, **internal consistency checks**—exception and effect propagation, namespace state ownership boundaries, closed classification exhaustiveness, and row transitions—apply uniformly across the specification.
@@ -725,7 +725,7 @@ Hozo is unreleased at version 0.x, with no compatibility guarantees between vers
   - WASM plugin ecosystem:
     - **Go**: base `go`, plus `go-valid`, `go-sqlite`, `go-http`, `go-cli`, and `go-design`.
     - **Rust**: base `rust`, plus `rust-valid`, `rust-cli`, `rust-design`, and the `hozo-runtime` crate.
-    - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `ui`, `browser`, and `fs`.
+    - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `browser`, `fs`, `ui`, and `l10n`.
   - **In progress**: Rewriting `hozoc` in Rust (`cli/` plus `apps/common`, `apps/config`, `apps/analyzer`, and `apps/lint`—each `apps/*` crate compiles standalone to `wasm32-unknown-unknown`).
 - **Does not exist yet**:
   - Web IDE for drawing, reviewing, and writing edits back to `.hozo` (being designed under `web/ide/`).

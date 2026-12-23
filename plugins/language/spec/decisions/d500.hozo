@@ -367,5 +367,19 @@ namespace hozo.decisions.language {
      */
     @adr.proposed
     LANG_ADR510;
+
+    /**
+     * `ambient` 値の宣言（`ambient 名前: 型;`）にデコレータを付けられるようにし、デコレータの付け先（`for`）に `ambient` を追加する。IR の版は `"0.42"` とする。
+     *
+     * - `language.ir.DecoratorTarget` に `Ambient: "ambient";` を追加し、`language.ir.Ambient.decorators` へ適用を格納する。
+     * - `export ambient` の要件は現時点で不要なため、名前空間閉鎖（非 `export`）のままとする。
+     *
+     * @adr.context 決定 LANG_ADR456 で `ambient` 値へのデコレータ付与を想定し IR の `Ambient.decorators` も用意されていたが、
+     *   `for ambient` ターゲットと適用解決が未接続のままだった。多言語ラベル語彙（`@l10n.label`）を `ambient` 値へ付与するために接続する。
+     * @adr.consequence `for ambient` を宣言したデコレータを `ambient` 値へ型安全に付与でき、IR 経由でツール・プラグインから参照できる。
+     * @adr.alternative `ambient` 値へのデコレータ不可を維持し、`classify ... of never` でのみ多言語ラベルを定義する: 実行時のエラー文言やラベルを `ambient` 値として宣言しつつ多言語定義を添える用途に対応できない
+     */
+    @adr.accepted
+    LANG_ADR511;
   }
 }

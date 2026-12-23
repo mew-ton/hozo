@@ -22,12 +22,12 @@ pub(crate) fn decorated(
             let Decl::Decorator(unit) = decl else {
                 continue;
             };
-            errors.extend(calls.valid_net_throws(program, unit)?);
-            errors.extend(calls.valid_no_return(program, unit)?);
-            errors.extend(calls.valid_body_clauses(program, unit)?);
-            errors.extend(calls.valid_hint(program, unit)?);
-            errors.extend(calls.valid_decorator_throws_once(program, unit)?);
-            errors.extend(calls.valid_decorator_relation_kind(program, unit)?);
+            errors.extend(calls.valid_net_throws(unit)?);
+            errors.extend(calls.valid_no_return(unit)?);
+            errors.extend(calls.valid_body_clauses(unit)?);
+            errors.extend(calls.valid_hint(unit)?);
+            errors.extend(calls.valid_decorator_throws_once(unit)?);
+            errors.extend(calls.valid_decorator_relation_kind(unit)?);
         }
     }
     Ok(errors)

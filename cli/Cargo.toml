@@ -9,6 +9,9 @@ publish = false
 hozo-analyzer = { path = "../apps/analyzer" }
 hozo-common = { path = "../apps/common" }
 hozo-config = { path = "../apps/config" }
+# 生成コードが参照する IR の型
+hozo-ir = { path = "../plugins/language/rust" }
+hozo-lint = { path = "../apps/lint" }
 # 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../plugins/rust/runtime" }
 serde = "1"

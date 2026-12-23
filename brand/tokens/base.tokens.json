@@ -1,0 +1,101 @@
+{
+  "$description": "Hozo ブランドの基本トークン（テーマ非依存の線幅・線種・書体・マーク寸法）",
+  "$extensions": {
+    "dev.hozo": {
+      "status": "provisional",
+      "worldview": "精密な木組み × 建築製図 (Precision Joinery × Architectural Drafting)",
+      "palette": "墨藍 × 製図和紙 × 檜・真鍮 (Sumi-Indigo, Drafting Paper, Hinoki Brass)",
+      "icon": {
+        "status": "provisional",
+        "motif": "蟻枘（凸パーツ 1 つ・立体等角アウトライン）",
+        "viewBox": "0 0 64 64",
+        "files": {
+          "default": "../assets/hozo-mark.svg",
+          "dark": "../assets/hozo-mark-dark.svg",
+          "currentColor": "../assets/hozo-mark-current.svg",
+          "favicon16": "../assets/hozo-mark-16.svg",
+          "tile": "../assets/hozo-tile.svg"
+        }
+      }
+    }
+  },
+  "stroke": {
+    "width": {
+      "$type": "dimension",
+      "$description": "製図・図面 UI における基本線幅",
+      "hairline": {
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        },
+        "$description": "補助線・罫線"
+      },
+      "committed": {
+        "$value": {
+          "value": 1.5,
+          "unit": "px"
+        },
+        "$description": "人が確定した設計要素の主線"
+      },
+      "emphasis": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$description": "選択・強調時の線幅"
+      }
+    },
+    "style": {
+      "$type": "strokeStyle",
+      "$description": "人と AI の責務分離を表す線種（確定＝実線、AI 起案＝破線）",
+      "committed": {
+        "$value": "solid",
+        "$description": "人が承認・確定した設計（墨入れ）"
+      },
+      "proposal": {
+        "$value": "dashed",
+        "$description": "AI による未承認提案（下描き）"
+      }
+    },
+    "mark": {
+      "$type": "number",
+      "$description": "暫定シンボル SVG（viewBox 0 0 64 64 基準）の建築製図ストローク幅",
+      "outer": {
+        "$value": 3.1,
+        "$description": "外郭シルエット線幅"
+      },
+      "inner": {
+        "$value": 1.8,
+        "$description": "内側稜線幅"
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "$description": "Hozo の基本書体スタック",
+      "sans": {
+        "$value": [
+          "Inter",
+          "Hiragino Sans",
+          "Noto Sans JP",
+          "system-ui",
+          "-apple-system",
+          "sans-serif"
+        ],
+        "$description": "本文・業務ラベル用サンセリフ"
+      },
+      "mono": {
+        "$value": [
+          "JetBrains Mono",
+          "IBM Plex Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "monospace"
+        ],
+        "$description": "仕様識別子・診断コード・ハーネスレベル数字用等幅"
+      }
+    }
+  }
+}

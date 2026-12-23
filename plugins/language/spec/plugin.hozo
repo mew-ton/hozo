@@ -1,8 +1,8 @@
 // プラグインとのやり取り（決定 REPO_ADR51、LANG_ADR76）。名前空間 language.plugin。語彙のプラグイン language が、マニフェストの vocabulary で配る:
 // プラグインを呼ぶ側（hozoc）と、プラグインが、同じ口の形を知るための、置き場。
-// **要求と応答の形と、頼みごとの口の持ち主は、ここ。** Go の型（plugins/language/go/plugin/types/）と口（plugins/language/go/plugin/ops.go の Leaves）は、ここから、基底 go が
+// **要求と応答の形と、リクエストの口のオーナーは、ここ。** Go の型（plugins/language/go/plugin/types/）と口（plugins/language/go/plugin/ops.go の Leaves）は、ここから、ベース go が
 // 出す（プロジェクト plugins/language/hozo.toml の単位。決定 LANG_ADR76、REPO_ADR121）。手で書いた SDK（plugins/language/go/sdk/plugin.go の Handler と Run）は、その口を
-// 満たす。plugins/language/spec/plugin-protocol.hozo は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）の持ち主で、そこにある形の書き方は、
+// 満たす。plugins/language/spec/plugin-protocol.hozo は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）のオーナーで、そこにある形の書き方は、
 // ここの写し（食い違えば、ここが正しい）。
 // マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた main/internal/plugin/manifest.go（穴 19）。
 //
@@ -11,11 +11,11 @@
 // 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: 未決: #741）。
 //
 // 書けなかった所（「穴 17」などは、この一覧の番号）:
-//   穴 17: 頼みごとの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした。read は予約語のままとする（決定 LANG_ADR259）
+//   穴 17: リクエストの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした。read は予約語のままとする（決定 LANG_ADR259）
 //   穴 18: やり取りの運び方（WASM の標準入力に JSON の要求、標準出力に JSON の応答、終了コード）を言う語彙が、ない（未決: #738）
 //   穴 19: ファイルの形（TOML のマニフェスト）と、省いたときの値を言う語彙が、ない（未決: #738）
-// どこまで写したか: マニフェストのすべての鍵。四つの頼みごと（read、emit、coverage、import）の、要求と応答。断りの応答。
-// テストの対応表。鍵や項目ごとの決まり（MAN_REQ*、PLG_REQ*、どれが必須か）は、持ち主（plugins/language/spec/plugin-protocol.hozo）にあり、写していない。
+// どこまで写したか: マニフェストのすべての鍵。四つのリクエスト（read、emit、coverage、import）の、要求と応答。断りの応答。
+// テストの対応表。鍵や項目ごとの決まり（MAN_REQ*、PLG_REQ*、どれが必須か）は、オーナー（plugins/language/spec/plugin-protocol.hozo）にあり、写していない。
 
 /** プラグインとのやり取り（plugins/language/spec/plugin-protocol.hozo） */
 namespace language.plugin {
@@ -31,7 +31,7 @@ namespace language.plugin {
     protocol: string;
     /** このプラグインが提供する語彙のファイル。マニフェストからの、相対パス */
     vocabulary: string[]?;
-    /** 約束の名前空間: 語彙のファイルが宣言した名前空間のうち、どの単位の対象にもならないもの */
+    /** 契約の名前空間: 語彙のファイルが宣言した名前空間のうち、どの単位の対象にもならないもの */
     contracts: string[]?;
     /** このプラグインが提供するトランスパイラ（TOML の [[transpiler]]） */
     transpiler: Transpiler[]?;
@@ -48,11 +48,11 @@ namespace language.plugin {
     name: string;
     /** 出力する言語 */
     language: string;
-    /** 依存する、トランスパイラとプラグインの名前。トランスパイラへの依存がなければ、基底 */
+    /** 依存する、トランスパイラとプラグインの名前。トランスパイラへの依存がなければ、ベース */
     requires: string[]?;
     /** 意味を保てない記法（デコレータの FQN） */
     unsupported: string[]?;
-    /** 継ぎ目を要るデコレータの FQN */
+    /** シームを要るデコレータの FQN */
     seams: string[]?;
     /** 解釈するデコレータの FQN */
     interprets: string[]?;
@@ -67,7 +67,7 @@ namespace language.plugin {
     formats: string[]?;
   }
   model CoverageTable {
-    /** true なら、hozoc tests で、頼みごと coverage を呼ぶ */
+    /** true なら、hozoc tests で、リクエスト coverage を呼ぶ */
     enabled: boolean?;
   }
 
@@ -77,26 +77,26 @@ namespace language.plugin {
   export model File { path: string; content: string; }
 
   /**
-   * warning。code は、プラグインが決めるコード（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
+   * warning。code は、プラグインが決めるコード（要求と例外ペイロードのプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
    * 省けば、hozoc が表示するコードは PLG_REQ4。at は、FQN か "file:line:col"。省けば、位置なし
    */
   export model Warning { code: string?; at: string?; message: string; }
 
-  /** error。code は、プラグインが決めるエラーコード（要求と例外の形のプラグインでは、例外が指す、要求のケースの名前） */
+  /** error。code は、プラグインが決めるエラーコード（要求と例外ペイロードのプラグインでは、例外が指す、要求のケースの名前） */
   export model Diagnostic { code: string; at: string?; message: string; }
 
   /**
-   * 断りの応答（終了コード 2 のときの、標準出力）。code は "protocol"（版が合わない）か "unsupported"（その頼みごとを、実装していない）
+   * 断りの応答（終了コード 2 のときの、標準出力）。code は "protocol"（版が合わない）か "unsupported"（そのリクエストを、実装していない）
    */
   model Refusal { error: RefusalError; }
   union RefusalCode { Protocol: "protocol"; Unsupported: "unsupported"; }
   model RefusalError { code: RefusalCode; message: string; }
 
-  // どの要求も、protocol（IR の版）と direction（頼みごとの名前）を持つ。direction は、頼みごとごとに、決まった値
-  // （"read"、"emit"、"coverage"、"import"）で、hozoc とプラグインは、これで、頼みごとを見分ける。
+  // どの要求も、protocol（IR の版）と direction（リクエストの名前）を持つ。direction は、リクエストごとに、決まった値
+  // （"read"、"emit"、"coverage"、"import"）で、hozoc とプラグインは、これで、リクエストを見分ける。
   // 下の要求の model では、direction を、リテラルの型の項目で書いてある（決定 LANG_ADR297）。
 
-  // ---- read（語彙のプラグインへの、ただ一つの頼みごと） ----
+  // ---- read（語彙のプラグインへの、ただ一つのリクエスト） ----
 
   export model ReadRequest {
     protocol: string;
@@ -156,16 +156,16 @@ namespace language.plugin {
   model TestMap { tests: RequiredTest[]; }
   model RequiredTest { name: string; file: string; lines: LineRange; }
 
-  // ---- 頼みごと（プラグインが実装する口） ----
+  // ---- リクエスト（プラグインが実装する口） ----
   //
   // 穴 18: 運び方を言う語彙が、ない。hozoc は、プラグインの WASM を、一度動かし、標準入力に、要求を JSON で渡す。
   // 終了コード 0 なら、標準出力の JSON が、応答。2 なら、標準出力は、断りの応答（Refusal）。ほかは、異常終了
-  // （plugins/language/spec/plugin-protocol.hozo「起動」）。どの頼みごとに入るかは、要求の direction で決まる。
+  // （plugins/language/spec/plugin-protocol.hozo「起動」）。どのリクエストに入るかは、要求の direction で決まる。
   // 外部プロセスの語彙 proc は、なくした（決定 MAIN_ADR1）。JSON の上の形を言う決まりは、
   // 今は、語彙 http の中にしか、ない（plugins/http/spec/http.hozo の分類 http.contracts.Wire）。
 
   /**
-   * 語彙の、言語に依らない決まりを確かめる（頼みごと read。穴 17: read は予約語で、op の名前に書けない）。
+   * 語彙の、言語に依らない決まりを確かめる（リクエスト read。穴 17: read は予約語で、op の名前に書けない）。
    *
    * @param req 要求
    * @returns 応答
@@ -173,7 +173,7 @@ namespace language.plugin {
   export fn readVocabulary(req: ReadRequest): ReadResponse;
 
   /**
-   * 受け持つ出力のすべてを、まとめて展開する（頼みごと emit）。
+   * 受け持つ出力のすべてを、まとめて展開する（リクエスト emit）。
    *
    * @param req 要求
    * @returns 応答
@@ -181,7 +181,7 @@ namespace language.plugin {
   export fn emit(req: EmitRequest): EmitResponse;
 
   /**
-   * カバレッジのファイルから、どのファイルの、どの行が実行されたかを取り出す（頼みごと coverage）。
+   * カバレッジのファイルから、どのファイルの、どの行が実行されたかを取り出す（リクエスト coverage）。
    *
    * @param req 要求
    * @returns 応答
@@ -189,7 +189,7 @@ namespace language.plugin {
   export fn coverage(req: CoverageRequest): CoverageResponse;
 
   /**
-   * ほかの形式のファイルを、IR に取り込む（頼みごと import。形だけ）。
+   * ほかの形式のファイルを、IR に取り込む（リクエスト import。形だけ）。
    *
    * @param req 要求
    * @returns 応答

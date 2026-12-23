@@ -1,8 +1,8 @@
 //! コマンドライン `hozoc` の、要求ごとのテスト（`spec/cli.hozo` の `hozo.cli.Requirement`）。
 //!
 //! 相乗り `rust-design` が出す口 `Requirements` を実装し、`run_requirements` で走らせる。コマンドを一つ走らせる関数 `hozoc::run` を、
-//! 一時のディレクトリを作業ディレクトリにして、プロセスの中で呼び、名前空間 `hozo.analyzer` の op を、基底が出したにせもの
-//! （`HozoAnalyzerOpsFake`）に替える（決定 CLI_ADR7）。設定を読むのと、語彙のファイルを選ぶのは、本物（`hozo.config.load`、
+//! 一時のディレクトリを作業ディレクトリにして、プロセスの中で呼び、名前空間 `hozo.analyzer` と `hozo.lint` の op を、基底が出した
+//! にせもの（`HozoAnalyzerOpsFake`、`HozoLintOpsFake`）に替える（決定 CLI_ADR7、CLI_ADR13）。設定を読むのと、語彙のファイルを選ぶのは、本物（`hozo.config.load`、
 //! `hozo.config.vocabulary`）。
 //!
 //! 期待する値は、仕様と、仕様が名指しする文書（`main/spec/diagnostics.hozo`「順序」「表示」の「text」「終了コード」、
@@ -14,10 +14,13 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use hozo_analyzer::generated::Analysis;
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
+use hozo_ir::generated::Program;
+use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
 use hozoc::generated::rust_design::{run_requirements, Requirements};
-use hozoc::generated::testkit::HozoAnalyzerOpsFake;
+use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake};
 
 /// 一時のプロジェクト: 作業ディレクトリ `root` と、その親 `top`（作業ディレクトリの外に、ファイルを置くため）。捨てるときに、消す。
 struct Project {
@@ -51,26 +54,48 @@ impl Project {
         self
     }
 
-    /// `hozoc build --no-emit` を走らせる。解析（`hozo.analyzer.parse`）は、`parsed` を返す。
+    /// `hozoc build --no-emit` を走らせる。解析は、診断 `parsed` を返し、リンターは、診断を返さない。
     fn build(&self, parsed: Vec<Diagnostic>) -> Outcome {
-        self.run(&["build", "--no-emit"], parsed)
+        self.build_linted(parsed, vec![])
     }
 
-    /// `hozoc <args>` を走らせる。解析（`hozo.analyzer.parse`）は、`parsed` を返す。
+    /// `hozoc build --no-emit` を走らせる。解析は、診断 `parsed` を返し、リンターは、診断 `linted` を返す。
+    fn build_linted(&self, parsed: Vec<Diagnostic>, linted: Vec<Diagnostic>) -> Outcome {
+        self.run_linted(&["build", "--no-emit"], parsed, linted)
+    }
+
+    /// `hozoc <args>` を走らせる。解析は、診断 `parsed` を返し、リンターは、診断を返さない。
     fn run(&self, args: &[&str], parsed: Vec<Diagnostic>) -> Outcome {
+        self.run_linted(args, parsed, vec![])
+    }
+
+    /// `hozoc <args>` を走らせる。解析（`hozo.analyzer.analyze`）は、IR `analyzed_program()` と、診断 `parsed` を返し、
+    /// リンター（`hozo.lint.lint`）は、診断 `linted` を返す。
+    fn run_linted(
+        &self,
+        args: &[&str],
+        parsed: Vec<Diagnostic>,
+        linted: Vec<Diagnostic>,
+    ) -> Outcome {
         let analyzer = Rc::new(HozoAnalyzerOpsFake::default());
-        analyzer.parse.returns(parsed);
+        analyzer.analyze.returns(Analysis {
+            program: analyzed_program(),
+            diagnostics: parsed,
+        });
+        let linter = Rc::new(HozoLintOpsFake::default());
+        linter.lint.returns(linted);
         let args: Vec<String> = args.iter().map(ToString::to_string).collect();
         let mut stdout: Vec<u8> = Vec::new();
         let mut stderr: Vec<u8> = Vec::new();
         let code = hozoc::run(
             &self.root,
             analyzer.clone(),
+            linter.clone(),
             &args,
             &mut stdout,
             &mut stderr,
         );
-        let calls = analyzer.parse.calls();
+        let calls = analyzer.analyze.calls();
         Outcome {
             code,
             stdout: String::from_utf8(stdout).unwrap(),
@@ -80,6 +105,7 @@ impl Project {
                 .into_iter()
                 .map(|(_, vocabulary)| vocabulary)
                 .collect(),
+            linted: linter.lint.calls(),
         }
     }
 }
@@ -91,7 +117,7 @@ impl Drop for Project {
 }
 
 /// 一度の実行の結果: 終了コード、標準出力、標準エラー、解析が呼ばれるたびに受け取った、仕様のファイルの並び（`parsed`）と、
-/// 語彙のファイルの並び（`vocabulary`）。
+/// 語彙のファイルの並び（`vocabulary`）、リンターが呼ばれるたびに受け取った、IR と、上限と、規則の重さの設定（`linted`）。
 #[derive(Debug)]
 struct Outcome {
     code: i32,
@@ -99,6 +125,7 @@ struct Outcome {
     stderr: String,
     parsed: Vec<Vec<SourceFile>>,
     vocabulary: Vec<Vec<SourceFile>>,
+    linted: Vec<(Program, Limits, Vec<Setting>)>,
 }
 
 impl Outcome {
@@ -139,6 +166,15 @@ impl Outcome {
         assert_eq!(lines[starts.len() + 1], "", "{self:?}");
     }
 
+    /// リンターが、ちょうど一度、解析が返した IR と、上限 `limits` と、規則の重さの設定 `settings` で呼ばれたことを確かめる。
+    fn assert_linted(&self, limits: Limits, settings: &[Setting]) {
+        assert_eq!(
+            self.linted,
+            vec![(analyzed_program(), limits, settings.to_vec())],
+            "{self:?}"
+        );
+    }
+
     /// 成功: 終了コード 0 で、標準出力が `stdout`、標準エラーは、空。
     fn assert_passed(&self, stdout: &str) {
         assert_eq!(
@@ -153,6 +189,30 @@ impl Outcome {
             (self.code, self.stdout.as_str(), self.stderr.as_str()),
             (code, "", stderr)
         );
+    }
+}
+
+/// 解析のにせものが返す IR。リンターが受け取った IR が、これであることが分かるように、版を、ほかにない値にする。
+fn analyzed_program() -> Program {
+    Program {
+        version: "the analyzed program".to_string(),
+        namespaces: vec![],
+        binds: vec![],
+        projects: vec![],
+        vocabulary_owners: vec![],
+    }
+}
+
+/// 既定の上限（`hozo.config.Requirement.CONFIG_REQ11`）。
+const DEFAULT_LIMITS: Limits = Limits {
+    max_bindings: 5,
+    max_nesting: 3,
+};
+
+fn setting(key: &str, level: Level) -> Setting {
+    Setting {
+        key: key.to_string(),
+        level,
     }
 }
 
@@ -246,6 +306,7 @@ impl Requirements for Cli {
                 assert!(got.stderr.contains("usage: "), "{got:?}");
                 assert!(got.stderr.contains("--no-emit"), "{got:?}");
                 assert!(got.parsed.is_empty(), "the op must not be called: {got:?}");
+                assert!(got.linted.is_empty(), "the op must not be called: {got:?}");
             },
         );
 
@@ -751,6 +812,107 @@ impl Requirements for Cli {
                     ],
                     "6 errors, 0 warnings",
                 );
+            },
+        );
+
+        t.case(
+            "設定のファイルがなければ、リンターに、解析が返した IR と、既定の上限と、空の設定を渡す",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_linted(DEFAULT_LIMITS, &[]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "設定の max_bindings、max_nesting、[lint] を、リンターに渡す",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nmax_bindings = 8\nmax_nesting = 2\n[lint]\nunused-val = \"error\"\nnaming = \"off\"\n",
+                );
+                let got = p.build(vec![]);
+                got.assert_linted(
+                    Limits {
+                        max_bindings: 8,
+                        max_nesting: 2,
+                    },
+                    &[setting("naming", Level::Off), setting("unused-val", Level::Error)],
+                );
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "リンターの診断も、解析の診断と合わせて、順序の鍵で並べる",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "").file("z.hozo", "");
+                let got = p.build_linted(
+                    vec![
+                        error("SYN_REQ3", "z の誤り", Some("z.hozo"), at(1, 1)),
+                        error("SYN_REQ3", "a の誤り", Some("a.hozo"), at(5, 1)),
+                    ],
+                    vec![
+                        warning("WIRE_REQ8", "z の規則", Some("z.hozo"), at(1, 1)),
+                        error("NS_REQ6", "a の規則", Some("a.hozo"), at(2, 1)),
+                    ],
+                );
+                got.assert_failed(
+                    1,
+                    "a.hozo:2:1: error[NS_REQ6]: a の規則\na.hozo:5:1: error[SYN_REQ3]: a の誤り\nz.hozo:1:1: error[SYN_REQ3]: z の誤り\nz.hozo:1:1: warning[WIRE_REQ8]: z の規則\n3 errors, 1 warning\n",
+                );
+            },
+        );
+
+        t.case(
+            "リンターの診断だけでも、結果になる: warning は、成功。error は、例外 CheckFailed",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "");
+                let got = p.build_linted(
+                    vec![],
+                    vec![warning("WIRE_REQ8", "規則", Some("a.hozo"), at(1, 1))],
+                );
+                got.assert_passed("a.hozo:1:1: warning[WIRE_REQ8]: 規則\n0 errors, 1 warning\n");
+                let got = p.build_linted(
+                    vec![],
+                    vec![error("NS_REQ6", "規則", Some("a.hozo"), at(1, 1))],
+                );
+                got.assert_failed(1, "a.hozo:1:1: error[NS_REQ6]: 規則\n1 error, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "解析に誤りがあっても、リンターを呼ぶ",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "");
+                let got = p.build(vec![error("SYN_REQ3", "誤り", Some("a.hozo"), at(1, 1))]);
+                got.assert_linted(DEFAULT_LIMITS, &[]);
+            },
+        );
+
+        t.case(
+            "設定に誤りがあっても、返った設定の値で、リンターを呼ぶ",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nmax_bindings = -1\nmax_nesting = 2\n[lint]\nnaming = \"silent\"\nunused-val = \"off\"\n",
+                );
+                let got = p.build(vec![]);
+                got.assert_linted(
+                    Limits {
+                        max_bindings: 5,
+                        max_nesting: 2,
+                    },
+                    &[setting("unused-val", Level::Off)],
+                );
+                got.assert_misconfigured(&[CONFIG_LINE, CONFIG_LINE], "2 errors, 0 warnings");
             },
         );
 

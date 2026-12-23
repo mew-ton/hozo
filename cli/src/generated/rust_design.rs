@@ -6,14 +6,17 @@
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait Requirements {
     /// cli_req11 は、要求 hozo.cli.Requirement.CLI_REQ11: `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
-    /// 仕様のファイルと、語彙のファイルを読んで、解析し（配線 `analyzed`）、設定の診断、語彙を選ぶときの診断、解析の診断を、
+    /// 仕様のファイルと、語彙のファイルを読んで、解析し（`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ
+    /// （`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を選ぶときの診断、解析の診断、リンターの診断を、
     /// `main/spec/diagnostics.hozo`「順序」の順に並べたものを、結果にする。
     ///
     /// - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
     /// - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
     /// - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
     /// - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
-    /// 指している設計: hozo.cli.inOrder、hozo.cli.selection、hozo.cli.analyzed、hozo.cli.build
+    /// - リンターに渡す上限と、規則の重要度の設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
+    /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
+    /// 指している設計: hozo.cli.inOrder、hozo.cli.selection、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
     ///

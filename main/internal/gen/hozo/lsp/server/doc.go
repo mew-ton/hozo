@@ -3,7 +3,7 @@
 // Package server は言語サーバー（`hozoc lsp`）が、満たし続けること。 Language Server Protocol（3.17）の
 // どの範囲を話し、各機能が、何を返すか。
 //
-// 本体の main/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（main/internal/gen/hozo/lsp/server/servertest の Requirements と
+// 本体の main/hozo.toml の単位が、go-design で、要求ごとの、テストの枠（main/internal/gen/hozo/lsp/server/servertest の Requirements と
 // RunRequirements）を作る。満たすのは、言語サーバーの単体テスト（main/internal/lsp/requirements_test.go）。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。
 package server

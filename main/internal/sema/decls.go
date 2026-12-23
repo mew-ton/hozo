@@ -466,10 +466,8 @@ func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) bu
 
 func (a *analyzer) lowerAmbient(s *symbol, d *ast.AmbientDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
-	am := &ir.Ambient{Name: b.Name, Description: b.Description, Decorators: []ir.Application{}, Span: b.Span}
-	for _, dec := range d.Decorators {
-		a.errorf("DEC_REQ1", dec.Span, "ambient %s に、デコレータは付けられない", s.fqn)
-	}
+	am := &ir.Ambient{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	a.addSite(d.Decorators, siteAmbient, sc, &am.Decorators)
 	if t, ok := a.lowerType(d.Type, sc); ok {
 		am.Type = t
 	}
