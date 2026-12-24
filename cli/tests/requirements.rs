@@ -1354,6 +1354,9 @@ impl Requirements for Cli {
                     ],
                     "3 errors, 0 warnings",
                 );
+                // メッセージの glob は、畳む前の、書いたとおりのもの。
+                assert!(got.stderr.contains("\"./\""), "{got:?}");
+                assert!(got.stderr.contains("\"sub/..\""), "{got:?}");
             },
         );
 
