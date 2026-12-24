@@ -21,7 +21,8 @@ pub trait Requirements {
     ///   続けて並べる（配線 `selection`）。
     /// - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
     /// - 使える単位ごとに、仕様のファイルのうち、`in` の glob に合うものを選ぶ（葉 `scopedPaths`）。合うものがない単位と、
-    ///   `namespace` が仕様にない単位は、`hozo.config.aimed` が、診断にする（配線 `aimMistakes`）。
+    ///   `namespace` が仕様にない単位は、`hozo.config.aimed` が、診断にする（配線 `aimMistakes`）。仕様にある名前空間は、IR の
+    ///   名前空間のすべて: 語彙のファイルの名前空間と、別のプロジェクトから読んだ名前空間も、数える。
     /// - リンターに渡す上限と、規則の重要度の設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
     /// - リンターに渡す出力の単位は、使える単位ごとの、`namespace`、選んだファイル、対応しないデコレータと、語彙のファイルのパス、
     ///   設定が解釈するデコレータ（配線 `emittingOf`）。
@@ -36,8 +37,9 @@ pub trait Requirements {
     /// | 上に当たらず、error の診断がある | `Failed` | 例外 `CheckFailed` |
     /// | error の診断がない | `Passed` | 成功 |
     ///
-    /// - 同じ表の、例外 `OutputConflict`（3）と `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ1`、`CFG_REQ9`）を
-    ///   返すツールが、ない。上の表は、この二つのコードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+    /// - 同じ表の、例外 `OutputConflict`（3）は、持たない: それを決める診断（`CFG_REQ1`）を返すツールが、ない。上の表は、この
+    ///   コードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+    /// - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
     /// 指している設計: hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。

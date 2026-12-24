@@ -36,8 +36,8 @@ pub trait Requirements {
     fn lint_req4(&self, t: &mut hozo_runtime::testing::Suite);
     /// lint_req5 は、要求 hozo.lint.Requirement.LINT_REQ5: 段 `targeted` が見るのは、出力の単位の、対象の宣言に付けたデコレータ（葉 `attachments`）。
     ///
-    /// - 名前空間を対象にする単位は、`Target.namespace` が、その名前空間の名前か、祖先の名前のうち、どれかの単位の `namespace` と同じ、
-    ///   いちばん近いものである単位。グローバルの名前空間は、どの単位の対象でもない。
+    /// - 名前空間 N を対象にする単位は、N か、N の祖先の名前のうち、どれかの単位の `namespace` と同じ、いちばん近い名前を、
+    ///   `Target.namespace` に持つ単位。グローバルの名前空間は、どの単位の対象でもない。
     /// - 単位の対象の宣言は、単位が対象にする名前空間の宣言のうち、位置のファイルが、`Target.files` か、`Emitting.shared` にあるもの。
     /// - 見るデコレータは、対象の宣言と、そのフィールド（model）と、ケース（分類）に付けたもの。
     /// - 同じ位置の、同じ規則の誤りは、一度だけ: 後ろの単位では、誤りにしない。

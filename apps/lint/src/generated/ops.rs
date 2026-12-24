@@ -404,6 +404,8 @@ pub trait Leaves {
 
     /// valid_interpreted は本体のない、`@hint` でないデコレータのうち、設定が解釈しないもの（`interpreted` にないもの）を探す。照らすのは、デコレータの
     /// FQN と、名前付きなら、その FQN
+    ///
+    /// - 指すデコレータの宣言が、IR にない適用は、誤りにしない。
     fn valid_interpreted(&self, program: &hozo_ir::generated::Program, found: &Vec<Attached>, interpreted: &Vec<String>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validInterpreted"))
     }
@@ -983,6 +985,8 @@ impl Impl {
 
     /// valid_interpreted は本体のない、`@hint` でないデコレータのうち、設定が解釈しないもの（`interpreted` にないもの）を探す。照らすのは、デコレータの
     /// FQN と、名前付きなら、その FQN
+    ///
+    /// - 指すデコレータの宣言が、IR にない適用は、誤りにしない。
     pub(crate) fn valid_interpreted(&self, program: &hozo_ir::generated::Program, found: &Vec<Attached>, interpreted: &Vec<String>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_interpreted(program, found, interpreted)
     }

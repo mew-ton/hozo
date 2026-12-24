@@ -148,9 +148,9 @@ impl Impl {
         }
         let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&sources, &vocabulary, &projects)?;
         let stuck: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.misread(&loaded, &reach, &analysis.unreadable)?;
-        let linted: Vec<hozo_common::generated::Diagnostic> = self.confirmed(&analysis.program, &sources, &vocabulary, &loaded, &selected)?;
+        let judged: Vec<hozo_common::generated::Diagnostic> = self.confirmed(&analysis.program, &sources, &vocabulary, &loaded, &selected)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck), <Vec<hozo_common::generated::Diagnostic>>::clone(&judged)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

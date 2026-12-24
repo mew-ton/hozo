@@ -337,7 +337,7 @@ pub fn classify_based(c: &dyn BasedCases, v: &Resolved) -> Result<Based, hozo_ru
 /// Aim は単位の対象のファイルが、あるか
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Aim {
-    /// `files` が、空でない。`target.unit.scope` が空のときも、ここ
+    /// `target.unit.scope` が空か、`files` が、空でない
     Matched,
     /// `target.unit.scope` が、空でなく、`files` が、空
     Unmatched,

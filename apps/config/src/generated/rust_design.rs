@@ -201,7 +201,7 @@ pub trait Requirements {
     /// config_req31 は、要求 hozo.config.Requirement.CONFIG_REQ31: 使える単位の `namespace` の名前空間か、その子孫が、仕様にある。なければ（葉 `absentNamespaces`）、名前ごとに、診断
     /// （`CFG_REQ4`）を一つ返す。診断のファイルは、設定のファイル（`Loaded.file`）。
     ///
-    /// - 仕様にある名前空間の名前は、呼ぶ側が渡す。語彙のファイルにある名前空間も、数える。
+    /// - 仕様にある名前空間の名前は、呼ぶ側が渡す。
     /// - 子孫は、名前が、`<namespace>.` で始まる名前空間。
     /// - 同じ `namespace` の単位が、二つ以上あっても、診断は、一つ。並びは、単位の順。
     /// 指している設計: hozo.config.absentNamespaceMistakes、hozo.config.aimed

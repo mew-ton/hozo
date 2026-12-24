@@ -1434,7 +1434,7 @@ impl Units {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scoped {
     pub target: Target,
-    /// 対象のファイルのパス: `target.unit.scope` が空なら、読んだ仕様のファイルのすべて。そうでなければ、glob のどれかに合うもの
+    /// 対象のファイルのパス。選ぶのは、呼ぶ側
     pub files: Vec<String>,
 }
 
