@@ -26,7 +26,7 @@ pub fn program_with(content: &str, vocabulary: Option<&str>, codes: &[&str]) -> 
         })
         .collect();
     let analysis = hozo_analyzer::ops()
-        .analyze(&files, &vocabulary)
+        .analyze(&files, &vocabulary, &Vec::new())
         .unwrap_or_else(|err| panic!("analyze: want no error, got {err}"));
     let got: Vec<&str> = analysis
         .diagnostics

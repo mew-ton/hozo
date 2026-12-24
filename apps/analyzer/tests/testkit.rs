@@ -17,12 +17,13 @@ use std::rc::Rc;
 
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
-    BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped,
-    ScopedCalls, Token, Tree, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
-    ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls, Wired, WiredCalls,
+    BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, ProjectFiles,
+    Reference, Scoped, ScopedCalls, Token, Tree, ValidAppliedValuesCalls, ValidCaseTypesCalls,
+    ValidCommentTagsCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls,
+    Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
-use hozo_common::generated::{Position, Range, SourceFile};
+use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{Decl, OptionalType, Program, RefType, Type};
 use hozo_runtime::Error;
 
@@ -382,6 +383,158 @@ impl IndexedCases for Cases {
                 assert_eq!(references[0].target.namespace, "v");
                 assert_eq!(references[0].target.name.text, "X");
                 assert_eq!(Analyzer.valid_found(names).expect("valid_found"), vec![]);
+            }),
+        }
+    }
+}
+
+/// 別のプロジェクトのファイルのパス。
+const FOREIGN: &str = "other/b.hozo";
+
+/// 別のプロジェクト一つ: `dir` は `other`、ファイルは、一つ。
+fn projects(direct: bool, content: &str) -> Vec<ProjectFiles> {
+    vec![ProjectFiles {
+        dir: "other".to_string(),
+        direct,
+        files: vec![SourceFile {
+            path: FOREIGN.to_string(),
+            content: content.to_string(),
+        }],
+    }]
+}
+
+/// 名前の段の材料: 仕様のファイル一つと、別のプロジェクト一つ。
+fn names_across(spec: &str, direct: bool, foreign: &str) -> Names {
+    let projects = projects(direct, foreign);
+    let files = Analyzer.foreign_files(&projects).expect("foreign_files");
+    Analyzer
+        .joined(&names(spec, ""), &read(files), &projects)
+        .expect("joined")
+}
+
+/// ファイル `file` を指す、重要度 `severity` の診断。
+fn diagnostic(severity: Severity, file: &str) -> Diagnostic {
+    Diagnostic {
+        severity,
+        code: "RES_REQ1".to_string(),
+        message: "fake".to_string(),
+        file: Some(file.to_string()),
+        range: None,
+    }
+}
+
+impl ForeignFilesCases for Cases {
+    /// プロジェクト二つ: ファイルは、プロジェクトを渡した順で、その中は、ファイルの順。
+    fn ok(&self) -> ForeignFilesCase {
+        let file = |path: &str| SourceFile {
+            path: path.to_string(),
+            content: String::new(),
+        };
+        let project = |dir: &str, files: Vec<SourceFile>| ProjectFiles {
+            dir: dir.to_string(),
+            direct: true,
+            files,
+        };
+        ForeignFilesCase {
+            projects: vec![
+                project("z", vec![file("z/2.hozo"), file("z/1.hozo")]),
+                project("a", vec![file("a/1.hozo")]),
+            ],
+            then: then(|got: &Got<Vec<SourceFile>>| {
+                let paths: Vec<&str> = value(got).iter().map(|file| file.path.as_str()).collect();
+                assert_eq!(paths, vec!["z/2.hozo", "z/1.hozo", "a/1.hozo"]);
+            }),
+        }
+    }
+}
+
+impl JoinedCases for Cases {
+    /// 別のプロジェクトの宣言を指す、仕様の名前: 材料は、別のプロジェクトの宣言を持ち、名前は、その宣言に解決する。
+    fn ok(&self) -> JoinedCase {
+        let projects = projects(
+            true,
+            "namespace b {\n  export model Item { id: string; }\n}\n",
+        );
+        let files = Analyzer.foreign_files(&projects).expect("foreign_files");
+        JoinedCase {
+            names: names("model M { item: b.Item; }\n", ""),
+            foreign: read(files),
+            projects,
+            then: then(|got: &Got<Names>| {
+                let names = value(got);
+                let references = Analyzer.resolved(names).expect("resolved");
+                assert_eq!(references.len(), 1, "{references:?}");
+                assert_eq!(references[0].file, PATH);
+                assert_eq!(references[0].target.file, FOREIGN);
+                assert_eq!(references[0].target.namespace, "b");
+                assert_eq!(references[0].target.name.text, "Item");
+                assert_eq!(Analyzer.valid_found(names).expect("valid_found"), vec![]);
+            }),
+        }
+    }
+}
+
+impl ValidVisibleCases for Cases {
+    /// 別のプロジェクトの、`export` でない宣言を指す、仕様の名前: その名前が、RES_REQ1。`export` の宣言を指す名前は、当たらない。
+    fn ok(&self) -> ValidVisibleCase {
+        ValidVisibleCase {
+            names: names_across(
+                "model M {\n  item: b.Item;\n  secret: b.Secret;\n}\n",
+                true,
+                "namespace b {\n  export model Item { id: string; }\n  model Secret { item: Item; }\n}\n",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ1", PATH)), (3, "b.Secret"))),
+        }
+    }
+}
+
+impl KeptCases for Cases {
+    /// 仕様、別のプロジェクト、ファイルを持たない診断: 別のプロジェクトのファイルのものだけを、落とす。並びは、そのまま。
+    fn ok(&self) -> KeptCase {
+        let nowhere = Diagnostic {
+            file: None,
+            ..diagnostic(Severity::Error, PATH)
+        };
+        let given = vec![
+            diagnostic(Severity::Warning, PATH),
+            diagnostic(Severity::Error, FOREIGN),
+            nowhere.clone(),
+            diagnostic(Severity::Error, PATH),
+        ];
+        let want = vec![given[0].clone(), nowhere, given[3].clone()];
+        KeptCase {
+            diagnostics: given,
+            names: names_across("", true, "namespace b {}\n"),
+            then: then(move |got: &Got<Vec<Diagnostic>>| assert_eq!(value(got), &want)),
+        }
+    }
+}
+
+impl UnreadableCases for Cases {
+    /// プロジェクト三つ: error の診断のあるものの `dir` だけを、渡した順で返す。warning の診断と、仕様のファイルの診断は、数えない。
+    fn ok(&self) -> UnreadableCase {
+        let project = |dir: &str| ProjectFiles {
+            dir: dir.to_string(),
+            direct: true,
+            files: vec![SourceFile {
+                path: format!("{dir}/x.hozo"),
+                content: String::new(),
+            }],
+        };
+        let projects = vec![project("z"), project("m"), project("a")];
+        let files = Analyzer.foreign_files(&projects).expect("foreign_files");
+        let joined = Analyzer.joined(&names("", ""), &read(files), &projects);
+        UnreadableCase {
+            diagnostics: vec![
+                diagnostic(Severity::Error, PATH),
+                diagnostic(Severity::Error, "a/x.hozo"),
+                diagnostic(Severity::Warning, "m/x.hozo"),
+                diagnostic(Severity::Error, "z/x.hozo"),
+                diagnostic(Severity::Error, "z/x.hozo"),
+            ],
+            names: joined.expect("joined"),
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(value(got), &vec!["z".to_string(), "a".to_string()]);
             }),
         }
     }
@@ -1063,6 +1216,21 @@ impl LeafCases for Cases {
         self
     }
     fn indexed(&self) -> &dyn IndexedCases {
+        self
+    }
+    fn foreign_files(&self) -> &dyn ForeignFilesCases {
+        self
+    }
+    fn joined(&self) -> &dyn JoinedCases {
+        self
+    }
+    fn valid_visible(&self) -> &dyn ValidVisibleCases {
+        self
+    }
+    fn kept(&self) -> &dyn KeptCases {
+        self
+    }
+    fn unreadable(&self) -> &dyn UnreadableCases {
         self
     }
     fn valid_unique(&self) -> &dyn ValidUniqueCases {
