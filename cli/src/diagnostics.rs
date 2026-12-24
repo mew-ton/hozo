@@ -4,20 +4,15 @@ use hozo_common::generated::{Diagnostic, Severity};
 
 use crate::generated;
 
-pub(crate) struct InOrder;
-
-impl generated::Leaves for InOrder {
-    /// 設定・語彙・仕様の順に結合し、診断順序の鍵で安定ソートする。
-    fn in_order(
-        &self,
-        config: &Vec<Diagnostic>,
-        plugins: &Vec<Diagnostic>,
-        spec: &Vec<Diagnostic>,
-    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
-        let mut all: Vec<Diagnostic> = config.iter().chain(plugins).chain(spec).cloned().collect();
-        all.sort_by(|a, b| key(a).cmp(&key(b)));
-        Ok(all)
-    }
+/// 設定・語彙・仕様の順に結合し、診断順序の鍵で安定ソートする。
+pub(crate) fn in_order(
+    config: &[Diagnostic],
+    plugins: &[Diagnostic],
+    spec: &[Diagnostic],
+) -> Vec<Diagnostic> {
+    let mut all: Vec<Diagnostic> = config.iter().chain(plugins).chain(spec).cloned().collect();
+    all.sort_by(|a, b| key(a).cmp(&key(b)));
+    all
 }
 
 /// ソート鍵（ファイル順・開始位置・コード・メッセージ。重さと終了位置は含まない）。

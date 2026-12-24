@@ -8,6 +8,7 @@ use hozo_common::generated::{Diagnostic, SourceFile};
 
 mod diagnostics;
 mod files;
+mod leaves;
 #[rustfmt::skip]
 pub mod generated;
 mod text;
@@ -22,7 +23,7 @@ pub fn run(
     stderr: &mut dyn Write,
 ) -> i32 {
     let ops = generated::Impl::new(
-        Rc::new(diagnostics::InOrder),
+        Rc::new(leaves::Pure),
         Rc::new(files::Files::new(cwd)),
         Rc::new(diagnostics::ByErrors),
         analyzer,
@@ -59,6 +60,14 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         file: &Option<SourceFile>,
     ) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error> {
         hozo_config::generated::Impl::load(self, file)
+    }
+
+    fn barren(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        imported: &Vec<hozo_config::generated::Imported>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::barren(self, loaded, imported)
     }
 
     fn missing(
