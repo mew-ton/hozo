@@ -83,6 +83,7 @@ pub trait Leaves {
     /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
     ///   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
     ///   なければ、読めない。
+    /// - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
     /// - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
     /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
     fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
@@ -391,6 +392,7 @@ impl Impl {
     /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
     ///   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
     ///   なければ、読めない。
+    /// - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
     /// - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
     /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
     pub(crate) fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {

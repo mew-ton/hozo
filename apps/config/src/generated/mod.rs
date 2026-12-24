@@ -5,8 +5,8 @@
 //! 設定: `hozo.toml` の中身を読み、設定の値にする。
 //!
 //! - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
-//! - `hozo.toml` から読む鍵は、`Loaded` のフィールドに当たるものだけ。ほかの鍵は、拒否する（`Requirement.CONFIG_REQ17`、
-//!   決定 CONFIG_ADR7）。
+//! - `hozo.toml` に書ける鍵は、`Requirement.CONFIG_REQ17` と `Requirement.CONFIG_REQ18` が挙げるものだけ。ほかの鍵は、
+//!   拒否する（決定 CONFIG_ADR7）。
 //! - 単位（`[[emit]]`）は、op `units` が確かめる: 単位ごとに、入っているプラグインに照らした材料（`Resolved`）を、一度だけ作り、
 //!   規則ごとの配線が、材料から、診断を選ぶ（決定 CONFIG_ADR7）。
 //! - 読む語彙のファイルは、op `vocabulary` が選ぶ: 入っているプラグイン（`installed`）のうち、語彙を読むプラグイン（`readers`）の、

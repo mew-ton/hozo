@@ -1279,7 +1279,7 @@ impl Resolved {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Units {
     /// 使える単位。書いた順
-    pub units: Vec<Unit>,
+    pub usable: Vec<Unit>,
     /// 単位と、オプションの誤り。マニフェストの誤りは、op `vocabulary` が返す
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
@@ -1287,7 +1287,7 @@ pub struct Units {
 impl hozo_runtime::Json for Units {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
-        hozo_runtime::json::write_field(&mut m, "units", &self.units)?;
+        hozo_runtime::json::write_field(&mut m, "usable", &self.usable)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
         hozo_runtime::json::end_object(m)
     }
@@ -1305,13 +1305,13 @@ impl hozo_runtime::json::Object for Units {
         let mut f1 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
-                "units" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "usable" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
-            units: hozo_runtime::json::required(f0, "units")?,
+            usable: hozo_runtime::json::required(f0, "usable")?,
             diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
         })
     }
@@ -1321,7 +1321,7 @@ impl hozo_runtime::Validate for Units {}
 
 /// Units の下書き。値を入れてから、Units::build で仕上げる。
 pub struct UnitsDraft {
-    pub units: Vec<Unit>,
+    pub usable: Vec<Unit>,
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
 
@@ -1329,7 +1329,7 @@ impl Units {
     /// 下書きから Units を仕上げる。
     pub fn build(draft: UnitsDraft) -> Result<Units, hozo_runtime::ValidationError> {
         let value = Units {
-            units: draft.units,
+            usable: draft.usable,
             diagnostics: draft.diagnostics,
         };
         hozo_runtime::Validate::validate(&value)?;

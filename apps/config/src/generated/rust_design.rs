@@ -136,7 +136,7 @@ pub trait Requirements {
     /// | `namespace`、`transpilers`、`out` のどれかが、ないか、空（分類 `Filled` の `Lacking`） | 単位ごとに一つ。`CFG_REQ5` |
     /// | `out` が、ルートの下のディレクトリでない（分類 `Placed` の `Outside`） | 単位ごとに一つ。`CFG_REQ3` |
     /// | `transpilers` に、同じ名前を、二度書いている（葉 `repeated`） | 二度目から後の、書いた一つごと。`CFG_REQ3` |
-    /// 指している設計: hozo.config.lacking、hozo.config.misplaced、hozo.config.doubled、hozo.config.soundOne、hozo.config.sound、hozo.config.shapeMistakes、hozo.config.shapes、hozo.config.written、hozo.config.units
+    /// 指している設計: hozo.config.lackingMistakes、hozo.config.outsideMistakes、hozo.config.doubledMistakes、hozo.config.soundOne、hozo.config.sound、hozo.config.ownMistakes、hozo.config.eachOwnMistakes、hozo.config.settingMistakes、hozo.config.units
     fn config_req20(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req21 は、要求 hozo.config.Requirement.CONFIG_REQ21: オプションのテーブルの名前は、トランスパイラの名前。
     ///
@@ -144,11 +144,11 @@ pub trait Requirements {
     ///   名前の組ごとに、診断（`CFG_REQ14`）にする。その単位は、使う。
     /// - `[options.<名前>]` の `<名前>` が、使える単位の、どの `transpilers` にもなければ（葉 `idleOptions`）、名前ごとに、診断
     ///   （`CFG_REQ17`）にする。
-    /// 指している設計: hozo.config.strayOptionMistakes、hozo.config.idleOptionMistakes、hozo.config.shapeMistakes、hozo.config.shapes、hozo.config.written、hozo.config.units
+    /// 指している設計: hozo.config.strayOptionMistakes、hozo.config.idleOptionMistakes、hozo.config.ownMistakes、hozo.config.eachOwnMistakes、hozo.config.settingMistakes、hozo.config.units
     fn config_req21(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req22 は、要求 hozo.config.Requirement.CONFIG_REQ22: 使える単位の二つの `out` が、同じディレクトリか、一方が他方の下にあれば（葉 `overlaps`）、単位の組ごとに、診断
     /// （`CFG_REQ10`）にする。どちらの単位も、使う。
-    /// 指している設計: hozo.config.overlapMistakes、hozo.config.written、hozo.config.units
+    /// 指している設計: hozo.config.overlapMistakes、hozo.config.settingMistakes、hozo.config.units
     fn config_req22(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req23 は、要求 hozo.config.Requirement.CONFIG_REQ23: 使える単位の `transpilers` の名前は、入っているプラグイン（配線 `installed`）の、ちょうど一つが提供する。
     ///
@@ -156,13 +156,13 @@ pub trait Requirements {
     /// - 二つ以上のプラグインが提供する名前（`Resolved.contested`）は、単位と名前の組ごとに、診断（`CFG_REQ8`）にする。
     /// - 下の要求（`Requirement.CONFIG_REQ24`〜`Requirement.CONFIG_REQ27`）が見るのは、提供するプラグインが、ちょうど一つの
     ///   トランスパイラ（`Resolved.certain`）だけ。
-    /// 指している設計: hozo.config.unprovided、hozo.config.contested、hozo.config.offered、hozo.config.provided、hozo.config.matched、hozo.config.units
+    /// 指している設計: hozo.config.unprovidedMistakes、hozo.config.contestedMistakes、hozo.config.offerMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
     fn config_req23(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req24 は、要求 hozo.config.Requirement.CONFIG_REQ24: 一つの単位のトランスパイラ（`Resolved.certain`）の `language` が、そろっていなければ（分類 `Languages` の `Mixed`）、
     /// 単位ごとに、診断（`CFG_REQ9`）を一つ返す。
-    /// 指している設計: hozo.config.mixed、hozo.config.offered、hozo.config.provided、hozo.config.matched、hozo.config.units
+    /// 指している設計: hozo.config.mixedMistakes、hozo.config.offerMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
     fn config_req24(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req25 は、要求 hozo.config.Requirement.CONFIG_REQ25: 単位のトランスパイラ（`Resolved.certain`）が、マニフェストの `requires` に書いた名前は、入っていて、指すものが、一つに決まる。
+    /// config_req25 は、要求 hozo.config.Requirement.CONFIG_REQ25: 単位のトランスパイラ（`Resolved.certain`）が、マニフェストの `requires` に書いた名前は、入っていて、指すものが、一つに決まり、トランスパイラの名前なら、その単位の `transpilers` にある。
     ///
     /// | `requires` の名前 | 診断 |
     /// |---|---|
@@ -171,15 +171,15 @@ pub trait Requirements {
     /// | トランスパイラの名前でも、プラグインの名前でもない（`Resolved.uninstalled`） | 単位と名前の組ごとに一つ。`CFG_REQ18` |
     ///
     /// トランスパイラの名前は、入っているプラグインのどれかが提供する名前。
-    /// 指している設計: hozo.config.unlisted、hozo.config.ambiguous、hozo.config.uninstalled、hozo.config.depended、hozo.config.provided、hozo.config.matched、hozo.config.units
+    /// 指している設計: hozo.config.unlistedMistakes、hozo.config.ambiguousMistakes、hozo.config.uninstalledMistakes、hozo.config.requiresMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
     fn config_req25(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req26 は、要求 hozo.config.Requirement.CONFIG_REQ26: 単位のベース（`Resolved.bases`）が、ちょうど一つでなければ（分類 `Based` の `Baseless` と `Crowded`）、単位ごとに、診断
     /// （`CFG_REQ13`）を一つ返す。ベースが決まらない単位（`Based` の `Unsettled`）には、返さない。
-    /// 指している設計: hozo.config.based、hozo.config.depended、hozo.config.provided、hozo.config.matched、hozo.config.units
+    /// 指している設計: hozo.config.basesMistakes、hozo.config.requiresMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
     fn config_req26(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req27 は、要求 hozo.config.Requirement.CONFIG_REQ27: 一つの単位の、二つ以上のトランスパイラ（`Resolved.certain`）が、マニフェストの `seams` に、同じデコレータを書いていれば
     /// （葉 `sharedSeams`）、単位とデコレータの組ごとに、診断（`CFG_REQ16`）にする。
-    /// 指している設計: hozo.config.seamed、hozo.config.provided、hozo.config.matched、hozo.config.units
+    /// 指している設計: hozo.config.sharedSeamMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
     fn config_req27(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req28 は、要求 hozo.config.Requirement.CONFIG_REQ28: 語彙を選ぶのに使う、単位のトランスパイラの名前は、使える単位（`Requirement.CONFIG_REQ20`）のもの（葉 `transpilerNames`）
     /// 指している設計: hozo.config.vocabulary、hozo.config.unitTranspilers、hozo.config.chosenFiles
