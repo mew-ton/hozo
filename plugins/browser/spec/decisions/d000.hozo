@@ -60,7 +60,7 @@ namespace hozo.decisions.browser {
      * @adr.alternative UI の共通概念（`Loading`・`Simulate`・`render`）もすべて `plugins/browser` 配下へ置く: モバイル・デスクトップ等の非 Web UI へ共通語彙として流用できない
      * @adr.alternative `html.Element` と `ui.Semantic` を別系統のままにして変換アダプタを都度書かせる: Web 接地時に全要素の変換ボイラープレートが発生し、ゼロから設計した仕様への後載せが煩雑になる
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR10;
   }
 }
