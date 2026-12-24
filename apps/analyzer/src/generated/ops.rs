@@ -18,7 +18,8 @@ pub trait Ops {
     /// 引数:
     ///   - files: 仕様のファイル
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
-    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Analysis, hozo_runtime::Error>;
+    ///   - projects: 別のプロジェクト。設定に書いた順で、相手が読んでいる相手は、その後ろ
+    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<ProjectFiles>) -> Result<Analysis, hozo_runtime::Error>;
 
     /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
@@ -107,7 +108,27 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.indexed"))
     }
 
-    /// valid_unique は前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言を探す。位置は、その宣言の名前
+    /// foreign_files はプロジェクトのファイルを、渡した順に、一つの並びにする
+    fn foreign_files(&self, projects: &Vec<ProjectFiles>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.foreignFiles"))
+    }
+
+    /// joined は名前の段の材料に、別のプロジェクトのファイルを読んだものを足す。
+    ///
+    /// 引数:
+    ///   - names: 仕様と語彙の、名前の段の材料
+    ///   - foreign: 葉 `foreignFiles` の並びを読んだもの
+    ///   - projects: 別のプロジェクト
+    fn joined(&self, names: &Names, foreign: &Wired, projects: &Vec<ProjectFiles>) -> Result<Names, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.joined"))
+    }
+
+    /// valid_visible は別のプロジェクトの、見えない宣言を指す、宣言の木の名前を探す。位置は、その名前
+    fn valid_visible(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validVisible"))
+    }
+
+    /// valid_unique は前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言を探す。位置は、その宣言の名前。別のプロジェクトの宣言は、`Requirement.ANALYZER_REQ102`
     fn valid_unique(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validUnique"))
     }
@@ -337,6 +358,16 @@ pub trait Leaves {
     fn valid_never_ops(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validNeverOps"))
     }
+
+    /// kept は診断のうち、別のプロジェクトのファイルを指さないもの。並びは、そのまま
+    fn kept(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.kept"))
+    }
+
+    /// unreadable は構文の誤りか、error の診断のあった、別のプロジェクトの `dir`。並びは、渡した順
+    fn unreadable(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>, names: &Names) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.unreadable"))
+    }
 }
 
 /// ScopedCalls は、op hozo.analyzer.scoped の calls に書いた相手。Leaves::scoped の中身が呼べるのは、これだけ。Impl が実装する。
@@ -483,7 +514,27 @@ impl Impl {
         self.leaves.indexed(spec, vocabulary)
     }
 
-    /// valid_unique は前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言を探す。位置は、その宣言の名前
+    /// foreign_files はプロジェクトのファイルを、渡した順に、一つの並びにする
+    pub(crate) fn foreign_files(&self, projects: &Vec<ProjectFiles>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.leaves.foreign_files(projects)
+    }
+
+    /// joined は名前の段の材料に、別のプロジェクトのファイルを読んだものを足す。
+    ///
+    /// 引数:
+    ///   - names: 仕様と語彙の、名前の段の材料
+    ///   - foreign: 葉 `foreignFiles` の並びを読んだもの
+    ///   - projects: 別のプロジェクト
+    pub(crate) fn joined(&self, names: &Names, foreign: &Wired, projects: &Vec<ProjectFiles>) -> Result<Names, hozo_runtime::Error> {
+        self.leaves.joined(names, foreign, projects)
+    }
+
+    /// valid_visible は別のプロジェクトの、見えない宣言を指す、宣言の木の名前を探す。位置は、その名前
+    pub(crate) fn valid_visible(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_visible(names)
+    }
+
+    /// valid_unique は前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言を探す。位置は、その宣言の名前。別のプロジェクトの宣言は、`Requirement.ANALYZER_REQ102`
     pub(crate) fn valid_unique(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_unique(names)
     }
@@ -713,6 +764,16 @@ impl Impl {
     pub(crate) fn valid_never_ops(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_never_ops(names)
     }
+
+    /// kept は診断のうち、別のプロジェクトのファイルを指さないもの。並びは、そのまま
+    pub(crate) fn kept(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.leaves.kept(diagnostics, names)
+    }
+
+    /// unreadable は構文の誤りか、error の診断のあった、別のプロジェクトの `dir`。並びは、渡した順
+    pub(crate) fn unreadable(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>, names: &Names) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.unreadable(diagnostics, names)
+    }
 }
 
 impl Ops for Impl {
@@ -720,8 +781,8 @@ impl Ops for Impl {
         Impl::parse(self, files, vocabulary)
     }
 
-    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Analysis, hozo_runtime::Error> {
-        Impl::analyze(self, files, vocabulary)
+    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<ProjectFiles>) -> Result<Analysis, hozo_runtime::Error> {
+        Impl::analyze(self, files, vocabulary, projects)
     }
 
     fn references(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Reference>, hozo_runtime::Error> {

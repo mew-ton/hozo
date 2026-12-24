@@ -123,6 +123,47 @@ pub struct IndexedCase {
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Names, hozo_runtime::Error>)>>,
 }
 
+/// ForeignFilesCases は、op hozo.analyzer.foreignFiles の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ForeignFilesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ForeignFilesCase;
+}
+
+/// ForeignFilesCase は、op hozo.analyzer.foreignFiles の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ForeignFilesCase {
+    pub projects: Vec<crate::generated::ProjectFiles>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>)>>,
+}
+
+/// JoinedCases は、op hozo.analyzer.joined の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait JoinedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> JoinedCase;
+}
+
+/// JoinedCase は、op hozo.analyzer.joined の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct JoinedCase {
+    pub names: crate::generated::Names,
+    pub foreign: crate::generated::Wired,
+    pub projects: Vec<crate::generated::ProjectFiles>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Names, hozo_runtime::Error>)>>,
+}
+
+/// ValidVisibleCases は、op hozo.analyzer.validVisible の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidVisibleCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidVisibleCase;
+}
+
+/// ValidVisibleCase は、op hozo.analyzer.validVisible の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidVisibleCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// ValidUniqueCases は、op hozo.analyzer.validUnique の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidUniqueCases {
     /// ok は、正常に終わるケース。
@@ -730,6 +771,34 @@ pub struct ValidNeverOpsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// KeptCases は、op hozo.analyzer.kept の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait KeptCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> KeptCase;
+}
+
+/// KeptCase は、op hozo.analyzer.kept の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct KeptCase {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>)>>,
+}
+
+/// UnreadableCases は、op hozo.analyzer.unreadable の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnreadableCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnreadableCase;
+}
+
+/// UnreadableCase は、op hozo.analyzer.unreadable の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnreadableCase {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -742,6 +811,9 @@ pub trait LeafCases {
     fn mistakes(&self) -> &dyn MistakesCases;
     fn trees_of(&self) -> &dyn TreesOfCases;
     fn indexed(&self) -> &dyn IndexedCases;
+    fn foreign_files(&self) -> &dyn ForeignFilesCases;
+    fn joined(&self) -> &dyn JoinedCases;
+    fn valid_visible(&self) -> &dyn ValidVisibleCases;
     fn valid_unique(&self) -> &dyn ValidUniqueCases;
     fn valid_vocabulary_unique(&self) -> &dyn ValidVocabularyUniqueCases;
     fn valid_core_names(&self) -> &dyn ValidCoreNamesCases;
@@ -788,6 +860,8 @@ pub trait LeafCases {
     fn valid_op_clauses(&self) -> &dyn ValidOpClausesCases;
     fn valid_relations(&self) -> &dyn ValidRelationsCases;
     fn valid_never_ops(&self) -> &dyn ValidNeverOpsCases;
+    fn kept(&self) -> &dyn KeptCases;
+    fn unreadable(&self) -> &dyn UnreadableCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -877,6 +951,36 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.indexed/OK", || {
         let k = c.indexed().ok();
         let got = leaves.indexed(&k.spec, &k.vocabulary);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.foreignFiles/OK", || {
+        let k = c.foreign_files().ok();
+        let got = leaves.foreign_files(&k.projects);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.joined/OK", || {
+        let k = c.joined().ok();
+        let got = leaves.joined(&k.names, &k.foreign, &k.projects);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validVisible/OK", || {
+        let k = c.valid_visible().ok();
+        let got = leaves.valid_visible(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -1337,6 +1441,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validNeverOps/OK", || {
         let k = c.valid_never_ops().ok();
         let got = leaves.valid_never_ops(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.kept/OK", || {
+        let k = c.kept().ok();
+        let got = leaves.kept(&k.diagnostics, &k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.unreadable/OK", || {
+        let k = c.unreadable().ok();
+        let got = leaves.unreadable(&k.diagnostics, &k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

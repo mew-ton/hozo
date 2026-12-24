@@ -12,6 +12,14 @@ impl Impl {
         return self.wired(&heads);
     }
 
+    /// across は仕様、語彙、別のプロジェクトのファイルから、名前の段の材料を作る
+    pub(crate) fn across(&self, spec: &Wired, vocabulary: &Wired, projects: &Vec<ProjectFiles>) -> Result<Names, hozo_runtime::Error> {
+        let files: Vec<hozo_common::generated::SourceFile> = self.foreign_files(&projects)?;
+        let foreign: Wired = self.read_files(&files)?;
+        let own: Names = self.indexed(&spec, &vocabulary)?;
+        return self.joined(&own, &foreign, &projects);
+    }
+
     /// diagnostic は誤り一つの診断: 重要度は error。位置は、誤りの字句
     pub(crate) fn diagnostic(&self, error: &ParseError) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
         return Ok(hozo_common::generated::Diagnostic {
@@ -79,12 +87,23 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// resolution_diagnostics は名前を見分けられるかの誤りの診断: 宣言どうしで紛れる名前、名前が指す先の順
+    /// visibility_diagnostics は別のプロジェクトの、見えない宣言を指す名前の診断
+    pub(crate) fn visibility_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let hidden: Vec<ParseError> = self.valid_visible(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for error in hidden.iter() {
+            diagnostics.push(self.diagnostic(&error)?);
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// resolution_diagnostics は名前を見分けられるかの誤りの診断: 宣言どうしで紛れる名前、名前が指す先、別のプロジェクトの見えない宣言を指す名前の順
     pub(crate) fn resolution_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let distinctness: Vec<hozo_common::generated::Diagnostic> = self.distinctness_diagnostics(&names)?;
         let targets: Vec<hozo_common::generated::Diagnostic> = self.target_diagnostics(&names)?;
+        let visibility: Vec<hozo_common::generated::Diagnostic> = self.visibility_diagnostics(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&distinctness), <Vec<hozo_common::generated::Diagnostic>>::clone(&targets)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&distinctness), <Vec<hozo_common::generated::Diagnostic>>::clone(&targets), <Vec<hozo_common::generated::Diagnostic>>::clone(&visibility)].iter() {
             for found in part.iter() {
                 diagnostics.push(<hozo_common::generated::Diagnostic>::clone(&found));
             }
@@ -400,6 +419,17 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
+    /// judged は見つけた誤りを、読む側の診断と、読めなかった別のプロジェクトに分ける
+    pub(crate) fn judged(&self, spec: &Wired, vocabulary: &Wired, names: &Names) -> Result<Judged, hozo_runtime::Error> {
+        let all: Vec<hozo_common::generated::Diagnostic> = self.all_diagnostics(&spec, &vocabulary, &names)?;
+        let own: Vec<hozo_common::generated::Diagnostic> = self.kept(&all, &names)?;
+        let broken: Vec<String> = self.unreadable(&all, &names)?;
+        return Ok(Judged {
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&own),
+            unreadable: <Vec<String>>::clone(&broken),
+        });
+    }
+
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、配線 `allDiagnostics`。
     ///
     /// 引数:
@@ -417,15 +447,17 @@ impl Impl {
     /// 引数:
     ///   - files: 仕様のファイル
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
-    pub fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Analysis, hozo_runtime::Error> {
+    ///   - projects: 別のプロジェクト。設定に書いた順で、相手が読んでいる相手は、その後ろ
+    pub fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<ProjectFiles>) -> Result<Analysis, hozo_runtime::Error> {
         let spec: Wired = self.read_files(&files)?;
         let supplied: Wired = self.read_files(&vocabulary)?;
-        let names: Names = self.indexed(&spec, &supplied)?;
+        let names: Names = self.across(&spec, &supplied, &projects)?;
         let program: hozo_ir::generated::Program = self.built(&names)?;
-        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.all_diagnostics(&spec, &supplied, &names)?;
+        let found: Judged = self.judged(&spec, &supplied, &names)?;
         return Ok(Analysis {
             program: <hozo_ir::generated::Program>::clone(&program),
-            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&found.diagnostics),
+            unreadable: <Vec<String>>::clone(&found.unreadable),
         });
     }
 

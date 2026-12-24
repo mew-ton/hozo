@@ -405,13 +405,147 @@ const _: fn() = || {
     ambient::<Names>();
 };
 
+/// ProjectFiles は別のプロジェクト一つの、仕様のファイル
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProjectFiles {
+    /// プロジェクトのルート。読む側のルートからの相対パス。`Program.projects` の `dir` になる
+    pub dir: String,
+    /// 読む側の設定の `projects` に、書いてあるか。偽なら、相手が読んでいる相手
+    pub direct: bool,
+    /// 仕様のファイル。`SourceFile.path` は、診断と、IR の位置に書くパスで、仕様のファイル、語彙のファイル、ほかのプロジェクトのファイルの、どのパスとも違う
+    pub files: Vec<hozo_common::generated::SourceFile>,
+}
+
+impl hozo_runtime::Json for ProjectFiles {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "dir", &self.dir)?;
+        hozo_runtime::json::write_field(&mut m, "direct", &self.direct)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for ProjectFiles {
+    const NAME: &'static str = "hozo.analyzer.ProjectFiles";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "dir" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "direct" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "files" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            dir: hozo_runtime::json::required(f0, "dir")?,
+            direct: hozo_runtime::json::required(f1, "direct")?,
+            files: hozo_runtime::json::required(f2, "files")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for ProjectFiles {}
+
+/// ProjectFiles の下書き。値を入れてから、ProjectFiles::build で仕上げる。
+pub struct ProjectFilesDraft {
+    pub dir: String,
+    pub direct: bool,
+    pub files: Vec<hozo_common::generated::SourceFile>,
+}
+
+impl ProjectFiles {
+    /// 下書きから ProjectFiles を仕上げる。
+    pub fn build(draft: ProjectFilesDraft) -> Result<ProjectFiles, hozo_runtime::ValidationError> {
+        let value = ProjectFiles {
+            dir: draft.dir,
+            direct: draft.direct,
+            files: draft.files,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Judged は配線 `judged` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Judged {
+    /// 仕様のファイルと、語彙のファイルの診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 解析に誤りのあった、別のプロジェクトの `dir`
+    pub unreadable: Vec<String>,
+}
+
+impl hozo_runtime::Json for Judged {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "unreadable", &self.unreadable)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Judged {
+    const NAME: &'static str = "hozo.analyzer.Judged";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "unreadable" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
+            unreadable: hozo_runtime::json::required(f1, "unreadable")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Judged {}
+
+/// Judged の下書き。値を入れてから、Judged::build で仕上げる。
+pub struct JudgedDraft {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub unreadable: Vec<String>,
+}
+
+impl Judged {
+    /// 下書きから Judged を仕上げる。
+    pub fn build(draft: JudgedDraft) -> Result<Judged, hozo_runtime::ValidationError> {
+        let value = Judged {
+            diagnostics: draft.diagnostics,
+            unreadable: draft.unreadable,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Analysis は op `analyze` が返すもの
 #[derive(Debug, Clone, PartialEq)]
 pub struct Analysis {
-    /// 仕様と語彙の IR
+    /// 仕様と語彙と、別のプロジェクトの見せる宣言の IR
     pub program: hozo_ir::generated::Program,
-    /// 見つけた誤りの診断
+    /// 見つけた誤りの診断。別のプロジェクトのファイルを指すものは、含まない
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 解析に誤りのあった、別のプロジェクトの `dir`
+    pub unreadable: Vec<String>,
 }
 
 impl hozo_runtime::Json for Analysis {
@@ -419,6 +553,7 @@ impl hozo_runtime::Json for Analysis {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "program", &self.program)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "unreadable", &self.unreadable)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -433,16 +568,19 @@ impl hozo_runtime::json::Object for Analysis {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "program" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "unreadable" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             program: hozo_runtime::json::required(f0, "program")?,
             diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+            unreadable: hozo_runtime::json::required(f2, "unreadable")?,
         })
     }
 }
@@ -453,6 +591,7 @@ impl hozo_runtime::Validate for Analysis {}
 pub struct AnalysisDraft {
     pub program: hozo_ir::generated::Program,
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub unreadable: Vec<String>,
 }
 
 impl Analysis {
@@ -461,6 +600,7 @@ impl Analysis {
         let value = Analysis {
             program: draft.program,
             diagnostics: draft.diagnostics,
+            unreadable: draft.unreadable,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
