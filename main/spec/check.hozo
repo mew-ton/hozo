@@ -82,9 +82,10 @@ namespace hozo.check {
      * @spec.rule 運ぶ `implicit calls`（`carried.calls`）: 宣言と引数デコレータの `implicit calls` を重複保持で収集。`op` 適用時は `Sig` へ加算（`rel`/`succ` は `unknown`）、`effect fn` 適用時は相手 `throws` を `Effect.throws` へ加算し `reads`/別 `effects` 持ちは `DEC_REQ28`、`read fn` 適用時は `throws`/`effects` 持ちは `DEC_REQ28`
      * @spec.rule コメントタグ: `@hint` かつ単一 `string`/`string?` 引数（残り引数・名前付き別名不可）のデコレータのみ許可（違反 `DEC_REQ25`）。通常の適用と同等に `DEC_REQ13` 等を検査
      * @spec.rule デコレータ本体: 適用先へ展開した配線として計算する。`catches` 節不可（`DEC_REQ18`）、`try` 内 `next()` は先頭文のみで `catch` 内不可（`DEC_REQ15`）、`try` 内に `next()` を持ち `catch` が「返らない」でないものは値/`never` を返す op へ適用不可（`DEC_REQ23`）、他名前空間 op 適用時は本体内呼出が `export` op のみ（`DEC_REQ20`）、`never` op 適用時は `next()` 後続文不可（`DEC_REQ21`）。本体内呼出の `BIND_REQ4`/`Call.bound`/`disjoint` 検査は未適用（未決: #737）
+     * @spec.rule 呼び出し式デコレータ（`LANG_ADR512`）: `for call` デコレータおよび既存の `decorator fn` を呼び出し式の直前へ適用し、`decorator fn` はその 1 呼び出しを `next()` と見なして呼び出し元の型計算へ合成する方針とする（詳細検査・実装は未決: #737）
      */
     @spec.follows(hozo.grammar.GrammarSpec.DecoratorDeclarations, hozo.grammar.GrammarSpec.DocComments)
-    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.language.Decision400.LANG_ADR430, hozo.decisions.design.Decision000.DESIGN_ADR20, hozo.decisions.language.Decision200.LANG_ADR295)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.language.Decision400.LANG_ADR430, hozo.decisions.design.Decision000.DESIGN_ADR20, hozo.decisions.language.Decision200.LANG_ADR295, hozo.decisions.language.Decision500.LANG_ADR512)
     DecoratorsInAnalysis;
 
     /**
