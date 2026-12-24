@@ -1893,6 +1893,206 @@ impl Disjointed {
     }
 }
 
+/// Target は出力の単位（設定の `[[emit]]`）一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Target {
+    /// 出力する名前空間
+    pub namespace: String,
+    /// 読んだ仕様のファイルのうち、この単位の対象のもののパス
+    pub files: Vec<String>,
+    /// この単位のトランスパイラが、対応しないデコレータの FQN
+    pub unsupported: Vec<String>,
+}
+
+impl hozo_runtime::Json for Target {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::write_field(&mut m, "unsupported", &self.unsupported)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Target {
+    const NAME: &'static str = "hozo.lint.Target";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "namespace" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "files" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "unsupported" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            namespace: hozo_runtime::json::required(f0, "namespace")?,
+            files: hozo_runtime::json::required(f1, "files")?,
+            unsupported: hozo_runtime::json::required(f2, "unsupported")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Target {}
+
+/// Target の下書き。値を入れてから、Target::build で仕上げる。
+pub struct TargetDraft {
+    pub namespace: String,
+    pub files: Vec<String>,
+    pub unsupported: Vec<String>,
+}
+
+impl Target {
+    /// 下書きから Target を仕上げる。
+    pub fn build(draft: TargetDraft) -> Result<Target, hozo_runtime::ValidationError> {
+        let value = Target {
+            namespace: draft.namespace,
+            files: draft.files,
+            unsupported: draft.unsupported,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Emitting は出力の単位のすべてと、どの単位にも共通のもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Emitting {
+    pub targets: Vec<Target>,
+    /// どの単位でも、対象のファイル: 語彙のファイルのパス
+    pub shared: Vec<String>,
+    /// 設定の、どれかの単位のトランスパイラが、解釈するデコレータの FQN
+    pub interpreted: Vec<String>,
+}
+
+impl hozo_runtime::Json for Emitting {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "targets", &self.targets)?;
+        hozo_runtime::json::write_field(&mut m, "shared", &self.shared)?;
+        hozo_runtime::json::write_field(&mut m, "interpreted", &self.interpreted)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Emitting {
+    const NAME: &'static str = "hozo.lint.Emitting";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "targets" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "shared" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "interpreted" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            targets: hozo_runtime::json::required(f0, "targets")?,
+            shared: hozo_runtime::json::required(f1, "shared")?,
+            interpreted: hozo_runtime::json::required(f2, "interpreted")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Emitting {}
+
+/// Emitting の下書き。値を入れてから、Emitting::build で仕上げる。
+pub struct EmittingDraft {
+    pub targets: Vec<Target>,
+    pub shared: Vec<String>,
+    pub interpreted: Vec<String>,
+}
+
+impl Emitting {
+    /// 下書きから Emitting を仕上げる。
+    pub fn build(draft: EmittingDraft) -> Result<Emitting, hozo_runtime::ValidationError> {
+        let value = Emitting {
+            targets: draft.targets,
+            shared: draft.shared,
+            interpreted: draft.interpreted,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Attached は単位の対象の宣言か、そのフィールドか、ケースに付けたデコレータ一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Attached {
+    pub application: hozo_ir::generated::Application,
+    /// 付けた先: 宣言は、名前。フィールドは、`<model の名前>.<フィールドの名前>`。ケースは、`<分類の名前>.<ケースの名前>`
+    pub holder: String,
+}
+
+impl hozo_runtime::Json for Attached {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "application", &self.application)?;
+        hozo_runtime::json::write_field(&mut m, "holder", &self.holder)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Attached {
+    const NAME: &'static str = "hozo.lint.Attached";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "application" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "holder" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            application: hozo_runtime::json::required(f0, "application")?,
+            holder: hozo_runtime::json::required(f1, "holder")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Attached {}
+
+/// Attached の下書き。値を入れてから、Attached::build で仕上げる。
+pub struct AttachedDraft {
+    pub application: hozo_ir::generated::Application,
+    pub holder: String,
+}
+
+impl Attached {
+    /// 下書きから Attached を仕上げる。
+    pub fn build(draft: AttachedDraft) -> Result<Attached, hozo_runtime::ValidationError> {
+        let value = Attached {
+            application: draft.application,
+            holder: draft.holder,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Level は規則の重要度
 #[derive(Debug, Clone, PartialEq)]
 pub enum Level {

@@ -6,13 +6,15 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// lint は IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）。
+    /// lint は IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）、
+    /// 段 `targeted`。
     ///
     /// 引数:
     ///   - program: 確かめる IR
     ///   - limits: 配線の本体の上限
     ///   - settings: 規則の重要度の設定
-    fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    ///   - emitting: 出力の単位
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>, emitting: &Emitting) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -390,6 +392,27 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.branched"))
     }
 
+    /// attachments は単位の対象の宣言に付けたデコレータ（`Requirement.LINT_REQ5`）。IR の順で、宣言、フィールドかケースの順
+    fn attachments(&self, program: &hozo_ir::generated::Program, unit: &Target, emitting: &Emitting) -> Result<Vec<Attached>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.attachments"))
+    }
+
+    /// valid_supported は単位が対応しないデコレータ（`Target.unsupported`）を探す。照らすのは、デコレータの FQN と、名前付きなら、その FQN
+    fn valid_supported(&self, found: &Vec<Attached>, unit: &Target) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.validSupported"))
+    }
+
+    /// valid_interpreted は本体のない、`@hint` でないデコレータのうち、設定が解釈しないもの（`interpreted` にないもの）を探す。照らすのは、デコレータの
+    /// FQN と、名前付きなら、その FQN
+    fn valid_interpreted(&self, program: &hozo_ir::generated::Program, found: &Vec<Attached>, interpreted: &Vec<String>) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.validInterpreted"))
+    }
+
+    /// targeted は段: 出力の単位ごとに、対象の宣言に付けたデコレータを求めて、確かめる
+    fn targeted(&self, calls: &dyn TargetedCalls, program: &hozo_ir::generated::Program, emitting: &Emitting) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.targeted"))
+    }
+
     /// reported は誤りを、規則の重要度で、診断にする。重要度が `off` の規則の誤りは、捨てる。並びは、誤りの並び
     fn reported(&self, errors: &Vec<LintError>, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.reported"))
@@ -550,6 +573,16 @@ pub trait BranchedCalls {
     fn valid_disjoint_reads(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_disjoint_rows は op hozo.lint.validDisjointRows を呼ぶ。
     fn valid_disjoint_rows(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error>;
+}
+
+/// TargetedCalls は、op hozo.lint.targeted の calls に書いた相手。Leaves::targeted の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait TargetedCalls {
+    /// attachments は op hozo.lint.attachments を呼ぶ。
+    fn attachments(&self, program: &hozo_ir::generated::Program, unit: &Target, emitting: &Emitting) -> Result<Vec<Attached>, hozo_runtime::Error>;
+    /// valid_supported は op hozo.lint.validSupported を呼ぶ。
+    fn valid_supported(&self, found: &Vec<Attached>, unit: &Target) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    /// valid_interpreted は op hozo.lint.validInterpreted を呼ぶ。
+    fn valid_interpreted(&self, program: &hozo_ir::generated::Program, found: &Vec<Attached>, interpreted: &Vec<String>) -> Result<Vec<LintError>, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -938,6 +971,27 @@ impl Impl {
         self.leaves.branched(self, program)
     }
 
+    /// attachments は単位の対象の宣言に付けたデコレータ（`Requirement.LINT_REQ5`）。IR の順で、宣言、フィールドかケースの順
+    pub(crate) fn attachments(&self, program: &hozo_ir::generated::Program, unit: &Target, emitting: &Emitting) -> Result<Vec<Attached>, hozo_runtime::Error> {
+        self.leaves.attachments(program, unit, emitting)
+    }
+
+    /// valid_supported は単位が対応しないデコレータ（`Target.unsupported`）を探す。照らすのは、デコレータの FQN と、名前付きなら、その FQN
+    pub(crate) fn valid_supported(&self, found: &Vec<Attached>, unit: &Target) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_supported(found, unit)
+    }
+
+    /// valid_interpreted は本体のない、`@hint` でないデコレータのうち、設定が解釈しないもの（`interpreted` にないもの）を探す。照らすのは、デコレータの
+    /// FQN と、名前付きなら、その FQN
+    pub(crate) fn valid_interpreted(&self, program: &hozo_ir::generated::Program, found: &Vec<Attached>, interpreted: &Vec<String>) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_interpreted(program, found, interpreted)
+    }
+
+    /// targeted は段: 出力の単位ごとに、対象の宣言に付けたデコレータを求めて、確かめる
+    pub(crate) fn targeted(&self, program: &hozo_ir::generated::Program, emitting: &Emitting) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.targeted(self, program, emitting)
+    }
+
     /// reported は誤りを、規則の重要度で、診断にする。重要度が `off` の規則の誤りは、捨てる。並びは、誤りの並び
     pub(crate) fn reported(&self, errors: &Vec<LintError>, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.leaves.reported(errors, settings)
@@ -945,8 +999,8 @@ impl Impl {
 }
 
 impl Ops for Impl {
-    fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        Impl::lint(self, program, limits, settings)
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>, emitting: &Emitting) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::lint(self, program, limits, settings, emitting)
     }
 }
 
@@ -1217,5 +1271,19 @@ impl BranchedCalls for Impl {
 
     fn valid_disjoint_rows(&self, found: &Vec<Disjointed>) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_disjoint_rows(found)
+    }
+}
+
+impl TargetedCalls for Impl {
+    fn attachments(&self, program: &hozo_ir::generated::Program, unit: &Target, emitting: &Emitting) -> Result<Vec<Attached>, hozo_runtime::Error> {
+        self.attachments(program, unit, emitting)
+    }
+
+    fn valid_supported(&self, found: &Vec<Attached>, unit: &Target) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_supported(found, unit)
+    }
+
+    fn valid_interpreted(&self, program: &hozo_ir::generated::Program, found: &Vec<Attached>, interpreted: &Vec<String>) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_interpreted(program, found, interpreted)
     }
 }

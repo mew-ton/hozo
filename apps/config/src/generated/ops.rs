@@ -54,6 +54,14 @@ pub trait Ops {
     ///   - loaded: 読んだ設定
     ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
     fn units(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Units, hozo_runtime::Error>;
+
+    /// aimed は使える単位を、読んだ仕様に照らして確かめる。返す診断は、`in` の glob の診断、`namespace` の診断の順。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - namespaces: 仕様にある名前空間の名前
+    fn aimed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -81,10 +89,10 @@ pub trait Leaves {
     /// manifest はマニフェストを読む。読めなければ、ない。
     ///
     /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
-    ///   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
+    ///   `seams`、`interprets`、`unsupported` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
     ///   なければ、読めない。
     /// - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
-    /// - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
+    /// - `vocabulary`、`transpiler`、`requires`、`seams`、`interprets`、`unsupported` がなければ、空。`language` がなければ、空の文字列。
     /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
     fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.manifest"))
@@ -335,11 +343,42 @@ pub trait Leaves {
     fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.sharedSeamMessage"))
     }
+
+    /// unsupported_by は単位のトランスパイラ（`Resolved.certain`）の `unsupported`。最初に出た順で、同じ FQN は、一度だけ
+    fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unsupportedBy"))
+    }
+
+    /// interpreted_by は単位のすべての、トランスパイラ（`Resolved.certain`）の `interprets` と `seams`。最初に出た順（単位、トランスパイラ、`interprets`、
+    /// `seams` の順）で、同じ FQN は、一度だけ
+    fn interpreted_by(&self, each: &Vec<Resolved>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.interpretedBy"))
+    }
+
+    /// unmatched_scope_message は `in` の glob が、どのファイルにも合わない単位のメッセージ。何番目の単位かと、glob を含む。文は、この op の実装が決める
+    fn unmatched_scope_message(&self, found: &Scoped) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unmatchedScopeMessage"))
+    }
+
+    /// absent_namespaces は単位の `namespace` のうち、その名前空間も、子孫も、`namespaces` にないもの。最初に出た順で、同じ名前は、一度だけ。
+    ///
+    /// 引数:
+    ///   - scoped: 使える単位
+    ///   - namespaces: 仕様にある名前空間の名前
+    fn absent_namespaces(&self, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.absentNamespaces"))
+    }
+
+    /// absent_namespace_message は仕様にない `namespace` のメッセージ。名前を含む。文は、この op の実装が決める
+    fn absent_namespace_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.absentNamespaceMessage"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) aim: std::rc::Rc<dyn AimCases>,
     pub(super) based: std::rc::Rc<dyn BasedCases>,
     pub(super) filled: std::rc::Rc<dyn FilledCases>,
     pub(super) languages: std::rc::Rc<dyn LanguagesCases>,
@@ -353,6 +392,7 @@ impl Impl {
     /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
+        aim: std::rc::Rc<dyn AimCases>,
         based: std::rc::Rc<dyn BasedCases>,
         filled: std::rc::Rc<dyn FilledCases>,
         languages: std::rc::Rc<dyn LanguagesCases>,
@@ -363,6 +403,7 @@ impl Impl {
     ) -> Impl {
         Impl {
             leaves,
+            aim,
             based,
             filled,
             languages,
@@ -390,10 +431,10 @@ impl Impl {
     /// manifest はマニフェストを読む。読めなければ、ない。
     ///
     /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
-    ///   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
+    ///   `seams`、`interprets`、`unsupported` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
     ///   なければ、読めない。
     /// - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
-    /// - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
+    /// - `vocabulary`、`transpiler`、`requires`、`seams`、`interprets`、`unsupported` がなければ、空。`language` がなければ、空の文字列。
     /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
     pub(crate) fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         self.leaves.manifest(file)
@@ -644,6 +685,36 @@ impl Impl {
     pub(crate) fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, hozo_runtime::Error> {
         self.leaves.shared_seam_message(found, seam)
     }
+
+    /// unsupported_by は単位のトランスパイラ（`Resolved.certain`）の `unsupported`。最初に出た順で、同じ FQN は、一度だけ
+    pub(crate) fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.unsupported_by(found)
+    }
+
+    /// interpreted_by は単位のすべての、トランスパイラ（`Resolved.certain`）の `interprets` と `seams`。最初に出た順（単位、トランスパイラ、`interprets`、
+    /// `seams` の順）で、同じ FQN は、一度だけ
+    pub(crate) fn interpreted_by(&self, each: &Vec<Resolved>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.interpreted_by(each)
+    }
+
+    /// unmatched_scope_message は `in` の glob が、どのファイルにも合わない単位のメッセージ。何番目の単位かと、glob を含む。文は、この op の実装が決める
+    pub(crate) fn unmatched_scope_message(&self, found: &Scoped) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unmatched_scope_message(found)
+    }
+
+    /// absent_namespaces は単位の `namespace` のうち、その名前空間も、子孫も、`namespaces` にないもの。最初に出た順で、同じ名前は、一度だけ。
+    ///
+    /// 引数:
+    ///   - scoped: 使える単位
+    ///   - namespaces: 仕様にある名前空間の名前
+    pub(crate) fn absent_namespaces(&self, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.absent_namespaces(scoped, namespaces)
+    }
+
+    /// absent_namespace_message は仕様にない `namespace` のメッセージ。名前を含む。文は、この op の実装が決める
+    pub(crate) fn absent_namespace_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.absent_namespace_message(name)
+    }
 }
 
 impl Ops for Impl {
@@ -673,5 +744,9 @@ impl Ops for Impl {
 
     fn units(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Units, hozo_runtime::Error> {
         Impl::units(self, loaded, manifests)
+    }
+
+    fn aimed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::aimed(self, loaded, scoped, namespaces)
     }
 }

@@ -265,6 +265,10 @@ impl SpecFiles {
 pub struct Selection {
     /// 読む語彙のファイル
     pub files: Vec<hozo_config::generated::VocabularyFile>,
+    /// 使える単位
+    pub targets: Vec<hozo_config::generated::Target>,
+    /// 設定が解釈するデコレータの FQN
+    pub interpreted: Vec<String>,
     /// 語彙を選ぶときの診断と、単位の診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
@@ -273,6 +277,8 @@ impl hozo_runtime::Json for Selection {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::write_field(&mut m, "targets", &self.targets)?;
+        hozo_runtime::json::write_field(&mut m, "interpreted", &self.interpreted)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
         hozo_runtime::json::end_object(m)
     }
@@ -288,16 +294,22 @@ impl hozo_runtime::json::Object for Selection {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "files" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "targets" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "interpreted" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             files: hozo_runtime::json::required(f0, "files")?,
-            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+            targets: hozo_runtime::json::required(f1, "targets")?,
+            interpreted: hozo_runtime::json::required(f2, "interpreted")?,
+            diagnostics: hozo_runtime::json::required(f3, "diagnostics")?,
         })
     }
 }
@@ -307,6 +319,8 @@ impl hozo_runtime::Validate for Selection {}
 /// Selection の下書き。値を入れてから、Selection::build で仕上げる。
 pub struct SelectionDraft {
     pub files: Vec<hozo_config::generated::VocabularyFile>,
+    pub targets: Vec<hozo_config::generated::Target>,
+    pub interpreted: Vec<String>,
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
 
@@ -315,6 +329,8 @@ impl Selection {
     pub fn build(draft: SelectionDraft) -> Result<Selection, hozo_runtime::ValidationError> {
         let value = Selection {
             files: draft.files,
+            targets: draft.targets,
+            interpreted: draft.interpreted,
             diagnostics: draft.diagnostics,
         };
         hozo_runtime::Validate::validate(&value)?;

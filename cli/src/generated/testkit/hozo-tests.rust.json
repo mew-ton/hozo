@@ -1,8 +1,9 @@
 {
   "tests": [
-    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 61, "end": 68}},
-    {"name": "hozo.cli.merged/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 71, "end": 78}},
-    {"name": "hozo.cli.reached/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 81, "end": 88}},
+    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 76, "end": 83}},
+    {"name": "hozo.cli.merged/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 86, "end": 93}},
+    {"name": "hozo.cli.reached/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 96, "end": 103}},
+    {"name": "hozo.cli.scopedPaths/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 106, "end": 113}},
     {"name": "hozo.cli.Verdict/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 21, "end": 25}},
     {"name": "hozo.cli.Verdict/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 28, "end": 32}},
     {"name": "hozo.cli.Verdict/Passed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 35, "end": 39}}

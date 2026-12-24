@@ -9,6 +9,7 @@ pub struct LeavesFake {
     pub in_order: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::Diagnostic>), Vec<hozo_common::generated::Diagnostic>>,
     pub merged: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::SourceFile>>,
     pub reached: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded,), hozo_config::generated::Reach>,
+    pub scoped_paths: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<String>), Vec<String>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -28,6 +29,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn reached(&self, calls: &dyn crate::generated::ReachedCalls, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Reach, hozo_runtime::Error> {
         self.fake.reached.call("LeavesFake.reached", (<hozo_config::generated::Loaded>::clone(loaded),), Some(&|| self.real.reached(calls, loaded)))
+    }
+
+    fn scoped_paths(&self, files: &Vec<hozo_common::generated::SourceFile>, patterns: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.scoped_paths.call("LeavesFake.scoped_paths", (<Vec<hozo_common::generated::SourceFile>>::clone(files), <Vec<String>>::clone(patterns)), Some(&|| self.real.scoped_paths(files, patterns)))
     }
 }
 
@@ -146,6 +151,7 @@ pub struct HozoConfigOpsFake {
     pub others: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach), hozo_config::generated::Others>,
     pub vocabulary: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Selected>,
     pub units: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Units>,
+    pub aimed: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_config::generated::Scoped>, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
 }
 
 impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
@@ -176,18 +182,22 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
     fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
         self.units.call("HozoConfigOpsFake.units", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_common::generated::SourceFile>>::clone(manifests)), None)
     }
+
+    fn aimed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.aimed.call("HozoConfigOpsFake.aimed", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_config::generated::Scoped>>::clone(scoped), <Vec<String>>::clone(namespaces)), None)
+    }
 }
 
 /// HozoLintOpsFake は、名前空間 hozo.lint の op（crate::generated::HozoLintOps）のにせもの。メソッドごとに、フィールド一つ。
 /// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
 #[derive(Default)]
 pub struct HozoLintOpsFake {
-    pub lint: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_lint::generated::Limits, Vec<hozo_lint::generated::Setting>), Vec<hozo_common::generated::Diagnostic>>,
+    pub lint: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_lint::generated::Limits, Vec<hozo_lint::generated::Setting>, hozo_lint::generated::Emitting), Vec<hozo_common::generated::Diagnostic>>,
 }
 
 impl crate::generated::HozoLintOps for HozoLintOpsFake {
-    fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        self.lint.call("HozoLintOpsFake.lint", (<hozo_ir::generated::Program>::clone(program), <hozo_lint::generated::Limits>::clone(limits), <Vec<hozo_lint::generated::Setting>>::clone(settings)), None)
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>, emitting: &hozo_lint::generated::Emitting) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.lint.call("HozoLintOpsFake.lint", (<hozo_ir::generated::Program>::clone(program), <hozo_lint::generated::Limits>::clone(limits), <Vec<hozo_lint::generated::Setting>>::clone(settings), <hozo_lint::generated::Emitting>::clone(emitting)), None)
     }
 }
 

@@ -236,3 +236,33 @@ pub fn run_based(cases: &dyn crate::generated::BasedCases, x: &dyn BasedExamples
     });
     s.finish();
 }
+
+/// AimExamples は、分類 hozo.config.Aim の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait AimExamples {
+    /// matched は、ケース Matched に当たる値。
+    fn matched(&self) -> crate::generated::Scoped;
+    /// unmatched は、ケース Unmatched に当たる値。
+    fn unmatched(&self) -> crate::generated::Scoped;
+}
+
+/// run_aim は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_aim に渡し、そのケースになることを確かめる。
+pub fn run_aim(cases: &dyn crate::generated::AimCases, x: &dyn AimExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Aim/Matched", || {
+        match crate::generated::classify_aim(cases, &x.matched()) {
+            Ok(crate::generated::Aim::Matched) => {}
+            Ok(kind) => panic!("want case Matched, got {}", kind.name()),
+            Err(err) => panic!("want case Matched, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Aim/Unmatched", || {
+        match crate::generated::classify_aim(cases, &x.unmatched()) {
+            Ok(crate::generated::Aim::Unmatched) => {}
+            Ok(kind) => panic!("want case Unmatched, got {}", kind.name()),
+            Err(err) => panic!("want case Unmatched, got error {}", err),
+        }
+    });
+    s.finish();
+}
