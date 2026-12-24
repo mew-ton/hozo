@@ -123,7 +123,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.joined"))
     }
 
-    /// valid_visible は別のプロジェクトの、見えない宣言を指す、宣言の木の名前を探す。位置は、その名前
+    /// valid_visible は仕様のファイルと、語彙のファイルの、宣言の木に書いた名前のうち、別のプロジェクトの、見えない宣言を指すものを探す。位置は、その名前
     fn valid_visible(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validVisible"))
     }
@@ -529,7 +529,7 @@ impl Impl {
         self.leaves.joined(names, foreign, projects)
     }
 
-    /// valid_visible は別のプロジェクトの、見えない宣言を指す、宣言の木の名前を探す。位置は、その名前
+    /// valid_visible は仕様のファイルと、語彙のファイルの、宣言の木に書いた名前のうち、別のプロジェクトの、見えない宣言を指すものを探す。位置は、その名前
     pub(crate) fn valid_visible(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_visible(names)
     }
