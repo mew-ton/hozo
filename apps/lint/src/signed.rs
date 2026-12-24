@@ -14,11 +14,11 @@ use crate::generated::{
 };
 use crate::{error, find, walk};
 
-/// 名前空間の順、その中は宣言の順に、op ごとに、材料を求めて、判定を呼ぶ（LINT_REQ3）。
+/// 単位の op ごとに、材料を求めて、判定を呼ぶ。
 pub(crate) fn signed(calls: &dyn SignedCalls, program: &Program) -> Result<Vec<LintError>, Error> {
     let cycles = calls.cycles(program)?;
     let mut errors = Vec::new();
-    for decl in program.namespaces.iter().flat_map(|each| &each.decls) {
+    for decl in find::units(program) {
         let Decl::Op(unit) = decl else {
             continue;
         };

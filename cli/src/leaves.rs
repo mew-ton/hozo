@@ -1,12 +1,16 @@
 //! 状態に触れない葉（`generated::Leaves`）。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet, VecDeque};
 
 use hozo_common::generated::{Diagnostic, SourceFile};
-use hozo_config::generated::Imported;
+use hozo_config::generated::{Imported, Loaded, Opened, Reach};
 use hozo_runtime::Error;
 
+use crate::generated::{Located, ReachedCalls};
 use crate::{diagnostics, generated};
+
+/// 読む側のプロジェクトのディレクトリ（作業ディレクトリ）の綴り。
+const OWN: &str = ".";
 
 pub(crate) struct Pure;
 
@@ -32,5 +36,56 @@ impl generated::Leaves for Pure {
             by_path.entry(&file.path).or_insert(file);
         }
         Ok(by_path.into_values().cloned().collect())
+    }
+
+    /// 近い順にたどり、同じディレクトリは一度だけ読む（CLI_REQ14）。
+    fn reached(&self, calls: &dyn ReachedCalls, loaded: &Loaded) -> Result<Reach, Error> {
+        let own = OWN.to_string();
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut waiting: VecDeque<Located> = VecDeque::new();
+        let mut direct = Vec::new();
+        for written in &loaded.projects {
+            let at = calls.project_at(&own, written)?;
+            if !direct.contains(&at.dir) {
+                direct.push(at.dir.clone());
+            }
+            if seen.insert(at.dir.clone()) {
+                waiting.push_back(at);
+            }
+        }
+        let mut projects = Vec::new();
+        while let Some(at) = waiting.pop_front() {
+            let Some(file) = &at.file else {
+                projects.push(Opened {
+                    dir: at.dir,
+                    loaded: None,
+                    reads: vec![],
+                    files: vec![],
+                    diagnostics: vec![],
+                });
+                continue;
+            };
+            let opening = calls.opened(&at.dir, file)?;
+            let mut reads = Vec::new();
+            for written in &opening.loaded.projects {
+                let next = calls.project_at(&at.dir, written)?;
+                reads.push(next.dir.clone());
+                if seen.insert(next.dir.clone()) {
+                    waiting.push_back(next);
+                }
+            }
+            projects.push(Opened {
+                dir: at.dir,
+                loaded: Some(opening.loaded),
+                reads,
+                files: opening.files,
+                diagnostics: opening.diagnostics,
+            });
+        }
+        Ok(Reach {
+            own,
+            direct,
+            projects,
+        })
     }
 }

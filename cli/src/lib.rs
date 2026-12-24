@@ -86,4 +86,21 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
     ) -> Result<hozo_config::generated::Selected, hozo_runtime::Error> {
         hozo_config::generated::Impl::vocabulary(self, loaded, manifests)
     }
+
+    fn others(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        reach: &hozo_config::generated::Reach,
+    ) -> Result<hozo_config::generated::Others, hozo_runtime::Error> {
+        hozo_config::generated::Impl::others(self, loaded, reach)
+    }
+
+    fn unreadable(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        reach: &hozo_config::generated::Reach,
+        faults: &Vec<String>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::unreadable(self, loaded, reach, faults)
+    }
 }

@@ -8,14 +8,17 @@ use hozo_runtime::Error;
 
 #[rustfmt::skip]
 pub mod generated;
+mod projects;
 
-use generated::{Imported, Loaded, Manifest, Transpiler, VocabularyFile};
+use generated::{
+    Blocked, Imported, Loaded, Manifest, Other, Reach, Ring, Transpiler, VocabularyFile,
+};
 use hozo_lint::generated::{Level, Limits, Setting};
 
 pub struct Config;
 
 impl generated::Leaves for Config {
-    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ6、CONFIG_REQ11〜CONFIG_REQ13）。
+    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ6、CONFIG_REQ11〜CONFIG_REQ13、CONFIG_REQ15）。
     fn load(&self, file: &Option<SourceFile>) -> Result<Loaded, Error> {
         let Some(file) = file else {
             return Ok(defaults(None, vec![]));
@@ -51,6 +54,7 @@ impl generated::Leaves for Config {
         };
         let sources = key("sources").unwrap_or_else(default_sources);
         let imports = key("imports").unwrap_or_default();
+        let projects = key("projects").unwrap_or_default();
         let plugin_dirs = key("plugin_dirs").unwrap_or_default();
         let vocabularies = key("vocabularies").unwrap_or_default();
         let mut limit = |name: &str, default: i64| -> i64 {
@@ -96,6 +100,7 @@ impl generated::Leaves for Config {
             file: path,
             sources,
             imports,
+            projects,
             plugin_dirs,
             vocabularies,
             transpilers,
@@ -262,6 +267,30 @@ impl generated::Leaves for Config {
             .collect())
     }
 
+    fn rings(&self, reach: &Reach) -> Result<Vec<Ring>, Error> {
+        Ok(projects::rings(reach))
+    }
+
+    fn faulty(&self, reach: &Reach) -> Result<Vec<String>, Error> {
+        Ok(projects::faulty(reach))
+    }
+
+    fn blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, Error> {
+        Ok(projects::blocked(reach, faults))
+    }
+
+    fn readable(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Other>, Error> {
+        Ok(projects::readable(reach, faults))
+    }
+
+    fn ring_message(&self, ring: &Ring) -> Result<String, Error> {
+        Ok(projects::ring_message(ring))
+    }
+
+    fn blocked_message(&self, found: &Blocked, reach: &Reach) -> Result<String, Error> {
+        Ok(projects::blocked_message(found, reach))
+    }
+
     fn unmatched_message(&self, pattern: &String) -> Result<String, Error> {
         Ok(format!(
             "`hozo.imports` の {pattern:?} が、どのファイルにも合わない"
@@ -351,6 +380,7 @@ fn defaults(file: Option<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
         file,
         sources: default_sources(),
         imports: vec![],
+        projects: vec![],
         plugin_dirs: vec![],
         vocabularies: vec![],
         transpilers: vec![],

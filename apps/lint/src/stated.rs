@@ -17,20 +17,18 @@ const MISSING_PARAM: &str = "$missing:param";
 /// IR 生成が、行の分類とケースに結びつかない `as` の、分類の代わりに置く名前。
 const MISSING_CLASSIFY: &str = "$missing:classify";
 
-/// 名前空間の順、その中は宣言の順に、状態と効果の宣言ごとに、判定を呼び、その後ろで、`bind` ごとに、判定を呼ぶ（LINT_REQ3）。
+/// 単位の状態と効果の宣言ごとに、判定を呼び、その後ろで、`bind` ごとに、判定を呼ぶ（LINT_REQ3）。
 pub(crate) fn stated(calls: &dyn StatedCalls, program: &Program) -> Result<Vec<LintError>, Error> {
     let mut errors = Vec::new();
-    for namespace in &program.namespaces {
-        for decl in &namespace.decls {
-            match decl {
-                Decl::State(unit) => errors.extend(calls.valid_element(unit)?),
-                Decl::Effect(unit) => {
-                    errors.extend(calls.valid_target_operation(program, unit)?);
-                    errors.extend(calls.valid_row_form(program, unit)?);
-                    errors.extend(calls.valid_effect_throws_once(unit)?);
-                }
-                _ => {}
+    for decl in find::units(program) {
+        match decl {
+            Decl::State(unit) => errors.extend(calls.valid_element(unit)?),
+            Decl::Effect(unit) => {
+                errors.extend(calls.valid_target_operation(program, unit)?);
+                errors.extend(calls.valid_row_form(program, unit)?);
+                errors.extend(calls.valid_effect_throws_once(unit)?);
             }
+            _ => {}
         }
     }
     for unit in &program.binds {
