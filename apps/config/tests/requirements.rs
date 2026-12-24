@@ -13,7 +13,7 @@
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 use hozo_config::generated::rust_design::{run_requirements, Requirements};
 use hozo_config::generated::{
-    Imported, Loaded, Opened, Other, Others, Reach, Selected, VocabularyFile,
+    Imported, Loaded, Opened, Other, Others, Reach, Selected, Unit, Units, VocabularyFile,
 };
 use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
@@ -112,19 +112,61 @@ fn assert_diagnostics(got: &[Diagnostic], want: &[(&str, &str)]) {
     }
 }
 
-/// `hozo.toml` の中身 `content` の、`pluginDirs`、`vocabularies`、`transpilers` が、`want` で、診断がないことを確かめる。
-fn assert_keys(content: &str, want: (&[&str], &[&str], &[&str])) {
+/// `hozo.toml` の中身 `content` の、`pluginDirs`、`vocabularies` が、`want` で、診断がないことを確かめる。
+fn assert_keys(content: &str, want: (&[&str], &[&str])) {
     let got = load(content);
-    let keys = (got.plugin_dirs, got.vocabularies, got.transpilers);
+    let keys = (got.plugin_dirs, got.vocabularies);
     assert_eq!(
         keys,
-        (strings(want.0), strings(want.1), strings(want.2)),
+        (strings(want.0), strings(want.1)),
         "content: {content:?}"
     );
     assert_eq!(got.diagnostics, vec![], "content: {content:?}");
 }
 
-/// 読んだ設定: 設定のファイルは `PATH`、`pluginDirs` は `plugins`。
+/// 単位: `index` 番目、`namespace` は `a`、`out` は `gen/<index>`、`[emit.options]` は、ない。
+fn unit(index: i64, transpilers: &[&str]) -> Unit {
+    Unit {
+        index,
+        namespace: "a".to_string(),
+        transpilers: strings(transpilers),
+        out: format!("gen/{index}"),
+        options: vec![],
+    }
+}
+
+/// 読んだ設定: 設定のファイルは `PATH`、`pluginDirs` は `plugins`、単位が `units`。
+fn with_units(units: Vec<Unit>) -> Loaded {
+    Loaded {
+        units,
+        ..loaded(&[], &[])
+    }
+}
+
+fn units(loaded: &Loaded, manifests: &[SourceFile]) -> Units {
+    match hozo_config::ops().units(loaded, &manifests.to_vec()) {
+        Ok(checked) => checked,
+        Err(err) => panic!("want no error, got {err}"),
+    }
+}
+
+/// 設定 `loaded` の単位を、プラグイン `manifests` で確かめた診断が、`want`（コード。ファイルは、どれも `PATH`）であることを確かめる。
+fn assert_units(loaded: &Loaded, manifests: &[SourceFile], want: &[&str]) {
+    let got = units(loaded, manifests);
+    let want: Vec<(&str, &str)> = want.iter().map(|code| (*code, PATH)).collect();
+    assert_diagnostics(&got.diagnostics, &want);
+}
+
+/// トランスパイラを提供するプラグイン `std`: ベース `go`、`go-b`（言語は go）、`ts`（言語は ts）、`go` に乗る `go-x`、`go` と
+/// `go-x` に乗る `go-y`。
+fn standard() -> SourceFile {
+    manifest(
+        "std",
+        "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"go-b\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"ts\"\nlanguage = \"ts\"\n[[transpiler]]\nname = \"go-x\"\nlanguage = \"go\"\nrequires = [\"go\"]\n[[transpiler]]\nname = \"go-y\"\nlanguage = \"go\"\nrequires = [\"go\", \"go-x\"]\n",
+    )
+}
+
+/// 読んだ設定: 設定のファイルは `PATH`、`pluginDirs` は `plugins`。`transpilers` が空でなければ、それを並べた単位が、一つ。
 fn loaded(vocabularies: &[&str], transpilers: &[&str]) -> Loaded {
     Loaded {
         file: Some(PATH.to_string()),
@@ -133,7 +175,12 @@ fn loaded(vocabularies: &[&str], transpilers: &[&str]) -> Loaded {
         projects: vec![],
         plugin_dirs: strings(&["plugins"]),
         vocabularies: strings(vocabularies),
-        transpilers: strings(transpilers),
+        units: if transpilers.is_empty() {
+            vec![]
+        } else {
+            vec![unit(1, transpilers)]
+        },
+        options: vec![],
         limits: default_limits(),
         settings: vec![],
         diagnostics: vec![],
@@ -325,7 +372,8 @@ impl Requirements for Config {
                         projects: vec![],
                         plugin_dirs: vec![],
                         vocabularies: vec![],
-                        transpilers: vec![],
+                        units: vec![],
+                        options: vec![],
                         limits: default_limits(),
                         settings: vec![],
                         diagnostics: vec![],
@@ -390,22 +438,20 @@ impl Requirements for Config {
             assert_accepted("[hozo]\n", &["**/*.hozo"]);
             assert_accepted("[hozo]\nplugin_dirs = [\"plugins\"]\n", &["**/*.hozo"]);
         });
-        t.case("ほかの鍵は、読まず、確かめない", || {
-            // 知らない鍵
-            assert_accepted("unknown = 1\n[hozo]\nsources = [\"a.hozo\"]\nnope = true\n[server]\nx = 1\n", &["a.hozo"]);
-            // ほかの鍵の、値の型の違い
-            assert_accepted(
-                "emit = 3\n[hozo]\nroot = [1, 2]\nwatch = \"many\"\nsources = [\"a.hozo\"]\n",
-                &["a.hozo"],
-            );
-            // 単位と、オプション
-            assert_accepted(
-                "[hozo]\nsources = [\"a.hozo\"]\n[options.rust]\ncrate = 1\n[[emit]]\nout = \"..\"\nwhat = 1979-05-27\n",
-                &["a.hozo"],
-            );
-            // sources がなくても、同じ
-            assert_accepted("[hozo]\nroot = 5\n[[emit]]\nout = 1\n", &["**/*.hozo"]);
-        });
+        t.case(
+            "ほかの鍵に誤りがあっても、sources は、読む",
+            || {
+                let got =
+                    load("unknown = 1\nemit = 3\n[hozo]\nsources = [\"a.hozo\"]\nnope = true\n");
+                assert_eq!(got.sources, strings(&["a.hozo"]));
+                assert_eq!(
+                    got.diagnostics.len(),
+                    3,
+                    "diagnostics: {:?}",
+                    got.diagnostics
+                );
+            },
+        );
     }
 
     fn config_req3(&self, t: &mut Suite) {
@@ -483,7 +529,7 @@ impl Requirements for Config {
             || {
                 assert_keys(
                     "[hozo]\nplugin_dirs = [\"z\", \"vendor/plugins\", \"a\"]\nvocabularies = [\"http\", \"design\", \"db\"]\n",
-                    (&["z", "vendor/plugins", "a"], &["http", "design", "db"], &[]),
+                    (&["z", "vendor/plugins", "a"], &["http", "design", "db"]),
                 );
             },
         );
@@ -492,25 +538,19 @@ impl Requirements for Config {
             || {
                 assert_keys(
                     "[hozo]\nplugin_dirs = [\"a\", \"b\", \"a\"]\nvocabularies = [\"http\", \"http\"]\n",
-                    (&["a", "b", "a"], &["http", "http"], &[]),
+                    (&["a", "b", "a"], &["http", "http"]),
                 );
             },
         );
         t.case("鍵がなければ、空", || {
-            assert_keys("", (&[], &[], &[]));
-            assert_keys("[hozo]\n", (&[], &[], &[]));
-            assert_keys("[hozo]\nsources = [\"a.hozo\"]\n", (&[], &[], &[]));
-            assert_keys(
-                "[hozo]\nplugin_dirs = [\"plugins\"]\n",
-                (&["plugins"], &[], &[]),
-            );
-            assert_keys("[hozo]\nvocabularies = [\"http\"]\n", (&[], &["http"], &[]));
+            assert_keys("", (&[], &[]));
+            assert_keys("[hozo]\n", (&[], &[]));
+            assert_keys("[hozo]\nsources = [\"a.hozo\"]\n", (&[], &[]));
+            assert_keys("[hozo]\nplugin_dirs = [\"plugins\"]\n", (&["plugins"], &[]));
+            assert_keys("[hozo]\nvocabularies = [\"http\"]\n", (&[], &["http"]));
         });
         t.case("空の配列は、空", || {
-            assert_keys(
-                "[hozo]\nplugin_dirs = []\nvocabularies = []\n",
-                (&[], &[], &[]),
-            );
+            assert_keys("[hozo]\nplugin_dirs = []\nvocabularies = []\n", (&[], &[]));
         });
         let wrong = [
             "5",
@@ -596,104 +636,6 @@ impl Requirements for Config {
                 assert_eq!(got.sources, default_sources());
                 assert_eq!(got.plugin_dirs, strings(&[]));
                 assert_eq!(got.vocabularies, strings(&["http"]));
-            },
-        );
-    }
-
-    fn config_req6(&self, t: &mut Suite) {
-        t.case(
-            "すべての単位の transpilers を、書いた順に並べる",
-            || {
-                assert_keys(
-                    "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\", \"go-http\"]\n[[emit]]\nnamespace = \"b\"\ntranspilers = [\"rust\"]\n",
-                    (&[], &[], &["go", "go-http", "rust"]),
-                );
-            },
-        );
-        t.case(
-            "二つの単位に書いた、同じ名前は、二度並ぶ",
-            || {
-                assert_keys(
-                "[[emit]]\ntranspilers = [\"go\", \"go-http\"]\n[[emit]]\ntranspilers = [\"go\"]\n",
-                (&[], &[], &["go", "go-http", "go"]),
-            );
-            },
-        );
-        t.case("単位がなければ、空", || {
-            assert_keys("", (&[], &[], &[]));
-            assert_keys("[hozo]\nsources = [\"a.hozo\"]\n", (&[], &[], &[]));
-        });
-        t.case("transpilers のない単位は、飛ばす", || {
-            assert_keys(
-                "[[emit]]\nnamespace = \"a\"\n[[emit]]\ntranspilers = [\"rust\"]\n[[emit]]\nout = \"gen\"\n",
-                (&[], &[], &["rust"]),
-            );
-        });
-        t.case("空の transpilers は、名前を足さない", || {
-            assert_keys(
-                "[[emit]]\ntranspilers = []\n[[emit]]\ntranspilers = [\"rust\"]\n",
-                (&[], &[], &["rust"]),
-            );
-        });
-        t.case(
-            "emit が、テーブルの配列でなければ、空で、診断は、返さない",
-            || {
-                assert_keys("emit = 3\n", (&[], &[], &[]));
-                assert_keys("emit = \"go\"\n", (&[], &[], &[]));
-                assert_keys("[emit]\ntranspilers = [\"go\"]\n", (&[], &[], &[]));
-                assert_keys("emit = [1, 2]\n", (&[], &[], &[]));
-            },
-        );
-        t.case(
-            "transpilers が配列でない単位は、飛ばし、ほかの単位は、読む。診断は、返さない",
-            || {
-                assert_keys(
-                    "[[emit]]\ntranspilers = 5\n[[emit]]\ntranspilers = [\"rust\"]\n[[emit]]\ntranspilers = \"go\"\n",
-                    (&[], &[], &["rust"]),
-                );
-            },
-        );
-        t.case(
-            "文字列でない要素のある単位からは、名前を一つも取らない。ほかの単位は、読む。診断は、返さない",
-            || {
-                assert_keys(
-                    "[[emit]]\ntranspilers = [\"a\", 1]\n[[emit]]\ntranspilers = [\"rust\"]\n[[emit]]\ntranspilers = [[\"b\"], \"c\"]\n",
-                    (&[], &[], &["rust"]),
-                );
-            },
-        );
-        t.case(
-            "設定のファイルがないときと、TOML として読めないときは、空",
-            || {
-                assert_eq!(load_file(None).transpilers, strings(&[]));
-                let broken = load("[[emit]]\ntranspilers = [\"go\"]\n[hozo\n");
-                assert_diagnostics(&broken.diagnostics, &[("CFG_REQ3", PATH)]);
-                assert_eq!(broken.transpilers, strings(&[]));
-            },
-        );
-        t.case(
-            "鍵 hozo が、テーブルでなくても、transpilers は、読む",
-            || {
-                let got = load("hozo = 1\n[[emit]]\ntranspilers = [\"go\", \"go-http\"]\n");
-                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
-                assert_eq!(got.transpilers, strings(&["go", "go-http"]));
-            },
-        );
-        t.case(
-            "sources の誤りがあっても、transpilers は、読む",
-            || {
-                let got = load("[hozo]\nsources = 1\n[[emit]]\ntranspilers = [\"go\"]\n");
-                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
-                assert_eq!(got.transpilers, strings(&["go"]));
-            },
-        );
-        t.case(
-            "単位の、ほかの鍵は、読まず、確かめない",
-            || {
-                assert_keys(
-                    "[[emit]]\nout = 1\nsources = \"x\"\nnamespace = [3]\ntranspilers = [\"go\"]\n",
-                    (&[], &[], &["go"]),
-                );
             },
         );
     }
@@ -998,7 +940,8 @@ impl Requirements for Config {
                     projects: vec![],
                     plugin_dirs: vec![],
                     vocabularies: vec![],
-                    transpilers: vec![],
+                    units: vec![],
+                    options: vec![],
                     limits: default_limits(),
                     settings: vec![],
                     diagnostics: vec![],
@@ -1595,7 +1538,7 @@ impl Requirements for Config {
             );
         }
         t.case("ほかの表の鍵 imports は、読まない", || {
-            let got = load("imports = [\"a.hozo\"]\n[lint]\n[other]\nimports = [\"b.hozo\"]\n");
+            let got = load("[lint]\n[options.other]\nimports = [\"b.hozo\"]\n");
             assert_eq!(got.imports, strings(&[]));
             assert_eq!(got.diagnostics, vec![]);
         });
@@ -1754,7 +1697,7 @@ impl Requirements for Config {
             );
         }
         t.case("ほかの表の鍵 projects は、読まない", || {
-            let got = load("projects = [\"a\"]\n[lint]\n[other]\nprojects = [\"b\"]\n");
+            let got = load("[lint]\n[options.other]\nprojects = [\"b\"]\n");
             assert_eq!(got.projects, strings(&[]));
             assert_eq!(got.diagnostics, vec![]);
         });
@@ -2087,6 +2030,712 @@ impl Requirements for Config {
                 assert_diagnostics(&got, &[("CFG_REQ22", PATH)]);
                 assert!(got[0].message.contains("late"));
                 assert_eq!(misread(&reading(), &reach, &strings(&["gone"])), vec![]);
+            },
+        );
+    }
+
+    fn config_req17(&self, t: &mut Suite) {
+        t.case(
+            "トップレベルの、知らない鍵は、鍵ごとに、診断 CFG_REQ3",
+            || {
+                let got = load("unknown = 1\n[server]\nx = 1\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+            },
+        );
+        t.case(
+            "テーブル hozo の、知らない鍵は、鍵ごとに、診断 CFG_REQ3",
+            || {
+                let got = load("[hozo]\nroot = 5\nwatch = \"many\"\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+            },
+        );
+        t.case("書ける鍵だけなら、診断はない", || {
+            let got = load("[hozo]\nsources = [\"a.hozo\"]\nimports = []\nprojects = []\nplugin_dirs = []\nvocabularies = []\nmax_bindings = 1\nmax_nesting = 1\n[lint]\nnaming = \"off\"\n[options.go]\n[[emit]]\nnamespace = \"a\"\n");
+            assert_eq!(got.diagnostics, vec![]);
+        });
+        t.case("知らない鍵があっても、書ける鍵の値は、読む", || {
+            let got = load("extra = true\n[hozo]\nroot = 1\nsources = [\"a.hozo\"]\nplugin_dirs = [\"p\"]\n");
+            assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+            assert_eq!(got.sources, strings(&["a.hozo"]));
+            assert_eq!(got.plugin_dirs, strings(&["p"]));
+        });
+        t.case("[lint] の鍵は、確かめない", || {
+            assert_eq!(load("[lint]\nno-such-rule = \"off\"\n").diagnostics, vec![]);
+        });
+    }
+
+    fn config_req18(&self, t: &mut Suite) {
+        let read = |content: &str, codes: usize| -> Vec<Unit> {
+            let got = load(content);
+            let want = vec![("CFG_REQ3", PATH); codes];
+            assert_diagnostics(&got.diagnostics, &want);
+            got.units
+        };
+        t.case("読めた単位が、書いた順に並ぶ", || {
+            let content = "[[emit]]\nnamespace = \"b\"\ntranspilers = [\"rust\", \"go\"]\nout = \"./gen/b/\"\nin = [\"spec/*.hozo\"]\n[emit.options.zeta]\n[emit.options.alpha]\nx = 1\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/a\"\n";
+            assert_eq!(
+                read(content, 0),
+                vec![
+                    Unit {
+                        index: 1,
+                        namespace: "b".to_string(),
+                        transpilers: strings(&["rust", "go"]),
+                        out: "./gen/b/".to_string(),
+                        options: strings(&["alpha", "zeta"]),
+                    },
+                    Unit {
+                        index: 2,
+                        namespace: "a".to_string(),
+                        transpilers: strings(&["go"]),
+                        out: "gen/a".to_string(),
+                        options: vec![],
+                    },
+                ]
+            );
+        });
+        t.case(
+            "鍵のない単位は、読める: 文字列は、空の文字列、並びは、空",
+            || {
+                let bare = Unit {
+                    index: 1,
+                    namespace: String::new(),
+                    transpilers: vec![],
+                    out: String::new(),
+                    options: vec![],
+                };
+                assert_eq!(read("[[emit]]\n", 0), vec![bare]);
+            },
+        );
+        t.case("emit がなければ、空", || {
+            assert_eq!(read("", 0), vec![]);
+            assert_eq!(read("[hozo]\nsources = [\"a.hozo\"]\n", 0), vec![]);
+            assert_eq!(read("emit = []\n", 0), vec![]);
+        });
+        t.case(
+            "emit が、テーブルの配列でなければ、診断 CFG_REQ3 一つで、空",
+            || {
+                for content in [
+                    "emit = 3\n",
+                    "emit = \"go\"\n",
+                    "[emit]\ntranspilers = [\"go\"]\n",
+                    "emit = [1, 2]\n",
+                    "emit = [{ namespace = \"a\" }, 1]\n",
+                ] {
+                    assert_eq!(read(content, 1), vec![], "content: {content:?}");
+                }
+            },
+        );
+        t.case(
+            "値の型が違う鍵は、鍵ごとに、診断 CFG_REQ3。その単位は、入れない",
+            || {
+                for content in [
+                    "[[emit]]\nnamespace = [3]\n",
+                    "[[emit]]\nout = 1\n",
+                    "[[emit]]\ntranspilers = 5\n",
+                    "[[emit]]\ntranspilers = \"go\"\n",
+                    "[[emit]]\ntranspilers = [\"a\", 1]\n",
+                    "[[emit]]\nin = \"spec/*.hozo\"\n",
+                    "[[emit]]\nin = [1]\n",
+                    "[[emit]]\noptions = 1\n",
+                    "[[emit]]\n[emit.options]\ngo = 1\n",
+                ] {
+                    assert_eq!(read(content, 1), vec![], "content: {content:?}");
+                }
+                assert_eq!(
+                    read("[[emit]]\nnamespace = 1\nout = 2\ntranspilers = 3\n", 3),
+                    vec![]
+                );
+            },
+        );
+        t.case(
+            "知らない鍵は、鍵ごとに、診断 CFG_REQ3。その単位は、入れない",
+            || {
+                assert_eq!(
+                    read("[[emit]]\nnamespace = \"a\"\ncolor = \"blue\"\n", 1),
+                    vec![]
+                );
+                assert_eq!(
+                    read("[[emit]]\ncolor = \"blue\"\nsources = \"x\"\n", 2),
+                    vec![]
+                );
+            },
+        );
+        t.case("options の中に、日時の値があれば、値の型が違う: 入れ子のテーブルと、配列の中も", || {
+            for content in [
+                "[[emit]]\n[emit.options.go]\nwhen = 1979-05-27\n",
+                "[[emit]]\n[emit.options.go]\nnested = { at = 1979-05-27T07:32:00Z }\n",
+                "[[emit]]\n[emit.options.go]\nlist = [1, [07:32:00]]\n",
+                "[[emit]]\n[emit.options.go]\nwhen = 1979-05-27\n[emit.options.rust]\nwhen = 1979-05-27\n",
+            ] {
+                assert_eq!(read(content, 1), vec![], "content: {content:?}");
+            }
+        });
+        t.case("読めない単位があっても、ほかの単位は、読む。番号は、読めない単位も数える", || {
+            let got = read("[[emit]]\nout = 1\n[[emit]]\nnamespace = \"b\"\n[[emit]]\ncolor = 1\n[[emit]]\nnamespace = \"d\"\n", 2);
+            let numbered: Vec<(i64, &str)> = got.iter().map(|unit| (unit.index, unit.namespace.as_str())).collect();
+            assert_eq!(numbered, vec![(2, "b"), (4, "d")]);
+        });
+        t.case("in は、型だけを確かめる", || {
+            let got = read(
+                "[[emit]]\nnamespace = \"a\"\nin = [\"spec/*.hozo\", \"more/*.hozo\"]\n",
+                0,
+            );
+            assert_eq!(got.len(), 1);
+        });
+        t.case(
+            "設定のファイルがないときと、TOML として読めないときは、空",
+            || {
+                assert_eq!(load_file(None).units, vec![]);
+                assert_eq!(read("[[emit]]\nnamespace = \"a\"\n[hozo\n", 1), vec![]);
+            },
+        );
+        t.case(
+            "鍵 hozo が、テーブルでなくても、単位は、読む",
+            || {
+                assert_eq!(read("hozo = 1\n[[emit]]\nnamespace = \"a\"\n", 1).len(), 1);
+            },
+        );
+    }
+
+    fn config_req19(&self, t: &mut Suite) {
+        let read = |content: &str, codes: usize| -> Vec<String> {
+            let got = load(content);
+            let want = vec![("CFG_REQ3", PATH); codes];
+            assert_diagnostics(&got.diagnostics, &want);
+            got.options
+        };
+        t.case("鍵が、バイトの辞書順に並ぶ", || {
+            assert_eq!(
+                read("[options.rust]\ncrate = \"c\"\n[options.go]\n[options.Zed]\nlist = [1, \"a\"]\n", 0),
+                strings(&["Zed", "go", "rust"])
+            );
+        });
+        t.case(
+            "options がなければ、空。設定のファイルがないときと、TOML として読めないときも",
+            || {
+                assert_eq!(read("", 0), strings(&[]));
+                assert_eq!(load_file(None).options, strings(&[]));
+                assert_eq!(read("[options.go]\n[hozo\n", 1), strings(&[]));
+            },
+        );
+        t.case(
+            "options がテーブルでなければ、診断 CFG_REQ3 一つで、空",
+            || {
+                assert_eq!(read("options = 1\n", 1), strings(&[]));
+                assert_eq!(read("options = [\"go\"]\n", 1), strings(&[]));
+            },
+        );
+        t.case(
+            "値がテーブルでない鍵は、鍵ごとに、診断 CFG_REQ3。その鍵は、入れない",
+            || {
+                assert_eq!(
+                    read(
+                        "[options]\ngo = 1\nrust = { crate = \"c\" }\nts = \"x\"\n",
+                        2
+                    ),
+                    strings(&["rust"])
+                );
+            },
+        );
+        t.case("値の中に、日時がある鍵は、鍵ごとに、診断 CFG_REQ3。その鍵は、入れない", || {
+            assert_eq!(
+                read("[options.go]\nwhen = 1979-05-27\n[options.rust]\ndeep = { list = [{ at = 1979-05-27 }] }\n[options.ts]\nx = 1\n", 2),
+                strings(&["ts"])
+            );
+        });
+    }
+
+    fn config_req20(&self, t: &mut Suite) {
+        let std = || [standard()];
+        t.case(
+            "使える単位は、書いた順に返り、診断はない",
+            || {
+                let all = vec![unit(1, &["go"]), unit(2, &["go", "go-x"])];
+                let got = units(&with_units(all.clone()), &std());
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(got.units, all);
+            },
+        );
+        t.case("namespace、transpilers、out のどれかが欠けた単位は、単位ごとに、診断 CFG_REQ5 一つで、使わない", || {
+            let whole = unit(5, &["go"]);
+            let lacking = vec![
+                Unit { namespace: String::new(), ..unit(1, &["go"]) },
+                Unit { out: String::new(), ..unit(2, &["go"]) },
+                unit(3, &[]),
+                unit(4, &["go", ""]),
+                whole.clone(),
+                Unit { namespace: String::new(), out: String::new(), ..unit(6, &[]) },
+            ];
+            let got = units(&with_units(lacking), &std());
+            assert_diagnostics(&got.diagnostics, &[("CFG_REQ5", PATH); 5]);
+            assert_eq!(got.units, vec![whole]);
+        });
+        t.case("out が、ルートの下のディレクトリでない単位は、単位ごとに、診断 CFG_REQ3 一つで、使わない", || {
+            let outside = |index: i64, out: &str| Unit { out: out.to_string(), ..unit(index, &["go"]) };
+            let all = vec![outside(1, "../gen"), outside(2, "."), outside(3, "/tmp/gen"), outside(4, "./gen/")];
+            let got = units(&with_units(all), &std());
+            assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH); 3]);
+            assert_eq!(got.units, vec![outside(4, "./gen/")]);
+        });
+        t.case("transpilers に、同じ名前を二度書いた単位は、二度目から後の一つごとに、診断 CFG_REQ3 で、使わない", || {
+            let got = units(&with_units(vec![unit(1, &["go", "go-x", "go", "go"])]), &std());
+            assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH); 2]);
+            assert_eq!(got.units, vec![]);
+        });
+        t.case(
+            "欠けている所が二つあれば、診断も二つ",
+            || {
+                let both = Unit {
+                    out: "..".to_string(),
+                    ..unit(1, &[])
+                };
+                assert_units(&with_units(vec![both]), &std(), &["CFG_REQ3", "CFG_REQ5"]);
+            },
+        );
+        t.case(
+            "使わない単位は、プラグインに照らさない",
+            || {
+                // nope を提供するプラグインは、ない。使える単位なら、CFG_REQ7。
+                assert_units(
+                    &with_units(vec![unit(1, &["nope", "nope"])]),
+                    &std(),
+                    &["CFG_REQ3"],
+                );
+            },
+        );
+    }
+
+    fn config_req21(&self, t: &mut Suite) {
+        let std = || [standard()];
+        let optioned = |index: i64, transpilers: &[&str], options: &[&str]| Unit {
+            options: strings(options),
+            ..unit(index, transpilers)
+        };
+        t.case(
+            "単位の transpilers にない [emit.options.<名前>] は、診断 CFG_REQ14。その単位は、使う",
+            || {
+                let stray = optioned(1, &["go"], &["go", "go-x"]);
+                let got = units(&with_units(vec![stray.clone()]), &std());
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ14", PATH)]);
+                assert_eq!(got.units, vec![stray]);
+            },
+        );
+        t.case(
+            "CFG_REQ14 は、単位と名前の組ごと: ほかの単位の transpilers にあっても",
+            || {
+                let all = vec![
+                    optioned(1, &["go", "go-x"], &["go-x"]),
+                    optioned(2, &["go-b"], &["go-x", "ts"]),
+                    optioned(3, &["ts"], &["go"]),
+                ];
+                assert_units(&with_units(all), &std(), &["CFG_REQ14"; 3]);
+            },
+        );
+        t.case(
+            "使わない単位の [emit.options.<名前>] も、確かめる",
+            || {
+                let lacking = Unit {
+                    out: String::new(),
+                    ..optioned(1, &["go"], &["go-x"])
+                };
+                assert_units(
+                    &with_units(vec![lacking]),
+                    &std(),
+                    &["CFG_REQ14", "CFG_REQ5"],
+                );
+            },
+        );
+        t.case(
+            "どの単位の transpilers にもない [options.<名前>] は、名前ごとに、診断 CFG_REQ17",
+            || {
+                let loaded = Loaded {
+                    options: strings(&["go", "go-x", "ts"]),
+                    ..with_units(vec![unit(1, &["go"]), unit(2, &["go-b"])])
+                };
+                assert_units(&loaded, &std(), &["CFG_REQ17"; 2]);
+            },
+        );
+        t.case(
+            "どれかの単位の transpilers にあれば、診断はない",
+            || {
+                let loaded = Loaded {
+                    options: strings(&["go", "go-x"]),
+                    ..with_units(vec![unit(1, &["go"]), unit(2, &["go", "go-x"])])
+                };
+                assert_units(&loaded, &std(), &[]);
+            },
+        );
+        t.case("CFG_REQ17 が見るのは、使える単位だけ", || {
+            let lacking = Unit {
+                out: String::new(),
+                ..unit(1, &["go"])
+            };
+            let loaded = Loaded {
+                options: strings(&["go"]),
+                ..with_units(vec![lacking])
+            };
+            assert_units(&loaded, &std(), &["CFG_REQ17", "CFG_REQ5"]);
+        });
+        t.case(
+            "単位がなければ、[options.<名前>] は、どれも、診断 CFG_REQ17",
+            || {
+                let loaded = Loaded {
+                    options: strings(&["go"]),
+                    ..with_units(vec![])
+                };
+                assert_units(&loaded, &std(), &["CFG_REQ17"]);
+            },
+        );
+    }
+
+    fn config_req22(&self, t: &mut Suite) {
+        let std = || [standard()];
+        let at = |index: i64, out: &str| Unit {
+            out: out.to_string(),
+            ..unit(index, &["go"])
+        };
+        t.case(
+            "同じディレクトリの out は、診断 CFG_REQ10 一つ。どちらの単位も、使う",
+            || {
+                let all = vec![at(1, "gen/a"), at(2, "./gen/a/")];
+                let got = units(&with_units(all.clone()), &std());
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ10", PATH)]);
+                assert_eq!(got.units, all);
+            },
+        );
+        t.case(
+            "一方が、他方の下にある out は、診断 CFG_REQ10 一つ",
+            || {
+                assert_units(
+                    &with_units(vec![at(1, "gen/a/sub"), at(2, "gen/a")]),
+                    &std(),
+                    &["CFG_REQ10"],
+                );
+            },
+        );
+        t.case(
+            "診断は、単位の組ごと: 三つが重なれば、三つ",
+            || {
+                let all = vec![
+                    at(1, "gen"),
+                    at(2, "gen/a"),
+                    at(3, "other"),
+                    at(4, "gen/a/b"),
+                ];
+                assert_units(&with_units(all), &std(), &["CFG_REQ10"; 3]);
+            },
+        );
+        t.case("重ならない out は、診断にしない", || {
+            assert_units(
+                &with_units(vec![at(1, "gen/a"), at(2, "gen/ab"), at(3, "gen/b")]),
+                &std(),
+                &[],
+            );
+        });
+        t.case("使わない単位の out は、比べない", || {
+            let lacking = Unit {
+                transpilers: vec![],
+                ..at(2, "gen/a")
+            };
+            assert_units(
+                &with_units(vec![at(1, "gen/a"), lacking]),
+                &std(),
+                &["CFG_REQ5"],
+            );
+        });
+    }
+
+    fn config_req23(&self, t: &mut Suite) {
+        let dup = |plugin: &str| manifest(plugin, "[[transpiler]]\nname = \"dup\"\n");
+        t.case(
+            "どのプラグインも提供しない名前は、単位と名前の組ごとに、診断 CFG_REQ7",
+            || {
+                // std は、プラグインの名前で、トランスパイラの名前ではない。
+                let all = vec![unit(1, &["go", "nope"]), unit(2, &["nope", "std"])];
+                assert_units(&with_units(all), &[standard()], &["CFG_REQ7"; 3]);
+            },
+        );
+        t.case(
+            "二つ以上のプラグインが提供する名前は、単位と名前の組ごとに、診断 CFG_REQ8",
+            || {
+                let all = vec![unit(1, &["dup"]), unit(2, &["go", "dup"])];
+                assert_units(
+                    &with_units(all),
+                    &[standard(), dup("one"), dup("two"), dup("three")],
+                    &["CFG_REQ8"; 2],
+                );
+            },
+        );
+        t.case(
+            "ちょうど一つのプラグインが提供する名前は、診断にしない",
+            || {
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "go-x"])]),
+                    &[standard(), dup("one")],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "プラグインが、一つも入っていなければ、どの名前も、診断 CFG_REQ7",
+            || {
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "go-x"])]),
+                    &[],
+                    &["CFG_REQ7"; 2],
+                );
+            },
+        );
+        t.case(
+            "読めないマニフェストのプラグインは、入っていない",
+            || {
+                let broken = manifest("std", "[[transpiler]]\nname = \"go\"\nrequires = 5\n");
+                assert_units(
+                    &with_units(vec![unit(1, &["go"])]),
+                    &[broken],
+                    &["CFG_REQ7"],
+                );
+            },
+        );
+        t.case("同じ名前のプラグインが、二つのディレクトリにあれば、plugin_dirs の順で、最初のものだけが、入っている", || {
+            let loaded = Loaded {
+                plugin_dirs: strings(&["near", "far"]),
+                ..with_units(vec![unit(1, &["go"])])
+            };
+            let go = "[[transpiler]]\nname = \"go\"\n";
+            assert_units(&loaded, &[manifest_in("far/std", go), manifest_in("near/std", go)], &[]);
+        });
+    }
+
+    fn config_req24(&self, t: &mut Suite) {
+        let mixed = || {
+            manifest(
+                "mixed",
+                "[[transpiler]]\nname = \"ts-on-go\"\nlanguage = \"ts\"\nrequires = [\"go\"]\n",
+            )
+        };
+        t.case(
+            "language が、そろっていない単位は、単位ごとに、診断 CFG_REQ9 一つ",
+            || {
+                let all = vec![
+                    unit(1, &["go", "ts-on-go"]),
+                    unit(2, &["go", "go-x", "ts-on-go"]),
+                    unit(3, &["go", "go-x"]),
+                ];
+                assert_units(&with_units(all), &[standard(), mixed()], &["CFG_REQ9"; 2]);
+            },
+        );
+        t.case(
+            "language が、そろっていれば、診断にしない",
+            || {
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "go-x", "go-y"])]),
+                    &[standard()],
+                    &[],
+                );
+                assert_units(&with_units(vec![unit(1, &["ts"])]), &[standard()], &[]);
+            },
+        );
+        t.case(
+            "二つ以上のプラグインが提供する名前の language は、見ない",
+            || {
+                let one = manifest(
+                    "one",
+                    "[[transpiler]]\nname = \"dup\"\nlanguage = \"ts\"\nrequires = [\"go\"]\n",
+                );
+                let two = manifest(
+                    "two",
+                    "[[transpiler]]\nname = \"dup\"\nlanguage = \"ts\"\nrequires = [\"go\"]\n",
+                );
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "dup"])]),
+                    &[standard(), one, two],
+                    &["CFG_REQ8"],
+                );
+            },
+        );
+    }
+
+    fn config_req25(&self, t: &mut Suite) {
+        let needs = || {
+            manifest("needs", "[[transpiler]]\nname = \"go-v\"\nrequires = [\"go\", \"voc\"]\nlanguage = \"go\"\n[[transpiler]]\nname = \"go-w\"\nrequires = [\"go\", \"voc\", \"absent\"]\nlanguage = \"go\"\n[[transpiler]]\nname = \"go-z\"\nrequires = [\"go\", \"go-x\", \"absent\"]\nlanguage = \"go\"\n")
+        };
+        let voc = || manifest("voc", "vocabulary = [\"spec/voc.hozo\"]\n");
+        t.case("requires のトランスパイラの名前が、transpilers になければ、単位と名前の組ごとに、診断 CFG_REQ12", || {
+            // go-y は、go と go-x を要る。
+            assert_units(&with_units(vec![unit(1, &["go", "go-y"])]), &[standard()], &["CFG_REQ12"]);
+            let all = vec![unit(1, &["go", "go-y"]), unit(2, &["go", "go-x", "go-y"]), unit(3, &["go", "go-y"])];
+            assert_units(&with_units(all), &[standard()], &["CFG_REQ12"; 2]);
+        });
+        t.case(
+            "同じ名前を、二つのトランスパイラが要っても、診断は、一つ",
+            || {
+                // go-y と go-z が、どちらも、go-x を要る。absent は、入っていない。
+                let got = units(
+                    &with_units(vec![unit(1, &["go", "go-y", "go-z"])]),
+                    &[standard(), needs(), voc()],
+                );
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[("CFG_REQ12", PATH), ("CFG_REQ18", PATH)],
+                );
+            },
+        );
+        t.case(
+            "requires の名前のプラグインが、入っていれば、診断にしない",
+            || {
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "go-v"])]),
+                    &[standard(), needs(), voc()],
+                    &[],
+                );
+            },
+        );
+        t.case("requires の名前の、トランスパイラも、プラグインも、入っていなければ、単位と名前の組ごとに、診断 CFG_REQ18", || {
+            assert_units(&with_units(vec![unit(1, &["go", "go-w"])]), &[standard(), needs(), voc()], &["CFG_REQ18"]);
+            // voc も、入っていない。
+            assert_units(&with_units(vec![unit(1, &["go", "go-w"])]), &[standard(), needs()], &["CFG_REQ18"; 2]);
+        });
+        t.case("requires の名前が、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあれば、診断 CFG_REQ21", || {
+            let rider = manifest("rider", "[[transpiler]]\nname = \"go-r\"\nlanguage = \"go\"\nrequires = [\"go\", \"go-x\"]\n");
+            let clash = manifest("go-x", "");
+            let loaded = with_units(vec![unit(1, &["go", "go-x", "go-r"])]);
+            assert_units(&loaded, &[standard(), rider.clone(), clash], &["CFG_REQ21"]);
+            assert_units(&loaded, &[standard(), rider], &[]);
+        });
+        t.case(
+            "プラグインが、自分と同じ名前のトランスパイラを提供するのは、診断にしない",
+            || {
+                let go = manifest("go", "[[transpiler]]\nname = \"go\"\n");
+                let rider = manifest(
+                    "rider",
+                    "[[transpiler]]\nname = \"go-r\"\nrequires = [\"go\"]\n",
+                );
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "go-r"])]),
+                    &[go, rider],
+                    &[],
+                );
+            },
+        );
+    }
+
+    fn config_req26(&self, t: &mut Suite) {
+        let looped = || {
+            manifest("loop", "[[transpiler]]\nname = \"loop-a\"\nrequires = [\"loop-b\"]\n[[transpiler]]\nname = \"loop-b\"\nrequires = [\"loop-a\"]\n")
+        };
+        t.case(
+            "ベースが、二つ以上の単位は、単位ごとに、診断 CFG_REQ13 一つ",
+            || {
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "go-b"])]),
+                    &[standard()],
+                    &["CFG_REQ13"],
+                );
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "go-b", "go-x"])]),
+                    &[standard()],
+                    &["CFG_REQ13"],
+                );
+            },
+        );
+        t.case(
+            "ベースが、一つもない単位は、単位ごとに、診断 CFG_REQ13 一つ",
+            || {
+                assert_units(
+                    &with_units(vec![unit(1, &["loop-a", "loop-b"])]),
+                    &[standard(), looped()],
+                    &["CFG_REQ13"],
+                );
+                // go-x は、go を要る: go が、transpilers にない（CFG_REQ12）ので、ベースも、ない。
+                assert_units(
+                    &with_units(vec![unit(1, &["go-x"])]),
+                    &[standard()],
+                    &["CFG_REQ12", "CFG_REQ13"],
+                );
+            },
+        );
+        t.case(
+            "ベースが、ちょうど一つなら、診断にしない",
+            || {
+                assert_units(
+                    &with_units(vec![unit(1, &["go"]), unit(2, &["go-b", "go-x"])]),
+                    &[standard()],
+                    &["CFG_REQ12"],
+                );
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "go-x"])]),
+                    &[standard()],
+                    &[],
+                );
+            },
+        );
+        t.case("ベースが決まらない単位には、返さない: 提供されない名前、二つ以上が提供する名前、入っていない requires", || {
+            assert_units(&with_units(vec![unit(1, &["go", "go-b", "nope"])]), &[standard()], &["CFG_REQ7"]);
+            let dup = |plugin: &str| manifest(plugin, "[[transpiler]]\nname = \"dup\"\n");
+            assert_units(&with_units(vec![unit(1, &["loop-a", "loop-b", "dup"])]), &[looped(), dup("one"), dup("two")], &["CFG_REQ8"]);
+            let needy = manifest("needy", "[[transpiler]]\nname = \"needy\"\nlanguage = \"go\"\nrequires = [\"go\", \"absent\"]\n");
+            assert_units(&with_units(vec![unit(1, &["go", "go-b", "needy"])]), &[standard(), needy], &["CFG_REQ18"]);
+        });
+    }
+
+    fn config_req27(&self, t: &mut Suite) {
+        let seams = || {
+            manifest("seams", "[[transpiler]]\nname = \"seam-a\"\nrequires = [\"go\"]\nlanguage = \"go\"\nseams = [\"a.dec\"]\n[[transpiler]]\nname = \"seam-b\"\nrequires = [\"go\"]\nlanguage = \"go\"\nseams = [\"a.dec\", \"a.other\"]\n[[transpiler]]\nname = \"seam-c\"\nrequires = [\"go\"]\nlanguage = \"go\"\nseams = [\"a.other\", \"a.dec\"]\n[[transpiler]]\nname = \"seam-d\"\nrequires = [\"go\"]\nlanguage = \"go\"\nseams = [\"x.unknown\"]\n")
+        };
+        t.case("二つ以上のトランスパイラが、seams に書いたデコレータは、単位とデコレータの組ごとに、診断 CFG_REQ16", || {
+            assert_units(&with_units(vec![unit(1, &["go", "seam-a", "seam-b"])]), &[standard(), seams()], &["CFG_REQ16"]);
+            // a.dec は、三つが書くが、診断は、一つ。a.other も、一つ。
+            assert_units(&with_units(vec![unit(1, &["go", "seam-a", "seam-b", "seam-c"])]), &[standard(), seams()], &["CFG_REQ16"; 2]);
+        });
+        t.case(
+            "別の単位のトランスパイラが書いたデコレータとは、比べない",
+            || {
+                let all = vec![unit(1, &["go", "seam-a"]), unit(2, &["go", "seam-b"])];
+                assert_units(&with_units(all), &[standard(), seams()], &[]);
+            },
+        );
+        t.case(
+            "一つのトランスパイラだけが書くデコレータは、診断にしない",
+            || {
+                assert_units(
+                    &with_units(vec![unit(1, &["go", "seam-a", "seam-d"])]),
+                    &[standard(), seams()],
+                    &[],
+                );
+            },
+        );
+    }
+
+    fn config_req28(&self, t: &mut Suite) {
+        t.case(
+            "使える単位のトランスパイラから、語彙を選ぶ: どの単位のものも",
+            || {
+                let loaded = with_units(vec![unit(1, &["go"]), unit(2, &["go-http"])]);
+                assert_selected(
+                    &loaded,
+                    &plugins(),
+                    &[file("go", "spec/go.hozo"), file("http", "spec/http.hozo")],
+                );
+            },
+        );
+        t.case(
+            "使わない単位のトランスパイラからは、選ばない",
+            || {
+                let lacking = Unit {
+                    out: String::new(),
+                    ..unit(1, &["go"])
+                };
+                let outside = Unit {
+                    out: "..".to_string(),
+                    ..unit(2, &["go-http"])
+                };
+                let doubled = unit(3, &["go-valid", "go-valid"]);
+                assert_selected(
+                    &with_units(vec![lacking, outside, doubled]),
+                    &plugins(),
+                    &[],
+                );
             },
         );
     }

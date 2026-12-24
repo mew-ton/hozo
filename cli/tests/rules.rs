@@ -26,44 +26,19 @@ use examples::{
 /// プラグインのマニフェストの名前。
 const MANIFEST: &str = "hozo-plugin.toml";
 
-/// まだ通らない例（`Sample.label`）: 注釈のうち、設定の規則（`CFG_REQ*`）の診断だけが、出ない。
+/// まだ通らない例（`Sample.label`）: 注釈のうち、設定の規則（`CFG_REQ*`）の診断だけが、出ない。どれも、仕様の宣言を見る規則
+/// （`CFG_REQ2`、`CFG_REQ4`、`CFG_REQ11`、`CFG_REQ15`、`CFG_REQ19`）。
 const PENDING: &[&str] = &[
-    "CFG_REQ10/ng_1",
-    "CFG_REQ10/ng_2",
     "CFG_REQ11/ng_1",
-    "CFG_REQ12/ng_1",
-    "CFG_REQ12/ng_2",
-    "CFG_REQ13/ng_1",
-    "CFG_REQ13/ng_2",
-    "CFG_REQ14/ng_1",
-    "CFG_REQ14/ng_2",
     "CFG_REQ15/ng_1",
     "CFG_REQ15/ng_2",
     "CFG_REQ15/ng_3",
     "CFG_REQ15/ng_4",
-    "CFG_REQ16/ng_1",
-    "CFG_REQ17/ng_1",
-    "CFG_REQ17/ng_2",
-    "CFG_REQ18/ng_1",
     "CFG_REQ19/ng_1",
     "CFG_REQ19/ng_2",
     "CFG_REQ2/ng_1",
     "CFG_REQ2/ng_2",
-    "CFG_REQ21/ng_1",
-    "CFG_REQ3/ng_1",
-    "CFG_REQ3/ng_4",
-    "CFG_REQ3/ng_5",
-    "CFG_REQ3/ng_6",
-    "CFG_REQ3/ng_7",
-    "CFG_REQ3/ng_8",
     "CFG_REQ4/ng_1",
-    "CFG_REQ5/ng_1",
-    "CFG_REQ5/ng_2",
-    "CFG_REQ5/ng_3",
-    "CFG_REQ7/ng_1",
-    "CFG_REQ7/ng_2",
-    "CFG_REQ8/ng_1",
-    "CFG_REQ9/ng_1",
     "NS_REQ6/ng_7",
     "RES_REQ8/ng_1",
 ];
