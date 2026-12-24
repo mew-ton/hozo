@@ -3,7 +3,7 @@
  *
  * - OS（ファイル、標準出力、終了コード）に触れるのは、このプロジェクトだけ（決定 REPO_ADR166）。
  * - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の契約 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
- * - プロジェクトのルートは、作業ディレクトリ。設定のファイルは、作業ディレクトリの `hozo.toml` だけを見る: 親のディレクトリは、探さず、
+ * - プロジェクトのルートは、作業ディレクトリ。読む側の設定のファイルは、作業ディレクトリの `hozo.toml` だけ: 親のディレクトリは、探さず、
  *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。別のプロジェクトの `hozo.toml` は、設定の `projects` を、たどって読む
  *   （`Requirement.CLI_REQ14`）。
  * - 表示の形式は、text だけ（`main/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
@@ -60,9 +60,9 @@ namespace hozo.cli {
      * - 同じディレクトリのプロジェクトは、一度だけ読む。
      * - 別のプロジェクトの仕様のファイルは、そのディレクトリを起点に、読む側と同じに選ぶ（配線 `specFiles`）。
      * - 解析に渡すプロジェクトと、輪の診断、読めない相手の診断は、`hozo.config.others` が決める。解析が、読めないと返した
-     *   プロジェクト（`hozo.analyzer.Analysis.unreadable`）は、`hozo.config.unreadable` が、診断にする（配線 `checked`）。
+     *   プロジェクト（`hozo.analyzer.Analysis.unreadable`）は、`hozo.config.misread` が、診断にする（配線 `checked`）。
      * - 別のプロジェクトの設定のうち、使うのは、`sources`、`imports`、`plugin_dirs`、`projects`。語彙と、リンターの設定は、
-     *   読む側のものを使う。
+     *   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
      */
     CLI_REQ14;
   }
@@ -152,9 +152,11 @@ namespace hozo.cli {
    *
    * - `Located.dir` は、作業ディレクトリの絶対パスに、`from` と `written` をつなぎ、`.` と `..` を畳んでから、作業ディレクトリ
    *   からの相対パスに戻したもの: 作業ディレクトリの外は、`../` で始まり、作業ディレクトリが `/work/root` なら、`../root/other` は、
-   *   `other`。シンボリックリンクは、たどらない。
+   *   `other`。綴りを作るときに、シンボリックリンクは、解かない。
    * - `/` で始まる `written` は、どのディレクトリも指さない: `Located.dir` は、`written` のとおりで、`Located.file` は、ない。
-   * - `hozo.toml` の、シンボリックリンクとディレクトリは、read `configFile` と同じ。
+   * - `hozo.toml` の、シンボリックリンクとディレクトリは、read `configFile` と同じ。たどった先の絶対パスの要素のうち、
+   *   作業ディレクトリの絶対パスと、頭から同じ要素より後ろのどれかが、ディレクトリでないか、シンボリックリンクなら、
+   *   `Located.file` は、ない。
    *
    * @param from 起点のディレクトリ（`Located.dir` の綴り）
    * @param written 設定の `projects` に書いた、`from` からの相対パス
@@ -289,7 +291,7 @@ namespace hozo.cli {
       projects collect { dir: other.dir, direct: other.direct, files: other.files };
     }
     val analysis = hozo.analyzer.analyze(sources, vocabulary, projects);
-    val stuck = hozo.config.unreadable(loaded, reach, analysis.unreadable);
+    val stuck = hozo.config.misread(loaded, reach, analysis.unreadable);
     val linted = hozo.lint.lint(analysis.program, loaded.limits, loaded.settings);
     val found: hozo.common.Diagnostic[];
     for (val part of [analysis.diagnostics, stuck, linted]) {

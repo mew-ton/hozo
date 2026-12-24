@@ -238,19 +238,18 @@ namespace hozo.decisions.hozoc {
      *
      * 読むのは、`other/hozo.toml`、`other/b.hozo`、`third/hozo.toml`、`third` の仕様のファイル。
      *
-     * - **たどる**のは、葉 `reached`（`calls` の op）: ディレクトリごとに、read `projectAt` と、配線 `opened` を呼ぶ。
+     * - **たどる**のは、葉 `reached`（`calls` の op）: ディレクトリごとに、read `projectAt` と、配線 `opened` を呼ぶ。たどるのは、
+     *   再帰で、配線は、自分を呼べない（`Rule.WIRE_REQ7`）。
      * - **同じディレクトリ**かは、絶対パスにして畳んだ綴りで比べる（read `projectAt`）。一度だけ読むので、輪があっても、終わる。
      * - **仕様のファイル**は、read `sourceFiles`、`importedFiles` に、起点のディレクトリを渡して、読む。パスは、作業ディレクトリ
      *   からの相対パス（`other/b.hozo`）。
-     * - **診断と、解析に渡すプロジェクト**は、設定のツールが決める（`hozo.config.others`、`hozo.config.unreadable`）。
+     * - **診断と、解析に渡すプロジェクト**は、設定のツールが決める（`hozo.config.others`、`hozo.config.misread`）。
      *
-     * @adr.context 鍵 `projects` は、別のプロジェクトの宣言を、名前で書くためのもの（決定 MAIN_ADR387）。設定のツールは、
-     *   たどった結果から、診断と、解析に渡すプロジェクトを決めるが、ファイルには、触れない（決定 CONFIG_ADR6）。別の
-     *   プロジェクトの仕様のファイルは、読む側の語彙で、読む側の仕様と、同じ流れで解析する（決定 ANALYZER_ADR38）。配線は、
-     *   自分を呼べない（`Rule.WIRE_REQ7`）。
-     * @adr.consequence 別のプロジェクトの `hozo.toml` のうち、語彙（`vocabularies`）、リンターの設定（`[lint]`、上限）、単位
-     *   （`[[emit]]`）は、使わない。別のプロジェクトのマニフェストは、読まない。診断の位置のファイルは、作業ディレクトリからの
-     *   相対パスになる。
+     * @adr.context 設定のツールは、たどった結果から、診断と、解析に渡すプロジェクトを決めるが、ファイルには、触れない
+     *   （決定 CONFIG_ADR6）。別のプロジェクトの仕様のファイルは、読む側の語彙で、読む側の仕様と、同じ流れで解析する
+     *   （決定 ANALYZER_ADR38）。
+     * @adr.consequence 別のプロジェクトの設定のうち、使う鍵は、`Requirement.CLI_REQ14` が決める: 語彙の選び方の誤り
+     *   （`CFG_REQ20` など）は、読む側の診断に、ならない。別のプロジェクトのファイルのパスは、作業ディレクトリからの相対パスになる。
      * @adr.alternative 同じディレクトリかを、相対パスを畳んだ綴りだけで比べる: 作業ディレクトリが `root` のとき、`../root` が、
      *   作業ディレクトリと、別のディレクトリになり、自分を読む設定を、輪として見つけられない
      * @adr.alternative たどる所を、read にする: read は、設定のツール（`hozo.config.load`）を呼べない

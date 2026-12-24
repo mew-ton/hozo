@@ -134,7 +134,8 @@ namespace hozo.config {
      * 設定の `projects` を、たどった結果（`Reach`）のうち、輪（葉 `rings`）は、輪ごとに、診断（`CFG_REQ23`）にし、読めない、
      * 直接の相手（葉 `blocked`）は、相手ごとに、診断（`CFG_REQ22`）にする。診断のファイルは、設定のファイル（`Loaded.file`）。
      *
-     * - 読めないプロジェクトは、葉 `faulty` が返すものと、呼ぶ側が、解析のあとで、読めないと渡すもの（op `unreadable`）。
+     * - 読めないプロジェクトは、葉 `faulty` が返すもの（op `others`）と、呼ぶ側が、解析のあとで、読めないと渡すもの
+     *   （op `misread`）。直接の相手一つに、診断は、合わせて一つ。
      * - 解析に渡すプロジェクトは、葉 `readable` が返すもの（op `others`）。
      * - メッセージは、輪なら、輪の上のディレクトリを、読めない相手なら、その相手と、読めない元のプロジェクトのディレクトリを、
      *   `Reach` の綴りで含む。
@@ -519,7 +520,7 @@ namespace hozo.config {
 
   // ---- 別のプロジェクト ----
 
-  /** 設定の `projects` を、たどって届いた、別のプロジェクト一つ */
+  /** 設定の `projects` を、たどって届いたプロジェクト一つ */
   export model Opened {
     /** ディレクトリ。同じディレクトリは、どうたどっても、同じ綴り */
     dir: string;
@@ -534,7 +535,7 @@ namespace hozo.config {
   }
 
   /**
-   * 設定の `projects` を、たどった結果。たどるのは、呼ぶ側。
+   * 設定の `projects` を、たどった結果。
    *
    * プロジェクト p から q に届く、とは、p の `reads` を、一回以上たどると、q であること。
    */
@@ -544,8 +545,8 @@ namespace hozo.config {
     /** 読む側の設定の `projects` が指すディレクトリ（直接の相手。書いた順で、同じディレクトリは、一つ） */
     direct: string[];
     /**
-     * 直接の相手と、そこから届くプロジェクト。ディレクトリ一つに、一つ。並びは、`direct` の順に、直接の相手で、その後ろに、
-     * ほかのプロジェクト
+     * 直接の相手と、そこから届くプロジェクト。ディレクトリ一つに、一つ。読む側のプロジェクトも、届けば、入る。並びは、
+     * `direct` の順に、直接の相手で、その後ろに、ほかのプロジェクト
      */
     projects: Opened[];
   }
@@ -593,6 +594,14 @@ namespace hozo.config {
    */
   fn blocked(reach: Reach, faults: string[]): Blocked[];
 
+  /**
+   * 解析のあとで、読めないと分かった、直接の相手: 葉 `blocked` が、`faults` で返すもののうち、葉 `faulty` が返すプロジェクトでは、
+   * 返さない相手。
+   *
+   * @param faults 解析が、読めないと返したプロジェクトのディレクトリ
+   */
+  fn newlyBlocked(reach: Reach, faults: string[]): Blocked[];
+
   /** 解析に渡す、別のプロジェクト一つ */
   export model Other {
     /** ディレクトリ（`Opened.dir`） */
@@ -635,17 +644,35 @@ namespace hozo.config {
   }
 
   /**
-   * 読めない、直接の相手を、診断にする。
+   * 読めない、直接の相手（葉 `blocked`）を、診断にする。
    *
    * @param loaded 読む側の、読んだ設定
    * @param reach 設定の `projects` を、たどった結果
-   * @param faults 読めないプロジェクトのディレクトリ。解析のあとなら、解析が、読めないと返したもの
+   * @param faults 読めないプロジェクトのディレクトリ
    */
   @prd.satisfies(Requirement.CONFIG_REQ16)
-  export fn unreadable(loaded: Loaded, reach: Reach, faults: string[]): hozo.common.Diagnostic[] {
-    val stuck = blocked(reach, faults);
+  fn stuck(loaded: Loaded, reach: Reach, faults: string[]): hozo.common.Diagnostic[] {
+    val halted = blocked(reach, faults);
     val mistakes: hozo.common.Diagnostic[];
-    for (val found of stuck) {
+    for (val found of halted) {
+      val text = blockedMessage(found, reach);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ22", message: text, file: loaded.file };
+    }
+    return mistakes;
+  }
+
+  /**
+   * 解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
+   *
+   * @param loaded 読む側の、読んだ設定
+   * @param reach 設定の `projects` を、たどった結果
+   * @param faults 解析が、読めないと返したプロジェクトのディレクトリ
+   */
+  @prd.satisfies(Requirement.CONFIG_REQ16)
+  export fn misread(loaded: Loaded, reach: Reach, faults: string[]): hozo.common.Diagnostic[] {
+    val halted = newlyBlocked(reach, faults);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val found of halted) {
       val text = blockedMessage(found, reach);
       mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ22", message: text, file: loaded.file };
     }
@@ -670,10 +697,10 @@ namespace hozo.config {
   export fn others(loaded: Loaded, reach: Reach): Others {
     val faults = faulty(reach);
     val round = ringed(loaded, reach);
-    val stuck = unreadable(loaded, reach, faults);
+    val halted = stuck(loaded, reach, faults);
     val passed = readable(reach, faults);
     val mistakes: hozo.common.Diagnostic[];
-    for (val part of [round, stuck]) {
+    for (val part of [round, halted]) {
       for (val mistake of part) {
         mistakes collect mistake;
       }
