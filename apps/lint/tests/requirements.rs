@@ -1830,6 +1830,33 @@ impl Requirements for Cases {
                 );
             },
         );
+        t.case("同じ行の、別の位置の誤りは、どちらも返す", || {
+            let content = "namespace a {\n  decorator fn plain();\n  decorator fn other();\n  @plain @other\n  fn f();\n}\n";
+            let program = program_with(content, None, &[]);
+            let all = emitting(vec![target("a", &["a.plain", "a.other"])], &["a.plain", "a.other"]);
+            assert_errors(
+                targeted(&program, &all),
+                content,
+                &[("CFG_REQ2", "@plain"), ("CFG_REQ2", "@other")],
+            );
+        });
+        // 汎用デコレータ a.label を、名前付きデコレータ a.tagged を通して付けた所と、直に付けた所のある仕様。
+        const NAMED: &str = "namespace a {\n  decorator label(name: string) for field;\n  decorator tagged = label(\"t\");\n  model M {\n    @tagged\n    id: string;\n    @label(\"u\")\n    name: string;\n  }\n}\n";
+        t.case("名前付きデコレータを通した適用は、汎用デコレータの FQN でも、名前付きデコレータの FQN でも、照らす", || {
+            let program = program_with(NAMED, None, &[]);
+            let named = emitting(vec![target("a", &["a.tagged"])], &["a.tagged"]);
+            assert_errors(
+                targeted(&program, &named),
+                NAMED,
+                &[("CFG_REQ2", "@tagged"), ("CFG_REQ19", "@label")],
+            );
+            let general = emitting(vec![target("a", &["a.label"])], &["a.label"]);
+            assert_errors(
+                targeted(&program, &general),
+                NAMED,
+                &[("CFG_REQ2", "@tagged"), ("CFG_REQ2", "@label")],
+            );
+        });
         t.case("単位がなければ、誤りはない", || {
             let program = program_with(KINDS, None, &[]);
             assert_eq!(targeted(&program, &emitting(vec![], &[])), vec![]);
