@@ -40,7 +40,7 @@ pub trait HozoAnalyzerOps {
     /// 引数:
     ///   - files: 仕様のファイル
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
-    ///   - projects: 別のプロジェクト。設定に書いた順で、相手が読んでいる相手は、その後ろ
+    ///   - projects: 別のプロジェクト
     fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<hozo_analyzer::generated::ProjectFiles>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error>;
 }
 

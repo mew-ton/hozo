@@ -395,9 +395,9 @@ const _: fn() = || {
     ambient::<Wired>();
 };
 
-/// Names は名前の段の材料: 仕様と語彙の、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。これを読む判定の葉が
-/// 返す並びは、仕様のファイル、語彙のファイルの順で、その中は、ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の
-/// 宣言の並びと同じ順
+/// Names は名前の段の材料: 仕様と語彙と、別のプロジェクトの、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。
+/// これを読む判定の葉が返す並びは、仕様のファイル、語彙のファイル、別のプロジェクトのファイルの順で、その中は、ファイルの順と、
+/// ファイルの中で `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順
 pub use crate::ambient::hozo::analyzer::Names;
 
 const _: fn() = || {
@@ -478,7 +478,7 @@ impl ProjectFiles {
 /// Judged は配線 `judged` が返すもの
 #[derive(Debug, Clone, PartialEq)]
 pub struct Judged {
-    /// 仕様のファイルと、語彙のファイルの診断
+    /// 別のプロジェクトのファイルを指さない診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
     /// 解析に誤りのあった、別のプロジェクトの `dir`
     pub unreadable: Vec<String>,

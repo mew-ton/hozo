@@ -18,7 +18,7 @@ pub trait Ops {
     /// 引数:
     ///   - files: 仕様のファイル
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
-    ///   - projects: 別のプロジェクト。設定に書いた順で、相手が読んでいる相手は、その後ろ
+    ///   - projects: 別のプロジェクト
     fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<ProjectFiles>) -> Result<Analysis, hozo_runtime::Error>;
 
     /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
@@ -123,7 +123,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.joined"))
     }
 
-    /// valid_visible は仕様のファイルと、語彙のファイルの、宣言の木に書いた名前のうち、別のプロジェクトの、見えない宣言を指すものを探す。位置は、その名前
+    /// valid_visible は仕様のファイルと、語彙のファイルの、宣言の木に書いた名前のうち、見えない宣言か、その先を指すものを探す。位置は、その名前
     fn valid_visible(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validVisible"))
     }
@@ -143,7 +143,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCoreNames"))
     }
 
-    /// valid_blocks は語彙の名前空間に、仕様が書いたブロックを探す。位置は、ブロックに書いた名前
+    /// valid_blocks は語彙の名前空間に、仕様か、別のプロジェクトが書いたブロックを探す。位置は、ブロックに書いた名前
     fn valid_blocks(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validBlocks"))
     }
@@ -529,7 +529,7 @@ impl Impl {
         self.leaves.joined(names, foreign, projects)
     }
 
-    /// valid_visible は仕様のファイルと、語彙のファイルの、宣言の木に書いた名前のうち、別のプロジェクトの、見えない宣言を指すものを探す。位置は、その名前
+    /// valid_visible は仕様のファイルと、語彙のファイルの、宣言の木に書いた名前のうち、見えない宣言か、その先を指すものを探す。位置は、その名前
     pub(crate) fn valid_visible(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_visible(names)
     }
@@ -549,7 +549,7 @@ impl Impl {
         self.leaves.valid_core_names(names)
     }
 
-    /// valid_blocks は語彙の名前空間に、仕様が書いたブロックを探す。位置は、ブロックに書いた名前
+    /// valid_blocks は語彙の名前空間に、仕様か、別のプロジェクトが書いたブロックを探す。位置は、ブロックに書いた名前
     pub(crate) fn valid_blocks(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_blocks(names)
     }

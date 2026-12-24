@@ -447,7 +447,7 @@ impl Impl {
     /// 引数:
     ///   - files: 仕様のファイル
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
-    ///   - projects: 別のプロジェクト。設定に書いた順で、相手が読んでいる相手は、その後ろ
+    ///   - projects: 別のプロジェクト
     pub fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<ProjectFiles>) -> Result<Analysis, hozo_runtime::Error> {
         let spec: Wired = self.read_files(&files)?;
         let supplied: Wired = self.read_files(&vocabulary)?;

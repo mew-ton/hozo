@@ -2622,25 +2622,26 @@ pub trait Requirements {
     /// ```
     ///
     /// - **解析**: 別のプロジェクトのファイルは、仕様のファイルと同じに、読み、確かめ、宣言の型と、op の署名を求める。
+    ///   仕様のファイルと、語彙のファイルを見る、と書いた要求は、別のプロジェクトのファイルも見る。並びは、仕様のファイル、
+    ///   語彙のファイル、別のプロジェクトのファイルの順。同じ名前の宣言が、いくつもあれば、名前は、この順で、先にある宣言を指す。
     ///   名前空間は、プロジェクトをまたいで、一つのスコープ。
-    /// - **見える宣言**: 仕様のファイルと、語彙のファイルに書いた名前が、別のプロジェクトの宣言を指せるのは、その宣言が
-    ///   `export` で、そのプロジェクトの `direct` が真のときだけ。宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）が、ほかの
-    ///   宣言を指せば、診断にする: 重要度は error、コードは `RES_REQ1`、位置は、その名前。配線の本体の名前
-    ///   （`Requirement.ANALYZER_REQ81`）では、ほかの宣言を、ない宣言として読む。別のプロジェクトのファイルに書いた名前には、
-    ///   当たらない。
+    /// - **見えない宣言**: 別のプロジェクトの宣言のうち、`export` でないものと、`direct` が偽のプロジェクトのものは、仕様の
+    ///   ファイルと、語彙のファイルからは、見えない。別のプロジェクトのファイルからは、どの宣言も、見える。
+    /// - **見えない宣言を指す名前**: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）が、見えない宣言か、その先を指せば、
+    ///   診断にする: 重要度は error、コードは `RES_REQ1`、位置は、その名前。その名前は、`Requirement.ANALYZER_REQ25` と
+    ///   `Requirement.ANALYZER_REQ82` の診断に、当たらない。配線の本体の名前（`Requirement.ANALYZER_REQ81`）は、見えない宣言を、
+    ///   ない宣言として読む。
     /// - **同じ名前**: 宣言どうしで紛れる名前の判定（`Requirement.ANALYZER_REQ5` の `RES_REQ6`、`Requirement.ANALYZER_REQ19` の
     ///   `RES_REQ11`）では、別のプロジェクトの宣言を、語彙の宣言と同じに、仕様の宣言より前にあるものとして扱う: 仕様の宣言と、
     ///   別のプロジェクトの宣言が、同じスコープの、同じ名前なら、`export` かによらず、仕様の宣言が、診断になる。別の
     ///   プロジェクトの宣言は、語彙の宣言と、前の、別のプロジェクトの宣言を相手に、仕様の宣言と同じに確かめる。
-    /// - **診断**: 別のプロジェクトのファイルを指す診断は、`Analysis.diagnostics` に入れない。error の診断が、一つでもあった
-    ///   プロジェクトの `dir` を、`Analysis.unreadable` に、渡した順で入れる。
+    /// - **診断**: 別のプロジェクトのファイルを指す診断は、`Analysis.diagnostics` に入れない。構文の誤りか、error の診断が、
+    ///   一つでもあったプロジェクトの `dir` を、`Analysis.unreadable` に、渡した順で入れる。
     /// - **IR**: `Program.projects` は、渡したプロジェクトの並び: `dir` と `direct` は、渡したもの、`namespaces` は、空。別の
-    ///   プロジェクトの宣言の `project` は、その並びの添字。仕様の宣言と、語彙の宣言は、`project` を持たない。
-    /// - **IR に入れる宣言**: 別のプロジェクトの宣言のうち、IR に入れるのは、`export` の宣言、`export` の union が、その場で書いた
-    ///   model、`export` を書けない種類の宣言（状態、ambient の値、`read`、効果）。op は、配線の本体（`body`）を持たない。別の
-    ///   プロジェクトの `bind` は、`Program.binds` に入れない。
+    ///   プロジェクトの宣言は、仕様の宣言と同じ形で、IR に入り、`project` に、その並びの添字を持つ。仕様の宣言と、語彙の宣言は、
+    ///   `project` を持たない。別のプロジェクトの `bind` は、`Program.binds` に入れない。
     /// - op `parse` と op `references` は、別のプロジェクトのファイルを受け取らない。
-    /// 指している設計: hozo.analyzer.joined、hozo.analyzer.across、hozo.analyzer.validVisible、hozo.analyzer.validUnique、hozo.analyzer.kept、hozo.analyzer.unreadable、hozo.analyzer.judged、hozo.analyzer.analyze
+    /// 指している設計: hozo.analyzer.joined、hozo.analyzer.across、hozo.analyzer.validVisible、hozo.analyzer.validUnique、hozo.analyzer.validCoreNames、hozo.analyzer.validBlocks、hozo.analyzer.validSimilar、hozo.analyzer.kept、hozo.analyzer.unreadable、hozo.analyzer.judged、hozo.analyzer.analyze
     fn analyzer_req102(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
