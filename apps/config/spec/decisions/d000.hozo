@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR4）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR7）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR4 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR7 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -199,5 +199,40 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR2)
     @adr.proposed
     CONFIG_ADR6;
+
+    /**
+     * 単位（`[[emit]]`）と、オプション（`[options]`）の検査のうち、`hozo.toml` と、プラグインのマニフェストだけで決まるものは、
+     * 設定のツールが確かめる。
+     *
+     * - 設定を読む op `hozo.config.load` が、単位と、`[options]` を読み、知らない鍵と、値の型の違いを、診断（`CFG_REQ3`）にする
+     *   （`Requirement.CONFIG_REQ17`〜`Requirement.CONFIG_REQ19`）。
+     * - op `hozo.config.units` が、使える単位を決め、診断（`CFG_REQ3`、`CFG_REQ5`、`CFG_REQ7`〜`CFG_REQ10`、`CFG_REQ12`〜
+     *   `CFG_REQ14`、`CFG_REQ16`〜`CFG_REQ18`、`CFG_REQ21`）を返す（`Requirement.CONFIG_REQ20`〜`Requirement.CONFIG_REQ27`）。
+     * - 単位ごとに、入っているプラグインに照らした材料（`hozo.config.Resolved`）を、葉が、一度だけ作る。規則ごとの配線は、
+     *   材料から、診断を選ぶだけで、診断のコードは、配線に書く。
+     * - 語彙を選ぶのに使う、トランスパイラの名前は、使える単位のもの（`Requirement.CONFIG_REQ28`）。
+     * - `language` と、`seams` と、`requires` を見るのは、提供するプラグインが、ちょうど一つのトランスパイラだけ。
+     *
+     * @adr.context 設定のツールは、`hozo.toml` と、マニフェストを、語彙を選ぶために、すでに読んでいる（決定 CONFIG_ADR3）。
+     *   決定 CONFIG_ADR2 と CONFIG_ADR3 は、単位を使うツールがないので、単位を確かめないと決めていた。仕様の宣言（IR）を見る検査
+     *   （`CFG_REQ2`、`CFG_REQ4`、`CFG_REQ11`、`CFG_REQ15`、`CFG_REQ19`）は、設定とマニフェストだけでは、決まらない。
+     * @adr.consequence 決定 CONFIG_ADR2 の「ほかの鍵は、読まず、確かめない」と、決定 CONFIG_ADR3 の、設定のツールが診断に
+     *   しない中身のうち、`CFG_REQ3`（単位）、`CFG_REQ7`、`CFG_REQ8`、`CFG_REQ12` は、効かなくなる。マニフェストの検査
+     *   （`MAN_REQ1`、`MAN_REQ2`、`MAN_REQ3` の残り）と、仕様の宣言を見る検査の持ち主は、決めていない。今の実装 `hozoc-old` との
+     *   違い:
+     *
+     *   - 二つ以上のプラグインが提供する名前のトランスパイラの `language` は、見ない（今の実装は、探した順で、最初のプラグインの
+     *     ものを見る）。
+     *   - 値の型が違う単位の `[emit.options.<名前>]` の名前は、見ない（今の実装は、`CFG_REQ14` を返す）。
+     *   - `[lint]` は、書ける（今の実装は、知らない鍵として、断る）。
+     * @adr.alternative 単位を解決するツールを、新しく作る: ツールと、ツールの間の型（マニフェスト）が、一つずつ増える。`hozo.toml` と
+     *   マニフェストを読む所が、二つになる
+     * @adr.alternative 単位を使うツール（出力）を作るまで、待つ: 単位の書き違いが、それまで、診断にならない
+     * @adr.alternative 規則ごとに、葉が、プラグインに照らして、診断を返す: 名前から、トランスパイラを決める決まりが、葉ごとに
+     *   できる
+     */
+    @adr.amends(Decision000.CONFIG_ADR2, Decision000.CONFIG_ADR3)
+    @adr.proposed
+    CONFIG_ADR7;
   }
 }
