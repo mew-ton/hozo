@@ -194,7 +194,7 @@ make generate && git diff --exit-code
 - **検出力の確認**:
   1. **先に落ちるのを見る**: 実装前にテストを書き、求める振る舞いの不在で落ちることを確認する。
   2. **壊して落ちるのを見る**: 実装後に振る舞いを 1 つずつ意図的に壊してテストが落ちることを確認し、戻してから PR 本文へ確認内容を記す（Hozo 生成の単体テストの枠がコンパイルで網羅保証する部分は省略可、手書き `then` と枠外テストは必須。変異テスト自動化は未決: #742）。
-- **規則テスト（`apps/lint/tests/rules/<エラーコード>/`）**: 各規則に `ok_*.hozo` と `ng_*.hozo` を置き、診断行末に `// ERROR: <コード>` / `// WARN: <コード>` を書きます。`TestRules` が一時プロジェクトで `hozoc-old build --no-emit --format json` の診断集合を厳密比較します。Rust 側は `passing!` 一覧の規則ごとに、`apps/analyzer/tests/rules.rs` が `hozo.analyzer.parse` を、`apps/lint/tests/rules.rs` が、IR を渡したリンターのパスの葉を、直接検証します。一覧のコードの診断は、すべての規則の例で、注釈と比べます。設定の `projects` か `imports` を書く例（`CFG_REQ22`・`CFG_REQ23`・`CFG_REQ24`）は、`cli/tests/rules.rs` が、例のディレクトリで `hozoc build --no-emit` を走らせ、表示した診断を、注釈と比べます。
+- **規則テスト（`apps/lint/tests/rules/<エラーコード>/`）**: 各規則に `ok_*.hozo` と `ng_*.hozo` を置き、診断行末に `// ERROR: <コード>` / `// WARN: <コード>` を書きます。`TestRules` が一時プロジェクトで `hozoc-old build --no-emit --format json` の診断集合を厳密比較します。Rust 側は `passing!` 一覧の規則ごとに、`apps/analyzer/tests/rules.rs` が `hozo.analyzer.parse` を、`apps/lint/tests/rules.rs` が、IR を渡したリンターのパスの葉を、直接検証します。一覧のコードの診断は、すべての規則の例で、注釈と比べます。設定の `projects` か `imports` を書く例は、`cli/tests/rules.rs` が、例のディレクトリで `hozoc build --no-emit` を走らせ、表示した診断を、注釈と比べます。
 - **コーパスとゴールデン（`main/tests/corpus/<名前>/`）**: `design`・`state`・`units`・`view`・`model`・`calls` の各コーパスで `check.txt` / `emit/` ゴールデンと生成 Go の `go vet`、および `hozoc build --no-emit` と LSP `publishDiagnostics` の一致を検証します。ゴールデン更新は対象モジュールで `go test ./... -update` を実行し、差分を仕様に照らしてレビューします。
 - **文書とコードの一致**:
   - 規則テスト網羅（`main/tests/rules_test.go`）
