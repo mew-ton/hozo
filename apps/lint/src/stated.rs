@@ -17,10 +17,10 @@ const MISSING_PARAM: &str = "$missing:param";
 /// IR 生成が、行の分類とケースに結びつかない `as` の、分類の代わりに置く名前。
 const MISSING_CLASSIFY: &str = "$missing:classify";
 
-/// 単位の状態と効果の宣言ごとに、判定を呼び、その後ろで、`bind` ごとに、判定を呼ぶ（LINT_REQ3）。
+/// 読む側の状態と効果の宣言ごとに、判定を呼び、その後ろで、`bind` ごとに、判定を呼ぶ（LINT_REQ3）。
 pub(crate) fn stated(calls: &dyn StatedCalls, program: &Program) -> Result<Vec<LintError>, Error> {
     let mut errors = Vec::new();
-    for decl in find::units(program) {
+    for decl in find::own(program) {
         match decl {
             Decl::State(unit) => errors.extend(calls.valid_element(unit)?),
             Decl::Effect(unit) => {

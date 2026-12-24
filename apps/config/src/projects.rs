@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::generated::{Blocked, Opened, Other, Reach, Ring};
 
-fn opened<'a>(reach: &'a Reach, dir: &str) -> Option<&'a Opened> {
+fn project<'a>(reach: &'a Reach, dir: &str) -> Option<&'a Opened> {
     reach.projects.iter().find(|project| project.dir == dir)
 }
 
@@ -14,7 +14,7 @@ fn reachable<'a>(reach: &'a Reach, from: &'a str) -> Vec<(&'a str, &'a str)> {
     let mut seen: HashSet<&str> = HashSet::new();
     let mut waiting: VecDeque<&str> = VecDeque::from([from]);
     while let Some(at) = waiting.pop_front() {
-        let reads = opened(reach, at).map_or(&[][..], |project| &project.reads);
+        let reads = project(reach, at).map_or(&[][..], |project| &project.reads);
         for next in reads {
             if seen.insert(next) {
                 found.push((next, at));
@@ -30,7 +30,7 @@ fn reaches(reach: &Reach, from: &str, to: &str) -> bool {
 }
 
 /// 直接の相手 `dir` が、読む側に戻る輪の上にあるか。
-fn ringed(reach: &Reach, dir: &str) -> bool {
+fn on_ring(reach: &Reach, dir: &str) -> bool {
     dir == reach.own || reaches(reach, dir, &reach.own)
 }
 
@@ -79,7 +79,7 @@ pub(crate) fn faulty(reach: &Reach) -> Vec<String> {
 pub(crate) fn blocked(reach: &Reach, faults: &[String]) -> Vec<Blocked> {
     let mut found = Vec::new();
     for dir in &reach.direct {
-        if ringed(reach, dir) {
+        if on_ring(reach, dir) {
             continue;
         }
         let beyond = reachable(reach, dir);
@@ -94,11 +94,18 @@ pub(crate) fn blocked(reach: &Reach, faults: &[String]) -> Vec<Blocked> {
     found
 }
 
+pub(crate) fn newly_blocked(reach: &Reach, faults: &[String]) -> Vec<Blocked> {
+    let known = blocked(reach, &faulty(reach));
+    let mut found = blocked(reach, faults);
+    found.retain(|late| !known.iter().any(|early| early.dir == late.dir));
+    found
+}
+
 pub(crate) fn readable(reach: &Reach, faults: &[String]) -> Vec<Other> {
     let stuck = blocked(reach, faults);
     let mut kept: HashSet<&str> = HashSet::new();
     for dir in &reach.direct {
-        if ringed(reach, dir) || stuck.iter().any(|found| found.dir == *dir) {
+        if on_ring(reach, dir) || stuck.iter().any(|found| found.dir == *dir) {
             continue;
         }
         kept.insert(dir);
@@ -129,7 +136,8 @@ pub(crate) fn blocked_message(found: &Blocked, reach: &Reach) -> String {
         let loaded = project.loaded.as_ref();
         !project.diagnostics.is_empty() || loaded.is_some_and(|l| !l.diagnostics.is_empty())
     };
-    let why = match opened(reach, at) {
+    let why = match project(reach, at) {
+        _ if at.starts_with('/') => format!("{at} は、`/` で始まる（相対パスで書く）"),
         Some(project) if project.loaded.is_none() => format!("{at} に、`hozo.toml` がない"),
         Some(project) if mistaken(project) => format!("{at} の設定に、誤りがある"),
         Some(project) if reaches(reach, &project.dir, &project.dir) => {

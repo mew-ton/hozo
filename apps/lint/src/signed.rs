@@ -14,11 +14,11 @@ use crate::generated::{
 };
 use crate::{error, find, walk};
 
-/// 単位の op ごとに、材料を求めて、判定を呼ぶ。
+/// 読む側の op ごとに、材料を求めて、判定を呼ぶ。
 pub(crate) fn signed(calls: &dyn SignedCalls, program: &Program) -> Result<Vec<LintError>, Error> {
     let cycles = calls.cycles(program)?;
     let mut errors = Vec::new();
-    for decl in find::units(program) {
+    for decl in find::own(program) {
         let Decl::Op(unit) = decl else {
             continue;
         };

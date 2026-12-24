@@ -95,12 +95,12 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         hozo_config::generated::Impl::others(self, loaded, reach)
     }
 
-    fn unreadable(
+    fn misread(
         &self,
         loaded: &hozo_config::generated::Loaded,
         reach: &hozo_config::generated::Reach,
         faults: &Vec<String>,
     ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
-        hozo_config::generated::Impl::unreadable(self, loaded, reach, faults)
+        hozo_config::generated::Impl::misread(self, loaded, reach, faults)
     }
 }

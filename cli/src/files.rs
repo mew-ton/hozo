@@ -115,12 +115,12 @@ impl Files {
         Ok(imported)
     }
 
-    /// 起点を `root`（作業ディレクトリからの相対パス）にした読み取り。
-    fn under(&self, root: &str) -> Files {
+    /// 起点を、今の起点からの相対パス `root` にした読み取り。
+    fn rooted(&self, root: &str) -> Files {
         Files::new(&self.root.join(root))
     }
 
-    /// 作業ディレクトリの絶対パスを、`.` と `..` を畳んだ要素の並びにする。
+    /// 起点の絶対パスを、`.` と `..` を畳んだ要素の並びにする。
     fn absolute(&self) -> io::Result<Vec<OsString>> {
         Ok(collapsed(&std::path::absolute(&self.root)?))
     }
@@ -141,7 +141,7 @@ fn collapsed(path: &Path) -> Vec<OsString> {
     parts
 }
 
-/// `root` からの相対パス `path` を、作業ディレクトリからの相対パスにする。
+/// `file` のパス（`root` からの相対パス）を、`root` の起点からの相対パスにする。
 fn rebased(root: &str, file: SourceFile) -> SourceFile {
     let path = folded(&format!("{root}/{}", file.path)).unwrap_or_default();
     SourceFile { path, ..file }
@@ -199,7 +199,7 @@ impl FilesState for Files {
         patterns: &Vec<String>,
         excluded: &Vec<String>,
     ) -> Result<Vec<SourceFile>, Error> {
-        let base = self.under(root);
+        let base = self.rooted(root);
         let found = base.sources(patterns, excluded)?;
         Ok(found.into_iter().map(|file| rebased(root, file)).collect())
     }
@@ -211,7 +211,7 @@ impl FilesState for Files {
         patterns: &Vec<String>,
         excluded: &Vec<String>,
     ) -> Result<Vec<Imported>, Error> {
-        let base = self.under(root);
+        let base = self.rooted(root);
         let found = base.imported(patterns, excluded)?;
         Ok(found
             .into_iter()
@@ -257,8 +257,16 @@ impl FilesState for Files {
         } else {
             parts.join("/")
         };
+        let mut real = true;
+        let mut at: PathBuf = std::iter::once(OsString::from("/"))
+            .chain(target[..shared].iter().cloned())
+            .collect();
+        for part in &target[shared..] {
+            at.push(part);
+            real = real && is_dir(&at).map_err(Error::other)?;
+        }
         let path = folded(&format!("{dir}/{CONFIG}")).unwrap_or_default();
-        let file = if is_file(&self.root.join(&path)).map_err(Error::other)? {
+        let file = if real && is_file(&self.root.join(&path)).map_err(Error::other)? {
             Some(self.read(path).map_err(Error::other)?)
         } else {
             None

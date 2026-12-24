@@ -74,8 +74,8 @@ pub(crate) fn foreign(decl: &Decl) -> bool {
     project.is_some()
 }
 
-/// 段の単位にする宣言: 名前空間の順、その中は宣言の順で、別のプロジェクトから読んだ宣言を除く（LINT_REQ3、LINT_REQ4）。
-pub(crate) fn units(program: &Program) -> impl Iterator<Item = &Decl> {
+/// 読む側の宣言: 名前空間の順、その中は宣言の順で、別のプロジェクトから読んだ宣言を除く（LINT_REQ3、LINT_REQ4）。
+pub(crate) fn own(program: &Program) -> impl Iterator<Item = &Decl> {
     let decls = program.namespaces.iter().flat_map(|each| &each.decls);
     decls.filter(|decl| !foreign(decl))
 }

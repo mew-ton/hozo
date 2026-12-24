@@ -279,6 +279,10 @@ impl generated::Leaves for Config {
         Ok(projects::blocked(reach, faults))
     }
 
+    fn newly_blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, Error> {
+        Ok(projects::newly_blocked(reach, faults))
+    }
+
     fn readable(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Other>, Error> {
         Ok(projects::readable(reach, faults))
     }

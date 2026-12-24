@@ -13,6 +13,7 @@ use crate::{error, find};
 /// - 数えるのは、`export` を書ける種類の宣言（op、model、scalar、union、exception、classify、decorator）。語彙の宣言と、
 ///   その場で書いた model は、数えない。
 /// - IR で、`unit` より前にある `export` の宣言が見せる宣言は、数えない。
+/// - 別のプロジェクトの宣言は、数えない（LINT_REQ4）。
 pub(crate) fn unexported(program: &Program, unit: &Decl) -> Vec<LintError> {
     if exported(unit) != Some(true) {
         return Vec::new();
@@ -24,6 +25,7 @@ pub(crate) fn unexported(program: &Program, unit: &Decl) -> Vec<LintError> {
         };
         if exported(hidden) != Some(false)
             || find::vocabulary(hidden)
+            || find::foreign(hidden)
             || shown_before(program, unit, &name)
         {
             continue;

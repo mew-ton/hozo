@@ -9,7 +9,7 @@ use crate::generated::{
 };
 use crate::{error, find};
 
-/// 単位の op、例外、`decorator fn` ごとに、材料を求めて、判定を呼ぶ。
+/// 読む側の op、例外、`decorator fn` ごとに、材料を求めて、判定を呼ぶ。
 pub(crate) fn wired(
     calls: &dyn WiredCalls,
     program: &Program,
@@ -17,7 +17,7 @@ pub(crate) fn wired(
 ) -> Result<Vec<LintError>, Error> {
     let cycles = calls.cycles(program)?;
     let mut errors = Vec::new();
-    for decl in find::units(program) {
+    for decl in find::own(program) {
         match decl {
             Decl::Op(unit) => {
                 let body = calls.op_body(program, unit)?;

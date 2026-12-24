@@ -6,13 +6,13 @@ use hozo_runtime::Error;
 use crate::find;
 use crate::generated::{DeclaredCalls, LintError};
 
-/// 単位の宣言ごとに、判定を呼ぶ。
+/// 読む側の宣言ごとに、判定を呼ぶ。
 pub(crate) fn declared(
     calls: &dyn DeclaredCalls,
     program: &Program,
 ) -> Result<Vec<LintError>, Error> {
     let mut errors = Vec::new();
-    for unit in find::units(program) {
+    for unit in find::own(program) {
         errors.extend(calls.valid_naming(program, unit)?);
         errors.extend(calls.valid_exported(program, unit)?);
         errors.extend(calls.valid_exported_arguments(program, unit)?);

@@ -12,13 +12,13 @@ use crate::error;
 use crate::find;
 use crate::generated::{DecoratedCalls, LintError, Rule};
 
-/// 単位のデコレータの宣言ごとに、判定を呼ぶ。
+/// 読む側のデコレータの宣言ごとに、判定を呼ぶ。
 pub(crate) fn decorated(
     calls: &dyn DecoratedCalls,
     program: &Program,
 ) -> Result<Vec<LintError>, Error> {
     let mut errors = Vec::new();
-    for decl in find::units(program) {
+    for decl in find::own(program) {
         let Decl::Decorator(unit) = decl else {
             continue;
         };
