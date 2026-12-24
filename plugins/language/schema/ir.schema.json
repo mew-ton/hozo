@@ -476,6 +476,12 @@
         "callee": {
           "$ref": "#/$defs/Callee"
         },
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         }
@@ -484,6 +490,7 @@
         "callee",
         "args",
         "bound",
+        "decorators",
         "span"
       ],
       "type": "object"
@@ -1088,7 +1095,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.42"
+          "const": "0.43"
         }
       },
       "required": [
@@ -1365,7 +1372,8 @@
         "classify",
         "decorator",
         "case",
-        "ambient"
+        "ambient",
+        "call"
       ],
       "type": "string"
     },
@@ -1700,7 +1708,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.42"
+          "const": "0.43"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -2090,7 +2098,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.42"
+          "const": "0.43"
         }
       },
       "required": [
@@ -3149,7 +3157,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.42"
+          "const": "0.43"
         },
         "vocabularyOwners": {
           "items": {
@@ -3281,7 +3289,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.42"
+          "const": "0.43"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -4276,7 +4284,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.42"
+          "const": "0.43"
         },
         "viewer": {
           "type": "string"

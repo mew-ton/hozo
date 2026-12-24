@@ -270,6 +270,8 @@ pub enum DecoratorTarget {
     Case,
     /// ambient 値宣言（`ambient 名前: 型;`）
     Ambient,
+    /// 呼び出し式（`@dec call()`。決定 LANG_ADR512）
+    Call,
 }
 
 impl hozo_runtime::Json for DecoratorTarget {
@@ -289,6 +291,7 @@ impl hozo_runtime::Json for DecoratorTarget {
             Self::Decorator => hozo_runtime::json::write_literal_value(s, "\"decorator\""),
             Self::Case => hozo_runtime::json::write_literal_value(s, "\"case\""),
             Self::Ambient => hozo_runtime::json::write_literal_value(s, "\"ambient\""),
+            Self::Call => hozo_runtime::json::write_literal_value(s, "\"call\""),
         }
     }
 
@@ -309,6 +312,7 @@ impl hozo_runtime::Json for DecoratorTarget {
             hozo_runtime::json::Arm::Literal("\"decorator\""),
             hozo_runtime::json::Arm::Literal("\"case\""),
             hozo_runtime::json::Arm::Literal("\"ambient\""),
+            hozo_runtime::json::Arm::Literal("\"call\""),
         ])?;
         match arm {
             0 => Ok(Self::Op),
@@ -325,6 +329,7 @@ impl hozo_runtime::Json for DecoratorTarget {
             11 => Ok(Self::Decorator),
             12 => Ok(Self::Case),
             13 => Ok(Self::Ambient),
+            14 => Ok(Self::Call),
             _ => Err(v.unreadable("language.ir.DecoratorTarget")),
         }
     }
@@ -7575,6 +7580,8 @@ pub struct Call {
     pub args: Vec<CallArg>,
     /// bind で埋まる位置（main/spec/check.hozo「bind」）。計算結果。呼び出し先が op でなければ空
     pub bound: Vec<BoundPosition>,
+    /// 呼び出し式に付いたデコレータ（書かれた順。決定 LANG_ADR512）
+    pub decorators: Vec<Application>,
     pub span: Span,
 }
 
@@ -7584,6 +7591,7 @@ impl hozo_runtime::Json for Call {
         hozo_runtime::json::write_field(&mut m, "callee", &self.callee)?;
         hozo_runtime::json::write_field(&mut m, "args", &self.args)?;
         hozo_runtime::json::write_field(&mut m, "bound", &self.bound)?;
+        hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::end_object(m)
     }
@@ -7601,12 +7609,14 @@ impl hozo_runtime::json::Object for Call {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "callee" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "args" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "bound" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "span" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -7614,7 +7624,8 @@ impl hozo_runtime::json::Object for Call {
             callee: hozo_runtime::json::required(f0, "callee")?,
             args: hozo_runtime::json::required(f1, "args")?,
             bound: hozo_runtime::json::required(f2, "bound")?,
-            span: hozo_runtime::json::required(f3, "span")?,
+            decorators: hozo_runtime::json::required(f3, "decorators")?,
+            span: hozo_runtime::json::required(f4, "span")?,
         })
     }
 }
@@ -7626,6 +7637,7 @@ pub struct CallDraft {
     pub callee: Callee,
     pub args: Vec<CallArg>,
     pub bound: Vec<BoundPosition>,
+    pub decorators: Vec<Application>,
     pub span: Span,
 }
 
@@ -7636,6 +7648,7 @@ impl Call {
             callee: draft.callee,
             args: draft.args,
             bound: draft.bound,
+            decorators: draft.decorators,
             span: draft.span,
         };
         hozo_runtime::Validate::validate(&value)?;

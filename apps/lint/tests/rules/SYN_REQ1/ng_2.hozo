@@ -1,9 +1,9 @@
-// SYN_REQ1（spec/diagnostics/rule.hozo。文法で閉じる）: 配線の文には付けられない
+// SYN_REQ1（spec/diagnostics/rule.hozo。文法で閉じる）: 呼び出し以外の配線の文には付けられない
 namespace a {
   decorator fn mark();
-  fn g();
+  fn g(): string;
   fn f() {
     @mark                              // ERROR: SYN_REQ3
-    g();
+    val x = g();
   }
 }

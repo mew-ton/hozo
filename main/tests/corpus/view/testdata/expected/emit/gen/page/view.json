@@ -1,5 +1,5 @@
 {
-  "version": "0.42",
+  "version": "0.43",
   "viewer": "browser.page",
   "config": {
     "index": 3,
@@ -74,7 +74,7 @@
     ]
   },
   "program": {
-    "version": "0.42",
+    "version": "0.43",
     "namespaces": [
       {
         "name": "",
@@ -2124,6 +2124,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -2183,6 +2184,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -2423,6 +2425,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -2600,6 +2603,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -2654,6 +2658,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -3400,6 +3405,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -3466,6 +3472,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -3544,6 +3551,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -4042,6 +4050,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -4130,6 +4139,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -4669,6 +4679,7 @@
                               },
                               "args": [],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -5852,6 +5863,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -5908,6 +5920,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -6308,6 +6321,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -6364,6 +6378,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -6810,6 +6825,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -6866,6 +6882,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -7214,6 +7231,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -7824,6 +7842,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -7917,6 +7936,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -8122,6 +8142,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -8274,6 +8295,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -8332,6 +8354,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -8390,6 +8413,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -8546,6 +8570,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -8991,6 +9016,7 @@
                     },
                     "args": [],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "api.hozo",
                       "start": {
@@ -9474,6 +9500,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -9562,6 +9589,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -9882,6 +9910,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -10324,6 +10353,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -10590,6 +10620,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -10834,6 +10865,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -10973,6 +11005,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -11168,6 +11201,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -11256,6 +11290,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "api.hozo",
                                 "start": {
@@ -12008,6 +12043,7 @@
                               }
                             ],
                             "bound": [],
+                            "decorators": [],
                             "span": {
                               "file": "api.hozo",
                               "start": {
@@ -12256,6 +12292,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "api.hozo",
                         "start": {
@@ -12345,6 +12382,7 @@
                               }
                             ],
                             "bound": [],
+                            "decorators": [],
                             "span": {
                               "file": "api.hozo",
                               "start": {
@@ -13774,6 +13812,7 @@
                     },
                     "args": [],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "web.hozo",
                       "start": {
@@ -13893,6 +13932,7 @@
                     },
                     "args": [],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "web.hozo",
                       "start": {
@@ -14131,6 +14171,7 @@
                           "state": "web.token"
                         }
                       ],
+                      "decorators": [],
                       "span": {
                         "file": "web.hozo",
                         "start": {
@@ -14302,6 +14343,7 @@
                               }
                             ],
                             "bound": [],
+                            "decorators": [],
                             "span": {
                               "file": "web.hozo",
                               "start": {
@@ -14579,6 +14621,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "web.hozo",
                         "start": {
@@ -14635,6 +14678,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "web.hozo",
                       "start": {
@@ -15027,6 +15071,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "web.hozo",
                         "start": {
@@ -15120,6 +15165,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "web.hozo",
                                 "start": {
@@ -15195,6 +15241,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "web.hozo",
                                 "start": {
@@ -15438,6 +15485,7 @@
                         "state": "web.token"
                       }
                     ],
+                    "decorators": [],
                     "span": {
                       "file": "web.hozo",
                       "start": {
@@ -15471,6 +15519,7 @@
                     },
                     "args": [],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "web.hozo",
                       "start": {
@@ -15825,6 +15874,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "web.hozo",
                         "start": {

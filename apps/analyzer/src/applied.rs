@@ -468,8 +468,94 @@ pub(crate) fn applied_to_case(
     site.applied(modifiers.doc.as_ref(), &modifiers.decorators)
 }
 
+/// 呼び出し式に書いた適用の IR。
+pub(crate) fn applied_to_call(
+    names: &Names,
+    (file, namespace): (&str, &str),
+    written: &[tree::Decorator],
+) -> Vec<Application> {
+    let site = Site {
+        names,
+        file,
+        namespace,
+        kind: "call",
+        own: &[],
+        of: None,
+    };
+    site.applied(None, written)
+}
+
 /// 適用を書ける所: 付け先の種類と、そこに書いた、説明のコメントと、適用。
 pub(crate) type Placed<'a> = (&'static str, Option<&'a Token>, &'a [tree::Decorator]);
+
+fn collect_call_sites<'a>(statements: &'a [tree::Stmt], found: &mut Vec<Placed<'a>>) {
+    fn in_expr<'a>(expr: &'a tree::Expr, found: &mut Vec<Placed<'a>>) {
+        match expr {
+            tree::Expr::Call(call) => {
+                if !call.decorators.is_empty() {
+                    found.push(("call", None, call.decorators.as_slice()));
+                }
+            }
+            tree::Expr::Match(matched) => in_arms(&matched.body, found),
+            tree::Expr::Atom(_) => {}
+        }
+    }
+    fn in_arm_body<'a>(body: &'a tree::ArmBody, found: &mut Vec<Placed<'a>>) {
+        match body {
+            tree::ArmBody::Call(call) => {
+                if !call.decorators.is_empty() {
+                    found.push(("call", None, call.decorators.as_slice()));
+                }
+            }
+            tree::ArmBody::Block(block) => collect_call_sites(&block.statements, found),
+            tree::ArmBody::Atom(_) | tree::ArmBody::Throw(_) => {}
+        }
+    }
+    fn in_arms<'a>(arms: &'a tree::MatchArms, found: &mut Vec<Placed<'a>>) {
+        for arm in &arms.arms {
+            in_arm_body(&arm.body, found);
+        }
+        if let Some(else_arm) = &arms.rest {
+            in_arm_body(&else_arm.body, found);
+        }
+    }
+    for stmt in statements {
+        match &stmt.form {
+            tree::StmtForm::Call(call) => {
+                if !call.decorators.is_empty() {
+                    found.push(("call", None, call.decorators.as_slice()));
+                }
+            }
+            tree::StmtForm::Val(val) => {
+                if let Some(value) = &val.value {
+                    in_expr(value, found);
+                }
+            }
+            tree::StmtForm::Assign(assign) => in_expr(&assign.value, found),
+            tree::StmtForm::Collect(collect) => in_expr(&collect.value, found),
+            tree::StmtForm::Return(expr) => in_expr(expr, found),
+            tree::StmtForm::Match(matched) => in_arms(&matched.body, found),
+            tree::StmtForm::Disjoint(disjoint) => {
+                for arm in &disjoint.arms {
+                    match arm {
+                        tree::Arm::Block(block) => collect_call_sites(&block.statements, found),
+                        tree::Arm::Single(single) => {
+                            collect_call_sites(std::slice::from_ref(single), found);
+                        }
+                    }
+                }
+            }
+            tree::StmtForm::For(looped) => collect_call_sites(&looped.body.statements, found),
+            tree::StmtForm::Try(tried) => {
+                collect_call_sites(&tried.body.statements, found);
+                match &tried.handler {
+                    tree::Handler::Block(block) => collect_call_sites(&block.statements, found),
+                    tree::Handler::Arms(arms) => in_arms(&arms.body, found),
+                }
+            }
+        }
+    }
+}
 
 fn members<'a>(members: &'a [tree::Member], found: &mut Vec<Placed<'a>>) {
     for member in members {
@@ -531,6 +617,9 @@ pub(crate) fn sites(tree: &Tree) -> Vec<Placed<'_>> {
         Tree::Op(decl) => {
             found.push(head("op", &decl.modifiers));
             params(&decl.params, &mut found);
+            if let Some(body) = &decl.body {
+                collect_call_sites(&body.statements, &mut found);
+            }
         }
         Tree::Decorator(decl) => {
             let modifiers = match decl {
@@ -539,6 +628,11 @@ pub(crate) fn sites(tree: &Tree) -> Vec<Placed<'_>> {
                 DecoratorDecl::Alias(decl) => &decl.modifiers,
             };
             found.push(head("decorator", modifiers));
+            if let DecoratorDecl::Fn(decl) = decl {
+                if let Some(body) = &decl.body {
+                    collect_call_sites(&body.statements, &mut found);
+                }
+            }
         }
         Tree::Ambient(decl) => found.push(head("ambient", &decl.modifiers)),
         Tree::Bind(_) => {}

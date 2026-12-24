@@ -822,6 +822,14 @@ func (p *Project) readers() []*hostplugin.Plugin {
 				for j := range x.Cases {
 					note(x.Cases[j].Decorators)
 				}
+			case ir.Op:
+				if x.Body != nil {
+					walkCallDecorators(x.Body.Statements, note)
+				}
+			case ir.Decorator:
+				if x.Body != nil {
+					walkCallDecorators(x.Body.Statements, note)
+				}
 			}
 		}
 	}
@@ -836,6 +844,55 @@ func (p *Project) readers() []*hostplugin.Plugin {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
+}
+
+func walkCallDecorators(stmts []ir.Statement, note func([]ir.Application)) {
+	var walkExpr func(ir.Expr)
+	walkExpr = func(e ir.Expr) {
+		switch x := e.(type) {
+		case ir.CallExpr:
+			note(x.Call.Decorators)
+		case ir.MatchExpr:
+			for i := range x.Match.Arms {
+				switch b := x.Match.Arms[i].Body.(type) {
+				case ir.CallExpr:
+					note(b.Call.Decorators)
+				case ir.BlockBody:
+					walkCallDecorators(b.Statements, note)
+					if b.Value != nil {
+						walkExpr(b.Value)
+					}
+				}
+			}
+		}
+	}
+	for _, st := range stmts {
+		switch x := st.(type) {
+		case ir.CallStmt:
+			note(x.Call.Decorators)
+		case ir.ValStmt:
+			if x.Expr != nil {
+				walkExpr(x.Expr)
+			}
+		case ir.AssignStmt:
+			walkExpr(x.Expr)
+		case ir.CollectStmt:
+			walkExpr(x.Expr)
+		case ir.ReturnStmt:
+			walkExpr(x.Expr)
+		case ir.MatchStmt:
+			walkExpr(ir.MatchExpr{Match: x.Match})
+		case ir.DisjointStmt:
+			for i := range x.Arms {
+				walkCallDecorators(x.Arms[i].Statements, note)
+			}
+		case ir.ForStmt:
+			walkCallDecorators(x.Body, note)
+		case ir.TryStmt:
+			walkCallDecorators(x.Body, note)
+			walkCallDecorators(x.Catch.Body, note)
+		}
+	}
 }
 
 // Spec は、仕様の、出力に依らない部分: 語彙のプラグインへの要求に

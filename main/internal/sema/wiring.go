@@ -1157,10 +1157,13 @@ func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
 
 // evalCall は呼び出し（op / read / effect / 状態.操作）を下ろす（TYPE_REQ4 / MATCH_REQ4 / NS_REQ4 / NS_REQ5）。
 func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, ir.Call, bool) {
-	call := ir.Call{Span: a.irSpan(c.Span)}
+	call := ir.Call{Decorators: []ir.Application{}, Span: a.irSpan(c.Span)}
 	if w.job.exc != nil {
 		a.errorf("WIRE_REQ17", c.Span, "例外 %s の本体に、呼び出しは書けない（本体は、引数から、形の値を作るだけ）", w.job.sym.fqn)
 		return unknownType(), call, false
+	}
+	if len(c.Decorators) > 0 {
+		a.lowerSite(&appSite{decos: c.Decorators, kind: siteCall, sc: w.sc, out: &call.Decorators})
 	}
 	if name, ok := a.wrappedCall(w, c); ok {
 		call.Callee = ir.ProceedCallee{}

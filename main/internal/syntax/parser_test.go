@@ -2985,3 +2985,64 @@ func TestExportDecoratorForms(t *testing.T) {
 		t.Errorf("別名: Export = %v, Alias = %+v", d.Export, d.Alias)
 	}
 }
+
+// 付け先 call と呼び出し直前のデコレータ（val x = @dec f() 等）の受理と拒否を確かめる。
+func TestCallSiteDecorators(t *testing.T) {
+	d := firstDecl[*ast.DecoratorDecl](t, "decorator by(actor: string) for call;")
+	if len(d.For) != 1 || d.For[0].Kind != ast.TargetCall {
+		t.Fatalf("For = %+v, want [call]", d.For)
+	}
+	op := firstDecl[*ast.OpDecl](t, `
+fn flow(k: K) {
+  @by("a") step();
+  val x = @by("a") @tag leaf();
+  val y: string;
+  y = @by("b") leaf();
+  val xs: string[];
+  xs collect @by("c") leaf();
+  disjoint {
+    @by("a") step();
+    @by("b") step();
+  }
+  match (k by K) {
+    A => @by("a") step();
+    else => @by("b") step();
+  };
+  return @by("a") leaf();
+}`)
+	if op.Body == nil || len(op.Body.Stmts) != 9 {
+		t.Fatalf("Stmts len = %d, want 9", len(op.Body.Stmts))
+	}
+	if c, ok := op.Body.Stmts[0].(*ast.CallStmt); !ok || len(c.Call.Decorators) != 1 {
+		t.Errorf("CallStmt decorators = %#v", op.Body.Stmts[0])
+	}
+	if v, ok := op.Body.Stmts[1].(*ast.ValStmt); !ok || len(v.Value.(*ast.Call).Decorators) != 2 {
+		t.Errorf("ValStmt call decorators = %#v", op.Body.Stmts[1])
+	}
+	if a, ok := op.Body.Stmts[3].(*ast.AssignStmt); !ok || len(a.Value.(*ast.Call).Decorators) != 1 {
+		t.Errorf("AssignStmt call decorators = %#v", op.Body.Stmts[3])
+	}
+	if c, ok := op.Body.Stmts[5].(*ast.CollectStmt); !ok || len(c.Value.(*ast.Call).Decorators) != 1 {
+		t.Errorf("CollectStmt call decorators = %#v", op.Body.Stmts[5])
+	}
+	if dj, ok := op.Body.Stmts[6].(*ast.DisjointStmt); !ok || len(dj.Arms) != 2 {
+		t.Errorf("DisjointStmt = %#v", op.Body.Stmts[6])
+	}
+	if m, ok := op.Body.Stmts[7].(*ast.MatchStmt); !ok || len(m.Match.Arms) != 2 {
+		t.Errorf("MatchStmt = %#v", op.Body.Stmts[7])
+	} else if len(m.Match.Arms[0].Body.(*ast.Call).Decorators) != 1 || len(m.Match.Arms[1].Body.(*ast.Call).Decorators) != 1 {
+		t.Errorf("MatchStmt arm call decorators = %#v", m.Match.Arms)
+	}
+	if r, ok := op.Body.Stmts[8].(*ast.ReturnStmt); !ok || len(r.Value.(*ast.Call).Decorators) != 1 {
+		t.Errorf("ReturnStmt call decorators = %#v", op.Body.Stmts[8])
+	}
+	// 呼び出し以外へのデコレータや doc comment は拒否される
+	mustFail(t, `fn f() { @by("a") val x = leaf(); }`, "")
+	mustFail(t, `fn f() { @by("a") return leaf(); }`, "")
+	mustFail(t, `fn f() { /** doc */ step(); }`, "付く先のない")
+	mustFail(t, `fn f() { for (val x of @by("a") xs()) { step(); } }`, "for の並びに、呼び出しは書けない")
+	mustFail(t, `fn f() { leaf(@by("a") sub()); }`, "呼び出しの引数に呼び出しは書けない")
+	mustFail(t, `fn f() { @by("a") x; }`, "")
+	mustFail(t, `fn f() { val x = @by("a") y; }`, "")
+}
+

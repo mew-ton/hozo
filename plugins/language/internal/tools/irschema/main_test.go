@@ -226,7 +226,7 @@ func TestNegative(t *testing.T) {
 		{"callee effect direct", "Callee", `{"kind":"effect","effect":{"kind":"direct","state":"a.rows","operation":"post"}}`, true},
 		{"callee effect bare name", "Callee", `{"kind":"effect","effect":"a.add"}`, false},
 		{"callee state", "Callee", `{"kind":"state","state":"a.rows"}`, false},
-		{"call with callee", "Call", `{"callee":{"kind":"read","read":"a.byId"},"args":[],"bound":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
+		{"call with callee", "Call", `{"callee":{"kind":"read","read":"a.byId"},"args":[],"bound":[],"decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"call with op (old shape)", "Call", `{"op":"a.f","args":[],"bound":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
 		{"read ref named", "ReadRef", `{"kind":"named","read":"a.byId"}`, true},
 		{"read ref direct", "ReadRef", `{"kind":"direct","state":"a.rows"}`, true},
@@ -286,11 +286,11 @@ func TestNegative(t *testing.T) {
 		{"emit batch response no results", "EmitResponse", `{"outputs":[{}]}`, false},
 		{"emit batch response bad result", "EmitResponse", `{"outputs":[{"results":[{"files":[]}]}]}`, false},
 		{"emit output no view", "EmitOutput", `{"transpilers":["go"]}`, false},
-		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.42","namespaces":{},"program":{"version":"0.42","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, false},
-		{"emit batch", "EmitRequest", `{"protocol":"0.42","direction":"emit","spec":{"version":"0.42","namespaces":{},"program":{"version":"0.42","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, true},
-		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.42","direction":"check","spec":{"version":"0.42","namespaces":{},"program":{"version":"0.42","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, false},
-		{"import request", "ImportRequest", `{"protocol":"0.42","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
-		{"import request wrong direction", "ImportRequest", `{"protocol":"0.42","direction":"emit","format":"openapi","files":[]}`, false},
+		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.43","namespaces":{},"program":{"version":"0.43","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, false},
+		{"emit batch", "EmitRequest", `{"protocol":"0.43","direction":"emit","spec":{"version":"0.43","namespaces":{},"program":{"version":"0.43","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, true},
+		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.43","direction":"check","spec":{"version":"0.43","namespaces":{},"program":{"version":"0.43","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}},"outputs":[]}`, false},
+		{"import request", "ImportRequest", `{"protocol":"0.43","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
+		{"import request wrong direction", "ImportRequest", `{"protocol":"0.43","direction":"emit","format":"openapi","files":[]}`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

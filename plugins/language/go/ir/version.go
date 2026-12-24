@@ -1,7 +1,7 @@
 package ir
 
 // Version は IR のプロトコル版。
-const Version = "0.42"
+const Version = "0.43"
 
 // VersionAccepts は host 版が plugin 版を受け入れられるか返す（0.x は完全一致、1.0 以降はメジャー一致かつ plugin.minor <= host.minor）。
 func VersionAccepts(host, plugin string) bool {

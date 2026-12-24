@@ -179,7 +179,7 @@ namespace hozo.decisions.design {
      * @adr.alternative C4 からのインフラ語彙（Terraform 等）を E2E プラグインの必須前提とする: 既存アプリやインフラを Hozo 外で管理するプロジェクトで E2E 生成が利用できなくなる
      * @adr.alternative `actor.params` を不変とし業務フロー引数へ全ステップの入力を吸い上げる: 業務フロー引数が肥大化し、パスワード変更後の再ログインのような状態追従フローを自然に表現できない
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR36;
   }
 }

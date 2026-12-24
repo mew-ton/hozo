@@ -40,7 +40,7 @@ use crate::resolve::{bare, Lookup, Place};
 use crate::signed;
 use crate::unions;
 
-const VERSION: &str = "0.42";
+const VERSION: &str = "0.43";
 
 /// 代わりの名前の頭。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
 pub(crate) const MISSING_PREFIX: &str = "$missing:";

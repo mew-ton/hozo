@@ -1627,13 +1627,15 @@ func (p *parser) parseTarget() *ast.Target {
 		t.Kind = ast.TargetDecorator
 	case p.at(token.Ambient):
 		t.Kind = ast.TargetAmbient
+	case p.atContextual("call"):
+		t.Kind = ast.TargetCall
 	case p.at(token.Classify):
 		if next := p.peek(1).Kind; next == token.Case || next == token.Of || next == token.Ident {
 			p.failClassifyKind()
 		}
 		t.Kind = ast.TargetClassify
 	default:
-		p.failExpected("for の対象（op / field / state / exception / scalar / model / union / effect / read / param / classify / decorator / ambient / case）")
+		p.failExpected("for の対象（op / field / state / exception / scalar / model / union / effect / read / param / classify / decorator / ambient / call / case）")
 	}
 	p.advance()
 	t.Span = p.spanFrom(t.Span.Start)
@@ -2016,6 +2018,11 @@ func (p *parser) parseStmt(arm bool) []ast.Stmt {
 		return []ast.Stmt{p.parseTry()}
 	case token.Catch:
 		p.fail(p.tok().Span, "catch は、try のブロックの直後にだけ書ける（try { … } catch (e) { … }。main/spec/grammar.hozo「配線」）")
+	case token.At:
+		s := &ast.CallStmt{Call: p.parseCall()}
+		p.end()
+		s.Span = p.spanFrom(start)
+		return []ast.Stmt{s}
 	case token.Ident, token.QualifiedName:
 		if p.at(token.Ident) {
 			switch {
@@ -2130,7 +2137,7 @@ func (p *parser) parseFor() ast.Stmt {
 	p.advance()
 	s.Var = p.parseIdent()
 	p.expect(token.Of)
-	if p.atName() && p.peek(1).Kind == token.LParen {
+	if p.at(token.At) || (p.atName() && p.peek(1).Kind == token.LParen) {
 		p.fail(p.tok().Span, "for の並びに、呼び出しは書けない（先に val に受ける: val xs = f(…); for (val x of xs) { … }。main/spec/grammar.hozo「配線」）")
 	}
 	s.Seq = p.parseAtom()
@@ -2145,7 +2152,7 @@ func (p *parser) parseExpr() ast.Expr {
 	if p.at(token.Match) {
 		return p.parseMatch()
 	}
-	if p.atName() && p.peek(1).Kind == token.LParen {
+	if p.at(token.At) || (p.atName() && p.peek(1).Kind == token.LParen) {
 		return p.parseCall()
 	}
 	if p.at(token.Throw) {
@@ -2156,7 +2163,15 @@ func (p *parser) parseExpr() ast.Expr {
 
 func (p *parser) parseCall() *ast.Call {
 	start := p.tok().Span.Start
-	c := &ast.Call{Callee: p.parseQualifiedName()}
+	var decorators []*ast.Decorator
+	if p.at(token.At) {
+		firstAt := p.tok().Span
+		decorators, _ = p.parseDecorators()
+		if !p.atName() || p.peek(1).Kind != token.LParen {
+			p.fail(firstAt, "配線の文の中でデコレータを付けられるのは、呼び出しの直前だけ（SYN_REQ1）")
+		}
+	}
+	c := &ast.Call{Decorators: decorators, Callee: p.parseQualifiedName()}
 	c.Args = p.parseCallArgs()
 	c.Span = p.spanFrom(start)
 	return c
@@ -2166,7 +2181,7 @@ func (p *parser) parseCallArgs() []ast.Atom {
 	args := []ast.Atom{}
 	p.expect(token.LParen)
 	for !p.at(token.RParen) {
-		if p.atName() && p.peek(1).Kind == token.LParen {
+		if p.at(token.At) || (p.atName() && p.peek(1).Kind == token.LParen) {
 			p.fail(p.tok().Span, "呼び出しの引数に呼び出しは書けない。中間結果に val で名前を付ける")
 		}
 		args = append(args, p.parseAtom())
@@ -2429,7 +2444,7 @@ func (p *parser) parseMatchArm() *ast.MatchArm {
 	switch {
 	case p.at(token.Throw):
 		a.Body = p.parseThrow()
-	case p.atName() && p.peek(1).Kind == token.LParen:
+	case p.at(token.At) || (p.atName() && p.peek(1).Kind == token.LParen):
 		a.Body = p.parseCall()
 	case p.at(token.LBrace) && !p.atRecordLit():
 		bstart := p.tok().Span.Start

@@ -114,7 +114,94 @@ pub(crate) fn sites(decl: &Decl) -> Vec<Site<'_>> {
             });
         }
     }
+    if let Decl::Op(op) = decl {
+        if let Some(body) = &op.body {
+            collect_call_sites(&body.statements, &mut sites);
+        }
+    }
+    if let Decl::Decorator(dec) = decl {
+        if let Some(body) = &dec.body {
+            collect_call_sites(&body.statements, &mut sites);
+        }
+    }
     sites
+}
+
+fn collect_call_sites<'a>(
+    statements: &'a [hozo_ir::generated::Statement],
+    sites: &mut Vec<Site<'a>>,
+) {
+    use hozo_ir::generated::{ArmBody, Expr, Statement};
+    fn in_expr<'a>(expr: &'a Expr, sites: &mut Vec<Site<'a>>) {
+        match expr {
+            Expr::Call(call) => sites.push(Site {
+                what: "呼び出し".to_string(),
+                applications: &call.call.decorators,
+            }),
+            Expr::Match(matched) => {
+                for arm in &matched.match_.arms {
+                    match &arm.body {
+                        ArmBody::Call(call) => sites.push(Site {
+                            what: "呼び出し".to_string(),
+                            applications: &call.call.decorators,
+                        }),
+                        ArmBody::Block(block) => {
+                            collect_call_sites(&block.statements, sites);
+                            if let Some(value) = &block.value {
+                                in_expr(value, sites);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            Expr::Atom(_) => {}
+        }
+    }
+    for statement in statements {
+        match statement {
+            Statement::Call(call) => sites.push(Site {
+                what: "呼び出し".to_string(),
+                applications: &call.call.decorators,
+            }),
+            Statement::Val(val) => {
+                if let Some(expr) = &val.expr {
+                    in_expr(expr, sites);
+                }
+            }
+            Statement::Assign(assign) => in_expr(&assign.expr, sites),
+            Statement::Collect(collect) => in_expr(&collect.expr, sites),
+            Statement::Return(ret) => in_expr(&ret.expr, sites),
+            Statement::Match(matched) => {
+                for arm in &matched.match_.arms {
+                    match &arm.body {
+                        ArmBody::Call(call) => sites.push(Site {
+                            what: "呼び出し".to_string(),
+                            applications: &call.call.decorators,
+                        }),
+                        ArmBody::Block(block) => {
+                            collect_call_sites(&block.statements, sites);
+                            if let Some(value) = &block.value {
+                                in_expr(value, sites);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            Statement::Disjoint(disjoint) => {
+                for arm in &disjoint.arms {
+                    collect_call_sites(&arm.statements, sites);
+                }
+            }
+            Statement::For(looped) => collect_call_sites(&looped.body, sites),
+            Statement::Try(tried) => {
+                collect_call_sites(&tried.body, sites);
+                collect_call_sites(&tried.catch.body, sites);
+            }
+            Statement::Throw(_) => {}
+        }
+    }
 }
 
 /// FQN `name` の宣言のうち、IR で最初のものと、それを持つ名前空間の名前。

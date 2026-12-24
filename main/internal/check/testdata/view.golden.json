@@ -1,5 +1,5 @@
 {
-  "version": "0.42",
+  "version": "0.43",
   "viewer": "client",
   "config": {
     "index": 2,
@@ -78,7 +78,7 @@
     ]
   },
   "program": {
-    "version": "0.42",
+    "version": "0.43",
     "namespaces": [
       {
         "name": "http",
@@ -1014,6 +1014,7 @@
                         "state": "client.token"
                       }
                     ],
+                    "decorators": [],
                     "span": {
                       "file": "server.hozo",
                       "start": {
@@ -1156,6 +1157,7 @@
                     },
                     "args": [],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "client.hozo",
                       "start": {
@@ -1189,6 +1191,7 @@
                     },
                     "args": [],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "client.hozo",
                       "start": {

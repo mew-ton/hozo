@@ -897,6 +897,7 @@ fn target(r: &mut Reader<'_>) -> Checked<KindRef> {
         "decorator",
         "param",
         "ambient",
+        "call",
     ];
     if !targets.contains(&r.peek().text.as_str()) {
         return Err(r.fail("付ける先の種類"));

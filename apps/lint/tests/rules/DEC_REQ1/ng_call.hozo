@@ -1,0 +1,28 @@
+// DEC_REQ1: 付け先 call のデコレータは呼び出し以外に付けられず、call を含まないデコレータは呼び出しに付けられない。
+namespace a {
+  @hint
+  decorator onCall for call;
+
+  @hint
+  decorator fn onOp();
+
+  @hint
+  decorator onModel for model;
+
+  @onCall                              // ERROR: DEC_REQ1
+  model M { id: string; }
+
+  @onCall                              // ERROR: DEC_REQ1
+  fn f();
+
+  fn g(): string;
+
+  fn caller(): string {
+    @onOp                              // ERROR: DEC_REQ1
+    f();
+    val x =
+      @onModel                         // ERROR: DEC_REQ1
+      g();
+    return x;
+  }
+}

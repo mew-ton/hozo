@@ -12,7 +12,7 @@ use crate::ambient::hozo::analyzer::{
 };
 use crate::generated::{ParseError, Token};
 use crate::grammar::{
-    lexical, out_of_order, out_of_sequence, span, type_expr, Checked, Failure, Reader,
+    decorator, lexical, out_of_order, out_of_sequence, span, type_expr, Checked, Failure, Reader,
 };
 use crate::lexeme::{lexeme, Lexeme};
 use crate::ranges::{first_token, Chunk};
@@ -55,7 +55,7 @@ fn is_name(r: &Reader<'_>) -> bool {
 }
 
 fn is_call(r: &Reader<'_>) -> bool {
-    is_name(r) && r.ahead(1).text == "("
+    r.is("@") || (is_name(r) && r.ahead(1).text == "(")
 }
 
 /// `:` が続けば名前と値（予約語名可）、それ以外は値省略形。
@@ -132,15 +132,27 @@ fn atoms(r: &mut Reader<'_>) -> Checked<Vec<Atom>> {
 }
 
 fn call(r: &mut Reader<'_>) -> Checked<Call> {
+    let mut decorators = Vec::new();
+    while r.is("@") {
+        decorators.push(decorator(r)?);
+    }
     let name = r.qualified()?;
     r.expect("(")?;
     let args = if r.is(")") { Vec::new() } else { atoms(r)? };
     let close = r.peek();
     r.expect(")")?;
+    let range = match decorators.first() {
+        Some(first) => Range {
+            start: first.range.start.clone(),
+            end: close.range.end.clone(),
+        },
+        None => span(name, close),
+    };
     Ok(Call {
+        decorators,
         name: name.clone(),
         args,
-        range: span(name, close),
+        range,
     })
 }
 
@@ -440,10 +452,58 @@ fn unarmed(r: &mut Reader<'_>) -> Checked {
     Err(r.fail("アームに書ける文（val、return、try、throw は、ブロックのアームの中に書く）"))
 }
 
+fn statement_head(chunk: &Chunk) -> Checked<StmtHead> {
+    if chunk.modifiers.rest().is_empty() {
+        return unit_head(chunk, stmt_head);
+    }
+    let first = &chunk.modifiers.rest()[0];
+    if first.text != "@" {
+        return Err(out_of_order(
+            "文かアーム（説明のコメントも、デコレータの適用も、付けられない）",
+            first,
+        ));
+    }
+    let mut mr = Reader::new(&chunk.modifiers);
+    let mut decorators = Vec::new();
+    while mr.is("@") {
+        decorators.push(decorator(&mut mr)?);
+    }
+    if !mr.is("") {
+        return Err(out_of_order(
+            "文かアーム（説明のコメントも、デコレータの適用も、付けられない）",
+            mr.peek(),
+        ));
+    }
+    let mut r = Reader::new(&chunk.head);
+    let head = stmt_head(&mut r)?;
+    r.done()?;
+    match head {
+        StmtHead::Done(form) => match *form {
+            StmtForm::Call(mut called) => {
+                decorators.extend(called.decorators);
+                called.range = Range {
+                    start: decorators[0].range.start.clone(),
+                    end: called.range.end.clone(),
+                };
+                called.decorators = decorators;
+                Ok(StmtHead::Done(Box::new(StmtForm::Call(called))))
+            }
+            _ => Err(out_of_order(
+                "文かアーム（説明のコメントも、デコレータの適用も、付けられない）",
+                first,
+            )),
+        },
+        _ => Err(out_of_order(
+            "文かアーム（説明のコメントも、デコレータの適用も、付けられない）",
+            first,
+        )),
+    }
+}
+
 /// 配線ブロック内要素の頭の最初の誤り（内側ブロックは見ない）。
 pub(crate) fn element_failure(chunk: &Chunk, of: ElementKind) -> Option<Failure> {
     let checked = match of {
-        ElementKind::Statement => unit_head(chunk, stmt_head).and_then(|head| {
+        ElementKind::Statement => statement_head(chunk).and_then(|head| {
             let (closes, end) = statement_end(chunk, &head);
             unit_end(chunk, closes, end)
         }),
@@ -694,7 +754,17 @@ impl Wiring<'_> {
 
     /// 単文（`try`・`catch`・`throw` 以外。`disjoint` アームでは `of` に `DisjointArm` を渡す）。
     fn statement(&mut self, chunk: &Chunk, of: ElementKind) -> Option<Stmt> {
-        let (head, tail) = self.headed(chunk, of, stmt_head)?;
+        let verdict = self.judge.judge(Unit::Element(chunk.clone(), of));
+        let (head, tail) = match statement_head(chunk) {
+            Ok(head) => (head, verdict),
+            Err(_) => {
+                if let Some(mistake) = verdict {
+                    self.judge.record(mistake);
+                }
+                self.discard(chunk);
+                return None;
+            }
+        };
         let form = match head {
             StmtHead::Done(form) => Some(*form),
             StmtHead::Match(slot, head) => {

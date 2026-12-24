@@ -1,0 +1,13 @@
+// DEC_REQ13: 同じ呼び出しに @repeatable でない for call デコレータを二度付けられない。
+namespace a {
+  @hint
+  decorator once(code: int) for call;
+
+  fn leaf();
+
+  fn caller() {
+    @once(1)
+    @once(2)                           // ERROR: DEC_REQ13
+    leaf();
+  }
+}

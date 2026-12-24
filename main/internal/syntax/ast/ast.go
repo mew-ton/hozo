@@ -641,6 +641,7 @@ const (
 	TargetDecorator
 	TargetParam
 	TargetAmbient
+	TargetCall
 )
 
 func (k TargetKind) String() string {
@@ -673,6 +674,8 @@ func (k TargetKind) String() string {
 		return "param"
 	case TargetAmbient:
 		return "ambient"
+	case TargetCall:
+		return "call"
 	}
 	return "?"
 }
@@ -1045,9 +1048,10 @@ type Atom interface {
 
 // Call は呼び出し（A 正規形のため引数は Atom のみ）。
 type Call struct {
-	Span   source.Span
-	Callee QualifiedName
-	Args   []Atom
+	Span       source.Span
+	Decorators []*Decorator
+	Callee     QualifiedName
+	Args       []Atom
 }
 
 func (n *Call) NodeSpan() source.Span { return n.Span }

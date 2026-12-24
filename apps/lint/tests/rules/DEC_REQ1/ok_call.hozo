@@ -1,0 +1,41 @@
+// DEC_REQ1: 付け先 call のデコレータは配線の呼び出しに付けられる。
+namespace a {
+  @hint
+  @repeatable
+  decorator label(text: string) for call;
+
+  @hint
+  decorator note for call, op;
+
+  model M { id: string; }
+
+  classify Kind of M {
+    A;
+    B;
+  }
+
+  fn leaf(x: string): string;
+  fn step();
+
+  @note
+  fn flow(m: M): string {
+    @note
+    @label("a")
+    @label("b")
+    step();
+    val x = @note leaf("hi");
+    val y: string;
+    y = @note leaf(x);
+    disjoint {
+      @note step();
+      @label("c") step();
+    }
+    match (m by Kind) {
+      A => @note step();
+      B => {
+        @label("d") step();
+      };
+    };
+    return @note leaf(y);
+  }
+}

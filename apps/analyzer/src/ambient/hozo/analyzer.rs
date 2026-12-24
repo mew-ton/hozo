@@ -453,6 +453,7 @@ pub struct BindDecl {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Call {
+    pub decorators: Vec<Decorator>,
     pub name: Token,
     pub args: Vec<Atom>,
     pub range: hozo_common::generated::Range,

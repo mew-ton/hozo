@@ -154,6 +154,7 @@ func (DecoratorTargetClassify) isDecoratorTarget()  {}
 func (DecoratorTargetDecorator) isDecoratorTarget() {}
 func (DecoratorTargetCase) isDecoratorTarget()      {}
 func (DecoratorTargetAmbient) isDecoratorTarget()   {}
+func (DecoratorTargetCall) isDecoratorTarget()      {}
 
 // DecoratorTargetOp は union language.ir.DecoratorTarget のアーム Op（"op"）を包む型。
 type DecoratorTargetOp struct{}
@@ -196,6 +197,9 @@ type DecoratorTargetCase struct{}
 
 // DecoratorTargetAmbient は union language.ir.DecoratorTarget のアーム Ambient（"ambient"）を包む型。
 type DecoratorTargetAmbient struct{}
+
+// DecoratorTargetCall は union language.ir.DecoratorTarget のアーム Call（"call"）を包む型。
+type DecoratorTargetCall struct{}
 
 // AnyOf は `any <種類>` の種類（case を除く）
 type AnyOf interface{ isAnyOf() }
@@ -1365,7 +1369,9 @@ type Call struct {
 	Args []CallArg `json:"args"`
 	// bind で埋まる位置（main/spec/check.hozo「bind」）。計算結果。呼び出し先が op でなければ空
 	Bound []BoundPosition `json:"bound"`
-	Span  Span            `json:"span"`
+	// 呼び出し式に付いたデコレータ（書かれた順。決定 LANG_ADR512）
+	Decorators []Application `json:"decorators"`
+	Span       Span          `json:"span"`
 }
 
 // CallArg は呼び出しの引数（plugins/language/spec/ir-spec.hozo「配線」の Call の args）
@@ -1964,6 +1970,7 @@ func init() {
 		{Type: reflect.TypeFor[DecoratorTargetDecorator](), Value: `"decorator"`},
 		{Type: reflect.TypeFor[DecoratorTargetCase](), Value: `"case"`},
 		{Type: reflect.TypeFor[DecoratorTargetAmbient](), Value: `"ambient"`},
+		{Type: reflect.TypeFor[DecoratorTargetCall](), Value: `"call"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[AnyOf](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[AnyOfException](), Value: `"exception"`},

@@ -5302,7 +5302,7 @@ impl Requirements for Analyzer {
                 ),
                 (
                     "修飾を持つ文の、頭の誤りの位置は、修飾の最初の字句: デコレータの適用",
-                    "@m g(); k();",
+                    "@m return g(); k();",
                     &[("@", 0)], &[("k", 0)],
                 ),
                 (
@@ -5703,7 +5703,7 @@ impl Requirements for Analyzer {
                 ),
                 (
                     "文は、修飾を持てない: デコレータの適用",
-                    "@m g(); k();",
+                    "@m return g(); k();",
                     "{ k(); unread[@] }",
                 ),
                 (
@@ -9401,7 +9401,7 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     got,
                     Program {
-                        version: "0.42".to_string(),
+                        version: "0.43".to_string(),
                         namespaces: vec![Namespace {
                             name: String::new(),
                             description: None,
@@ -9535,7 +9535,7 @@ impl Requirements for Analyzer {
                 assert!(got.binds.is_empty());
                 assert!(got.projects.is_empty());
                 assert!(got.vocabulary_owners.is_empty());
-                assert_eq!(got.version, "0.42");
+                assert_eq!(got.version, "0.43");
             },
         );
     }
@@ -14194,7 +14194,7 @@ impl Requirements for Analyzer {
         t.case(
             "`targets` と `caseTargets`: `for` の後ろを、書いた順に。`read fn` は `read`、`effect fn` は `effect`、`case` は `case` で、絞りを `caseTargets` に",
             || {
-                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  classify S of rows { Empty; Full; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator, ambient;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[], case of S;\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  classify S of rows { Empty; Full; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator, ambient, call;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[], case of S;\n}\n");
                 let found = decorators(&got, "a");
                 assert!(!found[0].fn_);
                 assert_eq!(
@@ -14213,6 +14213,7 @@ impl Requirements for Analyzer {
                         DecoratorTarget::Classify,
                         DecoratorTarget::Decorator,
                         DecoratorTarget::Ambient,
+                        DecoratorTarget::Call,
                     ]
                 );
                 assert!(found[0].case_targets.is_empty());
@@ -14647,6 +14648,38 @@ impl Requirements for Analyzer {
                         &span_of(PATH, content, "@onState(3)"),
                     ]
                 );
+            },
+        );
+        t.case(
+            "配線の呼び出し（Call）に付けた for call デコレータが、Call.decorators に書いた順で入る",
+            || {
+                let content = "namespace a {\n  decorator by(actor: string) for call;\n  decorator tag for call;\n  fn step();\n  fn leaf(): string;\n  fn flow(): string {\n    @by(\"alice\") step();\n    val x = @by(\"bob\") @tag leaf();\n    return x;\n  }\n}\n";
+                let got = ir(content);
+                let flow = got
+                    .namespaces
+                    .iter()
+                    .find(|ns| ns.name == "a")
+                    .and_then(|ns| {
+                        ns.decls.iter().find_map(|d| match d {
+                            Decl::Op(op) if op.name == "a.flow" => Some(op),
+                            _ => None,
+                        })
+                    })
+                    .expect("a.flow");
+                let stmts = &flow.body.as_ref().expect("body").statements;
+                let stmt_decos = match &stmts[0] {
+                    Statement::Call(c) => bound(&c.call.decorators),
+                    other => panic!("want CallStmt, got {other:?}"),
+                };
+                let expr_decos = match &stmts[1] {
+                    Statement::Val(v) => match v.expr.as_ref().expect("expr") {
+                        Expr::Call(c) => bound(&c.call.decorators),
+                        other => panic!("want CallExpr, got {other:?}"),
+                    },
+                    other => panic!("want ValStmt, got {other:?}"),
+                };
+                assert_eq!(stmt_decos, ["a.by(actor: \"alice\")"]);
+                assert_eq!(expr_decos, ["a.by(actor: \"bob\")", "a.tag()"]);
             },
         );
         t.case(

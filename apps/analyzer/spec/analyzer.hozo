@@ -1293,6 +1293,7 @@ namespace hozo.analyzer {
      * | model のフィールドと `override` | `field` |
      * | classify のケース | `case` |
      * | op、exception、effect、read の引数 | `param` |
+     * | 配線の呼び出し（`language.ir.Call`） | `call` |
      *
      * 並びは、説明のコメントのタグを、書いた順に、その後ろに、要素の前の適用を、書いた順に。タグは、タグの後ろの文章
      * （`Requirement.ANALYZER_REQ61` の文章）を、文字列のリテラル一つの、位置の引数に書いた適用として読む。

@@ -2092,10 +2092,16 @@ impl Body<'_> {
             };
             self.unfilled(&params, &taken, &args, &bound, at);
         }
+        let decorators = crate::applied::applied_to_call(
+            self.names,
+            (self.file, self.namespace),
+            &call.decorators,
+        );
         Call {
             callee,
             args,
             bound,
+            decorators,
             span: self.span(&call.range),
         }
     }

@@ -27,10 +27,11 @@ const (
 	siteCase
 	siteParam
 	siteAmbient
+	siteCall
 )
 
 func (k siteKind) String() string {
-	return [...]string{"op", "field", "state", "exception", "scalar", "model", "union", "effect", "read", "classify", "decorator", "分類のケース", "引数", "ambient"}[k]
+	return [...]string{"op", "field", "state", "exception", "scalar", "model", "union", "effect", "read", "classify", "decorator", "分類のケース", "引数", "ambient", "call"}[k]
 }
 
 // target は対応する Decorator.targets の値。付けられない種類なら ok が false。
@@ -64,6 +65,8 @@ func (k siteKind) target() (ir.DecoratorTarget, bool) {
 		return ir.TargetParam, true
 	case siteAmbient:
 		return ir.TargetAmbient, true
+	case siteCall:
+		return ir.TargetCall, true
 	}
 	return nil, false
 }
@@ -105,18 +108,22 @@ func (a *analyzer) addSite(decos []*ast.Decorator, kind siteKind, sc *scope, out
 // lowerApplications はすべての適用を書かれた順に下ろし、op に付いた適用が運ぶ reads / effects を Op.carried に足す。
 func (a *analyzer) lowerApplications() {
 	for _, site := range a.sites {
-		seen := map[string]source.Span{}
-		for _, d := range site.decos {
-			app, generic, ok := a.lowerApplication(d, site)
-			if !ok {
-				continue
-			}
-			a.checkDEC13(app, generic, d, seen)
-			*site.out = append(*site.out, app)
-			site.lowered = append(site.lowered, loweredApp{decl: d, generic: generic})
-			if site.op != nil {
-				a.carry(site.op, app, generic, d)
-			}
+		a.lowerSite(site)
+	}
+}
+
+func (a *analyzer) lowerSite(site *appSite) {
+	seen := map[string]source.Span{}
+	for _, d := range site.decos {
+		app, generic, ok := a.lowerApplication(d, site)
+		if !ok {
+			continue
+		}
+		a.checkDEC13(app, generic, d, seen)
+		*site.out = append(*site.out, app)
+		site.lowered = append(site.lowered, loweredApp{decl: d, generic: generic})
+		if site.op != nil {
+			a.carry(site.op, app, generic, d)
 		}
 	}
 }

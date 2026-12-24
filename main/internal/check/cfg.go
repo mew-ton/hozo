@@ -59,6 +59,16 @@ func checkUnsupported(ix *index, nsName string, files []string, unsupported []st
 				report(f.Decorators, m.Name+"."+f.Name)
 			}
 		}
+		if o, ok := ir.As[ir.Op](d); ok && o.Body != nil {
+			mapCalls(o.Body, func(c *ir.Call) {
+				report(c.Decorators, o.Name)
+			})
+		}
+		if dec, ok := ir.As[ir.Decorator](d); ok && dec.Body != nil {
+			mapCalls(dec.Body, func(c *ir.Call) {
+				report(c.Decorators, dec.Name)
+			})
+		}
 	}
 }
 
@@ -108,6 +118,18 @@ func checkUninterpreted(ix *index, nsName string, files []string, interpreted ma
 		case ir.Classify:
 			for i := range x.Cases {
 				report(x.Cases[i].Decorators)
+			}
+		case ir.Op:
+			if x.Body != nil {
+				mapCalls(x.Body, func(c *ir.Call) {
+					report(c.Decorators)
+				})
+			}
+		case ir.Decorator:
+			if x.Body != nil {
+				mapCalls(x.Body, func(c *ir.Call) {
+					report(c.Decorators)
+				})
 			}
 		}
 	}
