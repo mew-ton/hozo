@@ -52,6 +52,11 @@ pub struct LeavesFake {
     pub uninstalled_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
     pub bases_message: hozo_runtime::testing::Fake<(crate::generated::Resolved,), String>,
     pub shared_seam_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
+    pub unsupported_by: hozo_runtime::testing::Fake<(crate::generated::Resolved,), Vec<String>>,
+    pub interpreted_by: hozo_runtime::testing::Fake<(Vec<crate::generated::Resolved>,), Vec<String>>,
+    pub unmatched_scope_message: hozo_runtime::testing::Fake<(crate::generated::Scoped,), String>,
+    pub absent_namespaces: hozo_runtime::testing::Fake<(Vec<crate::generated::Scoped>, Vec<String>), Vec<String>>,
+    pub absent_namespace_message: hozo_runtime::testing::Fake<(String,), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -243,6 +248,62 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn shared_seam_message(&self, found: &crate::generated::Resolved, seam: &String) -> Result<String, hozo_runtime::Error> {
         self.fake.shared_seam_message.call("LeavesFake.shared_seam_message", (<crate::generated::Resolved>::clone(found), <String>::clone(seam)), Some(&|| self.real.shared_seam_message(found, seam)))
+    }
+
+    fn unsupported_by(&self, found: &crate::generated::Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.unsupported_by.call("LeavesFake.unsupported_by", (<crate::generated::Resolved>::clone(found),), Some(&|| self.real.unsupported_by(found)))
+    }
+
+    fn interpreted_by(&self, each: &Vec<crate::generated::Resolved>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.interpreted_by.call("LeavesFake.interpreted_by", (<Vec<crate::generated::Resolved>>::clone(each),), Some(&|| self.real.interpreted_by(each)))
+    }
+
+    fn unmatched_scope_message(&self, found: &crate::generated::Scoped) -> Result<String, hozo_runtime::Error> {
+        self.fake.unmatched_scope_message.call("LeavesFake.unmatched_scope_message", (<crate::generated::Scoped>::clone(found),), Some(&|| self.real.unmatched_scope_message(found)))
+    }
+
+    fn absent_namespaces(&self, scoped: &Vec<crate::generated::Scoped>, namespaces: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.absent_namespaces.call("LeavesFake.absent_namespaces", (<Vec<crate::generated::Scoped>>::clone(scoped), <Vec<String>>::clone(namespaces)), Some(&|| self.real.absent_namespaces(scoped, namespaces)))
+    }
+
+    fn absent_namespace_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.absent_namespace_message.call("LeavesFake.absent_namespace_message", (<String>::clone(name),), Some(&|| self.real.absent_namespace_message(name)))
+    }
+}
+
+/// AimCasesFake は、分類 hozo.config.Aim の述語（crate::generated::AimCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct AimCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Aim>>,
+}
+
+impl AimCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Aim) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithAimCasesFake は、AimCasesFake と本物を、crate::generated::AimCases にする。
+struct WithAimCasesFake {
+    fake: std::rc::Rc<AimCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::AimCases>,
+}
+
+impl crate::generated::AimCases for WithAimCasesFake {
+    fn matched(&self, v: &crate::generated::Scoped) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Aim::Matched),
+            None => self.real.matched(v),
+        }
+    }
+
+    fn unmatched(&self, v: &crate::generated::Scoped) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Aim::Unmatched),
+            None => self.real.unmatched(v),
+        }
     }
 }
 
@@ -517,6 +578,8 @@ impl crate::generated::ShapeCases for WithShapeCasesFake {
 pub struct Fakes {
     /// leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
     pub leaves: std::rc::Rc<LeavesFake>,
+    /// aim は、分類 hozo.config.Aim の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub aim: std::rc::Rc<AimCasesFake>,
     /// based は、分類 hozo.config.Based の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub based: std::rc::Rc<BasedCasesFake>,
     /// filled は、分類 hozo.config.Filled の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -534,10 +597,11 @@ pub struct Fakes {
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.config の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves、based、filled、languages、named、paths、placed、shape）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、aim、based、filled、languages、named、paths、placed、shape）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
+    aim: std::rc::Rc<dyn crate::generated::AimCases>,
     based: std::rc::Rc<dyn crate::generated::BasedCases>,
     filled: std::rc::Rc<dyn crate::generated::FilledCases>,
     languages: std::rc::Rc<dyn crate::generated::LanguagesCases>,
@@ -550,6 +614,10 @@ pub fn new_ops(
         std::rc::Rc::new(WithLeavesFake {
             fake: f.leaves.clone(),
             real: leaves,
+        }),
+        std::rc::Rc::new(WithAimCasesFake {
+            fake: f.aim.clone(),
+            real: aim,
         }),
         std::rc::Rc::new(WithBasedCasesFake {
             fake: f.based.clone(),

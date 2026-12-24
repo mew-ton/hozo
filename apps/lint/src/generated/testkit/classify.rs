@@ -105,6 +105,10 @@ pub trait RuleExamples {
     fn disj_req2(&self) -> crate::generated::LintError;
     /// disj_req3 は、ケース DISJ_REQ3 に当たる値。
     fn disj_req3(&self) -> crate::generated::LintError;
+    /// cfg_req2 は、ケース CFG_REQ2 に当たる値。
+    fn cfg_req2(&self) -> crate::generated::LintError;
+    /// cfg_req19 は、ケース CFG_REQ19 に当たる値。
+    fn cfg_req19(&self) -> crate::generated::LintError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -459,6 +463,20 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::DisjReq3) => {}
             Ok(kind) => panic!("want case DISJ_REQ3, got {}", kind.name()),
             Err(err) => panic!("want case DISJ_REQ3, got error {}", err),
+        }
+    });
+    s.case("hozo.lint.Rule/CFG_REQ2", || {
+        match crate::generated::classify_rule(cases, &x.cfg_req2()) {
+            Ok(crate::generated::Rule::CfgReq2) => {}
+            Ok(kind) => panic!("want case CFG_REQ2, got {}", kind.name()),
+            Err(err) => panic!("want case CFG_REQ2, got error {}", err),
+        }
+    });
+    s.case("hozo.lint.Rule/CFG_REQ19", || {
+        match crate::generated::classify_rule(cases, &x.cfg_req19()) {
+            Ok(crate::generated::Rule::CfgReq19) => {}
+            Ok(kind) => panic!("want case CFG_REQ19, got {}", kind.name()),
+            Err(err) => panic!("want case CFG_REQ19, got error {}", err),
         }
     });
     s.finish();

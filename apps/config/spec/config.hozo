@@ -4,8 +4,8 @@
  * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
  * - `hozo.toml` に書ける鍵は、`Requirement.CONFIG_REQ17` と `Requirement.CONFIG_REQ18` が挙げるものだけ。ほかの鍵は、
  *   拒否する（決定 CONFIG_ADR7）。
- * - 単位（`[[emit]]`）は、op `units` が確かめる: 単位ごとに、入っているプラグインに照らした材料（`Resolved`）を、一度だけ作り、
- *   規則ごとの配線が、材料から、診断を選ぶ（決定 CONFIG_ADR7）。
+ * - 単位（`[[emit]]`）は、op `units` と、読んだ仕様に照らす op `aimed`（決定 CONFIG_ADR8）が確かめる。op `units` は、単位ごとに、
+ *   入っているプラグインに照らした材料（`Resolved`）を、一度だけ作り、規則ごとの配線が、材料から、診断を選ぶ（決定 CONFIG_ADR7）。
  * - 読む語彙のファイルは、op `vocabulary` が選ぶ: 入っているプラグイン（`installed`）のうち、語彙を読むプラグイン（`readers`）の、
  *   マニフェストの `vocabulary`（決定 CONFIG_ADR3）。
  * - 返す診断は、どれも、重要度が error で、位置を持たない。
@@ -167,7 +167,6 @@ namespace hozo.config {
      *   鍵ごとの値も、テーブル。
      * - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返し、その単位は、`units` に入れない。
      * - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
-     * - `in` は、型だけを確かめる: 値は、`Unit` に入れない。
      * - `Unit.index` は、読めなかった `[[emit]]` も数えた、1 からの番号。
      * - 設定のファイルがないときと、TOML として読めないときは、空。
      */
@@ -254,6 +253,35 @@ namespace hozo.config {
 
     /** 語彙を選ぶのに使う、単位のトランスパイラの名前は、使える単位（`Requirement.CONFIG_REQ20`）のもの（葉 `transpilerNames`） */
     CONFIG_REQ28;
+
+    /**
+     * op `units` は、使える単位ごとに、その単位が対応しないデコレータ（`Target.unsupported`）を返し、設定が解釈するデコレータ
+     * （`Units.interpreted`）を返す。
+     *
+     * - 対応しないデコレータは、単位のトランスパイラ（`Resolved.certain`）の、マニフェストの `unsupported`。
+     * - 解釈するデコレータは、使える単位のすべての、トランスパイラ（`Resolved.certain`）の、マニフェストの `interprets` と `seams`。
+     * - どちらも、最初に出た順で、同じ FQN は、一度だけ。
+     */
+    CONFIG_REQ29;
+
+    /**
+     * `in` を書いた、使える単位は、`in` の glob が、読んだ仕様のファイルの、どれかに合う。一つも合わなければ（`Aim.Unmatched`）、
+     * 単位ごとに、診断（`CFG_REQ11`）を一つ返す。診断のファイルは、設定のファイル（`Loaded.file`）。
+     *
+     * - 合うファイルを探すのは、呼ぶ側: 設定のツールは、単位ごとの、合ったファイルのパス（`Scoped`）を受け取る。
+     * - `in` のない単位と、`in` が空の単位は、診断にしない。
+     */
+    CONFIG_REQ30;
+
+    /**
+     * 使える単位の `namespace` の名前空間か、その子孫が、仕様にある。なければ（葉 `absentNamespaces`）、名前ごとに、診断
+     * （`CFG_REQ4`）を一つ返す。診断のファイルは、設定のファイル（`Loaded.file`）。
+     *
+     * - 仕様にある名前空間の名前は、呼ぶ側が渡す。
+     * - 子孫は、名前が、`<namespace>.` で始まる名前空間。
+     * - 同じ `namespace` の単位が、二つ以上あっても、診断は、一つ。並びは、単位の順。
+     */
+    CONFIG_REQ31;
   }
 
   /** 単位（`[[emit]]`）一つ: `hozo.toml` に書いたとおり */
@@ -268,6 +296,8 @@ namespace hozo.config {
     out: string;
     /** `[emit.options.<名前>]` の `<名前>`。バイトの辞書順 */
     options: string[];
+    /** 対象のファイルを絞る glob（`in`）。書いた順。鍵がなければ、空 */
+    scope: string[];
   }
 
   /** 読んだ設定 */
@@ -329,6 +359,10 @@ namespace hozo.config {
     language: string;
     /** 継ぎ目を書き出すデコレータの FQN（`seams`）。書いた順 */
     seams: string[];
+    /** 解釈するデコレータの FQN（`interprets`）。書いた順 */
+    interprets: string[];
+    /** 対応しないデコレータの FQN（`unsupported`）。書いた順 */
+    unsupported: string[];
   }
 
   /** 入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所 */
@@ -362,10 +396,10 @@ namespace hozo.config {
    * マニフェストを読む。読めなければ、ない。
    *
    * - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
-   *   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
+   *   `seams`、`interprets`、`unsupported` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
    *   なければ、読めない。
    * - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
-   * - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
+   * - `vocabulary`、`transpiler`、`requires`、`seams`、`interprets`、`unsupported` がなければ、空。`language` がなければ、空の文字列。
    * - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
    */
   fn manifest(file: hozo.common.SourceFile): Manifest?;
@@ -1350,7 +1384,16 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 使える単位のすべてを、入っているプラグインに照らした診断。単位の順 */
+  /** 使える単位のすべてを、入っているプラグインに照らす。単位の順 */
+  fn resolvedEach(kept: Unit[], plugins: Manifest[]): Resolved[] {
+    val each: Resolved[];
+    for (val unit of kept) {
+      each collect resolved(unit, plugins);
+    }
+    return each;
+  }
+
+  /** 使える単位のすべての、入っているプラグインに照らした診断。単位の順 */
   @prd.satisfies(
     Requirement.CONFIG_REQ23,
     Requirement.CONFIG_REQ24,
@@ -1358,10 +1401,9 @@ namespace hozo.config {
     Requirement.CONFIG_REQ26,
     Requirement.CONFIG_REQ27
   )
-  fn pluginMistakes(file: string?, kept: Unit[], plugins: Manifest[]): hozo.common.Diagnostic[] {
+  fn pluginMistakes(file: string?, each: Resolved[]): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
-    for (val unit of kept) {
-      val found = resolved(unit, plugins);
+    for (val found of each) {
       val one = resolvedMistakes(file, found);
       for (val mistake of one) {
         mistakes collect mistake;
@@ -1370,12 +1412,62 @@ namespace hozo.config {
     return mistakes;
   }
 
+  /** 単位と、オプションの診断: 設定だけで決まるもの（配線 `settingMistakes`）、プラグインに照らしたもの（配線 `pluginMistakes`）の順 */
+  fn unitMistakes(loaded: Loaded, kept: Unit[], each: Resolved[]): hozo.common.Diagnostic[] {
+    val alone = settingMistakes(loaded, kept);
+    val against = pluginMistakes(loaded.file, each);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [alone, against]) {
+      for (val mistake of part) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /** 使える単位一つと、その単位が対応しないデコレータ */
+  export model Target {
+    unit: Unit;
+    /** 単位のトランスパイラが、マニフェストの `unsupported` に書いたデコレータの FQN */
+    unsupported: string[];
+  }
+
+  /** 単位のトランスパイラ（`Resolved.certain`）の `unsupported`。最初に出た順で、同じ FQN は、一度だけ */
+  fn unsupportedBy(found: Resolved): string[];
+
+  /**
+   * 単位のすべての、トランスパイラ（`Resolved.certain`）の `interprets` と `seams`。最初に出た順（単位、トランスパイラ、`interprets`、
+   * `seams` の順）で、同じ FQN は、一度だけ
+   */
+  fn interpretedBy(each: Resolved[]): string[];
+
+  /** 使える単位ごとの、対応しないデコレータ。単位の順 */
+  @prd.satisfies(Requirement.CONFIG_REQ29)
+  fn targets(each: Resolved[]): Target[] {
+    val aimed: Target[];
+    for (val found of each) {
+      val unsupported = unsupportedBy(found);
+      aimed collect { unit: found.unit, unsupported: unsupported };
+    }
+    return aimed;
+  }
+
   /** 単位を確かめた結果 */
   export model Units {
     /** 使える単位。書いた順 */
-    usable: Unit[];
+    targets: Target[];
+    /** 設定が解釈するデコレータの FQN */
+    interpreted: string[];
     /** 単位と、オプションの誤り。マニフェストの誤りは、op `vocabulary` が返す */
     diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /** 使える単位と、設定が解釈するデコレータに、診断を添える */
+  @prd.satisfies(Requirement.CONFIG_REQ29)
+  fn outcome(each: Resolved[], mistakes: hozo.common.Diagnostic[]): Units {
+    val aimed = targets(each);
+    val interpreted = interpretedBy(each);
+    return { targets: aimed, interpreted: interpreted, diagnostics: mistakes };
   }
 
   /**
@@ -1392,19 +1484,106 @@ namespace hozo.config {
     Requirement.CONFIG_REQ24,
     Requirement.CONFIG_REQ25,
     Requirement.CONFIG_REQ26,
-    Requirement.CONFIG_REQ27
+    Requirement.CONFIG_REQ27,
+    Requirement.CONFIG_REQ29
   )
   export fn units(loaded: Loaded, manifests: hozo.common.SourceFile[]): Units {
     val kept = sound(loaded.units);
     val found = installed(loaded.pluginDirs, manifests);
-    val alone = settingMistakes(loaded, kept);
-    val against = pluginMistakes(loaded.file, kept, found.plugins);
+    val each = resolvedEach(kept, found.plugins);
+    val mistakes = unitMistakes(loaded, kept, each);
+    return outcome(each, mistakes);
+  }
+
+  // ---- 単位の対象 ----
+
+  /** 使える単位一つと、読んだ仕様のファイルのうち、その単位の対象のもの */
+  export model Scoped {
+    target: Target;
+    /** 対象のファイルのパス。選ぶのは、呼ぶ側 */
+    files: string[];
+  }
+
+  /** 単位の対象のファイルが、あるか */
+  classify Aim of Scoped {
+    /** `target.unit.scope` が空か、`files` が、空でない */
+    Matched;
+    /** `target.unit.scope` が、空でなく、`files` が、空 */
+    Unmatched;
+  }
+
+  /** `in` の glob が、どのファイルにも合わない単位のメッセージ。何番目の単位かと、glob を含む。文は、この op の実装が決める */
+  fn unmatchedScopeMessage(found: Scoped): string;
+
+  /** `in` の glob が、どのファイルにも合わない単位を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ30)
+  fn unmatchedScopeMistake(file: string?, found: Scoped): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
-    for (val part of [alone, against]) {
+    match (found by Aim) {
+      Matched => {
+        mistakes = [];
+      };
+      Unmatched => {
+        val text = unmatchedScopeMessage(found);
+        mistakes = [{ severity: hozo.common.Severity.Error, code: "CFG_REQ11", message: text, file: file }];
+      };
+    }
+    return mistakes;
+  }
+
+  /** `in` の glob が、どのファイルにも合わない単位の診断。単位の順 */
+  @prd.satisfies(Requirement.CONFIG_REQ30)
+  fn unmatchedScopeMistakes(file: string?, scoped: Scoped[]): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    for (val found of scoped) {
+      val one = unmatchedScopeMistake(file, found);
+      for (val mistake of one) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /**
+   * 単位の `namespace` のうち、その名前空間も、子孫も、`namespaces` にないもの。最初に出た順で、同じ名前は、一度だけ。
+   *
+   * @param scoped 使える単位
+   * @param namespaces 仕様にある名前空間の名前
+   */
+  fn absentNamespaces(scoped: Scoped[], namespaces: string[]): string[];
+
+  /** 仕様にない `namespace` のメッセージ。名前を含む。文は、この op の実装が決める */
+  fn absentNamespaceMessage(name: string): string;
+
+  /** 仕様にない `namespace` を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ31)
+  fn absentNamespaceMistakes(file: string?, scoped: Scoped[], namespaces: string[]): hozo.common.Diagnostic[] {
+    val absent = absentNamespaces(scoped, namespaces);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of absent) {
+      val text = absentNamespaceMessage(name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ4", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /**
+   * 使える単位を、読んだ仕様に照らして確かめる。返す診断は、`in` の glob の診断、`namespace` の診断の順。
+   *
+   * @param loaded 読んだ設定
+   * @param scoped 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+   * @param namespaces 仕様にある名前空間の名前
+   */
+  @prd.satisfies(Requirement.CONFIG_REQ30, Requirement.CONFIG_REQ31)
+  export fn aimed(loaded: Loaded, scoped: Scoped[], namespaces: string[]): hozo.common.Diagnostic[] {
+    val globs = unmatchedScopeMistakes(loaded.file, scoped);
+    val names = absentNamespaceMistakes(loaded.file, scoped, namespaces);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [globs, names]) {
       for (val mistake of part) {
         mistakes collect mistake;
       }
     }
-    return { usable: kept, diagnostics: mistakes };
+    return mistakes;
   }
 }

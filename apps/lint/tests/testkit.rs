@@ -8,6 +8,8 @@
 //! - 判定の葉に渡す材料（`Head`、`Body`、`Cycle`、`CaughtMatch`、`Disjointed`）は、材料を求める葉で作る。
 //! - 段の葉には、判定の葉が、自分の規則の誤り（メッセージは、葉の名前）を答える口を渡し、単位の順に、段の `calls` の順で、判定を
 //!   呼ぶこと（`Requirement.LINT_REQ3`）を確かめる。
+//! - 段 `targeted` の葉には、同じ答えを返す口と、二つの単位を渡し、単位の順に呼ぶことと、同じ位置の、同じ規則の誤りを、一度だけ
+//!   返すこと（`Requirement.LINT_REQ5`）を確かめる。
 //! - 分類 `Rule` の例（`RuleExamples`）は、ケースごとに、そのコードの誤り。
 //! - 判定の葉が書く、メッセージの文面は、実装が決めるので、比べない。
 
@@ -15,7 +17,7 @@ use std::rc::Rc;
 
 mod common;
 
-use common::{assert_errors, diagnostic_of, error_of, head, program_with};
+use common::{assert_errors, diagnostic_of, emitting, error_of, head, program_with, target};
 use hozo_common::generated::{Diagnostic, Severity};
 use hozo_ir::generated::{
     CatchMode, Classify, Decl, Decorator, Effect, Exception, Op, Operation, Program, State,
@@ -23,8 +25,8 @@ use hozo_ir::generated::{
 };
 use hozo_lint::generated::testkit::*;
 use hozo_lint::generated::{
-    BlockKind, Body, CaughtException, CaughtMatch, Cycle, DirectUse, Disjointed, Head, Impl,
-    Leaves, Level, Limits, LintError, NameKind, Setting, StatementKind, UnitKind,
+    Attached, BlockKind, Body, CaughtException, CaughtMatch, Cycle, DirectUse, Disjointed, Head,
+    Impl, Leaves, Level, Limits, LintError, NameKind, Setting, StatementKind, UnitKind,
 };
 use hozo_lint::Lint;
 use hozo_runtime::Error;
@@ -149,6 +151,10 @@ macro_rules! case {
 fn answering() -> (Rc<LeavesFake>, Impl) {
     let fakes = Fakes::default();
     let told = &fakes.leaves;
+    told.valid_supported
+        .returns(vec![answer("CFG_REQ2", "validSupported")]);
+    told.valid_interpreted
+        .returns(vec![answer("CFG_REQ19", "validInterpreted")]);
     told.valid_naming
         .returns(vec![answer("NAME_REQ1", "validNaming")]);
     told.valid_exported
@@ -1749,6 +1755,102 @@ impl BranchedCases for Cases {
     }
 }
 
+// ---- 段 `targeted` ----
+
+/// 名前空間 `a` の宣言、フィールド、ケース、op に、本体のない、`@hint` でないデコレータを、一つずつ付けた仕様。
+const TARGETED: &str = concat!(
+    "namespace a {\n",
+    "  decorator mark for model;\n",
+    "  decorator label for field;\n",
+    "  decorator tag for case of never;\n",
+    "  decorator fn wrap();\n",
+    "  @mark\n",
+    "  model M {\n",
+    "    @label\n",
+    "    id: string;\n",
+    "  }\n",
+    "  classify Role of never {\n",
+    "    @tag\n",
+    "    Admin;\n",
+    "    Member;\n",
+    "  }\n",
+    "  @wrap\n",
+    "  fn f(): M;\n",
+    "}\n",
+);
+
+/// 名前空間 `a` の単位一つの、対象の宣言に付けたデコレータ。
+fn attached(program: &Program) -> Vec<Attached> {
+    let all = emitting(vec![target("a", &[])], &[]);
+    Lint.attachments(program, &all.targets[0], &all)
+        .expect("attachments")
+}
+
+impl AttachmentsCases for Cases {
+    fn ok(&self) -> AttachmentsCase {
+        let all = emitting(vec![target("a", &[])], &[]);
+        AttachmentsCase {
+            program: program(TARGETED),
+            unit: all.targets[0].clone(),
+            emitting: all,
+            then: then(|got: &Got<Vec<Attached>>| {
+                let found: Vec<(&str, &str)> = value(got)
+                    .iter()
+                    .map(|each| (each.application.decorator.as_str(), each.holder.as_str()))
+                    .collect();
+                let want = [
+                    ("a.mark", "a.M"),
+                    ("a.label", "a.M.id"),
+                    ("a.tag", "a.Role.Admin"),
+                    ("a.wrap", "a.f"),
+                ];
+                assert_eq!(found, want);
+            }),
+        }
+    }
+}
+
+case!(
+    ValidSupportedCases,
+    ValidSupportedCase,
+    TARGETED,
+    &[("CFG_REQ2", "@label"), ("CFG_REQ2", "@wrap")],
+    |program| { found: attached(&program), unit: target("a", &["a.wrap", "a.label", "a.absent"]) }
+);
+
+case!(
+    ValidInterpretedCases,
+    ValidInterpretedCase,
+    TARGETED,
+    &[("CFG_REQ19", "@mark"), ("CFG_REQ19", "@tag")],
+    |program| {
+        found: attached(&program),
+        interpreted: vec!["a.label".to_string(), "a.wrap".to_string()],
+        program
+    }
+);
+
+impl TargetedCases for Cases {
+    fn ok(&self) -> TargetedCase {
+        let (told, ops) = answering();
+        TargetedCase {
+            calls: Box::new(ops),
+            program: program(TARGETED),
+            emitting: emitting(vec![target("a", &[]), target("b", &[])], &[]),
+            then: then(move |got: &Got<Vec<LintError>>| {
+                // 二つ目の単位の答えは、同じ位置の、同じ規則なので、返さない。
+                assert_eq!(answered(value(got)), ["validSupported", "validInterpreted"]);
+                let asked = told.attachments.calls();
+                let units: Vec<&str> = asked
+                    .iter()
+                    .map(|(_, unit, _)| unit.namespace.as_str())
+                    .collect();
+                assert_eq!(units, ["a", "b"]);
+            }),
+        }
+    }
+}
+
 // ---- 診断 ----
 
 impl ReportedCases for Cases {
@@ -1769,6 +1871,18 @@ impl ReportedCases for Cases {
 }
 
 impl LeafCases for Cases {
+    fn attachments(&self) -> &dyn AttachmentsCases {
+        self
+    }
+    fn valid_supported(&self) -> &dyn ValidSupportedCases {
+        self
+    }
+    fn valid_interpreted(&self) -> &dyn ValidInterpretedCases {
+        self
+    }
+    fn targeted(&self) -> &dyn TargetedCases {
+        self
+    }
     fn valid_naming(&self) -> &dyn ValidNamingCases {
         self
     }
@@ -2139,6 +2253,12 @@ impl RuleExamples for Cases {
     }
     fn disj_req3(&self) -> LintError {
         error_of("DISJ_REQ3")
+    }
+    fn cfg_req2(&self) -> LintError {
+        error_of("CFG_REQ2")
+    }
+    fn cfg_req19(&self) -> LintError {
+        error_of("CFG_REQ19")
     }
 }
 

@@ -1,6 +1,6 @@
 //! 単位（`[[emit]]`）とオプション（`[options]`）の読み込みと判定。
 
-use crate::generated::{Manifest, Overlap, Resolved, Transpiler, Unit};
+use crate::generated::{Manifest, Overlap, Resolved, Scoped, Transpiler, Unit};
 
 /// `[[emit]]` を読む（CONFIG_REQ18）。受理できない所は `reject` にメッセージを渡す。
 pub(crate) fn read(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<Unit> {
@@ -27,6 +27,7 @@ fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Opti
         transpilers: vec![],
         out: String::new(),
         options: vec![],
+        scope: vec![],
     };
     let mut readable = true;
     for (key, value) in table {
@@ -34,7 +35,7 @@ fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Opti
             "namespace" => text(value).map(|read| found.namespace = read),
             "out" => text(value).map(|read| found.out = read),
             "transpilers" => crate::strings(value).map(|read| found.transpilers = read),
-            "in" => crate::strings(value).map(|_| ()),
+            "in" => crate::strings(value).map(|read| found.scope = read),
             "options" => option_names(value).map(|read| found.options = read),
             _ => {
                 reject(format!(
@@ -329,4 +330,41 @@ pub(crate) fn bases_message(found: &Resolved) -> String {
         "{unit}の `transpilers` に、ベース（`requires` に、トランスパイラへの依存がないトランスパイラ）が、二つ以上ある: {}",
         found.bases.join("、")
     )
+}
+
+pub(crate) fn unsupported_by(found: &Resolved) -> Vec<String> {
+    let mut names = Vec::new();
+    for name in found.certain.iter().flat_map(|each| &each.unsupported) {
+        add(&mut names, name);
+    }
+    names
+}
+
+pub(crate) fn interpreted_by(each: &[Resolved]) -> Vec<String> {
+    let mut names = Vec::new();
+    for transpiler in each.iter().flat_map(|found| &found.certain) {
+        for name in transpiler.interprets.iter().chain(&transpiler.seams) {
+            add(&mut names, name);
+        }
+    }
+    names
+}
+
+pub(crate) fn unmatched(found: &Scoped) -> bool {
+    !found.target.unit.scope.is_empty() && found.files.is_empty()
+}
+
+pub(crate) fn absent_namespaces(scoped: &[Scoped], namespaces: &[String]) -> Vec<String> {
+    let present = |name: &str| {
+        let below = format!("{name}.");
+        let mut all = namespaces.iter();
+        all.any(|each| each == name || each.starts_with(&below))
+    };
+    let mut absent = Vec::new();
+    for name in scoped.iter().map(|each| &each.target.unit.namespace) {
+        if !present(name) {
+            add(&mut absent, name);
+        }
+    }
+    absent
 }

@@ -619,6 +619,72 @@ pub struct SharedSeamMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// UnsupportedByCases は、op hozo.config.unsupportedBy の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnsupportedByCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnsupportedByCase;
+}
+
+/// UnsupportedByCase は、op hozo.config.unsupportedBy の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnsupportedByCase {
+    pub found: crate::generated::Resolved,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// InterpretedByCases は、op hozo.config.interpretedBy の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait InterpretedByCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> InterpretedByCase;
+}
+
+/// InterpretedByCase は、op hozo.config.interpretedBy の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct InterpretedByCase {
+    pub each: Vec<crate::generated::Resolved>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// UnmatchedScopeMessageCases は、op hozo.config.unmatchedScopeMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnmatchedScopeMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnmatchedScopeMessageCase;
+}
+
+/// UnmatchedScopeMessageCase は、op hozo.config.unmatchedScopeMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnmatchedScopeMessageCase {
+    pub found: crate::generated::Scoped,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// AbsentNamespacesCases は、op hozo.config.absentNamespaces の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait AbsentNamespacesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> AbsentNamespacesCase;
+}
+
+/// AbsentNamespacesCase は、op hozo.config.absentNamespaces の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct AbsentNamespacesCase {
+    pub scoped: Vec<crate::generated::Scoped>,
+    pub namespaces: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// AbsentNamespaceMessageCases は、op hozo.config.absentNamespaceMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait AbsentNamespaceMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> AbsentNamespaceMessageCase;
+}
+
+/// AbsentNamespaceMessageCase は、op hozo.config.absentNamespaceMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct AbsentNamespaceMessageCase {
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -668,6 +734,11 @@ pub trait LeafCases {
     fn uninstalled_message(&self) -> &dyn UninstalledMessageCases;
     fn bases_message(&self) -> &dyn BasesMessageCases;
     fn shared_seam_message(&self) -> &dyn SharedSeamMessageCases;
+    fn unsupported_by(&self) -> &dyn UnsupportedByCases;
+    fn interpreted_by(&self) -> &dyn InterpretedByCases;
+    fn unmatched_scope_message(&self) -> &dyn UnmatchedScopeMessageCases;
+    fn absent_namespaces(&self) -> &dyn AbsentNamespacesCases;
+    fn absent_namespace_message(&self) -> &dyn AbsentNamespaceMessageCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1127,6 +1198,56 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.sharedSeamMessage/OK", || {
         let k = c.shared_seam_message().ok();
         let got = leaves.shared_seam_message(&k.found, &k.seam);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unsupportedBy/OK", || {
+        let k = c.unsupported_by().ok();
+        let got = leaves.unsupported_by(&k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.interpretedBy/OK", || {
+        let k = c.interpreted_by().ok();
+        let got = leaves.interpreted_by(&k.each);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unmatchedScopeMessage/OK", || {
+        let k = c.unmatched_scope_message().ok();
+        let got = leaves.unmatched_scope_message(&k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.absentNamespaces/OK", || {
+        let k = c.absent_namespaces().ok();
+        let got = leaves.absent_namespaces(&k.scoped, &k.namespaces);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.absentNamespaceMessage/OK", || {
+        let k = c.absent_namespace_message().ok();
+        let got = leaves.absent_namespace_message(&k.name);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

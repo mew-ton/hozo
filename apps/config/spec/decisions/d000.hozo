@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR7）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR8）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR7 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR8 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -227,5 +227,28 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR2, Decision000.CONFIG_ADR3)
     @adr.proposed
     CONFIG_ADR7;
+
+    /**
+     * 仕様と、設定の単位（`[[emit]]`）を突き合わせる規則のうち、診断が、設定のファイルを指すもの（`CFG_REQ4`、`CFG_REQ11`）は、
+     * 設定のツールが持つ: op `hozo.config.aimed`。
+     *
+     * - 仕様から要るものは、呼ぶ側が渡す: 単位ごとの、`in` に合ったファイルのパス（`hozo.config.Scoped`）と、仕様にある名前空間の
+     *   名前。設定のツールは、IR も、ファイルも、読まない。
+     * - op `hozo.config.units` は、使える単位ごとの、対応しないデコレータと、設定が解釈するデコレータを返す
+     *   （`Requirement.CONFIG_REQ29`）: リンターに渡すもの（決定 LINT_ADR5）。
+     * - 単位の `in` の、「鍵がない」と「空の配列」は、分けない: どちらも、読んだ仕様のファイルのすべてが、対象。
+     *
+     * @adr.context 決定 CONFIG_ADR7 は、仕様の宣言を見る検査の持ち主を、決めていなかった。`imports` の glob の検査は、合った
+     *   ファイルを、呼ぶ側が渡す形（決定 CONFIG_ADR5）。この二つの規則の診断は、位置を持たず、設定のファイルを指す。リンターの
+     *   誤りは、仕様の位置を持つ。
+     * @adr.consequence 設定のファイルを指す診断は、どれも、設定のツールが返す。仕様の位置を指す二つの規則（`CFG_REQ2`、
+     *   `CFG_REQ19`）は、リンターが持つ（決定 LINT_ADR5）。`CFG_REQ15` の持ち主は、決めていない。
+     * @adr.alternative リンターが、設定のファイルを指す診断も返す: リンターの誤りに、位置のないものができ、設定のファイルの
+     *   パスを、リンターが受け取ることになる
+     * @adr.alternative 設定のツールが、IR を受け取る: 設定のツールが、IR の型に依り、名前空間の名前のほかの所まで、読めてしまう
+     */
+    @adr.amends(Decision000.CONFIG_ADR7)
+    @adr.proposed
+    CONFIG_ADR8;
   }
 }

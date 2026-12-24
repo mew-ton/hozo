@@ -50,8 +50,9 @@ impl generated::HozoLintOps for hozo_lint::generated::Impl {
         program: &hozo_ir::generated::Program,
         limits: &hozo_lint::generated::Limits,
         settings: &Vec<hozo_lint::generated::Setting>,
+        emitting: &hozo_lint::generated::Emitting,
     ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
-        hozo_lint::generated::Impl::lint(self, program, limits, settings)
+        hozo_lint::generated::Impl::lint(self, program, limits, settings, emitting)
     }
 }
 
@@ -93,6 +94,15 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         manifests: &Vec<SourceFile>,
     ) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
         hozo_config::generated::Impl::units(self, loaded, manifests)
+    }
+
+    fn aimed(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        scoped: &Vec<hozo_config::generated::Scoped>,
+        namespaces: &Vec<String>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::aimed(self, loaded, scoped, namespaces)
     }
 
     fn others(

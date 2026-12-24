@@ -76,6 +76,10 @@ pub struct LeavesFake {
     pub valid_disjoint_reads: hozo_runtime::testing::Fake<(Vec<crate::generated::Disjointed>,), Vec<crate::generated::LintError>>,
     pub valid_disjoint_rows: hozo_runtime::testing::Fake<(Vec<crate::generated::Disjointed>,), Vec<crate::generated::LintError>>,
     pub branched: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
+    pub attachments: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, crate::generated::Target, crate::generated::Emitting), Vec<crate::generated::Attached>>,
+    pub valid_supported: hozo_runtime::testing::Fake<(Vec<crate::generated::Attached>, crate::generated::Target), Vec<crate::generated::LintError>>,
+    pub valid_interpreted: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, Vec<crate::generated::Attached>, Vec<String>), Vec<crate::generated::LintError>>,
+    pub targeted: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, crate::generated::Emitting), Vec<crate::generated::LintError>>,
     pub reported: hozo_runtime::testing::Fake<(Vec<crate::generated::LintError>, Vec<crate::generated::Setting>), Vec<hozo_common::generated::Diagnostic>>,
 }
 
@@ -364,6 +368,22 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn branched(&self, calls: &dyn crate::generated::BranchedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.branched.call("LeavesFake.branched", (<hozo_ir::generated::Program>::clone(program),), Some(&|| self.real.branched(calls, program)))
+    }
+
+    fn attachments(&self, program: &hozo_ir::generated::Program, unit: &crate::generated::Target, emitting: &crate::generated::Emitting) -> Result<Vec<crate::generated::Attached>, hozo_runtime::Error> {
+        self.fake.attachments.call("LeavesFake.attachments", (<hozo_ir::generated::Program>::clone(program), <crate::generated::Target>::clone(unit), <crate::generated::Emitting>::clone(emitting)), Some(&|| self.real.attachments(program, unit, emitting)))
+    }
+
+    fn valid_supported(&self, found: &Vec<crate::generated::Attached>, unit: &crate::generated::Target) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_supported.call("LeavesFake.valid_supported", (<Vec<crate::generated::Attached>>::clone(found), <crate::generated::Target>::clone(unit)), Some(&|| self.real.valid_supported(found, unit)))
+    }
+
+    fn valid_interpreted(&self, program: &hozo_ir::generated::Program, found: &Vec<crate::generated::Attached>, interpreted: &Vec<String>) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_interpreted.call("LeavesFake.valid_interpreted", (<hozo_ir::generated::Program>::clone(program), <Vec<crate::generated::Attached>>::clone(found), <Vec<String>>::clone(interpreted)), Some(&|| self.real.valid_interpreted(program, found, interpreted)))
+    }
+
+    fn targeted(&self, calls: &dyn crate::generated::TargetedCalls, program: &hozo_ir::generated::Program, emitting: &crate::generated::Emitting) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.targeted.call("LeavesFake.targeted", (<hozo_ir::generated::Program>::clone(program), <crate::generated::Emitting>::clone(emitting)), Some(&|| self.real.targeted(calls, program, emitting)))
     }
 
     fn reported(&self, errors: &Vec<crate::generated::LintError>, settings: &Vec<crate::generated::Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {

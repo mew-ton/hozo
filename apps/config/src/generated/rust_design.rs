@@ -115,7 +115,6 @@ pub trait Requirements {
     ///   鍵ごとの値も、テーブル。
     /// - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返し、その単位は、`units` に入れない。
     /// - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
-    /// - `in` は、型だけを確かめる: 値は、`Unit` に入れない。
     /// - `Unit.index` は、読めなかった `[[emit]]` も数えた、1 からの番号。
     /// - 設定のファイルがないときと、TOML として読めないときは、空。
     /// 指している設計: hozo.config.load
@@ -184,6 +183,29 @@ pub trait Requirements {
     /// config_req28 は、要求 hozo.config.Requirement.CONFIG_REQ28: 語彙を選ぶのに使う、単位のトランスパイラの名前は、使える単位（`Requirement.CONFIG_REQ20`）のもの（葉 `transpilerNames`）
     /// 指している設計: hozo.config.vocabulary、hozo.config.unitTranspilers、hozo.config.chosenFiles
     fn config_req28(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req29 は、要求 hozo.config.Requirement.CONFIG_REQ29: op `units` は、使える単位ごとに、その単位が対応しないデコレータ（`Target.unsupported`）を返し、設定が解釈するデコレータ
+    /// （`Units.interpreted`）を返す。
+    ///
+    /// - 対応しないデコレータは、単位のトランスパイラ（`Resolved.certain`）の、マニフェストの `unsupported`。
+    /// - 解釈するデコレータは、使える単位のすべての、トランスパイラ（`Resolved.certain`）の、マニフェストの `interprets` と `seams`。
+    /// - どちらも、最初に出た順で、同じ FQN は、一度だけ。
+    /// 指している設計: hozo.config.targets、hozo.config.outcome、hozo.config.units
+    fn config_req29(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req30 は、要求 hozo.config.Requirement.CONFIG_REQ30: `in` を書いた、使える単位は、`in` の glob が、読んだ仕様のファイルの、どれかに合う。一つも合わなければ（`Aim.Unmatched`）、
+    /// 単位ごとに、診断（`CFG_REQ11`）を一つ返す。診断のファイルは、設定のファイル（`Loaded.file`）。
+    ///
+    /// - 合うファイルを探すのは、呼ぶ側: 設定のツールは、単位ごとの、合ったファイルのパス（`Scoped`）を受け取る。
+    /// - `in` のない単位と、`in` が空の単位は、診断にしない。
+    /// 指している設計: hozo.config.unmatchedScopeMistake、hozo.config.unmatchedScopeMistakes、hozo.config.aimed
+    fn config_req30(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req31 は、要求 hozo.config.Requirement.CONFIG_REQ31: 使える単位の `namespace` の名前空間か、その子孫が、仕様にある。なければ（葉 `absentNamespaces`）、名前ごとに、診断
+    /// （`CFG_REQ4`）を一つ返す。診断のファイルは、設定のファイル（`Loaded.file`）。
+    ///
+    /// - 仕様にある名前空間の名前は、呼ぶ側が渡す。
+    /// - 子孫は、名前が、`<namespace>.` で始まる名前空間。
+    /// - 同じ `namespace` の単位が、二つ以上あっても、診断は、一つ。並びは、単位の順。
+    /// 指している設計: hozo.config.absentNamespaceMistakes、hozo.config.aimed
+    fn config_req31(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -323,6 +345,21 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ28", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req28(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ29", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req29(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ30", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req30(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ31", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req31(&mut t);
         t.finish();
     });
     s.finish();

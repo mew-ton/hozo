@@ -46,6 +46,19 @@ pub trait Leaves {
     fn reached(&self, calls: &dyn ReachedCalls, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Reach, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.reached"))
     }
+
+    /// scoped_paths は `files` のうち、glob のどれかに合うファイルのパス。`patterns` が空なら、`files` のすべてのパス。並びは、`files` の順
+    ///
+    /// - glob を照らすのは、ファイルのパス（作業ディレクトリからの相対パス）。`*` は、`/` を越えない。
+    /// - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob と、glob として読めない
+    ///   綴りは、どのファイルにも合わない。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - patterns: 作業ディレクトリからの glob の並び
+    fn scoped_paths(&self, files: &Vec<hozo_common::generated::SourceFile>, patterns: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.scopedPaths"))
+    }
 }
 
 /// ReachedCalls は、op hozo.cli.reached の calls に書いた相手。Leaves::reached の中身が呼べるのは、これだけ。Impl が実装する。
@@ -117,17 +130,27 @@ pub trait HozoConfigOps {
     ///   - loaded: 読んだ設定
     ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
     fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error>;
+
+    /// aimed は op hozo.config.aimed: 使える単位を、読んだ仕様に照らして確かめる。返す診断は、`in` の glob の診断、`namespace` の診断の順。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - namespaces: 仕様にある名前空間の名前
+    fn aimed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// HozoLintOps は名前空間 hozo.lint の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_lint に渡す。
 pub trait HozoLintOps {
-    /// lint は op hozo.lint.lint: IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）。
+    /// lint は op hozo.lint.lint: IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）、
+    /// 段 `targeted`。
     ///
     /// 引数:
     ///   - program: 確かめる IR
     ///   - limits: 配線の本体の上限
     ///   - settings: 規則の重要度の設定
-    fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    ///   - emitting: 出力の単位
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>, emitting: &hozo_lint::generated::Emitting) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -188,6 +211,19 @@ impl Impl {
     /// Reads: hozo.cli.files
     pub(crate) fn reached(&self, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Reach, hozo_runtime::Error> {
         self.leaves.reached(self, loaded)
+    }
+
+    /// scoped_paths は `files` のうち、glob のどれかに合うファイルのパス。`patterns` が空なら、`files` のすべてのパス。並びは、`files` の順
+    ///
+    /// - glob を照らすのは、ファイルのパス（作業ディレクトリからの相対パス）。`*` は、`/` を越えない。
+    /// - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob と、glob として読めない
+    ///   綴りは、どのファイルにも合わない。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - patterns: 作業ディレクトリからの glob の並び
+    pub(crate) fn scoped_paths(&self, files: &Vec<hozo_common::generated::SourceFile>, patterns: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.scoped_paths(files, patterns)
     }
 }
 

@@ -57,6 +57,8 @@ pub enum Rule {
     DisjReq1,
     DisjReq2,
     DisjReq3,
+    CfgReq2,
+    CfgReq19,
 }
 
 impl Rule {
@@ -113,6 +115,8 @@ impl Rule {
             Rule::DisjReq1 => "DISJ_REQ1",
             Rule::DisjReq2 => "DISJ_REQ2",
             Rule::DisjReq3 => "DISJ_REQ3",
+            Rule::CfgReq2 => "CFG_REQ2",
+            Rule::CfgReq19 => "CFG_REQ19",
         }
     }
 }
@@ -321,6 +325,14 @@ pub trait RuleCases {
     fn disj_req3(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DISJ_REQ3"))
     }
+    /// cfg_req2 はケース CFG_REQ2 の述語。
+    fn cfg_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CFG_REQ2"))
+    }
+    /// cfg_req19 はケース CFG_REQ19 の述語。
+    fn cfg_req19(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CFG_REQ19"))
+    }
 }
 
 /// classify_rule は v を hozo.lint.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -378,6 +390,8 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("DISJ_REQ1", Rule::DisjReq1, c.disj_req1(v)),
             ("DISJ_REQ2", Rule::DisjReq2, c.disj_req2(v)),
             ("DISJ_REQ3", Rule::DisjReq3, c.disj_req3(v)),
+            ("CFG_REQ2", Rule::CfgReq2, c.cfg_req2(v)),
+            ("CFG_REQ19", Rule::CfgReq19, c.cfg_req19(v)),
         ],
     )
 }

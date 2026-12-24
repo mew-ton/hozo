@@ -333,3 +333,47 @@ pub fn classify_based(c: &dyn BasedCases, v: &Resolved) -> Result<Based, hozo_ru
         ],
     )
 }
+
+/// Aim は単位の対象のファイルが、あるか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Aim {
+    /// `target.unit.scope` が空か、`files` が、空でない
+    Matched,
+    /// `target.unit.scope` が、空でなく、`files` が、空
+    Unmatched,
+}
+
+impl Aim {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Aim::Matched => "Matched",
+            Aim::Unmatched => "Unmatched",
+        }
+    }
+}
+
+/// AimCases は分類 hozo.config.Aim のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait AimCases {
+    /// matched はケース Matched の述語。
+    fn matched(&self, v: &Scoped) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Aim.Matched"))
+    }
+    /// unmatched はケース Unmatched の述語。
+    fn unmatched(&self, v: &Scoped) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Aim.Unmatched"))
+    }
+}
+
+/// classify_aim は v を hozo.config.Aim で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_aim(c: &dyn AimCases, v: &Scoped) -> Result<Aim, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Aim",
+        [
+            ("Matched", Aim::Matched, c.matched(v)),
+            ("Unmatched", Aim::Unmatched, c.unmatched(v)),
+        ],
+    )
+}

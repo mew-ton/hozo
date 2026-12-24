@@ -17,6 +17,8 @@ const CONFIGURABLE: &[(Rule, &str, Level)] = &[
     (Rule::WireReq6, "val-count", Level::Warning),
     (Rule::WireReq8, "unused-val", Level::Warning),
     (Rule::WireReq18, "nesting", Level::Warning),
+    (Rule::CfgReq2, "unsupported-decorator", Level::Warning),
+    (Rule::CfgReq19, "uninterpreted-decorator", Level::Warning),
 ];
 
 /// 誤りごとの診断。重さが `off` の規則の誤りは、捨てる。並びは、誤りの並び。

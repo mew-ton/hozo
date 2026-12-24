@@ -10,7 +10,7 @@ pub trait Requirements {
     ///
     /// - 誤りのコード（`LintError.code`）は、規則のケース名。
     /// - 規則に反する所のない IR からは、誤りを、一つも作らない。
-    /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched、hozo.lint.lint
+    /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched、hozo.lint.targeted、hozo.lint.lint
     fn lint_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// lint_req2 は、要求 hozo.lint.Requirement.LINT_REQ2: 誤りは、規則の重要度で、診断にする。
     ///
@@ -21,18 +21,28 @@ pub trait Requirements {
     /// - 診断のコード、メッセージ、位置は、誤りのもの。
     /// 指している設計: hozo.lint.reported、hozo.lint.lint
     fn lint_req2(&self, t: &mut hozo_runtime::testing::Suite);
-    /// lint_req3 は、要求 hozo.lint.Requirement.LINT_REQ3: 診断の並びは、段の順（配線 `declarationErrors`、`opErrors` が、段を呼ぶ順）。段の中は、IR の単位の順で、一つの単位の中は、
-    /// 段の `calls` に書いた、判定の順。
+    /// lint_req3 は、要求 hozo.lint.Requirement.LINT_REQ3: 診断の並びは、段の順（配線 `declarationErrors`、`opErrors` が、段を呼ぶ順。段 `targeted` は、その後ろ）。段の中は、単位の順で、
+    /// 一つの単位の中は、段の `calls` に書いた、判定の順。
     ///
-    /// - 単位の順は、名前空間の順（`Program.namespaces`）で、その中は、宣言の順（`Namespace.decls`）。種類の違う単位を持つ段でも、同じ。
+    /// - IR の単位の順は、名前空間の順（`Program.namespaces`）で、その中は、宣言の順（`Namespace.decls`）。種類の違う単位を持つ段でも、同じ。
     /// - `bind` は、どの宣言よりも後ろで、`Program.binds` の順。
-    /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched、hozo.lint.declarationErrors、hozo.lint.opErrors、hozo.lint.lint
+    /// - 出力の単位の順は、`Emitting.targets` の順。
+    /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched、hozo.lint.targeted、hozo.lint.declarationErrors、hozo.lint.opErrors、hozo.lint.lint
     fn lint_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// lint_req4 は、要求 hozo.lint.Requirement.LINT_REQ4: 別のプロジェクトから読んだ宣言（`project` を持つ宣言）は、段の単位にしない: その宣言と、その中の所は、誤りにしない。
     ///
     /// 単位の宣言を確かめるときに、名前から引く先としては、読む（決定 LINT_ADR4）。
-    /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched
+    /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched、hozo.lint.targeted
     fn lint_req4(&self, t: &mut hozo_runtime::testing::Suite);
+    /// lint_req5 は、要求 hozo.lint.Requirement.LINT_REQ5: 段 `targeted` が見るのは、出力の単位の、対象の宣言に付けたデコレータ（葉 `attachments`）。
+    ///
+    /// - 名前空間 N を対象にする単位は、N か、N の祖先の名前のうち、どれかの単位の `namespace` と同じ、いちばん近い名前を、
+    ///   `Target.namespace` に持つ単位。グローバルの名前空間は、どの単位の対象でもない。
+    /// - 単位の対象の宣言は、単位が対象にする名前空間の宣言のうち、位置のファイルが、`Target.files` か、`Emitting.shared` にあるもの。
+    /// - 見るデコレータは、対象の宣言と、そのフィールド（model）と、ケース（分類）に付けたもの。
+    /// - 同じ位置の、同じ規則の誤りは、一度だけ: 後ろの単位では、誤りにしない。
+    /// 指している設計: hozo.lint.attachments、hozo.lint.targeted
+    fn lint_req5(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -57,6 +67,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.lint.Requirement.LINT_REQ4", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.lint_req4(&mut t);
+        t.finish();
+    });
+    s.case("hozo.lint.Requirement.LINT_REQ5", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.lint_req5(&mut t);
         t.finish();
     });
     s.finish();

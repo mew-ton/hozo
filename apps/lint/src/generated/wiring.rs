@@ -34,17 +34,20 @@ impl Impl {
         return Ok(<Vec<LintError>>::clone(&errors));
     }
 
-    /// lint は IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）。
+    /// lint は IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）、
+    /// 段 `targeted`。
     ///
     /// 引数:
     ///   - program: 確かめる IR
     ///   - limits: 配線の本体の上限
     ///   - settings: 規則の重要度の設定
-    pub fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    ///   - emitting: 出力の単位
+    pub fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>, emitting: &Emitting) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let declarations: Vec<LintError> = self.declaration_errors(&program)?;
         let ops: Vec<LintError> = self.op_errors(&program, &limits)?;
+        let units: Vec<LintError> = self.targeted(&program, &emitting)?;
         let mut errors: Vec<LintError> = Vec::new();
-        for part in vec![<Vec<LintError>>::clone(&declarations), <Vec<LintError>>::clone(&ops)].iter() {
+        for part in vec![<Vec<LintError>>::clone(&declarations), <Vec<LintError>>::clone(&ops), <Vec<LintError>>::clone(&units)].iter() {
             for error in part.iter() {
                 errors.push(<LintError>::clone(&error));
             }

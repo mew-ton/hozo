@@ -7,7 +7,7 @@ use hozo_config::generated::{Imported, Loaded, Opened, Reach};
 use hozo_runtime::Error;
 
 use crate::generated::{Located, ReachedCalls};
-use crate::{diagnostics, generated};
+use crate::{diagnostics, files, generated};
 
 /// 読む側のプロジェクトのディレクトリ（作業ディレクトリ）の綴り。
 const OWN: &str = ".";
@@ -22,6 +22,28 @@ impl generated::Leaves for Pure {
         spec: &Vec<Diagnostic>,
     ) -> Result<Vec<Diagnostic>, Error> {
         Ok(diagnostics::in_order(config, plugins, spec))
+    }
+
+    /// `patterns` が空なら全部。読めない glob は、どのファイルにも合わない（CLI_REQ11）。
+    fn scoped_paths(
+        &self,
+        sources: &Vec<SourceFile>,
+        patterns: &Vec<String>,
+    ) -> Result<Vec<String>, Error> {
+        let paths = sources.iter().map(|file| &file.path);
+        if patterns.is_empty() {
+            return Ok(paths.cloned().collect());
+        }
+        let globs: Vec<glob::Pattern> = patterns
+            .iter()
+            .filter_map(|pattern| files::folded(pattern))
+            .filter_map(|pattern| glob::Pattern::new(&pattern).ok())
+            .collect();
+        let hit = |path: &&String| {
+            let mut all = globs.iter();
+            all.any(|glob| glob.matches_with(path, files::OPTIONS))
+        };
+        Ok(paths.filter(hit).cloned().collect())
     }
 
     /// パスごとに一つ、パスの辞書順（CLI_REQ11）。

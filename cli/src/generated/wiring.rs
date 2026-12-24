@@ -39,6 +39,8 @@ impl Impl {
         }
         return Ok(Selection {
             files: <Vec<hozo_config::generated::VocabularyFile>>::clone(&chosen.files),
+            targets: <Vec<hozo_config::generated::Target>>::clone(&checked.targets),
+            interpreted: <Vec<String>>::clone(&checked.interpreted),
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
         });
     }
@@ -60,7 +62,73 @@ impl Impl {
         });
     }
 
-    /// checked は解析し、返った IR を、リンターで確かめる。返すのは、解析の診断と、解析が、読めないと返したプロジェクトの診断と、リンターの診断
+    /// scopes は使える単位ごとに、仕様のファイルのうち、`in` の glob に合うものを選ぶ
+    pub(crate) fn scopes(&self, targets: &Vec<hozo_config::generated::Target>, sources: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
+        let mut scoped: Vec<hozo_config::generated::Scoped> = Vec::new();
+        for target in targets.iter() {
+            let paths: Vec<String> = self.scoped_paths(&sources, &target.unit.scope)?;
+            scoped.push(hozo_config::generated::Scoped {
+                target: <hozo_config::generated::Target>::clone(&target),
+                files: <Vec<String>>::clone(&paths),
+            });
+        }
+        return Ok(<Vec<hozo_config::generated::Scoped>>::clone(&scoped));
+    }
+
+    /// aim_mistakes は使える単位を、仕様に照らした診断: IR の名前空間の名前を、`hozo.config.aimed` に渡す
+    pub(crate) fn aim_mistakes(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut names: Vec<String> = Vec::new();
+        for each in program.namespaces.iter() {
+            names.push(<String>::clone(&each.name));
+        }
+        return self.hozo_config.aimed(&loaded, &scoped, &names);
+    }
+
+    /// emitting_of はリンターに渡す、出力の単位
+    pub(crate) fn emitting_of(&self, scoped: &Vec<hozo_config::generated::Scoped>, vocabulary: &Vec<hozo_common::generated::SourceFile>, interpreted: &Vec<String>) -> Result<hozo_lint::generated::Emitting, hozo_runtime::Error> {
+        let mut targets: Vec<hozo_lint::generated::Target> = Vec::new();
+        for each in scoped.iter() {
+            targets.push(hozo_lint::generated::Target {
+                namespace: <String>::clone(&each.target.unit.namespace),
+                files: <Vec<String>>::clone(&each.files),
+                unsupported: <Vec<String>>::clone(&each.target.unsupported),
+            });
+        }
+        let mut shared: Vec<String> = Vec::new();
+        for file in vocabulary.iter() {
+            shared.push(<String>::clone(&file.path));
+        }
+        return Ok(hozo_lint::generated::Emitting {
+            targets: <Vec<hozo_lint::generated::Target>>::clone(&targets),
+            shared: <Vec<String>>::clone(&shared),
+            interpreted: <Vec<String>>::clone(&interpreted),
+        });
+    }
+
+    /// confirmed は IR を、設定の単位と、リンターで確かめる。返すのは、`hozo.config.aimed` の診断と、リンターの診断
+    ///
+    /// 引数:
+    ///   - program: 解析が返した IR
+    ///   - sources: 仕様のファイル
+    ///   - vocabulary: 語彙のファイル
+    ///   - loaded: 読んだ設定
+    ///   - selected: 使える単位と、設定が解釈するデコレータ
+    pub(crate) fn confirmed(&self, program: &hozo_ir::generated::Program, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let scoped: Vec<hozo_config::generated::Scoped> = self.scopes(&selected.targets, &sources)?;
+        let aims: Vec<hozo_common::generated::Diagnostic> = self.aim_mistakes(&loaded, &scoped, &program)?;
+        let emitting: hozo_lint::generated::Emitting = self.emitting_of(&scoped, &vocabulary, &selected.interpreted)?;
+        let linted: Vec<hozo_common::generated::Diagnostic> = self.hozo_lint.lint(&program, &loaded.limits, &loaded.settings, &emitting)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&aims), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// checked は解析し、返った IR を、設定の単位と、リンターで確かめる（配線 `confirmed`）。返すのは、解析の診断と、解析が、読めないと返した
+    /// プロジェクトの診断と、配線 `confirmed` の診断
     ///
     /// 引数:
     ///   - sources: 仕様のファイル
@@ -68,7 +136,8 @@ impl Impl {
     ///   - loaded: 読んだ設定
     ///   - reach: 設定の `projects` を、たどった結果
     ///   - others: 解析に渡す、別のプロジェクト
-    pub(crate) fn checked(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, others: &Vec<hozo_config::generated::Other>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    ///   - selected: 使える単位と、設定が解釈するデコレータ
+    pub(crate) fn checked(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, others: &Vec<hozo_config::generated::Other>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut projects: Vec<hozo_analyzer::generated::ProjectFiles> = Vec::new();
         for other in others.iter() {
             projects.push(hozo_analyzer::generated::ProjectFiles {
@@ -79,9 +148,9 @@ impl Impl {
         }
         let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&sources, &vocabulary, &projects)?;
         let stuck: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.misread(&loaded, &reach, &analysis.unreadable)?;
-        let linted: Vec<hozo_common::generated::Diagnostic> = self.hozo_lint.lint(&analysis.program, &loaded.limits, &loaded.settings)?;
+        let judged: Vec<hozo_common::generated::Diagnostic> = self.confirmed(&analysis.program, &sources, &vocabulary, &loaded, &selected)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck), <Vec<hozo_common::generated::Diagnostic>>::clone(&judged)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
@@ -95,12 +164,13 @@ impl Impl {
     ///   - sources: 仕様のファイル
     ///   - vocabulary: 語彙のファイル
     ///   - loaded: 読んだ設定
+    ///   - selected: 使える単位と、設定が解釈するデコレータ
     ///
     /// Reads: hozo.cli.files
-    pub(crate) fn verified(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub(crate) fn verified(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let reach: hozo_config::generated::Reach = self.reached(&loaded)?;
         let others: hozo_config::generated::Others = self.hozo_config.others(&loaded, &reach)?;
-        let checks: Vec<hozo_common::generated::Diagnostic> = self.checked(&sources, &vocabulary, &loaded, &reach, &others.projects)?;
+        let checks: Vec<hozo_common::generated::Diagnostic> = self.checked(&sources, &vocabulary, &loaded, &reach, &others.projects, &selected)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&others.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&checks)].iter() {
             for mistake in part.iter() {
@@ -118,7 +188,7 @@ impl Impl {
         let spec: SpecFiles = self.spec_files(&String::from("."), &loaded)?;
         let vocabulary: Vec<hozo_common::generated::SourceFile> = self.files.vocabulary_files(&selected.files)?;
         let lost: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.missing(&selected.files, &vocabulary)?;
-        let checks: Vec<hozo_common::generated::Diagnostic> = self.verified(&spec.files, &vocabulary, &loaded)?;
+        let checks: Vec<hozo_common::generated::Diagnostic> = self.verified(&spec.files, &vocabulary, &loaded, &selected)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&spec.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&lost), <Vec<hozo_common::generated::Diagnostic>>::clone(&checks)].iter() {
             for mistake in part.iter() {
