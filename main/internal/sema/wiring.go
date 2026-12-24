@@ -1142,7 +1142,7 @@ type callTarget struct {
 	params []ir.OpParam
 }
 
-// wrappedCall はデコレータ本体の包んだ関数の呼び出しか判定する。引数未宣言（DEC_REQ24）でも同名 op がなければ包んだ呼び出しとして継続する。
+// wrappedCall はデコレータ本体の包んだ関数の呼び出しか判定する。
 func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
 	if w.job.deco == nil || len(c.Callee.Segments) != 1 {
 		return "", false
@@ -1151,11 +1151,6 @@ func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
 	if b, ok := w.scope.lookup(head.Name); ok && b.wrapped {
 		a.refs = append(a.refs, Ref{Span: head.Span, Target: b.target})
 		return head.Name, true
-	}
-	if w.job.decoDecl.Wrapped == nil && head.Name == "proceed" {
-		if _, rerr := a.resolveName(c.Callee, &scope{ns: w.sc.ns}, acCallPos); rerr != nil {
-			return head.Name, true
-		}
 	}
 	return "", false
 }
