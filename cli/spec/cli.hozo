@@ -228,12 +228,20 @@ namespace hozo.cli {
     return { files: files, diagnostics: barren };
   }
 
+  /** 配線 `selection` が返すもの */
+  model Selection {
+    /** 読む語彙のファイル */
+    files: hozo.config.VocabularyFile[];
+    /** 語彙を選ぶときの診断と、単位の診断 */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
   /**
    * 読む語彙のファイルを選び、単位を確かめる: プラグインのマニフェストを読んで、設定のツールに渡す。返す診断は、語彙を選ぶときの
    * 診断と、単位の診断
    */
   @prd.satisfies(Requirement.CLI_REQ11)
-  fn selection(loaded: hozo.config.Loaded): hozo.config.Selected {
+  fn selection(loaded: hozo.config.Loaded): Selection {
     val manifests = manifestFiles(loaded.pluginDirs);
     val chosen = hozo.config.vocabulary(loaded, manifests);
     val checked = hozo.config.units(loaded, manifests);
@@ -345,7 +353,7 @@ namespace hozo.cli {
    * ファイルの診断、配線 `verified` の診断
    */
   @prd.satisfies(Requirement.CLI_REQ11)
-  fn analyzed(loaded: hozo.config.Loaded, selected: hozo.config.Selected): hozo.common.Diagnostic[] {
+  fn analyzed(loaded: hozo.config.Loaded, selected: Selection): hozo.common.Diagnostic[] {
     val spec = specFiles(".", loaded);
     val vocabulary = vocabularyFiles(selected.files);
     val lost = hozo.config.missing(selected.files, vocabulary);

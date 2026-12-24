@@ -2,8 +2,8 @@
  * 設定: `hozo.toml` の中身を読み、設定の値にする。
  *
  * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
- * - `hozo.toml` から読む鍵は、`Loaded` のフィールドに当たるものだけ。ほかの鍵は、拒否する（`Requirement.CONFIG_REQ17`、
- *   決定 CONFIG_ADR7）。
+ * - `hozo.toml` に書ける鍵は、`Requirement.CONFIG_REQ17` と `Requirement.CONFIG_REQ18` が挙げるものだけ。ほかの鍵は、
+ *   拒否する（決定 CONFIG_ADR7）。
  * - 単位（`[[emit]]`）は、op `units` が確かめる: 単位ごとに、入っているプラグインに照らした材料（`Resolved`）を、一度だけ作り、
  *   規則ごとの配線が、材料から、診断を選ぶ（決定 CONFIG_ADR7）。
  * - 読む語彙のファイルは、op `vocabulary` が選ぶ: 入っているプラグイン（`installed`）のうち、語彙を読むプラグイン（`readers`）の、
@@ -228,7 +228,7 @@ namespace hozo.config {
     CONFIG_REQ24;
 
     /**
-     * 単位のトランスパイラ（`Resolved.certain`）が、マニフェストの `requires` に書いた名前は、入っていて、指すものが、一つに決まる。
+     * 単位のトランスパイラ（`Resolved.certain`）が、マニフェストの `requires` に書いた名前は、入っていて、指すものが、一つに決まり、トランスパイラの名前なら、その単位の `transpilers` にある。
      *
      * | `requires` の名前 | 診断 |
      * |---|---|
@@ -364,6 +364,7 @@ namespace hozo.config {
    * - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
    *   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
    *   なければ、読めない。
+   * - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
    * - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
    * - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
    */
@@ -920,7 +921,7 @@ namespace hozo.config {
 
   /** 鍵が欠けている単位を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ20)
-  fn lacking(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+  fn lackingMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     match (unit by Filled) {
       Complete => {
@@ -936,7 +937,7 @@ namespace hozo.config {
 
   /** `out` が、ルートの下のディレクトリでない単位を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ20)
-  fn misplaced(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+  fn outsideMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     match (unit by Placed) {
       Inside => {
@@ -952,7 +953,7 @@ namespace hozo.config {
 
   /** 単位の `transpilers` に、二度書いた名前を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ20)
-  fn doubled(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+  fn doubledMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
     val twice = repeated(unit.transpilers);
     val mistakes: hozo.common.Diagnostic[];
     for (val name of twice) {
@@ -1047,12 +1048,12 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 読めた単位一つの、形の診断: 欠けている鍵、`out` の置き場、二度書いた名前、`[emit.options.<名前>]` の名前 */
+  /** 読めた単位一つの、その単位だけで決まる診断: 欠けている鍵、`out` の置き場、二度書いた名前、`[emit.options.<名前>]` の名前 */
   @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21)
-  fn shapeMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
-    val lacks = lacking(file, unit);
-    val places = misplaced(file, unit);
-    val twice = doubled(file, unit);
+  fn ownMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+    val lacks = lackingMistakes(file, unit);
+    val places = outsideMistakes(file, unit);
+    val twice = doubledMistakes(file, unit);
     val stray = strayOptionMistakes(file, unit);
     val mistakes: hozo.common.Diagnostic[];
     for (val part of [lacks, places, twice, stray]) {
@@ -1094,12 +1095,12 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 読めた単位のすべての、形の診断。単位の順 */
+  /** 読めた単位のすべての、その単位だけで決まる診断。単位の順 */
   @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21)
-  fn shapes(loaded: Loaded): hozo.common.Diagnostic[] {
+  fn eachOwnMistakes(loaded: Loaded): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     for (val unit of loaded.units) {
-      val shape = shapeMistakes(loaded.file, unit);
+      val shape = ownMistakes(loaded.file, unit);
       for (val mistake of shape) {
         mistakes collect mistake;
       }
@@ -1107,14 +1108,14 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 設定だけで決まる、単位の診断: 読めた単位の形、`[options.<名前>]` の名前、使える単位の `out` の重なり */
+  /** 設定だけで決まる診断: 読めた単位の、その単位だけで決まるもの、`[options.<名前>]` の名前、使える単位の `out` の重なり */
   @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21, Requirement.CONFIG_REQ22)
-  fn written(loaded: Loaded, kept: Unit[]): hozo.common.Diagnostic[] {
-    val shape = shapes(loaded);
+  fn settingMistakes(loaded: Loaded, kept: Unit[]): hozo.common.Diagnostic[] {
+    val own = eachOwnMistakes(loaded);
     val idle = idleOptionMistakes(loaded, kept);
     val outs = overlapMistakes(loaded.file, kept);
     val mistakes: hozo.common.Diagnostic[];
-    for (val part of [shape, idle, outs]) {
+    for (val part of [own, idle, outs]) {
       for (val mistake of part) {
         mistakes collect mistake;
       }
@@ -1200,7 +1201,7 @@ namespace hozo.config {
 
   /** どのプラグインも提供しない名前を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ23)
-  fn unprovided(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+  fn unprovidedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     for (val name of found.unprovided) {
       val text = unprovidedMessage(found, name);
@@ -1211,7 +1212,7 @@ namespace hozo.config {
 
   /** 二つ以上のプラグインが提供する名前を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ23)
-  fn contested(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+  fn contestedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     for (val name of found.contested) {
       val text = contestedMessage(found, name);
@@ -1222,7 +1223,7 @@ namespace hozo.config {
 
   /** `language` が、そろっていない単位を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ24)
-  fn mixed(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+  fn mixedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     match (found by Languages) {
       Uniform => {
@@ -1238,7 +1239,7 @@ namespace hozo.config {
 
   /** `transpilers` にない、`requires` の名前を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ25)
-  fn unlisted(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+  fn unlistedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     for (val name of found.unlisted) {
       val text = unlistedMessage(found, name);
@@ -1249,7 +1250,7 @@ namespace hozo.config {
 
   /** 指すものが、一つに決まらない、`requires` の名前を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ25)
-  fn ambiguous(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+  fn ambiguousMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     for (val name of found.ambiguous) {
       val text = ambiguousMessage(found, name);
@@ -1260,7 +1261,7 @@ namespace hozo.config {
 
   /** 入っていない、`requires` の名前を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ25)
-  fn uninstalled(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+  fn uninstalledMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     for (val name of found.uninstalled) {
       val text = uninstalledMessage(found, name);
@@ -1271,7 +1272,7 @@ namespace hozo.config {
 
   /** ベースが、ちょうど一つでない単位を、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ26)
-  fn based(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+  fn basesMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     match (found by Based) {
       Unsettled, Single => {
@@ -1287,7 +1288,7 @@ namespace hozo.config {
 
   /** 二つ以上のトランスパイラが、`seams` に書いたデコレータを、診断にする */
   @prd.satisfies(Requirement.CONFIG_REQ27)
-  fn seamed(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+  fn sharedSeamMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
     val shared = sharedSeams(found);
     val mistakes: hozo.common.Diagnostic[];
     for (val seam of shared) {
@@ -1299,10 +1300,10 @@ namespace hozo.config {
 
   /** 単位一つの、`transpilers` の名前の診断と、`language` の診断 */
   @prd.satisfies(Requirement.CONFIG_REQ23, Requirement.CONFIG_REQ24)
-  fn offered(file: string?, found: Resolved): hozo.common.Diagnostic[] {
-    val nobody = unprovided(file, found);
-    val several = contested(file, found);
-    val languages = mixed(file, found);
+  fn offerMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val nobody = unprovidedMistakes(file, found);
+    val several = contestedMistakes(file, found);
+    val languages = mixedMistakes(file, found);
     val mistakes: hozo.common.Diagnostic[];
     for (val part of [nobody, several, languages]) {
       for (val mistake of part) {
@@ -1314,11 +1315,11 @@ namespace hozo.config {
 
   /** 単位一つの、`requires` の診断と、ベースの診断 */
   @prd.satisfies(Requirement.CONFIG_REQ25, Requirement.CONFIG_REQ26)
-  fn depended(file: string?, found: Resolved): hozo.common.Diagnostic[] {
-    val lost = unlisted(file, found);
-    val unclear = ambiguous(file, found);
-    val absent = uninstalled(file, found);
-    val bases = based(file, found);
+  fn requiresMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val lost = unlistedMistakes(file, found);
+    val unclear = ambiguousMistakes(file, found);
+    val absent = uninstalledMistakes(file, found);
+    val bases = basesMistakes(file, found);
     val mistakes: hozo.common.Diagnostic[];
     for (val part of [lost, unclear, absent, bases]) {
       for (val mistake of part) {
@@ -1336,10 +1337,10 @@ namespace hozo.config {
     Requirement.CONFIG_REQ26,
     Requirement.CONFIG_REQ27
   )
-  fn provided(file: string?, found: Resolved): hozo.common.Diagnostic[] {
-    val offers = offered(file, found);
-    val needs = depended(file, found);
-    val seams = seamed(file, found);
+  fn resolvedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val offers = offerMistakes(file, found);
+    val needs = requiresMistakes(file, found);
+    val seams = sharedSeamMistakes(file, found);
     val mistakes: hozo.common.Diagnostic[];
     for (val part of [offers, needs, seams]) {
       for (val mistake of part) {
@@ -1357,11 +1358,11 @@ namespace hozo.config {
     Requirement.CONFIG_REQ26,
     Requirement.CONFIG_REQ27
   )
-  fn matched(file: string?, kept: Unit[], plugins: Manifest[]): hozo.common.Diagnostic[] {
+  fn pluginMistakes(file: string?, kept: Unit[], plugins: Manifest[]): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
     for (val unit of kept) {
       val found = resolved(unit, plugins);
-      val one = provided(file, found);
+      val one = resolvedMistakes(file, found);
       for (val mistake of one) {
         mistakes collect mistake;
       }
@@ -1372,7 +1373,7 @@ namespace hozo.config {
   /** 単位を確かめた結果 */
   export model Units {
     /** 使える単位。書いた順 */
-    units: Unit[];
+    usable: Unit[];
     /** 単位と、オプションの誤り。マニフェストの誤りは、op `vocabulary` が返す */
     diagnostics: hozo.common.Diagnostic[];
   }
@@ -1396,14 +1397,14 @@ namespace hozo.config {
   export fn units(loaded: Loaded, manifests: hozo.common.SourceFile[]): Units {
     val kept = sound(loaded.units);
     val found = installed(loaded.pluginDirs, manifests);
-    val shape = written(loaded, kept);
-    val plugins = matched(loaded.file, kept, found.plugins);
+    val alone = settingMistakes(loaded, kept);
+    val against = pluginMistakes(loaded.file, kept, found.plugins);
     val mistakes: hozo.common.Diagnostic[];
-    for (val part of [shape, plugins]) {
+    for (val part of [alone, against]) {
       for (val mistake of part) {
         mistakes collect mistake;
       }
     }
-    return { units: kept, diagnostics: mistakes };
+    return { usable: kept, diagnostics: mistakes };
   }
 }
