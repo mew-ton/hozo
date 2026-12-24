@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 2a（StructureModeled）：C4 コンテナ／コンポーネント構成・外部システム・永続化境界の契約（決定 WEBIDE_ADR24、WASM 要件は決定 REPO_ADR166、リポジトリ配置は決定 REPO_ADR140）。
+// Web IDE の C4 コンテナ／コンポーネント構成・外部システム・永続化境界の契約（決定 WEBIDE_ADR24、WASM 要件は決定 REPO_ADR166、リポジトリ配置は決定 REPO_ADR140）。
 // 実装着手時に純粋コア（`hozo.ide.core.*`）を `apps/ide/` へ切り出せるよう、名前空間境界を `architecture` / `core.*` / `ui.*` / `bridge.*` へ分離する。
 
 /** Web IDE 自身の C4 構造境界と永続化契約 */

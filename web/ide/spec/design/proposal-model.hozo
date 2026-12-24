@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 2a〜3：人の編集と AI の下描き（`Proposal`）が共有する意味的操作 `SpecOp[]`・`SourcePatch[]` 書き戻し計画、および `ProposalKind`（`YesNo` / `Choice`）＋案単位 `ProposalCandidate` モデル（決定 WEBIDE_ADR3・WEBIDE_ADR8・WEBIDE_ADR24・WEBIDE_ADR26・REPO_ADR182）。
+// Web IDE の人の編集と AI の下描き（`Proposal`）が共有する意味的操作 `SpecOp[]`・`SourcePatch[]` 書き戻し計画、および `ProposalKind`（`YesNo` / `Choice`）＋案単位 `ProposalCandidate` モデル（決定 WEBIDE_ADR3・WEBIDE_ADR8・WEBIDE_ADR24・WEBIDE_ADR26・REPO_ADR182）。
 
 /** 人の UI 編集と AI 起案採択で共有する意味的操作と書き戻し計画 */
 namespace hozo.ide.core.patch {

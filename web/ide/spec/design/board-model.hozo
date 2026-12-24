@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 2a（StructureModeled）：ボード・フォルダ・ノード配置の永続化モデル（1 ボード 1 ファイル `.hozo/boards/*.json`、Git 共有：決定 WEBIDE_ADR2・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR24）。
+// Web IDE のボード・フォルダ・ノード配置の永続化モデル（1 ボード 1 ファイル `.hozo/boards/*.json`、Git 共有：決定 WEBIDE_ADR2・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR24）。
 
 /** ボード・フォルダ・多対多配置のデータモデルと永続化状態 */
 namespace hozo.ide.core.board {

@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 3（Wired）：WASM 純粋コア（`hozo.ide.core.patch`・`hozo.ide.core.proposal`・`hozo.ide.core.projection`）の正常系配線（決定 WEBIDE_ADR24・WEBIDE_ADR26）。
+// Web IDE の WASM 純粋コア（`hozo.ide.core.patch`・`hozo.ide.core.proposal`・`hozo.ide.core.projection`）の配線（決定 WEBIDE_ADR24・WEBIDE_ADR26）。
 // OS I/O へ一切触れず（決定 REPO_ADR166）、ファイル集合から解析・`SourcePatch[]` 書き戻し計画・`ProposalCandidate` 選択・仮想適用後の作図 ViewModel 差分（`DiagramViewDiff`）・画面 View Model プロジェクションを純粋に計算する。
 
 /** `SpecOp[]` → `SourcePatch[]` 書き戻し計画の正常系配線 */

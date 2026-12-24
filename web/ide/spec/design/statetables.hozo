@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 2b（Modeled）：状態遷移表（`Proposal` のライフサイクル・ローカルブリッジのワークスペース同期状態）（決定 WEBIDE_ADR3・WEBIDE_ADR24・WEBIDE_ADR25）。
+// Web IDE の状態遷移表（`Proposal` のライフサイクル・ローカルブリッジのワークスペース同期状態）（決定 WEBIDE_ADR3・WEBIDE_ADR24・WEBIDE_ADR25）。
 
 /** AI 起案（`Proposal`）のライフサイクル状態遷移表 */
 namespace hozo.ide.core.proposal {

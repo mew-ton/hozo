@@ -1,6 +1,5 @@
-// Web IDE 自身の Phase 2b〜3（Wired）：`plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）と大原則 5 条（決定 REPO_ADR182）による画面コンテナ・状態分離・描画シミュレーション・正常系ユーザーアクション配線（決定 WEBIDE_ADR1・WEBIDE_ADR21・WEBIDE_ADR25・WEBIDE_ADR26）。
+// Web IDE の画面仕様とユーザーアクション配線（`plugins/ui` 語彙 決定 UI_ADR1〜UI_ADR3・大原則 5 条 決定 REPO_ADR182・画面骨格 決定 WEBIDE_ADR25・配線 決定 WEBIDE_ADR26・例外対処 決定 WEBIDE_ADR27）。
 // 構成は「全面製図紙主役 ＋ 呼び出し式オーバーレイ（表集中シート・折りたたみドロワー）＋ 必要時のみの 2 面スプリット（例外設計表×配線図 D&D／2 図比較）」。
-// Phase 3 時点では正常系配線に徹し、境界例外・競合例外はそのまま伝播させて Phase 4（Hozo 例外設計表）で一括・個別対処を設計する。
 // 注: `@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記する。
 
 /** Web IDE 自身のプラットフォーム非依存 UI 仕様と正常系配線（`plugins/ui`） */
@@ -344,22 +343,44 @@ namespace hozo.ide.ui {
     };
   }
 
-  // ---- ユーザーアクション入口（正常系配線・動詞的命名・1 デコレータ 1 責務：決定 UI_ADR3・WEBIDE_ADR26） ----
+  // ---- ユーザーアクション入口（異常系完結配線・動詞的命名・1 デコレータ 1 責務：決定 UI_ADR3・WEBIDE_ADR21・WEBIDE_ADR26・WEBIDE_ADR27） ----
 
-  /** ローカルブリッジからワークスペースを取得し、`WasmCore` で再解析してキャンバス View Model へ反映する共通内部配線 */
-  fn syncAndProjectWorkspace() {
+  /** ローカルブリッジからワークスペースを取得し、`WasmCore` で再解析してキャンバス View Model へ反映する正常系本体 */
+  fn fetchAndProjectOnce() {
     val snapshot = hozo.ide.bridge.fetchWorkspace();
     val boardId = currentBoardId();
     val projection = hozo.ide.core.projection.analyzeAndProject(snapshot, boardId);
     storeSnapshot(snapshot);
     applyCanvasVm(projection.canvasVm);
+    clearNotice();
   }
 
-  /** ボード画面を開き、ワークスペース同期と WASM 解析を実行する（正常系配線） */
+  /**
+   * ワークスペース同期の共通配線。
+   * 対処方針：`InvalidJsonMetadata` は壊れたメタデータを警告退避して `.hozo` 正本を開き続け、
+   * `WorkspaceNotFound` / `FileReadFailed` はエラー画面へ誘導する。通信障害は外側の境界デコレータへ委譲する。
+   */
+  fn syncAndProjectWorkspace() {
+    try {
+      fetchAndProjectOnce();
+    } catch (e by SyncLoadFailure) {
+      InvalidMetadata => {
+        showMetadataWarningNotice();
+        val fallbackVm = loadSpecOnlyFallback();
+        applyCanvasVm(fallbackVm);
+      };
+      FatalLoad => showLoadFailedNotice();
+      Other => throw e;
+    };
+  }
+
+  /** ボード画面を開き、ワークスペース同期と WASM 解析を実行する（全到達例外対処済み） */
   @ui.onLoad
   @ui.async(workspaceLoading)
   @ui.simulate(renderCanvas)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  @ui.simulate(renderNoticeBanner)
+  @recover(http.NetworkError | http.ServerError, showBridgeOfflineNotice)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
   export fn visitWorkspaceBoard() {
     syncAndProjectWorkspace();
   }
@@ -400,16 +421,37 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn closeSplitView();
 
-  /** 人がキャンバス・表上で直接編集した `SpecOp[]` を `SourcePatch[]` 化して `.hozo` へ墨入れし再解析する（正常系配線） */
-  @ui.async(workspaceLoading)
-  @ui.simulate(renderCanvas)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export fn editSpecOnCanvas(ops: hozo.ide.core.patch.SpecOp[]) {
+  /** 人がキャンバス・表上で直接編集した `SpecOp[]` を書き戻す正常系本体 */
+  fn commitCanvasSpecEdit(ops: hozo.ide.core.patch.SpecOp[]) {
     val snapshot = loadCachedSnapshot();
     val plan = hozo.ide.core.patch.planSpecPatch(snapshot.specFiles, ops);
     val batch = hozo.ide.core.patch.buildWriteBatch(snapshot.specFiles, plan);
     hozo.ide.bridge.applyFileBatch({ payload: batch });
     syncAndProjectWorkspace();
+  }
+
+  /**
+   * 人がキャンバス・表上で直接編集した `SpecOp[]` を `SourcePatch[]` 化して `.hozo` へ墨入れし再解析する（全到達例外対処済み）。
+   * 対処方針：ハッシュ競合は競合バナー、構文エラーは編集保持のまま位置案内、要素消失・重複は通知のうえ最新へ再同期する。
+   */
+  @ui.async(workspaceLoading)
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderNoticeBanner)
+  @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
+  @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  export fn editSpecOnCanvas(ops: hozo.ide.core.patch.SpecOp[]) {
+    try {
+      commitCanvasSpecEdit(ops);
+    } catch (e by CanvasEditFailure) {
+      WriteConflict => showWriteConflictNotice();
+      SyntaxBlocked => showSyntaxBlockedNotice();
+      SemanticMismatch => {
+        showWriteConflictNotice();
+        syncAndProjectWorkspace();
+      };
+      Other => throw e;
+    };
   }
 
   /** 修正案の作図 ViewModel 差分（`DiagramViewDiff`）を算出し、キャンバスの下描き状態とドロワーへ反映する内部配線 */
@@ -425,11 +467,8 @@ namespace hozo.ide.ui {
     updateDrawerVm(nextVm);
   }
 
-  /** `YesNo` / `Choice` 提案で修正案（`ProposalCandidate`）を選び、メモリ上の仮適用＋再プロジェクションで作図 ViewModel 差分（`DiagramViewDiff`）を破線下描き表示する（操作対象 `@ui.onClick(candidateSwitchTab)`、未決: #396） */
-  @ui.simulate(renderCanvas)
-  @ui.simulate(renderSideDrawer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export fn previewProposalCandidate(
+  /** `YesNo` / `Choice` 提案の修正案プレビュー正常系本体 */
+  fn runCandidatePreview(
     proposalId: hozo.ide.core.types.ProposalId,
     candidateId: hozo.ide.core.types.CandidateId
   ) {
@@ -439,12 +478,34 @@ namespace hozo.ide.ui {
     applyCandidatePreview(snapshot, candidate);
   }
 
-  /** 選択中の AI 提案を墨入れ採択し（`YesNo` は単一案、`Choice` は指定 `candidateId`）、`.hozo` 正本と提案状態を原子的に書き戻して下描きを消去・再解析する（操作対象 `@ui.onClick(acceptProposalButton)`、未決: #396） */
-  @ui.async(workspaceLoading)
+  /**
+   * `YesNo` / `Choice` 提案で修正案（`ProposalCandidate`）を選び、作図 ViewModel 差分（`DiagramViewDiff`）を破線下描き表示する（操作対象 `@ui.onClick(candidateSwitchTab)`、未決: #396。全到達例外対処済み）。
+   * 対処方針：構文エラーは位置案内、正本先行変更との競合は `Conflicted` 表示、提案消失時は下描き消去＋通知する。
+   */
   @ui.simulate(renderCanvas)
   @ui.simulate(renderSideDrawer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export fn acceptSelectedProposal(
+  @ui.simulate(renderNoticeBanner)
+  @recover(hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  export fn previewProposalCandidate(
+    proposalId: hozo.ide.core.types.ProposalId,
+    candidateId: hozo.ide.core.types.CandidateId
+  ) {
+    try {
+      runCandidatePreview(proposalId, candidateId);
+    } catch (e by ProposalPreviewFailure) {
+      SyntaxBlocked => showSyntaxBlockedNotice();
+      Conflicted => showProposalConflictedNotice();
+      StaleProposal => {
+        clearPreviewDiff();
+        showStaleProposalNotice();
+      };
+      Other => throw e;
+    };
+  }
+
+  /** 選択中の AI 提案を墨入れ採択する正常系本体 */
+  fn commitProposalAccept(
     proposalId: hozo.ide.core.types.ProposalId,
     candidateId: hozo.ide.core.types.CandidateId?
   ) {
@@ -454,6 +515,37 @@ namespace hozo.ide.ui {
     hozo.ide.bridge.applyFileBatch(batch);
     clearPreviewDiff();
     syncAndProjectWorkspace();
+  }
+
+  /**
+   * 選択中の AI 提案を墨入れ採択し（`YesNo` は単一案、`Choice` は指定 `candidateId`）、`.hozo` 正本と提案状態を原子的に書き戻して再解析する（操作対象 `@ui.onClick(acceptProposalButton)`、未決: #396。全到達例外対処済み）。
+   * 対処方針：案未選択は選択促進、ハッシュ競合は競合バナー、構文エラーは提案保持のまま位置案内、意味的競合は `Conflicted` 通知、解決済み／消失は下描き消去＋再同期する。
+   */
+  @ui.async(workspaceLoading)
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderSideDrawer)
+  @ui.simulate(renderNoticeBanner)
+  @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
+  @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  export fn acceptSelectedProposal(
+    proposalId: hozo.ide.core.types.ProposalId,
+    candidateId: hozo.ide.core.types.CandidateId?
+  ) {
+    try {
+      commitProposalAccept(proposalId, candidateId);
+    } catch (e by ProposalAcceptFailure) {
+      ChoiceRequired => showChoiceRequiredNotice();
+      WriteConflict => showWriteConflictNotice();
+      SyntaxBlocked => showSyntaxBlockedNotice();
+      Conflicted => showProposalConflictedNotice();
+      StaleProposal => {
+        clearPreviewDiff();
+        showStaleProposalNotice();
+        syncAndProjectWorkspace();
+      };
+      Other => throw e;
+    };
   }
 
   /** 提案採択時の `.hozo` 書込バッチと提案ステータス更新を 1 つの `ApplyBatchInput` へ合成する内部配線 */
@@ -468,11 +560,8 @@ namespace hozo.ide.ui {
     return mergeBatchWithProposalOp(specBatch, statusOp);
   }
 
-  /** 選択中の AI 提案を却下し（`Choice` 型も含め全案却下）、下描きを消去して提案状態を更新・再解析する（操作対象 `@ui.onClick(rejectProposalButton)`、未決: #396） */
-  @ui.simulate(renderCanvas)
-  @ui.simulate(renderSideDrawer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export fn rejectSelectedProposal(proposalId: hozo.ide.core.types.ProposalId) {
+  /** 選択中の AI 提案を却下する正常系本体 */
+  fn commitProposalReject(proposalId: hozo.ide.core.types.ProposalId) {
     val snapshot = loadCachedSnapshot();
     val proposal = findProposalInSnapshot(snapshot, proposalId);
     val statusOp = hozo.ide.core.proposal.buildProposalStatusWrite(proposal, "rejected", none);
@@ -482,10 +571,36 @@ namespace hozo.ide.ui {
     syncAndProjectWorkspace();
   }
 
-  /** 書き戻し競合バナーから最新ワークスペースを再読み込みする（操作対象 `@ui.onClick(reloadWorkspaceButton)`、未決: #396） */
+  /**
+   * 選択中の AI 提案を却下し（`Choice` 型も含め全案却下）、下描きを消去して提案状態を更新・再解析する（操作対象 `@ui.onClick(rejectProposalButton)`、未決: #396。全到達例外対処済み）。
+   * 対処方針：ハッシュ競合は競合バナー、提案消失は下描き消去＋通知＋再同期する。
+   */
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderSideDrawer)
+  @ui.simulate(renderNoticeBanner)
+  @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
+  @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  export fn rejectSelectedProposal(proposalId: hozo.ide.core.types.ProposalId) {
+    try {
+      commitProposalReject(proposalId);
+    } catch (e by ProposalRejectFailure) {
+      WriteConflict => showWriteConflictNotice();
+      StaleProposal => {
+        clearPreviewDiff();
+        showStaleProposalNotice();
+        syncAndProjectWorkspace();
+      };
+      Other => throw e;
+    };
+  }
+
+  /** 書き戻し競合バナーから最新ワークスペースを再読み込みする（操作対象 `@ui.onClick(reloadWorkspaceButton)`、未決: #396。全到達例外対処済み） */
   @ui.async(workspaceLoading)
   @ui.simulate(renderCanvas)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  @ui.simulate(renderNoticeBanner)
+  @recover(http.NetworkError | http.ServerError, showBridgeOfflineNotice)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
   export fn reloadWorkspaceAfterConflict() {
     syncAndProjectWorkspace();
   }

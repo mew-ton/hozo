@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 2a（StructureModeled）：ワークスペースファイル群・保存スコープ・コメント・外部検証スナップショットの状態と例外（決定 WEBIDE_ADR24、語彙 fs は決定 FS_ADR1）。
+// Web IDE のワークスペースファイル群・保存スコープ・コメント・外部検証スナップショットの状態と例外（決定 WEBIDE_ADR24、語彙 fs は決定 FS_ADR1）。
 
 /** ワークスペースの永続化状態とファイル整合例外 */
 namespace hozo.ide.core.workspace {
