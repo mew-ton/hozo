@@ -1549,6 +1549,11 @@ impl Requirements for Config {
             assert_eq!(got.imports, strings(&[]));
             assert_eq!(got.diagnostics, vec![]);
         });
+        t.case("hozo がテーブルでないときも、空", || {
+            let got = load("hozo = 1\n");
+            assert_eq!(got.imports, strings(&[]));
+            assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+        });
         t.case(
             "設定のファイルがないときと、TOML として読めないときも、空",
             || {
@@ -1576,6 +1581,18 @@ impl Requirements for Config {
         t.case("glob がなければ、診断はない", || {
             assert_eq!(barren(&reading(), &[]), vec![]);
         });
+        t.case(
+            "見るのは、渡した imported だけ: Loaded.imports に書いた glob からは、診断を作らない",
+            || {
+                let mut written = reading();
+                written.imports = strings(&["none/*.hozo", "gone.hozo"]);
+                assert_eq!(barren(&written, &[]), vec![]);
+                assert_eq!(
+                    barren(&written, &[imported("shared/*.hozo", &["shared/a.hozo"])]),
+                    vec![]
+                );
+            },
+        );
         t.case(
             "合ったファイルのない glob は、CFG_REQ24 一つ。ファイルは、設定のファイル",
             || {
