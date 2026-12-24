@@ -5,7 +5,7 @@ namespace a {
   classify Session of token { Anonymous; LoggedIn; }
   effect fn clear(): effects carts as Full -> Empty;             // ERROR: STATE_REQ4
   // nullable に、list のケースの名前を書いた
-  effect fn login(): effects token as Empty -> HasItems;         // ERROR: STATE_REQ4
+  effect fn login(): effects token as Empty -> HasItems;         // ERROR: STATE_REQ4, STATE_REQ4
   // 状態の分類のケースは、基底の状態の遷移には書けない
-  effect fn signIn(): effects token as Anonymous -> LoggedIn;    // ERROR: STATE_REQ4
+  effect fn signIn(): effects token as Anonymous -> LoggedIn;    // ERROR: STATE_REQ4, STATE_REQ4
 }

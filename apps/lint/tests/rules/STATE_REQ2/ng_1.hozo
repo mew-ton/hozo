@@ -19,7 +19,7 @@ namespace b {
   fn carriedOwn(x: string);
   @a.doing(a.e)                                  // ERROR: STATE_REQ2
   fn carried(x: string);
-  @a.doing(g, a.Both)                            // ERROR: STATE_REQ2
+  @a.doing(g, a.Both)                            // ERROR: STATE_REQ2, STATE_REQ2
   fn carriedUnion(x: string, y: string, z: string);
   @a.doingE                                      // ERROR: STATE_REQ2
   fn carriedFixed();
