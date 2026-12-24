@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 use hozo_common::generated::{Position, Range};
 use hozo_ir::generated::{
     Ambient, ArrayType, BooleanLiteral, CaseType, CoreName, CoreType, Decl, DecoratorTarget,
-    FloatLiteral, IntLiteral, Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program,
-    RefType, Scalar, Span, State, StateShape, StringLiteral, Type,
+    FloatLiteral, IntLiteral, Literal, LiteralType, Namespace, NamespaceConfigs, OpParam,
+    OptionalType, Pos, Program, Project, RefType, Scalar, Span, State, StateShape, StringLiteral,
+    Type,
 };
 use hozo_runtime::Error;
 
@@ -267,7 +268,7 @@ pub(crate) fn missing(type_: &Type) -> bool {
 
 /// IR に入る宣言一つ。
 pub(crate) struct Written<'a, D> {
-    /// 仕様、語彙の順に、ファイルの順と宣言の並びで数えた番号。
+    /// 仕様、語彙、別のプロジェクトの順に、ファイルの順と宣言の並びで数えた番号。
     pub(crate) order: usize,
     pub(crate) file: &'a str,
     pub(crate) namespace: &'a str,
@@ -283,7 +284,7 @@ pub(crate) fn first_token(expr: &TypeExpr) -> &Token {
     }
 }
 
-/// 誤りを、仕様、語彙の順に、ファイルの順と宣言の並びにする。
+/// 誤りを、宣言の番号の順にする。
 pub(crate) fn ordered(mut found: Vec<(usize, ParseError)>) -> Vec<ParseError> {
     found.sort_by_key(|(order, _)| *order);
     found.into_iter().map(|(_, error)| error).collect()
@@ -722,18 +723,53 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
             decls: Vec::new(),
         })
         .collect();
-    for (_, namespace, decl) in decls {
+    let owners: Vec<Option<usize>> = names
+        .trees()
+        .map(|(file, _)| names.project_of(file))
+        .collect();
+    for (order, namespace, mut decl) in decls {
+        if let Some(project) = owners[order] {
+            mark(&mut decl, project);
+        }
         if let Some(space) = spaces.iter_mut().find(|space| space.name == namespace) {
             space.decls.push(decl);
         }
     }
+    let projects = names.projects().iter();
     Ok(Program {
         version: VERSION.to_string(),
         namespaces: spaces,
-        binds,
-        projects: Vec::new(),
+        binds: binds
+            .into_iter()
+            .filter(|bind| names.project_of(&bind.span.file).is_none())
+            .collect(),
+        projects: projects
+            .map(|(dir, direct)| Project {
+                dir: dir.clone(),
+                direct: *direct,
+                namespaces: NamespaceConfigs(Default::default()),
+            })
+            .collect(),
         vocabulary_owners: Vec::new(),
     })
+}
+
+/// 宣言 `decl` を、別のプロジェクト `project` のものにする（ANALYZER_REQ102）。
+fn mark(decl: &mut Decl, project: usize) {
+    let at = Some(project as i64);
+    match decl {
+        Decl::Scalar(decl) => decl.project = at,
+        Decl::Model(decl) => decl.project = at,
+        Decl::Union(decl) => decl.project = at,
+        Decl::State(decl) => decl.project = at,
+        Decl::Exception(decl) => decl.project = at,
+        Decl::Classify(decl) => decl.project = at,
+        Decl::Ambient(decl) => decl.project = at,
+        Decl::Read(decl) => decl.project = at,
+        Decl::Effect(decl) => decl.project = at,
+        Decl::Op(decl) => decl.project = at,
+        Decl::Decorator(decl) => decl.project = at,
+    }
 }
 
 /// 名前から、その名前の宣言の番号へ。同じ名前の宣言は、先頭だけが、名前の指す先。

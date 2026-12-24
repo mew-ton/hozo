@@ -34,7 +34,7 @@ impl Impl {
     ///   - vocabulary: 語彙のファイル
     ///   - loaded: 読んだ設定
     pub(crate) fn checked(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&sources, &vocabulary)?;
+        let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&sources, &vocabulary, &Vec::new())?;
         let linted: Vec<hozo_common::generated::Diagnostic> = self.hozo_lint.lint(&analysis.program, &loaded.limits, &loaded.settings)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {

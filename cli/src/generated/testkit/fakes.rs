@@ -116,12 +116,12 @@ impl crate::generated::VerdictCases for WithVerdictCasesFake {
 /// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
 #[derive(Default)]
 pub struct HozoAnalyzerOpsFake {
-    pub analyze: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_common::generated::SourceFile>), hozo_analyzer::generated::Analysis>,
+    pub analyze: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_common::generated::SourceFile>, Vec<hozo_analyzer::generated::ProjectFiles>), hozo_analyzer::generated::Analysis>,
 }
 
 impl crate::generated::HozoAnalyzerOps for HozoAnalyzerOpsFake {
-    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error> {
-        self.analyze.call("HozoAnalyzerOpsFake.analyze", (<Vec<hozo_common::generated::SourceFile>>::clone(files), <Vec<hozo_common::generated::SourceFile>>::clone(vocabulary)), None)
+    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<hozo_analyzer::generated::ProjectFiles>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error> {
+        self.analyze.call("HozoAnalyzerOpsFake.analyze", (<Vec<hozo_common::generated::SourceFile>>::clone(files), <Vec<hozo_common::generated::SourceFile>>::clone(vocabulary), <Vec<hozo_analyzer::generated::ProjectFiles>>::clone(projects)), None)
     }
 }
 

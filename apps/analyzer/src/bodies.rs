@@ -1565,6 +1565,7 @@ impl Body<'_> {
     /// 名前 `name` の全体が指す宣言。
     fn looked(&self, name: &Token) -> Looked {
         match self.names.index().lookup(name, self.namespace) {
+            Lookup::Found(entry) if self.names.hidden_from(self.file, entry) => Looked::Nothing,
             Lookup::Found(entry) => match entry.sort {
                 Some(sort) => Looked::Decl(Pointed {
                     sort,
@@ -2036,7 +2037,9 @@ impl Body<'_> {
             }
         }
         if let (state, Some(operation)) = operated(name) {
-            if let Some(state) = target(self.names, &state, self.namespace, Place::State) {
+            let shown = |entry: &&crate::headed::Entry| !self.names.hidden_from(self.file, entry);
+            let found = target(self.names, &state, self.namespace, Place::State);
+            if let Some(state) = found.filter(shown) {
                 let taken = match operation {
                     Operation::Delete => Vec::new(),
                     _ => vec!["value".to_string()],

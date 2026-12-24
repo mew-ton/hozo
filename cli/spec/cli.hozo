@@ -194,7 +194,7 @@ namespace hozo.cli {
     vocabulary: hozo.common.SourceFile[],
     loaded: hozo.config.Loaded
   ): hozo.common.Diagnostic[] {
-    val analysis = hozo.analyzer.analyze(sources, vocabulary);
+    val analysis = hozo.analyzer.analyze(sources, vocabulary, []);
     val linted = hozo.lint.lint(analysis.program, loaded.limits, loaded.settings);
     val found: hozo.common.Diagnostic[];
     for (val part of [analysis.diagnostics, linted]) {

@@ -81,6 +81,7 @@ impl Project {
         analyzer.analyze.returns(Analysis {
             program: analyzed_program(),
             diagnostics: parsed,
+            unreadable: Vec::new(),
         });
         let linter = Rc::new(HozoLintOpsFake::default());
         linter.lint.returns(linted);
@@ -100,10 +101,10 @@ impl Project {
             code,
             stdout: String::from_utf8(stdout).unwrap(),
             stderr: String::from_utf8(stderr).unwrap(),
-            parsed: calls.iter().map(|(files, _)| files.clone()).collect(),
+            parsed: calls.iter().map(|(files, _, _)| files.clone()).collect(),
             vocabulary: calls
                 .into_iter()
-                .map(|(_, vocabulary)| vocabulary)
+                .map(|(_, vocabulary, _)| vocabulary)
                 .collect(),
             linted: linter.lint.calls(),
         }
