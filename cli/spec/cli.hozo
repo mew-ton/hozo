@@ -302,6 +302,7 @@ namespace hozo.cli {
    * `files` のうち、glob のどれかに合うファイルのパス。`patterns` が空なら、`files` のすべてのパス。並びは、`files` の順
    *
    * - glob を照らすのは、ファイルのパス（作業ディレクトリからの相対パス）。glob の読み方は、葉 `sourceFiles` と同じ。
+   * - glob として読めないものと、`/` で始まるものは、どのファイルにも合わない。
    *
    * @param files 仕様のファイル
    * @param patterns 作業ディレクトリからの glob の並び
