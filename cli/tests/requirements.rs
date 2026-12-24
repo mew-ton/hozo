@@ -513,6 +513,7 @@ impl Requirements for Cli {
             p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\"]\nout = \"gen\"\n")
                 .file("a.hozo", "")
                 .file("gen/g.hozo", "")
+                .file("plugins/p/hozo-plugin.toml", "[[transpiler]]\nname = \"rust\"\n")
                 .file("plugins/p/spec/p.hozo", "")
                 .file("plugins/top.hozo", "");
             let got = p.build(vec![]);
@@ -782,7 +783,7 @@ impl Requirements for Cli {
         );
 
         t.case(
-            "語彙のパスが、プラグインのディレクトリの外を指すマニフェストは、MAN_REQ3 で、終わり方は、設定の誤り。外のファイルは、解析に渡さない",
+            "語彙のパスが、プラグインのディレクトリの外を指すマニフェストは、MAN_REQ3 で、終わり方は、設定の誤り。外のファイルは、解析に渡さない。そのプラグインのトランスパイラは、入っていない（CFG_REQ7）",
             || {
                 let p = Project::new();
                 p.file("a.hozo", "")
@@ -798,8 +799,34 @@ impl Requirements for Cli {
                 got.assert_parsed_paths(&["a.hozo"]);
                 got.assert_vocabulary(&[]);
                 got.assert_misconfigured(
-                    &["plugins/web/hozo-plugin.toml: error[MAN_REQ3]: "],
-                    "1 error, 0 warnings",
+                    &[
+                        "hozo.toml: error[CFG_REQ7]: ",
+                        "plugins/web/hozo-plugin.toml: error[MAN_REQ3]: ",
+                    ],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+
+        t.case(
+            "単位と、オプションの誤りは、hozo.toml の診断で、終わり方は、設定の誤り。仕様のファイルは、解析に渡す",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "").file(
+                    "plugins/p/hozo-plugin.toml",
+                    "[[transpiler]]\nname = \"rust\"\n",
+                );
+                let config = "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[options.idle]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\", \"nope\"]\nout = \"gen\"\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\"]\n";
+                p.file("hozo.toml", config);
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_misconfigured(
+                    &[
+                        "hozo.toml: error[CFG_REQ17]: ",
+                        "hozo.toml: error[CFG_REQ5]: ",
+                        "hozo.toml: error[CFG_REQ7]: ",
+                    ],
+                    "3 errors, 0 warnings",
                 );
             },
         );

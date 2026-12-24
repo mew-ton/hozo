@@ -349,6 +349,276 @@ pub struct BlockedMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// LackingMessageCases は、op hozo.config.lackingMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait LackingMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> LackingMessageCase;
+}
+
+/// LackingMessageCase は、op hozo.config.lackingMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct LackingMessageCase {
+    pub unit: crate::generated::Unit,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// OutsideMessageCases は、op hozo.config.outsideMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OutsideMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OutsideMessageCase;
+}
+
+/// OutsideMessageCase は、op hozo.config.outsideMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OutsideMessageCase {
+    pub unit: crate::generated::Unit,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// DoubledMessageCases は、op hozo.config.doubledMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DoubledMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DoubledMessageCase;
+}
+
+/// DoubledMessageCase は、op hozo.config.doubledMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DoubledMessageCase {
+    pub unit: crate::generated::Unit,
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// TranspilerNamesCases は、op hozo.config.transpilerNames の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait TranspilerNamesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> TranspilerNamesCase;
+}
+
+/// TranspilerNamesCase は、op hozo.config.transpilerNames の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct TranspilerNamesCase {
+    pub units: Vec<crate::generated::Unit>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// StrayOptionsCases は、op hozo.config.strayOptions の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait StrayOptionsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> StrayOptionsCase;
+}
+
+/// StrayOptionsCase は、op hozo.config.strayOptions の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct StrayOptionsCase {
+    pub unit: crate::generated::Unit,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// IdleOptionsCases は、op hozo.config.idleOptions の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait IdleOptionsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> IdleOptionsCase;
+}
+
+/// IdleOptionsCase は、op hozo.config.idleOptions の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct IdleOptionsCase {
+    pub options: Vec<String>,
+    pub units: Vec<crate::generated::Unit>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// StrayOptionMessageCases は、op hozo.config.strayOptionMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait StrayOptionMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> StrayOptionMessageCase;
+}
+
+/// StrayOptionMessageCase は、op hozo.config.strayOptionMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct StrayOptionMessageCase {
+    pub unit: crate::generated::Unit,
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// IdleOptionMessageCases は、op hozo.config.idleOptionMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait IdleOptionMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> IdleOptionMessageCase;
+}
+
+/// IdleOptionMessageCase は、op hozo.config.idleOptionMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct IdleOptionMessageCase {
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// OverlapsCases は、op hozo.config.overlaps の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OverlapsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OverlapsCase;
+}
+
+/// OverlapsCase は、op hozo.config.overlaps の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OverlapsCase {
+    pub units: Vec<crate::generated::Unit>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Overlap>, hozo_runtime::Error>)>>,
+}
+
+/// OverlapMessageCases は、op hozo.config.overlapMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OverlapMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OverlapMessageCase;
+}
+
+/// OverlapMessageCase は、op hozo.config.overlapMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OverlapMessageCase {
+    pub found: crate::generated::Overlap,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// ResolvedCases は、op hozo.config.resolved の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ResolvedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ResolvedCase;
+}
+
+/// ResolvedCase は、op hozo.config.resolved の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ResolvedCase {
+    pub unit: crate::generated::Unit,
+    pub plugins: Vec<crate::generated::Manifest>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Resolved, hozo_runtime::Error>)>>,
+}
+
+/// SharedSeamsCases は、op hozo.config.sharedSeams の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SharedSeamsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SharedSeamsCase;
+}
+
+/// SharedSeamsCase は、op hozo.config.sharedSeams の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SharedSeamsCase {
+    pub found: crate::generated::Resolved,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// UnprovidedMessageCases は、op hozo.config.unprovidedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnprovidedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnprovidedMessageCase;
+}
+
+/// UnprovidedMessageCase は、op hozo.config.unprovidedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnprovidedMessageCase {
+    pub found: crate::generated::Resolved,
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// ContestedMessageCases は、op hozo.config.contestedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ContestedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ContestedMessageCase;
+}
+
+/// ContestedMessageCase は、op hozo.config.contestedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ContestedMessageCase {
+    pub found: crate::generated::Resolved,
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// MixedMessageCases は、op hozo.config.mixedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait MixedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> MixedMessageCase;
+}
+
+/// MixedMessageCase は、op hozo.config.mixedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct MixedMessageCase {
+    pub found: crate::generated::Resolved,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// UnlistedMessageCases は、op hozo.config.unlistedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnlistedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnlistedMessageCase;
+}
+
+/// UnlistedMessageCase は、op hozo.config.unlistedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnlistedMessageCase {
+    pub found: crate::generated::Resolved,
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// AmbiguousMessageCases は、op hozo.config.ambiguousMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait AmbiguousMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> AmbiguousMessageCase;
+}
+
+/// AmbiguousMessageCase は、op hozo.config.ambiguousMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct AmbiguousMessageCase {
+    pub found: crate::generated::Resolved,
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// UninstalledMessageCases は、op hozo.config.uninstalledMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UninstalledMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UninstalledMessageCase;
+}
+
+/// UninstalledMessageCase は、op hozo.config.uninstalledMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UninstalledMessageCase {
+    pub found: crate::generated::Resolved,
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// BasesMessageCases は、op hozo.config.basesMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait BasesMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> BasesMessageCase;
+}
+
+/// BasesMessageCase は、op hozo.config.basesMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct BasesMessageCase {
+    pub found: crate::generated::Resolved,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// SharedSeamMessageCases は、op hozo.config.sharedSeamMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SharedSeamMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SharedSeamMessageCase;
+}
+
+/// SharedSeamMessageCase は、op hozo.config.sharedSeamMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SharedSeamMessageCase {
+    pub found: crate::generated::Resolved,
+    pub seam: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -378,6 +648,26 @@ pub trait LeafCases {
     fn readable(&self) -> &dyn ReadableCases;
     fn ring_message(&self) -> &dyn RingMessageCases;
     fn blocked_message(&self) -> &dyn BlockedMessageCases;
+    fn lacking_message(&self) -> &dyn LackingMessageCases;
+    fn outside_message(&self) -> &dyn OutsideMessageCases;
+    fn doubled_message(&self) -> &dyn DoubledMessageCases;
+    fn transpiler_names(&self) -> &dyn TranspilerNamesCases;
+    fn stray_options(&self) -> &dyn StrayOptionsCases;
+    fn idle_options(&self) -> &dyn IdleOptionsCases;
+    fn stray_option_message(&self) -> &dyn StrayOptionMessageCases;
+    fn idle_option_message(&self) -> &dyn IdleOptionMessageCases;
+    fn overlaps(&self) -> &dyn OverlapsCases;
+    fn overlap_message(&self) -> &dyn OverlapMessageCases;
+    fn resolved(&self) -> &dyn ResolvedCases;
+    fn shared_seams(&self) -> &dyn SharedSeamsCases;
+    fn unprovided_message(&self) -> &dyn UnprovidedMessageCases;
+    fn contested_message(&self) -> &dyn ContestedMessageCases;
+    fn mixed_message(&self) -> &dyn MixedMessageCases;
+    fn unlisted_message(&self) -> &dyn UnlistedMessageCases;
+    fn ambiguous_message(&self) -> &dyn AmbiguousMessageCases;
+    fn uninstalled_message(&self) -> &dyn UninstalledMessageCases;
+    fn bases_message(&self) -> &dyn BasesMessageCases;
+    fn shared_seam_message(&self) -> &dyn SharedSeamMessageCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -637,6 +927,206 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.blockedMessage/OK", || {
         let k = c.blocked_message().ok();
         let got = leaves.blocked_message(&k.found, &k.reach);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.lackingMessage/OK", || {
+        let k = c.lacking_message().ok();
+        let got = leaves.lacking_message(&k.unit);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.outsideMessage/OK", || {
+        let k = c.outside_message().ok();
+        let got = leaves.outside_message(&k.unit);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.doubledMessage/OK", || {
+        let k = c.doubled_message().ok();
+        let got = leaves.doubled_message(&k.unit, &k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.transpilerNames/OK", || {
+        let k = c.transpiler_names().ok();
+        let got = leaves.transpiler_names(&k.units);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.strayOptions/OK", || {
+        let k = c.stray_options().ok();
+        let got = leaves.stray_options(&k.unit);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.idleOptions/OK", || {
+        let k = c.idle_options().ok();
+        let got = leaves.idle_options(&k.options, &k.units);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.strayOptionMessage/OK", || {
+        let k = c.stray_option_message().ok();
+        let got = leaves.stray_option_message(&k.unit, &k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.idleOptionMessage/OK", || {
+        let k = c.idle_option_message().ok();
+        let got = leaves.idle_option_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.overlaps/OK", || {
+        let k = c.overlaps().ok();
+        let got = leaves.overlaps(&k.units);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.overlapMessage/OK", || {
+        let k = c.overlap_message().ok();
+        let got = leaves.overlap_message(&k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.resolved/OK", || {
+        let k = c.resolved().ok();
+        let got = leaves.resolved(&k.unit, &k.plugins);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.sharedSeams/OK", || {
+        let k = c.shared_seams().ok();
+        let got = leaves.shared_seams(&k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unprovidedMessage/OK", || {
+        let k = c.unprovided_message().ok();
+        let got = leaves.unprovided_message(&k.found, &k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.contestedMessage/OK", || {
+        let k = c.contested_message().ok();
+        let got = leaves.contested_message(&k.found, &k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.mixedMessage/OK", || {
+        let k = c.mixed_message().ok();
+        let got = leaves.mixed_message(&k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unlistedMessage/OK", || {
+        let k = c.unlisted_message().ok();
+        let got = leaves.unlisted_message(&k.found, &k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.ambiguousMessage/OK", || {
+        let k = c.ambiguous_message().ok();
+        let got = leaves.ambiguous_message(&k.found, &k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.uninstalledMessage/OK", || {
+        let k = c.uninstalled_message().ok();
+        let got = leaves.uninstalled_message(&k.found, &k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.basesMessage/OK", || {
+        let k = c.bases_message().ok();
+        let got = leaves.bases_message(&k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.sharedSeamMessage/OK", || {
+        let k = c.shared_seam_message().ok();
+        let got = leaves.shared_seam_message(&k.found, &k.seam);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

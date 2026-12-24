@@ -3,13 +3,14 @@
 //! 生成した口（`hozo_config::generated::testkit`）の、葉ごとのケース（`LeafCases`）と、分類の例（`NamedExamples`）を実装する。
 //! 期待する値は、葉と型の説明から、手で書く。口の例のほかの入力は、葉ごとのテストに置く。
 //!
-//! - メッセージの文面は、実装が決めるので、空でないことだけを確かめる。
+//! - メッセージの文面は、実装が決めるので、空でないことと、葉の説明が「含む」と言うものを含むことだけを確かめる。
 
 use hozo_common::generated::SourceFile;
 use hozo_config::generated::testkit::*;
 use hozo_config::generated::{
-    classify_paths, Blocked, Imported, Leaves, Loaded, Manifest, Opened, Other, Paths, Reach, Ring,
-    Transpiler, VocabularyFile,
+    classify_based, classify_filled, classify_languages, classify_paths, classify_placed,
+    classify_shape, Based, Blocked, Filled, Imported, Languages, Leaves, Loaded, Manifest, Opened,
+    Other, Overlap, Paths, Placed, Reach, Resolved, Ring, Shape, Transpiler, Unit, VocabularyFile,
 };
 use hozo_config::Config;
 use hozo_lint::generated::{Level, Limits, Setting};
@@ -42,12 +43,82 @@ fn source(path: &str, content: &str) -> SourceFile {
     }
 }
 
-/// トランスパイラ: 名前と、`requires`。
+/// トランスパイラ: 名前と、`requires`。`language` は `go`、`seams` は、空。
 fn transpiler(name: &str, requires: &[&str]) -> Transpiler {
     Transpiler {
         name: name.to_string(),
         requires: strings(requires),
+        language: "go".to_string(),
+        seams: vec![],
     }
+}
+
+/// トランスパイラ: `language` が `language`。
+fn speaking(name: &str, language: &str) -> Transpiler {
+    Transpiler {
+        language: language.to_string(),
+        ..transpiler(name, &[])
+    }
+}
+
+/// トランスパイラ: `requires` は `go`、`seams` が `seams`。
+fn seaming(name: &str, seams: &[&str]) -> Transpiler {
+    Transpiler {
+        seams: strings(seams),
+        ..transpiler(name, &["go"])
+    }
+}
+
+/// 単位: `index` 番目、`namespace` は `a`、`out` は `gen/<index>`、`[emit.options]` は、ない。
+fn unit(index: i64, transpilers: &[&str]) -> Unit {
+    Unit {
+        index,
+        namespace: "a".to_string(),
+        transpilers: strings(transpilers),
+        out: format!("gen/{index}"),
+        options: vec![],
+    }
+}
+
+/// 単位: 7 番目で、`out` が `out`。
+fn placed(out: &str) -> Unit {
+    Unit {
+        out: out.to_string(),
+        ..unit(7, &["go"])
+    }
+}
+
+/// 単位: 7 番目で、`[emit.options.<名前>]` が `options`。
+fn optioned(transpilers: &[&str], options: &[&str]) -> Unit {
+    Unit {
+        options: strings(options),
+        ..unit(7, transpilers)
+    }
+}
+
+/// 単位を照らした材料: `certain` のほかは、空。
+fn material(unit: Unit, certain: Vec<Transpiler>) -> Resolved {
+    Resolved {
+        unit,
+        unprovided: vec![],
+        contested: vec![],
+        certain,
+        unlisted: vec![],
+        ambiguous: vec![],
+        uninstalled: vec![],
+        bases: vec![],
+    }
+}
+
+/// メッセージが、空でなく、`parts` のどれも含むことを確かめる。
+fn containing(parts: &'static [&'static str]) -> Then<String> {
+    then(move |got: &Got<String>| {
+        let message = value(got);
+        assert!(!message.is_empty(), "the message is empty");
+        for part in parts {
+            assert!(message.contains(part), "no {part:?} in {message:?}");
+        }
+    })
 }
 
 /// 入っているプラグイン `plugins/<name>`: 配る語彙のファイルと、提供するトランスパイラ。
@@ -128,7 +199,7 @@ struct Cases;
 
 impl LoadCases for Cases {
     fn ok(&self) -> LoadCase {
-        let content = "[hozo]\nsources = [\"spec/**/*.hozo\"]\nimports = [\"../shared/*.hozo\", \"types.hozo\"]\nprojects = [\"other\", \"../third\"]\nplugin_dirs = [\"plugins\", \"vendor\"]\nvocabularies = [\"http\"]\nmax_bindings = 8\nmax_nesting = 2\n[lint]\nunused-val = \"error\"\nnaming = \"off\"\n[[emit]]\ntranspilers = [\"go\", \"go-http\"]\n";
+        let content = "[hozo]\nsources = [\"spec/**/*.hozo\"]\nimports = [\"../shared/*.hozo\", \"types.hozo\"]\nprojects = [\"other\", \"../third\"]\nplugin_dirs = [\"plugins\", \"vendor\"]\nvocabularies = [\"http\"]\nmax_bindings = 8\nmax_nesting = 2\n[lint]\nunused-val = \"error\"\nnaming = \"off\"\n[options.go]\nmodule = \"m\"\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\", \"go-http\"]\nout = \"gen/a\"\nin = [\"spec/*.hozo\"]\n[emit.options.go-http]\nstrict = true\n[emit.options.go]\n";
         LoadCase {
             file: Some(source("conf/hozo.toml", content)),
             then: then(|got: &Got<Loaded>| {
@@ -141,7 +212,14 @@ impl LoadCases for Cases {
                         projects: strings(&["other", "../third"]),
                         plugin_dirs: strings(&["plugins", "vendor"]),
                         vocabularies: strings(&["http"]),
-                        transpilers: strings(&["go", "go-http"]),
+                        units: vec![Unit {
+                            index: 1,
+                            namespace: "a".to_string(),
+                            transpilers: strings(&["go", "go-http"]),
+                            out: "gen/a".to_string(),
+                            options: strings(&["go", "go-http"]),
+                        }],
+                        options: strings(&["go"]),
                         limits: Limits {
                             max_bindings: 8,
                             max_nesting: 2,
@@ -185,7 +263,7 @@ impl NearestCases for Cases {
 
 impl ManifestCases for Cases {
     fn ok(&self) -> ManifestCase {
-        let content = "name = \"other\"\nwasm = \"plugin.wasm\"\nvocabulary = [\"spec/b.hozo\", \"spec/a.hozo\"]\n[[transpiler]]\nname = \"go-http\"\nlanguage = \"go\"\nrequires = [\"go\", \"http\"]\n[[transpiler]]\nname = \"go-http-client\"\nrequires = []\n";
+        let content = "name = \"other\"\nwasm = \"plugin.wasm\"\nvocabulary = [\"spec/b.hozo\", \"spec/a.hozo\"]\n[[transpiler]]\nname = \"go-http\"\nlanguage = \"go\"\nrequires = [\"go\", \"http\"]\nseams = [\"http.get\", \"a.dec\"]\n[[transpiler]]\nname = \"go-http-client\"\nlanguage = \"ts\"\nrequires = []\n";
         ManifestCase {
             file: source("vendor/hozo/go-http/hozo-plugin.toml", content),
             then: then(|got: &Got<Option<Manifest>>| {
@@ -196,8 +274,11 @@ impl ManifestCases for Cases {
                         dir: "vendor/hozo/go-http".to_string(),
                         vocabulary: strings(&["spec/b.hozo", "spec/a.hozo"]),
                         transpilers: vec![
-                            transpiler("go-http", &["go", "http"]),
-                            transpiler("go-http-client", &[]),
+                            Transpiler {
+                                seams: strings(&["http.get", "a.dec"]),
+                                ..transpiler("go-http", &["go", "http"])
+                            },
+                            speaking("go-http-client", "ts"),
                         ],
                     })
                 );
@@ -581,7 +662,364 @@ impl InPathOrderCases for Cases {
     }
 }
 
+impl LackingMessageCases for Cases {
+    fn ok(&self) -> LackingMessageCase {
+        LackingMessageCase {
+            unit: unit(7, &[]),
+            then: containing(&["7"]),
+        }
+    }
+}
+
+impl OutsideMessageCases for Cases {
+    fn ok(&self) -> OutsideMessageCase {
+        OutsideMessageCase {
+            unit: placed("../elsewhere"),
+            then: containing(&["7", "../elsewhere"]),
+        }
+    }
+}
+
+impl DoubledMessageCases for Cases {
+    fn ok(&self) -> DoubledMessageCase {
+        DoubledMessageCase {
+            unit: unit(7, &["go", "go"]),
+            name: "go".to_string(),
+            then: containing(&["7", "go"]),
+        }
+    }
+}
+
+impl TranspilerNamesCases for Cases {
+    fn ok(&self) -> TranspilerNamesCase {
+        TranspilerNamesCase {
+            units: vec![
+                unit(1, &["go", "go-http"]),
+                unit(2, &[]),
+                unit(3, &["rust", "go"]),
+            ],
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(*value(got), strings(&["go", "go-http", "rust", "go"]));
+            }),
+        }
+    }
+}
+
+impl StrayOptionsCases for Cases {
+    fn ok(&self) -> StrayOptionsCase {
+        StrayOptionsCase {
+            unit: optioned(&["go", "go-http"], &["go", "go-x", "go-http", "a"]),
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(*value(got), strings(&["go-x", "a"]));
+            }),
+        }
+    }
+}
+
+impl IdleOptionsCases for Cases {
+    fn ok(&self) -> IdleOptionsCase {
+        IdleOptionsCase {
+            options: strings(&["go-http", "ts", "go", "rust"]),
+            units: vec![unit(1, &["go"]), unit(2, &["go-valid", "go-http"])],
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(*value(got), strings(&["ts", "rust"]));
+            }),
+        }
+    }
+}
+
+impl StrayOptionMessageCases for Cases {
+    fn ok(&self) -> StrayOptionMessageCase {
+        StrayOptionMessageCase {
+            unit: optioned(&["go"], &["go-x"]),
+            name: "go-x".to_string(),
+            then: containing(&["7", "go-x"]),
+        }
+    }
+}
+
+impl IdleOptionMessageCases for Cases {
+    fn ok(&self) -> IdleOptionMessageCase {
+        IdleOptionMessageCase {
+            name: "go-x".to_string(),
+            then: containing(&["go-x"]),
+        }
+    }
+}
+
+/// 単位: `index` 番目で、`out` が `out`。
+fn out_at(index: i64, out: &str) -> Unit {
+    Unit {
+        out: out.to_string(),
+        ..unit(index, &["go"])
+    }
+}
+
+/// 重なる組の、単位の番号。返った順。
+fn pairs(found: &[Overlap]) -> Vec<(i64, i64)> {
+    let each = found.iter();
+    each.map(|pair| (pair.first.index, pair.second.index))
+        .collect()
+}
+
+impl OverlapsCases for Cases {
+    fn ok(&self) -> OverlapsCase {
+        OverlapsCase {
+            units: vec![
+                out_at(1, "gen/a/sub"),
+                out_at(2, "gen/b"),
+                out_at(3, "gen/a"),
+                out_at(4, "./gen/a/"),
+            ],
+            then: then(|got: &Got<Vec<Overlap>>| {
+                let found = value(got);
+                assert_eq!(pairs(found), vec![(1, 3), (1, 4), (3, 4)]);
+                assert_eq!(found[0].first, out_at(1, "gen/a/sub"));
+                assert_eq!(found[0].second, out_at(3, "gen/a"));
+            }),
+        }
+    }
+}
+
+impl OverlapMessageCases for Cases {
+    fn ok(&self) -> OverlapMessageCase {
+        OverlapMessageCase {
+            found: Overlap {
+                first: out_at(4, "gen/a"),
+                second: out_at(9, "gen/a/sub"),
+            },
+            then: containing(&["4", "9"]),
+        }
+    }
+}
+
+/// 既定のプラグイン: `std`（`go`、`go-b`、`ts`、`go` に乗る `go-x`、`go` と `go-x` に乗る `go-y`）と、語彙だけの `voc`。
+fn standard() -> Vec<Manifest> {
+    vec![
+        plugin(
+            "std",
+            &[],
+            vec![
+                transpiler("go", &[]),
+                transpiler("go-b", &[]),
+                speaking("ts", "ts"),
+                transpiler("go-x", &["go"]),
+                transpiler("go-y", &["go", "go-x", "voc"]),
+            ],
+        ),
+        plugin("voc", &["spec/voc.hozo"], vec![]),
+    ]
+}
+
+fn resolve(unit: &Unit, plugins: &[Manifest]) -> Resolved {
+    match Config.resolved(unit, &plugins.to_vec()) {
+        Ok(found) => found,
+        Err(err) => panic!("want a value, got {err}"),
+    }
+}
+
+impl ResolvedCases for Cases {
+    fn ok(&self) -> ResolvedCase {
+        ResolvedCase {
+            unit: unit(1, &["go", "go-y"]),
+            plugins: standard(),
+            then: then(|got: &Got<Resolved>| {
+                assert_eq!(
+                    *value(got),
+                    Resolved {
+                        unlisted: strings(&["go-x"]),
+                        bases: strings(&["go"]),
+                        ..material(
+                            unit(1, &["go", "go-y"]),
+                            vec![
+                                transpiler("go", &[]),
+                                transpiler("go-y", &["go", "go-x", "voc"])
+                            ]
+                        )
+                    }
+                );
+            }),
+        }
+    }
+}
+
+impl SharedSeamsCases for Cases {
+    fn ok(&self) -> SharedSeamsCase {
+        let certain = vec![
+            seaming("s1", &["a.only", "a.dec"]),
+            seaming("s2", &["a.other", "a.dec"]),
+            seaming("s3", &["a.other", "a.third", "a.dec"]),
+        ];
+        SharedSeamsCase {
+            found: material(unit(1, &["s1", "s2", "s3"]), certain),
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(*value(got), strings(&["a.dec", "a.other"]));
+            }),
+        }
+    }
+}
+
+/// 7 番目の単位の材料: トランスパイラ `go` と、`needed` を要り、`a.dec` の継ぎ目を書く `rider-one`、`rider-two`。
+fn needing(needed: &str) -> Resolved {
+    let rider = |name: &str| Transpiler {
+        seams: strings(&["a.dec"]),
+        ..transpiler(name, &["go", needed])
+    };
+    material(
+        unit(7, &["go", "rider-one", "rider-two"]),
+        vec![
+            transpiler("go", &[]),
+            rider("rider-one"),
+            rider("rider-two"),
+        ],
+    )
+}
+
+impl UnprovidedMessageCases for Cases {
+    fn ok(&self) -> UnprovidedMessageCase {
+        UnprovidedMessageCase {
+            found: material(unit(7, &["nope"]), vec![]),
+            name: "nope".to_string(),
+            then: containing(&["7", "nope"]),
+        }
+    }
+}
+
+impl ContestedMessageCases for Cases {
+    fn ok(&self) -> ContestedMessageCase {
+        ContestedMessageCase {
+            found: material(unit(7, &["dup"]), vec![]),
+            name: "dup".to_string(),
+            then: containing(&["7", "dup"]),
+        }
+    }
+}
+
+impl MixedMessageCases for Cases {
+    fn ok(&self) -> MixedMessageCase {
+        MixedMessageCase {
+            found: material(
+                unit(7, &["go", "ts-on-go"]),
+                vec![speaking("go", "golang"), speaking("ts-on-go", "typescript")],
+            ),
+            then: containing(&["7", "golang", "typescript"]),
+        }
+    }
+}
+
+impl UnlistedMessageCases for Cases {
+    fn ok(&self) -> UnlistedMessageCase {
+        UnlistedMessageCase {
+            found: needing("go-x"),
+            name: "go-x".to_string(),
+            then: containing(&["7", "go-x"]),
+        }
+    }
+}
+
+impl AmbiguousMessageCases for Cases {
+    fn ok(&self) -> AmbiguousMessageCase {
+        AmbiguousMessageCase {
+            found: needing("go-x"),
+            name: "go-x".to_string(),
+            then: containing(&["7", "go-x"]),
+        }
+    }
+}
+
+impl UninstalledMessageCases for Cases {
+    fn ok(&self) -> UninstalledMessageCase {
+        UninstalledMessageCase {
+            found: needing("absent"),
+            name: "absent".to_string(),
+            then: containing(&["7", "absent"]),
+        }
+    }
+}
+
+impl BasesMessageCases for Cases {
+    fn ok(&self) -> BasesMessageCase {
+        BasesMessageCase {
+            found: Resolved {
+                bases: strings(&["go", "go-b"]),
+                ..material(unit(7, &["go", "go-b"]), vec![])
+            },
+            then: containing(&["7", "go", "go-b"]),
+        }
+    }
+}
+
+impl SharedSeamMessageCases for Cases {
+    fn ok(&self) -> SharedSeamMessageCase {
+        SharedSeamMessageCase {
+            found: needing("go-x"),
+            seam: "a.dec".to_string(),
+            then: containing(&["7", "a.dec"]),
+        }
+    }
+}
+
 impl LeafCases for Cases {
+    fn lacking_message(&self) -> &dyn LackingMessageCases {
+        self
+    }
+    fn outside_message(&self) -> &dyn OutsideMessageCases {
+        self
+    }
+    fn doubled_message(&self) -> &dyn DoubledMessageCases {
+        self
+    }
+    fn transpiler_names(&self) -> &dyn TranspilerNamesCases {
+        self
+    }
+    fn stray_options(&self) -> &dyn StrayOptionsCases {
+        self
+    }
+    fn idle_options(&self) -> &dyn IdleOptionsCases {
+        self
+    }
+    fn stray_option_message(&self) -> &dyn StrayOptionMessageCases {
+        self
+    }
+    fn idle_option_message(&self) -> &dyn IdleOptionMessageCases {
+        self
+    }
+    fn overlaps(&self) -> &dyn OverlapsCases {
+        self
+    }
+    fn overlap_message(&self) -> &dyn OverlapMessageCases {
+        self
+    }
+    fn resolved(&self) -> &dyn ResolvedCases {
+        self
+    }
+    fn shared_seams(&self) -> &dyn SharedSeamsCases {
+        self
+    }
+    fn unprovided_message(&self) -> &dyn UnprovidedMessageCases {
+        self
+    }
+    fn contested_message(&self) -> &dyn ContestedMessageCases {
+        self
+    }
+    fn mixed_message(&self) -> &dyn MixedMessageCases {
+        self
+    }
+    fn unlisted_message(&self) -> &dyn UnlistedMessageCases {
+        self
+    }
+    fn ambiguous_message(&self) -> &dyn AmbiguousMessageCases {
+        self
+    }
+    fn uninstalled_message(&self) -> &dyn UninstalledMessageCases {
+        self
+    }
+    fn bases_message(&self) -> &dyn BasesMessageCases {
+        self
+    }
+    fn shared_seam_message(&self) -> &dyn SharedSeamMessageCases {
+        self
+    }
     fn load(&self) -> &dyn LoadCases {
         self
     }
@@ -693,6 +1131,484 @@ impl PathsExamples for Cases {
 #[test]
 fn paths_examples() {
     run_paths(&Config, &Cases);
+}
+
+impl FilledExamples for Cases {
+    fn complete(&self) -> Unit {
+        unit(1, &["go"])
+    }
+    fn lacking(&self) -> Unit {
+        unit(1, &[])
+    }
+}
+
+impl PlacedExamples for Cases {
+    fn inside(&self) -> Unit {
+        placed("gen/a")
+    }
+    fn outside(&self) -> Unit {
+        placed("../gen/a")
+    }
+}
+
+impl ShapeExamples for Cases {
+    fn sound(&self) -> Unit {
+        unit(1, &["go", "go-x"])
+    }
+    fn flawed(&self) -> Unit {
+        unit(1, &["go", "go"])
+    }
+}
+
+impl LanguagesExamples for Cases {
+    fn uniform(&self) -> Resolved {
+        material(
+            unit(1, &["go", "go-x"]),
+            vec![speaking("go", "go"), speaking("go-x", "go")],
+        )
+    }
+    fn mixed(&self) -> Resolved {
+        material(
+            unit(1, &["go", "ts"]),
+            vec![speaking("go", "go"), speaking("ts", "ts")],
+        )
+    }
+}
+
+/// 材料: `bases` が `bases`。ほかは、空。
+fn based_on(bases: &[&str]) -> Resolved {
+    Resolved {
+        bases: strings(bases),
+        ..material(unit(1, &["go"]), vec![])
+    }
+}
+
+impl BasedExamples for Cases {
+    fn unsettled(&self) -> Resolved {
+        Resolved {
+            unprovided: strings(&["nope"]),
+            ..based_on(&["go"])
+        }
+    }
+    fn single(&self) -> Resolved {
+        based_on(&["go"])
+    }
+    fn baseless(&self) -> Resolved {
+        based_on(&[])
+    }
+    fn crowded(&self) -> Resolved {
+        based_on(&["go", "go-b"])
+    }
+}
+
+#[test]
+fn unit_examples() {
+    run_filled(&Config, &Cases);
+    run_placed(&Config, &Cases);
+    run_shape(&Config, &Cases);
+    run_languages(&Config, &Cases);
+    run_based(&Config, &Cases);
+}
+
+fn case<T>(got: Got<T>) -> T {
+    match got {
+        Ok(kind) => kind,
+        Err(err) => panic!("want a case, got {err}"),
+    }
+}
+
+/// 分類 `Filled`、`Placed`、`Shape`: 単位が、使えるか。
+#[test]
+fn unit_shapes() {
+    let mut s = Suite::new();
+    let filled = |unit: &Unit| case(classify_filled(&Config, unit));
+    let place = |out: &str| case(classify_placed(&Config, &placed(out)));
+    let shape = |unit: &Unit| case(classify_shape(&Config, unit));
+    s.case("どの鍵も、空でなければ、Complete", || {
+        assert_eq!(filled(&unit(1, &["go", "go-x"])), Filled::Complete);
+    });
+    s.case(
+        "namespace、out、transpilers のどれかが空なら、Lacking",
+        || {
+            let whole = unit(1, &["go"]);
+            let no_namespace = Unit {
+                namespace: String::new(),
+                ..whole.clone()
+            };
+            let no_out = Unit {
+                out: String::new(),
+                ..whole
+            };
+            for lacking in [no_namespace, no_out, unit(1, &[]), unit(1, &["go", ""])] {
+                assert_eq!(filled(&lacking), Filled::Lacking, "unit: {lacking:?}");
+            }
+        },
+    );
+    s.case(
+        "ルートの下のディレクトリは、Inside: 途中で上に出ない .. と、.、余分な / があっても",
+        || {
+            for out in [
+                "gen",
+                "gen/a",
+                "./gen/a/",
+                "gen//a",
+                "gen/../out",
+                "a/b/../../c",
+                "..a",
+            ] {
+                assert_eq!(place(out), Placed::Inside, "out: {out:?}");
+            }
+        },
+    );
+    s.case("空の out は、Inside", || {
+        assert_eq!(place(""), Placed::Inside);
+    });
+    s.case("/ で始まる out は、Outside", || {
+        for out in ["/tmp/gen", "/", "/gen/../a"] {
+            assert_eq!(place(out), Placed::Outside, "out: {out:?}");
+        }
+    });
+    s.case(
+        "ルートより上に出る out は、Outside: 途中で出て、戻っても",
+        || {
+            for out in [
+                "..",
+                "../gen",
+                "gen/../../x",
+                "../project/gen",
+                "a/../../a/gen",
+            ] {
+                assert_eq!(place(out), Placed::Outside, "out: {out:?}");
+            }
+        },
+    );
+    s.case("ルートそのものは、Outside", || {
+        for out in [".", "./", "a/..", "./a/./.."] {
+            assert_eq!(place(out), Placed::Outside, "out: {out:?}");
+        }
+    });
+    s.case(
+        "Complete で、Inside で、同じ名前が二度なければ、Sound",
+        || {
+            assert_eq!(shape(&unit(1, &["go", "go-x"])), Shape::Sound);
+            assert_eq!(shape(&placed("./gen/../out")), Shape::Sound);
+        },
+    );
+    s.case(
+        "Lacking か、Outside か、同じ名前が二度あれば、Flawed",
+        || {
+            assert_eq!(shape(&unit(1, &[])), Shape::Flawed);
+            assert_eq!(shape(&placed("../gen")), Shape::Flawed);
+            assert_eq!(shape(&placed(".")), Shape::Flawed);
+            assert_eq!(shape(&unit(1, &["go", "go-x", "go"])), Shape::Flawed);
+        },
+    );
+    s.finish();
+}
+
+/// 葉 `strayOptions`、`idleOptions`、`overlaps`、`transpilerNames`。
+#[test]
+fn unit_leaves() {
+    let mut s = Suite::new();
+    let overlapping = |outs: &[&str]| -> Vec<(i64, i64)> {
+        let numbered = (1i64..).zip(outs);
+        let units: Vec<Unit> = numbered.map(|(index, out)| out_at(index, out)).collect();
+        pairs(&case(Config.overlaps(&units)))
+    };
+    s.case(
+        "同じディレクトリの out は、重なる: 綴りが違っても",
+        || {
+            assert_eq!(overlapping(&["gen/a", "gen/a"]), vec![(1, 2)]);
+            assert_eq!(overlapping(&["gen/a", "./gen/a/"]), vec![(1, 2)]);
+            assert_eq!(overlapping(&["gen/a", "gen/x/../a"]), vec![(1, 2)]);
+        },
+    );
+    s.case(
+        "一方が、他方の下にある out は、重なる: どちらを先に書いても",
+        || {
+            assert_eq!(overlapping(&["gen/a", "gen/a/sub"]), vec![(1, 2)]);
+            assert_eq!(overlapping(&["gen/a/sub/deep", "gen/a"]), vec![(1, 2)]);
+        },
+    );
+    s.case(
+        "名前が、前から同じなだけの out は、重ならない",
+        || {
+            assert_eq!(overlapping(&["gen/a", "gen/ab", "gen/b", "ge"]), vec![]);
+        },
+    );
+    s.case("単位が、一つか、ないときは、空", || {
+        assert_eq!(overlapping(&["gen/a"]), vec![]);
+        assert_eq!(overlapping(&[]), vec![]);
+    });
+    s.case(
+        "三つが重なれば、組は三つ。first の順、同じ first なら second の順",
+        || {
+            assert_eq!(
+                overlapping(&["gen", "other", "gen/a", "gen/a/b"]),
+                vec![(1, 3), (1, 4), (3, 4)]
+            );
+        },
+    );
+    s.case(
+        "strayOptions: options が空か、どれも transpilers にあれば、空",
+        || {
+            assert_eq!(
+                case(Config.stray_options(&optioned(&["go"], &[]))),
+                strings(&[])
+            );
+            assert_eq!(
+                case(Config.stray_options(&optioned(&["go", "go-x"], &["go-x", "go"]))),
+                strings(&[])
+            );
+        },
+    );
+    s.case(
+        "idleOptions: 単位がなければ、どの名前も返る",
+        || {
+            assert_eq!(
+                case(Config.idle_options(&strings(&["go", "ts"]), &vec![])),
+                strings(&["go", "ts"])
+            );
+            assert_eq!(
+                case(Config.idle_options(&vec![], &vec![unit(1, &["go"])])),
+                strings(&[])
+            );
+        },
+    );
+    s.case("transpilerNames: 単位がなければ、空", || {
+        assert_eq!(case(Config.transpiler_names(&vec![])), strings(&[]));
+    });
+    s.finish();
+}
+
+/// 葉 `resolved` と `sharedSeams`、分類 `Languages` と `Based`。
+#[test]
+fn resolved_units() {
+    let mut s = Suite::new();
+    let languages = |found: &Resolved| case(classify_languages(&Config, found));
+    let based = |found: &Resolved| case(classify_based(&Config, found));
+    s.case(
+        "提供するプラグインが一つの名前は、certain。transpilers の順",
+        || {
+            let found = resolve(&unit(1, &["go-x", "go"]), &standard());
+            assert_eq!(
+                found,
+                Resolved {
+                    bases: strings(&["go"]),
+                    ..material(
+                        unit(1, &["go-x", "go"]),
+                        vec![transpiler("go-x", &["go"]), transpiler("go", &[])]
+                    )
+                }
+            );
+        },
+    );
+    s.case(
+        "どのプラグインも提供しない名前は、unprovided: プラグインの名前でも",
+        || {
+            let found = resolve(&unit(1, &["go", "nope", "std", "zzz"]), &standard());
+            assert_eq!(found.unprovided, strings(&["nope", "std", "zzz"]));
+            assert_eq!(found.certain, vec![transpiler("go", &[])]);
+            assert_eq!(found.contested, strings(&[]));
+        },
+    );
+    s.case(
+        "二つ以上のプラグインが提供する名前は、contested で、certain に入らない",
+        || {
+            let plugins = [
+                plugin(
+                    "one",
+                    &[],
+                    vec![transpiler("dup", &[]), transpiler("solo", &["dup"])],
+                ),
+                plugin("two", &[], vec![transpiler("dup", &["missing"])]),
+            ];
+            let found = resolve(&unit(1, &["dup", "solo"]), &plugins);
+            assert_eq!(found.contested, strings(&["dup"]));
+            assert_eq!(found.certain, vec![transpiler("solo", &["dup"])]);
+            // dup の requires（missing）は、見ない
+            assert_eq!(found.uninstalled, strings(&[]));
+            assert_eq!(found.bases, strings(&[]));
+        },
+    );
+    s.case("unlisted: requires のトランスパイラの名前のうち、transpilers にないもの。一度だけ、最初に出た順", || {
+        let plugins = [plugin(
+            "p",
+            &[],
+            vec![
+                transpiler("base", &[]),
+                transpiler("mid", &["base"]),
+                transpiler("top", &["mid", "base"]),
+                transpiler("side", &["base", "mid"]),
+            ],
+        )];
+        let found = resolve(&unit(1, &["top", "side"]), &plugins);
+        assert_eq!(found.unlisted, strings(&["mid", "base"]));
+        assert_eq!(found.bases, strings(&[]));
+        let whole = resolve(&unit(1, &["base", "mid", "top"]), &plugins);
+        assert_eq!(whole.unlisted, strings(&[]));
+        assert_eq!(whole.bases, strings(&["base"]));
+    });
+    s.case(
+        "uninstalled: requires の名前のうち、トランスパイラでも、プラグインでもないもの",
+        || {
+            let plugins = [
+                plugin(
+                    "needs",
+                    &[],
+                    vec![
+                        transpiler("go", &[]),
+                        transpiler("go-v", &["go", "voc"]),
+                        transpiler("go-w", &["go", "voc", "absent", "gone"]),
+                        transpiler("go-z", &["gone"]),
+                    ],
+                ),
+                plugin("voc", &[], vec![]),
+            ];
+            let found = resolve(&unit(1, &["go", "go-v"]), &plugins);
+            assert_eq!(found.uninstalled, strings(&[]));
+            let found = resolve(&unit(1, &["go", "go-w", "go-z"]), &plugins);
+            assert_eq!(found.uninstalled, strings(&["absent", "gone"]));
+            assert_eq!(found.unlisted, strings(&[]));
+            // プラグインの名前だけを要るトランスパイラは、ベース
+            assert_eq!(found.bases, strings(&["go", "go-z"]));
+        },
+    );
+    s.case("ambiguous: トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある requires", || {
+        let plugins = [
+            plugin("std", &[], vec![transpiler("go", &[]), transpiler("go-x", &["go"])]),
+            plugin("go-x", &[], vec![]),
+            plugin("rider", &[], vec![transpiler("go-r", &["go", "go-x"])]),
+        ];
+        let found = resolve(&unit(1, &["go", "go-x", "go-r"]), &plugins);
+        assert_eq!(found.ambiguous, strings(&["go-x"]));
+        assert_eq!(found.unlisted, strings(&[]));
+        assert_eq!(found.uninstalled, strings(&[]));
+    });
+    s.case(
+        "プラグインが、自分と同じ名前のトランスパイラを提供するのは、ambiguous でない",
+        || {
+            let plugins = [
+                plugin("go", &[], vec![transpiler("go", &[])]),
+                plugin("rider", &[], vec![transpiler("go-r", &["go"])]),
+            ];
+            let found = resolve(&unit(1, &["go", "go-r"]), &plugins);
+            assert_eq!(found.ambiguous, strings(&[]));
+            assert_eq!(found.bases, strings(&["go"]));
+        },
+    );
+    s.case(
+        "プラグインがなければ、どの名前も unprovided",
+        || {
+            let found = resolve(&unit(1, &["go", "go-x"]), &[]);
+            assert_eq!(
+                found,
+                Resolved {
+                    unprovided: strings(&["go", "go-x"]),
+                    ..material(unit(1, &["go", "go-x"]), vec![])
+                }
+            );
+        },
+    );
+    s.case(
+        "Languages: certain が、空か、一つか、どれも同じ language なら、Uniform",
+        || {
+            let of = |certain: Vec<Transpiler>| material(unit(1, &["go"]), certain);
+            assert_eq!(languages(&of(vec![])), Languages::Uniform);
+            assert_eq!(
+                languages(&of(vec![speaking("ts", "ts")])),
+                Languages::Uniform
+            );
+            assert_eq!(
+                languages(&of(vec![
+                    speaking("a", "go"),
+                    speaking("b", "go"),
+                    speaking("c", "go")
+                ])),
+                Languages::Uniform
+            );
+        },
+    );
+    s.case(
+        "Languages: 違う language が、どこにあっても、Mixed",
+        || {
+            let of = |languages: &[&str]| {
+                let each = languages.iter();
+                material(
+                    unit(1, &["go"]),
+                    each.map(|language| speaking("t", language)).collect(),
+                )
+            };
+            assert_eq!(languages(&of(&["go", "ts"])), Languages::Mixed);
+            assert_eq!(languages(&of(&["go", "go", "ts"])), Languages::Mixed);
+            assert_eq!(languages(&of(&["ts", "go", "go"])), Languages::Mixed);
+            assert_eq!(languages(&of(&["go", ""])), Languages::Mixed);
+        },
+    );
+    s.case(
+        "Based: unprovided、contested、uninstalled のどれかがあれば、bases がいくつでも、Unsettled",
+        || {
+            for bases in [&[][..], &["go"][..], &["go", "go-b"][..]] {
+                let open = [
+                    Resolved {
+                        unprovided: strings(&["x"]),
+                        ..based_on(bases)
+                    },
+                    Resolved {
+                        contested: strings(&["x"]),
+                        ..based_on(bases)
+                    },
+                    Resolved {
+                        uninstalled: strings(&["x"]),
+                        ..based_on(bases)
+                    },
+                ];
+                for found in open {
+                    assert_eq!(based(&found), Based::Unsettled, "found: {found:?}");
+                }
+            }
+        },
+    );
+    s.case(
+        "Based: unlisted と ambiguous があっても、bases の数で決まる",
+        || {
+            let noisy = |bases: &[&str]| Resolved {
+                unlisted: strings(&["x"]),
+                ambiguous: strings(&["y"]),
+                ..based_on(bases)
+            };
+            assert_eq!(based(&noisy(&[])), Based::Baseless);
+            assert_eq!(based(&noisy(&["go"])), Based::Single);
+            assert_eq!(based(&noisy(&["go", "go-b"])), Based::Crowded);
+            assert_eq!(based(&noisy(&["a", "b", "c"])), Based::Crowded);
+        },
+    );
+    s.case(
+        "sharedSeams: 一つのトランスパイラだけが書くデコレータは、返さない",
+        || {
+            let alone = material(
+                unit(1, &["s1", "s2"]),
+                vec![
+                    seaming("s1", &["a.one"]),
+                    seaming("s2", &["a.two"]),
+                    seaming("s3", &[]),
+                ],
+            );
+            assert_eq!(case(Config.shared_seams(&alone)), strings(&[]));
+            assert_eq!(
+                case(Config.shared_seams(&material(unit(1, &[]), vec![]))),
+                strings(&[])
+            );
+        },
+    );
+    s.case(
+        "sharedSeams: 一つのトランスパイラが、同じデコレータを二度書いても、二つに数えない",
+        || {
+            let twice = material(unit(1, &["s1"]), vec![seaming("s1", &["a.dec", "a.dec"])]);
+            assert_eq!(case(Config.shared_seams(&twice)), strings(&[]));
+        },
+    );
+    s.finish();
 }
 
 /// プラグイン `plugins/p` の `vocabulary` が `vocabulary` のときの、分類 `Paths` のケース。
@@ -891,6 +1807,12 @@ fn manifests() {
             "[[transpiler]]\nname = \"go\"\nrequires = \"http\"\n",
             "[[transpiler]]\nname = \"go\"\nrequires = [\"http\", 1]\n",
             "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = 5\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = 5\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = [\"go\"]\n",
+            "[[transpiler]]\nname = \"go\"\nseams = \"a.dec\"\n",
+            "[[transpiler]]\nname = \"go\"\nseams = [\"a.dec\", 1]\n",
+            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"go\"\n",
+            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"ts\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
         ] {
             let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", content));
             assert_eq!(*value(&got), None, "content: {content:?}");
@@ -915,9 +1837,25 @@ fn manifests() {
             assert_eq!(*value(&got), Some(http()));
             let got = Config.manifest(&source(
                 "plugins/go/hozo-plugin.toml",
-                "[[transpiler]]\nname = \"go\"\nlanguage = 5\ninterprets = \"x\"\n",
+                "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nunsupported = 5\ninterprets = \"x\"\n",
             ));
             assert_eq!(*value(&got), Some(go()));
+        },
+    );
+    s.case(
+        "language がなければ、空の文字列。seams と requires がなければ、空",
+        || {
+            let got = Config.manifest(&source(
+                "plugins/go/hozo-plugin.toml",
+                "[[transpiler]]\nname = \"go\"\n",
+            ));
+            let bare = Transpiler {
+                name: "go".to_string(),
+                requires: vec![],
+                language: String::new(),
+                seams: vec![],
+            };
+            assert_eq!(*value(&got), Some(plugin("go", &[], vec![bare])));
         },
     );
     s.case(

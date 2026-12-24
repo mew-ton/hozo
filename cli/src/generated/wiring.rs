@@ -23,12 +23,24 @@ impl Impl {
         });
     }
 
-    /// selection は読む語彙のファイルを選ぶ: プラグインのマニフェストを読んで、設定のツールに渡す
+    /// selection は読む語彙のファイルを選び、単位を確かめる: プラグインのマニフェストを読んで、設定のツールに渡す。返す診断は、語彙を選ぶときの
+    /// 診断と、単位の診断
     ///
     /// Reads: hozo.cli.files
-    pub(crate) fn selection(&self, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Selected, hozo_runtime::Error> {
+    pub(crate) fn selection(&self, loaded: &hozo_config::generated::Loaded) -> Result<Selection, hozo_runtime::Error> {
         let manifests: Vec<hozo_common::generated::SourceFile> = self.files.manifest_files(&loaded.plugin_dirs)?;
-        return self.hozo_config.vocabulary(&loaded, &manifests);
+        let chosen: hozo_config::generated::Selected = self.hozo_config.vocabulary(&loaded, &manifests)?;
+        let checked: hozo_config::generated::Units = self.hozo_config.units(&loaded, &manifests)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&chosen.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&checked.diagnostics)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(Selection {
+            files: <Vec<hozo_config::generated::VocabularyFile>>::clone(&chosen.files),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
+        });
     }
 
     /// opened は別のプロジェクト一つを読む: 設定と、その設定が選ぶ、仕様のファイル
@@ -102,7 +114,7 @@ impl Impl {
     /// ファイルの診断、配線 `verified` の診断
     ///
     /// Reads: hozo.cli.files
-    pub(crate) fn analyzed(&self, loaded: &hozo_config::generated::Loaded, selected: &hozo_config::generated::Selected) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub(crate) fn analyzed(&self, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let spec: SpecFiles = self.spec_files(&String::from("."), &loaded)?;
         let vocabulary: Vec<hozo_common::generated::SourceFile> = self.files.vocabulary_files(&selected.files)?;
         let lost: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.missing(&selected.files, &vocabulary)?;
@@ -124,7 +136,7 @@ impl Impl {
         let _ = &input;
         let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
         let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
-        let selected: hozo_config::generated::Selected = self.selection(&loaded)?;
+        let selected: Selection = self.selection(&loaded)?;
         let found: Vec<hozo_common::generated::Diagnostic> = self.analyzed(&loaded, &selected)?;
         let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &found)?;
         // match (diagnostics by hozo.cli.Verdict)

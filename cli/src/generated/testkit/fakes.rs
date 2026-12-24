@@ -145,6 +145,7 @@ pub struct HozoConfigOpsFake {
     pub misread: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
     pub others: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach), hozo_config::generated::Others>,
     pub vocabulary: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Selected>,
+    pub units: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Units>,
 }
 
 impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
@@ -170,6 +171,10 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
 
     fn vocabulary(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Selected, hozo_runtime::Error> {
         self.vocabulary.call("HozoConfigOpsFake.vocabulary", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_common::generated::SourceFile>>::clone(manifests)), None)
+    }
+
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
+        self.units.call("HozoConfigOpsFake.units", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_common::generated::SourceFile>>::clone(manifests)), None)
     }
 }
 

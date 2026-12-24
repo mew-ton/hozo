@@ -2,7 +2,10 @@
  * 設定: `hozo.toml` の中身を読み、設定の値にする。
  *
  * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
- * - `hozo.toml` から読む鍵は、`Loaded` のフィールドに当たるものだけ。ほかの鍵は、読まず、確かめない（決定 CONFIG_ADR2、CONFIG_ADR3、CONFIG_ADR4、CONFIG_ADR5、CONFIG_ADR6）。
+ * - `hozo.toml` に書ける鍵は、`Requirement.CONFIG_REQ17` と `Requirement.CONFIG_REQ18` が挙げるものだけ。ほかの鍵は、
+ *   拒否する（決定 CONFIG_ADR7）。
+ * - 単位（`[[emit]]`）は、op `units` が確かめる: 単位ごとに、入っているプラグインに照らした材料（`Resolved`）を、一度だけ作り、
+ *   規則ごとの配線が、材料から、診断を選ぶ（決定 CONFIG_ADR7）。
  * - 読む語彙のファイルは、op `vocabulary` が選ぶ: 入っているプラグイン（`installed`）のうち、語彙を読むプラグイン（`readers`）の、
  *   マニフェストの `vocabulary`（決定 CONFIG_ADR3）。
  * - 返す診断は、どれも、重要度が error で、位置を持たない。
@@ -51,7 +54,10 @@ namespace hozo.config {
      * - 飛ばすのは、単位ごと: `transpilers` が、文字列の配列でない単位（`["a", 1]`）からは、名前を一つも取らない。
      * - 同じ名前が、二つの単位にあれば、二度並ぶ。
      * - 設定のファイルがないときと、TOML として読めないときは、空。
+     *
+     * 欠番: `Loaded.transpilers` は、ない。語彙を選ぶのに使う名前は、`Requirement.CONFIG_REQ28`。
      */
+    @prd.retired
     CONFIG_REQ6;
 
     /**
@@ -142,6 +148,126 @@ namespace hozo.config {
      * - たどって、ファイルを読むのは、呼ぶ側（決定 CONFIG_ADR6）。
      */
     CONFIG_REQ16;
+
+    /**
+     * `hozo.toml` に書ける鍵は、決まっている。ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返す。書ける鍵の値は、
+     * 読む。
+     *
+     * - トップレベル: `hozo`、`lint`、`options`、`emit`。
+     * - テーブル `hozo`: `sources`、`imports`、`projects`、`plugin_dirs`、`vocabularies`、`max_bindings`、`max_nesting`。
+     * - 単位（`[[emit]]`）の鍵は、`Requirement.CONFIG_REQ18`。`[lint]` の鍵は、確かめない（`Requirement.CONFIG_REQ12`）。
+     */
+    CONFIG_REQ17;
+
+    /**
+     * `[[emit]]` の一つごとが、単位。読めた単位が、書いた順に、`Loaded.units` になる。`emit` がなければ、空。
+     *
+     * - `emit` が、テーブルの配列でなければ、拒否する: 診断（`CFG_REQ3`）を一つ返し、`units` は、空。
+     * - 単位に書ける鍵と、値の型: `namespace` と `out` は、文字列。`transpilers` と `in` は、文字列の配列。`options` は、テーブルで、
+     *   鍵ごとの値も、テーブル。
+     * - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返し、その単位は、`units` に入れない。
+     * - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
+     * - `in` は、型だけを確かめる: 値は、`Unit` に入れない。
+     * - `Unit.index` は、読めなかった `[[emit]]` も数えた、1 からの番号。
+     * - 設定のファイルがないときと、TOML として読めないときは、空。
+     */
+    CONFIG_REQ18;
+
+    /**
+     * `[options]` は、テーブルで、鍵（トランスパイラの名前）ごとの値も、テーブル。鍵が、バイトの辞書順に、`Loaded.options` になる。
+     *
+     * - `options` がなければ、空。設定のファイルがないときと、TOML として読めないときも、空。
+     * - `options` がテーブルでなければ、拒否する: 診断（`CFG_REQ3`）を一つ返し、`Loaded.options` は、空。
+     * - 値がテーブルでない鍵と、値の中（入れ子のテーブルと、配列の中も）に、日時の値がある鍵は、拒否する: 鍵ごとに、診断
+     *   （`CFG_REQ3`）を一つ返し、その鍵は、`Loaded.options` に入れない。
+     */
+    CONFIG_REQ19;
+
+    /**
+     * 使える単位は、読めた単位（`Loaded.units`）のうち、分類 `Shape` が `Sound` のもの。ほかの単位は、使わず、欠けている所ごとに、
+     * 診断にする。
+     *
+     * | 欠けている所 | 診断 |
+     * |---|---|
+     * | `namespace`、`transpilers`、`out` のどれかが、ないか、空（分類 `Filled` の `Lacking`） | 単位ごとに一つ。`CFG_REQ5` |
+     * | `out` が、ルートの下のディレクトリでない（分類 `Placed` の `Outside`） | 単位ごとに一つ。`CFG_REQ3` |
+     * | `transpilers` に、同じ名前を、二度書いている（葉 `repeated`） | 二度目から後の、書いた一つごと。`CFG_REQ3` |
+     */
+    CONFIG_REQ20;
+
+    /**
+     * オプションのテーブルの名前は、トランスパイラの名前。
+     *
+     * - 読めた単位の `[emit.options.<名前>]` の `<名前>` が、その単位の `transpilers` になければ（葉 `strayOptions`）、単位と
+     *   名前の組ごとに、診断（`CFG_REQ14`）にする。その単位は、使う。
+     * - `[options.<名前>]` の `<名前>` が、使える単位の、どの `transpilers` にもなければ（葉 `idleOptions`）、名前ごとに、診断
+     *   （`CFG_REQ17`）にする。
+     */
+    CONFIG_REQ21;
+
+    /**
+     * 使える単位の二つの `out` が、同じディレクトリか、一方が他方の下にあれば（葉 `overlaps`）、単位の組ごとに、診断
+     * （`CFG_REQ10`）にする。どちらの単位も、使う。
+     */
+    CONFIG_REQ22;
+
+    /**
+     * 使える単位の `transpilers` の名前は、入っているプラグイン（配線 `installed`）の、ちょうど一つが提供する。
+     *
+     * - どのプラグインも提供しない名前（`Resolved.unprovided`）は、単位と名前の組ごとに、診断（`CFG_REQ7`）にする。
+     * - 二つ以上のプラグインが提供する名前（`Resolved.contested`）は、単位と名前の組ごとに、診断（`CFG_REQ8`）にする。
+     * - 下の要求（`Requirement.CONFIG_REQ24`〜`Requirement.CONFIG_REQ27`）が見るのは、提供するプラグインが、ちょうど一つの
+     *   トランスパイラ（`Resolved.certain`）だけ。
+     */
+    CONFIG_REQ23;
+
+    /**
+     * 一つの単位のトランスパイラ（`Resolved.certain`）の `language` が、そろっていなければ（分類 `Languages` の `Mixed`）、
+     * 単位ごとに、診断（`CFG_REQ9`）を一つ返す。
+     */
+    CONFIG_REQ24;
+
+    /**
+     * 単位のトランスパイラ（`Resolved.certain`）が、マニフェストの `requires` に書いた名前は、入っていて、指すものが、一つに決まり、トランスパイラの名前なら、その単位の `transpilers` にある。
+     *
+     * | `requires` の名前 | 診断 |
+     * |---|---|
+     * | トランスパイラの名前で、その単位の `transpilers` にない（`Resolved.unlisted`） | 単位と名前の組ごとに一つ。`CFG_REQ12` |
+     * | トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある（`Resolved.ambiguous`） | 単位と名前の組ごとに一つ。`CFG_REQ21` |
+     * | トランスパイラの名前でも、プラグインの名前でもない（`Resolved.uninstalled`） | 単位と名前の組ごとに一つ。`CFG_REQ18` |
+     *
+     * トランスパイラの名前は、入っているプラグインのどれかが提供する名前。
+     */
+    CONFIG_REQ25;
+
+    /**
+     * 単位のベース（`Resolved.bases`）が、ちょうど一つでなければ（分類 `Based` の `Baseless` と `Crowded`）、単位ごとに、診断
+     * （`CFG_REQ13`）を一つ返す。ベースが決まらない単位（`Based` の `Unsettled`）には、返さない。
+     */
+    CONFIG_REQ26;
+
+    /**
+     * 一つの単位の、二つ以上のトランスパイラ（`Resolved.certain`）が、マニフェストの `seams` に、同じデコレータを書いていれば
+     * （葉 `sharedSeams`）、単位とデコレータの組ごとに、診断（`CFG_REQ16`）にする。
+     */
+    CONFIG_REQ27;
+
+    /** 語彙を選ぶのに使う、単位のトランスパイラの名前は、使える単位（`Requirement.CONFIG_REQ20`）のもの（葉 `transpilerNames`） */
+    CONFIG_REQ28;
+  }
+
+  /** 単位（`[[emit]]`）一つ: `hozo.toml` に書いたとおり */
+  export model Unit {
+    /** 何番目の `[[emit]]` か。1 から数える */
+    index: int;
+    /** 出力する名前空間（`namespace`）。鍵がなければ、空の文字列 */
+    namespace: string;
+    /** トランスパイラの名前（`transpilers`）。書いた順。鍵がなければ、空 */
+    transpilers: string[];
+    /** 出力先のディレクトリ（`out`）。書いたとおりの綴り。鍵がなければ、空の文字列 */
+    out: string;
+    /** `[emit.options.<名前>]` の `<名前>`。バイトの辞書順 */
+    options: string[];
   }
 
   /** 読んだ設定 */
@@ -158,8 +284,10 @@ namespace hozo.config {
     pluginDirs: string[];
     /** 語彙を読むプラグインの名前（`[hozo].vocabularies`） */
     vocabularies: string[];
-    /** 単位に書いたトランスパイラの名前 */
-    transpilers: string[];
+    /** 読めた単位（`[[emit]]`）。書いた順 */
+    units: Unit[];
+    /** `[options.<名前>]` の `<名前>`。バイトの辞書順 */
+    options: string[];
     /** 配線の本体の上限（`[hozo].max_bindings`、`[hozo].max_nesting`） */
     limits: hozo.lint.Limits;
     /** 規則の重要度の設定（`[lint]`） */
@@ -179,11 +307,13 @@ namespace hozo.config {
     Requirement.CONFIG_REQ3,
     Requirement.CONFIG_REQ4,
     Requirement.CONFIG_REQ5,
-    Requirement.CONFIG_REQ6,
     Requirement.CONFIG_REQ11,
     Requirement.CONFIG_REQ12,
     Requirement.CONFIG_REQ13,
-    Requirement.CONFIG_REQ15
+    Requirement.CONFIG_REQ15,
+    Requirement.CONFIG_REQ17,
+    Requirement.CONFIG_REQ18,
+    Requirement.CONFIG_REQ19
   )
   export fn load(file: hozo.common.SourceFile?): Loaded;
 
@@ -195,9 +325,13 @@ namespace hozo.config {
     name: string;
     /** 依存する、トランスパイラとプラグインの名前（`requires`） */
     requires: string[];
+    /** 出力する言語（`language`）。鍵がなければ、空の文字列 */
+    language: string;
+    /** 継ぎ目を書き出すデコレータの FQN（`seams`）。書いた順 */
+    seams: string[];
   }
 
-  /** 入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのに読む所 */
+  /** 入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所 */
   model Manifest {
     /** プラグインの名前: マニフェストのあるディレクトリの名前 */
     plugin: string;
@@ -227,9 +361,11 @@ namespace hozo.config {
   /**
    * マニフェストを読む。読めなければ、ない。
    *
-   * - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires` は、
-   *   文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` は、文字列で、なければ、読めない。
-   * - `vocabulary`、`transpiler`、`requires` がなければ、空。
+   * - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
+   *   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
+   *   なければ、読めない。
+   * - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
+   * - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
    * - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
    */
   fn manifest(file: hozo.common.SourceFile): Manifest?;
@@ -730,13 +866,545 @@ namespace hozo.config {
    * @param manifests `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、
    *   `pluginDirs` に書いたとおり）
    */
-  @prd.satisfies(Requirement.CONFIG_REQ7, Requirement.CONFIG_REQ8, Requirement.CONFIG_REQ9)
+  @prd.satisfies(
+    Requirement.CONFIG_REQ7,
+    Requirement.CONFIG_REQ8,
+    Requirement.CONFIG_REQ9,
+    Requirement.CONFIG_REQ28
+  )
   export fn vocabulary(loaded: Loaded, manifests: hozo.common.SourceFile[]): Selected {
     val found = installed(loaded.pluginDirs, manifests);
     val chosen = listed(loaded, found.plugins);
     val twice = repeatedMistakes(loaded);
-    val files = selected(loaded.transpilers, found.plugins, chosen.plugins);
+    val files = chosenFiles(loaded, found.plugins, chosen.plugins);
     val mistakes = gathered(found.diagnostics, chosen.diagnostics, twice);
     return { files: files, diagnostics: mistakes };
+  }
+
+  // ---- 単位 ----
+
+  /** 単位の `namespace`、`transpilers`、`out` が、どれも、書いてあるか */
+  classify Filled of Unit {
+    /** どれも、空でない。`transpilers` の名前も、どれも、空の文字列でない */
+    Complete;
+    /** `namespace` か `out` が、空の文字列か、`transpilers` が、空か、`transpilers` に、空の文字列の名前がある */
+    Lacking;
+  }
+
+  /** 単位の `out` が、プロジェクトのルートの下のディレクトリか */
+  classify Placed of Unit {
+    /** ルートの下のディレクトリ。空の文字列の `out` も、ここ（`Filled` が見る） */
+    Inside;
+    /**
+     * `/` で始まるか、`/` で区切った要素を、前からたどる（`.` と、空の要素は、そのまま、`..` は、一つ上）と、途中で、ルートより
+     * 上に出るか、たどり終えた所が、ルートそのもの（`.`、`a/..`）
+     */
+    Outside;
+  }
+
+  /** 単位が、使えるか */
+  classify Shape of Unit {
+    /** `Filled` が `Complete`、`Placed` が `Inside` で、`transpilers` に、同じ名前が、二度ない */
+    Sound;
+    /** そのほか */
+    Flawed;
+  }
+
+  /** 鍵が欠けている単位のメッセージ。何番目の単位かを含む。文は、この op の実装が決める */
+  fn lackingMessage(unit: Unit): string;
+
+  /** `out` が、ルートの下のディレクトリでない単位のメッセージ。何番目の単位かと、`out` の綴りを含む。文は、この op の実装が決める */
+  fn outsideMessage(unit: Unit): string;
+
+  /** `transpilers` に、二度書いた名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める */
+  fn doubledMessage(unit: Unit, name: string): string;
+
+  /** 鍵が欠けている単位を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ20)
+  fn lackingMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    match (unit by Filled) {
+      Complete => {
+        mistakes = [];
+      };
+      Lacking => {
+        val text = lackingMessage(unit);
+        mistakes = [{ severity: hozo.common.Severity.Error, code: "CFG_REQ5", message: text, file: file }];
+      };
+    }
+    return mistakes;
+  }
+
+  /** `out` が、ルートの下のディレクトリでない単位を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ20)
+  fn outsideMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    match (unit by Placed) {
+      Inside => {
+        mistakes = [];
+      };
+      Outside => {
+        val text = outsideMessage(unit);
+        mistakes = [{ severity: hozo.common.Severity.Error, code: "CFG_REQ3", message: text, file: file }];
+      };
+    }
+    return mistakes;
+  }
+
+  /** 単位の `transpilers` に、二度書いた名前を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ20)
+  fn doubledMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+    val twice = repeated(unit.transpilers);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of twice) {
+      val text = doubledMessage(unit, name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ3", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** 単位一つが、使えれば、その単位。使えなければ、空 */
+  @prd.satisfies(Requirement.CONFIG_REQ20)
+  fn soundOne(unit: Unit): Unit[] {
+    val kept: Unit[];
+    match (unit by Shape) {
+      Sound => {
+        kept = [unit];
+      };
+      Flawed => {
+        kept = [];
+      };
+    }
+    return kept;
+  }
+
+  /** 使える単位。書いた順 */
+  @prd.satisfies(Requirement.CONFIG_REQ20)
+  fn sound(units: Unit[]): Unit[] {
+    val kept: Unit[];
+    for (val unit of units) {
+      val one = soundOne(unit);
+      for (val each of one) {
+        kept collect each;
+      }
+    }
+    return kept;
+  }
+
+  /** すべての単位の `transpilers` の名前を、書いた順に並べる。同じ名前が、二つの単位にあれば、二度並ぶ */
+  fn transpilerNames(units: Unit[]): string[];
+
+  /** 使える単位の、トランスパイラの名前 */
+  @prd.satisfies(Requirement.CONFIG_REQ28)
+  fn unitTranspilers(loaded: Loaded): string[] {
+    val kept = sound(loaded.units);
+    return transpilerNames(kept);
+  }
+
+  /**
+   * 使える単位のトランスパイラから決まる、読む語彙のファイル
+   *
+   * @param listed `vocabularies` の名前から選んだプラグイン
+   */
+  @prd.satisfies(Requirement.CONFIG_REQ8, Requirement.CONFIG_REQ28)
+  fn chosenFiles(loaded: Loaded, plugins: Manifest[], listed: Manifest[]): VocabularyFile[] {
+    val names = unitTranspilers(loaded);
+    return selected(names, plugins, listed);
+  }
+
+  /** 単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順 */
+  fn strayOptions(unit: Unit): string[];
+
+  /** `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順 */
+  fn idleOptions(options: string[], units: Unit[]): string[];
+
+  /** 単位の `transpilers` にない、`[emit.options.<名前>]` のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める */
+  fn strayOptionMessage(unit: Unit, name: string): string;
+
+  /** どの単位の `transpilers` にもない、`[options.<名前>]` のメッセージ。名前を含む。文は、この op の実装が決める */
+  fn idleOptionMessage(name: string): string;
+
+  /** 単位の `transpilers` にない、`[emit.options.<名前>]` を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ21)
+  fn strayOptionMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+    val stray = strayOptions(unit);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of stray) {
+      val text = strayOptionMessage(unit, name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ14", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** 使える単位の、どの `transpilers` にもない、`[options.<名前>]` を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ21)
+  fn idleOptionMistakes(loaded: Loaded, kept: Unit[]): hozo.common.Diagnostic[] {
+    val idle = idleOptions(loaded.options, kept);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of idle) {
+      val text = idleOptionMessage(name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ17", message: text, file: loaded.file };
+    }
+    return mistakes;
+  }
+
+  /** 読めた単位一つの、その単位だけで決まる診断: 欠けている鍵、`out` の置き場、二度書いた名前、`[emit.options.<名前>]` の名前 */
+  @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21)
+  fn ownMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
+    val lacks = lackingMistakes(file, unit);
+    val places = outsideMistakes(file, unit);
+    val twice = doubledMistakes(file, unit);
+    val stray = strayOptionMistakes(file, unit);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [lacks, places, twice, stray]) {
+      for (val mistake of part) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /** `out` が重なる、二つの単位 */
+  model Overlap {
+    /** 先に書いた単位 */
+    first: Unit;
+    /** 後に書いた単位 */
+    second: Unit;
+  }
+
+  /**
+   * `out` が、同じディレクトリか、一方が他方の下にある、単位の組。並びは、`first` の順、同じ `first` なら、`second` の順。
+   *
+   * 比べるのは、`out` を、`/` で区切った要素でたどった先（`.` と、空の要素は、そのまま、`..` は、一つ上）: `gen/a` と
+   * `./gen/a/` は、同じ。`gen/a/sub` は、`gen/a` の下。`gen/ab` は、`gen/a` の下でない。
+   */
+  fn overlaps(units: Unit[]): Overlap[];
+
+  /** `out` が重なる、単位の組のメッセージ。二つの単位が何番目かを含む。文は、この op の実装が決める */
+  fn overlapMessage(found: Overlap): string;
+
+  /** `out` が重なる、使える単位の組を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ22)
+  fn overlapMistakes(file: string?, kept: Unit[]): hozo.common.Diagnostic[] {
+    val found = overlaps(kept);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val each of found) {
+      val text = overlapMessage(each);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ10", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** 読めた単位のすべての、その単位だけで決まる診断。単位の順 */
+  @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21)
+  fn eachOwnMistakes(loaded: Loaded): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    for (val unit of loaded.units) {
+      val shape = ownMistakes(loaded.file, unit);
+      for (val mistake of shape) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /** 設定だけで決まる診断: 読めた単位の、その単位だけで決まるもの、`[options.<名前>]` の名前、使える単位の `out` の重なり */
+  @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21, Requirement.CONFIG_REQ22)
+  fn settingMistakes(loaded: Loaded, kept: Unit[]): hozo.common.Diagnostic[] {
+    val own = eachOwnMistakes(loaded);
+    val idle = idleOptionMistakes(loaded, kept);
+    val outs = overlapMistakes(loaded.file, kept);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [own, idle, outs]) {
+      for (val mistake of part) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /**
+   * 使える単位一つを、入っているプラグインに照らした材料。名前の並びは、どれも、最初に出た順で、同じ名前は、一度だけ。
+   *
+   * トランスパイラの名前は、入っているプラグインのどれかが、`[[transpiler]]` で提供する名前。
+   */
+  model Resolved {
+    unit: Unit;
+    /** `unit.transpilers` の名前のうち、どのプラグインも提供しないもの */
+    unprovided: string[];
+    /** `unit.transpilers` の名前のうち、二つ以上のプラグインが提供するもの */
+    contested: string[];
+    /** `unit.transpilers` の名前のうち、提供するプラグインが、ちょうど一つのものの、トランスパイラ。`unit.transpilers` の順 */
+    certain: Transpiler[];
+    /** `certain` の `requires` の名前のうち、トランスパイラの名前で、`unit.transpilers` にないもの */
+    unlisted: string[];
+    /**
+     * `certain` の `requires` の名前のうち、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあるもの。
+     * プラグインが、自分と同じ名前のトランスパイラを提供するのは、数えない
+     */
+    ambiguous: string[];
+    /** `certain` の `requires` の名前のうち、トランスパイラの名前でも、プラグインの名前でもないもの */
+    uninstalled: string[];
+    /** ベースの名前: `certain` のうち、`requires` に、トランスパイラの名前が、一つもないもの */
+    bases: string[];
+  }
+
+  /** 使える単位一つを、入っているプラグインに照らす */
+  fn resolved(unit: Unit, plugins: Manifest[]): Resolved;
+
+  /** 単位のトランスパイラの `language` が、そろっているか */
+  classify Languages of Resolved {
+    /** `certain` の `language` が、どれも同じ。`certain` が、空か、一つのときも、ここ */
+    Uniform;
+    /** `certain` に、`language` の違うトランスパイラがある */
+    Mixed;
+  }
+
+  /** 単位のベースが、ちょうど一つか */
+  classify Based of Resolved {
+    /** ベースが決まらない: `unprovided`、`contested`、`uninstalled` のどれかが、空でない（そこに、ベースがあるかもしれない） */
+    Unsettled;
+    /** `bases` が、ちょうど一つ */
+    Single;
+    /** `bases` が、空 */
+    Baseless;
+    /** `bases` が、二つ以上 */
+    Crowded;
+  }
+
+  /** `certain` の二つ以上のトランスパイラが、`seams` に書いたデコレータ。最初に出た順で、一度だけ */
+  fn sharedSeams(found: Resolved): string[];
+
+  /** どのプラグインも提供しない名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める */
+  fn unprovidedMessage(found: Resolved, name: string): string;
+
+  /** 二つ以上のプラグインが提供する名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める */
+  fn contestedMessage(found: Resolved, name: string): string;
+
+  /** `language` が、そろっていない単位のメッセージ。何番目の単位かと、トランスパイラごとの `language` を含む。文は、この op の実装が決める */
+  fn mixedMessage(found: Resolved): string;
+
+  /** `transpilers` にない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める */
+  fn unlistedMessage(found: Resolved, name: string): string;
+
+  /** 指すものが、一つに決まらない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める */
+  fn ambiguousMessage(found: Resolved, name: string): string;
+
+  /** 入っていない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める */
+  fn uninstalledMessage(found: Resolved, name: string): string;
+
+  /** ベースが、ちょうど一つでない単位のメッセージ。何番目の単位かと、ベースの名前を含む。文は、この op の実装が決める */
+  fn basesMessage(found: Resolved): string;
+
+  /** 二つ以上のトランスパイラが、`seams` に書いたデコレータのメッセージ。何番目の単位かと、デコレータを含む。文は、この op の実装が決める */
+  fn sharedSeamMessage(found: Resolved, seam: string): string;
+
+  /** どのプラグインも提供しない名前を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ23)
+  fn unprovidedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of found.unprovided) {
+      val text = unprovidedMessage(found, name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ7", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** 二つ以上のプラグインが提供する名前を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ23)
+  fn contestedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of found.contested) {
+      val text = contestedMessage(found, name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ8", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** `language` が、そろっていない単位を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ24)
+  fn mixedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    match (found by Languages) {
+      Uniform => {
+        mistakes = [];
+      };
+      Mixed => {
+        val text = mixedMessage(found);
+        mistakes = [{ severity: hozo.common.Severity.Error, code: "CFG_REQ9", message: text, file: file }];
+      };
+    }
+    return mistakes;
+  }
+
+  /** `transpilers` にない、`requires` の名前を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ25)
+  fn unlistedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of found.unlisted) {
+      val text = unlistedMessage(found, name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ12", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** 指すものが、一つに決まらない、`requires` の名前を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ25)
+  fn ambiguousMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of found.ambiguous) {
+      val text = ambiguousMessage(found, name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ21", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** 入っていない、`requires` の名前を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ25)
+  fn uninstalledMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    for (val name of found.uninstalled) {
+      val text = uninstalledMessage(found, name);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ18", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** ベースが、ちょうど一つでない単位を、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ26)
+  fn basesMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    match (found by Based) {
+      Unsettled, Single => {
+        mistakes = [];
+      };
+      Baseless, Crowded => {
+        val text = basesMessage(found);
+        mistakes = [{ severity: hozo.common.Severity.Error, code: "CFG_REQ13", message: text, file: file }];
+      };
+    }
+    return mistakes;
+  }
+
+  /** 二つ以上のトランスパイラが、`seams` に書いたデコレータを、診断にする */
+  @prd.satisfies(Requirement.CONFIG_REQ27)
+  fn sharedSeamMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val shared = sharedSeams(found);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val seam of shared) {
+      val text = sharedSeamMessage(found, seam);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ16", message: text, file: file };
+    }
+    return mistakes;
+  }
+
+  /** 単位一つの、`transpilers` の名前の診断と、`language` の診断 */
+  @prd.satisfies(Requirement.CONFIG_REQ23, Requirement.CONFIG_REQ24)
+  fn offerMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val nobody = unprovidedMistakes(file, found);
+    val several = contestedMistakes(file, found);
+    val languages = mixedMistakes(file, found);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [nobody, several, languages]) {
+      for (val mistake of part) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /** 単位一つの、`requires` の診断と、ベースの診断 */
+  @prd.satisfies(Requirement.CONFIG_REQ25, Requirement.CONFIG_REQ26)
+  fn requiresMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val lost = unlistedMistakes(file, found);
+    val unclear = ambiguousMistakes(file, found);
+    val absent = uninstalledMistakes(file, found);
+    val bases = basesMistakes(file, found);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [lost, unclear, absent, bases]) {
+      for (val mistake of part) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /** 使える単位一つを、入っているプラグインに照らした診断 */
+  @prd.satisfies(
+    Requirement.CONFIG_REQ23,
+    Requirement.CONFIG_REQ24,
+    Requirement.CONFIG_REQ25,
+    Requirement.CONFIG_REQ26,
+    Requirement.CONFIG_REQ27
+  )
+  fn resolvedMistakes(file: string?, found: Resolved): hozo.common.Diagnostic[] {
+    val offers = offerMistakes(file, found);
+    val needs = requiresMistakes(file, found);
+    val seams = sharedSeamMistakes(file, found);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [offers, needs, seams]) {
+      for (val mistake of part) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /** 使える単位のすべてを、入っているプラグインに照らした診断。単位の順 */
+  @prd.satisfies(
+    Requirement.CONFIG_REQ23,
+    Requirement.CONFIG_REQ24,
+    Requirement.CONFIG_REQ25,
+    Requirement.CONFIG_REQ26,
+    Requirement.CONFIG_REQ27
+  )
+  fn pluginMistakes(file: string?, kept: Unit[], plugins: Manifest[]): hozo.common.Diagnostic[] {
+    val mistakes: hozo.common.Diagnostic[];
+    for (val unit of kept) {
+      val found = resolved(unit, plugins);
+      val one = resolvedMistakes(file, found);
+      for (val mistake of one) {
+        mistakes collect mistake;
+      }
+    }
+    return mistakes;
+  }
+
+  /** 単位を確かめた結果 */
+  export model Units {
+    /** 使える単位。書いた順 */
+    usable: Unit[];
+    /** 単位と、オプションの誤り。マニフェストの誤りは、op `vocabulary` が返す */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /**
+   * 単位（`[[emit]]`）と、オプション（`[options]`）を確かめる。
+   *
+   * @param loaded 読んだ設定
+   * @param manifests `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+   */
+  @prd.satisfies(
+    Requirement.CONFIG_REQ20,
+    Requirement.CONFIG_REQ21,
+    Requirement.CONFIG_REQ22,
+    Requirement.CONFIG_REQ23,
+    Requirement.CONFIG_REQ24,
+    Requirement.CONFIG_REQ25,
+    Requirement.CONFIG_REQ26,
+    Requirement.CONFIG_REQ27
+  )
+  export fn units(loaded: Loaded, manifests: hozo.common.SourceFile[]): Units {
+    val kept = sound(loaded.units);
+    val found = installed(loaded.pluginDirs, manifests);
+    val alone = settingMistakes(loaded, kept);
+    val against = pluginMistakes(loaded.file, kept, found.plugins);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [alone, against]) {
+      for (val mistake of part) {
+        mistakes collect mistake;
+      }
+    }
+    return { usable: kept, diagnostics: mistakes };
   }
 }
