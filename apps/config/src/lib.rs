@@ -12,8 +12,8 @@ mod projects;
 mod units;
 
 use generated::{
-    Blocked, Imported, Loaded, Manifest, Other, Overlap, Reach, Resolved, Ring, Transpiler, Unit,
-    VocabularyFile,
+    Blocked, Imported, Loaded, Manifest, Other, Overlap, Reach, Resolved, Ring, Scoped, Transpiler,
+    Unit, VocabularyFile,
 };
 use hozo_lint::generated::{Level, Limits, Setting};
 
@@ -432,6 +432,52 @@ impl generated::Leaves for Config {
     fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, Error> {
         Ok(units::shared_seam_message(found, seam))
     }
+
+    fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, Error> {
+        Ok(units::unsupported_by(found))
+    }
+
+    fn interpreted_by(&self, each: &Vec<Resolved>) -> Result<Vec<String>, Error> {
+        Ok(units::interpreted_by(each))
+    }
+
+    fn unmatched_scope_message(&self, found: &Scoped) -> Result<String, Error> {
+        let globs: Vec<String> = found
+            .target
+            .unit
+            .scope
+            .iter()
+            .map(|glob| format!("{glob:?}"))
+            .collect();
+        Ok(format!(
+            "{}の `in`（{}）が、読んだ仕様のファイルの、どれにも合わない",
+            units::label(&found.target.unit),
+            globs.join("、")
+        ))
+    }
+
+    fn absent_namespaces(
+        &self,
+        scoped: &Vec<Scoped>,
+        namespaces: &Vec<String>,
+    ) -> Result<Vec<String>, Error> {
+        Ok(units::absent_namespaces(scoped, namespaces))
+    }
+
+    fn absent_namespace_message(&self, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "`[[emit]]` の `namespace` の {name} も、その子孫の名前空間も、仕様にない"
+        ))
+    }
+}
+
+impl generated::AimCases for Config {
+    fn matched(&self, v: &Scoped) -> Result<bool, Error> {
+        Ok(!units::unmatched(v))
+    }
+    fn unmatched(&self, v: &Scoped) -> Result<bool, Error> {
+        Ok(units::unmatched(v))
+    }
 }
 
 impl generated::FilledCases for Config {
@@ -527,6 +573,7 @@ fn strays(path: &str) -> bool {
 pub fn ops() -> generated::Impl {
     let config = Rc::new(Config);
     generated::Impl::new(
+        config.clone(),
         config.clone(),
         config.clone(),
         config.clone(),
@@ -636,6 +683,8 @@ fn manifest(file: &SourceFile) -> Option<Manifest> {
                     requires: listed(table, "requires")?,
                     language,
                     seams: listed(table, "seams")?,
+                    interprets: listed(table, "interprets")?,
+                    unsupported: listed(table, "unsupported")?,
                 })
             })
             .collect::<Option<Vec<Transpiler>>>()?,

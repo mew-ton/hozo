@@ -7,8 +7,9 @@ use hozo_ir::generated::{Bind, Classify, Decl, Decorator, Effect, Exception, Op,
 use hozo_runtime::Error;
 
 use generated::{
-    Body, BranchedCalls, CaughtMatch, ClassifiedCalls, Cycle, DeclaredCalls, DecoratedCalls,
-    Disjointed, Head, Limits, LintError, Rule, Setting, SignedCalls, StatedCalls, WiredCalls,
+    Attached, Body, BranchedCalls, CaughtMatch, ClassifiedCalls, Cycle, DeclaredCalls,
+    DecoratedCalls, Disjointed, Emitting, Head, Limits, LintError, Rule, Setting, SignedCalls,
+    StatedCalls, Target, TargetedCalls, WiredCalls,
 };
 
 #[rustfmt::skip]
@@ -28,6 +29,7 @@ mod repeats;
 mod reported;
 mod signed;
 mod stated;
+mod targeted;
 mod walk;
 mod wired;
 
@@ -344,6 +346,41 @@ impl generated::Leaves for Lint {
         branched::branched(calls, program)
     }
 
+    fn attachments(
+        &self,
+        program: &Program,
+        unit: &Target,
+        emitting: &Emitting,
+    ) -> Result<Vec<Attached>, Error> {
+        Ok(targeted::attachments(program, unit, emitting))
+    }
+
+    fn valid_supported(
+        &self,
+        found: &Vec<Attached>,
+        unit: &Target,
+    ) -> Result<Vec<LintError>, Error> {
+        Ok(targeted::unsupported(found, unit))
+    }
+
+    fn valid_interpreted(
+        &self,
+        program: &Program,
+        found: &Vec<Attached>,
+        interpreted: &Vec<String>,
+    ) -> Result<Vec<LintError>, Error> {
+        Ok(targeted::uninterpreted(program, found, interpreted))
+    }
+
+    fn targeted(
+        &self,
+        calls: &dyn TargetedCalls,
+        program: &Program,
+        emitting: &Emitting,
+    ) -> Result<Vec<LintError>, Error> {
+        targeted::targeted(calls, program, emitting)
+    }
+
     fn reported(
         &self,
         errors: &Vec<LintError>,
@@ -508,6 +545,12 @@ impl generated::RuleCases for Lint {
     }
     fn disj_req3(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::DisjReq3)
+    }
+    fn cfg_req2(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::CfgReq2)
+    }
+    fn cfg_req19(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::CfgReq19)
     }
 }
 

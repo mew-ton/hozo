@@ -355,7 +355,7 @@ fn absent(e: &io::Error) -> bool {
 }
 
 /// `*`・`?`・`[...]` は `/` を越えず、`.` 始まりの名前にも一致させる。
-const OPTIONS: MatchOptions = MatchOptions {
+pub(crate) const OPTIONS: MatchOptions = MatchOptions {
     case_sensitive: true,
     require_literal_separator: true,
     require_literal_leading_dot: false,
@@ -366,7 +366,7 @@ fn has_meta(part: &str) -> bool {
 }
 
 /// `./`・余分な `/`・`a/..` を畳む（先頭の `..` は残す）。`/` 始まりや空になる glob は `None`。
-fn folded(pattern: &str) -> Option<String> {
+pub(crate) fn folded(pattern: &str) -> Option<String> {
     if pattern.starts_with('/') {
         return None;
     }
