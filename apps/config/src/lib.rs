@@ -44,7 +44,6 @@ impl generated::Leaves for Config {
                 None
             }
         };
-        // 診断は `Loaded` のフィールド順に並べる。
         let mut key = |name: &str| -> Option<Vec<String>> {
             let value = hozo?.get(name)?;
             let found = strings(value);
@@ -79,8 +78,8 @@ impl generated::Leaves for Config {
                 reject(format!("`hozo.{key}` は、知らない鍵"));
             }
         }
-        let units = units::units(&root, &mut reject);
-        let options = units::options(&root, &mut reject);
+        let units = units::read(&root, &mut reject);
+        let options = units::read_options(&root, &mut reject);
         let settings = match root.get("lint") {
             None => vec![],
             Some(toml::Value::Table(lint)) => {
@@ -641,6 +640,14 @@ fn manifest(file: &SourceFile) -> Option<Manifest> {
             })
             .collect::<Option<Vec<Transpiler>>>()?,
     };
+    let doubled = |at: usize| {
+        transpilers[..at]
+            .iter()
+            .any(|each| each.name == transpilers[at].name)
+    };
+    if (1..transpilers.len()).any(doubled) {
+        return None;
+    }
     let dir = parent(&file.path);
     Some(Manifest {
         plugin: name_of(dir).to_string(),

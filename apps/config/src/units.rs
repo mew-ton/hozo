@@ -3,7 +3,7 @@
 use crate::generated::{Manifest, Overlap, Resolved, Transpiler, Unit};
 
 /// `[[emit]]` を読む（CONFIG_REQ18）。受理できない所は `reject` にメッセージを渡す。
-pub(crate) fn units(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<Unit> {
+pub(crate) fn read(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<Unit> {
     let Some(emit) = root.get("emit") else {
         return vec![];
     };
@@ -80,7 +80,7 @@ fn dated(value: &toml::Value) -> bool {
 }
 
 /// `[options]` の名前を読む（CONFIG_REQ19）。
-pub(crate) fn options(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<String> {
+pub(crate) fn read_options(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<String> {
     let table = match root.get("options") {
         None => return vec![],
         Some(toml::Value::Table(table)) => table,
@@ -247,13 +247,13 @@ pub(crate) fn unsettled(found: &Resolved) -> bool {
 }
 
 pub(crate) fn shared_seams(found: &Resolved) -> Vec<String> {
-    let writers = |seam: &String| {
+    let count = |seam: &String| {
         let all = found.certain.iter();
         all.filter(|each| each.seams.contains(seam)).count()
     };
     let mut shared = Vec::new();
     for seam in found.certain.iter().flat_map(|each| &each.seams) {
-        if writers(seam) >= 2 {
+        if count(seam) >= 2 {
             add(&mut shared, seam);
         }
     }
