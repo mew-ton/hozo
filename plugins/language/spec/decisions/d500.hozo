@@ -381,5 +381,23 @@ namespace hozo.decisions.language {
      */
     @adr.accepted
     LANG_ADR511;
+
+    /**
+     * 呼び出し式（`Call`）の直前にデコレータを前置できる構文（`Call = { Decorator } QualifiedName "(" [ Atom { "," Atom } ] ")"`）と、デコレータの付け先 `for call` を導入する。
+     *
+     * - **表面構文**: 呼び出し式の直前に 0 個以上のデコレータを置ける（例: `val res = @http.retry(3) api.fetch(req);`、`@ignoreFailure staffApi.logout({});`、`return @prd.by(Actor.User, "me") sns.post();`、`match` / `disjoint` の `Call` アーム）。Hozo の配線式は A 正規形であり呼び出しが入れ子にならないため、前置デコレータは構文上の曖昧性も `val` のブロックスコープ問題も生じない。
+     * - **適用できるデコレータの 2 系統**:
+     *   1. `for call` を宣言したデコレータ（`@hint` 付き注記や語彙デコレータ。例: 業務フローの実行主語 `@prd.by`、テスト工程注記 `@e2e.step`、呼び出し単位のリトライ・タイムアウト・トレース・非同期投入など）。
+     *   2. 既存の `decorator fn`（`next: fn` を包む振る舞い・シームデコレータ。例: `@ignoreFailure`・`@bestEffort`・`@recover`）。その 1 回の呼び出しを `next()` の本体と見なして展開・合成し、呼び出し元の `Signature`（`throws` / `catches` / `effects` / `reads`）へ反映する。呼び出し単位へ適用できる `decorator fn` の条件細目は実装時に確定する（未決: #737）。
+     * - **IR と版**: `language.ir.DecoratorTarget` に `Call: "call";` を追加し、`language.ir.CallExpr` に `decorators: Application[];` を持たせる。IR 構造の反映と版上げ、および Go / Rust アナライザーの実装は別作業で進める（未決: #737）。
+     *
+     * @adr.context デコレータの付け先が宣言頭・フィールド・引数・分類ケースのみだと、「この 1 呼び出しだけ失敗を無視する（`@ignoreFailure`）」「この 1 呼び出しだけリトライ・タイムアウト・非同期投入する」「業務フロー内のこの呼び出しをどのアクター／レーンが実行するか（`@prd.by`）」といった呼び出し側（call site）固有の関心事を表現できず、デコレータを掛けるためだけの 1 行ラッパー関数を量産したり、複数アクターが呼べるユースケースの実行主語を業務フローで一意に表せない問題があった。
+     * @adr.consequence 1 行ラッパー関数や不要な関数分割を排除し、例外回復・リトライ・非同期投入・トレーシング・業務フローの実行主語といった呼び出し箇所固有の関心事を、Hozo コアへドメイン固有キーワードを足さずに汎用デコレータとして型安全に記述できる。
+     * @adr.alternative 文やブロック全体へデコレータを前置する（`@prd.by(...) val x = call();` や `@prd.by(...) { ... }`）: `val` 宣言と `call()` のどちらへ掛かるかが曖昧になり、ブロック導入時は後続行から `val` を参照するブロックスコープ問題が生じる
+     * @adr.alternative 業務フロー専用に `with (actor) { ... }` のような言語キーワードを新設する: Hozo コアが設計語彙（`prd`）の概念を抱え込むことになり、リトライや例外無視など他の呼び出し箇所デコレータ用途へ流用できない
+     * @adr.alternative 呼び出し箇所ごとに小さな補助 `fn` へ切り出して宣言頭デコレータを付け続ける: 呼び出し 1 行ごとに補助関数が乱立して配線と業務フローの見通しが悪化する
+     */
+    @adr.proposed
+    LANG_ADR512;
   }
 }

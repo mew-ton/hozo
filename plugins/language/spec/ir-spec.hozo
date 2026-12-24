@@ -28,8 +28,9 @@ namespace hozo.language {
      * @spec.rule `void` は型ではなく `Op.returns` の欠落。`never` が IR に現れるのは `Op.returns`・`Classify.subject.type`（対象なし分類）・`CaseKind.subject` のみ（`override f: never;` は `Model.extends.removed` に入る）
      * @spec.rule `RowTransition` は状態と操作・行の引数・分類・後のケースを持つ。`row` を持たない効果の意味は操作から決まる
      * @spec.rule 付け先（`targets`）が重ならない同名 `Decorator` は複数並びうる。`Application.decorator` の解決先は適用位置の `kind` で一意に決まり、`DeclBase.decorators` は記述順（`@repeatable` は入れ子にせず列挙、実行時順序は `language.contracts.Base.DecoratorOrder`）
+     * @spec.rule 呼び出し式デコレータ（`LANG_ADR512`）は `DecoratorTarget.Call`（`"call"`）および `CallExpr.decorators` へ記述順で格納する方針とする（`ir.hozo` 反映・版上げは未決: #737）
      */
-    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.language.Decision500.LANG_ADR512)
     StructureNotes;
 
     /**
