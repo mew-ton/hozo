@@ -142,7 +142,7 @@ pub struct HozoConfigOpsFake {
     pub load: hozo_runtime::testing::Fake<(Option<hozo_common::generated::SourceFile>,), hozo_config::generated::Loaded>,
     pub missing: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::Diagnostic>>,
     pub barren: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::Diagnostic>>,
-    pub unreadable: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
+    pub misread: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
     pub others: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach), hozo_config::generated::Others>,
     pub vocabulary: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Selected>,
 }
@@ -160,8 +160,8 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
         self.barren.call("HozoConfigOpsFake.barren", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_config::generated::Imported>>::clone(imported)), None)
     }
 
-    fn unreadable(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        self.unreadable.call("HozoConfigOpsFake.unreadable", (<hozo_config::generated::Loaded>::clone(loaded), <hozo_config::generated::Reach>::clone(reach), <Vec<String>>::clone(faults)), None)
+    fn misread(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.misread.call("HozoConfigOpsFake.misread", (<hozo_config::generated::Loaded>::clone(loaded), <hozo_config::generated::Reach>::clone(reach), <Vec<String>>::clone(faults)), None)
     }
 
     fn others(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach) -> Result<hozo_config::generated::Others, hozo_runtime::Error> {

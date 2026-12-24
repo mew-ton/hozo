@@ -244,16 +244,38 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
-    /// unreadable は読めない、直接の相手を、診断にする。
+    /// stuck は読めない、直接の相手（葉 `blocked`）を、診断にする。
     ///
     /// 引数:
     ///   - loaded: 読む側の、読んだ設定
     ///   - reach: 設定の `projects` を、たどった結果
-    ///   - faults: 読めないプロジェクトのディレクトリ。解析のあとなら、解析が、読めないと返したもの
-    pub fn unreadable(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let stuck: Vec<Blocked> = self.blocked(&reach, &faults)?;
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    pub(crate) fn stuck(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let halted: Vec<Blocked> = self.blocked(&reach, &faults)?;
         let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for found in stuck.iter() {
+        for found in halted.iter() {
+            let text: String = self.blocked_message(&found, &reach)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ22"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// misread は解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    pub fn misread(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let halted: Vec<Blocked> = self.newly_blocked(&reach, &faults)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for found in halted.iter() {
             let text: String = self.blocked_message(&found, &reach)?;
             mistakes.push(hozo_common::generated::Diagnostic {
                 severity: hozo_common::generated::Severity::Error,
@@ -274,10 +296,10 @@ impl Impl {
     pub fn others(&self, loaded: &Loaded, reach: &Reach) -> Result<Others, hozo_runtime::Error> {
         let faults: Vec<String> = self.faulty(&reach)?;
         let round: Vec<hozo_common::generated::Diagnostic> = self.ringed(&loaded, &reach)?;
-        let stuck: Vec<hozo_common::generated::Diagnostic> = self.unreadable(&loaded, &reach, &faults)?;
+        let halted: Vec<hozo_common::generated::Diagnostic> = self.stuck(&loaded, &reach, &faults)?;
         let passed: Vec<Other> = self.readable(&reach, &faults)?;
         let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&round), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&round), <Vec<hozo_common::generated::Diagnostic>>::clone(&halted)].iter() {
             for mistake in part.iter() {
                 mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

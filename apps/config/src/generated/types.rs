@@ -584,7 +584,7 @@ impl Imported {
     }
 }
 
-/// Opened は設定の `projects` を、たどって届いた、別のプロジェクト一つ
+/// Opened は設定の `projects` を、たどって届いたプロジェクト一つ
 #[derive(Debug, Clone, PartialEq)]
 pub struct Opened {
     /// ディレクトリ。同じディレクトリは、どうたどっても、同じ綴り
@@ -670,7 +670,7 @@ impl Opened {
     }
 }
 
-/// Reach は設定の `projects` を、たどった結果。たどるのは、呼ぶ側。
+/// Reach は設定の `projects` を、たどった結果。
 ///
 /// プロジェクト p から q に届く、とは、p の `reads` を、一回以上たどると、q であること。
 #[derive(Debug, Clone, PartialEq)]
@@ -679,8 +679,8 @@ pub struct Reach {
     pub own: String,
     /// 読む側の設定の `projects` が指すディレクトリ（直接の相手。書いた順で、同じディレクトリは、一つ）
     pub direct: Vec<String>,
-    /// 直接の相手と、そこから届くプロジェクト。ディレクトリ一つに、一つ。並びは、`direct` の順に、直接の相手で、その後ろに、
-    /// ほかのプロジェクト
+    /// 直接の相手と、そこから届くプロジェクト。ディレクトリ一つに、一つ。読む側のプロジェクトも、届けば、入る。並びは、
+    /// `direct` の順に、直接の相手で、その後ろに、ほかのプロジェクト
     pub projects: Vec<Opened>,
 }
 

@@ -294,6 +294,20 @@ pub struct BlockedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Blocked>, hozo_runtime::Error>)>>,
 }
 
+/// NewlyBlockedCases は、op hozo.config.newlyBlocked の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait NewlyBlockedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> NewlyBlockedCase;
+}
+
+/// NewlyBlockedCase は、op hozo.config.newlyBlocked の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct NewlyBlockedCase {
+    pub reach: crate::generated::Reach,
+    pub faults: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Blocked>, hozo_runtime::Error>)>>,
+}
+
 /// ReadableCases は、op hozo.config.readable の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ReadableCases {
     /// ok は、正常に終わるケース。
@@ -360,6 +374,7 @@ pub trait LeafCases {
     fn rings(&self) -> &dyn RingsCases;
     fn faulty(&self) -> &dyn FaultyCases;
     fn blocked(&self) -> &dyn BlockedCases;
+    fn newly_blocked(&self) -> &dyn NewlyBlockedCases;
     fn readable(&self) -> &dyn ReadableCases;
     fn ring_message(&self) -> &dyn RingMessageCases;
     fn blocked_message(&self) -> &dyn BlockedMessageCases;
@@ -582,6 +597,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.blocked/OK", || {
         let k = c.blocked().ok();
         let got = leaves.blocked(&k.reach, &k.faults);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.newlyBlocked/OK", || {
+        let k = c.newly_blocked().ok();
+        let got = leaves.newly_blocked(&k.reach, &k.faults);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

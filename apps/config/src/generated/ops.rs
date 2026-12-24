@@ -26,13 +26,13 @@ pub trait Ops {
     ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
     fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
-    /// unreadable は読めない、直接の相手を、診断にする。
+    /// misread は解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
     ///
     /// 引数:
     ///   - loaded: 読む側の、読んだ設定
     ///   - reach: 設定の `projects` を、たどった結果
-    ///   - faults: 読めないプロジェクトのディレクトリ。解析のあとなら、解析が、読めないと返したもの
-    fn unreadable(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    fn misread(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
     /// others は設定の `projects` を、たどった結果から、解析に渡すプロジェクトを選び、輪と、読めない相手を、診断にする。
     ///
@@ -190,6 +190,15 @@ pub trait Leaves {
     ///   - faults: 読めないプロジェクトのディレクトリ
     fn blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.blocked"))
+    }
+
+    /// newly_blocked は解析のあとで、読めないと分かった、直接の相手: 葉 `blocked` が、`faults` で返すもののうち、葉 `faulty` が返すプロジェクトでは、
+    /// 返さない相手。
+    ///
+    /// 引数:
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    fn newly_blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.newlyBlocked"))
     }
 
     /// readable は解析に渡すプロジェクト: 直接の相手のうち、輪（葉 `rings`）の上になく、葉 `blocked` が返さないものと、そこから届く
@@ -372,6 +381,15 @@ impl Impl {
         self.leaves.blocked(reach, faults)
     }
 
+    /// newly_blocked は解析のあとで、読めないと分かった、直接の相手: 葉 `blocked` が、`faults` で返すもののうち、葉 `faulty` が返すプロジェクトでは、
+    /// 返さない相手。
+    ///
+    /// 引数:
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    pub(crate) fn newly_blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
+        self.leaves.newly_blocked(reach, faults)
+    }
+
     /// readable は解析に渡すプロジェクト: 直接の相手のうち、輪（葉 `rings`）の上になく、葉 `blocked` が返さないものと、そこから届く
     /// プロジェクト。並びは、`Reach.projects` の順。
     ///
@@ -409,8 +427,8 @@ impl Ops for Impl {
         Impl::barren(self, loaded, imported)
     }
 
-    fn unreadable(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        Impl::unreadable(self, loaded, reach, faults)
+    fn misread(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::misread(self, loaded, reach, faults)
     }
 
     fn others(&self, loaded: &Loaded, reach: &Reach) -> Result<Others, hozo_runtime::Error> {

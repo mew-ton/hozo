@@ -36,9 +36,11 @@ pub trait FilesState {
     ///
     /// - `Located.dir` は、作業ディレクトリの絶対パスに、`from` と `written` をつなぎ、`.` と `..` を畳んでから、作業ディレクトリ
     ///   からの相対パスに戻したもの: 作業ディレクトリの外は、`../` で始まり、作業ディレクトリが `/work/root` なら、`../root/other` は、
-    ///   `other`。シンボリックリンクは、たどらない。
+    ///   `other`。綴りを作るときに、シンボリックリンクは、解かない。
     /// - `/` で始まる `written` は、どのディレクトリも指さない: `Located.dir` は、`written` のとおりで、`Located.file` は、ない。
-    /// - `hozo.toml` の、シンボリックリンクとディレクトリは、read `configFile` と同じ。
+    /// - `hozo.toml` の、シンボリックリンクとディレクトリは、read `configFile` と同じ。たどった先の絶対パスの要素のうち、
+    ///   作業ディレクトリの絶対パスと、頭から同じ要素より後ろのどれかが、ディレクトリでないか、シンボリックリンクなら、
+    ///   `Located.file` は、ない。
     fn project_at(&self, from: &String, written: &String) -> Result<Located, hozo_runtime::Error>;
     /// manifest_files は問い合わせ（read hozo.cli.manifestFiles）: プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
     /// `dirs` に書いたとおり

@@ -66,7 +66,7 @@ impl Impl {
             });
         }
         let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&sources, &vocabulary, &projects)?;
-        let stuck: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.unreadable(&loaded, &reach, &analysis.unreadable)?;
+        let stuck: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.misread(&loaded, &reach, &analysis.unreadable)?;
         let linted: Vec<hozo_common::generated::Diagnostic> = self.hozo_lint.lint(&analysis.program, &loaded.limits, &loaded.settings)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {

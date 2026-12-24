@@ -89,13 +89,13 @@ pub trait HozoConfigOps {
     ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
     fn barren(&self, loaded: &hozo_config::generated::Loaded, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
-    /// unreadable は op hozo.config.unreadable: 読めない、直接の相手を、診断にする。
+    /// misread は op hozo.config.misread: 解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
     ///
     /// 引数:
     ///   - loaded: 読む側の、読んだ設定
     ///   - reach: 設定の `projects` を、たどった結果
-    ///   - faults: 読めないプロジェクトのディレクトリ。解析のあとなら、解析が、読めないと返したもの
-    fn unreadable(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    fn misread(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
     /// others は op hozo.config.others: 設定の `projects` を、たどった結果から、解析に渡すプロジェクトを選び、輪と、読めない相手を、診断にする。
     ///

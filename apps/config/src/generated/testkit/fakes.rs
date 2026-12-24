@@ -28,6 +28,7 @@ pub struct LeavesFake {
     pub rings: hozo_runtime::testing::Fake<(crate::generated::Reach,), Vec<crate::generated::Ring>>,
     pub faulty: hozo_runtime::testing::Fake<(crate::generated::Reach,), Vec<String>>,
     pub blocked: hozo_runtime::testing::Fake<(crate::generated::Reach, Vec<String>), Vec<crate::generated::Blocked>>,
+    pub newly_blocked: hozo_runtime::testing::Fake<(crate::generated::Reach, Vec<String>), Vec<crate::generated::Blocked>>,
     pub readable: hozo_runtime::testing::Fake<(crate::generated::Reach, Vec<String>), Vec<crate::generated::Other>>,
     pub ring_message: hozo_runtime::testing::Fake<(crate::generated::Ring,), String>,
     pub blocked_message: hozo_runtime::testing::Fake<(crate::generated::Blocked, crate::generated::Reach), String>,
@@ -126,6 +127,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn blocked(&self, reach: &crate::generated::Reach, faults: &Vec<String>) -> Result<Vec<crate::generated::Blocked>, hozo_runtime::Error> {
         self.fake.blocked.call("LeavesFake.blocked", (<crate::generated::Reach>::clone(reach), <Vec<String>>::clone(faults)), Some(&|| self.real.blocked(reach, faults)))
+    }
+
+    fn newly_blocked(&self, reach: &crate::generated::Reach, faults: &Vec<String>) -> Result<Vec<crate::generated::Blocked>, hozo_runtime::Error> {
+        self.fake.newly_blocked.call("LeavesFake.newly_blocked", (<crate::generated::Reach>::clone(reach), <Vec<String>>::clone(faults)), Some(&|| self.real.newly_blocked(reach, faults)))
     }
 
     fn readable(&self, reach: &crate::generated::Reach, faults: &Vec<String>) -> Result<Vec<crate::generated::Other>, hozo_runtime::Error> {

@@ -47,9 +47,9 @@ pub trait Requirements {
     /// - 同じディレクトリのプロジェクトは、一度だけ読む。
     /// - 別のプロジェクトの仕様のファイルは、そのディレクトリを起点に、読む側と同じに選ぶ（配線 `specFiles`）。
     /// - 解析に渡すプロジェクトと、輪の診断、読めない相手の診断は、`hozo.config.others` が決める。解析が、読めないと返した
-    ///   プロジェクト（`hozo.analyzer.Analysis.unreadable`）は、`hozo.config.unreadable` が、診断にする（配線 `checked`）。
+    ///   プロジェクト（`hozo.analyzer.Analysis.unreadable`）は、`hozo.config.misread` が、診断にする（配線 `checked`）。
     /// - 別のプロジェクトの設定のうち、使うのは、`sources`、`imports`、`plugin_dirs`、`projects`。語彙と、リンターの設定は、
-    ///   読む側のものを使う。
+    ///   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
     /// 指している設計: hozo.cli.specFiles、hozo.cli.opened、hozo.cli.reached、hozo.cli.checked、hozo.cli.verified
     fn cli_req14(&self, t: &mut hozo_runtime::testing::Suite);
 }

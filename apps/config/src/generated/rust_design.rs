@@ -100,12 +100,13 @@ pub trait Requirements {
     /// config_req16 は、要求 hozo.config.Requirement.CONFIG_REQ16: 設定の `projects` を、たどった結果（`Reach`）のうち、輪（葉 `rings`）は、輪ごとに、診断（`CFG_REQ23`）にし、読めない、
     /// 直接の相手（葉 `blocked`）は、相手ごとに、診断（`CFG_REQ22`）にする。診断のファイルは、設定のファイル（`Loaded.file`）。
     ///
-    /// - 読めないプロジェクトは、葉 `faulty` が返すものと、呼ぶ側が、解析のあとで、読めないと渡すもの（op `unreadable`）。
+    /// - 読めないプロジェクトは、葉 `faulty` が返すもの（op `others`）と、呼ぶ側が、解析のあとで、読めないと渡すもの
+    ///   （op `misread`）。直接の相手一つに、診断は、合わせて一つ。
     /// - 解析に渡すプロジェクトは、葉 `readable` が返すもの（op `others`）。
     /// - メッセージは、輪なら、輪の上のディレクトリを、読めない相手なら、その相手と、読めない元のプロジェクトのディレクトリを、
     ///   `Reach` の綴りで含む。
     /// - たどって、ファイルを読むのは、呼ぶ側（決定 CONFIG_ADR6）。
-    /// 指している設計: hozo.config.ringed、hozo.config.unreadable、hozo.config.others
+    /// 指している設計: hozo.config.ringed、hozo.config.stuck、hozo.config.misread、hozo.config.others
     fn config_req16(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
