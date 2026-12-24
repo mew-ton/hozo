@@ -214,7 +214,7 @@ namespace hozo.decisions.hozoc {
      * @adr.alternative read `sourceFiles` を、glob ごとに呼ぶ: `sources` の glob は、作業ディレクトリの外に合わないので、同じ read で、
      *   二つの合い方を持つことになる
      */
-    @adr.amends(Decision000.CLI_ADR11)
+    @adr.amends(Decision000.CLI_ADR6, Decision000.CLI_ADR11)
     @adr.proposed
     CLI_ADR14;
   }
