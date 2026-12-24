@@ -20,12 +20,12 @@ pub type Found = (Option<String>, Option<i64>, &'static str, String);
 /// 規則ごとのテストの例の置き場。リポジトリのルートからの相対パス。
 const RULES: &str = "apps/lint/tests/rules";
 
-/// 規則ごとのテストの例の置き場。
 pub fn rules_dir() -> PathBuf {
     repository().join(RULES)
 }
 
-/// リポジトリのルート: クレートのディレクトリから上で、最初に、例の置き場を持つディレクトリ。
+/// リポジトリのルート: クレートのディレクトリから上で、最初に、例の置き場を持つディレクトリ。このモジュールを読むクレートは、
+/// ルートからの深さが、そろっていない。
 pub fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
@@ -228,9 +228,9 @@ pub fn annotations(name: &str, content: &str) -> Vec<Found> {
 
 /// 注釈一つ。
 pub struct Annotation {
-    severity: &'static str,
-    target: Target,
-    codes: Vec<String>,
+    pub severity: &'static str,
+    pub target: Target,
+    pub codes: Vec<String>,
 }
 
 /// 注釈が指す行。
