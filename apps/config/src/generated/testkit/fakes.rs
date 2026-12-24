@@ -32,6 +32,26 @@ pub struct LeavesFake {
     pub readable: hozo_runtime::testing::Fake<(crate::generated::Reach, Vec<String>), Vec<crate::generated::Other>>,
     pub ring_message: hozo_runtime::testing::Fake<(crate::generated::Ring,), String>,
     pub blocked_message: hozo_runtime::testing::Fake<(crate::generated::Blocked, crate::generated::Reach), String>,
+    pub lacking_message: hozo_runtime::testing::Fake<(crate::generated::Unit,), String>,
+    pub outside_message: hozo_runtime::testing::Fake<(crate::generated::Unit,), String>,
+    pub doubled_message: hozo_runtime::testing::Fake<(crate::generated::Unit, String), String>,
+    pub transpiler_names: hozo_runtime::testing::Fake<(Vec<crate::generated::Unit>,), Vec<String>>,
+    pub stray_options: hozo_runtime::testing::Fake<(crate::generated::Unit,), Vec<String>>,
+    pub idle_options: hozo_runtime::testing::Fake<(Vec<String>, Vec<crate::generated::Unit>), Vec<String>>,
+    pub stray_option_message: hozo_runtime::testing::Fake<(crate::generated::Unit, String), String>,
+    pub idle_option_message: hozo_runtime::testing::Fake<(String,), String>,
+    pub overlaps: hozo_runtime::testing::Fake<(Vec<crate::generated::Unit>,), Vec<crate::generated::Overlap>>,
+    pub overlap_message: hozo_runtime::testing::Fake<(crate::generated::Overlap,), String>,
+    pub resolved: hozo_runtime::testing::Fake<(crate::generated::Unit, Vec<crate::generated::Manifest>), crate::generated::Resolved>,
+    pub shared_seams: hozo_runtime::testing::Fake<(crate::generated::Resolved,), Vec<String>>,
+    pub unprovided_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
+    pub contested_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
+    pub mixed_message: hozo_runtime::testing::Fake<(crate::generated::Resolved,), String>,
+    pub unlisted_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
+    pub ambiguous_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
+    pub uninstalled_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
+    pub bases_message: hozo_runtime::testing::Fake<(crate::generated::Resolved,), String>,
+    pub shared_seam_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -144,6 +164,208 @@ impl crate::generated::Leaves for WithLeavesFake {
     fn blocked_message(&self, found: &crate::generated::Blocked, reach: &crate::generated::Reach) -> Result<String, hozo_runtime::Error> {
         self.fake.blocked_message.call("LeavesFake.blocked_message", (<crate::generated::Blocked>::clone(found), <crate::generated::Reach>::clone(reach)), Some(&|| self.real.blocked_message(found, reach)))
     }
+
+    fn lacking_message(&self, unit: &crate::generated::Unit) -> Result<String, hozo_runtime::Error> {
+        self.fake.lacking_message.call("LeavesFake.lacking_message", (<crate::generated::Unit>::clone(unit),), Some(&|| self.real.lacking_message(unit)))
+    }
+
+    fn outside_message(&self, unit: &crate::generated::Unit) -> Result<String, hozo_runtime::Error> {
+        self.fake.outside_message.call("LeavesFake.outside_message", (<crate::generated::Unit>::clone(unit),), Some(&|| self.real.outside_message(unit)))
+    }
+
+    fn doubled_message(&self, unit: &crate::generated::Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.doubled_message.call("LeavesFake.doubled_message", (<crate::generated::Unit>::clone(unit), <String>::clone(name)), Some(&|| self.real.doubled_message(unit, name)))
+    }
+
+    fn transpiler_names(&self, units: &Vec<crate::generated::Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.transpiler_names.call("LeavesFake.transpiler_names", (<Vec<crate::generated::Unit>>::clone(units),), Some(&|| self.real.transpiler_names(units)))
+    }
+
+    fn stray_options(&self, unit: &crate::generated::Unit) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.stray_options.call("LeavesFake.stray_options", (<crate::generated::Unit>::clone(unit),), Some(&|| self.real.stray_options(unit)))
+    }
+
+    fn idle_options(&self, options: &Vec<String>, units: &Vec<crate::generated::Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.idle_options.call("LeavesFake.idle_options", (<Vec<String>>::clone(options), <Vec<crate::generated::Unit>>::clone(units)), Some(&|| self.real.idle_options(options, units)))
+    }
+
+    fn stray_option_message(&self, unit: &crate::generated::Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.stray_option_message.call("LeavesFake.stray_option_message", (<crate::generated::Unit>::clone(unit), <String>::clone(name)), Some(&|| self.real.stray_option_message(unit, name)))
+    }
+
+    fn idle_option_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.idle_option_message.call("LeavesFake.idle_option_message", (<String>::clone(name),), Some(&|| self.real.idle_option_message(name)))
+    }
+
+    fn overlaps(&self, units: &Vec<crate::generated::Unit>) -> Result<Vec<crate::generated::Overlap>, hozo_runtime::Error> {
+        self.fake.overlaps.call("LeavesFake.overlaps", (<Vec<crate::generated::Unit>>::clone(units),), Some(&|| self.real.overlaps(units)))
+    }
+
+    fn overlap_message(&self, found: &crate::generated::Overlap) -> Result<String, hozo_runtime::Error> {
+        self.fake.overlap_message.call("LeavesFake.overlap_message", (<crate::generated::Overlap>::clone(found),), Some(&|| self.real.overlap_message(found)))
+    }
+
+    fn resolved(&self, unit: &crate::generated::Unit, plugins: &Vec<crate::generated::Manifest>) -> Result<crate::generated::Resolved, hozo_runtime::Error> {
+        self.fake.resolved.call("LeavesFake.resolved", (<crate::generated::Unit>::clone(unit), <Vec<crate::generated::Manifest>>::clone(plugins)), Some(&|| self.real.resolved(unit, plugins)))
+    }
+
+    fn shared_seams(&self, found: &crate::generated::Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.shared_seams.call("LeavesFake.shared_seams", (<crate::generated::Resolved>::clone(found),), Some(&|| self.real.shared_seams(found)))
+    }
+
+    fn unprovided_message(&self, found: &crate::generated::Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.unprovided_message.call("LeavesFake.unprovided_message", (<crate::generated::Resolved>::clone(found), <String>::clone(name)), Some(&|| self.real.unprovided_message(found, name)))
+    }
+
+    fn contested_message(&self, found: &crate::generated::Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.contested_message.call("LeavesFake.contested_message", (<crate::generated::Resolved>::clone(found), <String>::clone(name)), Some(&|| self.real.contested_message(found, name)))
+    }
+
+    fn mixed_message(&self, found: &crate::generated::Resolved) -> Result<String, hozo_runtime::Error> {
+        self.fake.mixed_message.call("LeavesFake.mixed_message", (<crate::generated::Resolved>::clone(found),), Some(&|| self.real.mixed_message(found)))
+    }
+
+    fn unlisted_message(&self, found: &crate::generated::Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.unlisted_message.call("LeavesFake.unlisted_message", (<crate::generated::Resolved>::clone(found), <String>::clone(name)), Some(&|| self.real.unlisted_message(found, name)))
+    }
+
+    fn ambiguous_message(&self, found: &crate::generated::Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.ambiguous_message.call("LeavesFake.ambiguous_message", (<crate::generated::Resolved>::clone(found), <String>::clone(name)), Some(&|| self.real.ambiguous_message(found, name)))
+    }
+
+    fn uninstalled_message(&self, found: &crate::generated::Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.uninstalled_message.call("LeavesFake.uninstalled_message", (<crate::generated::Resolved>::clone(found), <String>::clone(name)), Some(&|| self.real.uninstalled_message(found, name)))
+    }
+
+    fn bases_message(&self, found: &crate::generated::Resolved) -> Result<String, hozo_runtime::Error> {
+        self.fake.bases_message.call("LeavesFake.bases_message", (<crate::generated::Resolved>::clone(found),), Some(&|| self.real.bases_message(found)))
+    }
+
+    fn shared_seam_message(&self, found: &crate::generated::Resolved, seam: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.shared_seam_message.call("LeavesFake.shared_seam_message", (<crate::generated::Resolved>::clone(found), <String>::clone(seam)), Some(&|| self.real.shared_seam_message(found, seam)))
+    }
+}
+
+/// BasedCasesFake は、分類 hozo.config.Based の述語（crate::generated::BasedCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct BasedCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Based>>,
+}
+
+impl BasedCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Based) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithBasedCasesFake は、BasedCasesFake と本物を、crate::generated::BasedCases にする。
+struct WithBasedCasesFake {
+    fake: std::rc::Rc<BasedCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::BasedCases>,
+}
+
+impl crate::generated::BasedCases for WithBasedCasesFake {
+    fn unsettled(&self, v: &crate::generated::Resolved) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Based::Unsettled),
+            None => self.real.unsettled(v),
+        }
+    }
+
+    fn single(&self, v: &crate::generated::Resolved) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Based::Single),
+            None => self.real.single(v),
+        }
+    }
+
+    fn baseless(&self, v: &crate::generated::Resolved) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Based::Baseless),
+            None => self.real.baseless(v),
+        }
+    }
+
+    fn crowded(&self, v: &crate::generated::Resolved) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Based::Crowded),
+            None => self.real.crowded(v),
+        }
+    }
+}
+
+/// FilledCasesFake は、分類 hozo.config.Filled の述語（crate::generated::FilledCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct FilledCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Filled>>,
+}
+
+impl FilledCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Filled) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithFilledCasesFake は、FilledCasesFake と本物を、crate::generated::FilledCases にする。
+struct WithFilledCasesFake {
+    fake: std::rc::Rc<FilledCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::FilledCases>,
+}
+
+impl crate::generated::FilledCases for WithFilledCasesFake {
+    fn complete(&self, v: &crate::generated::Unit) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Filled::Complete),
+            None => self.real.complete(v),
+        }
+    }
+
+    fn lacking(&self, v: &crate::generated::Unit) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Filled::Lacking),
+            None => self.real.lacking(v),
+        }
+    }
+}
+
+/// LanguagesCasesFake は、分類 hozo.config.Languages の述語（crate::generated::LanguagesCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct LanguagesCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Languages>>,
+}
+
+impl LanguagesCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Languages) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithLanguagesCasesFake は、LanguagesCasesFake と本物を、crate::generated::LanguagesCases にする。
+struct WithLanguagesCasesFake {
+    fake: std::rc::Rc<LanguagesCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::LanguagesCases>,
+}
+
+impl crate::generated::LanguagesCases for WithLanguagesCasesFake {
+    fn uniform(&self, v: &crate::generated::Resolved) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Languages::Uniform),
+            None => self.real.uniform(v),
+        }
+    }
+
+    fn mixed(&self, v: &crate::generated::Resolved) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Languages::Mixed),
+            None => self.real.mixed(v),
+        }
+    }
 }
 
 /// NamedCasesFake は、分類 hozo.config.Named の述語（crate::generated::NamedCases）のにせもの。メソッド is で、判定のケースを決める。
@@ -218,29 +440,128 @@ impl crate::generated::PathsCases for WithPathsCasesFake {
     }
 }
 
+/// PlacedCasesFake は、分類 hozo.config.Placed の述語（crate::generated::PlacedCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct PlacedCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Placed>>,
+}
+
+impl PlacedCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Placed) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithPlacedCasesFake は、PlacedCasesFake と本物を、crate::generated::PlacedCases にする。
+struct WithPlacedCasesFake {
+    fake: std::rc::Rc<PlacedCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::PlacedCases>,
+}
+
+impl crate::generated::PlacedCases for WithPlacedCasesFake {
+    fn inside(&self, v: &crate::generated::Unit) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Placed::Inside),
+            None => self.real.inside(v),
+        }
+    }
+
+    fn outside(&self, v: &crate::generated::Unit) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Placed::Outside),
+            None => self.real.outside(v),
+        }
+    }
+}
+
+/// ShapeCasesFake は、分類 hozo.config.Shape の述語（crate::generated::ShapeCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct ShapeCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Shape>>,
+}
+
+impl ShapeCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Shape) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithShapeCasesFake は、ShapeCasesFake と本物を、crate::generated::ShapeCases にする。
+struct WithShapeCasesFake {
+    fake: std::rc::Rc<ShapeCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::ShapeCases>,
+}
+
+impl crate::generated::ShapeCases for WithShapeCasesFake {
+    fn sound(&self, v: &crate::generated::Unit) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Shape::Sound),
+            None => self.real.sound(v),
+        }
+    }
+
+    fn flawed(&self, v: &crate::generated::Unit) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Shape::Flawed),
+            None => self.real.flawed(v),
+        }
+    }
+}
+
 /// Fakes は、名前空間 hozo.config の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
 #[derive(Default)]
 pub struct Fakes {
     /// leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
     pub leaves: std::rc::Rc<LeavesFake>,
+    /// based は、分類 hozo.config.Based の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub based: std::rc::Rc<BasedCasesFake>,
+    /// filled は、分類 hozo.config.Filled の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub filled: std::rc::Rc<FilledCasesFake>,
+    /// languages は、分類 hozo.config.Languages の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub languages: std::rc::Rc<LanguagesCasesFake>,
     /// named は、分類 hozo.config.Named の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub named: std::rc::Rc<NamedCasesFake>,
     /// paths は、分類 hozo.config.Paths の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub paths: std::rc::Rc<PathsCasesFake>,
+    /// placed は、分類 hozo.config.Placed の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub placed: std::rc::Rc<PlacedCasesFake>,
+    /// shape は、分類 hozo.config.Shape の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub shape: std::rc::Rc<ShapeCasesFake>,
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.config の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves、named、paths）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、based、filled、languages、named、paths、placed、shape）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
+    based: std::rc::Rc<dyn crate::generated::BasedCases>,
+    filled: std::rc::Rc<dyn crate::generated::FilledCases>,
+    languages: std::rc::Rc<dyn crate::generated::LanguagesCases>,
     named: std::rc::Rc<dyn crate::generated::NamedCases>,
     paths: std::rc::Rc<dyn crate::generated::PathsCases>,
+    placed: std::rc::Rc<dyn crate::generated::PlacedCases>,
+    shape: std::rc::Rc<dyn crate::generated::ShapeCases>,
 ) -> crate::generated::Impl {
     crate::generated::Impl::new(
         std::rc::Rc::new(WithLeavesFake {
             fake: f.leaves.clone(),
             real: leaves,
+        }),
+        std::rc::Rc::new(WithBasedCasesFake {
+            fake: f.based.clone(),
+            real: based,
+        }),
+        std::rc::Rc::new(WithFilledCasesFake {
+            fake: f.filled.clone(),
+            real: filled,
+        }),
+        std::rc::Rc::new(WithLanguagesCasesFake {
+            fake: f.languages.clone(),
+            real: languages,
         }),
         std::rc::Rc::new(WithNamedCasesFake {
             fake: f.named.clone(),
@@ -249,6 +570,14 @@ pub fn new_ops(
         std::rc::Rc::new(WithPathsCasesFake {
             fake: f.paths.clone(),
             real: paths,
+        }),
+        std::rc::Rc::new(WithPlacedCasesFake {
+            fake: f.placed.clone(),
+            real: placed,
+        }),
+        std::rc::Rc::new(WithShapeCasesFake {
+            fake: f.shape.clone(),
+            real: shape,
         }),
     )
 }

@@ -110,6 +110,13 @@ pub trait HozoConfigOps {
     ///   - loaded: 読んだ設定
     ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `pluginDirs` に書いたとおり）
     fn vocabulary(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Selected, hozo_runtime::Error>;
+
+    /// units は op hozo.config.units: 単位（`[[emit]]`）と、オプション（`[options]`）を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error>;
 }
 
 /// HozoLintOps は名前空間 hozo.lint の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_lint に渡す。

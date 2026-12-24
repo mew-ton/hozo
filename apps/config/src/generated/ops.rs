@@ -47,6 +47,13 @@ pub trait Ops {
     ///   - loaded: 読んだ設定
     ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `pluginDirs` に書いたとおり）
     fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error>;
+
+    /// units は単位（`[[emit]]`）と、オプション（`[options]`）を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    fn units(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Units, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -73,9 +80,10 @@ pub trait Leaves {
 
     /// manifest はマニフェストを読む。読めなければ、ない。
     ///
-    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires` は、
-    ///   文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` は、文字列で、なければ、読めない。
-    /// - `vocabulary`、`transpiler`、`requires` がなければ、空。
+    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
+    ///   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
+    ///   なければ、読めない。
+    /// - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
     /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
     fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.manifest"))
@@ -223,26 +231,144 @@ pub trait Leaves {
     fn blocked_message(&self, found: &Blocked, reach: &Reach) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.blockedMessage"))
     }
+
+    /// lacking_message は鍵が欠けている単位のメッセージ。何番目の単位かを含む。文は、この op の実装が決める
+    fn lacking_message(&self, unit: &Unit) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.lackingMessage"))
+    }
+
+    /// outside_message は `out` が、ルートの下のディレクトリでない単位のメッセージ。何番目の単位かと、`out` の綴りを含む。文は、この op の実装が決める
+    fn outside_message(&self, unit: &Unit) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.outsideMessage"))
+    }
+
+    /// doubled_message は `transpilers` に、二度書いた名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn doubled_message(&self, unit: &Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.doubledMessage"))
+    }
+
+    /// transpiler_names はすべての単位の `transpilers` の名前を、書いた順に並べる。同じ名前が、二つの単位にあれば、二度並ぶ
+    fn transpiler_names(&self, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.transpilerNames"))
+    }
+
+    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順
+    fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.strayOptions"))
+    }
+
+    /// idle_options は `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順
+    fn idle_options(&self, options: &Vec<String>, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.idleOptions"))
+    }
+
+    /// stray_option_message は単位の `transpilers` にない、`[emit.options.<名前>]` のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn stray_option_message(&self, unit: &Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.strayOptionMessage"))
+    }
+
+    /// idle_option_message はどの単位の `transpilers` にもない、`[options.<名前>]` のメッセージ。名前を含む。文は、この op の実装が決める
+    fn idle_option_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.idleOptionMessage"))
+    }
+
+    /// overlaps は `out` が、同じディレクトリか、一方が他方の下にある、単位の組。並びは、`first` の順、同じ `first` なら、`second` の順。
+    ///
+    /// 比べるのは、`out` を、`/` で区切った要素でたどった先（`.` と、空の要素は、そのまま、`..` は、一つ上）: `gen/a` と
+    /// `./gen/a/` は、同じ。`gen/a/sub` は、`gen/a` の下。`gen/ab` は、`gen/a` の下でない。
+    fn overlaps(&self, units: &Vec<Unit>) -> Result<Vec<Overlap>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.overlaps"))
+    }
+
+    /// overlap_message は `out` が重なる、単位の組のメッセージ。二つの単位が何番目かを含む。文は、この op の実装が決める
+    fn overlap_message(&self, found: &Overlap) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.overlapMessage"))
+    }
+
+    /// resolved は使える単位一つを、入っているプラグインに照らす
+    fn resolved(&self, unit: &Unit, plugins: &Vec<Manifest>) -> Result<Resolved, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.resolved"))
+    }
+
+    /// shared_seams は `certain` の二つ以上のトランスパイラが、`seams` に書いたデコレータ。最初に出た順で、一度だけ
+    fn shared_seams(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.sharedSeams"))
+    }
+
+    /// unprovided_message はどのプラグインも提供しない名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn unprovided_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unprovidedMessage"))
+    }
+
+    /// contested_message は二つ以上のプラグインが提供する名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn contested_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.contestedMessage"))
+    }
+
+    /// mixed_message は `language` が、そろっていない単位のメッセージ。何番目の単位かと、トランスパイラごとの `language` を含む。文は、この op の実装が決める
+    fn mixed_message(&self, found: &Resolved) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.mixedMessage"))
+    }
+
+    /// unlisted_message は `transpilers` にない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn unlisted_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unlistedMessage"))
+    }
+
+    /// ambiguous_message は指すものが、一つに決まらない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn ambiguous_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.ambiguousMessage"))
+    }
+
+    /// uninstalled_message は入っていない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn uninstalled_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.uninstalledMessage"))
+    }
+
+    /// bases_message はベースが、ちょうど一つでない単位のメッセージ。何番目の単位かと、ベースの名前を含む。文は、この op の実装が決める
+    fn bases_message(&self, found: &Resolved) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.basesMessage"))
+    }
+
+    /// shared_seam_message は二つ以上のトランスパイラが、`seams` に書いたデコレータのメッセージ。何番目の単位かと、デコレータを含む。文は、この op の実装が決める
+    fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.sharedSeamMessage"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) based: std::rc::Rc<dyn BasedCases>,
+    pub(super) filled: std::rc::Rc<dyn FilledCases>,
+    pub(super) languages: std::rc::Rc<dyn LanguagesCases>,
     pub(super) named: std::rc::Rc<dyn NamedCases>,
     pub(super) paths: std::rc::Rc<dyn PathsCases>,
+    pub(super) placed: std::rc::Rc<dyn PlacedCases>,
+    pub(super) shape: std::rc::Rc<dyn ShapeCases>,
 }
 
 impl Impl {
     /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
+        based: std::rc::Rc<dyn BasedCases>,
+        filled: std::rc::Rc<dyn FilledCases>,
+        languages: std::rc::Rc<dyn LanguagesCases>,
         named: std::rc::Rc<dyn NamedCases>,
         paths: std::rc::Rc<dyn PathsCases>,
+        placed: std::rc::Rc<dyn PlacedCases>,
+        shape: std::rc::Rc<dyn ShapeCases>,
     ) -> Impl {
         Impl {
             leaves,
+            based,
+            filled,
+            languages,
             named,
             paths,
+            placed,
+            shape,
         }
     }
 
@@ -262,9 +388,10 @@ impl Impl {
 
     /// manifest はマニフェストを読む。読めなければ、ない。
     ///
-    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires` は、
-    ///   文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` は、文字列で、なければ、読めない。
-    /// - `vocabulary`、`transpiler`、`requires` がなければ、空。
+    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
+    ///   `seams` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
+    ///   なければ、読めない。
+    /// - `vocabulary`、`transpiler`、`requires`、`seams` がなければ、空。`language` がなければ、空の文字列。
     /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
     pub(crate) fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         self.leaves.manifest(file)
@@ -412,6 +539,109 @@ impl Impl {
     pub(crate) fn blocked_message(&self, found: &Blocked, reach: &Reach) -> Result<String, hozo_runtime::Error> {
         self.leaves.blocked_message(found, reach)
     }
+
+    /// lacking_message は鍵が欠けている単位のメッセージ。何番目の単位かを含む。文は、この op の実装が決める
+    pub(crate) fn lacking_message(&self, unit: &Unit) -> Result<String, hozo_runtime::Error> {
+        self.leaves.lacking_message(unit)
+    }
+
+    /// outside_message は `out` が、ルートの下のディレクトリでない単位のメッセージ。何番目の単位かと、`out` の綴りを含む。文は、この op の実装が決める
+    pub(crate) fn outside_message(&self, unit: &Unit) -> Result<String, hozo_runtime::Error> {
+        self.leaves.outside_message(unit)
+    }
+
+    /// doubled_message は `transpilers` に、二度書いた名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn doubled_message(&self, unit: &Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.doubled_message(unit, name)
+    }
+
+    /// transpiler_names はすべての単位の `transpilers` の名前を、書いた順に並べる。同じ名前が、二つの単位にあれば、二度並ぶ
+    pub(crate) fn transpiler_names(&self, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.transpiler_names(units)
+    }
+
+    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順
+    pub(crate) fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.stray_options(unit)
+    }
+
+    /// idle_options は `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順
+    pub(crate) fn idle_options(&self, options: &Vec<String>, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.idle_options(options, units)
+    }
+
+    /// stray_option_message は単位の `transpilers` にない、`[emit.options.<名前>]` のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn stray_option_message(&self, unit: &Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.stray_option_message(unit, name)
+    }
+
+    /// idle_option_message はどの単位の `transpilers` にもない、`[options.<名前>]` のメッセージ。名前を含む。文は、この op の実装が決める
+    pub(crate) fn idle_option_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.idle_option_message(name)
+    }
+
+    /// overlaps は `out` が、同じディレクトリか、一方が他方の下にある、単位の組。並びは、`first` の順、同じ `first` なら、`second` の順。
+    ///
+    /// 比べるのは、`out` を、`/` で区切った要素でたどった先（`.` と、空の要素は、そのまま、`..` は、一つ上）: `gen/a` と
+    /// `./gen/a/` は、同じ。`gen/a/sub` は、`gen/a` の下。`gen/ab` は、`gen/a` の下でない。
+    pub(crate) fn overlaps(&self, units: &Vec<Unit>) -> Result<Vec<Overlap>, hozo_runtime::Error> {
+        self.leaves.overlaps(units)
+    }
+
+    /// overlap_message は `out` が重なる、単位の組のメッセージ。二つの単位が何番目かを含む。文は、この op の実装が決める
+    pub(crate) fn overlap_message(&self, found: &Overlap) -> Result<String, hozo_runtime::Error> {
+        self.leaves.overlap_message(found)
+    }
+
+    /// resolved は使える単位一つを、入っているプラグインに照らす
+    pub(crate) fn resolved(&self, unit: &Unit, plugins: &Vec<Manifest>) -> Result<Resolved, hozo_runtime::Error> {
+        self.leaves.resolved(unit, plugins)
+    }
+
+    /// shared_seams は `certain` の二つ以上のトランスパイラが、`seams` に書いたデコレータ。最初に出た順で、一度だけ
+    pub(crate) fn shared_seams(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.shared_seams(found)
+    }
+
+    /// unprovided_message はどのプラグインも提供しない名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn unprovided_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unprovided_message(found, name)
+    }
+
+    /// contested_message は二つ以上のプラグインが提供する名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn contested_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.contested_message(found, name)
+    }
+
+    /// mixed_message は `language` が、そろっていない単位のメッセージ。何番目の単位かと、トランスパイラごとの `language` を含む。文は、この op の実装が決める
+    pub(crate) fn mixed_message(&self, found: &Resolved) -> Result<String, hozo_runtime::Error> {
+        self.leaves.mixed_message(found)
+    }
+
+    /// unlisted_message は `transpilers` にない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn unlisted_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unlisted_message(found, name)
+    }
+
+    /// ambiguous_message は指すものが、一つに決まらない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn ambiguous_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.ambiguous_message(found, name)
+    }
+
+    /// uninstalled_message は入っていない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn uninstalled_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.uninstalled_message(found, name)
+    }
+
+    /// bases_message はベースが、ちょうど一つでない単位のメッセージ。何番目の単位かと、ベースの名前を含む。文は、この op の実装が決める
+    pub(crate) fn bases_message(&self, found: &Resolved) -> Result<String, hozo_runtime::Error> {
+        self.leaves.bases_message(found)
+    }
+
+    /// shared_seam_message は二つ以上のトランスパイラが、`seams` に書いたデコレータのメッセージ。何番目の単位かと、デコレータを含む。文は、この op の実装が決める
+    pub(crate) fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.shared_seam_message(found, seam)
+    }
 }
 
 impl Ops for Impl {
@@ -437,5 +667,9 @@ impl Ops for Impl {
 
     fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error> {
         Impl::vocabulary(self, loaded, manifests)
+    }
+
+    fn units(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Units, hozo_runtime::Error> {
+        Impl::units(self, loaded, manifests)
     }
 }

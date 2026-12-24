@@ -23,12 +23,24 @@ impl Impl {
         });
     }
 
-    /// selection は読む語彙のファイルを選ぶ: プラグインのマニフェストを読んで、設定のツールに渡す
+    /// selection は読む語彙のファイルを選び、単位を確かめる: プラグインのマニフェストを読んで、設定のツールに渡す。返す診断は、語彙を選ぶときの
+    /// 診断と、単位の診断
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn selection(&self, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Selected, hozo_runtime::Error> {
         let manifests: Vec<hozo_common::generated::SourceFile> = self.files.manifest_files(&loaded.plugin_dirs)?;
-        return self.hozo_config.vocabulary(&loaded, &manifests);
+        let chosen: hozo_config::generated::Selected = self.hozo_config.vocabulary(&loaded, &manifests)?;
+        let checked: hozo_config::generated::Units = self.hozo_config.units(&loaded, &manifests)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&chosen.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&checked.diagnostics)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(hozo_config::generated::Selected {
+            files: <Vec<hozo_config::generated::VocabularyFile>>::clone(&chosen.files),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
+        });
     }
 
     /// opened は別のプロジェクト一つを読む: 設定と、その設定が選ぶ、仕様のファイル

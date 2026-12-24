@@ -4,6 +4,92 @@
 
 use super::*;
 
+/// Unit は単位（`[[emit]]`）一つ: `hozo.toml` に書いたとおり
+#[derive(Debug, Clone, PartialEq)]
+pub struct Unit {
+    /// 何番目の `[[emit]]` か。1 から数える
+    pub index: i64,
+    /// 出力する名前空間（`namespace`）。鍵がなければ、空の文字列
+    pub namespace: String,
+    /// トランスパイラの名前（`transpilers`）。書いた順。鍵がなければ、空
+    pub transpilers: Vec<String>,
+    /// 出力先のディレクトリ（`out`）。書いたとおりの綴り。鍵がなければ、空の文字列
+    pub out: String,
+    /// `[emit.options.<名前>]` の `<名前>`。バイトの辞書順
+    pub options: Vec<String>,
+}
+
+impl hozo_runtime::Json for Unit {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "index", &self.index)?;
+        hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
+        hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
+        hozo_runtime::json::write_field(&mut m, "out", &self.out)?;
+        hozo_runtime::json::write_field(&mut m, "options", &self.options)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Unit {
+    const NAME: &'static str = "hozo.config.Unit";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "index" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "namespace" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "transpilers" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "out" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "options" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            index: hozo_runtime::json::required(f0, "index")?,
+            namespace: hozo_runtime::json::required(f1, "namespace")?,
+            transpilers: hozo_runtime::json::required(f2, "transpilers")?,
+            out: hozo_runtime::json::required(f3, "out")?,
+            options: hozo_runtime::json::required(f4, "options")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Unit {}
+
+/// Unit の下書き。値を入れてから、Unit::build で仕上げる。
+pub struct UnitDraft {
+    pub index: i64,
+    pub namespace: String,
+    pub transpilers: Vec<String>,
+    pub out: String,
+    pub options: Vec<String>,
+}
+
+impl Unit {
+    /// 下書きから Unit を仕上げる。
+    pub fn build(draft: UnitDraft) -> Result<Unit, hozo_runtime::ValidationError> {
+        let value = Unit {
+            index: draft.index,
+            namespace: draft.namespace,
+            transpilers: draft.transpilers,
+            out: draft.out,
+            options: draft.options,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Loaded は読んだ設定
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loaded {
@@ -19,8 +105,10 @@ pub struct Loaded {
     pub plugin_dirs: Vec<String>,
     /// 語彙を読むプラグインの名前（`[hozo].vocabularies`）
     pub vocabularies: Vec<String>,
-    /// 単位に書いたトランスパイラの名前
-    pub transpilers: Vec<String>,
+    /// 読めた単位（`[[emit]]`）。書いた順
+    pub units: Vec<Unit>,
+    /// `[options.<名前>]` の `<名前>`。バイトの辞書順
+    pub options: Vec<String>,
     /// 配線の本体の上限（`[hozo].max_bindings`、`[hozo].max_nesting`）
     pub limits: hozo_lint::generated::Limits,
     /// 規則の重要度の設定（`[lint]`）
@@ -38,7 +126,8 @@ impl hozo_runtime::Json for Loaded {
         hozo_runtime::json::write_field(&mut m, "projects", &self.projects)?;
         hozo_runtime::json::write_field(&mut m, "pluginDirs", &self.plugin_dirs)?;
         hozo_runtime::json::write_field(&mut m, "vocabularies", &self.vocabularies)?;
-        hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
+        hozo_runtime::json::write_field(&mut m, "units", &self.units)?;
+        hozo_runtime::json::write_field(&mut m, "options", &self.options)?;
         hozo_runtime::json::write_field(&mut m, "limits", &self.limits)?;
         hozo_runtime::json::write_field(&mut m, "settings", &self.settings)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
@@ -64,6 +153,7 @@ impl hozo_runtime::json::Object for Loaded {
         let mut f7 = None;
         let mut f8 = None;
         let mut f9 = None;
+        let mut f10 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "file" => f0 = hozo_runtime::json::read_field(&mut a)?,
@@ -72,10 +162,11 @@ impl hozo_runtime::json::Object for Loaded {
                 "projects" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "pluginDirs" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "vocabularies" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "transpilers" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "limits" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "settings" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "diagnostics" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "units" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "options" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "limits" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "settings" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -86,10 +177,11 @@ impl hozo_runtime::json::Object for Loaded {
             projects: hozo_runtime::json::required(f3, "projects")?,
             plugin_dirs: hozo_runtime::json::required(f4, "pluginDirs")?,
             vocabularies: hozo_runtime::json::required(f5, "vocabularies")?,
-            transpilers: hozo_runtime::json::required(f6, "transpilers")?,
-            limits: hozo_runtime::json::required(f7, "limits")?,
-            settings: hozo_runtime::json::required(f8, "settings")?,
-            diagnostics: hozo_runtime::json::required(f9, "diagnostics")?,
+            units: hozo_runtime::json::required(f6, "units")?,
+            options: hozo_runtime::json::required(f7, "options")?,
+            limits: hozo_runtime::json::required(f8, "limits")?,
+            settings: hozo_runtime::json::required(f9, "settings")?,
+            diagnostics: hozo_runtime::json::required(f10, "diagnostics")?,
         })
     }
 }
@@ -104,7 +196,8 @@ pub struct LoadedDraft {
     pub projects: Vec<String>,
     pub plugin_dirs: Vec<String>,
     pub vocabularies: Vec<String>,
-    pub transpilers: Vec<String>,
+    pub units: Vec<Unit>,
+    pub options: Vec<String>,
     pub limits: hozo_lint::generated::Limits,
     pub settings: Vec<hozo_lint::generated::Setting>,
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
@@ -120,7 +213,8 @@ impl Loaded {
             projects: draft.projects,
             plugin_dirs: draft.plugin_dirs,
             vocabularies: draft.vocabularies,
-            transpilers: draft.transpilers,
+            units: draft.units,
+            options: draft.options,
             limits: draft.limits,
             settings: draft.settings,
             diagnostics: draft.diagnostics,
@@ -137,6 +231,10 @@ pub struct Transpiler {
     pub name: String,
     /// 依存する、トランスパイラとプラグインの名前（`requires`）
     pub requires: Vec<String>,
+    /// 出力する言語（`language`）。鍵がなければ、空の文字列
+    pub language: String,
+    /// 継ぎ目を書き出すデコレータの FQN（`seams`）。書いた順
+    pub seams: Vec<String>,
 }
 
 impl hozo_runtime::Json for Transpiler {
@@ -144,6 +242,8 @@ impl hozo_runtime::Json for Transpiler {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "requires", &self.requires)?;
+        hozo_runtime::json::write_field(&mut m, "language", &self.language)?;
+        hozo_runtime::json::write_field(&mut m, "seams", &self.seams)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -158,16 +258,22 @@ impl hozo_runtime::json::Object for Transpiler {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "requires" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "language" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "seams" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             name: hozo_runtime::json::required(f0, "name")?,
             requires: hozo_runtime::json::required(f1, "requires")?,
+            language: hozo_runtime::json::required(f2, "language")?,
+            seams: hozo_runtime::json::required(f3, "seams")?,
         })
     }
 }
@@ -178,6 +284,8 @@ impl hozo_runtime::Validate for Transpiler {}
 pub struct TranspilerDraft {
     pub name: String,
     pub requires: Vec<String>,
+    pub language: String,
+    pub seams: Vec<String>,
 }
 
 impl Transpiler {
@@ -186,13 +294,15 @@ impl Transpiler {
         let value = Transpiler {
             name: draft.name,
             requires: draft.requires,
+            language: draft.language,
+            seams: draft.seams,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
     }
 }
 
-/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのに読む所
+/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所
 #[derive(Debug, Clone, PartialEq)]
 pub struct Manifest {
     /// プラグインの名前: マニフェストのあるディレクトリの名前
@@ -984,6 +1094,242 @@ impl Others {
     pub fn build(draft: OthersDraft) -> Result<Others, hozo_runtime::ValidationError> {
         let value = Others {
             projects: draft.projects,
+            diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Overlap は `out` が重なる、二つの単位
+#[derive(Debug, Clone, PartialEq)]
+pub struct Overlap {
+    /// 先に書いた単位
+    pub first: Unit,
+    /// 後に書いた単位
+    pub second: Unit,
+}
+
+impl hozo_runtime::Json for Overlap {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "first", &self.first)?;
+        hozo_runtime::json::write_field(&mut m, "second", &self.second)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Overlap {
+    const NAME: &'static str = "hozo.config.Overlap";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "first" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "second" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            first: hozo_runtime::json::required(f0, "first")?,
+            second: hozo_runtime::json::required(f1, "second")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Overlap {}
+
+/// Overlap の下書き。値を入れてから、Overlap::build で仕上げる。
+pub struct OverlapDraft {
+    pub first: Unit,
+    pub second: Unit,
+}
+
+impl Overlap {
+    /// 下書きから Overlap を仕上げる。
+    pub fn build(draft: OverlapDraft) -> Result<Overlap, hozo_runtime::ValidationError> {
+        let value = Overlap {
+            first: draft.first,
+            second: draft.second,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Resolved は使える単位一つを、入っているプラグインに照らした材料。名前の並びは、どれも、最初に出た順で、同じ名前は、一度だけ。
+///
+/// トランスパイラの名前は、入っているプラグインのどれかが、`[[transpiler]]` で提供する名前。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Resolved {
+    pub unit: Unit,
+    /// `unit.transpilers` の名前のうち、どのプラグインも提供しないもの
+    pub unprovided: Vec<String>,
+    /// `unit.transpilers` の名前のうち、二つ以上のプラグインが提供するもの
+    pub contested: Vec<String>,
+    /// `unit.transpilers` の名前のうち、提供するプラグインが、ちょうど一つのものの、トランスパイラ。`unit.transpilers` の順
+    pub certain: Vec<Transpiler>,
+    /// `certain` の `requires` の名前のうち、トランスパイラの名前で、`unit.transpilers` にないもの
+    pub unlisted: Vec<String>,
+    /// `certain` の `requires` の名前のうち、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあるもの。
+    /// プラグインが、自分と同じ名前のトランスパイラを提供するのは、数えない
+    pub ambiguous: Vec<String>,
+    /// `certain` の `requires` の名前のうち、トランスパイラの名前でも、プラグインの名前でもないもの
+    pub uninstalled: Vec<String>,
+    /// ベースの名前: `certain` のうち、`requires` に、トランスパイラの名前が、一つもないもの
+    pub bases: Vec<String>,
+}
+
+impl hozo_runtime::Json for Resolved {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "unit", &self.unit)?;
+        hozo_runtime::json::write_field(&mut m, "unprovided", &self.unprovided)?;
+        hozo_runtime::json::write_field(&mut m, "contested", &self.contested)?;
+        hozo_runtime::json::write_field(&mut m, "certain", &self.certain)?;
+        hozo_runtime::json::write_field(&mut m, "unlisted", &self.unlisted)?;
+        hozo_runtime::json::write_field(&mut m, "ambiguous", &self.ambiguous)?;
+        hozo_runtime::json::write_field(&mut m, "uninstalled", &self.uninstalled)?;
+        hozo_runtime::json::write_field(&mut m, "bases", &self.bases)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Resolved {
+    const NAME: &'static str = "hozo.config.Resolved";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        let mut f5 = None;
+        let mut f6 = None;
+        let mut f7 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "unit" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "unprovided" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "contested" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "certain" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "unlisted" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "ambiguous" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "uninstalled" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "bases" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            unit: hozo_runtime::json::required(f0, "unit")?,
+            unprovided: hozo_runtime::json::required(f1, "unprovided")?,
+            contested: hozo_runtime::json::required(f2, "contested")?,
+            certain: hozo_runtime::json::required(f3, "certain")?,
+            unlisted: hozo_runtime::json::required(f4, "unlisted")?,
+            ambiguous: hozo_runtime::json::required(f5, "ambiguous")?,
+            uninstalled: hozo_runtime::json::required(f6, "uninstalled")?,
+            bases: hozo_runtime::json::required(f7, "bases")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Resolved {}
+
+/// Resolved の下書き。値を入れてから、Resolved::build で仕上げる。
+pub struct ResolvedDraft {
+    pub unit: Unit,
+    pub unprovided: Vec<String>,
+    pub contested: Vec<String>,
+    pub certain: Vec<Transpiler>,
+    pub unlisted: Vec<String>,
+    pub ambiguous: Vec<String>,
+    pub uninstalled: Vec<String>,
+    pub bases: Vec<String>,
+}
+
+impl Resolved {
+    /// 下書きから Resolved を仕上げる。
+    pub fn build(draft: ResolvedDraft) -> Result<Resolved, hozo_runtime::ValidationError> {
+        let value = Resolved {
+            unit: draft.unit,
+            unprovided: draft.unprovided,
+            contested: draft.contested,
+            certain: draft.certain,
+            unlisted: draft.unlisted,
+            ambiguous: draft.ambiguous,
+            uninstalled: draft.uninstalled,
+            bases: draft.bases,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Units は単位を確かめた結果
+#[derive(Debug, Clone, PartialEq)]
+pub struct Units {
+    /// 使える単位。書いた順
+    pub units: Vec<Unit>,
+    /// 単位と、オプションの誤り。マニフェストの誤りは、op `vocabulary` が返す
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Json for Units {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "units", &self.units)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Units {
+    const NAME: &'static str = "hozo.config.Units";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "units" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            units: hozo_runtime::json::required(f0, "units")?,
+            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Units {}
+
+/// Units の下書き。値を入れてから、Units::build で仕上げる。
+pub struct UnitsDraft {
+    pub units: Vec<Unit>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl Units {
+    /// 下書きから Units を仕上げる。
+    pub fn build(draft: UnitsDraft) -> Result<Units, hozo_runtime::ValidationError> {
+        let value = Units {
+            units: draft.units,
             diagnostics: draft.diagnostics,
         };
         hozo_runtime::Validate::validate(&value)?;
