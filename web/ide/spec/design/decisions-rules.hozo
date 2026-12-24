@@ -1,0 +1,95 @@
+// Web IDE 自身の Phase 2b（Modeled）：DMN 決定表（書き戻し／起案適用可否判定・ハーネスレベル判定・ノード見た目オーバーレイ判定）（決定 WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR24・WEBIDE_ADR25）。
+
+/** `SpecOp[]` の書き戻し・起案適用可否を決める DMN 決定表 */
+namespace hozo.ide.core.patch {
+  /** `SpecOp` 適用可否判定の入力条件 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model PatchCheckInput {
+    /** 対象ファイルに構文エラーが残っているか */
+    targetFileHasSyntaxError: boolean;
+    /** 変更・削除・リネーム対象の FQN が最新正本に存在するか（新規追加時は `true`） */
+    targetExists: boolean;
+    /** 追加・リネーム・移動先の FQN が既存宣言と衝突するか */
+    destinationNameCollides: boolean;
+    /** 書き戻し直前のディスク側ファイルハッシュが期待ハッシュと一致するか */
+    fileHashMatches: boolean;
+  }
+
+  /**
+   * `SpecOp` 適用可否の意味的分類（DMN 決定表）。
+   * 優先順：`StaleHash` → `BlockedBySyntaxError` → `MissingTarget` → `DuplicateSymbol` → `Applicable`。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export classify PatchVerdict of PatchCheckInput {
+    /** 全条件を満たし、安全に `SourcePatch[]` 書き戻しを実行できる */
+    Applicable;
+    /** 外部変更によりファイルハッシュが不一致（`FileWriteConflict` として再読み込みを促す） */
+    StaleHash;
+    /** 対象ファイルに構文エラーがあり安全な部分書き戻し範囲を確定できない（`SyntaxErrorBlocksPatch`） */
+    BlockedBySyntaxError;
+    /** 対象 FQN が最新正本から消えている（`TargetElementNotFound` / `Proposal` は `Conflicted` へ） */
+    MissingTarget;
+    /** 追加・リネーム先 FQN が既存宣言と衝突している（`DuplicateSymbolConflict` / `Proposal` は `Conflicted` へ） */
+    DuplicateSymbol;
+  }
+}
+
+/** ハーネスレベル算出およびボード上ノード見た目オーバーレイの DMN 決定表 */
+namespace hozo.ide.core.projection {
+  /** 仕様要素 1 件のハーネスレベル判定入力（`spec/glossary.hozo` 準拠：決定 REPO_ADR183・WEBIDE_ADR18） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model HarnessCheckInput {
+    kind: hozo.ide.core.types.ElementKind;
+    /** 実装本体または検証テストが仕様から完全に自動生成されるか */
+    hasGeneratedBody: boolean;
+    /** 必須テストケース（単体・結合・E2E・要求テスト等）が契約として定まっているか */
+    hasTestContract: boolean;
+    /** 型やインターフェースのスケルトンだけが生成されるか */
+    hasTypedSkeleton: boolean;
+    /** 機械的制約を掛けない注記要素（アクター・ADR・自由付箋等）か */
+    isAnnotationOnly: boolean;
+  }
+
+  /** 要素 1 件のハーネスレベル判定表（レベル 0〜4） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export classify ElementHarnessRule of HarnessCheckInput {
+    /** レベル 4：自動生成（`HarnessLevel.Generated`） */
+    Level4Generated;
+    /** レベル 3：テスト契約（`HarnessLevel.TestContract`） */
+    Level3TestContract;
+    /** レベル 2：スケルトン（`HarnessLevel.Skeleton`） */
+    Level2Skeleton;
+    /** レベル 1：注記のみ（`HarnessLevel.AnnotationOnly`） */
+    Level1Annotation;
+    /** レベル 0：表現不能（`HarnessLevel.Unexpressible`） */
+    Level0Unexpressible;
+  }
+
+  /** ボード上 1 ノードの見た目スタイル決定入力（`REPO_ADR182` 下描きと墨入れ・診断赤専用・見た目切替） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model NodeStyleInput {
+    visualMode: hozo.ide.core.board.VisualMode;
+    /** 保留中 AI `Proposal` による未確定下描きノードか */
+    isPendingProposalSketch: boolean;
+    /** 診断エラーまたは未処理例外が紐づいているか */
+    hasDiagnosticError: boolean;
+  }
+
+  /**
+   * ボード上 1 ノードの描画スタイル分類（DMN 決定表）。
+   * AI 下描き（破線・藍紫）と診断エラー（朱赤）を確定済み通常表示（実線・墨藍）から明確に分離する（決定 REPO_ADR182）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export classify NodeRenderStyle of NodeStyleInput {
+    /** 確定済み通常表示（実線・墨藍） */
+    StandardInk;
+    /** AI 未承認下描き表示（破線・藍紫 `--hozo-proposal`） */
+    ProposalSketch;
+    /** 診断エラー強調表示（朱赤 `--hozo-error`、エラー・契約違反専用） */
+    ErrorHighlighted;
+    /** ICONIX ロバストネスアイコン表示（境界／制御／実体） */
+    RobustnessOverlay;
+    /** ハーネスレベル数字アイコン表示（`4`〜`0` の数字を必ず併記） */
+    HarnessOverlay;
+  }
+}

@@ -1,0 +1,280 @@
+// Web IDE 自身の Phase 3（Wired）：WASM 純粋コア（`hozo.ide.core.patch`・`hozo.ide.core.proposal`・`hozo.ide.core.projection`）の正常系配線（決定 WEBIDE_ADR24・WEBIDE_ADR26）。
+// OS I/O へ一切触れず（決定 REPO_ADR166）、ファイル集合から解析・`SourcePatch[]` 書き戻し計画・`ProposalCandidate` 選択・仮想適用後の作図 ViewModel 差分（`DiagramViewDiff`）・画面 View Model プロジェクションを純粋に計算する。
+
+/** `SpecOp[]` → `SourcePatch[]` 書き戻し計画の正常系配線 */
+namespace hozo.ide.core.patch {
+  /** ハッシュ不一致の詳細（例外送出用の補助モデル） */
+  model StaleHashDetail {
+    path: fs.Path;
+    expectedHash: hozo.ide.core.types.ContentHash;
+    actualHash: hozo.ide.core.types.ContentHash;
+  }
+
+  /** 最新 `.hozo` ファイル群を `apps/analyzer` の構文木へ照合し、適用可否判定の入力条件を算出する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  fn checkPatchApplicability(
+    files: hozo.ide.core.types.SourceFile[],
+    ops: SpecOp[]
+  ): PatchCheckInput;
+
+  /** 適用可能と判定された `SpecOp[]` に対し、`apps/analyzer` の `Span` から最小限の部分置換 `SourcePatch[]` を組み立てる（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  fn buildSourcePatches(
+    files: hozo.ide.core.types.SourceFile[],
+    ops: SpecOp[]
+  ): PatchPlan;
+
+  /** ハッシュ不一致の対象ファイルとハッシュ詳細を特定する（葉） */
+  fn describeStaleHash(files: hozo.ide.core.types.SourceFile[], ops: SpecOp[]): StaleHashDetail;
+
+  /** 構文エラーでブロックされた対象ファイルパスを特定する（葉） */
+  fn locateSyntaxErrorFile(files: hozo.ide.core.types.SourceFile[], ops: SpecOp[]): fs.Path;
+
+  /** 見つからなかった対象要素参照を特定する（葉） */
+  fn locateMissingTarget(files: hozo.ide.core.types.SourceFile[], ops: SpecOp[]): hozo.ide.core.types.ElementRef;
+
+  /** 既存宣言と衝突した FQN を特定する（葉） */
+  fn locateDuplicateSymbol(files: hozo.ide.core.types.SourceFile[], ops: SpecOp[]): hozo.ide.core.types.ElementFqn;
+
+  /**
+   * 人の直接編集または AI 起案採択で渡された `SpecOp[]` を DMN 決定表 `PatchVerdict` で検証し、
+   * 安全な `SourcePatch[]` 書き戻し計画（`PatchPlan`）を生成する共通パイプライン。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn planSpecPatch(
+    files: hozo.ide.core.types.SourceFile[],
+    ops: SpecOp[]
+  ): PatchPlan {
+    val check = checkPatchApplicability(files, ops);
+    return match (check by PatchVerdict) {
+      Applicable => buildSourcePatches(files, ops);
+      StaleHash => {
+        val info = describeStaleHash(files, ops);
+        throw hozo.ide.core.workspace.FileWriteConflict(info.path, info.expectedHash, info.actualHash);
+      };
+      BlockedBySyntaxError => {
+        val badPath = locateSyntaxErrorFile(files, ops);
+        throw SyntaxErrorBlocksPatch(badPath);
+      };
+      MissingTarget => {
+        val missing = locateMissingTarget(files, ops);
+        throw TargetElementNotFound(missing);
+      };
+      DuplicateSymbol => {
+        val dupFqn = locateDuplicateSymbol(files, ops);
+        throw DuplicateSymbolConflict(dupFqn);
+      };
+    };
+  }
+
+  /** `PatchPlan` の `SourcePatch[]` をメモリ上のファイル群へ適用し、書込バッチ（`WriteFileOp[]`）へ変換する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn buildWriteBatch(
+    files: hozo.ide.core.types.SourceFile[],
+    plan: PatchPlan
+  ): hozo.ide.bridge.FileBatchPayload;
+
+  /** `PatchPlan` をメモリ上へ仮適用した仮想ファイル群を返す（下描きプレビュー・ViewModel 差分算出用、ディスクへ書かない）（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn applyPatchesInMemory(
+    files: hozo.ide.core.types.SourceFile[],
+    plan: PatchPlan
+  ): hozo.ide.core.types.SourceFile[];
+}
+
+/** AI 提案（`YesNo` / `Choice`）の修正案選択・採択計画の正常系配線 */
+namespace hozo.ide.core.proposal {
+  /** 提案内から採択またはプレビュー対象の 1 修正案（`ProposalCandidate`）を取り出す（`YesNo` なら単一案、`Choice` なら指定 `candidateId` 必須）（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn selectCandidate(
+    proposal: ProposalDocument,
+    candidateId: hozo.ide.core.types.CandidateId?
+  ): ProposalCandidate
+    throws CandidateNotFound, CandidateChoiceRequired;
+
+  /**
+   * 保留中の AI 提案から指定した修正案（`ProposalCandidate`）を採択するための `PatchPlan` を生成する。
+   * 人の直接編集と同じ `hozo.ide.core.patch.planSpecPatch` を呼び出して墨入れ計画を作る。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn planAcceptProposal(
+    files: hozo.ide.core.types.SourceFile[],
+    proposal: ProposalDocument,
+    candidateId: hozo.ide.core.types.CandidateId?
+  ): hozo.ide.core.patch.PatchPlan {
+    return match (proposal by ProposalLifecycle) {
+      Pending => planCandidatePatch(files, proposal, candidateId);
+      Accepted => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Rejected => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Withdrawn => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Conflicted => throw ProposalConflict(proposal.id, proposal.summary);
+    };
+  }
+
+  /** `Pending` 状態の提案から案を取り出して `PatchPlan` を作る内部配線 */
+  fn planCandidatePatch(
+    files: hozo.ide.core.types.SourceFile[],
+    proposal: ProposalDocument,
+    candidateId: hozo.ide.core.types.CandidateId?
+  ): hozo.ide.core.patch.PatchPlan {
+    val candidate = selectCandidate(proposal, candidateId);
+    return hozo.ide.core.patch.planSpecPatch(files, candidate.ops);
+  }
+
+  /** 提案ステータス更新（`Accepted` / `Rejected`）を `.hozo/local/proposals/<id>.json` 向けの書込操作へ変換する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn buildProposalStatusWrite(
+    proposal: ProposalDocument,
+    nextStatus: ProposalStatus,
+    chosenCandidateId: hozo.ide.core.types.CandidateId?
+  ): hozo.ide.bridge.WriteFileOp;
+}
+
+/** ワークスペーススナップショットから作図 ViewModel・診断・ハーネスレベル・作図 ViewModel 差分を導出するプロジェクション */
+namespace hozo.ide.core.projection {
+  /** 作図 ViewModel 上の 1 ノード表示要素（ソースコード解析結果から投影） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model NodeView {
+    element: hozo.ide.core.types.ElementRef;
+    label: string;
+    harnessLevel: hozo.ide.core.types.HarnessLevel;
+    hasDiagnosticError: boolean;
+  }
+
+  /** 作図 ViewModel 上の 1 エッジ／矢印表示要素（呼出・遷移・境界接続・データ流等） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model EdgeView {
+    edgeKey: string;
+    source: hozo.ide.core.types.ElementRef;
+    target: hozo.ide.core.types.ElementRef;
+    label: string;
+  }
+
+  /** 表形式ビュー（状態遷移表・DMN・IFML 表・Read/Effect 表・例外設計表）の 1 行表示要素 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model TableRowView {
+    rowKey: string;
+    cells: string[];
+  }
+
+  /** 対象作図（ボードまたは表）の現在の ViewModel（`.hozo` ソースコード全体から導出） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model DiagramViewModel {
+    method: hozo.ide.core.types.MethodKind?;
+    nodes: NodeView[];
+    edges: EdgeView[];
+    rows: TableRowView[];
+  }
+
+  /** 作図 ViewModel 要素の差分種別（UI 下描き／2 版比較の共通表現） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export union ViewDiffKind {
+    /** 提案適用後に新しく現れる要素（破線・藍紫 `--hozo-proposal` で描画） */
+    Added: "added";
+    /** 既存要素のラベル・属性・ハーネスレベル・セル値が変わる要素（変更前後を重ね比較） */
+    Modified: "modified";
+    /** 提案適用後に消える要素（破線＋取り消し表現で描画） */
+    Removed: "removed";
+  }
+
+  /** ノード 1 件の ViewModel 差分 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model NodeViewDiff {
+    kind: ViewDiffKind;
+    before: NodeView?;
+    after: NodeView?;
+  }
+
+  /** エッジ 1 件の ViewModel 差分 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model EdgeViewDiff {
+    kind: ViewDiffKind;
+    before: EdgeView?;
+    after: EdgeView?;
+  }
+
+  /** 表行 1 件の ViewModel 差分 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model TableRowDiff {
+    kind: ViewDiffKind;
+    before: TableRowView?;
+    after: TableRowView?;
+  }
+
+  /** 提案適用前後の診断増減（解消されるエラー／新たに増えるエラー） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model DiagnosticDiff {
+    added: hozo.ide.core.types.Diagnostic[];
+    resolved: hozo.ide.core.types.Diagnostic[];
+  }
+
+  /**
+   * 現在の作図 ViewModel（`base`）と提案仮適用後の作図 ViewModel（`proposed`）を比較した UI 差分。
+   * UI は生の `SourcePatch` や `SpecOp` を自前解釈せず、この ViewModel 差分をそのまま下描きオーバーレイとして描画する（決定 WEBIDE_ADR26）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model DiagramViewDiff {
+    method: hozo.ide.core.types.MethodKind?;
+    nodeDiffs: NodeViewDiff[];
+    edgeDiffs: EdgeViewDiff[];
+    rowDiffs: TableRowDiff[];
+    diagnosticDiff: DiagnosticDiff;
+  }
+
+  /** WASM コアが 1 回の再解析で UI へ返す導出結果一式 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model WorkspaceProjection {
+    diagnostics: hozo.ide.core.types.Diagnostic[];
+    canvasVm: hozo.ide.ui.CanvasVm;
+    diagramVm: DiagramViewModel;
+    orphanedPlacementCount: int;
+    offBoardElementCount: int;
+    pendingProposalCount: int;
+  }
+
+  /** `WorkspaceSnapshot` 全体を `apps/config`・`apps/analyzer`・`apps/lint` で純粋解析し、作図 ViewModel・ハーネスレベル・`CanvasVm` を導出する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn analyzeAndProject(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    activeBoardId: hozo.ide.core.types.BoardId?
+  ): WorkspaceProjection;
+
+  /** スナップショット内の `specFiles` だけを仮適用後ファイル群へ差し替えた仮想スナップショットを組み立てる（葉） */
+  fn withVirtualSpecFiles(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    patchedFiles: hozo.ide.core.types.SourceFile[]
+  ): hozo.ide.bridge.WorkspaceSnapshot;
+
+  /** 2 つの `WorkspaceProjection`（現在 vs 提案仮適用後、または 2 版比較）から作図 ViewModel 差分と診断差分を算出する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn diffProjections(
+    base: WorkspaceProjection,
+    proposed: WorkspaceProjection
+  ): DiagramViewDiff;
+
+  /** `ProposalCandidate` 1 件をメモリ上へ仮適用して仮想スナップショットを作る内部配線 */
+  fn buildVirtualSnapshot(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    candidate: hozo.ide.core.proposal.ProposalCandidate
+  ): hozo.ide.bridge.WorkspaceSnapshot {
+    val plan = hozo.ide.core.patch.planSpecPatch(snapshot.specFiles, candidate.ops);
+    val patchedFiles = hozo.ide.core.patch.applyPatchesInMemory(snapshot.specFiles, plan);
+    return withVirtualSpecFiles(snapshot, patchedFiles);
+  }
+
+  /**
+   * 修正案（`ProposalCandidate`）をメモリ上へ仮適用して再解析・再プロジェクションし、
+   * 現在の作図 ViewModel との差分（`DiagramViewDiff`：間接的な波及・到達例外・ハーネス変化も含む）を算出する。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn previewCandidateViewDiff(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    candidate: hozo.ide.core.proposal.ProposalCandidate,
+    activeBoardId: hozo.ide.core.types.BoardId?
+  ): DiagramViewDiff {
+    val baseProj = analyzeAndProject(snapshot, activeBoardId);
+    val virtualSnap = buildVirtualSnapshot(snapshot, candidate);
+    val proposedProj = analyzeAndProject(virtualSnap, activeBoardId);
+    return diffProjections(baseProj, proposedProj);
+  }
+}

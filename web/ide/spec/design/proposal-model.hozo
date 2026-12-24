@@ -1,22 +1,24 @@
-// Web IDE 自身の Phase 2a（StructureModeled）：人の編集と AI の下描き（`Proposal`）が共有する意味的操作 `SpecOp[]` と `.hozo/local/proposals/*.json` モデル（決定 WEBIDE_ADR3・WEBIDE_ADR8・WEBIDE_ADR24・REPO_ADR182）。
+// Web IDE 自身の Phase 2a〜3：人の編集と AI の下描き（`Proposal`）が共有する意味的操作 `SpecOp[]`・`SourcePatch[]` 書き戻し計画、および `ProposalKind`（`YesNo` / `Choice`）＋案単位 `ProposalCandidate` モデル（決定 WEBIDE_ADR3・WEBIDE_ADR8・WEBIDE_ADR24・WEBIDE_ADR26・REPO_ADR182）。
 
 /** 人の UI 編集と AI 起案採択で共有する意味的操作と書き戻し計画 */
 namespace hozo.ide.core.patch {
   /**
    * `.hozo` 正本に対する意味的操作 1 件。
    * 14 手法すべての編集操作・AI 起案（`propose*`）をこの閉じた操作列へ正規化し、
-   * 下描き（未適用 `SpecOp[]`）と墨入れ（最新構文木からの `TextEdit[]` 適用）で同一パイプラインを共有する。
+   * 下描き（未適用 `SpecOp[]`）と墨入れ（最新構文木からの `SourcePatch[]` 適用）で同一パイプラインを共有する。
    */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   export union SpecOp {
     /** 名前空間を新規追加する */
     AddNamespace: {
+      opKind: "add_namespace";
       fqn: hozo.ide.core.types.ElementFqn;
       targetFile: fs.Path;
       doc: string;
     };
     /** 名前空間内へ宣言（`model` / `scalar` / `union` / `state` / `classify` / `exception` / `fn` / `decorator` / `ambient`）を追加する */
     AddDeclaration: {
+      opKind: "add_declaration";
       parentNamespace: hozo.ide.core.types.ElementFqn;
       targetFile: fs.Path;
       kind: hozo.ide.core.types.ElementKind;
@@ -26,26 +28,31 @@ namespace hozo.ide.core.patch {
     };
     /** 既存宣言を削除する */
     RemoveDeclaration: {
+      opKind: "remove_declaration";
       target: hozo.ide.core.types.ElementRef;
     };
     /** 宣言またはメンバーをリネームし、参照箇所およびボード配置 FQN を連動更新する */
     RenameSymbol: {
+      opKind: "rename_symbol";
       target: hozo.ide.core.types.ElementRef;
       newName: string;
     };
     /** 宣言を別の名前空間（C4 境界・UML 境界）へ移動する */
     MoveNamespace: {
+      opKind: "move_namespace";
       target: hozo.ide.core.types.ElementRef;
       destinationNamespace: hozo.ide.core.types.ElementFqn;
       targetFile: fs.Path?;
     };
     /** 宣言またはメンバーの doc コメント（例外方針メモや仕様説明を含む）を更新する */
     UpdateDocComment: {
+      opKind: "update_doc_comment";
       target: hozo.ide.core.types.ElementRef;
       doc: string;
     };
     /** `model` フィールド・`union` アーム・`classify` ケースを追加する */
     AddMember: {
+      opKind: "add_member";
       owner: hozo.ide.core.types.ElementRef;
       memberName: string;
       memberSource: string;
@@ -53,6 +60,7 @@ namespace hozo.ide.core.patch {
     };
     /** 既存メンバーの定義または doc コメントを更新する */
     UpdateMember: {
+      opKind: "update_member";
       owner: hozo.ide.core.types.ElementRef;
       memberName: string;
       memberSource: string;
@@ -60,41 +68,47 @@ namespace hozo.ide.core.patch {
     };
     /** 既存メンバーを削除する */
     RemoveMember: {
+      opKind: "remove_member";
       owner: hozo.ide.core.types.ElementRef;
       memberName: string;
     };
     /** 語彙デコレータ（`@prd.*`・`@db.*`・`@ui.*`・`@html.*`・`@valid.*`・境界例外デコレータ等）を付与・更新する */
     SetDecorator: {
+      opKind: "set_decorator";
       target: hozo.ide.core.types.ElementRef;
       decoratorName: string;
       argsSource: string?;
     };
     /** 付与済みデコレータを外す */
     RemoveDecorator: {
+      opKind: "remove_decorator";
       target: hozo.ide.core.types.ElementRef;
       decoratorName: string;
     };
     /** `fn` / `decorator fn` の配線本体（`match`・`for`・`disjoint`・`try-catch`・呼び出し列）を更新する */
     UpdateWiringBody: {
+      opKind: "update_wiring_body";
       target: hozo.ide.core.types.ElementRef;
       bodySource: string;
     };
     /** `fn` の `throws` 契約を更新する */
     UpdateThrows: {
+      opKind: "update_throws";
       target: hozo.ide.core.types.ElementRef;
       exceptions: hozo.ide.core.types.ElementFqn[];
     };
     /** `effect fn` / `fn` の `effects` / `reads` 節を更新する */
     UpdateEffectsClause: {
+      opKind: "update_effects_clause";
       target: hozo.ide.core.types.ElementRef;
       clauseSource: string;
     };
   }
 
-  /** `SpecOp[]` を最新 `.hozo` 構文木へ照合して算出した書き戻し計画 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  /** `SpecOp[]` を最新 `.hozo` 構文木（`apps/analyzer` の `Span`）へ照合して算出した書き戻し計画 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   export model PatchPlan {
-    edits: hozo.ide.core.types.TextEdit[];
+    patches: hozo.ide.core.types.SourcePatch[];
     affectedElements: hozo.ide.core.types.ElementRef[];
     expectedHashes: hozo.ide.core.types.SourceFile[];
   }
@@ -114,7 +128,31 @@ namespace hozo.ide.core.patch {
 
 /** AI 起案（`Proposal`）の永続化モデルとローカル共有状態（`.hozo/local/proposals/*.json`） */
 namespace hozo.ide.core.proposal {
-  /** `Proposal` のライフサイクル状態（詳細な遷移表は Phase 2b で定義） */
+  /** 提案の種別（単一案の可否か、複数案からの選択か：決定 WEBIDE_ADR26） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export union ProposalKind {
+    /** 単一の修正案（`candidates` 1 件）を受け入れるか却下するか（Yes / No） */
+    YesNo: "yes_no";
+    /** 同じ論点に対する複数の修正案（`candidates` 複数件）を見比べて 1 案を選ぶ、または全却下する（Choice） */
+    Choice: "choice";
+  }
+
+  /** 1 つの提案（`ProposalDocument`）に含まれる修正案 1 件の単位 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model ProposalCandidate {
+    id: hozo.ide.core.types.CandidateId;
+    /** 案の見出し（例：「案 A：境界デコレータで一括対処」） */
+    label: string;
+    /** この案の理由・トレードオフ */
+    rationale: string;
+    /** AI の推奨案か */
+    recommended: boolean;
+    targetRefs: hozo.ide.core.types.ElementRef[];
+    ops: hozo.ide.core.patch.SpecOp[];
+    baseSpecHashes: hozo.ide.core.types.ContentHash[];
+  }
+
+  /** `Proposal` のライフサイクル状態 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export union ProposalStatus {
     /** 保留中（ボード・表上に破線の下描きとして表示） */
@@ -129,16 +167,19 @@ namespace hozo.ide.core.proposal {
     Conflicted: "conflicted";
   }
 
-  /** AI の未承認案 1 件（`.hozo/local/proposals/<id>.json`、1 起案 1 ファイル・ローカル専用） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  /**
+   * AI の提案 1 件（`.hozo/local/proposals/<id>.json`、1 提案 1 ファイル・ローカル専用）。
+   * 複数選択肢がある場合も 1 つの `ProposalDocument`（`kind: Choice`）として束ね、修正案を `candidates` で持つ（決定 WEBIDE_ADR26）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   export model ProposalDocument {
     id: hozo.ide.core.types.ProposalId;
+    kind: ProposalKind;
     summary: string;
     rationale: string;
     sourceMethod: hozo.ide.core.types.MethodKind?;
-    targetRefs: hozo.ide.core.types.ElementRef[];
-    ops: hozo.ide.core.patch.SpecOp[];
-    baseSpecHashes: hozo.ide.core.types.ContentHash[];
+    candidates: ProposalCandidate[];
+    chosenCandidateId: hozo.ide.core.types.CandidateId?;
     status: ProposalStatus;
     createdBy: string;
     createdAt: datetime;
@@ -159,6 +200,17 @@ namespace hozo.ide.core.proposal {
     id: hozo.ide.core.types.ProposalId,
     current: ProposalStatus
   );
+
+  /** 指定された修正案（`CandidateId`）が提案内に存在しない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export exception CandidateNotFound(
+    proposalId: hozo.ide.core.types.ProposalId,
+    candidateId: hozo.ide.core.types.CandidateId
+  );
+
+  /** `Choice` 型の提案で採択する修正案が指定されていない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export exception CandidateChoiceRequired(proposalId: hozo.ide.core.types.ProposalId);
 
   /** 正本との意味的競合により起案をそのまま適用できない */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
