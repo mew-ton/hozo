@@ -1,5 +1,5 @@
 # namespace がない単位と、out が空の単位 → CFG_REQ5 が二つ（位置はどちらも hozo.toml）。一つ目の単位は正しいので残る
-# ERROR: CFG_REQ5
+# ERROR: CFG_REQ5, CFG_REQ5
 [hozo]
 plugin_dirs = ["plugins"]
 
