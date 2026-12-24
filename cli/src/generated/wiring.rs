@@ -7,10 +7,14 @@ use super::*;
 impl Impl {
     /// spec_files は仕様のファイルを読む: 設定の `sources` に合うファイルと、`imports` に合うファイル
     ///
+    /// 引数:
+    ///   - root: その設定のプロジェクトのディレクトリ（作業ディレクトリからの相対パス）
+    ///   - loaded: 読んだ設定
+    ///
     /// Reads: hozo.cli.files
-    pub(crate) fn spec_files(&self, loaded: &hozo_config::generated::Loaded) -> Result<SpecFiles, hozo_runtime::Error> {
-        let listed: Vec<hozo_common::generated::SourceFile> = self.files.source_files(&loaded.sources, &loaded.plugin_dirs)?;
-        let imported: Vec<hozo_config::generated::Imported> = self.files.imported_files(&loaded.imports, &loaded.plugin_dirs)?;
+    pub(crate) fn spec_files(&self, root: &String, loaded: &hozo_config::generated::Loaded) -> Result<SpecFiles, hozo_runtime::Error> {
+        let listed: Vec<hozo_common::generated::SourceFile> = self.files.source_files(&root, &loaded.sources, &loaded.plugin_dirs)?;
+        let imported: Vec<hozo_config::generated::Imported> = self.files.imported_files(&root, &loaded.imports, &loaded.plugin_dirs)?;
         let files: Vec<hozo_common::generated::SourceFile> = self.merged(&listed, &imported)?;
         let barren: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.barren(&loaded, &imported)?;
         return Ok(SpecFiles {
@@ -27,17 +31,45 @@ impl Impl {
         return self.hozo_config.vocabulary(&loaded, &manifests);
     }
 
-    /// checked は解析し、返った IR を、リンターで確かめる。返すのは、解析の診断と、リンターの診断
+    /// opened は別のプロジェクト一つを読む: 設定と、その設定が選ぶ、仕様のファイル
+    ///
+    /// 引数:
+    ///   - dir: プロジェクトのディレクトリ（`Located.dir`）
+    ///   - file: そのディレクトリの `hozo.toml`
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn opened(&self, dir: &String, file: &hozo_common::generated::SourceFile) -> Result<Opening, hozo_runtime::Error> {
+        let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&Some(<hozo_common::generated::SourceFile>::clone(&file)))?;
+        let spec: SpecFiles = self.spec_files(&dir, &loaded)?;
+        return Ok(Opening {
+            loaded: <hozo_config::generated::Loaded>::clone(&loaded),
+            files: <Vec<hozo_common::generated::SourceFile>>::clone(&spec.files),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&spec.diagnostics),
+        });
+    }
+
+    /// checked は解析し、返った IR を、リンターで確かめる。返すのは、解析の診断と、解析が、読めないと返したプロジェクトの診断と、リンターの診断
     ///
     /// 引数:
     ///   - sources: 仕様のファイル
     ///   - vocabulary: 語彙のファイル
     ///   - loaded: 読んだ設定
-    pub(crate) fn checked(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&sources, &vocabulary, &Vec::new())?;
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - others: 解析に渡す、別のプロジェクト
+    pub(crate) fn checked(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, others: &Vec<hozo_config::generated::Other>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut projects: Vec<hozo_analyzer::generated::ProjectFiles> = Vec::new();
+        for other in others.iter() {
+            projects.push(hozo_analyzer::generated::ProjectFiles {
+                dir: <String>::clone(&other.dir),
+                direct: <bool>::clone(&other.direct),
+                files: <Vec<hozo_common::generated::SourceFile>>::clone(&other.files),
+            });
+        }
+        let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&sources, &vocabulary, &projects)?;
+        let stuck: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.misread(&loaded, &reach, &analysis.unreadable)?;
         let linted: Vec<hozo_common::generated::Diagnostic> = self.hozo_lint.lint(&analysis.program, &loaded.limits, &loaded.settings)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
@@ -45,17 +77,38 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// analyzed は仕様のファイルと、語彙のファイルを読んで、確かめる（配線 `checked`）。返すのは、配線 `specFiles` の診断、読めなかった語彙の
-    /// ファイルの診断、配線 `checked` の診断
+    /// verified は別のプロジェクトを読んで、確かめる（配線 `checked`）。返すのは、輪の診断、読めない相手の診断、配線 `checked` の診断
+    ///
+    /// 引数:
+    ///   - sources: 仕様のファイル
+    ///   - vocabulary: 語彙のファイル
+    ///   - loaded: 読んだ設定
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn verified(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let reach: hozo_config::generated::Reach = self.reached(&loaded)?;
+        let others: hozo_config::generated::Others = self.hozo_config.others(&loaded, &reach)?;
+        let checks: Vec<hozo_common::generated::Diagnostic> = self.checked(&sources, &vocabulary, &loaded, &reach, &others.projects)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&others.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&checks)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// analyzed は仕様のファイルと、語彙のファイルを読んで、確かめる（配線 `verified`）。返すのは、配線 `specFiles` の診断、読めなかった語彙の
+    /// ファイルの診断、配線 `verified` の診断
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn analyzed(&self, loaded: &hozo_config::generated::Loaded, selected: &hozo_config::generated::Selected) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let spec: SpecFiles = self.spec_files(&loaded)?;
+        let spec: SpecFiles = self.spec_files(&String::from("."), &loaded)?;
         let vocabulary: Vec<hozo_common::generated::SourceFile> = self.files.vocabulary_files(&selected.files)?;
         let lost: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.missing(&selected.files, &vocabulary)?;
-        let verified: Vec<hozo_common::generated::Diagnostic> = self.checked(&spec.files, &vocabulary, &loaded)?;
+        let checks: Vec<hozo_common::generated::Diagnostic> = self.verified(&spec.files, &vocabulary, &loaded)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&spec.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&lost), <Vec<hozo_common::generated::Diagnostic>>::clone(&verified)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&spec.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&lost), <Vec<hozo_common::generated::Diagnostic>>::clone(&checks)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

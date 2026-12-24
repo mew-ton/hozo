@@ -8,6 +8,7 @@
  * - 判定の葉（`valid` で始まる名前）は、IR の単位一つ（引数 `unit`）か、その単位から求めた材料を確かめ、規則一つの誤りを返す。
  *   戻り値の型の絞り込みが、その規則。引数 `program` は、ほかの宣言を引くための IR。
  * - 段の葉は、`calls` の op: 本体を持たず、IR から、その段の単位を取り出して、材料を求める葉と、判定の葉だけを呼ぶ。
+ *   別のプロジェクトから読んだ宣言は、単位にしない（`Requirement.LINT_REQ4`）。
  *
  *   | 段 | 単位 |
  *   |---|---|
@@ -58,6 +59,13 @@ namespace hozo.lint {
      * - `bind` は、どの宣言よりも後ろで、`Program.binds` の順。
      */
     LINT_REQ3;
+
+    /**
+     * 別のプロジェクトから読んだ宣言（`project` を持つ宣言）は、段の単位にしない: その宣言と、その中の所は、誤りにしない。
+     *
+     * 単位の宣言を確かめるときに、名前から引く先としては、読む（決定 LINT_ADR4）。
+     */
+    LINT_REQ4;
   }
 
   // ---- 誤りと規則 ----
@@ -181,7 +189,7 @@ namespace hozo.lint {
   fn validCarriedCalls(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ28>;
 
   /** 段: 宣言ごとに、名前の書き方、`export`、付けたデコレータを確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn declared(program: language.ir.Program): list<LintError on
     Rule.NAME_REQ1 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ13 | Rule.DEC_REQ28>
     calls validNaming, validExported, validExportedArguments, validRepeats, validCarriedCalls;
@@ -198,7 +206,7 @@ namespace hozo.lint {
   fn validBareCases(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ9>;
 
   /** 段: 分類の宣言ごとに、ケースを確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn classified(program: language.ir.Program): list<LintError on
     Rule.CLS_REQ1 | Rule.CLS_REQ2 | Rule.CLS_REQ9>
     calls validCaseNames, validCaseCount, validBareCases;
@@ -224,7 +232,7 @@ namespace hozo.lint {
   fn validDecoratorRelationKind(unit: language.ir.Decorator): list<LintError on Rule.REL_REQ4>;
 
   /** 段: デコレータの宣言ごとに、節、本体を確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn decorated(program: language.ir.Program): list<LintError on
     Rule.DEC_REQ6 | Rule.DEC_REQ17 | Rule.DEC_REQ18 | Rule.DEC_REQ22 | Rule.REL_REQ1 | Rule.REL_REQ4>
     calls validNetThrows, validNoReturn, validBodyClauses, validHint, validDecoratorThrowsOnce, validDecoratorRelationKind;
@@ -247,7 +255,7 @@ namespace hozo.lint {
   fn validBindShape(program: language.ir.Program, unit: language.ir.Bind): list<LintError on Rule.BIND_REQ6>;
 
   /** 段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移の形、効果の例外、`bind` の状態の形を確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn stated(program: language.ir.Program): list<LintError on
     Rule.STATE_REQ3 | Rule.STATE_REQ1 | Rule.STATE_REQ8 | Rule.REL_REQ1 | Rule.BIND_REQ6>
     calls validElement, validTargetOperation, validRowForm, validEffectThrowsOnce, validBindShape;
@@ -391,7 +399,7 @@ namespace hozo.lint {
   fn validValueWrap(head: Head): list<LintError on Rule.DEC_REQ23>;
 
   /** 段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn signed(program: language.ir.Program): list<LintError on
     Rule.STATE_REQ2 | Rule.READS_REQ1 | Rule.STATE_REQ1 | Rule.EFF_REQ2 | Rule.READS_REQ2 | Rule.REL_REQ1 | Rule.REL_REQ2
     | Rule.REL_REQ4 | Rule.DEC_REQ4 | Rule.DEC_REQ5 | Rule.DEC_REQ14 | Rule.DEC_REQ29 | Rule.DEC_REQ20 | Rule.DEC_REQ21
@@ -672,7 +680,7 @@ namespace hozo.lint {
    *   `validReturnBlocks`、`validExceptionBody`。
    * - 本体を持つ `decorator fn`: op の判定のうち、`validValCount`、`validAcyclic`、`validExternCalls` を除くもの。
    */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn wired(program: language.ir.Program, limits: Limits): list<LintError on
     Rule.WIRE_REQ3 | Rule.WIRE_REQ4 | Rule.WIRE_REQ6 | Rule.WIRE_REQ7 | Rule.WIRE_REQ8 | Rule.WIRE_REQ9
     | Rule.WIRE_REQ10 | Rule.WIRE_REQ11 | Rule.WIRE_REQ12 | Rule.WIRE_REQ13 | Rule.WIRE_REQ14 | Rule.WIRE_REQ17
@@ -760,7 +768,7 @@ namespace hozo.lint {
   fn validDisjointRows(found: Disjointed[]): list<LintError on Rule.DISJ_REQ3>;
 
   /** 段: op ごとに、配線の本体の、受けた例外の分類と、`disjoint` の材料を求めて、確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn branched(program: language.ir.Program): list<LintError on
     Rule.MATCH_REQ9 | Rule.DISJ_REQ1 | Rule.DISJ_REQ2 | Rule.DISJ_REQ3>
     calls caughtMatches, disjoints, validCaughtCases, validDisjointThrows, validDisjointReads, validDisjointRows;

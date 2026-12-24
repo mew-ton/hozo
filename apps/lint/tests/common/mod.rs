@@ -2,6 +2,7 @@
 
 #![allow(dead_code)]
 
+use hozo_analyzer::generated::ProjectFiles;
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{Pos, Program, Span};
 use hozo_lint::generated::LintError;
@@ -34,6 +35,32 @@ pub fn program_with(content: &str, vocabulary: Option<&str>, codes: &[&str]) -> 
         .map(|diagnostic| diagnostic.code.as_str())
         .collect();
     assert_eq!(got, codes, "analyzer diagnostics of {content}");
+    analysis.program
+}
+
+/// 別のプロジェクトの、渡すディレクトリ。
+pub const OTHER: &str = "other";
+
+/// 仕様 `content` と、設定の `projects` に書いた、別のプロジェクトの仕様 `other` の IR。IR 生成が、診断を返さず、その
+/// プロジェクトを、読めることも、確かめる。
+pub fn program_across(content: &str, other: &str) -> Program {
+    let files = vec![SourceFile {
+        path: PATH.to_string(),
+        content: content.to_string(),
+    }];
+    let projects = vec![ProjectFiles {
+        dir: OTHER.to_string(),
+        direct: true,
+        files: vec![SourceFile {
+            path: format!("{OTHER}/b.hozo"),
+            content: other.to_string(),
+        }],
+    }];
+    let analysis = hozo_analyzer::ops()
+        .analyze(&files, &Vec::new(), &projects)
+        .unwrap_or_else(|err| panic!("analyze: want no error, got {err}"));
+    assert_eq!(analysis.diagnostics, vec![], "analyzer diagnostics");
+    assert_eq!(analysis.unreadable, Vec::<String>::new(), "unreadable");
     analysis.program
 }
 

@@ -183,5 +183,21 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR2)
     @adr.proposed
     CONFIG_ADR5;
+
+    /**
+     * 設定の鍵 `projects` は、設定のツールが読み（`Loaded.projects`）、呼ぶ側が、たどって、ファイルを読む。たどった結果（`Reach`）
+     * から、解析に渡すプロジェクトと、診断（`CFG_REQ22`、`CFG_REQ23`）を決めるのは、設定のツール（`Requirement.CONFIG_REQ16`）。
+     *
+     * @adr.context 別のプロジェクトを読めない設定は、`Rule.CFG_REQ22`、輪になる設定は、`Rule.CFG_REQ23`。設定のツールは、
+     *   ファイルに触れない（決定 REPO_ADR166）。
+     * @adr.consequence `imports` の op `barren` と、同じ分け方になる（決定 CONFIG_ADR5）: 呼ぶ側が、ファイルを読み、設定の
+     *   ツールが、診断にする。
+     * @adr.alternative 呼ぶ側が、輪と、読めない相手を見つけて、診断を作る: コード `CFG_REQ22`、`CFG_REQ23` と、診断のファイルの
+     *   決まりが、設定のツールの外に出る
+     * @adr.alternative 設定のツールが、たどる: 設定のツールが、ファイルを読むことになる
+     */
+    @adr.amends(Decision000.CONFIG_ADR2)
+    @adr.proposed
+    CONFIG_ADR6;
   }
 }

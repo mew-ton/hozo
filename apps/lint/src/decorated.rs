@@ -9,26 +9,25 @@ use hozo_ir::generated::{
 use hozo_runtime::Error;
 
 use crate::error;
+use crate::find;
 use crate::generated::{DecoratedCalls, LintError, Rule};
 
-/// 名前空間の順、その中は宣言の順に、デコレータの宣言ごとに、判定を呼ぶ（LINT_REQ3）。
+/// 読む側のデコレータの宣言ごとに、判定を呼ぶ。
 pub(crate) fn decorated(
     calls: &dyn DecoratedCalls,
     program: &Program,
 ) -> Result<Vec<LintError>, Error> {
     let mut errors = Vec::new();
-    for namespace in &program.namespaces {
-        for decl in &namespace.decls {
-            let Decl::Decorator(unit) = decl else {
-                continue;
-            };
-            errors.extend(calls.valid_net_throws(unit)?);
-            errors.extend(calls.valid_no_return(unit)?);
-            errors.extend(calls.valid_body_clauses(unit)?);
-            errors.extend(calls.valid_hint(unit)?);
-            errors.extend(calls.valid_decorator_throws_once(unit)?);
-            errors.extend(calls.valid_decorator_relation_kind(unit)?);
-        }
+    for decl in find::own(program) {
+        let Decl::Decorator(unit) = decl else {
+            continue;
+        };
+        errors.extend(calls.valid_net_throws(unit)?);
+        errors.extend(calls.valid_no_return(unit)?);
+        errors.extend(calls.valid_body_clauses(unit)?);
+        errors.extend(calls.valid_hint(unit)?);
+        errors.extend(calls.valid_decorator_throws_once(unit)?);
+        errors.extend(calls.valid_decorator_relation_kind(unit)?);
     }
     Ok(errors)
 }

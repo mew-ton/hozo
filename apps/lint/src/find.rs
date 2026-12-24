@@ -56,6 +56,30 @@ pub(crate) fn kind(decl: &Decl) -> &'static str {
     }
 }
 
+/// 別のプロジェクトから読んだ宣言か。
+pub(crate) fn foreign(decl: &Decl) -> bool {
+    let project = match decl {
+        Decl::Model(x) => x.project,
+        Decl::Scalar(x) => x.project,
+        Decl::Union(x) => x.project,
+        Decl::State(x) => x.project,
+        Decl::Exception(x) => x.project,
+        Decl::Effect(x) => x.project,
+        Decl::Read(x) => x.project,
+        Decl::Classify(x) => x.project,
+        Decl::Decorator(x) => x.project,
+        Decl::Op(x) => x.project,
+        Decl::Ambient(x) => x.project,
+    };
+    project.is_some()
+}
+
+/// 読む側の宣言: 名前空間の順、その中は宣言の順で、別のプロジェクトから読んだ宣言を除く（LINT_REQ3、LINT_REQ4）。
+pub(crate) fn own(program: &Program) -> impl Iterator<Item = &Decl> {
+    let decls = program.namespaces.iter().flat_map(|each| &each.decls);
+    decls.filter(|decl| !foreign(decl))
+}
+
 /// 語彙のファイルに書いた宣言か。
 pub(crate) fn vocabulary(decl: &Decl) -> bool {
     span(decl).file.starts_with("hozo:")

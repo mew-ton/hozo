@@ -6,23 +6,22 @@ use hozo_ir::generated::{Classify, ClassifySubject, Decl, NarrowBy, Program, Typ
 use hozo_runtime::Error;
 
 use crate::error;
+use crate::find;
 use crate::generated::{ClassifiedCalls, LintError, Rule};
 
-/// 名前空間の順、その中は宣言の順に、分類の宣言ごとに、判定を呼ぶ（LINT_REQ3）。
+/// 読む側の分類の宣言ごとに、判定を呼ぶ。
 pub(crate) fn classified(
     calls: &dyn ClassifiedCalls,
     program: &Program,
 ) -> Result<Vec<LintError>, Error> {
     let mut errors = Vec::new();
-    for namespace in &program.namespaces {
-        for decl in &namespace.decls {
-            let Decl::Classify(unit) = decl else {
-                continue;
-            };
-            errors.extend(calls.valid_case_names(unit)?);
-            errors.extend(calls.valid_case_count(unit)?);
-            errors.extend(calls.valid_bare_cases(unit)?);
-        }
+    for decl in find::own(program) {
+        let Decl::Classify(unit) = decl else {
+            continue;
+        };
+        errors.extend(calls.valid_case_names(unit)?);
+        errors.extend(calls.valid_case_count(unit)?);
+        errors.extend(calls.valid_bare_cases(unit)?);
     }
     Ok(errors)
 }

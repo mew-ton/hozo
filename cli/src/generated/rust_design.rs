@@ -6,9 +6,10 @@
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait Requirements {
     /// cli_req11 は、要求 hozo.cli.Requirement.CLI_REQ11: `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
-    /// 仕様のファイルと、語彙のファイルを読んで、解析し（`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ
-    /// （`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を選ぶときの診断、解析の診断、リンターの診断を、
-    /// `main/spec/diagnostics.hozo`「順序」の順に並べたものを、結果にする。
+    /// 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
+    /// （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
+    /// 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
+    /// 並べたものを、結果にする。
     ///
     /// - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
     /// - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
@@ -38,6 +39,19 @@ pub trait Requirements {
     /// 出す先は、成功なら標準出力、例外 `ConfigInvalid` と `CheckFailed` なら標準エラー。
     /// 指している設計: hozo.cli.build
     fn cli_req13(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req14 は、要求 hozo.cli.Requirement.CLI_REQ14: 設定の `projects` を、たどって（葉 `reached`）、別のプロジェクトの仕様のファイルを、解析に渡す（決定 CLI_ADR15）。
+    ///
+    /// - たどり方: 読む側の設定の `projects` の一つごとに、作業ディレクトリから、たどった先のディレクトリと、その `hozo.toml` を
+    ///   読む（read `projectAt`）。`hozo.toml` があれば、設定として読み、その設定が選ぶ、仕様のファイルを読んで（配線 `opened`）、
+    ///   その設定の `projects` を、そのディレクトリから、たどる。
+    /// - 同じディレクトリのプロジェクトは、一度だけ読む。
+    /// - 別のプロジェクトの仕様のファイルは、そのディレクトリを起点に、読む側と同じに選ぶ（配線 `specFiles`）。
+    /// - 解析に渡すプロジェクトと、輪の診断、読めない相手の診断は、`hozo.config.others` が決める。解析が、読めないと返した
+    ///   プロジェクト（`hozo.analyzer.Analysis.unreadable`）は、`hozo.config.misread` が、診断にする（配線 `checked`）。
+    /// - 別のプロジェクトの設定のうち、使うのは、`sources`、`imports`、`plugin_dirs`、`projects`。語彙と、リンターの設定は、
+    ///   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
+    /// 指している設計: hozo.cli.specFiles、hozo.cli.opened、hozo.cli.reached、hozo.cli.checked、hozo.cli.verified
+    fn cli_req14(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -57,6 +71,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ13", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req13(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ14", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req14(&mut t);
         t.finish();
     });
     s.finish();

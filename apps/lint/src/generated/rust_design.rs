@@ -28,6 +28,11 @@ pub trait Requirements {
     /// - `bind` は、どの宣言よりも後ろで、`Program.binds` の順。
     /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched、hozo.lint.declarationErrors、hozo.lint.opErrors、hozo.lint.lint
     fn lint_req3(&self, t: &mut hozo_runtime::testing::Suite);
+    /// lint_req4 は、要求 hozo.lint.Requirement.LINT_REQ4: 別のプロジェクトから読んだ宣言（`project` を持つ宣言）は、段の単位にしない: その宣言と、その中の所は、誤りにしない。
+    ///
+    /// 単位の宣言を確かめるときに、名前から引く先としては、読む（決定 LINT_ADR4）。
+    /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched
+    fn lint_req4(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -47,6 +52,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.lint.Requirement.LINT_REQ3", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.lint_req3(&mut t);
+        t.finish();
+    });
+    s.case("hozo.lint.Requirement.LINT_REQ4", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.lint_req4(&mut t);
         t.finish();
     });
     s.finish();

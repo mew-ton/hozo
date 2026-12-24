@@ -136,6 +136,68 @@ impl CheckResult {
     }
 }
 
+/// Located はたどった先のディレクトリと、その設定のファイル
+#[derive(Debug, Clone, PartialEq)]
+pub struct Located {
+    /// ディレクトリ。作業ディレクトリからの相対パスで、同じディレクトリは、どうたどっても、同じ綴り。作業ディレクトリは、`.`
+    pub dir: String,
+    /// そのディレクトリの `hozo.toml`。なければ、ない。パスは、作業ディレクトリからの相対パス（`other/hozo.toml`）
+    pub file: Option<hozo_common::generated::SourceFile>,
+}
+
+impl hozo_runtime::Json for Located {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "dir", &self.dir)?;
+        hozo_runtime::json::write_optional(&mut m, "file", &self.file)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Located {
+    const NAME: &'static str = "hozo.cli.Located";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "dir" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "file" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            dir: hozo_runtime::json::required(f0, "dir")?,
+            file: f1,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Located {}
+
+/// Located の下書き。値を入れてから、Located::build で仕上げる。
+pub struct LocatedDraft {
+    pub dir: String,
+    pub file: Option<hozo_common::generated::SourceFile>,
+}
+
+impl Located {
+    /// 下書きから Located を仕上げる。
+    pub fn build(draft: LocatedDraft) -> Result<Located, hozo_runtime::ValidationError> {
+        let value = Located {
+            dir: draft.dir,
+            file: draft.file,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// SpecFiles は配線 `specFiles` が返すもの
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpecFiles {
@@ -190,6 +252,76 @@ impl SpecFiles {
     /// 下書きから SpecFiles を仕上げる。
     pub fn build(draft: SpecFilesDraft) -> Result<SpecFiles, hozo_runtime::ValidationError> {
         let value = SpecFiles {
+            files: draft.files,
+            diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Opening は配線 `opened` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Opening {
+    /// 読んだ設定
+    pub loaded: hozo_config::generated::Loaded,
+    /// その設定が選ぶ、仕様のファイル
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    /// どのファイルにも合わなかった `imports` の glob の診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Json for Opening {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "loaded", &self.loaded)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Opening {
+    const NAME: &'static str = "hozo.cli.Opening";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "loaded" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "files" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            loaded: hozo_runtime::json::required(f0, "loaded")?,
+            files: hozo_runtime::json::required(f1, "files")?,
+            diagnostics: hozo_runtime::json::required(f2, "diagnostics")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Opening {}
+
+/// Opening の下書き。値を入れてから、Opening::build で仕上げる。
+pub struct OpeningDraft {
+    pub loaded: hozo_config::generated::Loaded,
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl Opening {
+    /// 下書きから Opening を仕上げる。
+    pub fn build(draft: OpeningDraft) -> Result<Opening, hozo_runtime::ValidationError> {
+        let value = Opening {
+            loaded: draft.loaded,
             files: draft.files,
             diagnostics: draft.diagnostics,
         };

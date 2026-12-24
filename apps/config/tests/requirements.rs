@@ -12,7 +12,9 @@
 
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 use hozo_config::generated::rust_design::{run_requirements, Requirements};
-use hozo_config::generated::{Imported, Loaded, Selected, VocabularyFile};
+use hozo_config::generated::{
+    Imported, Loaded, Opened, Other, Others, Reach, Selected, VocabularyFile,
+};
 use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
 
@@ -128,6 +130,7 @@ fn loaded(vocabularies: &[&str], transpilers: &[&str]) -> Loaded {
         file: Some(PATH.to_string()),
         sources: default_sources(),
         imports: vec![],
+        projects: vec![],
         plugin_dirs: strings(&["plugins"]),
         vocabularies: strings(vocabularies),
         transpilers: strings(transpilers),
@@ -233,6 +236,51 @@ fn barren(loaded: &Loaded, imported: &[Imported]) -> Vec<Diagnostic> {
     }
 }
 
+/// たどって届いたプロジェクト `dir`: 設定があり、診断がなく、仕様のファイルは `<dir>/spec.hozo`。`projects` の先は `reads`。
+fn opened(dir: &str, reads: &[&str]) -> Opened {
+    Opened {
+        dir: dir.to_string(),
+        loaded: Some(loaded(&[], &[])),
+        reads: strings(reads),
+        files: vec![read(&format!("{dir}/spec.hozo"))],
+        diagnostics: vec![],
+    }
+}
+
+/// たどった先 `dir` に、`hozo.toml` がない。
+fn absent(dir: &str) -> Opened {
+    Opened {
+        dir: dir.to_string(),
+        loaded: None,
+        reads: vec![],
+        files: vec![],
+        diagnostics: vec![],
+    }
+}
+
+/// たどった結果: 読む側のディレクトリは `.`。
+fn reach(direct: &[&str], projects: Vec<Opened>) -> Reach {
+    Reach {
+        own: ".".to_string(),
+        direct: strings(direct),
+        projects,
+    }
+}
+
+fn others(loaded: &Loaded, reach: &Reach) -> Others {
+    match hozo_config::ops().others(loaded, reach) {
+        Ok(others) => others,
+        Err(err) => panic!("want no error, got {err}"),
+    }
+}
+
+fn misread(loaded: &Loaded, reach: &Reach, faults: &[String]) -> Vec<Diagnostic> {
+    match hozo_config::ops().misread(loaded, reach, &faults.to_vec()) {
+        Ok(diagnostics) => diagnostics,
+        Err(err) => panic!("want no error, got {err}"),
+    }
+}
+
 /// 断った結果であることを確かめる: 診断は、ちょうど一つで、`sources` は、既定の値。
 fn assert_rejected(content: &str) {
     let got = load(content);
@@ -274,6 +322,7 @@ impl Requirements for Config {
                         file: None,
                         sources: default_sources(),
                         imports: vec![],
+                        projects: vec![],
                         plugin_dirs: vec![],
                         vocabularies: vec![],
                         transpilers: vec![],
@@ -346,7 +395,7 @@ impl Requirements for Config {
             assert_accepted("unknown = 1\n[hozo]\nsources = [\"a.hozo\"]\nnope = true\n[server]\nx = 1\n", &["a.hozo"]);
             // ほかの鍵の、値の型の違い
             assert_accepted(
-                "emit = 3\n[hozo]\nprojects = [1, 2]\nwatch = \"many\"\nsources = [\"a.hozo\"]\n",
+                "emit = 3\n[hozo]\nroot = [1, 2]\nwatch = \"many\"\nsources = [\"a.hozo\"]\n",
                 &["a.hozo"],
             );
             // 単位と、オプション
@@ -355,7 +404,7 @@ impl Requirements for Config {
                 &["a.hozo"],
             );
             // sources がなくても、同じ
-            assert_accepted("[hozo]\nprojects = 5\n[[emit]]\nout = 1\n", &["**/*.hozo"]);
+            assert_accepted("[hozo]\nroot = 5\n[[emit]]\nout = 1\n", &["**/*.hozo"]);
         });
     }
 
@@ -946,6 +995,7 @@ impl Requirements for Config {
                     file: None,
                     sources: default_sources(),
                     imports: vec![],
+                    projects: vec![],
                     plugin_dirs: vec![],
                     vocabularies: vec![],
                     transpilers: vec![],
@@ -1647,6 +1697,396 @@ impl Requirements for Config {
                     &barren(&elsewhere, &[imported("none/*.hozo", &[])]),
                     &[("CFG_REQ24", "elsewhere/settings.toml")],
                 );
+            },
+        );
+    }
+
+    fn config_req15(&self, t: &mut Suite) {
+        t.case(
+            "書いた並びが、そのまま projects になる",
+            || {
+                let got = load("[hozo]\nprojects = [\"z\", \"../shared\", \"b/c\"]\n");
+                assert_eq!(got.projects, strings(&["z", "../shared", "b/c"]));
+                assert_eq!(got.diagnostics, vec![]);
+            },
+        );
+        t.case(
+            "同じ文字列を二度書いても、書いた並びのまま",
+            || {
+                let got = load("[hozo]\nprojects = [\"a\", \"b\", \"a\"]\n");
+                assert_eq!(got.projects, strings(&["a", "b", "a"]));
+                assert_eq!(got.diagnostics, vec![]);
+            },
+        );
+        t.case("鍵がなければ、空", || {
+            for content in ["", "[hozo]\n", "[hozo]\nsources = [\"a.hozo\"]\n"] {
+                let got = load(content);
+                assert_eq!(got.projects, strings(&[]), "content: {content:?}");
+                assert_eq!(got.diagnostics, vec![], "content: {content:?}");
+            }
+        });
+        t.case("空の配列は、空", || {
+            let got = load("[hozo]\nprojects = []\n");
+            assert_eq!(got.projects, strings(&[]));
+            assert_eq!(got.diagnostics, vec![]);
+        });
+        for value in [
+            "5",
+            "\"other\"",
+            "true",
+            "{ a = \"b\" }",
+            "[1]",
+            "[\"other\", 1]",
+            "[[\"a\"]]",
+        ] {
+            t.case(
+                &format!("projects が文字列の配列でなければ、診断を一つ返し、値は、空: {value}"),
+                || {
+                    let got = load(&format!(
+                        "[hozo]\nprojects = {value}\nimports = [\"i.hozo\"]\nplugin_dirs = [\"p\"]\nsources = [\"a.hozo\"]\n"
+                    ));
+                    assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                    assert_eq!(got.projects, strings(&[]));
+                    assert_eq!(got.imports, strings(&["i.hozo"]));
+                    assert_eq!(got.plugin_dirs, strings(&["p"]));
+                    assert_eq!(got.sources, strings(&["a.hozo"]));
+                },
+            );
+        }
+        t.case("ほかの表の鍵 projects は、読まない", || {
+            let got = load("projects = [\"a\"]\n[lint]\n[other]\nprojects = [\"b\"]\n");
+            assert_eq!(got.projects, strings(&[]));
+            assert_eq!(got.diagnostics, vec![]);
+        });
+        t.case("hozo がテーブルでないときも、空", || {
+            let got = load("hozo = 1\n");
+            assert_eq!(got.projects, strings(&[]));
+            assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+        });
+        t.case(
+            "設定のファイルがないときと、TOML として読めないときも、空",
+            || {
+                assert_eq!(load_file(None).projects, strings(&[]));
+                assert_eq!(load("[hozo\nprojects = [\"a\"]\n").projects, strings(&[]));
+            },
+        );
+    }
+
+    fn config_req16(&self, t: &mut Suite) {
+        let reading = || loaded(&[], &[]);
+        let dirs = |got: &Others| -> Vec<(String, bool)> {
+            let each = got.projects.iter();
+            each.map(|other| (other.dir.clone(), other.direct))
+                .collect()
+        };
+        let passed = |want: &[(&str, bool)]| -> Vec<(String, bool)> {
+            want.iter()
+                .map(|(dir, direct)| (dir.to_string(), *direct))
+                .collect()
+        };
+        t.case(
+            "直接の相手も、その先も読めれば、診断はなく、どれも、解析に渡す",
+            || {
+                let reach = reach(
+                    &["other"],
+                    vec![opened("other", &["../third"]), opened("../third", &[])],
+                );
+                let got = others(&reading(), &reach);
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(
+                    got.projects,
+                    vec![
+                        Other {
+                            dir: "other".to_string(),
+                            direct: true,
+                            files: vec![read("other/spec.hozo")],
+                        },
+                        Other {
+                            dir: "../third".to_string(),
+                            direct: false,
+                            files: vec![read("../third/spec.hozo")],
+                        },
+                    ]
+                );
+            },
+        );
+        t.case(
+            "projects がなければ、診断も、渡すプロジェクトも、ない",
+            || {
+                let got = others(&reading(), &reach(&[], vec![]));
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(got.projects, vec![]);
+            },
+        );
+        t.case(
+            "自分を読む設定は、CFG_REQ23 一つ。ファイルは、設定のファイル",
+            || {
+                let got = others(&reading(), &reach(&["."], vec![]));
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ23", PATH)]);
+                assert_eq!(got.projects, vec![]);
+            },
+        );
+        t.case(
+            "相手が、読む側を読む設定は、CFG_REQ23 一つ。その相手は、解析に渡さない",
+            || {
+                let reach = reach(&["other"], vec![opened("other", &["."])]);
+                let got = others(&reading(), &reach);
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ23", PATH)]);
+                assert!(got.diagnostics[0].message.contains("other"));
+                assert_eq!(got.projects, vec![]);
+            },
+        );
+        t.case(
+            "相手の先から、読む側に戻る設定も、CFG_REQ23 一つ。メッセージは、輪の上のディレクトリを、輪の順に含む",
+            || {
+                let mut reach = reach(
+                    &["alpha"],
+                    vec![opened("alpha", &["beta"]), opened("beta", &["root"])],
+                );
+                reach.own = "root".to_string();
+                let got = others(&reading(), &reach);
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ23", PATH)]);
+                let message = &got.diagnostics[0].message;
+                let at = |dir: &str| message.find(dir).unwrap_or_else(|| panic!("{message}"));
+                let last = message.rfind("root").unwrap();
+                assert!(
+                    at("root") < at("alpha") && at("alpha") < at("beta") && at("beta") < last,
+                    "message: {message}"
+                );
+                assert_eq!(got.projects, vec![]);
+            },
+        );
+        t.case(
+            "輪は、読む側に戻る、直接の相手ごとに一つ",
+            || {
+                let reach = reach(
+                    &["alpha", "beta", "gamma"],
+                    vec![
+                        opened("alpha", &["beta"]),
+                        opened("beta", &["."]),
+                        opened("gamma", &[]),
+                    ],
+                );
+                let got = others(&reading(), &reach);
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[("CFG_REQ23", PATH), ("CFG_REQ23", PATH)],
+                );
+                assert_eq!(dirs(&got), passed(&[("gamma", true)]));
+            },
+        );
+        t.case(
+            "`hozo.toml` のない相手は、CFG_REQ22 一つ。その相手は、解析に渡さない",
+            || {
+                let reach = reach(
+                    &["gone", "other"],
+                    vec![absent("gone"), opened("other", &[])],
+                );
+                let got = others(&reading(), &reach);
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ22", PATH)]);
+                assert!(got.diagnostics[0].message.contains("gone"));
+                assert_eq!(dirs(&got), passed(&[("other", true)]));
+            },
+        );
+        t.case(
+            "設定を読むときか、仕様のファイルを選ぶときに、診断のある相手は、CFG_REQ22 一つ",
+            || {
+                let mut misread = opened("other", &[]);
+                misread.loaded = Some(load("[hozo]\nsources = 1\n"));
+                let got = others(&reading(), &reach(&["other"], vec![misread]));
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ22", PATH)]);
+                assert_eq!(got.projects, vec![]);
+                let mut barren = opened("other", &[]);
+                barren.diagnostics = load("[hozo]\nsources = 1\n").diagnostics;
+                let got = others(&reading(), &reach(&["other"], vec![barren]));
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ22", PATH)]);
+                assert_eq!(got.projects, vec![]);
+            },
+        );
+        t.case(
+            "相手の先のプロジェクトが読めなければ、その相手が、CFG_REQ22 一つ。メッセージは、相手と、読めない元を含む",
+            || {
+                let reach = reach(
+                    &["other"],
+                    vec![
+                        opened("other", &["middle"]),
+                        opened("middle", &["../gone"]),
+                        absent("../gone"),
+                    ],
+                );
+                let got = others(&reading(), &reach);
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ22", PATH)]);
+                let message = &got.diagnostics[0].message;
+                assert!(message.contains("other"), "message: {message}");
+                assert!(message.contains("../gone"), "message: {message}");
+                assert_eq!(got.projects, vec![]);
+            },
+        );
+        t.case(
+            "読む側を通らない輪の上の相手と、そこに届く相手は、CFG_REQ22（CFG_REQ23 では、ない）",
+            || {
+                let reach = reach(
+                    &["alpha", "outer"],
+                    vec![
+                        opened("alpha", &["beta"]),
+                        opened("outer", &["alpha"]),
+                        opened("beta", &["alpha"]),
+                    ],
+                );
+                let got = others(&reading(), &reach);
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[("CFG_REQ22", PATH), ("CFG_REQ22", PATH)],
+                );
+                assert_eq!(got.projects, vec![]);
+            },
+        );
+        t.case(
+            "読めない相手の診断は、直接の相手ごとに一つで、並びは、設定に書いた順",
+            || {
+                let reach = reach(
+                    &["zeta", "fine", "alpha"],
+                    vec![
+                        opened("zeta", &["gone"]),
+                        opened("fine", &[]),
+                        opened("alpha", &["gone"]),
+                        absent("gone"),
+                    ],
+                );
+                let got = others(&reading(), &reach);
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[("CFG_REQ22", PATH), ("CFG_REQ22", PATH)],
+                );
+                assert!(got.diagnostics[0].message.contains("zeta"));
+                assert!(got.diagnostics[1].message.contains("alpha"));
+                assert_eq!(dirs(&got), passed(&[("fine", true)]));
+            },
+        );
+        t.case(
+            "輪の上の相手は、その先に、読めないプロジェクトがあっても、CFG_REQ23 だけ",
+            || {
+                let reach = reach(
+                    &["other"],
+                    vec![opened("other", &["gone", "."]), absent("gone")],
+                );
+                let got = others(&reading(), &reach);
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ23", PATH)]);
+                assert_eq!(got.projects, vec![]);
+            },
+        );
+        t.case(
+            "診断の並びは、輪が先で、読めない相手が後",
+            || {
+                let reach = reach(
+                    &["gone", "other"],
+                    vec![absent("gone"), opened("other", &["."])],
+                );
+                let got = others(&reading(), &reach);
+                let codes: Vec<&str> = got.diagnostics.iter().map(|d| d.code.as_str()).collect();
+                assert_eq!(codes, ["CFG_REQ23", "CFG_REQ22"]);
+            },
+        );
+        t.case(
+            "解析に渡す並びは、たどった結果の並び。直接の相手かは、設定に書いたかで決まる",
+            || {
+                let reach = reach(
+                    &["beta", "alpha"],
+                    vec![
+                        opened("beta", &["third", "alpha"]),
+                        opened("alpha", &[]),
+                        opened("third", &[]),
+                    ],
+                );
+                let got = others(&reading(), &reach);
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(
+                    dirs(&got),
+                    passed(&[("beta", true), ("alpha", true), ("third", false)])
+                );
+            },
+        );
+        t.case(
+            "読めない相手だけから届くプロジェクトは、渡さない。読める相手からも届くプロジェクトは、渡す",
+            || {
+                let reach = reach(
+                    &["bad", "good"],
+                    vec![
+                        opened("bad", &["gone", "lonely", "shared"]),
+                        opened("good", &["shared"]),
+                        absent("gone"),
+                        opened("lonely", &[]),
+                        opened("shared", &["deep"]),
+                        opened("deep", &[]),
+                    ],
+                );
+                let got = others(&reading(), &reach);
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ22", PATH)]);
+                assert_eq!(
+                    dirs(&got),
+                    passed(&[("good", true), ("shared", false), ("deep", false)])
+                );
+            },
+        );
+        t.case(
+            "診断のファイルは、Loaded.file: 設定のファイルの名前を、決め打ちにしない",
+            || {
+                let mut elsewhere = reading();
+                elsewhere.file = Some("elsewhere/settings.toml".to_string());
+                let reach = reach(&["gone", "."], vec![absent("gone")]);
+                assert_diagnostics(
+                    &others(&elsewhere, &reach).diagnostics,
+                    &[
+                        ("CFG_REQ22", "elsewhere/settings.toml"),
+                        ("CFG_REQ23", "elsewhere/settings.toml"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "解析のあと: 渡したプロジェクトか、そこに届く、直接の相手ごとに、CFG_REQ22 一つ",
+            || {
+                let reach = reach(
+                    &["other", "more", "ring"],
+                    vec![
+                        opened("other", &["../third"]),
+                        opened("more", &[]),
+                        opened("ring", &[".", "../third"]),
+                        opened("../third", &[]),
+                    ],
+                );
+                let after = |faults: &[&str]| misread(&reading(), &reach, &strings(faults));
+                assert_eq!(after(&[]), vec![]);
+                assert_eq!(after(&["nowhere"]), vec![]);
+                let got = after(&["../third"]);
+                assert_diagnostics(&got, &[("CFG_REQ22", PATH)]);
+                assert!(got[0].message.contains("other"));
+                assert!(got[0].message.contains("../third"));
+                let got = after(&["more", "other"]);
+                assert_diagnostics(&got, &[("CFG_REQ22", PATH), ("CFG_REQ22", PATH)]);
+                assert!(got[0].message.contains("other"));
+                assert!(got[1].message.contains("more"));
+            },
+        );
+        t.case(
+            "解析のあと: op `others` が、診断にした相手は、二度、診断にしない",
+            || {
+                let reach = reach(
+                    &["early", "late"],
+                    vec![
+                        opened("early", &["gone", "third"]),
+                        opened("late", &["third"]),
+                        absent("gone"),
+                        opened("third", &[]),
+                    ],
+                );
+                let before = others(&reading(), &reach);
+                assert_diagnostics(&before.diagnostics, &[("CFG_REQ22", PATH)]);
+                assert!(before.diagnostics[0].message.contains("early"));
+                let got = misread(&reading(), &reach, &strings(&["third"]));
+                assert_diagnostics(&got, &[("CFG_REQ22", PATH)]);
+                assert!(got[0].message.contains("late"));
+                assert_eq!(misread(&reading(), &reach, &strings(&["gone"])), vec![]);
             },
         );
     }
