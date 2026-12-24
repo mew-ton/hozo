@@ -31,6 +31,29 @@ pub trait Leaves {
     fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.merged"))
     }
+
+    /// reached は設定の `projects` を、たどる（`Requirement.CLI_REQ14` の、たどり方）。
+    ///
+    /// - `Reach.own` は、`.`。
+    /// - `Reach.direct` と `Opened.reads` は、たどった先の `Located.dir`。
+    /// - `hozo.toml` のないディレクトリの `Opened` は、設定がなく、`reads`、`files`、`diagnostics` が、空。
+    /// - `Reach.projects` の、直接の相手の後ろは、読む側に近い順。同じ近さなら、たどった順。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///
+    /// Reads: hozo.cli.files
+    fn reached(&self, calls: &dyn ReachedCalls, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Reach, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.reached"))
+    }
+}
+
+/// ReachedCalls は、op hozo.cli.reached の calls に書いた相手。Leaves::reached の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ReachedCalls {
+    /// project_at は read hozo.cli.projectAt を呼ぶ。
+    fn project_at(&self, from: &String, written: &String) -> Result<Located, hozo_runtime::Error>;
+    /// opened は op hozo.cli.opened を呼ぶ。
+    fn opened(&self, dir: &String, file: &hozo_common::generated::SourceFile) -> Result<Opening, hozo_runtime::Error>;
 }
 
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
@@ -65,6 +88,21 @@ pub trait HozoConfigOps {
     ///   - loaded: 読んだ設定
     ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
     fn barren(&self, loaded: &hozo_config::generated::Loaded, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// unreadable は op hozo.config.unreadable: 読めない、直接の相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - faults: 読めないプロジェクトのディレクトリ。解析のあとなら、解析が、読めないと返したもの
+    fn unreadable(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// others は op hozo.config.others: 設定の `projects` を、たどった結果から、解析に渡すプロジェクトを選び、輪と、読めない相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    fn others(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach) -> Result<hozo_config::generated::Others, hozo_runtime::Error>;
 
     /// vocabulary は op hozo.config.vocabulary: 読む語彙のファイルを選ぶ。
     ///
@@ -129,10 +167,35 @@ impl Impl {
     pub(crate) fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         self.leaves.merged(listed, imported)
     }
+
+    /// reached は設定の `projects` を、たどる（`Requirement.CLI_REQ14` の、たどり方）。
+    ///
+    /// - `Reach.own` は、`.`。
+    /// - `Reach.direct` と `Opened.reads` は、たどった先の `Located.dir`。
+    /// - `hozo.toml` のないディレクトリの `Opened` は、設定がなく、`reads`、`files`、`diagnostics` が、空。
+    /// - `Reach.projects` の、直接の相手の後ろは、読む側に近い順。同じ近さなら、たどった順。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn reached(&self, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Reach, hozo_runtime::Error> {
+        self.leaves.reached(self, loaded)
+    }
 }
 
 impl Ops for Impl {
     fn build(&self, input: &BuildInput) -> Result<CheckResult, hozo_runtime::Error> {
         Impl::build(self, input)
+    }
+}
+
+impl ReachedCalls for Impl {
+    fn project_at(&self, from: &String, written: &String) -> Result<Located, hozo_runtime::Error> {
+        self.files.project_at(from, written)
+    }
+
+    fn opened(&self, dir: &String, file: &hozo_common::generated::SourceFile) -> Result<Opening, hozo_runtime::Error> {
+        self.opened(dir, file)
     }
 }

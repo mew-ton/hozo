@@ -31,11 +31,26 @@ pub struct MergedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>)>>,
 }
 
+/// ReachedCases は、op hozo.cli.reached の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ReachedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ReachedCase;
+}
+
+/// ReachedCase は、op hozo.cli.reached の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ReachedCase {
+    pub calls: Box<dyn crate::generated::ReachedCalls>,
+    pub loaded: hozo_config::generated::Loaded,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<hozo_config::generated::Reach, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn in_order(&self) -> &dyn InOrderCases;
     fn merged(&self) -> &dyn MergedCases;
+    fn reached(&self) -> &dyn ReachedCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -55,6 +70,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.merged/OK", || {
         let k = c.merged().ok();
         let got = leaves.merged(&k.listed, &k.imported);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.reached/OK", || {
+        let k = c.reached().ok();
+        let got = leaves.reached(&*k.calls, &k.loaded);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

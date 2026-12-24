@@ -25,6 +25,12 @@ pub struct LeavesFake {
     pub unread_message: hozo_runtime::testing::Fake<(crate::generated::VocabularyFile,), String>,
     pub unmatched: hozo_runtime::testing::Fake<(Vec<crate::generated::Imported>,), Vec<String>>,
     pub unmatched_message: hozo_runtime::testing::Fake<(String,), String>,
+    pub rings: hozo_runtime::testing::Fake<(crate::generated::Reach,), Vec<crate::generated::Ring>>,
+    pub faulty: hozo_runtime::testing::Fake<(crate::generated::Reach,), Vec<String>>,
+    pub blocked: hozo_runtime::testing::Fake<(crate::generated::Reach, Vec<String>), Vec<crate::generated::Blocked>>,
+    pub readable: hozo_runtime::testing::Fake<(crate::generated::Reach, Vec<String>), Vec<crate::generated::Other>>,
+    pub ring_message: hozo_runtime::testing::Fake<(crate::generated::Ring,), String>,
+    pub blocked_message: hozo_runtime::testing::Fake<(crate::generated::Blocked, crate::generated::Reach), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -108,6 +114,30 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
         self.fake.unmatched_message.call("LeavesFake.unmatched_message", (<String>::clone(pattern),), Some(&|| self.real.unmatched_message(pattern)))
+    }
+
+    fn rings(&self, reach: &crate::generated::Reach) -> Result<Vec<crate::generated::Ring>, hozo_runtime::Error> {
+        self.fake.rings.call("LeavesFake.rings", (<crate::generated::Reach>::clone(reach),), Some(&|| self.real.rings(reach)))
+    }
+
+    fn faulty(&self, reach: &crate::generated::Reach) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.faulty.call("LeavesFake.faulty", (<crate::generated::Reach>::clone(reach),), Some(&|| self.real.faulty(reach)))
+    }
+
+    fn blocked(&self, reach: &crate::generated::Reach, faults: &Vec<String>) -> Result<Vec<crate::generated::Blocked>, hozo_runtime::Error> {
+        self.fake.blocked.call("LeavesFake.blocked", (<crate::generated::Reach>::clone(reach), <Vec<String>>::clone(faults)), Some(&|| self.real.blocked(reach, faults)))
+    }
+
+    fn readable(&self, reach: &crate::generated::Reach, faults: &Vec<String>) -> Result<Vec<crate::generated::Other>, hozo_runtime::Error> {
+        self.fake.readable.call("LeavesFake.readable", (<crate::generated::Reach>::clone(reach), <Vec<String>>::clone(faults)), Some(&|| self.real.readable(reach, faults)))
+    }
+
+    fn ring_message(&self, ring: &crate::generated::Ring) -> Result<String, hozo_runtime::Error> {
+        self.fake.ring_message.call("LeavesFake.ring_message", (<crate::generated::Ring>::clone(ring),), Some(&|| self.real.ring_message(ring)))
+    }
+
+    fn blocked_message(&self, found: &crate::generated::Blocked, reach: &crate::generated::Reach) -> Result<String, hozo_runtime::Error> {
+        self.fake.blocked_message.call("LeavesFake.blocked_message", (<crate::generated::Blocked>::clone(found), <crate::generated::Reach>::clone(reach)), Some(&|| self.real.blocked_message(found, reach)))
     }
 }
 

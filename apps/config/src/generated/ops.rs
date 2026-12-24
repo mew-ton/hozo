@@ -26,6 +26,21 @@ pub trait Ops {
     ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
     fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
+    /// unreadable は読めない、直接の相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - faults: 読めないプロジェクトのディレクトリ。解析のあとなら、解析が、読めないと返したもの
+    fn unreadable(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// others は設定の `projects` を、たどった結果から、解析に渡すプロジェクトを選び、輪と、読めない相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    fn others(&self, loaded: &Loaded, reach: &Reach) -> Result<Others, hozo_runtime::Error>;
+
     /// vocabulary は読む語彙のファイルを選ぶ。
     ///
     /// 引数:
@@ -145,6 +160,59 @@ pub trait Leaves {
     /// unmatched_message はどのファイルにも合わない glob のメッセージ。文は、この op の実装が決める
     fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.unmatchedMessage"))
+    }
+
+    /// rings は読む側に戻る輪。直接の相手ごとに（`Reach.direct` の順）、その相手が、読む側のプロジェクトか、その相手から、読む側に届けば、一つ。
+    ///
+    /// - `Ring.dirs` は、読む側、その相手、その相手から読む側までの道。道は、最も短いもので、同じ長さなら、`reads` の順で、
+    ///   先のもの。
+    /// - 相手が、読む側のプロジェクトなら、`Ring.dirs` は、読む側を、二つ。
+    fn rings(&self, reach: &Reach) -> Result<Vec<Ring>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.rings"))
+    }
+
+    /// faulty は読めないプロジェクトのディレクトリ。並びは、`Reach.projects` の順。読めないのは、次のどれかに当たるプロジェクト。
+    ///
+    /// - `hozo.toml` がない（`Opened.loaded` が、ない）。
+    /// - 設定を読むときか、仕様のファイルを選ぶときに、診断がある（`Loaded.diagnostics` か `Opened.diagnostics` が、空でない）。
+    /// - 自分から、自分に届く。
+    fn faulty(&self, reach: &Reach) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.faulty"))
+    }
+
+    /// blocked は直接の相手のうち、輪（葉 `rings`）の上になく、その相手か、その相手から届くプロジェクトのどれかが、`faults` にあるもの。
+    /// 並びは、`Reach.direct` の順。
+    ///
+    /// `Blocked.at` は、`faults` にあるもののうち、その相手に、最も近いもの（その相手が `faults` にあれば、その相手）。同じ近さなら、
+    /// `reads` の順で、先のもの。
+    ///
+    /// 引数:
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    fn blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.blocked"))
+    }
+
+    /// readable は解析に渡すプロジェクト: 直接の相手のうち、輪（葉 `rings`）の上になく、葉 `blocked` が返さないものと、そこから届く
+    /// プロジェクト。並びは、`Reach.projects` の順。
+    ///
+    /// 引数:
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    fn readable(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Other>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.readable"))
+    }
+
+    /// ring_message は輪のメッセージ。文は、この op の実装が決める
+    fn ring_message(&self, ring: &Ring) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.ringMessage"))
+    }
+
+    /// blocked_message は読めない相手のメッセージ。文は、この op の実装が決める
+    ///
+    /// 引数:
+    ///   - found: 読めない相手
+    ///   - reach: 設定の `projects` を、たどった結果。読めない元のプロジェクトが、なぜ読めないかを、言うために見る
+    fn blocked_message(&self, found: &Blocked, reach: &Reach) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.blockedMessage"))
     }
 }
 
@@ -273,6 +341,59 @@ impl Impl {
     pub(crate) fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
         self.leaves.unmatched_message(pattern)
     }
+
+    /// rings は読む側に戻る輪。直接の相手ごとに（`Reach.direct` の順）、その相手が、読む側のプロジェクトか、その相手から、読む側に届けば、一つ。
+    ///
+    /// - `Ring.dirs` は、読む側、その相手、その相手から読む側までの道。道は、最も短いもので、同じ長さなら、`reads` の順で、
+    ///   先のもの。
+    /// - 相手が、読む側のプロジェクトなら、`Ring.dirs` は、読む側を、二つ。
+    pub(crate) fn rings(&self, reach: &Reach) -> Result<Vec<Ring>, hozo_runtime::Error> {
+        self.leaves.rings(reach)
+    }
+
+    /// faulty は読めないプロジェクトのディレクトリ。並びは、`Reach.projects` の順。読めないのは、次のどれかに当たるプロジェクト。
+    ///
+    /// - `hozo.toml` がない（`Opened.loaded` が、ない）。
+    /// - 設定を読むときか、仕様のファイルを選ぶときに、診断がある（`Loaded.diagnostics` か `Opened.diagnostics` が、空でない）。
+    /// - 自分から、自分に届く。
+    pub(crate) fn faulty(&self, reach: &Reach) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.faulty(reach)
+    }
+
+    /// blocked は直接の相手のうち、輪（葉 `rings`）の上になく、その相手か、その相手から届くプロジェクトのどれかが、`faults` にあるもの。
+    /// 並びは、`Reach.direct` の順。
+    ///
+    /// `Blocked.at` は、`faults` にあるもののうち、その相手に、最も近いもの（その相手が `faults` にあれば、その相手）。同じ近さなら、
+    /// `reads` の順で、先のもの。
+    ///
+    /// 引数:
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    pub(crate) fn blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
+        self.leaves.blocked(reach, faults)
+    }
+
+    /// readable は解析に渡すプロジェクト: 直接の相手のうち、輪（葉 `rings`）の上になく、葉 `blocked` が返さないものと、そこから届く
+    /// プロジェクト。並びは、`Reach.projects` の順。
+    ///
+    /// 引数:
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    pub(crate) fn readable(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Other>, hozo_runtime::Error> {
+        self.leaves.readable(reach, faults)
+    }
+
+    /// ring_message は輪のメッセージ。文は、この op の実装が決める
+    pub(crate) fn ring_message(&self, ring: &Ring) -> Result<String, hozo_runtime::Error> {
+        self.leaves.ring_message(ring)
+    }
+
+    /// blocked_message は読めない相手のメッセージ。文は、この op の実装が決める
+    ///
+    /// 引数:
+    ///   - found: 読めない相手
+    ///   - reach: 設定の `projects` を、たどった結果。読めない元のプロジェクトが、なぜ読めないかを、言うために見る
+    pub(crate) fn blocked_message(&self, found: &Blocked, reach: &Reach) -> Result<String, hozo_runtime::Error> {
+        self.leaves.blocked_message(found, reach)
+    }
 }
 
 impl Ops for Impl {
@@ -286,6 +407,14 @@ impl Ops for Impl {
 
     fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::barren(self, loaded, imported)
+    }
+
+    fn unreadable(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::unreadable(self, loaded, reach, faults)
+    }
+
+    fn others(&self, loaded: &Loaded, reach: &Reach) -> Result<Others, hozo_runtime::Error> {
+        Impl::others(self, loaded, reach)
     }
 
     fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error> {

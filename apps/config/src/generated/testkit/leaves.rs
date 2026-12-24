@@ -254,6 +254,87 @@ pub struct UnmatchedMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// RingsCases は、op hozo.config.rings の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait RingsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> RingsCase;
+}
+
+/// RingsCase は、op hozo.config.rings の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct RingsCase {
+    pub reach: crate::generated::Reach,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Ring>, hozo_runtime::Error>)>>,
+}
+
+/// FaultyCases は、op hozo.config.faulty の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait FaultyCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> FaultyCase;
+}
+
+/// FaultyCase は、op hozo.config.faulty の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct FaultyCase {
+    pub reach: crate::generated::Reach,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// BlockedCases は、op hozo.config.blocked の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait BlockedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> BlockedCase;
+}
+
+/// BlockedCase は、op hozo.config.blocked の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct BlockedCase {
+    pub reach: crate::generated::Reach,
+    pub faults: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Blocked>, hozo_runtime::Error>)>>,
+}
+
+/// ReadableCases は、op hozo.config.readable の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ReadableCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ReadableCase;
+}
+
+/// ReadableCase は、op hozo.config.readable の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ReadableCase {
+    pub reach: crate::generated::Reach,
+    pub faults: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Other>, hozo_runtime::Error>)>>,
+}
+
+/// RingMessageCases は、op hozo.config.ringMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait RingMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> RingMessageCase;
+}
+
+/// RingMessageCase は、op hozo.config.ringMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct RingMessageCase {
+    pub ring: crate::generated::Ring,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// BlockedMessageCases は、op hozo.config.blockedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait BlockedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> BlockedMessageCase;
+}
+
+/// BlockedMessageCase は、op hozo.config.blockedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct BlockedMessageCase {
+    pub found: crate::generated::Blocked,
+    pub reach: crate::generated::Reach,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -276,6 +357,12 @@ pub trait LeafCases {
     fn unread_message(&self) -> &dyn UnreadMessageCases;
     fn unmatched(&self) -> &dyn UnmatchedCases;
     fn unmatched_message(&self) -> &dyn UnmatchedMessageCases;
+    fn rings(&self) -> &dyn RingsCases;
+    fn faulty(&self) -> &dyn FaultyCases;
+    fn blocked(&self) -> &dyn BlockedCases;
+    fn readable(&self) -> &dyn ReadableCases;
+    fn ring_message(&self) -> &dyn RingMessageCases;
+    fn blocked_message(&self) -> &dyn BlockedMessageCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -465,6 +552,66 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.unmatchedMessage/OK", || {
         let k = c.unmatched_message().ok();
         let got = leaves.unmatched_message(&k.pattern);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.rings/OK", || {
+        let k = c.rings().ok();
+        let got = leaves.rings(&k.reach);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.faulty/OK", || {
+        let k = c.faulty().ok();
+        let got = leaves.faulty(&k.reach);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.blocked/OK", || {
+        let k = c.blocked().ok();
+        let got = leaves.blocked(&k.reach, &k.faults);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.readable/OK", || {
+        let k = c.readable().ok();
+        let got = leaves.readable(&k.reach, &k.faults);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.ringMessage/OK", || {
+        let k = c.ring_message().ok();
+        let got = leaves.ring_message(&k.ring);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.blockedMessage/OK", || {
+        let k = c.blocked_message().ok();
+        let got = leaves.blocked_message(&k.found, &k.reach);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

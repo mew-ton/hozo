@@ -227,6 +227,67 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
+    /// ringed は輪を、診断にする
+    pub(crate) fn ringed(&self, loaded: &Loaded, reach: &Reach) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let round: Vec<Ring> = self.rings(&reach)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for ring in round.iter() {
+            let text: String = self.ring_message(&ring)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ23"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// unreadable は読めない、直接の相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - faults: 読めないプロジェクトのディレクトリ。解析のあとなら、解析が、読めないと返したもの
+    pub fn unreadable(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let stuck: Vec<Blocked> = self.blocked(&reach, &faults)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for found in stuck.iter() {
+            let text: String = self.blocked_message(&found, &reach)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ22"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// others は設定の `projects` を、たどった結果から、解析に渡すプロジェクトを選び、輪と、読めない相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    pub fn others(&self, loaded: &Loaded, reach: &Reach) -> Result<Others, hozo_runtime::Error> {
+        let faults: Vec<String> = self.faulty(&reach)?;
+        let round: Vec<hozo_common::generated::Diagnostic> = self.ringed(&loaded, &reach)?;
+        let stuck: Vec<hozo_common::generated::Diagnostic> = self.unreadable(&loaded, &reach, &faults)?;
+        let passed: Vec<Other> = self.readable(&reach, &faults)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&round), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(Others {
+            projects: <Vec<Other>>::clone(&passed),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
+        });
+    }
+
     /// gathered はマニフェストの診断、読めない名前の診断、二度書いた名前の診断を、一つの並びにする
     pub(crate) fn gathered(&self, manifests: &Vec<hozo_common::generated::Diagnostic>, names: &Vec<hozo_common::generated::Diagnostic>, twice: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut all: Vec<hozo_common::generated::Diagnostic> = Vec::new();
