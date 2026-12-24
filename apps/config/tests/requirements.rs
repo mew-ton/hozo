@@ -659,6 +659,22 @@ impl Requirements for Config {
             },
         );
         t.case(
+            "同じ名前の [[transpiler]] が、二つあるマニフェストは、読めない",
+            || {
+                let got = vocabulary(
+                    &loaded(&[], &[]),
+                    &[manifest(
+                        "twice",
+                        "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"go\"\n",
+                    )],
+                );
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[("MAN_REQ3", "plugins/twice/hozo-plugin.toml")],
+                );
+            },
+        );
+        t.case(
             "読めないマニフェストが二つあれば、診断は、二つ",
             || {
                 let got = vocabulary(
@@ -2112,6 +2128,17 @@ impl Requirements for Config {
             assert_eq!(read("emit = []\n", 0), vec![]);
         });
         t.case(
+            "インラインのテーブルの配列も、読む",
+            || {
+                let got = read("emit = [{ namespace = \"a\" }, { namespace = \"b\" }]\n", 0);
+                let numbered: Vec<(i64, &str)> = got
+                    .iter()
+                    .map(|unit| (unit.index, unit.namespace.as_str()))
+                    .collect();
+                assert_eq!(numbered, vec![(1, "a"), (2, "b")]);
+            },
+        );
+        t.case(
             "emit が、テーブルの配列でなければ、診断 CFG_REQ3 一つで、空",
             || {
                 for content in [
@@ -2253,7 +2280,7 @@ impl Requirements for Config {
                 let all = vec![unit(1, &["go"]), unit(2, &["go", "go-x"])];
                 let got = units(&with_units(all.clone()), &std());
                 assert_eq!(got.diagnostics, vec![]);
-                assert_eq!(got.units, all);
+                assert_eq!(got.usable, all);
             },
         );
         t.case("namespace、transpilers、out のどれかが欠けた単位は、単位ごとに、診断 CFG_REQ5 一つで、使わない", || {
@@ -2268,19 +2295,19 @@ impl Requirements for Config {
             ];
             let got = units(&with_units(lacking), &std());
             assert_diagnostics(&got.diagnostics, &[("CFG_REQ5", PATH); 5]);
-            assert_eq!(got.units, vec![whole]);
+            assert_eq!(got.usable, vec![whole]);
         });
         t.case("out が、ルートの下のディレクトリでない単位は、単位ごとに、診断 CFG_REQ3 一つで、使わない", || {
             let outside = |index: i64, out: &str| Unit { out: out.to_string(), ..unit(index, &["go"]) };
             let all = vec![outside(1, "../gen"), outside(2, "."), outside(3, "/tmp/gen"), outside(4, "./gen/")];
             let got = units(&with_units(all), &std());
             assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH); 3]);
-            assert_eq!(got.units, vec![outside(4, "./gen/")]);
+            assert_eq!(got.usable, vec![outside(4, "./gen/")]);
         });
         t.case("transpilers に、同じ名前を二度書いた単位は、二度目から後の一つごとに、診断 CFG_REQ3 で、使わない", || {
             let got = units(&with_units(vec![unit(1, &["go", "go-x", "go", "go"])]), &std());
             assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH); 2]);
-            assert_eq!(got.units, vec![]);
+            assert_eq!(got.usable, vec![]);
         });
         t.case(
             "欠けている所が二つあれば、診断も二つ",
@@ -2317,7 +2344,7 @@ impl Requirements for Config {
                 let stray = optioned(1, &["go"], &["go", "go-x"]);
                 let got = units(&with_units(vec![stray.clone()]), &std());
                 assert_diagnostics(&got.diagnostics, &[("CFG_REQ14", PATH)]);
-                assert_eq!(got.units, vec![stray]);
+                assert_eq!(got.usable, vec![stray]);
             },
         );
         t.case(
@@ -2400,7 +2427,7 @@ impl Requirements for Config {
                 let all = vec![at(1, "gen/a"), at(2, "./gen/a/")];
                 let got = units(&with_units(all.clone()), &std());
                 assert_diagnostics(&got.diagnostics, &[("CFG_REQ10", PATH)]);
-                assert_eq!(got.units, all);
+                assert_eq!(got.usable, all);
             },
         );
         t.case(

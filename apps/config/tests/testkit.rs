@@ -1811,6 +1811,8 @@ fn manifests() {
             "[[transpiler]]\nname = \"go\"\nlanguage = [\"go\"]\n",
             "[[transpiler]]\nname = \"go\"\nseams = \"a.dec\"\n",
             "[[transpiler]]\nname = \"go\"\nseams = [\"a.dec\", 1]\n",
+            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"go\"\n",
+            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"ts\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
         ] {
             let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", content));
             assert_eq!(*value(&got), None, "content: {content:?}");
