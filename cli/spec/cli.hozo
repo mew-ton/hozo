@@ -27,7 +27,11 @@ namespace hozo.cli {
      * - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
      *   続けて並べる（配線 `selection`）。
      * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
+     * - 使える単位ごとに、仕様のファイルのうち、`in` の glob に合うものを選ぶ（葉 `scopedPaths`）。合うものがない単位と、
+     *   `namespace` が仕様にない単位は、`hozo.config.aimed` が、診断にする（配線 `aimMistakes`）。
      * - リンターに渡す上限と、規則の重要度の設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
+     * - リンターに渡す出力の単位は、使える単位ごとの、`namespace`、選んだファイル、対応しないデコレータと、語彙のファイルのパス、
+     *   設定が解釈するデコレータ（配線 `emittingOf`）。
      * - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
      */
     CLI_REQ11;
@@ -232,6 +236,10 @@ namespace hozo.cli {
   model Selection {
     /** 読む語彙のファイル */
     files: hozo.config.VocabularyFile[];
+    /** 使える単位 */
+    targets: hozo.config.Target[];
+    /** 設定が解釈するデコレータの FQN */
+    interpreted: string[];
     /** 語彙を選ぶときの診断と、単位の診断 */
     diagnostics: hozo.common.Diagnostic[];
   }
@@ -251,7 +259,7 @@ namespace hozo.cli {
         mistakes collect mistake;
       }
     }
-    return { files: chosen.files, diagnostics: mistakes };
+    return { files: chosen.files, targets: checked.targets, interpreted: checked.interpreted, diagnostics: mistakes };
   }
 
   /** 配線 `opened` が返すもの */
@@ -291,13 +299,98 @@ namespace hozo.cli {
   fn reached(loaded: hozo.config.Loaded): hozo.config.Reach calls projectAt, opened;
 
   /**
-   * 解析し、返った IR を、リンターで確かめる。返すのは、解析の診断と、解析が、読めないと返したプロジェクトの診断と、リンターの診断
+   * `files` のうち、glob のどれかに合うファイルのパス。`patterns` が空なら、`files` のすべてのパス。並びは、`files` の順
+   *
+   * - glob を照らすのは、ファイルのパス（作業ディレクトリからの相対パス）。glob の読み方は、葉 `sourceFiles` と同じ。
+   *
+   * @param files 仕様のファイル
+   * @param patterns 作業ディレクトリからの glob の並び
+   */
+  fn scopedPaths(files: hozo.common.SourceFile[], patterns: string[]): string[];
+
+  /** 使える単位ごとに、仕様のファイルのうち、`in` の glob に合うものを選ぶ */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn scopes(targets: hozo.config.Target[], sources: hozo.common.SourceFile[]): hozo.config.Scoped[] {
+    val scoped: hozo.config.Scoped[];
+    for (val target of targets) {
+      val paths = scopedPaths(sources, target.unit.scope);
+      scoped collect { target: target, files: paths };
+    }
+    return scoped;
+  }
+
+  /** 使える単位を、仕様に照らした診断: IR の名前空間の名前を、`hozo.config.aimed` に渡す */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn aimMistakes(
+    loaded: hozo.config.Loaded,
+    scoped: hozo.config.Scoped[],
+    program: language.ir.Program
+  ): hozo.common.Diagnostic[] {
+    val names: string[];
+    for (val each of program.namespaces) {
+      names collect each.name;
+    }
+    return hozo.config.aimed(loaded, scoped, names);
+  }
+
+  /** リンターに渡す、出力の単位 */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn emittingOf(
+    scoped: hozo.config.Scoped[],
+    vocabulary: hozo.common.SourceFile[],
+    interpreted: string[]
+  ): hozo.lint.Emitting {
+    val targets: hozo.lint.Target[];
+    for (val each of scoped) {
+      targets collect { namespace: each.target.unit.namespace, files: each.files, unsupported: each.target.unsupported };
+    }
+    val shared: string[];
+    for (val file of vocabulary) {
+      shared collect file.path;
+    }
+    return { targets: targets, shared: shared, interpreted: interpreted };
+  }
+
+  /**
+   * IR を、設定の単位と、リンターで確かめる。返すのは、`hozo.config.aimed` の診断と、リンターの診断
+   *
+   * @param program 解析が返した IR
+   * @param sources 仕様のファイル
+   * @param vocabulary 語彙のファイル
+   * @param loaded 読んだ設定
+   * @param selected 使える単位と、設定が解釈するデコレータ
+   */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn confirmed(
+    program: language.ir.Program,
+    sources: hozo.common.SourceFile[],
+    vocabulary: hozo.common.SourceFile[],
+    loaded: hozo.config.Loaded,
+    selected: Selection
+  ): hozo.common.Diagnostic[] {
+    val scoped = scopes(selected.targets, sources);
+    val aims = aimMistakes(loaded, scoped, program);
+    val emitting = emittingOf(scoped, vocabulary, selected.interpreted);
+    val linted = hozo.lint.lint(program, loaded.limits, loaded.settings, emitting);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [aims, linted]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * 解析し、返った IR を、設定の単位と、リンターで確かめる（配線 `confirmed`）。返すのは、解析の診断と、解析が、読めないと返した
+   * プロジェクトの診断と、配線 `confirmed` の診断
    *
    * @param sources 仕様のファイル
    * @param vocabulary 語彙のファイル
    * @param loaded 読んだ設定
    * @param reach 設定の `projects` を、たどった結果
    * @param others 解析に渡す、別のプロジェクト
+   * @param selected 使える単位と、設定が解釈するデコレータ
    */
   @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ14)
   fn checked(
@@ -305,7 +398,8 @@ namespace hozo.cli {
     vocabulary: hozo.common.SourceFile[],
     loaded: hozo.config.Loaded,
     reach: hozo.config.Reach,
-    others: hozo.config.Other[]
+    others: hozo.config.Other[],
+    selected: Selection
   ): hozo.common.Diagnostic[] {
     val projects: hozo.analyzer.ProjectFiles[];
     for (val other of others) {
@@ -313,7 +407,7 @@ namespace hozo.cli {
     }
     val analysis = hozo.analyzer.analyze(sources, vocabulary, projects);
     val stuck = hozo.config.misread(loaded, reach, analysis.unreadable);
-    val linted = hozo.lint.lint(analysis.program, loaded.limits, loaded.settings);
+    val linted = confirmed(analysis.program, sources, vocabulary, loaded, selected);
     val found: hozo.common.Diagnostic[];
     for (val part of [analysis.diagnostics, stuck, linted]) {
       for (val mistake of part) {
@@ -329,16 +423,18 @@ namespace hozo.cli {
    * @param sources 仕様のファイル
    * @param vocabulary 語彙のファイル
    * @param loaded 読んだ設定
+   * @param selected 使える単位と、設定が解釈するデコレータ
    */
   @prd.satisfies(Requirement.CLI_REQ14)
   fn verified(
     sources: hozo.common.SourceFile[],
     vocabulary: hozo.common.SourceFile[],
-    loaded: hozo.config.Loaded
+    loaded: hozo.config.Loaded,
+    selected: Selection
   ): hozo.common.Diagnostic[] {
     val reach = reached(loaded);
     val others = hozo.config.others(loaded, reach);
-    val checks = checked(sources, vocabulary, loaded, reach, others.projects);
+    val checks = checked(sources, vocabulary, loaded, reach, others.projects, selected);
     val found: hozo.common.Diagnostic[];
     for (val part of [others.diagnostics, checks]) {
       for (val mistake of part) {
@@ -357,7 +453,7 @@ namespace hozo.cli {
     val spec = specFiles(".", loaded);
     val vocabulary = vocabularyFiles(selected.files);
     val lost = hozo.config.missing(selected.files, vocabulary);
-    val checks = verified(spec.files, vocabulary, loaded);
+    val checks = verified(spec.files, vocabulary, loaded, selected);
     val found: hozo.common.Diagnostic[];
     for (val part of [spec.diagnostics, lost, checks]) {
       for (val mistake of part) {
