@@ -521,10 +521,82 @@ fn extends(base: &str, removed: &[&str], overridden: &[&str]) -> ModelExtends {
 
 /// 仕様のファイル `files` と、語彙のファイル `vocabulary` から、op `analyze` が返すもの。
 fn analyzed(files: &[(&str, &str)], vocabulary: &[(&str, &str)]) -> Analysis {
-    match hozo_analyzer::ops().analyze(&source_files(files), &source_files(vocabulary)) {
+    match hozo_analyzer::ops().analyze(&source_files(files), &source_files(vocabulary), &vec![]) {
         Ok(analysis) => analysis,
         Err(err) => panic!("want the analysis, got {err}"),
     }
+}
+
+/// 別のプロジェクト: `dir`、`direct`、ファイル（パスと中身）。
+type Other<'a> = (&'a str, bool, &'a [(&'a str, &'a str)]);
+
+/// 仕様のファイル `files`、語彙のファイル `vocabulary`、別のプロジェクト `projects` から、op `analyze` が返すもの。
+fn analyzed_across(
+    files: &[(&str, &str)],
+    vocabulary: &[(&str, &str)],
+    projects: &[Other],
+) -> Analysis {
+    let projects = projects
+        .iter()
+        .map(|(dir, direct, files)| ProjectFiles {
+            dir: (*dir).to_string(),
+            direct: *direct,
+            files: source_files(files),
+        })
+        .collect();
+    match hozo_analyzer::ops().analyze(&source_files(files), &source_files(vocabulary), &projects) {
+        Ok(analysis) => analysis,
+        Err(err) => panic!("want the analysis, got {err}"),
+    }
+}
+
+/// 診断の、コードと、ファイル `path` の中身 `content` で、位置が指す字句（返した順）。ほかのファイルの診断は、落とす。
+fn spotted(path: &str, content: &str, diagnostics: &[Diagnostic]) -> Vec<(String, String)> {
+    let texts = diagnostics.iter().map(|d| {
+        assert_eq!(d.file.as_deref(), Some(path), "{d:?}");
+        let range = d.range.as_ref().expect("a range");
+        let line = content
+            .lines()
+            .nth(range.start.line as usize - 1)
+            .expect("a line");
+        let text = line.chars().skip(range.start.col as usize - 1);
+        let text = text.take((range.end.col - range.start.col) as usize);
+        (d.code.clone(), text.collect())
+    });
+    texts.collect()
+}
+
+/// IR の、名前空間 `namespace` の宣言の、`name` と `project`（IR の順）。
+fn decl_projects<'a>(program: &'a Program, namespace: &str) -> Vec<(&'a str, Option<i64>)> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .map(|decl| match decl {
+            Decl::Scalar(decl) => (decl.name.as_str(), decl.project),
+            Decl::Model(decl) => (decl.name.as_str(), decl.project),
+            Decl::Union(decl) => (decl.name.as_str(), decl.project),
+            Decl::State(decl) => (decl.name.as_str(), decl.project),
+            Decl::Exception(decl) => (decl.name.as_str(), decl.project),
+            Decl::Classify(decl) => (decl.name.as_str(), decl.project),
+            Decl::Ambient(decl) => (decl.name.as_str(), decl.project),
+            Decl::Read(decl) => (decl.name.as_str(), decl.project),
+            Decl::Effect(decl) => (decl.name.as_str(), decl.project),
+            Decl::Op(decl) => (decl.name.as_str(), decl.project),
+            Decl::Decorator(decl) => (decl.name.as_str(), decl.project),
+        })
+        .collect()
+}
+
+/// IR の、名前空間 `namespace` の op `name`。
+fn op_named<'a>(program: &'a Program, namespace: &str, name: &str) -> &'a Op {
+    let spaces = program.namespaces.iter().filter(|space| space.name == namespace);
+    let found = spaces.flat_map(|space| &space.decls).find_map(|decl| match decl {
+        Decl::Op(op) if op.name == name => Some(op),
+        _ => None,
+    });
+    found.unwrap_or_else(|| panic!("want the op {name}"))
 }
 
 /// IR の、名前空間 `namespace` の、`name` の宣言の `decorators`（同じ名前は、先頭）。
@@ -19774,6 +19846,173 @@ impl Requirements for Analyzer {
             "受ける側の型を持たない位置の、値の `match` は、アームを二度写しても、診断は、一つ",
             || {
                 assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn run(m: M, n: N): void {\n    val v = match (m by K) {\n      A => { takeM(n); return m; };\n      B => m;\n    };\n  }\n}\n"), marks(&[("TYPE_REQ4", "n")]));
+            },
+        );
+    }
+
+    fn analyzer_req102(&self, t: &mut Suite) {
+        const OTHER: &str = "namespace b {\n  export model Item { id: string; }\n  model Secret { id: string; }\n  export union Shape { Dot: { x: int; }; Named: Item; }\n  state items: list<Item>;\n  effect fn save(item: Item): effects items.post;\n  fn helper(item: Item): Item;\n  export fn keep(item: Item): Item {\n    save(item);\n    return helper(item);\n  }\n  bind items to helper;\n}\n";
+        let other = |direct: bool| -> Vec<(&'static str, bool, &'static [(&'static str, &'static str)])> {
+            vec![("other", direct, &[("other/b.hozo", OTHER)])]
+        };
+        t.case(
+            "direct のプロジェクトの、export の宣言は、名前で書ける: 診断も、読めないプロジェクトも、ない",
+            || {
+                let own = "namespace a {\n  fn f(item: b.Item): b.Item {\n    return b.keep(item);\n  }\n  model Box { shape: b.Shape; }\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &other(true));
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(got.unreadable, Vec::<String>::new());
+            },
+        );
+        t.case(
+            "export でない宣言を指す名前は RES_REQ1: 宣言の木の名前も、配線の本体の、呼ぶ op の名前も。位置は、その名前",
+            || {
+                let own = "namespace a {\n  fn f(item: b.Item): b.Item {\n    return b.helper(item);\n  }\n  model Box { secret: b.Secret; item: b.Item; }\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &other(true));
+                let mut found = spotted(PATH, own, &got.diagnostics);
+                found.sort();
+                assert_eq!(
+                    found,
+                    marks(&[("RES_REQ1", "b.Secret"), ("RES_REQ1", "b.helper")])
+                );
+                assert_eq!(got.unreadable, Vec::<String>::new());
+            },
+        );
+        t.case(
+            "同じ名前空間に書いた、修飾しない名前でも、export でない宣言は RES_REQ1。export を書けない種類の宣言（状態、効果）も",
+            || {
+                let own = "namespace b {\n  model Box { secret: Secret; item: Item; }\n  fn g(item: Item) {\n    save(item);\n  }\n  read fn all(): Item[] reads items;\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &other(true));
+                let mut found = spotted(PATH, own, &got.diagnostics);
+                found.sort();
+                assert_eq!(
+                    found,
+                    marks(&[("RES_REQ1", "Secret"), ("RES_REQ1", "items"), ("RES_REQ1", "save")])
+                );
+            },
+        );
+        t.case(
+            "direct が偽のプロジェクトの宣言は、export でも RES_REQ1",
+            || {
+                let own = "namespace a {\n  model Box { item: b.Item; }\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &other(false));
+                assert_eq!(
+                    spotted(PATH, own, &got.diagnostics),
+                    marks(&[("RES_REQ1", "b.Item")])
+                );
+            },
+        );
+        t.case(
+            "別のプロジェクトのファイルに書いた名前は、そのプロジェクトの、export でない宣言を指せる",
+            || {
+                let got = analyzed_across(&[(PATH, "namespace a {}\n")], &[], &other(true));
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(got.unreadable, Vec::<String>::new());
+            },
+        );
+        t.case(
+            "仕様の宣言が、別のプロジェクトの宣言と、同じスコープの、同じ名前なら RES_REQ6。export かによらない",
+            || {
+                let own = "namespace b {\n  model Item { id: string; }\n  model Secret { id: string; }\n  model Fresh { id: string; }\n}\nnamespace c {\n  model Item { id: string; }\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &other(true));
+                assert_eq!(
+                    spotted(PATH, own, &got.diagnostics),
+                    marks(&[("RES_REQ6", "Item"), ("RES_REQ6", "Secret")])
+                );
+                assert_eq!(got.unreadable, Vec::<String>::new());
+            },
+        );
+        t.case(
+            "別のプロジェクトのファイルを指す診断は、返さず、そのプロジェクトを、読めないものにする。並びは、渡した順",
+            || {
+                let broken: &[(&str, &str)] = &[("z/z.hozo", "namespace z {\n  export model Z { id: Nowhere; }\n}\n")];
+                let clean: &[(&str, &str)] = &[("m/m.hozo", "namespace m {\n  export model M { id: string; }\n}\n")];
+                let unread: &[(&str, &str)] = &[("a/a.hozo", "namespace q {\n  export model {\n}\n")];
+                let projects = [("z", true, broken), ("m", true, clean), ("a", false, unread)];
+                let own = "namespace a {\n  model Box { m: m.M; }\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &projects);
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(got.unreadable, vec!["z".to_string(), "a".to_string()]);
+            },
+        );
+        t.case(
+            "別のプロジェクトの宣言が、語彙か、前のプロジェクトの宣言と、同じ名前なら、そのプロジェクトは、読めない",
+            || {
+                let first: &[(&str, &str)] = &[("p/p.hozo", "namespace s {\n  model Same { id: string; }\n}\n")];
+                let second: &[(&str, &str)] = &[("q/q.hozo", "namespace s {\n  model Same { id: string; }\n}\n")];
+                let worded: &[(&str, &str)] = &[("r/r.hozo", "namespace w {\n  model Word { id: string; }\n}\n")];
+                let projects = [("p", true, first), ("q", true, second), ("r", true, worded)];
+                let vocabulary = [("hozo:plugin/w/w.hozo", "namespace w {\n  model Word { id: string; }\n}\n")];
+                let got = analyzed_across(&[(PATH, "namespace a {}\n")], &vocabulary, &projects);
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(got.unreadable, vec!["q".to_string(), "r".to_string()]);
+            },
+        );
+        t.case(
+            "読む側の誤りは、別のプロジェクトを、読めないものにしない",
+            || {
+                let own = "namespace a {\n  model Box { item: Nowhere; }\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &other(true));
+                assert_eq!(codes(&got.diagnostics), vec!["RES_REQ1"]);
+                assert_eq!(got.unreadable, Vec::<String>::new());
+            },
+        );
+        t.case(
+            "IR の projects は、渡した並び。別のプロジェクトの宣言の project は、その添字で、仕様と語彙の宣言は、持たない",
+            || {
+                let more: &[(&str, &str)] = &[("more/c.hozo", "namespace c {\n  export model Extra { id: string; }\n}\n")];
+                let projects = [("more", false, more), ("other", true, &[("other/b.hozo", OTHER)][..])];
+                let own = "namespace a {\n  model Box { item: b.Item; }\n}\nnamespace b {\n  model Mine { id: string; }\n}\n";
+                let vocabulary = [("hozo:plugin/v/v.hozo", "namespace v {\n  model Word { id: string; }\n}\n")];
+                let got = analyzed_across(&[(PATH, own)], &vocabulary, &projects);
+                assert_eq!(got.diagnostics, vec![]);
+                let listed: Vec<(&str, bool)> = got
+                    .program
+                    .projects
+                    .iter()
+                    .map(|project| (project.dir.as_str(), project.direct))
+                    .collect();
+                assert_eq!(listed, vec![("more", false), ("other", true)]);
+                assert_eq!(decl_projects(&got.program, "a"), vec![("Box", None)]);
+                assert_eq!(decl_projects(&got.program, "v"), vec![("Word", None)]);
+                assert_eq!(decl_projects(&got.program, "c"), vec![("Extra", Some(0))]);
+                assert_eq!(
+                    decl_projects(&got.program, "b"),
+                    vec![
+                        ("Mine", None),
+                        ("Item", Some(1)),
+                        ("Shape", Some(1)),
+                        ("Shape.Dot", Some(1)),
+                        ("items", Some(1)),
+                        ("save", Some(1)),
+                        ("keep", Some(1)),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "別のプロジェクトの op は、求めた署名を持ち、配線の本体を持たない。bind は、IR に入れない",
+            || {
+                let own = "namespace a {\n  fn f(item: b.Item): b.Item {\n    return b.keep(item);\n  }\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &other(true));
+                let keep = op_named(&got.program, "b", "keep");
+                assert!(keep.body.is_none(), "{keep:?}");
+                assert_eq!(keep.exported, true);
+                let reader = op_named(&got.program, "a", "f");
+                assert!(reader.body.is_some(), "{reader:?}");
+                assert_eq!(reader.inferred.effects, keep.inferred.effects);
+                assert!(!keep.inferred.effects.is_empty(), "{keep:?}");
+                assert_eq!(got.program.binds, vec![]);
+            },
+        );
+        t.case(
+            "別のプロジェクトを渡さなければ、projects は、空で、どの宣言も、project を持たない",
+            || {
+                let own = "namespace a {\n  model Box { id: string; }\n}\n";
+                let got = analyzed_across(&[(PATH, own)], &[], &[]);
+                assert_eq!(got.program.projects.len(), 0);
+                assert_eq!(decl_projects(&got.program, "a"), vec![("Box", None)]);
+                assert_eq!(got.unreadable, Vec::<String>::new());
             },
         );
     }
