@@ -21,7 +21,12 @@ pub trait FilesState {
     ///
     /// - 返すファイルのパスは、作業ディレクトリからの相対パス。作業ディレクトリの外のファイルのパスは、`../` で始まる。
     /// - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob は、どのファイルにも合わない。
-    /// - シンボリックリンクは、未決: #732
+    /// - glob として読めない綴り（`[.hozo`）は、どのファイルにも合わない。
+    /// - シンボリックリンクは、ファイルも、glob の途中のディレクトリも、合わない。
+    /// - 拡張子は、見ない。
+    /// - パスは、畳んだ glob の綴りから作る: 作業ディレクトリの外から、中へ戻る glob（`../root/a.hozo`）に合うファイルのパスは、
+    ///   `a.hozo` とは、別のパス。
+    /// - 読めないディレクトリと、名前か中身が UTF-8 でないファイルは、未決: #732
     fn imported_files(&self, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_config::generated::Imported>, hozo_runtime::Error>;
     /// manifest_files は問い合わせ（read hozo.cli.manifestFiles）: プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
     /// `dirs` に書いたとおり

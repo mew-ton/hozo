@@ -86,6 +86,7 @@ pub trait Requirements {
     /// 診断のファイルは、設定のファイル（`Loaded.file`）。
     ///
     /// - 並びは、呼ぶ側が渡した順。同じ glob を二度渡せば、二つ。
+    /// - メッセージは、glob を、渡したとおりの綴りで含む。
     /// - 合うファイルを探すのは、呼ぶ側: 設定のツールは、glob ごとの、合ったファイル（`Imported`）を受け取る。
     /// 指している設計: hozo.config.barren
     fn config_req14(&self, t: &mut hozo_runtime::testing::Suite);

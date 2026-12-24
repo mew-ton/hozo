@@ -12,7 +12,7 @@ pub trait Requirements {
     ///
     /// - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
     /// - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
-    ///   両方に合うファイルは、一度だけ読む。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
+    ///   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
     /// - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
     /// - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
     /// - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
