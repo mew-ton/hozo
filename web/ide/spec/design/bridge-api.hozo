@@ -1,0 +1,141 @@
+// Web IDE 自身の Phase 3（Wired）：ローカルブリッジ（`hozoc ide`）の HTTP／WebSocket 薄いファイル境界契約とブラウザ個人設定（`@browser.localStorage`）（決定 WEBIDE_ADR24・WEBIDE_ADR26）。
+// ローカルブリッジは解析状態や保留中 `Proposal` をプロセスメモリへ持たず、ファイル集合の読み取り・ハッシュ検証付き原子的バッチ書込・ファイル監視イベント配信だけに徹する。
+
+/** ローカルブリッジ（`hozoc ide`）通信契約とブラウザ個人設定 */
+namespace hozo.ide.bridge {
+  // ---- ブラウザ個人設定（`@browser.localStorage`、チーム非共有） ----
+
+  /** 配色テーマ設定（`brand/` のライト優先・ダーク両対応トークンへ連動） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export union ThemePreference {
+    Light: "light";
+    Dark: "dark";
+    System: "system";
+  }
+
+  /** ブラウザ側へ保存する個人 UI 設定 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model PersonalPrefs {
+    theme: ThemePreference;
+    defaultVisualMode: hozo.ide.core.board.VisualMode;
+    lastBoardId: hozo.ide.core.types.BoardId?;
+  }
+
+  /** 個人 UI 設定状態（ブラウザ `localStorage` に永続化） */
+  @browser.localStorage
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  state personalPrefs: single<PersonalPrefs>;
+
+  read fn currentPersonalPrefs(): PersonalPrefs reads personalPrefs;
+  effect fn savePersonalPrefs(prefs: PersonalPrefs): effects personalPrefs.put;
+
+  // ---- ローカルブリッジ HTTP API（`/api/workspace`・`/api/files/batch`） ----
+
+  /** ローカルブリッジから一括取得し `WasmCore` へ渡すワークスペース全体スナップショット */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model WorkspaceSnapshot {
+    configFile: hozo.ide.core.types.SourceFile;
+    specFiles: hozo.ide.core.types.SourceFile[];
+    vocabularyFiles: hozo.ide.core.types.SourceFile[];
+    folders: hozo.ide.core.board.FolderEntry[];
+    boards: hozo.ide.core.board.BoardDocument[];
+    scopes: hozo.ide.core.workspace.SavedScope[];
+    comments: hozo.ide.core.workspace.DiagramComment[];
+    proposals: hozo.ide.core.proposal.ProposalDocument[];
+    verification: hozo.ide.core.workspace.VerificationSnapshot?;
+  }
+
+  /** ローカルブリッジへ送る 1 ファイル分の書込・削除操作（期待ハッシュ付き楽観ロック） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export union WriteFileOp {
+    /** 期待ハッシュ一致を検証したうえでファイル全文を書き戻す（新規作成時は `expectedHash: none`） */
+    PutText: {
+      action: "put_text";
+      path: fs.Path;
+      content: string;
+      expectedHash: hozo.ide.core.types.ContentHash?;
+    };
+    /** 期待ハッシュ一致を検証したうえでファイルを削除する */
+    DeleteFile: {
+      action: "delete_file";
+      path: fs.Path;
+      expectedHash: hozo.ide.core.types.ContentHash?;
+    };
+  }
+
+  /** 複数ファイル（`.hozo` 正本＋ボード配置＋`Proposal` 状態等）をまとめて書き戻すバッチ本体 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model FileBatchPayload {
+    operations: WriteFileOp[];
+  }
+
+  /** `/api/files/batch` の HTTP 入力 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model ApplyBatchInput {
+    @http.bodyObj payload: FileBatchPayload;
+  }
+
+  /** `/api/files/batch` の応答（書込後の最新ファイルとハッシュ一覧） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model ApplyBatchResponse {
+    updatedFiles: hozo.ide.core.types.SourceFile[];
+  }
+
+  /** ローカルブリッジへの書き込み権限がない、またはワークスペース外パスが指定された */
+  @http.status(403)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export exception BridgePermissionDenied(path: fs.Path);
+
+  /** ローカルブリッジ（`hozoc ide`）との接続が失われている */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export exception BridgeDisconnected;
+
+  /**
+   * ワークスペースの全ファイル（正本・語彙・`.hozo/`・`.hozo/local/`）を一括取得する HTTP 入口。
+   * `@http.get` により通信異常（`http.ServerError` / `http.NetworkError`）が `outer throws` される。
+   */
+  @http.get("/api/workspace")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn fetchWorkspace(): WorkspaceSnapshot
+    throws hozo.ide.core.workspace.WorkspaceNotFound,
+      hozo.ide.core.workspace.FileReadFailed,
+      hozo.ide.core.workspace.InvalidJsonMetadata;
+
+  /**
+   * 複数ファイルの変更を期待ハッシュ検証付きで原子的に書き戻す HTTP 入口。
+   * 1 ファイルでもハッシュ不一致があれば全件適用せず `FileWriteConflict` を返す。
+   */
+  @http.post("/api/files/batch")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn applyFileBatch(input: ApplyBatchInput): ApplyBatchResponse
+    throws hozo.ide.core.workspace.FileWriteConflict,
+      BridgePermissionDenied;
+
+  // ---- ファイル監視プッシュ契約（WebSocket `/ws/watch`） ----
+
+  /** ローカルブリッジが監視検知してブラウザへ通知する変更種別 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export union WatchEventKind {
+    /** `.hozo` 正本または `hozo.toml` の外部変更 */
+    SpecChanged: "spec_changed";
+    /** `.hozo/boards/*.json`・`folders.json`・`scopes.json`・`comments.json` の変更 */
+    BoardMetadataChanged: "board_metadata_changed";
+    /** `hozoc mcp` 等による `.hozo/local/proposals/*.json` の追加・更新・取り下げ */
+    ProposalChanged: "proposal_changed";
+    /** `.hozo/local/verification.json` の更新 */
+    VerificationChanged: "verification_changed";
+  }
+
+  /** ファイル監視イベント 1 件 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model WatchEvent {
+    kind: WatchEventKind;
+    paths: fs.Path[];
+    occurredAt: datetime;
+  }
+
+  /** `/ws/watch` の監視イベント購読を開始する境界入口（実装はブラウザ WebSocket クライアント） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn subscribeWatchEvents(): WatchEvent
+    throws BridgeDisconnected;
+}

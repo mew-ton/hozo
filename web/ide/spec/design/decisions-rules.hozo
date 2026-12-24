@@ -21,7 +21,7 @@ namespace hozo.ide.core.patch {
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export classify PatchVerdict of PatchCheckInput {
-    /** 全条件を満たし、安全に `TextEdit[]` 書き戻しを実行できる */
+    /** 全条件を満たし、安全に `SourcePatch[]` 書き戻しを実行できる */
     Applicable;
     /** 外部変更によりファイルハッシュが不一致（`FileWriteConflict` として再読み込みを促す） */
     StaleHash;
