@@ -12,7 +12,7 @@
 
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 use hozo_config::generated::rust_design::{run_requirements, Requirements};
-use hozo_config::generated::{Loaded, Selected, VocabularyFile};
+use hozo_config::generated::{Imported, Loaded, Selected, VocabularyFile};
 use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
 
@@ -127,6 +127,7 @@ fn loaded(vocabularies: &[&str], transpilers: &[&str]) -> Loaded {
     Loaded {
         file: Some(PATH.to_string()),
         sources: default_sources(),
+        imports: vec![],
         plugin_dirs: strings(&["plugins"]),
         vocabularies: strings(vocabularies),
         transpilers: strings(transpilers),
@@ -212,6 +213,21 @@ fn read(path: &str) -> SourceFile {
 
 fn missing(chosen: &[VocabularyFile], files: &[SourceFile]) -> Vec<Diagnostic> {
     match hozo_config::ops().missing(&chosen.to_vec(), &files.to_vec()) {
+        Ok(diagnostics) => diagnostics,
+        Err(err) => panic!("want no error, got {err}"),
+    }
+}
+
+/// glob `pattern` と、それに合ったファイル（パスが `paths`）。
+fn imported(pattern: &str, paths: &[&str]) -> Imported {
+    Imported {
+        pattern: pattern.to_string(),
+        files: paths.iter().map(|path| read(path)).collect(),
+    }
+}
+
+fn barren(loaded: &Loaded, imported: &[Imported]) -> Vec<Diagnostic> {
+    match hozo_config::ops().barren(loaded, &imported.to_vec()) {
         Ok(diagnostics) => diagnostics,
         Err(err) => panic!("want no error, got {err}"),
     }
@@ -1466,6 +1482,152 @@ impl Requirements for Config {
                 let got = load("hozo = 1\n[lint]\nnaming = \"off\"\n");
                 assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
                 assert_eq!(got.settings, vec![setting("naming", Level::Off)]);
+            },
+        );
+    }
+
+    fn config_req13(&self, t: &mut Suite) {
+        t.case(
+            "書いた並びが、そのまま imports になる",
+            || {
+                let got = load(
+                    "[hozo]\nimports = [\"z/*.hozo\", \"../shared/a.hozo\", \"b/**/*.hozo\"]\n",
+                );
+                assert_eq!(
+                    got.imports,
+                    strings(&["z/*.hozo", "../shared/a.hozo", "b/**/*.hozo"])
+                );
+                assert_eq!(got.diagnostics, vec![]);
+            },
+        );
+        t.case(
+            "同じ文字列を二度書いても、書いた並びのまま",
+            || {
+                let got = load("[hozo]\nimports = [\"a.hozo\", \"b.hozo\", \"a.hozo\"]\n");
+                assert_eq!(got.imports, strings(&["a.hozo", "b.hozo", "a.hozo"]));
+                assert_eq!(got.diagnostics, vec![]);
+            },
+        );
+        t.case("鍵がなければ、空", || {
+            for content in ["", "[hozo]\n", "[hozo]\nsources = [\"a.hozo\"]\n"] {
+                let got = load(content);
+                assert_eq!(got.imports, strings(&[]), "content: {content:?}");
+                assert_eq!(got.diagnostics, vec![], "content: {content:?}");
+            }
+        });
+        t.case("空の配列は、空", || {
+            let got = load("[hozo]\nimports = []\n");
+            assert_eq!(got.imports, strings(&[]));
+            assert_eq!(got.diagnostics, vec![]);
+        });
+        for value in [
+            "5",
+            "\"a.hozo\"",
+            "true",
+            "{ a = \"b\" }",
+            "[1]",
+            "[\"shared/*.hozo\", 1]",
+            "[[\"a\"]]",
+        ] {
+            t.case(
+                &format!("imports が文字列の配列でなければ、診断を一つ返し、値は、空: {value}"),
+                || {
+                    let got = load(&format!(
+                        "[hozo]\nimports = {value}\nplugin_dirs = [\"p\"]\nsources = [\"a.hozo\"]\n"
+                    ));
+                    assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                    assert_eq!(got.imports, strings(&[]));
+                    assert_eq!(got.plugin_dirs, strings(&["p"]));
+                    assert_eq!(got.sources, strings(&["a.hozo"]));
+                },
+            );
+        }
+        t.case("ほかの表の鍵 imports は、読まない", || {
+            let got = load("imports = [\"a.hozo\"]\n[lint]\n[other]\nimports = [\"b.hozo\"]\n");
+            assert_eq!(got.imports, strings(&[]));
+            assert_eq!(got.diagnostics, vec![]);
+        });
+        t.case(
+            "設定のファイルがないときと、TOML として読めないときも、空",
+            || {
+                assert_eq!(load_file(None).imports, strings(&[]));
+                assert_eq!(
+                    load("[hozo\nimports = [\"a.hozo\"]\n").imports,
+                    strings(&[])
+                );
+            },
+        );
+    }
+
+    fn config_req14(&self, t: &mut Suite) {
+        let reading = || loaded(&[], &[]);
+        t.case(
+            "どの glob にも、合ったファイルがあれば、診断はない",
+            || {
+                let found = [
+                    imported("shared/*.hozo", &["shared/a.hozo", "shared/b.hozo"]),
+                    imported("../types.hozo", &["../types.hozo"]),
+                ];
+                assert_eq!(barren(&reading(), &found), vec![]);
+            },
+        );
+        t.case("glob がなければ、診断はない", || {
+            assert_eq!(barren(&reading(), &[]), vec![]);
+        });
+        t.case(
+            "合ったファイルのない glob は、CFG_REQ24 一つ。ファイルは、設定のファイル",
+            || {
+                let found = [
+                    imported("shared/*.hozo", &["shared/a.hozo"]),
+                    imported("none/*.hozo", &[]),
+                ];
+                assert_diagnostics(&barren(&reading(), &found), &[("CFG_REQ24", PATH)]);
+            },
+        );
+        t.case(
+            "glob ごとに一つ。同じ glob を二度渡せば、二つ",
+            || {
+                let found = [
+                    imported("none/*.hozo", &[]),
+                    imported("shared/*.hozo", &["shared/a.hozo"]),
+                    imported("gone.hozo", &[]),
+                    imported("none/*.hozo", &[]),
+                ];
+                assert_diagnostics(
+                    &barren(&reading(), &found),
+                    &[
+                        ("CFG_REQ24", PATH),
+                        ("CFG_REQ24", PATH),
+                        ("CFG_REQ24", PATH),
+                    ],
+                );
+            },
+        );
+        t.case("並びは、渡した順", || {
+            let found = [
+                imported("z/*.hozo", &[]),
+                imported("a/*.hozo", &[]),
+                imported("m/*.hozo", &[]),
+            ];
+            let got = barren(&reading(), &found);
+            assert_eq!(got.len(), 3);
+            for (d, pattern) in got.iter().zip(["z/*.hozo", "a/*.hozo", "m/*.hozo"]) {
+                assert!(
+                    d.message.contains(pattern),
+                    "message: {}, want {pattern}",
+                    d.message
+                );
+            }
+        });
+        t.case(
+            "診断のファイルは、Loaded.file: 設定のファイルの名前を、決め打ちにしない",
+            || {
+                let mut elsewhere = reading();
+                elsewhere.file = Some("elsewhere/settings.toml".to_string());
+                assert_diagnostics(
+                    &barren(&elsewhere, &[imported("none/*.hozo", &[])]),
+                    &[("CFG_REQ24", "elsewhere/settings.toml")],
+                );
             },
         );
     }
