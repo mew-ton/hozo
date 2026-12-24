@@ -38,8 +38,9 @@ impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {
         &self,
         files: &Vec<SourceFile>,
         vocabulary: &Vec<SourceFile>,
+        projects: &Vec<hozo_analyzer::generated::ProjectFiles>,
     ) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error> {
-        hozo_analyzer::generated::Impl::analyze(self, files, vocabulary)
+        hozo_analyzer::generated::Impl::analyze(self, files, vocabulary, projects)
     }
 }
 

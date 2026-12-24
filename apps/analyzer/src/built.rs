@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 use hozo_common::generated::{Position, Range};
 use hozo_ir::generated::{
     Ambient, ArrayType, BooleanLiteral, CaseType, CoreName, CoreType, Decl, DecoratorTarget,
-    FloatLiteral, IntLiteral, Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program,
-    RefType, Scalar, Span, State, StateShape, StringLiteral, Type,
+    FloatLiteral, IntLiteral, Literal, LiteralType, Namespace, NamespaceConfigs, OpParam,
+    OptionalType, Pos, Program, Project, RefType, Scalar, Span, State, StateShape, StringLiteral,
+    Type,
 };
 use hozo_runtime::Error;
 
@@ -722,18 +723,89 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
             decls: Vec::new(),
         })
         .collect();
-    for (_, namespace, decl) in decls {
+    let owners: Vec<Option<usize>> = names
+        .trees()
+        .map(|(file, _)| names.project_of(file))
+        .collect();
+    let shown = shown_unions(&decls, &owners);
+    for (order, namespace, mut decl) in decls {
+        if let Some(project) = owners[order] {
+            if !shown_abroad(&decl, &shown) {
+                continue;
+            }
+            mark(&mut decl, project);
+        }
         if let Some(space) = spaces.iter_mut().find(|space| space.name == namespace) {
             space.decls.push(decl);
         }
     }
+    let projects = names.projects().iter();
     Ok(Program {
         version: VERSION.to_string(),
         namespaces: spaces,
-        binds,
-        projects: Vec::new(),
+        binds: binds
+            .into_iter()
+            .filter(|bind| names.project_of(&bind.span.file).is_none())
+            .collect(),
+        projects: projects
+            .map(|(dir, direct)| Project {
+                dir: dir.clone(),
+                direct: *direct,
+                namespaces: NamespaceConfigs(Default::default()),
+            })
+            .collect(),
         vocabulary_owners: Vec::new(),
     })
+}
+
+/// 別のプロジェクトの、`export` の union の `name`。
+fn shown_unions(decls: &[(usize, &str, Decl)], owners: &[Option<usize>]) -> HashSet<String> {
+    let foreign = decls
+        .iter()
+        .filter(|(order, _, _)| owners[*order].is_some());
+    let unions = foreign.filter_map(|(_, _, decl)| match decl {
+        Decl::Union(decl) if decl.exported => Some(decl.name.clone()),
+        _ => None,
+    });
+    unions.collect()
+}
+
+/// 別のプロジェクトの宣言 `decl` を、IR に入れるか（ANALYZER_REQ102）。`shown` は、`export` の union の `name`。
+fn shown_abroad(decl: &Decl, shown: &HashSet<String>) -> bool {
+    match decl {
+        Decl::Scalar(decl) => decl.exported,
+        Decl::Model(decl) => match &decl.synthesized_from {
+            Some(union) => shown.contains(union),
+            None => decl.exported,
+        },
+        Decl::Union(decl) => decl.exported,
+        Decl::Exception(decl) => decl.exported,
+        Decl::Classify(decl) => decl.exported,
+        Decl::Op(decl) => decl.exported,
+        Decl::Decorator(decl) => decl.exported,
+        Decl::State(_) | Decl::Ambient(_) | Decl::Read(_) | Decl::Effect(_) => true,
+    }
+}
+
+/// 宣言 `decl` を、別のプロジェクト `project` のものにする: op は、本体を持たない（ANALYZER_REQ102）。
+fn mark(decl: &mut Decl, project: usize) {
+    let at = Some(project as i64);
+    match decl {
+        Decl::Scalar(decl) => decl.project = at,
+        Decl::Model(decl) => decl.project = at,
+        Decl::Union(decl) => decl.project = at,
+        Decl::State(decl) => decl.project = at,
+        Decl::Exception(decl) => decl.project = at,
+        Decl::Classify(decl) => decl.project = at,
+        Decl::Ambient(decl) => decl.project = at,
+        Decl::Read(decl) => decl.project = at,
+        Decl::Effect(decl) => decl.project = at,
+        Decl::Op(decl) => {
+            decl.project = at;
+            decl.body = None;
+        }
+        Decl::Decorator(decl) => decl.project = at,
+    }
 }
 
 /// 名前から、その名前の宣言の番号へ。同じ名前の宣言は、先頭だけが、名前の指す先。

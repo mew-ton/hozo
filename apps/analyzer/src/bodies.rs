@@ -1565,6 +1565,7 @@ impl Body<'_> {
     /// 名前 `name` の全体が指す宣言。
     fn looked(&self, name: &Token) -> Looked {
         match self.names.index().lookup(name, self.namespace) {
+            Lookup::Found(entry) if self.names.hidden_from(self.file, entry) => Looked::Nothing,
             Lookup::Found(entry) => match entry.sort {
                 Some(sort) => Looked::Decl(Pointed {
                     sort,
