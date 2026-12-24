@@ -5,6 +5,20 @@
 use super::*;
 
 impl Impl {
+    /// spec_files は仕様のファイルを読む: 設定の `sources` に合うファイルと、`imports` に合うファイル
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn spec_files(&self, loaded: &hozo_config::generated::Loaded) -> Result<SpecFiles, hozo_runtime::Error> {
+        let listed: Vec<hozo_common::generated::SourceFile> = self.files.source_files(&loaded.sources, &loaded.plugin_dirs)?;
+        let imported: Vec<hozo_config::generated::Imported> = self.files.imported_files(&loaded.imports, &loaded.plugin_dirs)?;
+        let files: Vec<hozo_common::generated::SourceFile> = self.merged(&listed, &imported)?;
+        let barren: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.barren(&loaded, &imported)?;
+        return Ok(SpecFiles {
+            files: <Vec<hozo_common::generated::SourceFile>>::clone(&files),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&barren),
+        });
+    }
+
     /// selection は読む語彙のファイルを選ぶ: プラグインのマニフェストを読んで、設定のツールに渡す
     ///
     /// Reads: hozo.cli.files
@@ -31,17 +45,17 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// analyzed は仕様のファイルと、語彙のファイルを読んで、確かめる（配線 `checked`）。返すのは、読めなかった語彙のファイルの診断と、
-    /// 配線 `checked` の診断
+    /// analyzed は仕様のファイルと、語彙のファイルを読んで、確かめる（配線 `checked`）。返すのは、配線 `specFiles` の診断、読めなかった語彙の
+    /// ファイルの診断、配線 `checked` の診断
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn analyzed(&self, loaded: &hozo_config::generated::Loaded, selected: &hozo_config::generated::Selected) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let sources: Vec<hozo_common::generated::SourceFile> = self.files.source_files(&loaded.sources, &loaded.plugin_dirs)?;
+        let spec: SpecFiles = self.spec_files(&loaded)?;
         let vocabulary: Vec<hozo_common::generated::SourceFile> = self.files.vocabulary_files(&selected.files)?;
         let lost: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.missing(&selected.files, &vocabulary)?;
-        let verified: Vec<hozo_common::generated::Diagnostic> = self.checked(&sources, &vocabulary, &loaded)?;
+        let verified: Vec<hozo_common::generated::Diagnostic> = self.checked(&spec.files, &vocabulary, &loaded)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&lost), <Vec<hozo_common::generated::Diagnostic>>::clone(&verified)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&spec.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&lost), <Vec<hozo_common::generated::Diagnostic>>::clone(&verified)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

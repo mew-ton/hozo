@@ -26,6 +26,11 @@ pub trait Leaves {
     fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.inOrder"))
     }
+
+    /// merged は `listed` のファイルと、`imported` の glob に合ったファイルを、合わせたもの。同じパスのファイルは、一つ。並びは、パスの辞書順
+    fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.merged"))
+    }
 }
 
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
@@ -52,6 +57,13 @@ pub trait HozoConfigOps {
     ///   - chosen: op `vocabulary` が選んだファイル
     ///   - files: そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
     fn missing(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// barren は op hozo.config.barren: `imports` の glob のうち、どのファイルにも合わなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
+    fn barren(&self, loaded: &hozo_config::generated::Loaded, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
     /// vocabulary は op hozo.config.vocabulary: 読む語彙のファイルを選ぶ。
     ///
@@ -110,6 +122,11 @@ impl Impl {
     ///   - spec: 配線 `analyzed` の診断
     pub(crate) fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.leaves.in_order(config, plugins, spec)
+    }
+
+    /// merged は `listed` のファイルと、`imported` の glob に合ったファイルを、合わせたもの。同じパスのファイルは、一つ。並びは、パスの辞書順
+    pub(crate) fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.leaves.merged(listed, imported)
     }
 }
 

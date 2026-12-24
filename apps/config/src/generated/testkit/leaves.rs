@@ -228,6 +228,32 @@ pub struct UnreadMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// UnmatchedCases は、op hozo.config.unmatched の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnmatchedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnmatchedCase;
+}
+
+/// UnmatchedCase は、op hozo.config.unmatched の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnmatchedCase {
+    pub imported: Vec<crate::generated::Imported>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// UnmatchedMessageCases は、op hozo.config.unmatchedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnmatchedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnmatchedMessageCase;
+}
+
+/// UnmatchedMessageCase は、op hozo.config.unmatchedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnmatchedMessageCase {
+    pub pattern: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -248,6 +274,8 @@ pub trait LeafCases {
     fn in_path_order(&self) -> &dyn InPathOrderCases;
     fn unread(&self) -> &dyn UnreadCases;
     fn unread_message(&self) -> &dyn UnreadMessageCases;
+    fn unmatched(&self) -> &dyn UnmatchedCases;
+    fn unmatched_message(&self) -> &dyn UnmatchedMessageCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -417,6 +445,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.unreadMessage/OK", || {
         let k = c.unread_message().ok();
         let got = leaves.unread_message(&k.file);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unmatched/OK", || {
+        let k = c.unmatched().ok();
+        let got = leaves.unmatched(&k.imported);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unmatchedMessage/OK", || {
+        let k = c.unmatched_message().ok();
+        let got = leaves.unmatched_message(&k.pattern);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

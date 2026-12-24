@@ -11,6 +11,8 @@ pub struct Loaded {
     pub file: Option<String>,
     /// 仕様のファイルを選ぶ glob の並び（プロジェクトのルートからの相対）
     pub sources: Vec<String>,
+    /// このプロジェクトの定義として読む、別の場所の仕様のファイルを選ぶ glob の並び（`[hozo].imports`。プロジェクトのルートからの相対）
+    pub imports: Vec<String>,
     /// プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス）
     pub plugin_dirs: Vec<String>,
     /// 語彙を読むプラグインの名前（`[hozo].vocabularies`）
@@ -30,6 +32,7 @@ impl hozo_runtime::Json for Loaded {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_optional(&mut m, "file", &self.file)?;
         hozo_runtime::json::write_field(&mut m, "sources", &self.sources)?;
+        hozo_runtime::json::write_field(&mut m, "imports", &self.imports)?;
         hozo_runtime::json::write_field(&mut m, "pluginDirs", &self.plugin_dirs)?;
         hozo_runtime::json::write_field(&mut m, "vocabularies", &self.vocabularies)?;
         hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
@@ -56,28 +59,31 @@ impl hozo_runtime::json::Object for Loaded {
         let mut f5 = None;
         let mut f6 = None;
         let mut f7 = None;
+        let mut f8 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "file" => f0 = hozo_runtime::json::read_field(&mut a)?,
                 "sources" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "pluginDirs" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "vocabularies" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "transpilers" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "limits" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "settings" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "diagnostics" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "imports" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "pluginDirs" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "vocabularies" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "transpilers" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "limits" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "settings" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             file: f0,
             sources: hozo_runtime::json::required(f1, "sources")?,
-            plugin_dirs: hozo_runtime::json::required(f2, "pluginDirs")?,
-            vocabularies: hozo_runtime::json::required(f3, "vocabularies")?,
-            transpilers: hozo_runtime::json::required(f4, "transpilers")?,
-            limits: hozo_runtime::json::required(f5, "limits")?,
-            settings: hozo_runtime::json::required(f6, "settings")?,
-            diagnostics: hozo_runtime::json::required(f7, "diagnostics")?,
+            imports: hozo_runtime::json::required(f2, "imports")?,
+            plugin_dirs: hozo_runtime::json::required(f3, "pluginDirs")?,
+            vocabularies: hozo_runtime::json::required(f4, "vocabularies")?,
+            transpilers: hozo_runtime::json::required(f5, "transpilers")?,
+            limits: hozo_runtime::json::required(f6, "limits")?,
+            settings: hozo_runtime::json::required(f7, "settings")?,
+            diagnostics: hozo_runtime::json::required(f8, "diagnostics")?,
         })
     }
 }
@@ -88,6 +94,7 @@ impl hozo_runtime::Validate for Loaded {}
 pub struct LoadedDraft {
     pub file: Option<String>,
     pub sources: Vec<String>,
+    pub imports: Vec<String>,
     pub plugin_dirs: Vec<String>,
     pub vocabularies: Vec<String>,
     pub transpilers: Vec<String>,
@@ -102,6 +109,7 @@ impl Loaded {
         let value = Loaded {
             file: draft.file,
             sources: draft.sources,
+            imports: draft.imports,
             plugin_dirs: draft.plugin_dirs,
             vocabularies: draft.vocabularies,
             transpilers: draft.transpilers,
@@ -500,6 +508,68 @@ impl Selected {
         let value = Selected {
             files: draft.files,
             diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Imported は `imports` の glob 一つと、それに合ったファイル
+#[derive(Debug, Clone, PartialEq)]
+pub struct Imported {
+    /// glob。`Loaded.imports` に書いたとおり
+    pub pattern: String,
+    /// 合ったファイル
+    pub files: Vec<hozo_common::generated::SourceFile>,
+}
+
+impl hozo_runtime::Json for Imported {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "pattern", &self.pattern)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Imported {
+    const NAME: &'static str = "hozo.config.Imported";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "pattern" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "files" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            pattern: hozo_runtime::json::required(f0, "pattern")?,
+            files: hozo_runtime::json::required(f1, "files")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Imported {}
+
+/// Imported の下書き。値を入れてから、Imported::build で仕上げる。
+pub struct ImportedDraft {
+    pub pattern: String,
+    pub files: Vec<hozo_common::generated::SourceFile>,
+}
+
+impl Imported {
+    /// 下書きから Imported を仕上げる。
+    pub fn build(draft: ImportedDraft) -> Result<Imported, hozo_runtime::ValidationError> {
+        let value = Imported {
+            pattern: draft.pattern,
+            files: draft.files,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

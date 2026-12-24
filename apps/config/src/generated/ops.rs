@@ -19,6 +19,13 @@ pub trait Ops {
     ///   - files: そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
     fn missing(&self, chosen: &Vec<VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
+    /// barren は `imports` の glob のうち、どのファイルにも合わなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
+    fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
     /// vocabulary は読む語彙のファイルを選ぶ。
     ///
     /// 引数:
@@ -128,6 +135,16 @@ pub trait Leaves {
     /// unread_message は読めない語彙のファイルのメッセージ。文は、この op の実装が決める
     fn unread_message(&self, file: &VocabularyFile) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.unreadMessage"))
+    }
+
+    /// unmatched は合ったファイルが一つもない glob。並びは、`imported` の順
+    fn unmatched(&self, imported: &Vec<Imported>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unmatched"))
+    }
+
+    /// unmatched_message はどのファイルにも合わない glob のメッセージ。文は、この op の実装が決める
+    fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unmatchedMessage"))
     }
 }
 
@@ -246,6 +263,16 @@ impl Impl {
     pub(crate) fn unread_message(&self, file: &VocabularyFile) -> Result<String, hozo_runtime::Error> {
         self.leaves.unread_message(file)
     }
+
+    /// unmatched は合ったファイルが一つもない glob。並びは、`imported` の順
+    pub(crate) fn unmatched(&self, imported: &Vec<Imported>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.unmatched(imported)
+    }
+
+    /// unmatched_message はどのファイルにも合わない glob のメッセージ。文は、この op の実装が決める
+    pub(crate) fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unmatched_message(pattern)
+    }
 }
 
 impl Ops for Impl {
@@ -255,6 +282,10 @@ impl Ops for Impl {
 
     fn missing(&self, chosen: &Vec<VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::missing(self, chosen, files)
+    }
+
+    fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::barren(self, loaded, imported)
     }
 
     fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error> {
