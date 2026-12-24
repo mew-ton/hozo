@@ -91,26 +91,32 @@ pub(crate) fn attachments(program: &Program, unit: &Target, emitting: &Emitting)
     found
 }
 
-/// 適用が指す名前のうち、`names` にあるもの: 汎用デコレータの FQN を先に見て、なければ、名前付きデコレータの FQN。
-fn listed<'a>(application: &'a Application, names: &[String]) -> Option<&'a str> {
-    let general = Some(application.decorator.as_str());
-    let named = application.via.as_deref();
-    [general, named]
+/// 適用が指す、汎用デコレータの FQN か、名前付きデコレータの FQN が、`names` にあるか。
+fn listed(application: &Application, names: &[String]) -> bool {
+    let general = Some(&application.decorator);
+    [general, application.via.as_ref()]
         .into_iter()
         .flatten()
-        .find(|name| names.iter().any(|each| each == name))
+        .any(|name| names.contains(name))
+}
+
+/// 適用に書いたデコレータの FQN: 名前付きデコレータを通した適用は、その FQN。
+fn written(application: &Application) -> &str {
+    application.via.as_ref().unwrap_or(&application.decorator)
 }
 
 /// CFG_REQ2: 単位のトランスパイラが、対応しないデコレータ。
 pub(crate) fn unsupported(found: &[Attached], unit: &Target) -> Vec<LintError> {
     let mut errors = Vec::new();
     for attached in found {
-        let Some(name) = listed(&attached.application, &unit.unsupported) else {
+        if !listed(&attached.application, &unit.unsupported) {
             continue;
-        };
+        }
         let message = format!(
-            "デコレータ {name} は、名前空間 {} の単位のトランスパイラが、対応していない（{}）",
-            unit.namespace, attached.holder
+            "デコレータ {} は、名前空間 {} の単位のトランスパイラが、対応していない（{}）",
+            written(&attached.application),
+            unit.namespace,
+            attached.holder
         );
         errors.push(error(Rule::CfgReq2, &attached.application.span, message));
     }
@@ -126,7 +132,7 @@ pub(crate) fn uninterpreted(
     let mut errors = Vec::new();
     for attached in found {
         let application = &attached.application;
-        if listed(application, interpreted).is_some() {
+        if listed(application, interpreted) {
             continue;
         }
         let Some(decorator) = find::decorator(program, &application.decorator) else {
@@ -135,9 +141,9 @@ pub(crate) fn uninterpreted(
         if decorator.body.is_some() || decorator.hint {
             continue;
         }
-        let name = application.via.as_ref().unwrap_or(&application.decorator);
         let message = format!(
-            "デコレータ {name} を解釈するトランスパイラが、設定の、どの単位にもない（{} に付けても、何も生成されない）",
+            "デコレータ {} を解釈するトランスパイラが、設定の、どの単位にもない（{} に付けても、何も生成されない）",
+            written(application),
             attached.holder
         );
         errors.push(error(Rule::CfgReq19, &application.span, message));
