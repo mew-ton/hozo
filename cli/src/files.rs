@@ -15,7 +15,7 @@ const CONFIG: &str = "hozo.toml";
 
 const MANIFEST: &str = "hozo-plugin.toml";
 
-/// 作業ディレクトリ配下の通常ファイル（問い合わせごとに読み直す）。
+/// 作業ディレクトリから相対パスで指す通常ファイル（問い合わせごとに読み直す）。
 pub(crate) struct Files {
     root: PathBuf,
 }
@@ -37,13 +37,25 @@ impl Files {
 
     /// 畳んだ glob `pattern` に一致する通常ファイルのパス（辞書順。`../` で作業ディレクトリの外も指す）。
     fn matching(&self, pattern: &str) -> Result<Vec<String>, Error> {
+        // glob として読めない綴りは、どのファイルにも一致しない。
+        let Ok(compiled) = Pattern::new(pattern) else {
+            return Ok(Vec::new());
+        };
         let parts: Vec<&str> = pattern.split('/').collect();
-        if !parts.iter().any(|part| has_meta(part)) {
+        let fixed = parts.iter().take_while(|part| !has_meta(part)).count();
+        let whole = fixed == parts.len();
+        // メタ文字のない先頭のディレクトリは、シンボリックリンクを通らない。
+        let dirs = if whole { fixed - 1 } else { fixed };
+        for end in 1..=dirs {
+            if !is_dir(&self.root.join(parts[..end].join("/"))).map_err(Error::other)? {
+                return Ok(Vec::new());
+            }
+        }
+        if whole {
             let found = is_file(&self.root.join(pattern)).map_err(Error::other)?;
             return Ok(found.then(|| pattern.to_string()).into_iter().collect());
         }
         // メタ文字のない先頭のディレクトリだけを歩く。`**` がなければ、glob の要素の数より深くは合わない。
-        let fixed = parts.iter().take_while(|part| !has_meta(part)).count();
         let base = parts[..fixed].join("/");
         let depth = (!parts.contains(&"**")).then(|| parts.len() - fixed);
         let prefix = if base.is_empty() {
@@ -52,13 +64,8 @@ impl Files {
             format!("{base}/")
         };
         let mut paths = Vec::new();
-        match walk(&self.root.join(&base), &prefix, depth, &mut paths) {
-            Ok(()) => {}
-            Err(e) if absent(&e) => return Ok(Vec::new()),
-            Err(e) => return Err(Error::other(e)),
-        }
-        let pattern = Pattern::new(pattern).map_err(Error::other)?;
-        paths.retain(|path| pattern.matches_with(path, OPTIONS));
+        walk(&self.root.join(&base), &prefix, depth, &mut paths).map_err(Error::other)?;
+        paths.retain(|path| compiled.matches_with(path, OPTIONS));
         paths.sort();
         Ok(paths)
     }
@@ -200,6 +207,15 @@ fn under(path: &str, dir: &str) -> bool {
 fn is_file(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
         Ok(meta) => Ok(meta.is_file()),
+        Err(e) if absent(&e) => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+/// シンボリックリンクを除いたディレクトリか。
+fn is_dir(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) => Ok(meta.is_dir()),
         Err(e) if absent(&e) => Ok(false),
         Err(e) => Err(e),
     }
