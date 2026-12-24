@@ -2852,23 +2852,24 @@ namespace hozo.analyzer {
      * ```
      *
      * - **解析**: 別のプロジェクトのファイルは、仕様のファイルと同じに、読み、確かめ、宣言の型と、op の署名を求める。
+     *   仕様のファイルと、語彙のファイルを見る、と書いた要求は、別のプロジェクトのファイルも見る。並びは、仕様のファイル、
+     *   語彙のファイル、別のプロジェクトのファイルの順。同じ名前の宣言が、いくつもあれば、名前は、この順で、先にある宣言を指す。
      *   名前空間は、プロジェクトをまたいで、一つのスコープ。
-     * - **見える宣言**: 仕様のファイルと、語彙のファイルに書いた名前が、別のプロジェクトの宣言を指せるのは、その宣言が
-     *   `export` で、そのプロジェクトの `direct` が真のときだけ。宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）が、ほかの
-     *   宣言を指せば、診断にする: 重要度は error、コードは `RES_REQ1`、位置は、その名前。配線の本体の名前
-     *   （`Requirement.ANALYZER_REQ81`）では、ほかの宣言を、ない宣言として読む。別のプロジェクトのファイルに書いた名前には、
-     *   当たらない。
+     * - **見えない宣言**: 別のプロジェクトの宣言のうち、`export` でないものと、`direct` が偽のプロジェクトのものは、仕様の
+     *   ファイルと、語彙のファイルからは、見えない。別のプロジェクトのファイルからは、どの宣言も、見える。
+     * - **見えない宣言を指す名前**: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）が、見えない宣言か、その先を指せば、
+     *   診断にする: 重要度は error、コードは `RES_REQ1`、位置は、その名前。その名前は、`Requirement.ANALYZER_REQ25` と
+     *   `Requirement.ANALYZER_REQ82` の診断に、当たらない。配線の本体の名前（`Requirement.ANALYZER_REQ81`）は、見えない宣言を、
+     *   ない宣言として読む。
      * - **同じ名前**: 宣言どうしで紛れる名前の判定（`Requirement.ANALYZER_REQ5` の `RES_REQ6`、`Requirement.ANALYZER_REQ19` の
      *   `RES_REQ11`）では、別のプロジェクトの宣言を、語彙の宣言と同じに、仕様の宣言より前にあるものとして扱う: 仕様の宣言と、
      *   別のプロジェクトの宣言が、同じスコープの、同じ名前なら、`export` かによらず、仕様の宣言が、診断になる。別の
      *   プロジェクトの宣言は、語彙の宣言と、前の、別のプロジェクトの宣言を相手に、仕様の宣言と同じに確かめる。
-     * - **診断**: 別のプロジェクトのファイルを指す診断は、`Analysis.diagnostics` に入れない。error の診断が、一つでもあった
-     *   プロジェクトの `dir` を、`Analysis.unreadable` に、渡した順で入れる。
+     * - **診断**: 別のプロジェクトのファイルを指す診断は、`Analysis.diagnostics` に入れない。構文の誤りか、error の診断が、
+     *   一つでもあったプロジェクトの `dir` を、`Analysis.unreadable` に、渡した順で入れる。
      * - **IR**: `Program.projects` は、渡したプロジェクトの並び: `dir` と `direct` は、渡したもの、`namespaces` は、空。別の
-     *   プロジェクトの宣言の `project` は、その並びの添字。仕様の宣言と、語彙の宣言は、`project` を持たない。
-     * - **IR に入れる宣言**: 別のプロジェクトの宣言のうち、IR に入れるのは、`export` の宣言、`export` の union が、その場で書いた
-     *   model、`export` を書けない種類の宣言（状態、ambient の値、`read`、効果）。op は、配線の本体（`body`）を持たない。別の
-     *   プロジェクトの `bind` は、`Program.binds` に入れない。
+     *   プロジェクトの宣言は、仕様の宣言と同じ形で、IR に入り、`project` に、その並びの添字を持つ。仕様の宣言と、語彙の宣言は、
+     *   `project` を持たない。別のプロジェクトの `bind` は、`Program.binds` に入れない。
      * - op `parse` と op `references` は、別のプロジェクトのファイルを受け取らない。
      */
     ANALYZER_REQ102;
@@ -3201,9 +3202,9 @@ namespace hozo.analyzer {
   // ---- 名前 ----
 
   /**
-   * 名前の段の材料: 仕様と語彙の、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。これを読む判定の葉が
-   * 返す並びは、仕様のファイル、語彙のファイルの順で、その中は、ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の
-   * 宣言の並びと同じ順
+   * 名前の段の材料: 仕様と語彙と、別のプロジェクトの、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。
+   * これを読む判定の葉が返す並びは、仕様のファイル、語彙のファイル、別のプロジェクトのファイルの順で、その中は、ファイルの順と、
+   * ファイルの中で `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順
    */
   ambient scalar Names;
 
@@ -3249,7 +3250,7 @@ namespace hozo.analyzer {
     return joined(own, foreign, projects);
   }
 
-  /** 仕様のファイルと、語彙のファイルの、宣言の木に書いた名前のうち、別のプロジェクトの、見えない宣言を指すものを探す。位置は、その名前 */
+  /** 仕様のファイルと、語彙のファイルの、宣言の木に書いた名前のうち、見えない宣言か、その先を指すものを探す。位置は、その名前 */
   @prd.satisfies(Requirement.ANALYZER_REQ102)
   fn validVisible(names: Names): list<ParseError on Rule.RES_REQ1>;
 
@@ -3262,15 +3263,15 @@ namespace hozo.analyzer {
   fn validVocabularyUnique(names: Names): list<ParseError on Rule.NS_REQ3>;
 
   /** コア型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前 */
-  @prd.satisfies(Requirement.ANALYZER_REQ6)
+  @prd.satisfies(Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ102)
   fn validCoreNames(names: Names): list<ParseError on Rule.RES_REQ7>;
 
-  /** 語彙の名前空間に、仕様が書いたブロックを探す。位置は、ブロックに書いた名前 */
-  @prd.satisfies(Requirement.ANALYZER_REQ18)
+  /** 語彙の名前空間に、仕様か、別のプロジェクトが書いたブロックを探す。位置は、ブロックに書いた名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ18, Requirement.ANALYZER_REQ102)
   fn validBlocks(names: Names): list<ParseError on Rule.RES_REQ8>;
 
   /** 似た名前の宣言を探す。位置は、その宣言の名前 */
-  @prd.satisfies(Requirement.ANALYZER_REQ19)
+  @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ102)
   fn validSimilar(names: Names): list<ParseError on Rule.RES_REQ11>;
 
   /** 宣言の中で、相手と重なる名前を探す。位置は、その名前 */
@@ -3953,7 +3954,7 @@ namespace hozo.analyzer {
 
   /** 配線 `judged` が返すもの */
   model Judged {
-    /** 仕様のファイルと、語彙のファイルの診断 */
+    /** 別のプロジェクトのファイルを指さない診断 */
     diagnostics: hozo.common.Diagnostic[];
     /** 解析に誤りのあった、別のプロジェクトの `dir` */
     unreadable: string[];
@@ -4047,7 +4048,7 @@ namespace hozo.analyzer {
    *
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
-   * @param projects 別のプロジェクト。設定に書いた順で、相手が読んでいる相手は、その後ろ
+   * @param projects 別のプロジェクト
    */
   @prd.satisfies(
     Requirement.ANALYZER_REQ26,
