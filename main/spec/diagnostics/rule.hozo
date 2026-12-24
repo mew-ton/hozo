@@ -1892,7 +1892,7 @@ namespace hozo.diagnostics {
   /**
    * 位置は、本体のある `decorator fn` が、包んだ関数の引数を持たないときは、宣言の名前。ほかは、その引数。
    *
-   * 本体のある `decorator fn` が、その引数を持たないときは、メッセージに、書き方 `decorator fn 名前(next: fn) { next(); … }` を示す。本体が、なくした書き方 `proceed()` を使っていれば、それも言う
+   * 本体のある `decorator fn` が、その引数を持たないときは、メッセージに、書き方 `decorator fn 名前(next: fn) { next(); … }` を示す
    */
   @prd.satisfies(Rule.DEC_REQ24)
   @error(Rule.DEC_REQ24)

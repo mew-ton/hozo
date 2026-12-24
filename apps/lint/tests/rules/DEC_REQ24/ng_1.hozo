@@ -1,4 +1,4 @@
-// DEC_REQ24（main/spec/check.hozo「デコレータ」）: 本体のある decorator fn が、包んだ関数の引数を持たない。なくした書き方 proceed() は、見つからない名前（RES_REQ1）
+// DEC_REQ24（main/spec/check.hozo「デコレータ」）: 本体のある decorator fn が、包んだ関数の引数を持たない。本体の proceed() は、宣言のない名前（RES_REQ1）
 namespace a {
   fn record();
   decorator fn audited() {                 // ERROR: DEC_REQ24
