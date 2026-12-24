@@ -117,5 +117,36 @@ namespace hozo.decisions.lint {
      */
     @adr.proposed
     LINT_ADR3;
+
+    /**
+     * リンターは、別のプロジェクトから読んだ宣言（IR の `project` を持つ宣言）を、確かめない。
+     *
+     * ```hozo
+     * // 読む側（設定の projects に、other を書いた）
+     * namespace a {
+     *   fn f(item: b.Item): b.Item;
+     * }
+     * ```
+     *
+     * ```hozo
+     * // other の仕様: 型の名前 item は、NAME_REQ1 に反する
+     * namespace b {
+     *   export model Item { id: string; }
+     *   model item { id: string; }
+     * }
+     * ```
+     *
+     * 読む側を確かめるとき、`b.item` は、診断にならない。`a.f` の引数の型 `b.Item` は、IR から引いて、読む。
+     *
+     * @adr.context IR は、読む側の宣言と、別のプロジェクトの宣言を、同じ形で持つ（決定 ANALYZER_ADR38）。リンターが受け取る
+     *   上限と、規則の重さの設定は、読む側の設定のもの（決定 LINT_ADR1）。別のプロジェクトは、自分の設定で、確かめる。
+     * @adr.consequence 別のプロジェクトに、リンターの規則に反する所があっても、読む側の診断は、変わらない。その所は、
+     *   別のプロジェクトを確かめたときに、診断になる。
+     * @adr.alternative 別のプロジェクトの宣言も、読む側の設定で確かめる: 別のプロジェクトが切った規則が、読む側では、診断になる
+     * @adr.alternative 別のプロジェクトごとに、その設定で、リンターを呼ぶ: 呼ぶ側が、プロジェクトの数だけリンターを呼び、
+     *   診断を、ファイルで振り分けることになる
+     */
+    @adr.proposed
+    LINT_ADR4;
   }
 }

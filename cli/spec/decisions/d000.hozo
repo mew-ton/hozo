@@ -217,5 +217,46 @@ namespace hozo.decisions.hozoc {
     @adr.amends(Decision000.CLI_ADR6, Decision000.CLI_ADR11)
     @adr.proposed
     CLI_ADR14;
+
+    /**
+     * `hozoc build --no-emit` は、設定の `projects` を、たどって、別のプロジェクトの `hozo.toml` と、仕様のファイルを読み、
+     * 解析に渡す。
+     *
+     * ```toml
+     * # 作業ディレクトリの hozo.toml
+     * [hozo]
+     * sources  = ["a.hozo"]
+     * projects = ["other"]
+     * ```
+     *
+     * ```toml
+     * # other/hozo.toml
+     * [hozo]
+     * sources  = ["b.hozo"]
+     * projects = ["../third"]
+     * ```
+     *
+     * 読むのは、`other/hozo.toml`、`other/b.hozo`、`third/hozo.toml`、`third` の仕様のファイル。
+     *
+     * - **たどる**のは、葉 `reached`（`calls` の op）: ディレクトリごとに、read `projectAt` と、配線 `opened` を呼ぶ。
+     * - **同じディレクトリ**かは、絶対パスにして畳んだ綴りで比べる（read `projectAt`）。一度だけ読むので、輪があっても、終わる。
+     * - **仕様のファイル**は、read `sourceFiles`、`importedFiles` に、起点のディレクトリを渡して、読む。パスは、作業ディレクトリ
+     *   からの相対パス（`other/b.hozo`）。
+     * - **診断と、解析に渡すプロジェクト**は、設定のツールが決める（`hozo.config.others`、`hozo.config.unreadable`）。
+     *
+     * @adr.context 鍵 `projects` は、別のプロジェクトの宣言を、名前で書くためのもの（決定 MAIN_ADR387）。設定のツールは、
+     *   たどった結果から、診断と、解析に渡すプロジェクトを決めるが、ファイルには、触れない（決定 CONFIG_ADR6）。別の
+     *   プロジェクトの仕様のファイルは、読む側の語彙で、読む側の仕様と、同じ流れで解析する（決定 ANALYZER_ADR38）。配線は、
+     *   自分を呼べない（`Rule.WIRE_REQ7`）。
+     * @adr.consequence 別のプロジェクトの `hozo.toml` のうち、語彙（`vocabularies`）、リンターの設定（`[lint]`、上限）、単位
+     *   （`[[emit]]`）は、使わない。別のプロジェクトのマニフェストは、読まない。診断の位置のファイルは、作業ディレクトリからの
+     *   相対パスになる。
+     * @adr.alternative 同じディレクトリかを、相対パスを畳んだ綴りだけで比べる: 作業ディレクトリが `root` のとき、`../root` が、
+     *   作業ディレクトリと、別のディレクトリになり、自分を読む設定を、輪として見つけられない
+     * @adr.alternative たどる所を、read にする: read は、設定のツール（`hozo.config.load`）を呼べない
+     */
+    @adr.amends(Decision000.CLI_ADR9)
+    @adr.proposed
+    CLI_ADR15;
   }
 }

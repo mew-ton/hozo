@@ -183,5 +183,45 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR2)
     @adr.proposed
     CONFIG_ADR5;
+
+    /**
+     * 設定のツールは、`hozo.toml` の `[hozo].projects` を読み（`Loaded.projects`）、呼ぶ側が、それをたどった結果（`Reach`）から、
+     * 解析に渡すプロジェクトを選び、輪を、診断（`CFG_REQ23`）に、読めない相手を、診断（`CFG_REQ22`）にする（op `others`）。
+     * たどって、ファイルを読むのは、呼ぶ側。
+     *
+     * ```toml
+     * # 読む側の hozo.toml
+     * [hozo]
+     * projects = ["other"]
+     * ```
+     *
+     * ```toml
+     * # other/hozo.toml
+     * [hozo]
+     * projects = ["../third"]
+     * ```
+     *
+     * - **読む**: `projects` は、文字列の配列。文字列の配列でなければ、診断（`CFG_REQ3`）を一つ返し、値は、空。
+     * - **たどる**: 呼ぶ側が、ディレクトリごとに、`hozo.toml` を op `load` で読み、その `projects` の先も、読む。届いた
+     *   プロジェクトごとに、設定、`projects` の先、仕様のファイルを、`Opened` にする。上の例なら、`other` と `third` の二つ。
+     * - **輪**: 直接の相手から、読む側に戻れば、その相手ごとに、診断（`CFG_REQ23`）を一つ。その相手は、解析に渡さない。
+     * - **読めない相手**: 直接の相手か、そこから届くプロジェクトに、`hozo.toml` がないか、設定の診断があるか、読む側を通らない
+     *   輪があれば、その相手ごとに、診断（`CFG_REQ22`）を一つ。その相手は、解析に渡さない。
+     * - **解析のあと**: 解析が、読めないと返したプロジェクトは、呼ぶ側が、op `unreadable` に渡す。同じ決まりで、直接の相手
+     *   ごとに、診断（`CFG_REQ22`）を一つ。
+     *
+     * @adr.context 鍵 `projects` は、別のプロジェクトの宣言を、名前で書くためのもの（決定 MAIN_ADR387）。相手を読めない設定は、
+     *   `Rule.CFG_REQ22`、輪になる設定は、`Rule.CFG_REQ23`。設定のツールは、ファイルに触れない（決定 REPO_ADR166）。別の
+     *   プロジェクトの仕様のファイルは、読む側の仕様と、同じ流れで解析する（決定 ANALYZER_ADR38）。
+     * @adr.consequence `imports` の op `barren` と、同じ分け方になる（決定 CONFIG_ADR5）: 呼ぶ側が、ファイルを読み、設定の
+     *   ツールが、診断にする。相手のマニフェストは、読まない: 相手の、語彙を選ぶときの誤り（`CFG_REQ20` など）は、読む側の
+     *   診断に、ならない。
+     * @adr.alternative 呼ぶ側が、輪と、読めない相手を見つけて、診断を作る: コード `CFG_REQ22`、`CFG_REQ23` と、診断のファイルの
+     *   決まりが、設定のツールの外に出る
+     * @adr.alternative 設定のツールが、たどる: 設定のツールが、ファイルを読むことになる
+     */
+    @adr.amends(Decision000.CONFIG_ADR2)
+    @adr.proposed
+    CONFIG_ADR6;
   }
 }
