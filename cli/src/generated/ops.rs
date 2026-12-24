@@ -27,6 +27,19 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.cli.inOrder"))
     }
 
+    /// search_dirs はプラグインを探すディレクトリ: 設定の `plugin_dirs`、その後ろに、`pluginPath` を、OS の、パスの並びの区切りで分けたもの
+    ///
+    /// - 設定のファイルがなければ、空: プラグインを探さない。
+    /// - `pluginPath` の、空の要素は、数えない。
+    ///
+    /// 引数:
+    ///   - file: 作業ディレクトリの設定のファイル
+    ///   - loaded: 読んだ設定
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    fn search_dirs(&self, file: &Option<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, plugin_path: &Option<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.searchDirs"))
+    }
+
     /// merged は `listed` のファイルと、`imported` の glob に合ったファイルを、合わせたもの。同じパスのファイルは、一つ。並びは、パスの辞書順
     fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.merged"))
@@ -191,6 +204,19 @@ impl Impl {
     ///   - spec: 配線 `analyzed` の診断
     pub(crate) fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.leaves.in_order(config, plugins, spec)
+    }
+
+    /// search_dirs はプラグインを探すディレクトリ: 設定の `plugin_dirs`、その後ろに、`pluginPath` を、OS の、パスの並びの区切りで分けたもの
+    ///
+    /// - 設定のファイルがなければ、空: プラグインを探さない。
+    /// - `pluginPath` の、空の要素は、数えない。
+    ///
+    /// 引数:
+    ///   - file: 作業ディレクトリの設定のファイル
+    ///   - loaded: 読んだ設定
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    pub(crate) fn search_dirs(&self, file: &Option<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, plugin_path: &Option<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.search_dirs(file, loaded, plugin_path)
     }
 
     /// merged は `listed` のファイルと、`imported` の glob に合ったファイルを、合わせたもの。同じパスのファイルは、一つ。並びは、パスの辞書順

@@ -33,12 +33,15 @@ impl hozo_runtime::Exception for CheckFailed {
 pub struct BuildInput {
     /// 検査だけをして、出力しない。`--no-emit=false` は、未決: #732
     pub no_emit: bool,
+    /// プラグインを探す、プロジェクトの外のディレクトリ。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける
+    pub plugin_path: Option<String>,
 }
 
 impl hozo_runtime::Json for BuildInput {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "noEmit", &self.no_emit)?;
+        hozo_runtime::json::write_optional(&mut m, "pluginPath", &self.plugin_path)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -52,14 +55,17 @@ impl hozo_runtime::json::Object for BuildInput {
 
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
+        let mut f1 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "noEmit" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "pluginPath" => f1 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             no_emit: hozo_runtime::json::required(f0, "noEmit")?,
+            plugin_path: f1,
         })
     }
 }
@@ -69,6 +75,7 @@ impl hozo_runtime::Validate for BuildInput {}
 /// BuildInput の下書き。値を入れてから、BuildInput::build で仕上げる。
 pub struct BuildInputDraft {
     pub no_emit: bool,
+    pub plugin_path: Option<String>,
 }
 
 impl BuildInput {
@@ -76,6 +83,7 @@ impl BuildInput {
     pub fn build(draft: BuildInputDraft) -> Result<BuildInput, hozo_runtime::ValidationError> {
         let value = BuildInput {
             no_emit: draft.no_emit,
+            plugin_path: draft.plugin_path,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
