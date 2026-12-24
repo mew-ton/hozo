@@ -7,7 +7,8 @@
 //!   `hozo.analyzer.parse` に渡す。渡すパスは、ファイルの名前（`a.hozo`）。語彙のファイルは、二つ目の引数に渡す
 //!   （渡すパスは、`VocabularyFile.path`）。
 //! - 返った診断を、例の注釈と、「ファイル、行、重さ、エラーコード」の組の集合で比べる。一覧にないコードの組は、どちらからも
-//!   外す。
+//!   外す。一覧のコードの診断は、ほかの規則の例でも、注釈と同じであることを、`passing_codes_match_in_every_rule` が確かめる。
+//!   例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す。
 //! - 通すエラーコードの注釈のうち、まだ返らないものの一覧は、`PENDING`。一覧の注釈は、比べる前に、注釈の側から外す。
 //!   一覧の組が、どれも、例の注釈にあることは、`pending_annotations_exist` が確かめる。
 //! - 通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、`ok_examples_have_no_diagnostics` が、診断を一つも
@@ -41,6 +42,7 @@ macro_rules! passing {
 
 passing! {
     res_req12 => "RES_REQ12",
+    res_req1 => "RES_REQ1",
     res_req4 => "RES_REQ4",
     res_req5 => "RES_REQ5",
     syn_req1 => "SYN_REQ1",
@@ -135,7 +137,7 @@ fn run_examples(code: &str) {
     suite.finish();
 }
 
-/// どの規則の例でも、通すエラーコードの診断は、注釈と同じ。
+/// どの規則の例でも、通すエラーコードの診断は、注釈と同じ。例の設定が `ELSEWHERE` の鍵を書く例は、外す。
 #[test]
 fn passing_codes_match_in_every_rule() {
     let mut suite = Suite::new();
@@ -144,6 +146,9 @@ fn passing_codes_match_in_every_rule() {
             continue;
         }
         for example in examples(&code) {
+            if reads_elsewhere(&example) {
+                continue;
+            }
             suite.case(&format!("{code}/{}", example.name), || {
                 check_example(&code, &example);
             });
