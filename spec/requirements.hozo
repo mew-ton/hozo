@@ -113,7 +113,7 @@ namespace hozo.spec {
      *
      * @spec.rule 現行本体・LSP（`main/`）は Go、作り直し中の新 `hozoc`（`cli/`・`apps/`）は Rust で実装する（作業: #410）
      * @spec.rule フェーズ 0〜4（設計文書 → 仮 CLI → セルフホスティング → 置き換え → LSP とシンタックスハイライト）および R1〜R6・`hozoc tests` は Go 版で実装済み
-     * @spec.rule フェーズ 5（TS ベース・一次プラグイン）とフェーズ 6（`hozoc import` / `extract`・アサーション・カバレッジ拡張）の設計は未決: #745
+     * @spec.rule フェーズ 5（TS ベース・一次プラグイン、`playwright` 系 E2E プラグイン群の方針は `DESIGN_ADR36`）とフェーズ 6（`hozoc import` / `extract`・アサーション・カバレッジ拡張）の設計は未決: #745
      */
     @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR149)
     Phases;

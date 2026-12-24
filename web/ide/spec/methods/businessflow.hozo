@@ -82,10 +82,15 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn removeFlow(flow: Flow);
 
-    /** フローにユースケースの呼び出し手順を足す */
+    /** フローにユースケースの呼び出し手順（実行アクターと任意のレーン名 `@prd.by(Actor, lane?)` 付き）を足す */
     @prd.usecase.of(hozo.ide.Actor.Designer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-    export fn addStep(flow: Flow, usecase: hozo.ide.authoring.uml_usecase.Usecase): Step;
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+    export fn addStep(
+      flow: Flow,
+      actor: hozo.ide.authoring.actors.Actor,
+      usecase: hozo.ide.authoring.uml_usecase.Usecase,
+      lane: string?
+    ): Step;
 
     /** フロー内の手順の順番を並べ替える */
     @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -172,10 +177,16 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn proposeRemoveFlow(flow: Flow): hozo.ide.authoring.drafting.Proposal;
 
-    /** フローへ手順を追加する案を作る */
+    /** フローへ手順（実行アクターと任意のレーン名 `@prd.by(Actor, lane?)` 付き）を追加する案を作る */
     @prd.usecase.of(hozo.ide.Actor.Assistant)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-    export fn proposeAddStep(flow: Flow, usecase: hozo.ide.authoring.uml_usecase.Usecase, position: int?): hozo.ide.authoring.drafting.Proposal;
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+    export fn proposeAddStep(
+      flow: Flow,
+      actor: hozo.ide.authoring.actors.Actor,
+      usecase: hozo.ide.authoring.uml_usecase.Usecase,
+      lane: string?,
+      position: int?
+    ): hozo.ide.authoring.drafting.Proposal;
 
     /** フロー内の手順順を並べ替える案を作る */
     @prd.usecase.of(hozo.ide.Actor.Assistant)
@@ -214,9 +225,9 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
     export ambient scalar FlowTestStatus;
 
-    /** 各手順のアクター（`@prd.usecase.of`）から自動描画したスイムレーン図（サービスブループリント的な見え方）を見る */
+    /** 各手順の `@prd.by(Actor, lane?)`（未指定時は単一 `@prd.usecase.of`）から自動描画したスイムレーン図（サービスブループリント的な見え方）を見る */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
     export fn swimlane(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.review.ReviewDiagram;
 
     /** スコープ内の業務フローに対する E2E テストの実装・実行状況を確認する */
@@ -238,5 +249,10 @@ namespace hozo.ide {
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn findNonUsecaseCalls(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+
+    /** フロー手順の `@prd.by(Actor)` と呼び出し先ユースケースの `@prd.usecase.of(...)` の不整合、および複数アクター対応ユースケースでの `@prd.by` 未指定を探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+    export fn findActorMismatches(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
   }
 }
