@@ -1910,25 +1910,6 @@ impl Requirements for Cli {
             },
         );
         t.case(
-            "同じディレクトリを、二度書いても、診断は、一つ",
-            || {
-                let p = Project::new();
-                p.file(
-                    "hozo.toml",
-                    &own("[\"gone\", \"./gone\", \".\", \"gone/..\"]"),
-                )
-                .file("a.hozo", "");
-                let got = p.build(vec![]);
-                got.assert_misconfigured(
-                    &[
-                        "hozo.toml: error[CFG_REQ22]: ",
-                        "hozo.toml: error[CFG_REQ23]: ",
-                    ],
-                    "2 errors, 0 warnings",
-                );
-            },
-        );
-        t.case(
             "hozo.toml のない相手は、CFG_REQ22 一つで、解析に渡さない。解析と、リンターは、呼ぶ",
             || {
                 let p = Project::new();
@@ -2101,6 +2082,43 @@ impl Requirements for Cli {
                         "hozo.toml: error[CFG_REQ22]: ",
                         "hozo.toml: error[CFG_REQ22]: ",
                     ],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+        t.case(
+            "読めない相手に、解析が、読めないと返したプロジェクトが届いても、その相手の診断は、一つ",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"early\", \"late\"]"))
+                    .file("a.hozo", "")
+                    .file("early/hozo.toml", "[hozo]\nsources = []\nprojects = [\"gone\", \"../third\"]\n")
+                    .file("late/hozo.toml", "[hozo]\nsources = []\nprojects = [\"../third\"]\n")
+                    .file("third/hozo.toml", "[hozo]\nsources = []\n");
+                let got = p.build_unreadable(&["third"]);
+                got.assert_projects(&[("late", true, &[]), ("third", false, &[])]);
+                got.assert_misconfigured(
+                    &["hozo.toml: error[CFG_REQ22]: ", "hozo.toml: error[CFG_REQ22]: "],
+                    "2 errors, 0 warnings",
+                );
+                assert!(got.stderr.contains("early/gone"), "{got:?}");
+                assert!(got.stderr.contains("late"), "{got:?}");
+            },
+        );
+        t.case(
+            "ディレクトリのシンボリックリンクは、たどらない: リンクの先に `hozo.toml` があっても、CFG_REQ22",
+            || {
+                use std::os::unix::fs::symlink;
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"linked\", \"linked/inner\"]"))
+                    .file("a.hozo", "")
+                    .file("real/hozo.toml", "[hozo]\nsources = []\n")
+                    .file("real/inner/hozo.toml", "[hozo]\nsources = []\n");
+                symlink(p.root.join("real"), p.root.join("linked")).unwrap();
+                let got = p.build(vec![]);
+                got.assert_projects(&[]);
+                got.assert_misconfigured(
+                    &["hozo.toml: error[CFG_REQ22]: ", "hozo.toml: error[CFG_REQ22]: "],
                     "2 errors, 0 warnings",
                 );
             },

@@ -353,12 +353,16 @@ impl UnmatchedMessageCases for Cases {
     }
 }
 
-/// 読んだ設定: 診断は、`diagnostics` 個。
-fn settings(diagnostics: usize) -> Loaded {
-    let content = "[hozo]\nsources = 1\n".repeat(diagnostics.min(1));
-    let loaded = Config.load(&Some(source("hozo.toml", &content)));
+/// 読んだ設定。`mistaken` なら、診断が、一つある。
+fn settings(mistaken: bool) -> Loaded {
+    let content = if mistaken {
+        "[hozo]\nsources = 1\n"
+    } else {
+        ""
+    };
+    let loaded = Config.load(&Some(source("hozo.toml", content)));
     let loaded = value(&loaded).clone();
-    assert_eq!(loaded.diagnostics.len(), diagnostics);
+    assert_eq!(loaded.diagnostics.len(), usize::from(mistaken));
     loaded
 }
 
@@ -366,7 +370,7 @@ fn settings(diagnostics: usize) -> Loaded {
 fn opened(dir: &str, reads: &[&str]) -> Opened {
     Opened {
         dir: dir.to_string(),
-        loaded: Some(settings(0)),
+        loaded: Some(settings(false)),
         reads: strings(reads),
         files: vec![source(&format!("{dir}/spec.hozo"), "")],
         diagnostics: vec![],
@@ -460,6 +464,18 @@ impl BlockedCases for Cases {
                     *value(got),
                     vec![blocked("gone", "gone"), blocked("fine", "deep")]
                 );
+            }),
+        }
+    }
+}
+
+impl NewlyBlockedCases for Cases {
+    fn ok(&self) -> NewlyBlockedCase {
+        NewlyBlockedCase {
+            reach: travelled(),
+            faults: strings(&["gone", "deep"]),
+            then: then(|got: &Got<Vec<Blocked>>| {
+                assert_eq!(*value(got), vec![blocked("fine", "deep")]);
             }),
         }
     }
@@ -621,6 +637,9 @@ impl LeafCases for Cases {
         self
     }
     fn blocked(&self) -> &dyn BlockedCases {
+        self
+    }
+    fn newly_blocked(&self) -> &dyn NewlyBlockedCases {
         self
     }
     fn readable(&self) -> &dyn ReadableCases {
@@ -1216,7 +1235,67 @@ fn projects() {
         |reach: &Reach, faults: &[&str]| value(&Config.blocked(reach, &strings(faults))).clone();
     let read =
         |reach: &Reach, faults: &[&str]| value(&Config.readable(reach, &strings(faults))).clone();
+    let late = |reach: &Reach, faults: &[&str]| {
+        value(&Config.newly_blocked(reach, &strings(faults))).clone()
+    };
     let mut s = Suite::new();
+    s.case(
+        "rings: 読む側のプロジェクトが、Reach.projects に入っていても、道は、読む側で終わる",
+        || {
+            let through = reach(
+                &["a"],
+                vec![
+                    opened("a", &["b"]),
+                    opened("b", &["."]),
+                    opened(".", &["a"]),
+                ],
+            );
+            assert_eq!(rings(&through), vec![ring(&[".", "a", "b", "."])]);
+        },
+    );
+    s.case(
+        "faulty: 読む側のプロジェクトを通って、自分に届くプロジェクトも、当たる",
+        || {
+            let through = reach(&["a"], vec![opened("a", &["."]), opened(".", &["a"])]);
+            assert_eq!(faulty(&through), strings(&["a", "."]));
+        },
+    );
+    s.case(
+        "readable: 読む側のプロジェクトは、渡さない",
+        || {
+            let through = reach(
+                &["a", "fine"],
+                vec![
+                    opened("a", &["."]),
+                    opened("fine", &[]),
+                    opened(".", &["a", "fine"]),
+                ],
+            );
+            assert_eq!(read(&through, &[]), vec![other("fine", true)]);
+        },
+    );
+    s.case(
+        "newlyBlocked: faults に届く相手のうち、葉 faulty のプロジェクトに届く相手は、返さない",
+        || {
+            let mixed = reach(
+                &["early", "late", "fine"],
+                vec![
+                    opened("early", &["gone", "third"]),
+                    opened("late", &["third"]),
+                    opened("fine", &[]),
+                    absent("gone"),
+                    opened("third", &[]),
+                ],
+            );
+            assert_eq!(late(&mixed, &["third"]), vec![blocked("late", "third")]);
+            assert_eq!(late(&mixed, &["gone", "early"]), vec![]);
+            assert_eq!(late(&mixed, &[]), vec![]);
+            assert_eq!(
+                late(&mixed, &["fine", "late"]),
+                vec![blocked("late", "late"), blocked("fine", "fine")]
+            );
+        },
+    );
     s.case("rings: 読む側に戻らなければ、空", || {
         assert_eq!(rings(&reach(&[], vec![])), vec![]);
         let apart = reach(
@@ -1307,14 +1386,14 @@ fn projects() {
     });
     s.case("faulty: 設定を読むときに、診断がある", || {
         let mut misread = opened("a", &[]);
-        misread.loaded = Some(settings(1));
+        misread.loaded = Some(settings(true));
         assert_eq!(faulty(&reach(&["a"], vec![misread])), strings(&["a"]));
     });
     s.case(
         "faulty: 仕様のファイルを選ぶときに、診断がある",
         || {
             let mut barren = opened("a", &[]);
-            barren.diagnostics = settings(1).diagnostics;
+            barren.diagnostics = settings(true).diagnostics;
             assert_eq!(faulty(&reach(&["a"], vec![barren])), strings(&["a"]));
         },
     );
@@ -1457,28 +1536,34 @@ fn projects() {
     s.case(
         "ringMessage: 輪の上のディレクトリを、輪の順に含む",
         || {
-            let text = value(&Config.ring_message(&ring(&[".", "alpha", "beta", "."]))).clone();
+            let dirs = ring(&["root", "alpha", "beta", "root"]);
+            let text = value(&Config.ring_message(&dirs)).clone();
             let at = |dir: &str| text.find(dir).unwrap_or_else(|| panic!("{text}"));
-            assert!(at("alpha") < at("beta"), "message: {text}");
+            let last = text.rfind("root").unwrap();
+            assert!(
+                at("root") < at("alpha") && at("alpha") < at("beta") && at("beta") < last,
+                "message: {text}"
+            );
         },
     );
     s.case(
         "blockedMessage: 相手と、読めない元のディレクトリを含む。読めない訳ごとに、文が違う",
         || {
             let mut misread = opened("misread", &[]);
-            misread.loaded = Some(settings(1));
+            misread.loaded = Some(settings(true));
             let every = reach(
                 &["alpha"],
                 vec![
-                    opened("alpha", &["gone", "misread", "looped", "plain"]),
+                    opened("alpha", &["gone", "misread", "looped", "plain", "/abs"]),
                     absent("gone"),
+                    absent("/abs"),
                     misread,
                     opened("looped", &["looped"]),
                     opened("plain", &[]),
                 ],
             );
             let mut texts = Vec::new();
-            for at in ["gone", "misread", "looped", "plain"] {
+            for at in ["gone", "misread", "looped", "plain", "/abs"] {
                 let text = value(&Config.blocked_message(&blocked("alpha", at), &every)).clone();
                 assert!(text.contains("alpha"), "message: {text}");
                 assert!(text.contains(at), "message: {text}");
@@ -1486,7 +1571,7 @@ fn projects() {
             }
             texts.sort();
             texts.dedup();
-            assert_eq!(texts.len(), 4);
+            assert_eq!(texts.len(), 5);
         },
     );
     s.finish();

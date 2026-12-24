@@ -8,21 +8,44 @@ use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
+use hozo_common::generated::SourceFile;
+
 /// 規則のテストの例の、ルート。
 const RULES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/lint/tests/rules");
 
-/// 確かめる例: 設定の `projects` か `imports` を書く例の、すべて。
-const EXAMPLES: [&str; 9] = [
-    "CFG_REQ22/ng_1",
-    "CFG_REQ22/ng_2",
-    "CFG_REQ22/ng_3",
-    "CFG_REQ22/ok_1",
-    "CFG_REQ23/ng_1",
-    "CFG_REQ23/ng_2",
-    "CFG_REQ23/ok_1",
-    "CFG_REQ24/ng_1",
-    "CFG_REQ24/ok_1",
-];
+/// 確かめる例（`<コード>/<例の名前>`）: 例のディレクトリの `hozo.toml` が、`projects` か `imports` を書く例の、すべて。
+fn examples() -> Vec<String> {
+    let dirs = |dir: &Path| -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap_or_else(|err| panic!("{}: {err}", dir.display()))
+            .map(|entry| entry.unwrap())
+            .filter(|entry| entry.path().is_dir())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let mut found = Vec::new();
+    for code in dirs(Path::new(RULES)) {
+        for name in dirs(&Path::new(RULES).join(&code)) {
+            let path = Path::new(RULES).join(&code).join(&name).join("hozo.toml");
+            let Ok(content) = fs::read_to_string(&path) else {
+                continue;
+            };
+            let file = SourceFile {
+                path: "hozo.toml".to_string(),
+                content,
+            };
+            let Ok(loaded) = hozo_config::ops().load(&Some(file)) else {
+                continue;
+            };
+            if !loaded.projects.is_empty() || !loaded.imports.is_empty() {
+                found.push(format!("{code}/{name}"));
+            }
+        }
+    }
+    found
+}
 
 /// 重さ（`error`、`warning`）と、コード。
 type Found = (String, String);
@@ -109,7 +132,13 @@ fn annotations_are_read() {
 
 #[test]
 fn examples_reading_elsewhere() {
-    for example in EXAMPLES {
+    let examples = examples();
+    assert!(
+        examples.contains(&"CFG_REQ22/ng_1".to_string())
+            && examples.contains(&"CFG_REQ24/ok_1".to_string()),
+        "{examples:?}"
+    );
+    for example in &examples {
         let dir = Path::new(RULES).join(example);
         let mut want = annotations(&dir);
         want.sort();

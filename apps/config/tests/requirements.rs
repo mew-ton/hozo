@@ -274,8 +274,8 @@ fn others(loaded: &Loaded, reach: &Reach) -> Others {
     }
 }
 
-fn unreadable(loaded: &Loaded, reach: &Reach, faults: &[String]) -> Vec<Diagnostic> {
-    match hozo_config::ops().unreadable(loaded, reach, &faults.to_vec()) {
+fn misread(loaded: &Loaded, reach: &Reach, faults: &[String]) -> Vec<Diagnostic> {
+    match hozo_config::ops().misread(loaded, reach, &faults.to_vec()) {
         Ok(diagnostics) => diagnostics,
         Err(err) => panic!("want no error, got {err}"),
     }
@@ -1839,15 +1839,20 @@ impl Requirements for Config {
         t.case(
             "相手の先から、読む側に戻る設定も、CFG_REQ23 一つ。メッセージは、輪の上のディレクトリを、輪の順に含む",
             || {
-                let reach = reach(
+                let mut reach = reach(
                     &["alpha"],
-                    vec![opened("alpha", &["beta"]), opened("beta", &["."])],
+                    vec![opened("alpha", &["beta"]), opened("beta", &["root"])],
                 );
+                reach.own = "root".to_string();
                 let got = others(&reading(), &reach);
                 assert_diagnostics(&got.diagnostics, &[("CFG_REQ23", PATH)]);
                 let message = &got.diagnostics[0].message;
                 let at = |dir: &str| message.find(dir).unwrap_or_else(|| panic!("{message}"));
-                assert!(at("alpha") < at("beta"), "message: {message}");
+                let last = message.rfind("root").unwrap();
+                assert!(
+                    at("root") < at("alpha") && at("alpha") < at("beta") && at("beta") < last,
+                    "message: {message}"
+                );
                 assert_eq!(got.projects, vec![]);
             },
         );
@@ -2050,7 +2055,7 @@ impl Requirements for Config {
                         opened("../third", &[]),
                     ],
                 );
-                let after = |faults: &[&str]| unreadable(&reading(), &reach, &strings(faults));
+                let after = |faults: &[&str]| misread(&reading(), &reach, &strings(faults));
                 assert_eq!(after(&[]), vec![]);
                 assert_eq!(after(&["nowhere"]), vec![]);
                 let got = after(&["../third"]);
@@ -2064,10 +2069,24 @@ impl Requirements for Config {
             },
         );
         t.case(
-            "op `unreadable` が見るのは、渡したディレクトリだけ: `hozo.toml` のないプロジェクトからは、診断を作らない",
+            "解析のあと: op `others` が、診断にした相手は、二度、診断にしない",
             || {
-                let reach = reach(&["gone"], vec![absent("gone")]);
-                assert_eq!(unreadable(&reading(), &reach, &[]), vec![]);
+                let reach = reach(
+                    &["early", "late"],
+                    vec![
+                        opened("early", &["gone", "third"]),
+                        opened("late", &["third"]),
+                        absent("gone"),
+                        opened("third", &[]),
+                    ],
+                );
+                let before = others(&reading(), &reach);
+                assert_diagnostics(&before.diagnostics, &[("CFG_REQ22", PATH)]);
+                assert!(before.diagnostics[0].message.contains("early"));
+                let got = misread(&reading(), &reach, &strings(&["third"]));
+                assert_diagnostics(&got, &[("CFG_REQ22", PATH)]);
+                assert!(got[0].message.contains("late"));
+                assert_eq!(misread(&reading(), &reach, &strings(&["gone"])), vec![]);
             },
         );
     }

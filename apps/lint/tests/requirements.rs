@@ -1783,6 +1783,20 @@ impl Requirements for Cases {
             },
         );
         t.case(
+            "読む側の `export` の宣言が、別のプロジェクトの、`export` のない宣言を見せても、誤りにしない",
+            || {
+                let own = "namespace a {\n  @b.guard\n  export fn f();\n}\n";
+                let other =
+                    "namespace b {\n  exception X;\n  export decorator fn guard(): throws X;\n}\n";
+                let alone = format!("{other}namespace a {{\n  @b.guard\n  export fn f();\n}}\n");
+                assert_eq!(
+                    codes(declared(&program_with(&alone, None, &[]))),
+                    ["NS_REQ6"]
+                );
+                assert_eq!(declared(&program_across(own, other)), vec![]);
+            },
+        );
+        t.case(
             "読む側の宣言を確かめるときは、別のプロジェクトの宣言を、名前から引く",
             || {
                 let own = "namespace a {\n  fn f(): string {\n    b.fail();\n    return \"a\";\n  }\n}\n";
