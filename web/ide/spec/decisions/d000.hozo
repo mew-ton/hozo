@@ -434,5 +434,20 @@ namespace hozo.decisions.web_ide {
      */
     @adr.accepted
     WEBIDE_ADR24;
+
+    /**
+     * Web IDE 自身の振る舞い・判断ルール・画面設計（Phase 2b：`statetables.hozo`・`decisions-rules.hozo`・`ui-canvas.hozo`）は、**全面製図紙主役＋呼び出し式オーバーレイ＋必要時 2 面スプリット**の画面骨格を `plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）で直接モデル化する。
+     *
+     * - **画面コンテナ構成（決定 REPO_ADR182・WEBIDE_ADR1・WEBIDE_ADR21）**: 常時の主役は全面の自由製図紙（ボードキャンバス）と最小限のフローティング操作帯のみとし、固定サイドバーの多段化を行わない。表編集（状態遷移表・DMN 決定表・IFML 意味要素／表示出し分け表）はノードから開く集中オーバーレイ（`TableSheetVisibility`）、インスペクタ／アウトライン／AI 下描き一覧は必要時だけ呼ぶ折りたたみドロワー（`DrawerState`）に分離し、例外設計表×配線図 D&D（決定 WEBIDE_ADR21）と 2 図比較（`compareDiagrams`）の場面だけ 2 面スプリット（`SplitState`）を許可する。
+     * - **UI 状態の厳密分離と描画シミュレーション（決定 UI_ADR1〜UI_ADR3）**: 表示データ（`CanvasVm` / `TableSheetVm` / `SideDrawerVm` / `SplitPaneVm`）・非同期進行（3 段階 `ui.Loading`）・場（`WorkPlace`）・開閉／スプリット状態を別 `state` に分離し、4 領域それぞれの平たい 1 段 `classify` による `render*(): ui.Simulate` と、`@ui.onLoad` / `@ui.onClick` ＋ `@ui.async` / `@ui.effectAfter` / `@ui.simulate` のユーザーアクションを宣言する。Web 固有の WAI-ARIA 接地（`@html.*`）は混ぜず、Phase 3 で後載せする。
+     * - **状態遷移表と DMN 決定表**: `ProposalLifecycle`（`Pending` → `Accepted`/`Rejected`/`Withdrawn`/`Conflicted`、再照合での `Conflicted` → `Pending` 復帰あり）とローカルブリッジ同期 `SyncState`（`Disconnected` ↔ `Loading` ↔ `Synced` ↔ `WriteConflict`）をステートマシンで定義し、書き戻し可否判定（`PatchVerdict`）・ハーネスレベル判定（`ElementHarnessRule`）・ノード描画スタイル（`NodeRenderStyle`：実線墨藍／破線藍紫／診断朱赤／ロバストネス／ハーネス数字）を DMN 決定表（`classify`）として明文化する。
+     *
+     * @adr.context `spec/branding.hozo`（決定 REPO_ADR182：`FreeformDrafting`・`SharedDraftingSplitResponsibility`・`QuietJoineryAndDrafting`・`NoNails`）と、例外設計表からの配線図 D&D・2 図比較・`authoring`/`review` 分離を矛盾なく満たす画面骨格と状態機械を、実装前に `plugins/ui` 語彙で検証可能な形へ落とす必要があった。
+     * @adr.consequence Web IDE 自身の画面仕様が `plugins/ui` 語彙の dogfooding となり、状態分離・純粋 UI 操作・描画結果テストハーネスの土台がコンパイラ検査付きで閉じる。
+     * @adr.alternative 従来 IDE 風の 3 ペイン固定レイアウト（左ツリー・中央キャンバス・右インスペクタ常時固定）を採る: `REPO_ADR182`（`FreeformDrafting` / `NoNails`）と正面から衝突する
+     * @adr.alternative 任意の複数ペインを自由にドッキング分割できるマルチウィンドウ型を最初から採用する: UI 状態と描画シミュレーションケースが爆発し、MVP 実装と検証が重くなる
+     */
+    @adr.accepted
+    WEBIDE_ADR25;
   }
 }

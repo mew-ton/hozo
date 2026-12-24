@@ -1,0 +1,346 @@
+// Web IDE 自身の Phase 2b（Modeled）：`plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）と大原則 5 条（決定 REPO_ADR182）による画面コンテナ・状態分離・ユーザーアクション・描画シミュレーション（決定 WEBIDE_ADR1・WEBIDE_ADR21・WEBIDE_ADR25）。
+// 構成は「全面製図紙主役 ＋ 呼び出し式オーバーレイ（表集中シート・折りたたみドロワー）＋ 必要時のみの 2 面スプリット（例外設計表×配線図 D&D／2 図比較）」。
+// Web 固有の WAI-ARIA ロールや `@html.byRole` 等はここへ混ぜず、Phase 3 のプラットフォーム接地で重ねる（決定 BROWSER_ADR10）。
+// 注: `@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記し、描画シミュレーション本体で `ui.Semantic` と `ui.renderModel` 等を直接検証する。
+
+/** Web IDE 自身のプラットフォーム非依存 UI 仕様（`plugins/ui`） */
+namespace hozo.ide.ui {
+  // ---- UI 意味要素（`ui.Semantic`、決定 WEBIDE_ADR25） ----
+
+  /** 全面自由製図紙（ボードキャンバス） */
+  ambient canvasArea: ui.Semantic;
+
+  /** 最小限のフローティング操作帯（ボード切替・場切替・見た目切替・保留中下描きバッジ） */
+  ambient floatingToolbar: ui.Semantic;
+
+  /** 記述の場（`authoring`）へ切り替えるボタン */
+  ambient authoringPlaceTab: ui.Semantic;
+
+  /** レビューの場（`review`）へ切り替えるボタン */
+  ambient reviewPlaceTab: ui.Semantic;
+
+  /** ノード見た目切替（通常／ロバストネス／ハーネスレベル）操作 */
+  ambient visualModeToggle: ui.Semantic;
+
+  /** 現在開いているボードのタイトル表示 */
+  ambient boardTitle: ui.Semantic;
+
+  /** 保留中 AI 下描き（`Proposal`）の件数バッジ兼ドロワー起動ボタン */
+  ambient pendingProposalBadge: ui.Semantic;
+
+  /** 診断エラー件数バッジ */
+  ambient diagnosticCountBadge: ui.Semantic;
+
+  /** 表編集用の集中オーバーレイ（状態遷移表・DMN 決定表・IFML 意味要素／表示出し分け表） */
+  ambient tableSheetOverlay: ui.Semantic;
+
+  /** 表編集オーバーレイを閉じるボタン */
+  ambient closeTableSheetButton: ui.Semantic;
+
+  /** 折りたたみ式サイドドロワー（インスペクタ／アウトライン・ボード外／AI 下描き一覧） */
+  ambient sideDrawer: ui.Semantic;
+
+  /** AI 下描きを墨入れ採択するボタン */
+  ambient acceptProposalButton: ui.Semantic;
+
+  /** AI 下描きを却下するボタン */
+  ambient rejectProposalButton: ui.Semantic;
+
+  /** 折りたたみドロワーを閉じるボタン */
+  ambient closeDrawerButton: ui.Semantic;
+
+  /** 必要時のみの 2 面スプリット右面（例外設計表×配線図 D&D、または 2 図比較） */
+  ambient splitSecondaryPane: ui.Semantic;
+
+  /** 2 面スプリットを解除して全面製図紙へ戻すボタン */
+  ambient closeSplitButton: ui.Semantic;
+
+  /** 書き戻し競合バナー */
+  ambient conflictBanner: ui.Semantic;
+
+  /** 最新ワークスペースを再読み込みするボタン */
+  ambient reloadWorkspaceButton: ui.Semantic;
+
+  // ---- View Model（表示データ専用：開閉状態とは別 `state` に分離。`@ui.at` 適用は未決: #396） ----
+
+  /** 全面製図紙キャンバスの View Model */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model CanvasVm {
+    /** 表示先 `ui.Semantic`: `boardTitle`（`@ui.at(boardTitle)`、未決: #396） */
+    boardName: string;
+    /** 表示先 `ui.Semantic`: `pendingProposalBadge`（`@ui.at(pendingProposalBadge)`、未決: #396） */
+    pendingProposalCount: int;
+    /** 表示先 `ui.Semantic`: `diagnosticCountBadge`（`@ui.at(diagnosticCountBadge)`、未決: #396） */
+    errorCount: int;
+    /** 表示先 `ui.Semantic`: `canvasArea`（`@ui.at(canvasArea)`、未決: #396） */
+    visualMode: hozo.ide.core.board.VisualMode;
+  }
+
+  /** 表編集集中オーバーレイの View Model */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model TableSheetVm {
+    /** 表示先 `ui.Semantic`: `tableSheetOverlay`（`@ui.at(tableSheetOverlay)`、未決: #396） */
+    sheetTitle: string;
+    /** 表示先 `ui.Semantic`: `tableSheetOverlay`（`@ui.at(tableSheetOverlay)`、未決: #396） */
+    rowCount: int;
+  }
+
+  /** 折りたたみドロワーの View Model */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model SideDrawerVm {
+    /** 表示先 `ui.Semantic`: `sideDrawer`（`@ui.at(sideDrawer)`、未決: #396） */
+    drawerTitle: string;
+    /** 表示先 `ui.Semantic`: `sideDrawer`（`@ui.at(sideDrawer)`、未決: #396） */
+    itemCount: int;
+  }
+
+  /** 2 面スプリット右面の View Model */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model SplitPaneVm {
+    /** 表示先 `ui.Semantic`: `splitSecondaryPane`（`@ui.at(splitSecondaryPane)`、未決: #396） */
+    paneTitle: string;
+  }
+
+  // ---- 分離された UI 状態群（決定 UI_ADR2：表示データ・`ui.Loading`・場・開閉をすべて分離） ----
+
+  /** ワークスペース読み込み・書き戻しの非同期進行（3 段階 `Pending` / `Completed` / `Error`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state workspaceLoading: single<ui.Loading>;
+
+  /** 全面製図紙キャンバスの表示データ */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state canvasVm: single<CanvasVm>;
+
+  /** 現在の場（記述の場 `Authoring` / レビューの場 `Review`：決定 WEBIDE_ADR1） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state activePlace: single<string>;
+
+  export classify WorkPlace of activePlace {
+    /** 記述の場（作図・表編集・AI 下描き採択が可能） */
+    Authoring;
+    /** レビューの場（読み取り専用の俯瞰図・統計・検査・ハーネス確認） */
+    Review;
+  }
+
+  /** 表編集集中オーバーレイの開閉状態（表示データ `tableSheetVm` と非兼用） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state tableSheetOpen: single<boolean>;
+
+  export classify TableSheetVisibility of tableSheetOpen {
+    Closed;
+    Open;
+  }
+
+  /** 表編集集中オーバーレイの表示データ */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state tableSheetVm: single<TableSheetVm>;
+
+  /** 折りたたみドロワーの開閉・種別状態 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state drawerKind: single<string>;
+
+  export classify DrawerState of drawerKind {
+    /** 閉じている（既定：自由な製図紙を最大表示） */
+    Closed;
+    /** 選択中要素インスペクタ（詳細・語彙属性・ハーネス詳細・コメント） */
+    Inspector;
+    /** アウトライン・ボード一覧・ボード外要素一覧 */
+    Outline;
+    /** AI 下描き（`Proposal`）一覧と採否パネル */
+    Proposals;
+  }
+
+  /** 折りたたみドロワーの表示データ */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state drawerVm: single<SideDrawerVm>;
+
+  /** 必要時のみの 2 面スプリット状態 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR21, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state splitMode: single<string>;
+
+  export classify SplitState of splitMode {
+    /** 単面（全面製図紙・既定） */
+    Single;
+    /** 例外設計表 × 配線図 D&D 用の 2 面スプリット（決定 WEBIDE_ADR21） */
+    ExceptionWiringSplit;
+    /** 2 図見比べ（`compareDiagrams`）用の 2 面スプリット */
+    CompareSplit;
+  }
+
+  /** 2 面スプリット右面の表示データ */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state splitPaneVm: single<SplitPaneVm>;
+
+  // ---- 状態読み取りとステートマシン遷移 `effect fn` ----
+
+  read fn currentCanvasVm(): CanvasVm reads canvasVm;
+  read fn currentTableSheetVm(): TableSheetVm reads tableSheetVm;
+  read fn currentDrawerVm(): SideDrawerVm reads drawerVm;
+  read fn currentSplitPaneVm(): SplitPaneVm reads splitPaneVm;
+
+  effect fn enterReviewPlace(): effects WorkPlace as Authoring -> Review;
+  effect fn enterAuthoringPlace(): effects WorkPlace as Review -> Authoring;
+
+  effect fn showTableSheet(): effects TableSheetVisibility as Closed -> Open;
+  effect fn hideTableSheet(): effects TableSheetVisibility as Open -> Closed;
+
+  effect fn showInspectorDrawer(): effects DrawerState as Closed, Outline, Proposals -> Inspector;
+  effect fn showOutlineDrawer(): effects DrawerState as Closed, Inspector, Proposals -> Outline;
+  effect fn showProposalsDrawer(): effects DrawerState as Closed, Inspector, Outline -> Proposals;
+  effect fn hideDrawer(): effects DrawerState as Inspector, Outline, Proposals -> Closed;
+
+  effect fn openExceptionWiringSplit(): effects SplitState as Single, CompareSplit -> ExceptionWiringSplit;
+  effect fn openCompareSplit(): effects SplitState as Single, ExceptionWiringSplit -> CompareSplit;
+  effect fn closeSplitToSingle(): effects SplitState as ExceptionWiringSplit, CompareSplit -> Single;
+
+  // ---- 平たい 1 段 `classify` による描画シミュレーション関数（テストハーネス用：決定 UI_ADR1・UI_ADR2） ----
+
+  /** 全面製図紙キャンバスの表示出し分け表（`workspaceLoading` × `activePlace`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify CanvasDisplay of workspaceLoading, activePlace {
+    /** 読み込み中 */
+    Loading;
+    /** 記述の場で製図紙と操作帯を表示 */
+    AuthoringReady;
+    /** レビューの場で読み取り専用ビューと操作帯を表示 */
+    ReviewReady;
+    /** 読み込みまたは接続エラー */
+    Failed;
+  }
+
+  /** 全面製図紙キャンバスの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderCanvas(): ui.Simulate {
+    val vm = currentCanvasVm();
+    val modelSemantic = ui.from(vm);
+    val authoringView = ui.all([canvasArea, floatingToolbar, modelSemantic]);
+    val reviewView = ui.all([canvasArea, floatingToolbar, modelSemantic]);
+    return match (by CanvasDisplay) {
+      Loading => ui.renderBusy();
+      AuthoringReady => ui.render(authoringView);
+      ReviewReady => ui.render(reviewView);
+      Failed => ui.renderError();
+    };
+  }
+
+  /** 表編集集中オーバーレイの表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify TableSheetDisplay of tableSheetOpen {
+    Hidden;
+    Visible;
+  }
+
+  /** 表編集集中オーバーレイの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderTableSheet(): ui.Simulate {
+    val vm = currentTableSheetVm();
+    return match (by TableSheetDisplay) {
+      Hidden => ui.renderHidden();
+      Visible => ui.renderModel(vm);
+    };
+  }
+
+  /** 折りたたみドロワーの表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify DrawerDisplay of drawerKind {
+    Hidden;
+    InspectorVisible;
+    OutlineVisible;
+    ProposalsVisible;
+  }
+
+  /** 折りたたみドロワーの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderSideDrawer(): ui.Simulate {
+    val vm = currentDrawerVm();
+    return match (by DrawerDisplay) {
+      Hidden => ui.renderHidden();
+      InspectorVisible => ui.renderModel(vm);
+      OutlineVisible => ui.renderModel(vm);
+      ProposalsVisible => ui.renderModel(vm);
+    };
+  }
+
+  /** 2 面スプリット右面の表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify SplitDisplay of splitMode {
+    Hidden;
+    ExceptionWiringVisible;
+    CompareVisible;
+  }
+
+  /** 2 面スプリット右面の描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderSplitPane(): ui.Simulate {
+    val vm = currentSplitPaneVm();
+    return match (by SplitDisplay) {
+      Hidden => ui.renderHidden();
+      ExceptionWiringVisible => ui.renderModel(vm);
+      CompareVisible => ui.renderModel(vm);
+    };
+  }
+
+  // ---- ユーザーアクション入口（動詞的命名・1 デコレータ 1 責務：決定 UI_ADR3） ----
+
+  /** ボード画面を開き、ワークスペース同期と WASM 解析を実行する（Phase 3 でブリッジ・コアへ配線） */
+  @ui.onLoad
+  @ui.async(workspaceLoading)
+  @ui.simulate(renderCanvas)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn visitWorkspaceBoard();
+
+  /** レビューの場へ切り替える（操作対象 `@ui.onClick(reviewPlaceTab)`、未決: #396。純粋 UI 操作のため本体省略） */
+  @ui.effectAfter(enterReviewPlace)
+  @ui.simulate(renderCanvas)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn switchToReviewPlace();
+
+  /** 記述の場へ切り替える（操作対象 `@ui.onClick(authoringPlaceTab)`、未決: #396。純粋 UI 操作のため本体省略） */
+  @ui.effectAfter(enterAuthoringPlace)
+  @ui.simulate(renderCanvas)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn switchToAuthoringPlace();
+
+  /** 表編集オーバーレイを閉じて全面製図紙へ戻る（操作対象 `@ui.onClick(closeTableSheetButton)`、未決: #396） */
+  @ui.effectAfter(hideTableSheet)
+  @ui.simulate(renderTableSheet)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn closeTableSheet();
+
+  /** 保留中 AI 下描きバッジをクリックして `Proposal` 採否ドロワーを開く（操作対象 `@ui.onClick(pendingProposalBadge)`、未決: #396） */
+  @ui.effectAfter(showProposalsDrawer)
+  @ui.simulate(renderSideDrawer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn openProposalsPanel();
+
+  /** 折りたたみドロワーを閉じて全面製図紙へ戻る（操作対象 `@ui.onClick(closeDrawerButton)`、未決: #396） */
+  @ui.effectAfter(hideDrawer)
+  @ui.simulate(renderSideDrawer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn closeSideDrawer();
+
+  /** 2 面スプリットを解除して全面製図紙へ戻る（操作対象 `@ui.onClick(closeSplitButton)`、未決: #396） */
+  @ui.effectAfter(closeSplitToSingle)
+  @ui.simulate(renderSplitPane)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn closeSplitView();
+
+  /** 選択中の AI 下描きを墨入れ採択し、キャンバスとドロワーを再描画する（操作対象 `@ui.onClick(acceptProposalButton)`、未決: #396。Phase 3 で書き戻しへ配線） */
+  @ui.async(workspaceLoading)
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderSideDrawer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn acceptSelectedProposal(proposalId: hozo.ide.core.types.ProposalId);
+
+  /** 選択中の AI 下描きを却下し、キャンバスとドロワーを再描画する（操作対象 `@ui.onClick(rejectProposalButton)`、未決: #396。Phase 3 で配線） */
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderSideDrawer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn rejectSelectedProposal(proposalId: hozo.ide.core.types.ProposalId);
+
+  /** 書き戻し競合バナーから最新ワークスペースを再読み込みする（操作対象 `@ui.onClick(reloadWorkspaceButton)`、未決: #396。Phase 3 でブリッジへ配線） */
+  @ui.async(workspaceLoading)
+  @ui.simulate(renderCanvas)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn reloadWorkspaceAfterConflict();
+}
