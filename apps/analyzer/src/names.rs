@@ -173,7 +173,7 @@ impl Names {
         self.project_of(path).is_none() && self.project_of(&entry.file).is_some_and(|at| !shown(at))
     }
 
-    /// 頭に誤りのない名前空間のブロック（仕様が先、書いた順）。
+    /// 頭に誤りのない名前空間のブロック（仕様、語彙、別のプロジェクトの順で、書いた順）。
     pub(crate) fn headings(&self) -> impl Iterator<Item = &Heading> {
         self.headings_in().map(|(_, heading)| heading)
     }
@@ -398,7 +398,8 @@ pub(crate) fn valid_unambiguous(names: &Names) -> Vec<ParseError> {
 pub(crate) fn valid_accepted(names: &Names) -> Vec<ParseError> {
     names
         .placed_lookups()
-        .filter(|(_, used, found)| match found {
+        .filter(|(path, used, found)| match found {
+            Lookup::Found(entry) if names.hidden_from(path, entry) => false,
             Lookup::Found(entry) => entry
                 .sort
                 .is_some_and(|sort| !used.place.accepts(sort, entry.implicit)),
@@ -486,6 +487,11 @@ pub(crate) fn valid_reached(names: &Names) -> Vec<ParseError> {
         .spaced_lookups()
         .filter_map(|(path, namespace, used, found)| {
             let (rule, at, message) = match found {
+                Lookup::Found(entry) | Lookup::Reached(entry, _)
+                    if names.hidden_from(path, entry) =>
+                {
+                    return None
+                }
                 Lookup::Reached(entry, taken) => reached(names, &used, entry, taken, namespace)?,
                 Lookup::Found(entry) if used.place == Place::Transition => {
                     let held = matches!(entry.sort, Some(Sort::State | Sort::States));

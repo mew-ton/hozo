@@ -2037,7 +2037,9 @@ impl Body<'_> {
             }
         }
         if let (state, Some(operation)) = operated(name) {
-            if let Some(state) = target(self.names, &state, self.namespace, Place::State) {
+            let shown = |entry: &&crate::headed::Entry| !self.names.hidden_from(self.file, entry);
+            let found = target(self.names, &state, self.namespace, Place::State);
+            if let Some(state) = found.filter(shown) {
                 let taken = match operation {
                     Operation::Delete => Vec::new(),
                     _ => vec!["value".to_string()],

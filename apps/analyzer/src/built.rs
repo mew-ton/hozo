@@ -268,7 +268,7 @@ pub(crate) fn missing(type_: &Type) -> bool {
 
 /// IR に入る宣言一つ。
 pub(crate) struct Written<'a, D> {
-    /// 仕様、語彙の順に、ファイルの順と宣言の並びで数えた番号。
+    /// 仕様、語彙、別のプロジェクトの順に、ファイルの順と宣言の並びで数えた番号。
     pub(crate) order: usize,
     pub(crate) file: &'a str,
     pub(crate) namespace: &'a str,
@@ -284,7 +284,7 @@ pub(crate) fn first_token(expr: &TypeExpr) -> &Token {
     }
 }
 
-/// 誤りを、仕様、語彙の順に、ファイルの順と宣言の並びにする。
+/// 誤りを、宣言の番号の順にする。
 pub(crate) fn ordered(mut found: Vec<(usize, ParseError)>) -> Vec<ParseError> {
     found.sort_by_key(|(order, _)| *order);
     found.into_iter().map(|(_, error)| error).collect()
@@ -727,12 +727,8 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
         .trees()
         .map(|(file, _)| names.project_of(file))
         .collect();
-    let shown = shown_unions(&decls, &owners);
     for (order, namespace, mut decl) in decls {
         if let Some(project) = owners[order] {
-            if !shown_abroad(&decl, &shown) {
-                continue;
-            }
             mark(&mut decl, project);
         }
         if let Some(space) = spaces.iter_mut().find(|space| space.name == namespace) {
@@ -758,36 +754,7 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
     })
 }
 
-/// 別のプロジェクトの、`export` の union の `name`。
-fn shown_unions(decls: &[(usize, &str, Decl)], owners: &[Option<usize>]) -> HashSet<String> {
-    let foreign = decls
-        .iter()
-        .filter(|(order, _, _)| owners[*order].is_some());
-    let unions = foreign.filter_map(|(_, _, decl)| match decl {
-        Decl::Union(decl) if decl.exported => Some(decl.name.clone()),
-        _ => None,
-    });
-    unions.collect()
-}
-
-/// 別のプロジェクトの宣言 `decl` を、IR に入れるか（ANALYZER_REQ102）。`shown` は、`export` の union の `name`。
-fn shown_abroad(decl: &Decl, shown: &HashSet<String>) -> bool {
-    match decl {
-        Decl::Scalar(decl) => decl.exported,
-        Decl::Model(decl) => match &decl.synthesized_from {
-            Some(union) => shown.contains(union),
-            None => decl.exported,
-        },
-        Decl::Union(decl) => decl.exported,
-        Decl::Exception(decl) => decl.exported,
-        Decl::Classify(decl) => decl.exported,
-        Decl::Op(decl) => decl.exported,
-        Decl::Decorator(decl) => decl.exported,
-        Decl::State(_) | Decl::Ambient(_) | Decl::Read(_) | Decl::Effect(_) => true,
-    }
-}
-
-/// 宣言 `decl` を、別のプロジェクト `project` のものにする: op は、本体を持たない（ANALYZER_REQ102）。
+/// 宣言 `decl` を、別のプロジェクト `project` のものにする（ANALYZER_REQ102）。
 fn mark(decl: &mut Decl, project: usize) {
     let at = Some(project as i64);
     match decl {
@@ -800,10 +767,7 @@ fn mark(decl: &mut Decl, project: usize) {
         Decl::Ambient(decl) => decl.project = at,
         Decl::Read(decl) => decl.project = at,
         Decl::Effect(decl) => decl.project = at,
-        Decl::Op(decl) => {
-            decl.project = at;
-            decl.body = None;
-        }
+        Decl::Op(decl) => decl.project = at,
         Decl::Decorator(decl) => decl.project = at,
     }
 }
