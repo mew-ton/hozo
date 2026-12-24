@@ -13,7 +13,8 @@
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 use hozo_config::generated::rust_design::{run_requirements, Requirements};
 use hozo_config::generated::{
-    Imported, Loaded, Opened, Other, Others, Reach, Selected, Unit, Units, VocabularyFile,
+    Imported, Loaded, Opened, Other, Others, Reach, Scoped, Selected, Target, Unit, Units,
+    VocabularyFile,
 };
 use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
@@ -132,6 +133,50 @@ fn unit(index: i64, transpilers: &[&str]) -> Unit {
         transpilers: strings(transpilers),
         out: format!("gen/{index}"),
         options: vec![],
+        scope: vec![],
+    }
+}
+
+/// 確かめた結果の、使える単位。
+fn usable(checked: &Units) -> Vec<Unit> {
+    let targets = checked.targets.iter();
+    targets.map(|target| target.unit.clone()).collect()
+}
+
+/// 単位 `unit` と、その対象のファイル `files`。
+fn scoped(unit: Unit, files: &[&str]) -> Scoped {
+    Scoped {
+        target: Target {
+            unit,
+            unsupported: vec![],
+        },
+        files: strings(files),
+    }
+}
+
+/// `index` 番目の単位: `namespace` が `namespace`、`in` が `globs`。
+fn scoping(index: i64, namespace: &str, globs: &[&str]) -> Unit {
+    Unit {
+        namespace: namespace.to_string(),
+        scope: strings(globs),
+        ..unit(index, &["go"])
+    }
+}
+
+/// 使える単位 `scoped` を、名前空間 `namespaces` のある仕様に照らした診断が、`want`（コード。ファイルは、どれも `PATH`）であることを
+/// 確かめる。
+fn assert_aimed(scoped: &[Scoped], namespaces: &[&str], want: &[&str]) {
+    let loaded = loaded(&[], &[]);
+    let got = match hozo_config::ops().aimed(&loaded, &scoped.to_vec(), &strings(namespaces)) {
+        Ok(found) => found,
+        Err(err) => panic!("want no error, got {err}"),
+    };
+    let codes: Vec<&str> = got.iter().map(|each| each.code.as_str()).collect();
+    assert_eq!(codes, want, "diagnostics: {got:?}");
+    for each in &got {
+        assert_eq!(each.file.as_deref(), Some(PATH));
+        assert_eq!(each.severity, Severity::Error);
+        assert_eq!(each.range, None);
     }
 }
 
@@ -2098,6 +2143,7 @@ impl Requirements for Config {
                         transpilers: strings(&["rust", "go"]),
                         out: "./gen/b/".to_string(),
                         options: strings(&["alpha", "zeta"]),
+                        scope: strings(&["spec/*.hozo"]),
                     },
                     Unit {
                         index: 2,
@@ -2105,6 +2151,7 @@ impl Requirements for Config {
                         transpilers: strings(&["go"]),
                         out: "gen/a".to_string(),
                         options: vec![],
+                        scope: vec![],
                     },
                 ]
             );
@@ -2118,6 +2165,7 @@ impl Requirements for Config {
                     transpilers: vec![],
                     out: String::new(),
                     options: vec![],
+                    scope: vec![],
                 };
                 assert_eq!(read("[[emit]]\n", 0), vec![bare]);
             },
@@ -2202,12 +2250,16 @@ impl Requirements for Config {
             let numbered: Vec<(i64, &str)> = got.iter().map(|unit| (unit.index, unit.namespace.as_str())).collect();
             assert_eq!(numbered, vec![(2, "b"), (4, "d")]);
         });
-        t.case("in は、型だけを確かめる", || {
+        t.case("in は、書いた順に、scope になる。空の配列は、空", || {
             let got = read(
-                "[[emit]]\nnamespace = \"a\"\nin = [\"spec/*.hozo\", \"more/*.hozo\"]\n",
+                "[[emit]]\nin = [\"spec/*.hozo\", \"more/*.hozo\", \"spec/*.hozo\"]\n[[emit]]\nin = []\n",
                 0,
             );
-            assert_eq!(got.len(), 1);
+            let scopes: Vec<Vec<String>> = got.into_iter().map(|unit| unit.scope).collect();
+            assert_eq!(
+                scopes,
+                vec![strings(&["spec/*.hozo", "more/*.hozo", "spec/*.hozo"]), vec![]]
+            );
         });
         t.case(
             "設定のファイルがないときと、TOML として読めないときは、空",
@@ -2280,7 +2332,7 @@ impl Requirements for Config {
                 let all = vec![unit(1, &["go"]), unit(2, &["go", "go-x"])];
                 let got = units(&with_units(all.clone()), &std());
                 assert_eq!(got.diagnostics, vec![]);
-                assert_eq!(got.usable, all);
+                assert_eq!(usable(&got), all);
             },
         );
         t.case("namespace、transpilers、out のどれかが欠けた単位は、単位ごとに、診断 CFG_REQ5 一つで、使わない", || {
@@ -2295,19 +2347,19 @@ impl Requirements for Config {
             ];
             let got = units(&with_units(lacking), &std());
             assert_diagnostics(&got.diagnostics, &[("CFG_REQ5", PATH); 5]);
-            assert_eq!(got.usable, vec![whole]);
+            assert_eq!(usable(&got), vec![whole]);
         });
         t.case("out が、ルートの下のディレクトリでない単位は、単位ごとに、診断 CFG_REQ3 一つで、使わない", || {
             let outside = |index: i64, out: &str| Unit { out: out.to_string(), ..unit(index, &["go"]) };
             let all = vec![outside(1, "../gen"), outside(2, "."), outside(3, "/tmp/gen"), outside(4, "./gen/")];
             let got = units(&with_units(all), &std());
             assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH); 3]);
-            assert_eq!(got.usable, vec![outside(4, "./gen/")]);
+            assert_eq!(usable(&got), vec![outside(4, "./gen/")]);
         });
         t.case("transpilers に、同じ名前を二度書いた単位は、二度目から後の一つごとに、診断 CFG_REQ3 で、使わない", || {
             let got = units(&with_units(vec![unit(1, &["go", "go-x", "go", "go"])]), &std());
             assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH); 2]);
-            assert_eq!(got.usable, vec![]);
+            assert_eq!(usable(&got), vec![]);
         });
         t.case(
             "欠けている所が二つあれば、診断も二つ",
@@ -2344,7 +2396,7 @@ impl Requirements for Config {
                 let stray = optioned(1, &["go"], &["go", "go-x"]);
                 let got = units(&with_units(vec![stray.clone()]), &std());
                 assert_diagnostics(&got.diagnostics, &[("CFG_REQ14", PATH)]);
-                assert_eq!(got.usable, vec![stray]);
+                assert_eq!(usable(&got), vec![stray]);
             },
         );
         t.case(
@@ -2427,7 +2479,7 @@ impl Requirements for Config {
                 let all = vec![at(1, "gen/a"), at(2, "./gen/a/")];
                 let got = units(&with_units(all.clone()), &std());
                 assert_diagnostics(&got.diagnostics, &[("CFG_REQ10", PATH)]);
-                assert_eq!(got.usable, all);
+                assert_eq!(usable(&got), all);
             },
         );
         t.case(
@@ -2765,6 +2817,148 @@ impl Requirements for Config {
                 );
             },
         );
+    }
+
+    fn config_req29(&self, t: &mut Suite) {
+        let declaring = || {
+            manifest(
+                "decl",
+                "[[transpiler]]\nname = \"base\"\nseams = [\"a.seam\"]\ninterprets = [\"a.read\", \"a.both\"]\nunsupported = [\"a.old\", \"a.gone\"]\n[[transpiler]]\nname = \"rider\"\nrequires = [\"base\"]\nseams = [\"a.both\"]\ninterprets = [\"a.more\"]\nunsupported = [\"a.gone\", \"a.worn\"]\n[[transpiler]]\nname = \"alone\"\ninterprets = [\"a.alone\"]\nunsupported = [\"a.never\"]\n",
+            )
+        };
+        let unsupported = |checked: &Units| -> Vec<Vec<String>> {
+            let targets = checked.targets.iter();
+            targets.map(|target| target.unsupported.clone()).collect()
+        };
+        t.case("対応しないデコレータは、単位ごと: その単位のトランスパイラの unsupported を、最初に出た順で、一度ずつ", || {
+            let all = vec![unit(1, &["base", "rider"]), unit(2, &["base"])];
+            let got = units(&with_units(all.clone()), &[declaring()]);
+            assert_eq!(got.diagnostics, vec![]);
+            assert_eq!(usable(&got), all);
+            assert_eq!(
+                unsupported(&got),
+                vec![strings(&["a.old", "a.gone", "a.worn"]), strings(&["a.old", "a.gone"])]
+            );
+        });
+        t.case("解釈するデコレータは、使える単位のすべての、interprets と seams。単位に書いていないトランスパイラのものは、入らない", || {
+            let all = vec![unit(1, &["base"]), unit(2, &["base", "rider"])];
+            let got = units(&with_units(all), &[declaring()]);
+            assert_eq!(
+                got.interpreted,
+                strings(&["a.read", "a.both", "a.seam", "a.more"])
+            );
+        });
+        t.case(
+            "使わない単位のトランスパイラのものは、入らない",
+            || {
+                let lacking = Unit {
+                    out: String::new(),
+                    ..unit(1, &["alone"])
+                };
+                let got = units(
+                    &with_units(vec![lacking, unit(2, &["base"])]),
+                    &[declaring()],
+                );
+                assert_eq!(got.interpreted, strings(&["a.read", "a.both", "a.seam"]));
+                assert_eq!(unsupported(&got), vec![strings(&["a.old", "a.gone"])]);
+            },
+        );
+        t.case("提供するプラグインが、ちょうど一つでない名前のトランスパイラのものは、入らない", || {
+            let twin = |plugin: &str| {
+                manifest(plugin, "[[transpiler]]\nname = \"twin\"\ninterprets = [\"a.twin\"]\nunsupported = [\"a.twin\"]\n")
+            };
+            let got = units(&with_units(vec![unit(1, &["base", "twin", "nope"])]), &[declaring(), twin("one"), twin("two")]);
+            assert_eq!(got.interpreted, strings(&["a.read", "a.both", "a.seam"]));
+            assert_eq!(unsupported(&got), vec![strings(&["a.old", "a.gone"])]);
+        });
+        t.case("単位がなければ、どちらも、空", || {
+            let got = units(&with_units(vec![]), &[declaring()]);
+            assert_eq!(got.targets, vec![]);
+            assert_eq!(got.interpreted, strings(&[]));
+        });
+    }
+
+    fn config_req30(&self, t: &mut Suite) {
+        t.case(
+            "in を書いた単位に、合ったファイルが、一つもなければ、単位ごとに、診断 CFG_REQ11",
+            || {
+                let all = [
+                    scoped(scoping(1, "a", &["api/*.hozo"]), &[]),
+                    scoped(scoping(2, "a", &["spec/*.hozo"]), &["spec/a.hozo"]),
+                    scoped(scoping(3, "a", &["x/*.hozo", "y/*.hozo"]), &[]),
+                ];
+                assert_aimed(&all, &["a"], &["CFG_REQ11", "CFG_REQ11"]);
+            },
+        );
+        t.case(
+            "in のない単位は、合ったファイルがなくても、診断にしない",
+            || {
+                assert_aimed(&[scoped(scoping(1, "a", &[]), &[])], &["a"], &[]);
+            },
+        );
+        t.case(
+            "合ったファイルがあれば、診断にしない",
+            || {
+                assert_aimed(
+                    &[scoped(scoping(1, "a", &["*.hozo"]), &["a.hozo", "b.hozo"])],
+                    &["a"],
+                    &[],
+                );
+            },
+        );
+        t.case("単位がなければ、診断はない", || {
+            assert_aimed(&[], &["a"], &[]);
+        });
+    }
+
+    fn config_req31(&self, t: &mut Suite) {
+        let whole =
+            |index: i64, namespace: &str| scoped(scoping(index, namespace, &[]), &["a.hozo"]);
+        t.case(
+            "namespace の名前空間も、子孫も、仕様になければ、診断 CFG_REQ4",
+            || {
+                assert_aimed(&[whole(1, "a"), whole(2, "b")], &["", "a"], &["CFG_REQ4"]);
+                assert_aimed(&[whole(1, "a.b")], &["a"], &["CFG_REQ4"]);
+                assert_aimed(&[whole(1, "a")], &["ab"], &["CFG_REQ4"]);
+            },
+        );
+        t.case(
+            "名前空間そのものか、子孫が、仕様にあれば、診断にしない",
+            || {
+                assert_aimed(&[whole(1, "a"), whole(2, "b")], &["a", "b.c.d"], &[]);
+            },
+        );
+        t.case(
+            "同じ namespace の単位が、二つあっても、診断は、一つ",
+            || {
+                assert_aimed(
+                    &[whole(1, "b"), whole(2, "c"), whole(3, "b")],
+                    &["a"],
+                    &["CFG_REQ4", "CFG_REQ4"],
+                );
+            },
+        );
+        t.case("in の診断が先で、namespace の診断が後", || {
+            let all = [
+                scoped(scoping(1, "lost", &[]), &[]),
+                scoped(scoping(2, "a", &["api/*.hozo"]), &[]),
+            ];
+            assert_aimed(&all, &["a"], &["CFG_REQ11", "CFG_REQ4"]);
+        });
+        t.case("メッセージは、名前を含む", || {
+            let loaded = loaded(&[], &[]);
+            let got =
+                hozo_config::ops().aimed(&loaded, &vec![whole(1, "lost.deep")], &strings(&["a"]));
+            let got = match got {
+                Ok(found) => found,
+                Err(err) => panic!("want no error, got {err}"),
+            };
+            assert!(
+                got[0].message.contains("lost.deep"),
+                "message: {}",
+                got[0].message
+            );
+        });
     }
 }
 

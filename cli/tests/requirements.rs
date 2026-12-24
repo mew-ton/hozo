@@ -16,8 +16,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use hozo_analyzer::generated::{Analysis, ProjectFiles};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
-use hozo_ir::generated::Program;
-use hozo_lint::generated::{Level, Limits, Setting};
+use hozo_ir::generated::{Namespace, Program};
+use hozo_lint::generated::{Emitting, Level, Limits, Setting, Target};
 use hozo_runtime::testing::Suite;
 use hozoc::generated::rust_design::{run_requirements, Requirements};
 use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake};
@@ -146,7 +146,7 @@ struct Outcome {
     parsed: Vec<Vec<SourceFile>>,
     vocabulary: Vec<Vec<SourceFile>>,
     projects: Vec<Vec<ProjectFiles>>,
-    linted: Vec<(Program, Limits, Vec<Setting>)>,
+    linted: Vec<(Program, Limits, Vec<Setting>, Emitting)>,
 }
 
 impl Outcome {
@@ -210,11 +210,24 @@ impl Outcome {
 
     /// リンターが、ちょうど一度、解析が返した IR と、上限 `limits` と、規則の重さの設定 `settings` で呼ばれたことを確かめる。
     fn assert_linted(&self, limits: Limits, settings: &[Setting]) {
+        let got: Vec<(Program, Limits, Vec<Setting>)> = self
+            .linted
+            .iter()
+            .map(|(program, limits, settings, _)| {
+                (program.clone(), limits.clone(), settings.clone())
+            })
+            .collect();
         assert_eq!(
-            self.linted,
+            got,
             vec![(analyzed_program(), limits, settings.to_vec())],
             "{self:?}"
         );
+    }
+
+    /// リンターが、ちょうど一度、出力の単位 `want` で呼ばれたことを確かめる。
+    fn assert_emitting(&self, want: &Emitting) {
+        let got: Vec<&Emitting> = self.linted.iter().map(|(_, _, _, all)| all).collect();
+        assert_eq!(got, vec![want], "{self:?}");
     }
 
     /// 成功: 終了コード 0 で、標準出力が `stdout`、標準エラーは、空。
@@ -238,7 +251,18 @@ impl Outcome {
 fn analyzed_program() -> Program {
     Program {
         version: "the analyzed program".to_string(),
-        namespaces: vec![],
+        namespaces: vec![
+            Namespace {
+                name: "a".to_string(),
+                description: None,
+                decls: vec![],
+            },
+            Namespace {
+                name: "b.deep".to_string(),
+                description: None,
+                decls: vec![],
+            },
+        ],
         binds: vec![],
         projects: vec![],
         vocabulary_owners: vec![],
@@ -596,6 +620,94 @@ impl Requirements for Cli {
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[("hozo:plugin/golang/spec/v.hozo", "namespace go {}\n")]);
                 got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "リンターに渡す出力の単位: 使える単位ごとの、namespace、in に合うファイル、対応しないデコレータと、語彙のファイルのパス、設定が解釈するデコレータ",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/a\"\nin = [\"api/*.hozo\", \"./z.hozo\"]\n\n[[emit]]\nnamespace = \"b\"\ntranspilers = [\"go\"]\nout = \"gen/b\"\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\n")
+                    .file("plugins/golang/hozo-plugin.toml", "vocabulary = [\"spec/v.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = [\"go.seam\"]\ninterprets = [\"go.read\"]\nunsupported = [\"go.old\"]\n")
+                    .file("plugins/golang/spec/v.hozo", "namespace go {}\n")
+                    .file("a.hozo", "")
+                    .file("api/b.hozo", "")
+                    .file("api/deep/c.hozo", "")
+                    .file("z.hozo", "");
+                let got = p.build(vec![]);
+                let target = |namespace: &str, files: &[&str]| Target {
+                    namespace: namespace.to_string(),
+                    files: files.iter().map(ToString::to_string).collect(),
+                    unsupported: vec!["go.old".to_string()],
+                };
+                got.assert_emitting(&Emitting {
+                    targets: vec![
+                        target("a", &["api/b.hozo", "z.hozo"]),
+                        target("b", &["a.hozo", "api/b.hozo", "api/deep/c.hozo", "z.hozo"]),
+                    ],
+                    shared: vec!["hozo:plugin/golang/spec/v.hozo".to_string()],
+                    interpreted: vec!["go.read".to_string(), "go.seam".to_string()],
+                });
+                // 使わない単位（3 番目）の診断だけ。
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ5]: "], "1 error, 0 warnings");
+            },
+        );
+
+        t.case(
+            "単位がなければ、リンターに渡す出力の単位は、空",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "");
+                p.build(vec![]).assert_emitting(&Emitting {
+                    targets: vec![],
+                    shared: vec![],
+                    interpreted: vec![],
+                });
+            },
+        );
+
+        t.case(
+            "in の glob に合うファイルがない単位（CFG_REQ11）と、namespace も、その子孫も、IR にない単位（CFG_REQ4）は、hozo.toml の診断で、終わり方は、設定の誤り。リンターの診断と、合わせる",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"b\"\ntranspilers = [\"go\"]\nout = \"gen/b\"\nin = [\"api/*.hozo\"]\n\n[[emit]]\nnamespace = \"lost\"\ntranspilers = [\"go\"]\nout = \"gen/lost\"\n")
+                    .file("plugins/golang/hozo-plugin.toml", "[[transpiler]]\nname = \"go\"\n")
+                    .file("a.hozo", "")
+                    .file("api/deep/c.hozo", "");
+                let linted = error("NS_REQ6", "リンターの誤り", Some("a.hozo"), at(1, 1));
+                let got = p.build_linted(vec![], vec![linted]);
+                got.assert_misconfigured(
+                    &[
+                        "a.hozo:1:1: error[NS_REQ6]: リンターの誤",
+                        "hozo.toml: error[CFG_REQ11]: ",
+                        "hozo.toml: error[CFG_REQ4]: ",
+                    ],
+                    "3 errors, 0 warnings",
+                );
+                assert_eq!(got.linted[0].3.targets[0].files, Vec::<String>::new());
+            },
+        );
+
+        t.case(
+            "in の glob: / で始まるものと、glob として読めないものは、どのファイルにも合わない。./ と、a/.. は、畳む。imports の、作業ディレクトリの外のファイルにも、合う",
+            || {
+                let p = Project::new();
+                let config = |globs: &str| {
+                    format!("[hozo]\nimports = [\"../shared/*.hozo\"]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\nin = [{globs}]\n")
+                };
+                p.file("plugins/golang/hozo-plugin.toml", "[[transpiler]]\nname = \"go\"\n")
+                    .file("a.hozo", "")
+                    .file("api/b.hozo", "")
+                    .file("../shared/s.hozo", "");
+                let files = |globs: &str| -> Vec<String> {
+                    p.file("hozo.toml", &config(globs));
+                    let got = p.build(vec![]);
+                    got.linted[0].3.targets[0].files.clone()
+                };
+                assert_eq!(files("\"/a.hozo\", \"[\""), Vec::<String>::new());
+                assert_eq!(files("\"./api/../a.hozo\""), ["a.hozo"]);
+                assert_eq!(files("\"../shared/*.hozo\", \"api/**\""), ["../shared/s.hozo", "api/b.hozo"]);
+                assert_eq!(files("\"*\""), ["a.hozo"]);
             },
         );
 

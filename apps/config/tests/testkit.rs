@@ -8,9 +8,10 @@
 use hozo_common::generated::SourceFile;
 use hozo_config::generated::testkit::*;
 use hozo_config::generated::{
-    classify_based, classify_filled, classify_languages, classify_paths, classify_placed,
-    classify_shape, Based, Blocked, Filled, Imported, Languages, Leaves, Loaded, Manifest, Opened,
-    Other, Overlap, Paths, Placed, Reach, Resolved, Ring, Shape, Transpiler, Unit, VocabularyFile,
+    classify_aim, classify_based, classify_filled, classify_languages, classify_paths,
+    classify_placed, classify_shape, Aim, Based, Blocked, Filled, Imported, Languages, Leaves,
+    Loaded, Manifest, Opened, Other, Overlap, Paths, Placed, Reach, Resolved, Ring, Scoped, Shape,
+    Target, Transpiler, Unit, VocabularyFile,
 };
 use hozo_config::Config;
 use hozo_lint::generated::{Level, Limits, Setting};
@@ -43,13 +44,45 @@ fn source(path: &str, content: &str) -> SourceFile {
     }
 }
 
-/// トランスパイラ: 名前と、`requires`。`language` は `go`、`seams` は、空。
+/// トランスパイラ: 名前と、`requires`。`language` は `go`、`seams`、`interprets`、`unsupported` は、空。
 fn transpiler(name: &str, requires: &[&str]) -> Transpiler {
     Transpiler {
         name: name.to_string(),
         requires: strings(requires),
         language: "go".to_string(),
         seams: vec![],
+        interprets: vec![],
+        unsupported: vec![],
+    }
+}
+
+/// トランスパイラ: `seams`、`interprets`、`unsupported` が、引数のもの。
+fn declaring(name: &str, seams: &[&str], interprets: &[&str], unsupported: &[&str]) -> Transpiler {
+    Transpiler {
+        seams: strings(seams),
+        interprets: strings(interprets),
+        unsupported: strings(unsupported),
+        ..transpiler(name, &[])
+    }
+}
+
+/// 単位 `unit` と、その対象のファイル `files`。対応しないデコレータは、ない。
+fn scoped(unit: Unit, files: &[&str]) -> Scoped {
+    Scoped {
+        target: Target {
+            unit,
+            unsupported: vec![],
+        },
+        files: strings(files),
+    }
+}
+
+/// 7 番目の単位: `in` が `globs`、`namespace` が `namespace`。
+fn scoping(namespace: &str, globs: &[&str]) -> Unit {
+    Unit {
+        namespace: namespace.to_string(),
+        scope: strings(globs),
+        ..unit(7, &["go"])
     }
 }
 
@@ -77,6 +110,7 @@ fn unit(index: i64, transpilers: &[&str]) -> Unit {
         transpilers: strings(transpilers),
         out: format!("gen/{index}"),
         options: vec![],
+        scope: vec![],
     }
 }
 
@@ -218,6 +252,7 @@ impl LoadCases for Cases {
                             transpilers: strings(&["go", "go-http"]),
                             out: "gen/a".to_string(),
                             options: strings(&["go", "go-http"]),
+                            scope: strings(&["spec/*.hozo"]),
                         }],
                         options: strings(&["go"]),
                         limits: Limits {
@@ -959,7 +994,94 @@ impl SharedSeamMessageCases for Cases {
     }
 }
 
+impl UnsupportedByCases for Cases {
+    fn ok(&self) -> UnsupportedByCase {
+        let certain = vec![
+            declaring("one", &["a.seam"], &["a.read"], &["a.old", "a.gone"]),
+            declaring("two", &[], &[], &["a.gone", "a.worn"]),
+        ];
+        UnsupportedByCase {
+            found: material(unit(1, &["one", "two"]), certain),
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(*value(got), strings(&["a.old", "a.gone", "a.worn"]));
+            }),
+        }
+    }
+}
+
+impl InterpretedByCases for Cases {
+    fn ok(&self) -> InterpretedByCase {
+        let first = vec![
+            declaring("one", &["a.seam"], &["a.read", "a.both"], &["a.old"]),
+            declaring("two", &["a.both"], &["a.more"], &[]),
+        ];
+        let second = vec![declaring("three", &["a.last", "a.seam"], &["a.read"], &[])];
+        InterpretedByCase {
+            each: vec![
+                material(unit(1, &["one", "two"]), first),
+                material(unit(2, &["three"]), second),
+            ],
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(
+                    *value(got),
+                    strings(&["a.read", "a.both", "a.seam", "a.more", "a.last"])
+                );
+            }),
+        }
+    }
+}
+
+impl UnmatchedScopeMessageCases for Cases {
+    fn ok(&self) -> UnmatchedScopeMessageCase {
+        UnmatchedScopeMessageCase {
+            found: scoped(scoping("a", &["api/**/*.hozo", "more/*.hozo"]), &[]),
+            then: containing(&["7", "api/**/*.hozo", "more/*.hozo"]),
+        }
+    }
+}
+
+impl AbsentNamespacesCases for Cases {
+    fn ok(&self) -> AbsentNamespacesCase {
+        AbsentNamespacesCase {
+            scoped: vec![
+                scoped(scoping("lost", &[]), &["a.hozo"]),
+                scoped(scoping("a", &[]), &["a.hozo"]),
+                scoped(scoping("gone.deep", &[]), &["a.hozo"]),
+                scoped(scoping("lost", &[]), &[]),
+            ],
+            namespaces: strings(&["", "a", "gone"]),
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(*value(got), strings(&["lost", "gone.deep"]));
+            }),
+        }
+    }
+}
+
+impl AbsentNamespaceMessageCases for Cases {
+    fn ok(&self) -> AbsentNamespaceMessageCase {
+        AbsentNamespaceMessageCase {
+            name: "lost.deep".to_string(),
+            then: containing(&["lost.deep"]),
+        }
+    }
+}
+
 impl LeafCases for Cases {
+    fn unsupported_by(&self) -> &dyn UnsupportedByCases {
+        self
+    }
+    fn interpreted_by(&self) -> &dyn InterpretedByCases {
+        self
+    }
+    fn unmatched_scope_message(&self) -> &dyn UnmatchedScopeMessageCases {
+        self
+    }
+    fn absent_namespaces(&self) -> &dyn AbsentNamespacesCases {
+        self
+    }
+    fn absent_namespace_message(&self) -> &dyn AbsentNamespaceMessageCases {
+        self
+    }
     fn lacking_message(&self) -> &dyn LackingMessageCases {
         self
     }
@@ -1201,8 +1323,92 @@ impl BasedExamples for Cases {
     }
 }
 
+impl AimExamples for Cases {
+    fn matched(&self) -> Scoped {
+        scoped(scoping("a", &["api/*.hozo"]), &["api/a.hozo"])
+    }
+    fn unmatched(&self) -> Scoped {
+        scoped(scoping("a", &["api/*.hozo"]), &[])
+    }
+}
+
+/// 分類 `Aim` と、葉 `absentNamespaces`、`unsupportedBy`、`interpretedBy`: 単位を、仕様に照らす。
+#[test]
+fn unit_targets() {
+    let mut s = Suite::new();
+    let aim = |unit: Unit, files: &[&str]| case(classify_aim(&Config, &scoped(unit, files)));
+    s.case(
+        "in が空なら、ファイルがなくても、Matched",
+        || {
+            assert_eq!(aim(scoping("a", &[]), &[]), Aim::Matched);
+            assert_eq!(aim(scoping("a", &[]), &["a.hozo"]), Aim::Matched);
+        },
+    );
+    s.case(
+        "in があって、ファイルがあれば、Matched。なければ、Unmatched",
+        || {
+            assert_eq!(
+                aim(scoping("a", &["x/*.hozo"]), &["x/a.hozo"]),
+                Aim::Matched
+            );
+            assert_eq!(aim(scoping("a", &["x/*.hozo"]), &[]), Aim::Unmatched);
+        },
+    );
+    let absent = |units: &[&str], namespaces: &[&str]| -> Vec<String> {
+        let scoped: Vec<Scoped> = units
+            .iter()
+            .map(|name| scoped(scoping(name, &[]), &[]))
+            .collect();
+        case(Config.absent_namespaces(&scoped, &strings(namespaces)))
+    };
+    s.case("名前空間そのものがあれば、ある", || {
+        assert_eq!(absent(&["a", "a.b"], &["a", "a.b"]), strings(&[]));
+    });
+    s.case(
+        "子孫があれば、ある: 名前が <namespace>. で始まるもの",
+        || {
+            assert_eq!(absent(&["a"], &["a.b.c"]), strings(&[]));
+            assert_eq!(absent(&["a"], &["ab", "b.a", "aa.b"]), strings(&["a"]));
+        },
+    );
+    s.case("祖先だけがあっても、ない", || {
+        assert_eq!(absent(&["a.b"], &["a"]), strings(&["a.b"]));
+    });
+    s.case(
+        "名前空間が、一つもなければ、どれも、ない。単位がなければ、空",
+        || {
+            assert_eq!(absent(&["a", "b"], &[]), strings(&["a", "b"]));
+            assert_eq!(absent(&[], &["a"]), strings(&[]));
+        },
+    );
+    s.case(
+        "同じ namespace は、一度だけ。並びは、最初に出た順",
+        || {
+            assert_eq!(absent(&["z", "a", "z", "a"], &["x"]), strings(&["z", "a"]));
+        },
+    );
+    s.case(
+        "unsupportedBy: トランスパイラがなければ、空",
+        || {
+            let got = case(Config.unsupported_by(&material(unit(1, &[]), vec![])));
+            assert_eq!(got, strings(&[]));
+        },
+    );
+    s.case(
+        "interpretedBy: 単位がなければ、空。unsupported は、数えない",
+        || {
+            assert_eq!(case(Config.interpreted_by(&vec![])), strings(&[]));
+            let only = vec![declaring("one", &[], &[], &["a.old"])];
+            let got = case(Config.interpreted_by(&vec![material(unit(1, &["one"]), only)]));
+            assert_eq!(got, strings(&[]));
+        },
+    );
+    s.finish();
+}
+
 #[test]
 fn unit_examples() {
+    run_aim(&Config, &Cases);
     run_filled(&Config, &Cases);
     run_placed(&Config, &Cases);
     run_shape(&Config, &Cases);
@@ -1811,6 +2017,10 @@ fn manifests() {
             "[[transpiler]]\nname = \"go\"\nlanguage = [\"go\"]\n",
             "[[transpiler]]\nname = \"go\"\nseams = \"a.dec\"\n",
             "[[transpiler]]\nname = \"go\"\nseams = [\"a.dec\", 1]\n",
+            "[[transpiler]]\nname = \"go\"\ninterprets = \"a.dec\"\n",
+            "[[transpiler]]\nname = \"go\"\ninterprets = [1]\n",
+            "[[transpiler]]\nname = \"go\"\nunsupported = \"a.dec\"\n",
+            "[[transpiler]]\nname = \"go\"\nunsupported = [1]\n",
             "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"go\"\n",
             "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"ts\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
         ] {
@@ -1837,13 +2047,13 @@ fn manifests() {
             assert_eq!(*value(&got), Some(http()));
             let got = Config.manifest(&source(
                 "plugins/go/hozo-plugin.toml",
-                "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nunsupported = 5\ninterprets = \"x\"\n",
+                "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\noptions = 5\ndescription = [\"x\"]\n",
             ));
             assert_eq!(*value(&got), Some(go()));
         },
     );
     s.case(
-        "language がなければ、空の文字列。seams と requires がなければ、空",
+        "language がなければ、空の文字列。seams、interprets、unsupported、requires がなければ、空",
         || {
             let got = Config.manifest(&source(
                 "plugins/go/hozo-plugin.toml",
@@ -1854,8 +2064,21 @@ fn manifests() {
                 requires: vec![],
                 language: String::new(),
                 seams: vec![],
+                interprets: vec![],
+                unsupported: vec![],
             };
             assert_eq!(*value(&got), Some(plugin("go", &[], vec![bare])));
+        },
+    );
+    s.case(
+        "seams、interprets、unsupported は、書いた順",
+        || {
+            let got = Config.manifest(&source(
+                "plugins/go/hozo-plugin.toml",
+                "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = [\"b.s\", \"a.s\"]\ninterprets = [\"b.i\", \"a.i\"]\nunsupported = [\"b.u\", \"a.u\"]\n",
+            ));
+            let full = declaring("go", &["b.s", "a.s"], &["b.i", "a.i"], &["b.u", "a.u"]);
+            assert_eq!(*value(&got), Some(plugin("go", &[], vec![full])));
         },
     );
     s.case(
