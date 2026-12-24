@@ -1857,6 +1857,29 @@ impl Requirements for Cases {
                 &[("CFG_REQ2", "@tagged"), ("CFG_REQ2", "@label")],
             );
         });
+        t.case("誤りの並びは、単位の順（Emitting.targets の順）で、仕様の中の順ではない", || {
+            let content = "namespace d {\n  decorator early for model;\n  decorator late for model;\n}\nnamespace a {\n  @d.early\n  model A { id: string; }\n}\nnamespace b {\n  @d.late\n  model B { id: string; }\n}\n";
+            let program = program_with(content, None, &[]);
+            let all = emitting(
+                vec![target("b", &["d.late"]), target("a", &["d.early"])],
+                &["d.early", "d.late"],
+            );
+            assert_errors(
+                targeted(&program, &all),
+                content,
+                &[("CFG_REQ2", "@d.late"), ("CFG_REQ2", "@d.early")],
+            );
+        });
+        t.case(
+            "指すデコレータの宣言が、IR にない適用は、CFG_REQ19 にしない",
+            || {
+                let content = "namespace a {\n  @absent\n  fn f();\n}\n";
+                let program = program_with(content, None, &["RES_REQ1"]);
+                let all = emitting(vec![target("a", &[])], &[]);
+                assert_eq!(holders(&program, &all, 0), ["a.f"]);
+                assert_eq!(targeted(&program, &all), vec![]);
+            },
+        );
         t.case("単位がなければ、誤りはない", || {
             let program = program_with(KINDS, None, &[]);
             assert_eq!(targeted(&program, &emitting(vec![], &[])), vec![]);

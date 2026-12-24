@@ -163,6 +163,13 @@ fn scoping(index: i64, namespace: &str, globs: &[&str]) -> Unit {
     }
 }
 
+/// 使える単位 `scoped` を、名前空間 `namespaces` のある仕様に照らした診断の、メッセージ。
+fn aimed_messages(scoped: &[Scoped], namespaces: &[&str]) -> Vec<String> {
+    let got = hozo_config::ops().aimed(&loaded(&[], &[]), &scoped.to_vec(), &strings(namespaces));
+    let got = got.unwrap_or_else(|err| panic!("want no error, got {err}"));
+    got.into_iter().map(|each| each.message).collect()
+}
+
 /// 使える単位 `scoped` を、名前空間 `namespaces` のある仕様に照らした診断が、`want`（コード。ファイルは、どれも `PATH`）であることを
 /// 確かめる。
 fn assert_aimed(scoped: &[Scoped], namespaces: &[&str], want: &[&str]) {
@@ -2909,6 +2916,24 @@ impl Requirements for Config {
         t.case("単位がなければ、診断はない", || {
             assert_aimed(&[], &["a"], &[]);
         });
+        t.case(
+            "並びは、単位の順。メッセージは、何番目の単位かと、glob を含む",
+            || {
+                let all = [
+                    scoped(scoping(4, "a", &["late/*.hozo"]), &[]),
+                    scoped(scoping(2, "a", &["x/*.hozo", "y/*.hozo"]), &[]),
+                ];
+                let got = aimed_messages(&all, &["a"]);
+                assert_eq!(got.len(), 2, "{got:?}");
+                assert!(
+                    got[0].contains('4') && got[0].contains("late/*.hozo"),
+                    "{got:?}"
+                );
+                for part in ["2", "x/*.hozo", "y/*.hozo"] {
+                    assert!(got[1].contains(part), "{got:?}");
+                }
+            },
+        );
     }
 
     fn config_req31(&self, t: &mut Suite) {
@@ -2945,20 +2970,15 @@ impl Requirements for Config {
             ];
             assert_aimed(&all, &["a"], &["CFG_REQ11", "CFG_REQ4"]);
         });
-        t.case("メッセージは、名前を含む", || {
-            let loaded = loaded(&[], &[]);
-            let got =
-                hozo_config::ops().aimed(&loaded, &vec![whole(1, "lost.deep")], &strings(&["a"]));
-            let got = match got {
-                Ok(found) => found,
-                Err(err) => panic!("want no error, got {err}"),
-            };
-            assert!(
-                got[0].message.contains("lost.deep"),
-                "message: {}",
-                got[0].message
-            );
-        });
+        t.case(
+            "並びは、単位の順。メッセージは、名前を含む",
+            || {
+                let got = aimed_messages(&[whole(1, "lost.deep"), whole(2, "gone")], &["a"]);
+                assert_eq!(got.len(), 2, "{got:?}");
+                assert!(got[0].contains("lost.deep"), "{got:?}");
+                assert!(got[1].contains("gone"), "{got:?}");
+            },
+        );
     }
 }
 

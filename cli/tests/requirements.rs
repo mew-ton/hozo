@@ -689,7 +689,7 @@ impl Requirements for Cli {
         );
 
         t.case(
-            "in の glob: / で始まるものと、glob として読めないものは、どのファイルにも合わない。./ と、a/.. は、畳む。imports の、作業ディレクトリの外のファイルにも、合う",
+            "in の glob: / で始まるものと、畳むと空になるものと、glob として読めないものは、どのファイルにも合わない。./ と、a/.. は、畳む。imports の、作業ディレクトリの外のファイルにも、合う",
             || {
                 let p = Project::new();
                 let config = |globs: &str| {
@@ -704,7 +704,7 @@ impl Requirements for Cli {
                     let got = p.build(vec![]);
                     got.linted[0].3.targets[0].files.clone()
                 };
-                assert_eq!(files("\"/a.hozo\", \"[\""), Vec::<String>::new());
+                assert_eq!(files("\"/a.hozo\", \"[\", \".\", \"a/..\""), Vec::<String>::new());
                 assert_eq!(files("\"./api/../a.hozo\""), ["a.hozo"]);
                 assert_eq!(files("\"../shared/*.hozo\", \"api/**\""), ["../shared/s.hozo", "api/b.hozo"]);
                 assert_eq!(files("\"*\""), ["a.hozo"]);
