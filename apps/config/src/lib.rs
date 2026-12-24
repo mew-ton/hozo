@@ -9,13 +9,13 @@ use hozo_runtime::Error;
 #[rustfmt::skip]
 pub mod generated;
 
-use generated::{Loaded, Manifest, Transpiler, VocabularyFile};
+use generated::{Imported, Loaded, Manifest, Transpiler, VocabularyFile};
 use hozo_lint::generated::{Level, Limits, Setting};
 
 pub struct Config;
 
 impl generated::Leaves for Config {
-    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ6、CONFIG_REQ11、CONFIG_REQ12）。
+    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ6、CONFIG_REQ11〜CONFIG_REQ13）。
     fn load(&self, file: &Option<SourceFile>) -> Result<Loaded, Error> {
         let Some(file) = file else {
             return Ok(defaults(None, vec![]));
@@ -50,6 +50,7 @@ impl generated::Leaves for Config {
             found
         };
         let sources = key("sources").unwrap_or_else(default_sources);
+        let imports = key("imports").unwrap_or_default();
         let plugin_dirs = key("plugin_dirs").unwrap_or_default();
         let vocabularies = key("vocabularies").unwrap_or_default();
         let mut limit = |name: &str, default: i64| -> i64 {
@@ -94,6 +95,7 @@ impl generated::Leaves for Config {
         Ok(Loaded {
             file: path,
             sources,
+            imports,
             plugin_dirs,
             vocabularies,
             transpilers,
@@ -252,6 +254,20 @@ impl generated::Leaves for Config {
             .collect())
     }
 
+    fn unmatched(&self, imported: &Vec<Imported>) -> Result<Vec<String>, Error> {
+        Ok(imported
+            .iter()
+            .filter(|found| found.files.is_empty())
+            .map(|found| found.pattern.clone())
+            .collect())
+    }
+
+    fn unmatched_message(&self, pattern: &String) -> Result<String, Error> {
+        Ok(format!(
+            "`hozo.imports` の {pattern:?} が、どのファイルにも合わない"
+        ))
+    }
+
     fn straying_message(&self, plugin: &Manifest) -> Result<String, Error> {
         Ok(format!(
             "マニフェストの `vocabulary` に、プラグインのディレクトリ（{}）の下のファイルを指さないパスがある",
@@ -334,6 +350,7 @@ fn defaults(file: Option<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
     Loaded {
         file,
         sources: default_sources(),
+        imports: vec![],
         plugin_dirs: vec![],
         vocabularies: vec![],
         transpilers: vec![],
