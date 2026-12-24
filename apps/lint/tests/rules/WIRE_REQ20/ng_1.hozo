@@ -9,5 +9,5 @@ namespace a {
   fn find(id: string): M? {
     return legacyFind(id);             // ERROR: WIRE_REQ20
   }
-  fn summary(id: string): int calls legacyFind, legacyCount; // ERROR: WIRE_REQ20
+  fn summary(id: string): int calls legacyFind, legacyCount; // ERROR: WIRE_REQ20, WIRE_REQ20
 }
