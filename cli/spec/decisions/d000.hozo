@@ -188,5 +188,34 @@ namespace hozo.decisions.hozoc {
     @adr.amends(Decision000.CLI_ADR7, Decision000.CLI_ADR11)
     @adr.proposed
     CLI_ADR13;
+
+    /**
+     * `hozoc build --no-emit` は、設定の `imports` の glob に合うファイルを、仕様のファイルに足す。
+     *
+     * ```toml
+     * [hozo]
+     * sources = ["a.hozo"]
+     * imports = ["../shared/*.hozo"]
+     * ```
+     *
+     * - **合うファイル**は、read `importedFiles` が、glob ごとに返す。作業ディレクトリの外のファイルにも合い、パスは、作業
+     *   ディレクトリからの相対パス（外は、`../` で始まる）。設定の `plugin_dirs` の下は、`sources` と同じに、除く。
+     * - **仕様のファイル**は、`sources` に合うファイルと、`imports` に合うファイルを、パスで合わせたもの（葉 `merged`）。
+     *   同じパスは、一つ。並びは、パスの辞書順。
+     * - **どのファイルにも合わない glob**は、設定のツールの op `hozo.config.barren` が、診断（`CFG_REQ24`）にする。
+     *
+     * @adr.context 鍵 `imports` は、別の場所の `.hozo` を、このプロジェクトの定義として読む（決定 MAIN_ADR387）。設定のツールは、
+     *   鍵を読み、合わない glob を診断にするが、ファイルには、触れない（決定 CONFIG_ADR5）。作業ディレクトリのファイルを読むのは、
+     *   コマンドライン（決定 REPO_ADR166）。read `sourceFiles` は、作業ディレクトリの下だけを見る。
+     * @adr.consequence IR 生成は、`imports` を知らない: 受け取る仕様のファイルが、増えるだけ。診断の位置のファイルは、
+     *   `../shared/types.hozo` のように、作業ディレクトリからの相対パスになる。
+     * @adr.alternative `sources` の glob と `imports` の glob を、一つの read に渡す: どの glob が、どのファイルにも合わなかったかを、
+     *   返せない
+     * @adr.alternative read `sourceFiles` を、glob ごとに呼ぶ: `sources` の glob は、作業ディレクトリの外に合わないので、同じ read で、
+     *   二つの合い方を持つことになる
+     */
+    @adr.amends(Decision000.CLI_ADR6, Decision000.CLI_ADR11)
+    @adr.proposed
+    CLI_ADR14;
   }
 }

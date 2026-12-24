@@ -135,3 +135,65 @@ impl CheckResult {
         Ok(value)
     }
 }
+
+/// SpecFiles は配線 `specFiles` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpecFiles {
+    /// 仕様のファイル
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    /// どのファイルにも合わなかった `imports` の glob の診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Json for SpecFiles {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for SpecFiles {
+    const NAME: &'static str = "hozo.cli.SpecFiles";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "files" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            files: hozo_runtime::json::required(f0, "files")?,
+            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for SpecFiles {}
+
+/// SpecFiles の下書き。値を入れてから、SpecFiles::build で仕上げる。
+pub struct SpecFilesDraft {
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl SpecFiles {
+    /// 下書きから SpecFiles を仕上げる。
+    pub fn build(draft: SpecFilesDraft) -> Result<SpecFiles, hozo_runtime::ValidationError> {
+        let value = SpecFiles {
+            files: draft.files,
+            diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

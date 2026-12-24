@@ -155,5 +155,33 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR2, Decision000.CONFIG_ADR3)
     @adr.proposed
     CONFIG_ADR4;
+
+    /**
+     * 設定のツールは、`hozo.toml` の `[hozo].imports` を読み（`Loaded.imports`）、どのファイルにも合わなかった glob を、診断
+     * （`CFG_REQ24`）にする（op `barren`）。glob に合うファイルを探すのは、呼ぶ側。
+     *
+     * ```toml
+     * [hozo]
+     * sources = ["spec/**\/*.hozo"]
+     * imports = ["../shared/*.hozo"]
+     * ```
+     *
+     * - **読む**: `imports` は、文字列の配列。文字列の配列でなければ、診断（`CFG_REQ3`）を一つ返し、値は、空。
+     * - **合うファイルを探す**: 呼ぶ側が、glob ごとに、合ったファイルを集め（`Imported`）、op `barren` に渡す。
+     * - **診断にする**: op `barren` は、合ったファイルが一つもない glob ごとに、診断を一つ返す。診断のファイルは、設定のファイル。
+     *
+     * @adr.context 鍵 `imports` は、一つのプロジェクトの定義が、分かれて置かれているときに、別の場所の `.hozo` を、自分の定義として
+     *   読むためのもの（決定 MAIN_ADR387）。どのファイルにも合わない glob は、設定の誤り（`Rule.CFG_REQ24`）。設定のツールは、
+     *   ファイルに触れない（決定 REPO_ADR166）。設定のツールが、`hozo.toml` から読む鍵は、それを使うツールを足すときに、足す
+     *   （決定 CONFIG_ADR2）。
+     * @adr.consequence 語彙のファイルの、読めなかったものを診断にする op `missing` と、同じ分け方になる: 呼ぶ側がファイルを
+     *   読み、設定のツールが、足りないものを診断にする。glob の合い方（`*` が `/` を越えるか、など）は、呼ぶ側が決める。
+     * @adr.alternative 呼ぶ側が、診断を作る: コード `CFG_REQ24` と、診断のファイルの決まりが、設定のツールの外に出る
+     * @adr.alternative 設定のツールが、すべてのファイルのパスを受け取り、glob に合うかを自分で見る: glob の合い方が、仕様の
+     *   ファイルを選ぶ呼ぶ側と、設定のツールの、二か所に要る
+     */
+    @adr.amends(Decision000.CONFIG_ADR2)
+    @adr.proposed
+    CONFIG_ADR5;
   }
 }

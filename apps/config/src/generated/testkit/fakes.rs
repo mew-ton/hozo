@@ -23,6 +23,8 @@ pub struct LeavesFake {
     pub in_path_order: hozo_runtime::testing::Fake<(Vec<crate::generated::VocabularyFile>,), Vec<crate::generated::VocabularyFile>>,
     pub unread: hozo_runtime::testing::Fake<(Vec<crate::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<crate::generated::VocabularyFile>>,
     pub unread_message: hozo_runtime::testing::Fake<(crate::generated::VocabularyFile,), String>,
+    pub unmatched: hozo_runtime::testing::Fake<(Vec<crate::generated::Imported>,), Vec<String>>,
+    pub unmatched_message: hozo_runtime::testing::Fake<(String,), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -98,6 +100,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn unread_message(&self, file: &crate::generated::VocabularyFile) -> Result<String, hozo_runtime::Error> {
         self.fake.unread_message.call("LeavesFake.unread_message", (<crate::generated::VocabularyFile>::clone(file),), Some(&|| self.real.unread_message(file)))
+    }
+
+    fn unmatched(&self, imported: &Vec<crate::generated::Imported>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.unmatched.call("LeavesFake.unmatched", (<Vec<crate::generated::Imported>>::clone(imported),), Some(&|| self.real.unmatched(imported)))
+    }
+
+    fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.unmatched_message.call("LeavesFake.unmatched_message", (<String>::clone(pattern),), Some(&|| self.real.unmatched_message(pattern)))
     }
 }
 

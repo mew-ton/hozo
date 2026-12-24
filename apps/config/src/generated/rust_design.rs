@@ -75,6 +75,21 @@ pub trait Requirements {
     /// - `hozo` がテーブルでないときも、`[lint]` は、読む。
     /// 指している設計: hozo.config.load
     fn config_req12(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req13 は、要求 hozo.config.Requirement.CONFIG_REQ13: `[hozo].imports` は、文字列の配列で、書いた並びが、そのまま、`Loaded.imports` になる。鍵がなければ、空。文字列の配列で
+    /// なければ、拒否する: 診断を一つ返し、値は、空。
+    ///
+    /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["shared/*.hozo", 1]`）。
+    /// - 設定のファイルがないときと、TOML として読めないときも、空。
+    /// 指している設計: hozo.config.load
+    fn config_req13(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req14 は、要求 hozo.config.Requirement.CONFIG_REQ14: `imports` の glob のうち、どのファイルにも合わなかったもの（葉 `unmatched`）は、glob ごとに、診断（`CFG_REQ24`）にする。
+    /// 診断のファイルは、設定のファイル（`Loaded.file`）。
+    ///
+    /// - 並びは、呼ぶ側が渡した順。同じ glob を二度渡せば、二つ。
+    /// - メッセージは、glob を、渡したとおりの綴りで含む。
+    /// - 合うファイルを探すのは、呼ぶ側: 設定のツールは、glob ごとの、合ったファイル（`Imported`）を受け取る。
+    /// 指している設計: hozo.config.barren
+    fn config_req14(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -139,6 +154,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ12", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req12(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ13", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req13(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ14", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req14(&mut t);
         t.finish();
     });
     s.finish();

@@ -7,6 +7,7 @@
 #[derive(Default)]
 pub struct LeavesFake {
     pub in_order: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::Diagnostic>), Vec<hozo_common::generated::Diagnostic>>,
+    pub merged: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::SourceFile>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -19,6 +20,10 @@ impl crate::generated::Leaves for WithLeavesFake {
     fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.fake.in_order.call("LeavesFake.in_order", (<Vec<hozo_common::generated::Diagnostic>>::clone(config), <Vec<hozo_common::generated::Diagnostic>>::clone(plugins), <Vec<hozo_common::generated::Diagnostic>>::clone(spec)), Some(&|| self.real.in_order(config, plugins, spec)))
     }
+
+    fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.fake.merged.call("LeavesFake.merged", (<Vec<hozo_common::generated::SourceFile>>::clone(listed), <Vec<hozo_config::generated::Imported>>::clone(imported)), Some(&|| self.real.merged(listed, imported)))
+    }
 }
 
 /// FilesStateFake は、状態 hozo.cli.files の単位（crate::generated::FilesState）のにせもの。メソッドごとに、フィールド一つ。
@@ -29,6 +34,7 @@ pub struct FilesStateFake {
     pub get: hozo_runtime::testing::Fake<(), Vec<hozo_common::generated::SourceFile>>,
     pub config_file: hozo_runtime::testing::Fake<(), Option<hozo_common::generated::SourceFile>>,
     pub source_files: hozo_runtime::testing::Fake<(Vec<String>, Vec<String>), Vec<hozo_common::generated::SourceFile>>,
+    pub imported_files: hozo_runtime::testing::Fake<(Vec<String>, Vec<String>), Vec<hozo_config::generated::Imported>>,
     pub manifest_files: hozo_runtime::testing::Fake<(Vec<String>,), Vec<hozo_common::generated::SourceFile>>,
     pub vocabulary_files: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>,), Vec<hozo_common::generated::SourceFile>>,
 }
@@ -48,6 +54,10 @@ impl crate::generated::FilesState for FilesStateFake {
 
     fn source_files(&self, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         self.source_files.call("FilesStateFake.source_files", (<Vec<String>>::clone(patterns), <Vec<String>>::clone(excluded)), None)
+    }
+
+    fn imported_files(&self, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_config::generated::Imported>, hozo_runtime::Error> {
+        self.imported_files.call("FilesStateFake.imported_files", (<Vec<String>>::clone(patterns), <Vec<String>>::clone(excluded)), None)
     }
 
     fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
@@ -121,6 +131,7 @@ impl crate::generated::HozoAnalyzerOps for HozoAnalyzerOpsFake {
 pub struct HozoConfigOpsFake {
     pub load: hozo_runtime::testing::Fake<(Option<hozo_common::generated::SourceFile>,), hozo_config::generated::Loaded>,
     pub missing: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::Diagnostic>>,
+    pub barren: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::Diagnostic>>,
     pub vocabulary: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Selected>,
 }
 
@@ -131,6 +142,10 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
 
     fn missing(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.missing.call("HozoConfigOpsFake.missing", (<Vec<hozo_config::generated::VocabularyFile>>::clone(chosen), <Vec<hozo_common::generated::SourceFile>>::clone(files)), None)
+    }
+
+    fn barren(&self, loaded: &hozo_config::generated::Loaded, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.barren.call("HozoConfigOpsFake.barren", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_config::generated::Imported>>::clone(imported)), None)
     }
 
     fn vocabulary(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Selected, hozo_runtime::Error> {

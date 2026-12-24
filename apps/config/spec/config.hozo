@@ -2,7 +2,7 @@
  * 設定: `hozo.toml` の中身を読み、設定の値にする。
  *
  * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
- * - `hozo.toml` から読む鍵は、`Loaded` のフィールドに当たるものだけ。ほかの鍵は、読まず、確かめない（決定 CONFIG_ADR2、CONFIG_ADR3、CONFIG_ADR4）。
+ * - `hozo.toml` から読む鍵は、`Loaded` のフィールドに当たるものだけ。ほかの鍵は、読まず、確かめない（決定 CONFIG_ADR2、CONFIG_ADR3、CONFIG_ADR4、CONFIG_ADR5）。
  * - 読む語彙のファイルは、op `vocabulary` が選ぶ: 入っているプラグイン（`installed`）のうち、語彙を読むプラグイン（`readers`）の、
  *   マニフェストの `vocabulary`（決定 CONFIG_ADR3）。
  * - 返す診断は、どれも、重要度が error で、位置を持たない。
@@ -101,6 +101,25 @@ namespace hozo.config {
      * - `hozo` がテーブルでないときも、`[lint]` は、読む。
      */
     CONFIG_REQ12;
+
+    /**
+     * `[hozo].imports` は、文字列の配列で、書いた並びが、そのまま、`Loaded.imports` になる。鍵がなければ、空。文字列の配列で
+     * なければ、拒否する: 診断を一つ返し、値は、空。
+     *
+     * - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["shared/*.hozo", 1]`）。
+     * - 設定のファイルがないときと、TOML として読めないときも、空。
+     */
+    CONFIG_REQ13;
+
+    /**
+     * `imports` の glob のうち、どのファイルにも合わなかったもの（葉 `unmatched`）は、glob ごとに、診断（`CFG_REQ24`）にする。
+     * 診断のファイルは、設定のファイル（`Loaded.file`）。
+     *
+     * - 並びは、呼ぶ側が渡した順。同じ glob を二度渡せば、二つ。
+     * - メッセージは、glob を、渡したとおりの綴りで含む。
+     * - 合うファイルを探すのは、呼ぶ側: 設定のツールは、glob ごとの、合ったファイル（`Imported`）を受け取る。
+     */
+    CONFIG_REQ14;
   }
 
   /** 読んだ設定 */
@@ -109,6 +128,8 @@ namespace hozo.config {
     file: string?;
     /** 仕様のファイルを選ぶ glob の並び（プロジェクトのルートからの相対） */
     sources: string[];
+    /** このプロジェクトの定義として読む、別の場所の仕様のファイルを選ぶ glob の並び（`[hozo].imports`。プロジェクトのルートからの相対） */
+    imports: string[];
     /** プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス） */
     pluginDirs: string[];
     /** 語彙を読むプラグインの名前（`[hozo].vocabularies`） */
@@ -136,7 +157,8 @@ namespace hozo.config {
     Requirement.CONFIG_REQ5,
     Requirement.CONFIG_REQ6,
     Requirement.CONFIG_REQ11,
-    Requirement.CONFIG_REQ12
+    Requirement.CONFIG_REQ12,
+    Requirement.CONFIG_REQ13
   )
   export fn load(file: hozo.common.SourceFile?): Loaded;
 
@@ -436,6 +458,37 @@ namespace hozo.config {
     for (val file of lost) {
       val text = unreadMessage(file);
       mistakes collect { severity: hozo.common.Severity.Error, code: "MAN_REQ3", message: text, file: file.manifest };
+    }
+    return mistakes;
+  }
+
+  /** `imports` の glob 一つと、それに合ったファイル */
+  export model Imported {
+    /** glob。`Loaded.imports` に書いたとおり */
+    pattern: string;
+    /** 合ったファイル */
+    files: hozo.common.SourceFile[];
+  }
+
+  /** 合ったファイルが一つもない glob。並びは、`imported` の順 */
+  fn unmatched(imported: Imported[]): string[];
+
+  /** どのファイルにも合わない glob のメッセージ。文は、この op の実装が決める */
+  fn unmatchedMessage(pattern: string): string;
+
+  /**
+   * `imports` の glob のうち、どのファイルにも合わなかったものを、診断にする。
+   *
+   * @param loaded 読んだ設定
+   * @param imported `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
+   */
+  @prd.satisfies(Requirement.CONFIG_REQ14)
+  export fn barren(loaded: Loaded, imported: Imported[]): hozo.common.Diagnostic[] {
+    val empty = unmatched(imported);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val pattern of empty) {
+      val text = unmatchedMessage(pattern);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ24", message: text, file: loaded.file };
     }
     return mistakes;
   }

@@ -8,7 +8,7 @@
 use hozo_common::generated::SourceFile;
 use hozo_config::generated::testkit::*;
 use hozo_config::generated::{
-    classify_paths, Leaves, Loaded, Manifest, Paths, Transpiler, VocabularyFile,
+    classify_paths, Imported, Leaves, Loaded, Manifest, Paths, Transpiler, VocabularyFile,
 };
 use hozo_config::Config;
 use hozo_lint::generated::{Level, Limits, Setting};
@@ -127,7 +127,7 @@ struct Cases;
 
 impl LoadCases for Cases {
     fn ok(&self) -> LoadCase {
-        let content = "[hozo]\nsources = [\"spec/**/*.hozo\"]\nplugin_dirs = [\"plugins\", \"vendor\"]\nvocabularies = [\"http\"]\nmax_bindings = 8\nmax_nesting = 2\n[lint]\nunused-val = \"error\"\nnaming = \"off\"\n[[emit]]\ntranspilers = [\"go\", \"go-http\"]\n";
+        let content = "[hozo]\nsources = [\"spec/**/*.hozo\"]\nimports = [\"../shared/*.hozo\", \"types.hozo\"]\nplugin_dirs = [\"plugins\", \"vendor\"]\nvocabularies = [\"http\"]\nmax_bindings = 8\nmax_nesting = 2\n[lint]\nunused-val = \"error\"\nnaming = \"off\"\n[[emit]]\ntranspilers = [\"go\", \"go-http\"]\n";
         LoadCase {
             file: Some(source("conf/hozo.toml", content)),
             then: then(|got: &Got<Loaded>| {
@@ -136,6 +136,7 @@ impl LoadCases for Cases {
                     Loaded {
                         file: Some("conf/hozo.toml".to_string()),
                         sources: strings(&["spec/**/*.hozo"]),
+                        imports: strings(&["../shared/*.hozo", "types.hozo"]),
                         plugin_dirs: strings(&["plugins", "vendor"]),
                         vocabularies: strings(&["http"]),
                         transpilers: strings(&["go", "go-http"]),
@@ -319,6 +320,37 @@ impl UnreadMessageCases for Cases {
     }
 }
 
+fn imported(pattern: &str, paths: &[&str]) -> Imported {
+    Imported {
+        pattern: pattern.to_string(),
+        files: paths.iter().map(|path| source(path, "")).collect(),
+    }
+}
+
+impl UnmatchedCases for Cases {
+    fn ok(&self) -> UnmatchedCase {
+        UnmatchedCase {
+            imported: vec![
+                imported("none/*.hozo", &[]),
+                imported("shared/*.hozo", &["shared/a.hozo"]),
+                imported("gone.hozo", &[]),
+            ],
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(*value(got), strings(&["none/*.hozo", "gone.hozo"]));
+            }),
+        }
+    }
+}
+
+impl UnmatchedMessageCases for Cases {
+    fn ok(&self) -> UnmatchedMessageCase {
+        UnmatchedMessageCase {
+            pattern: "shared/*.hozo".to_string(),
+            then: not_empty(),
+        }
+    }
+}
+
 impl OnceCases for Cases {
     fn ok(&self) -> OnceCase {
         OnceCase {
@@ -429,6 +461,12 @@ impl LeafCases for Cases {
         self
     }
     fn unread_message(&self) -> &dyn UnreadMessageCases {
+        self
+    }
+    fn unmatched(&self) -> &dyn UnmatchedCases {
+        self
+    }
+    fn unmatched_message(&self) -> &dyn UnmatchedMessageCases {
         self
     }
     fn once(&self) -> &dyn OnceCases {
@@ -870,7 +908,7 @@ fn chosen_plugins() {
     s.finish();
 }
 
-/// 葉 `repeated`、`distinct`、`once`、`filesOf`、`inPathOrder`、`unread`。
+/// 葉 `repeated`、`distinct`、`once`、`filesOf`、`inPathOrder`、`unread`、`unmatched`。
 #[test]
 fn sequences() {
     let mut s = Suite::new();
@@ -940,6 +978,31 @@ fn sequences() {
             let chosen = vec![supplied("http")];
             let files = vec![source("plugins/http/spec/http.hozo", "")];
             assert_eq!(*value(&Config.unread(&chosen, &files)), chosen);
+        },
+    );
+    s.case(
+        "unmatched: どの glob にも、合ったファイルがあれば、空",
+        || {
+            let found = vec![
+                imported("a/*.hozo", &["a/x.hozo"]),
+                imported("b.hozo", &["b.hozo"]),
+            ];
+            assert_eq!(*value(&Config.unmatched(&found)), strings(&[]));
+            assert_eq!(*value(&Config.unmatched(&vec![])), strings(&[]));
+        },
+    );
+    s.case(
+        "unmatched: 同じ glob を二度渡せば、二つ。並びは、渡した順",
+        || {
+            let found = vec![
+                imported("z.hozo", &[]),
+                imported("a.hozo", &[]),
+                imported("z.hozo", &[]),
+            ];
+            assert_eq!(
+                *value(&Config.unmatched(&found)),
+                strings(&["z.hozo", "a.hozo", "z.hozo"])
+            );
         },
     );
     s.case(

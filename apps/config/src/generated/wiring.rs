@@ -206,6 +206,27 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
+    /// barren は `imports` の glob のうち、どのファイルにも合わなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
+    pub fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let empty: Vec<String> = self.unmatched(&imported)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for pattern in empty.iter() {
+            let text: String = self.unmatched_message(&pattern)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ24"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
     /// gathered はマニフェストの診断、読めない名前の診断、二度書いた名前の診断を、一つの並びにする
     pub(crate) fn gathered(&self, manifests: &Vec<hozo_common::generated::Diagnostic>, names: &Vec<hozo_common::generated::Diagnostic>, twice: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut all: Vec<hozo_common::generated::Diagnostic> = Vec::new();
