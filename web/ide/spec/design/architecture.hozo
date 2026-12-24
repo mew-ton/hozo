@@ -11,7 +11,7 @@ namespace hozo.ide.architecture {
      * ブラウザ UI 層（`web/ide/`）：製図キャンバス・表・レビュービュー・下描きオーバーレイ・UI 状態管理を担う。
      *
      * @spec.rule デザイン判断は上位の大原則 5 条（`hozo.brand.DesignPrinciple` / 決定 REPO_ADR182）と `brand/` トークンに従う
-     * @spec.rule 仕様の解析・診断・プロジェクション・`TextEdit` 計算を UI 側で重複実装せず `WasmCore` へ委譲する
+     * @spec.rule 仕様の解析・診断・プロジェクション・`SourcePatch` 計算を UI 側で重複実装せず `WasmCore` へ委譲する
      * @spec.scope `web/ide/` フロントエンド UI
      */
     WebUi;
@@ -58,7 +58,7 @@ namespace hozo.ide.architecture {
     CoreWorkspace;
     /** ボード・フォルダ・配置座標・参照切れ解決・ボード外検出（`hozo.ide.core.board`） */
     CoreBoard;
-    /** 意味的操作 `SpecOp[]` の検証・`TextEdit[]` 書き戻し計画・仮想適用プレビュー（`hozo.ide.core.patch`） */
+    /** 意味的操作 `SpecOp[]` の検証・`SourcePatch[]` 書き戻し計画・仮想適用プレビュー（`hozo.ide.core.patch`） */
     CorePatch;
     /** AI 起案 `Proposal` の状態遷移・競合検出・採択／却下／取り下げ（`hozo.ide.core.proposal`） */
     CoreProposal;

@@ -1,9 +1,9 @@
-// Web IDE 自身の Phase 2b（Modeled）：`plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）と大原則 5 条（決定 REPO_ADR182）による画面コンテナ・状態分離・ユーザーアクション・描画シミュレーション（決定 WEBIDE_ADR1・WEBIDE_ADR21・WEBIDE_ADR25）。
+// Web IDE 自身の Phase 2b〜3（Wired）：`plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）と大原則 5 条（決定 REPO_ADR182）による画面コンテナ・状態分離・描画シミュレーション・正常系ユーザーアクション配線（決定 WEBIDE_ADR1・WEBIDE_ADR21・WEBIDE_ADR25・WEBIDE_ADR26）。
 // 構成は「全面製図紙主役 ＋ 呼び出し式オーバーレイ（表集中シート・折りたたみドロワー）＋ 必要時のみの 2 面スプリット（例外設計表×配線図 D&D／2 図比較）」。
-// Web 固有の WAI-ARIA ロールや `@html.byRole` 等はここへ混ぜず、Phase 3 のプラットフォーム接地で重ねる（決定 BROWSER_ADR10）。
-// 注: `@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記し、描画シミュレーション本体で `ui.Semantic` と `ui.renderModel` 等を直接検証する。
+// Phase 3 時点では正常系配線に徹し、境界例外・競合例外はそのまま伝播させて Phase 4（Hozo 例外設計表）で一括・個別対処を設計する。
+// 注: `@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記する。
 
-/** Web IDE 自身のプラットフォーム非依存 UI 仕様（`plugins/ui`） */
+/** Web IDE 自身のプラットフォーム非依存 UI 仕様と正常系配線（`plugins/ui`） */
 namespace hozo.ide.ui {
   // ---- UI 意味要素（`ui.Semantic`、決定 WEBIDE_ADR25） ----
 
@@ -39,6 +39,9 @@ namespace hozo.ide.ui {
 
   /** 折りたたみ式サイドドロワー（インスペクタ／アウトライン・ボード外／AI 下描き一覧） */
   ambient sideDrawer: ui.Semantic;
+
+  /** `Choice` 型提案の修正案（`ProposalCandidate`）を切り替えて破線下描きを見比べるタブ */
+  ambient candidateSwitchTab: ui.Semantic;
 
   /** AI 下描きを墨入れ採択するボタン */
   ambient acceptProposalButton: ui.Semantic;
@@ -92,6 +95,8 @@ namespace hozo.ide.ui {
     drawerTitle: string;
     /** 表示先 `ui.Semantic`: `sideDrawer`（`@ui.at(sideDrawer)`、未決: #396） */
     itemCount: int;
+    /** `Choice` 型提案で現在下描きプレビュー中の修正案 ID（未選択時は `none`） */
+    previewCandidateId: hozo.ide.core.types.CandidateId?;
   }
 
   /** 2 面スプリット右面の View Model */
@@ -107,9 +112,21 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   state workspaceLoading: single<ui.Loading>;
 
+  /** ブラウザ側キャッシュ済み最新ワークスペーススナップショット */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  state cachedSnapshot: nullable<hozo.ide.bridge.WorkspaceSnapshot>;
+
+  /** 現在開いているボード ID */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  state activeBoardId: nullable<hozo.ide.core.types.BoardId>;
+
   /** 全面製図紙キャンバスの表示データ */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   state canvasVm: single<CanvasVm>;
+
+  /** 選択中の AI 提案（`ProposalCandidate`）に対する作図 ViewModel 差分（下描きオーバーレイ用。未選択時は `none`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  state previewDiff: nullable<hozo.ide.core.projection.DiagramViewDiff>;
 
   /** 現在の場（記述の場 `Authoring` / レビューの場 `Review`：決定 WEBIDE_ADR1） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
@@ -171,12 +188,20 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   state splitPaneVm: single<SplitPaneVm>;
 
-  // ---- 状態読み取りとステートマシン遷移 `effect fn` ----
+  // ---- 状態読み取り・更新とステートマシン遷移 `effect fn` ----
 
   read fn currentCanvasVm(): CanvasVm reads canvasVm;
   read fn currentTableSheetVm(): TableSheetVm reads tableSheetVm;
   read fn currentDrawerVm(): SideDrawerVm reads drawerVm;
   read fn currentSplitPaneVm(): SplitPaneVm reads splitPaneVm;
+  read fn currentBoardId(): hozo.ide.core.types.BoardId? reads activeBoardId;
+  read fn currentSnapshot(): hozo.ide.bridge.WorkspaceSnapshot? reads cachedSnapshot;
+
+  effect fn storeSnapshot(snapshot: hozo.ide.bridge.WorkspaceSnapshot): effects cachedSnapshot.put;
+  effect fn applyCanvasVm(vm: CanvasVm): effects canvasVm.put;
+  effect fn storePreviewDiff(diff: hozo.ide.core.projection.DiagramViewDiff): effects previewDiff.put;
+  effect fn clearPreviewDiff(): effects previewDiff.delete;
+  effect fn updateDrawerVm(vm: SideDrawerVm): effects drawerVm.put;
 
   effect fn enterReviewPlace(): effects WorkPlace as Authoring -> Review;
   effect fn enterAuthoringPlace(): effects WorkPlace as Review -> Authoring;
@@ -193,15 +218,54 @@ namespace hozo.ide.ui {
   effect fn openCompareSplit(): effects SplitState as Single, ExceptionWiringSplit -> CompareSplit;
   effect fn closeSplitToSingle(): effects SplitState as ExceptionWiringSplit, CompareSplit -> Single;
 
+  // ---- 内部補助の葉 ----
+
+  /** キャッシュ済みスナップショットから指定提案を取り出す（葉） */
+  fn findProposalInSnapshot(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    proposalId: hozo.ide.core.types.ProposalId
+  ): hozo.ide.core.proposal.ProposalDocument
+    throws hozo.ide.core.proposal.ProposalNotFound;
+
+  /** 書込バッチへ提案ステータス更新 1 件を追加した `ApplyBatchInput` を組み立てる（葉） */
+  fn mergeBatchWithProposalOp(
+    specBatch: hozo.ide.bridge.FileBatchPayload,
+    statusOp: hozo.ide.bridge.WriteFileOp
+  ): hozo.ide.bridge.ApplyBatchInput;
+
+  /** 単一 `WriteFileOp` を `ApplyBatchInput` へ包む（葉） */
+  fn singleFileBatchInput(fileOp: hozo.ide.bridge.WriteFileOp): hozo.ide.bridge.ApplyBatchInput;
+
+  /** 選択案の作図 ViewModel 差分（`DiagramViewDiff`）からドロワー用 `SideDrawerVm` を組み立てる（葉） */
+  fn previewDrawerVm(
+    current: SideDrawerVm,
+    candidate: hozo.ide.core.proposal.ProposalCandidate,
+    viewDiff: hozo.ide.core.projection.DiagramViewDiff
+  ): SideDrawerVm;
+
+  /** スナップショット未ロード時の内部異常を通知する（葉） */
+  fn requireSnapshot(
+    maybe: hozo.ide.bridge.WorkspaceSnapshot?
+  ): hozo.ide.bridge.WorkspaceSnapshot
+    throws hozo.ide.bridge.BridgeDisconnected;
+
+  /** キャッシュ済みスナップショットを取り出す共通内部配線 */
+  fn loadCachedSnapshot(): hozo.ide.bridge.WorkspaceSnapshot {
+    val maybe = currentSnapshot();
+    return requireSnapshot(maybe);
+  }
+
   // ---- 平たい 1 段 `classify` による描画シミュレーション関数（テストハーネス用：決定 UI_ADR1・UI_ADR2） ----
 
-  /** 全面製図紙キャンバスの表示出し分け表（`workspaceLoading` × `activePlace`） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  classify CanvasDisplay of workspaceLoading, activePlace {
+  /** 全面製図紙キャンバスの表示出し分け表（`workspaceLoading` × `activePlace` × `previewDiff`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  classify CanvasDisplay of workspaceLoading, activePlace, previewDiff {
     /** 読み込み中 */
     Loading;
-    /** 記述の場で製図紙と操作帯を表示 */
+    /** 記述の場で確定済み製図紙を表示 */
     AuthoringReady;
+    /** 記述の場で確定済み製図紙の上へ AI 下描き（`DiagramViewDiff`）を重ね表示 */
+    AuthoringWithSketchDiff;
     /** レビューの場で読み取り専用ビューと操作帯を表示 */
     ReviewReady;
     /** 読み込みまたは接続エラー */
@@ -209,16 +273,16 @@ namespace hozo.ide.ui {
   }
 
   /** 全面製図紙キャンバスの描画シミュレーション */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   export fn renderCanvas(): ui.Simulate {
     val vm = currentCanvasVm();
     val modelSemantic = ui.from(vm);
-    val authoringView = ui.all([canvasArea, floatingToolbar, modelSemantic]);
-    val reviewView = ui.all([canvasArea, floatingToolbar, modelSemantic]);
+    val baseView = ui.all([canvasArea, floatingToolbar, modelSemantic]);
     return match (by CanvasDisplay) {
       Loading => ui.renderBusy();
-      AuthoringReady => ui.render(authoringView);
-      ReviewReady => ui.render(reviewView);
+      AuthoringReady => ui.render(baseView);
+      AuthoringWithSketchDiff => ui.render(baseView);
+      ReviewReady => ui.render(baseView);
       Failed => ui.renderError();
     };
   }
@@ -280,14 +344,25 @@ namespace hozo.ide.ui {
     };
   }
 
-  // ---- ユーザーアクション入口（動詞的命名・1 デコレータ 1 責務：決定 UI_ADR3） ----
+  // ---- ユーザーアクション入口（正常系配線・動詞的命名・1 デコレータ 1 責務：決定 UI_ADR3・WEBIDE_ADR26） ----
 
-  /** ボード画面を開き、ワークスペース同期と WASM 解析を実行する（Phase 3 でブリッジ・コアへ配線） */
+  /** ローカルブリッジからワークスペースを取得し、`WasmCore` で再解析してキャンバス View Model へ反映する共通内部配線 */
+  fn syncAndProjectWorkspace() {
+    val snapshot = hozo.ide.bridge.fetchWorkspace();
+    val boardId = currentBoardId();
+    val projection = hozo.ide.core.projection.analyzeAndProject(snapshot, boardId);
+    storeSnapshot(snapshot);
+    applyCanvasVm(projection.canvasVm);
+  }
+
+  /** ボード画面を開き、ワークスペース同期と WASM 解析を実行する（正常系配線） */
   @ui.onLoad
   @ui.async(workspaceLoading)
   @ui.simulate(renderCanvas)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn visitWorkspaceBoard();
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn visitWorkspaceBoard() {
+    syncAndProjectWorkspace();
+  }
 
   /** レビューの場へ切り替える（操作対象 `@ui.onClick(reviewPlaceTab)`、未決: #396。純粋 UI 操作のため本体省略） */
   @ui.effectAfter(enterReviewPlace)
@@ -325,22 +400,93 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn closeSplitView();
 
-  /** 選択中の AI 下描きを墨入れ採択し、キャンバスとドロワーを再描画する（操作対象 `@ui.onClick(acceptProposalButton)`、未決: #396。Phase 3 で書き戻しへ配線） */
+  /** 人がキャンバス・表上で直接編集した `SpecOp[]` を `SourcePatch[]` 化して `.hozo` へ墨入れし再解析する（正常系配線） */
+  @ui.async(workspaceLoading)
+  @ui.simulate(renderCanvas)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn editSpecOnCanvas(ops: hozo.ide.core.patch.SpecOp[]) {
+    val snapshot = loadCachedSnapshot();
+    val plan = hozo.ide.core.patch.planSpecPatch(snapshot.specFiles, ops);
+    val batch = hozo.ide.core.patch.buildWriteBatch(snapshot.specFiles, plan);
+    hozo.ide.bridge.applyFileBatch({ payload: batch });
+    syncAndProjectWorkspace();
+  }
+
+  /** 修正案の作図 ViewModel 差分（`DiagramViewDiff`）を算出し、キャンバスの下描き状態とドロワーへ反映する内部配線 */
+  fn applyCandidatePreview(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    candidate: hozo.ide.core.proposal.ProposalCandidate
+  ) {
+    val boardId = currentBoardId();
+    val viewDiff = hozo.ide.core.projection.previewCandidateViewDiff(snapshot, candidate, boardId);
+    storePreviewDiff(viewDiff);
+    val drawer = currentDrawerVm();
+    val nextVm = previewDrawerVm(drawer, candidate, viewDiff);
+    updateDrawerVm(nextVm);
+  }
+
+  /** `YesNo` / `Choice` 提案で修正案（`ProposalCandidate`）を選び、メモリ上の仮適用＋再プロジェクションで作図 ViewModel 差分（`DiagramViewDiff`）を破線下描き表示する（操作対象 `@ui.onClick(candidateSwitchTab)`、未決: #396） */
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderSideDrawer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn previewProposalCandidate(
+    proposalId: hozo.ide.core.types.ProposalId,
+    candidateId: hozo.ide.core.types.CandidateId
+  ) {
+    val snapshot = loadCachedSnapshot();
+    val proposal = findProposalInSnapshot(snapshot, proposalId);
+    val candidate = hozo.ide.core.proposal.selectCandidate(proposal, candidateId);
+    applyCandidatePreview(snapshot, candidate);
+  }
+
+  /** 選択中の AI 提案を墨入れ採択し（`YesNo` は単一案、`Choice` は指定 `candidateId`）、`.hozo` 正本と提案状態を原子的に書き戻して下描きを消去・再解析する（操作対象 `@ui.onClick(acceptProposalButton)`、未決: #396） */
   @ui.async(workspaceLoading)
   @ui.simulate(renderCanvas)
   @ui.simulate(renderSideDrawer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn acceptSelectedProposal(proposalId: hozo.ide.core.types.ProposalId);
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn acceptSelectedProposal(
+    proposalId: hozo.ide.core.types.ProposalId,
+    candidateId: hozo.ide.core.types.CandidateId?
+  ) {
+    val snapshot = loadCachedSnapshot();
+    val proposal = findProposalInSnapshot(snapshot, proposalId);
+    val batch = buildAcceptBatch(snapshot, proposal, candidateId);
+    hozo.ide.bridge.applyFileBatch(batch);
+    clearPreviewDiff();
+    syncAndProjectWorkspace();
+  }
 
-  /** 選択中の AI 下描きを却下し、キャンバスとドロワーを再描画する（操作対象 `@ui.onClick(rejectProposalButton)`、未決: #396。Phase 3 で配線） */
+  /** 提案採択時の `.hozo` 書込バッチと提案ステータス更新を 1 つの `ApplyBatchInput` へ合成する内部配線 */
+  fn buildAcceptBatch(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    proposal: hozo.ide.core.proposal.ProposalDocument,
+    candidateId: hozo.ide.core.types.CandidateId?
+  ): hozo.ide.bridge.ApplyBatchInput {
+    val plan = hozo.ide.core.proposal.planAcceptProposal(snapshot.specFiles, proposal, candidateId);
+    val specBatch = hozo.ide.core.patch.buildWriteBatch(snapshot.specFiles, plan);
+    val statusOp = hozo.ide.core.proposal.buildProposalStatusWrite(proposal, "accepted", candidateId);
+    return mergeBatchWithProposalOp(specBatch, statusOp);
+  }
+
+  /** 選択中の AI 提案を却下し（`Choice` 型も含め全案却下）、下描きを消去して提案状態を更新・再解析する（操作対象 `@ui.onClick(rejectProposalButton)`、未決: #396） */
   @ui.simulate(renderCanvas)
   @ui.simulate(renderSideDrawer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn rejectSelectedProposal(proposalId: hozo.ide.core.types.ProposalId);
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn rejectSelectedProposal(proposalId: hozo.ide.core.types.ProposalId) {
+    val snapshot = loadCachedSnapshot();
+    val proposal = findProposalInSnapshot(snapshot, proposalId);
+    val statusOp = hozo.ide.core.proposal.buildProposalStatusWrite(proposal, "rejected", none);
+    val batch = singleFileBatchInput(statusOp);
+    hozo.ide.bridge.applyFileBatch(batch);
+    clearPreviewDiff();
+    syncAndProjectWorkspace();
+  }
 
-  /** 書き戻し競合バナーから最新ワークスペースを再読み込みする（操作対象 `@ui.onClick(reloadWorkspaceButton)`、未決: #396。Phase 3 でブリッジへ配線） */
+  /** 書き戻し競合バナーから最新ワークスペースを再読み込みする（操作対象 `@ui.onClick(reloadWorkspaceButton)`、未決: #396） */
   @ui.async(workspaceLoading)
   @ui.simulate(renderCanvas)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn reloadWorkspaceAfterConflict();
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn reloadWorkspaceAfterConflict() {
+    syncAndProjectWorkspace();
+  }
 }

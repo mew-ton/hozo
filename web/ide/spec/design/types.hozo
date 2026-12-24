@@ -18,6 +18,10 @@ namespace hozo.ide.core.types {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export scalar ProposalId extends string;
 
+  /** AI 提案内の 1 修正案単位（`ProposalCandidate`）の識別子 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export scalar CandidateId extends string;
+
   /** 図上コメント識別子 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export scalar CommentId extends string;
@@ -75,12 +79,12 @@ namespace hozo.ide.core.types {
     end: Position;
   }
 
-  /** `.hozo` ファイルへの単一テキスト置換編集 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
-  export model TextEdit {
+  /** `.hozo` ソースファイル上の 1 箇所に対する `Span` ベース部分置換パッチ（決定 WEBIDE_ADR24・WEBIDE_ADR26） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export model SourcePatch {
     path: fs.Path;
     range: Range;
-    newText: string;
+    replacement: string;
   }
 
   /** 自由製図紙（ボードキャンバス）上の配置矩形 */
