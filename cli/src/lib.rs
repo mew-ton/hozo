@@ -87,6 +87,14 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         hozo_config::generated::Impl::vocabulary(self, loaded, manifests)
     }
 
+    fn units(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        manifests: &Vec<SourceFile>,
+    ) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
+        hozo_config::generated::Impl::units(self, loaded, manifests)
+    }
+
     fn others(
         &self,
         loaded: &hozo_config::generated::Loaded,

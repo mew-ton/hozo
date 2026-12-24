@@ -9,16 +9,18 @@ use hozo_runtime::Error;
 #[rustfmt::skip]
 pub mod generated;
 mod projects;
+mod units;
 
 use generated::{
-    Blocked, Imported, Loaded, Manifest, Other, Reach, Ring, Transpiler, VocabularyFile,
+    Blocked, Imported, Loaded, Manifest, Other, Overlap, Reach, Resolved, Ring, Transpiler, Unit,
+    VocabularyFile,
 };
 use hozo_lint::generated::{Level, Limits, Setting};
 
 pub struct Config;
 
 impl generated::Leaves for Config {
-    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ6、CONFIG_REQ11〜CONFIG_REQ13、CONFIG_REQ15）。
+    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ5、CONFIG_REQ11〜CONFIG_REQ13、CONFIG_REQ15、CONFIG_REQ17〜CONFIG_REQ19）。
     fn load(&self, file: &Option<SourceFile>) -> Result<Loaded, Error> {
         let Some(file) = file else {
             return Ok(defaults(None, vec![]));
@@ -32,7 +34,6 @@ impl generated::Leaves for Config {
                 return Ok(defaults(path, vec![rejected(&file.path, message)]));
             }
         };
-        let transpilers = transpilers(&root);
         let mut diagnostics = Vec::new();
         let mut reject = |message: String| diagnostics.push(rejected(&file.path, message));
         let hozo = match root.get("hozo") {
@@ -73,6 +74,13 @@ impl generated::Leaves for Config {
             max_bindings: limit("max_bindings", DEFAULT_LIMITS.max_bindings),
             max_nesting: limit("max_nesting", DEFAULT_LIMITS.max_nesting),
         };
+        for key in hozo.into_iter().flat_map(toml::Table::keys) {
+            if !HOZO_KEYS.contains(&key.as_str()) {
+                reject(format!("`hozo.{key}` は、知らない鍵"));
+            }
+        }
+        let units = units::units(&root, &mut reject);
+        let options = units::options(&root, &mut reject);
         let settings = match root.get("lint") {
             None => vec![],
             Some(toml::Value::Table(lint)) => {
@@ -96,6 +104,11 @@ impl generated::Leaves for Config {
                 vec![]
             }
         };
+        for key in root.keys() {
+            if !ROOT_KEYS.contains(&key.as_str()) {
+                reject(format!("`{key}` は、知らない鍵"));
+            }
+        }
         Ok(Loaded {
             file: path,
             sources,
@@ -103,7 +116,8 @@ impl generated::Leaves for Config {
             projects,
             plugin_dirs,
             vocabularies,
-            transpilers,
+            units,
+            options,
             limits,
             settings,
             diagnostics,
@@ -314,6 +328,162 @@ impl generated::Leaves for Config {
             file.location
         ))
     }
+
+    fn lacking_message(&self, unit: &Unit) -> Result<String, Error> {
+        Ok(format!(
+            "{}に、`namespace`、`transpilers`、`out` のどれかが、ないか、空",
+            units::label(unit)
+        ))
+    }
+
+    fn outside_message(&self, unit: &Unit) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `out` が、プロジェクトのルートの下のディレクトリでない（ルートからの相対パスで書く）",
+            units::label(unit)
+        ))
+    }
+
+    fn doubled_message(&self, unit: &Unit, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `transpilers` に、`{name}` を、二度書いている",
+            units::label(unit)
+        ))
+    }
+
+    fn transpiler_names(&self, units: &Vec<Unit>) -> Result<Vec<String>, Error> {
+        let names = units.iter().flat_map(|unit| &unit.transpilers);
+        Ok(names.cloned().collect())
+    }
+
+    fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, Error> {
+        Ok(units::stray_options(unit))
+    }
+
+    fn idle_options(&self, options: &Vec<String>, units: &Vec<Unit>) -> Result<Vec<String>, Error> {
+        Ok(units::idle_options(options, units))
+    }
+
+    fn stray_option_message(&self, unit: &Unit, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `[emit.options.{name}]` の {name} が、その単位の `transpilers` にない",
+            units::label(unit)
+        ))
+    }
+
+    fn idle_option_message(&self, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "`[options.{name}]` の {name} が、どの単位の `transpilers` にもない"
+        ))
+    }
+
+    fn overlaps(&self, units: &Vec<Unit>) -> Result<Vec<Overlap>, Error> {
+        Ok(units::overlaps(units))
+    }
+
+    fn overlap_message(&self, found: &Overlap) -> Result<String, Error> {
+        Ok(format!(
+            "{}と、{}の `out` が、重なっている（同じディレクトリか、一方が、他方の下）",
+            units::label(&found.first),
+            units::label(&found.second)
+        ))
+    }
+
+    fn resolved(&self, unit: &Unit, plugins: &Vec<Manifest>) -> Result<Resolved, Error> {
+        Ok(units::resolved(unit, plugins))
+    }
+
+    fn shared_seams(&self, found: &Resolved) -> Result<Vec<String>, Error> {
+        Ok(units::shared_seams(found))
+    }
+
+    fn unprovided_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `transpilers` の {name} を提供するプラグインが、入っていない",
+            units::label(&found.unit)
+        ))
+    }
+
+    fn contested_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `transpilers` の {name} を、二つ以上のプラグインが提供している",
+            units::label(&found.unit)
+        ))
+    }
+
+    fn mixed_message(&self, found: &Resolved) -> Result<String, Error> {
+        Ok(units::mixed_message(found))
+    }
+
+    fn unlisted_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(units::unlisted_message(found, name))
+    }
+
+    fn ambiguous_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(units::ambiguous_message(found, name))
+    }
+
+    fn uninstalled_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(units::uninstalled_message(found, name))
+    }
+
+    fn bases_message(&self, found: &Resolved) -> Result<String, Error> {
+        Ok(units::bases_message(found))
+    }
+
+    fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, Error> {
+        Ok(units::shared_seam_message(found, seam))
+    }
+}
+
+impl generated::FilledCases for Config {
+    fn complete(&self, v: &Unit) -> Result<bool, Error> {
+        Ok(!units::lacking(v))
+    }
+    fn lacking(&self, v: &Unit) -> Result<bool, Error> {
+        Ok(units::lacking(v))
+    }
+}
+
+impl generated::PlacedCases for Config {
+    fn inside(&self, v: &Unit) -> Result<bool, Error> {
+        Ok(!units::outside(v))
+    }
+    fn outside(&self, v: &Unit) -> Result<bool, Error> {
+        Ok(units::outside(v))
+    }
+}
+
+impl generated::ShapeCases for Config {
+    fn sound(&self, v: &Unit) -> Result<bool, Error> {
+        Ok(units::sound(v))
+    }
+    fn flawed(&self, v: &Unit) -> Result<bool, Error> {
+        Ok(!units::sound(v))
+    }
+}
+
+impl generated::LanguagesCases for Config {
+    fn uniform(&self, v: &Resolved) -> Result<bool, Error> {
+        Ok(!units::mixed(v))
+    }
+    fn mixed(&self, v: &Resolved) -> Result<bool, Error> {
+        Ok(units::mixed(v))
+    }
+}
+
+impl generated::BasedCases for Config {
+    fn unsettled(&self, v: &Resolved) -> Result<bool, Error> {
+        Ok(units::unsettled(v))
+    }
+    fn single(&self, v: &Resolved) -> Result<bool, Error> {
+        Ok(!units::unsettled(v) && v.bases.len() == 1)
+    }
+    fn baseless(&self, v: &Resolved) -> Result<bool, Error> {
+        Ok(!units::unsettled(v) && v.bases.is_empty())
+    }
+    fn crowded(&self, v: &Resolved) -> Result<bool, Error> {
+        Ok(!units::unsettled(v) && v.bases.len() >= 2)
+    }
 }
 
 impl generated::NamedCases for Config {
@@ -356,10 +526,32 @@ fn strays(path: &str) -> bool {
 }
 
 pub fn ops() -> generated::Impl {
-    generated::Impl::new(Rc::new(Config), Rc::new(Config), Rc::new(Config))
+    let config = Rc::new(Config);
+    generated::Impl::new(
+        config.clone(),
+        config.clone(),
+        config.clone(),
+        config.clone(),
+        config.clone(),
+        config.clone(),
+        config.clone(),
+        config,
+    )
 }
 
 const MANIFEST: &str = "hozo-plugin.toml";
+
+const ROOT_KEYS: [&str; 4] = ["hozo", "lint", "options", "emit"];
+
+const HOZO_KEYS: [&str; 7] = [
+    "sources",
+    "imports",
+    "projects",
+    "plugin_dirs",
+    "vocabularies",
+    "max_bindings",
+    "max_nesting",
+];
 
 fn default_sources() -> Vec<String> {
     vec!["**/*.hozo".to_string()]
@@ -387,7 +579,8 @@ fn defaults(file: Option<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
         projects: vec![],
         plugin_dirs: vec![],
         vocabularies: vec![],
-        transpilers: vec![],
+        units: vec![],
+        options: vec![],
         limits: DEFAULT_LIMITS,
         settings: vec![],
         diagnostics,
@@ -405,22 +598,11 @@ fn rejected(path: &str, message: String) -> Diagnostic {
     }
 }
 
-fn strings(value: &toml::Value) -> Option<Vec<String>> {
+pub(crate) fn strings(value: &toml::Value) -> Option<Vec<String>> {
     value
         .as_array()?
         .iter()
         .map(|item| item.as_str().map(str::to_string))
-        .collect()
-}
-
-/// すべての `[[emit]]` の `transpilers` 名（CONFIG_REQ6）。不正な単位は飛ばす。
-fn transpilers(root: &toml::Table) -> Vec<String> {
-    let units = root.get("emit").and_then(toml::Value::as_array);
-    units
-        .into_iter()
-        .flatten()
-        .filter_map(|unit| strings(unit.as_table()?.get("transpilers")?))
-        .flatten()
         .collect()
 }
 
@@ -446,9 +628,15 @@ fn manifest(file: &SourceFile) -> Option<Manifest> {
             .iter()
             .map(|each| {
                 let table = each.as_table()?;
+                let language = match table.get("language") {
+                    Some(value) => value.as_str()?.to_string(),
+                    None => String::new(),
+                };
                 Some(Transpiler {
                     name: table.get("name")?.as_str()?.to_string(),
                     requires: listed(table, "requires")?,
+                    language,
+                    seams: listed(table, "seams")?,
                 })
             })
             .collect::<Option<Vec<Transpiler>>>()?,
