@@ -363,7 +363,7 @@ func (l *loader) loadHozo(t map[string]any) {
 	}
 }
 
-// loadUnit は index 番目（1 始まり）の [[emit]]。知らないキー、値の型違い、
+// loadUnit は index 番目（1 始まり）の [[emit]]。知らないキー、値の型違い、絶対パスの in、
 // ルートの下でない out、options の形は CFG_REQ3、namespace / transpilers / out のどれかがない、または空なら CFG_REQ5。
 // どちらかがあれば、その単位は Units に入れない。options の名前が transpilers になければ CFG_REQ14（単位は使う）。
 func (l *loader) loadUnit(index int, t map[string]any) {

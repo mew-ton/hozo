@@ -65,6 +65,11 @@ func (p *Project) readProjects(opts Options) []diag.Diagnostic {
 	}
 	seen := map[string]bool{}
 	for _, dir := range p.Config.Hozo.Projects {
+		// 絶対パスは、頭の / を落とした場所を探さない: 書いた場所と違うプロジェクトを、黙って読むことになる。
+		if strings.HasPrefix(dir, "/") {
+			errorf("CFG_REQ22", "hozo.projects の %q を読めない: 絶対パス（プロジェクトのルートからの相対パスで書く）", dir)
+			continue
+		}
 		root := filepath.Clean(filepath.Join(p.Root, filepath.FromSlash(dir)))
 		if seen[root] {
 			continue
