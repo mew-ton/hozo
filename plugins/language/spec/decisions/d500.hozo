@@ -397,7 +397,7 @@ namespace hozo.decisions.language {
      * @adr.alternative 業務フロー専用に `with (actor) { ... }` のような言語キーワードを新設する: Hozo コアが設計語彙（`prd`）の概念を抱え込むことになり、リトライや例外無視など他の呼び出し箇所デコレータ用途へ流用できない
      * @adr.alternative 呼び出し箇所ごとに小さな補助 `fn` へ切り出して宣言頭デコレータを付け続ける: 呼び出し 1 行ごとに補助関数が乱立して配線と業務フローの見通しが悪化する
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR512;
   }
 }

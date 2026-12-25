@@ -480,7 +480,7 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative 業務フロー手順の所属レーンを `.hozo` 正本に書かず IDE 側のボード配置 JSON（`.hozo/boards/*.json`）だけで保持する: コンパイラ検査や `playwright` E2E 生成プラグインから手順の実行主語を参照できない
      * @adr.alternative 複数アクターや同種複数人ごとにユースケース自体を複製する: ユースケース図に重複ノードが乱立し、ドメインのユースケース構造が歪む
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR27;
   }
 }
