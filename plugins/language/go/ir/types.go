@@ -357,6 +357,16 @@ type EntryTargetKindDecorator struct{}
 // EntryTargetKindClassify は union language.ir.EntryTargetKind のアーム Classify（"classify"）を包む型。
 type EntryTargetKindClassify struct{}
 
+// Use は宣言の出力が使う、別の名前空間か、別のプロジェクトの宣言一つ（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
+type Use struct {
+	// 使う宣言の FQN
+	Decl string `json:"decl"`
+	// 使う宣言の名前空間。グローバルの名前空間は、""
+	Namespace string `json:"namespace"`
+	// 使う宣言が、別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない
+	Project *int64 `json:"project,omitempty"`
+}
+
 // Program は IR 全体（plugins/language/spec/ir-spec.hozo「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/spec/ir-spec.hozo「原則」の「宣言の順序は出現順」に従う
 type Program struct {
 	// この文書の版
@@ -539,6 +549,8 @@ type Model struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/spec/types.hozo「継承した model」の「フィールド」）。インデックスの model なら空
@@ -596,6 +608,8 @@ type Scalar struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// `ambient` の型（`ambient scalar`。main/spec/types.hozo「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
@@ -616,6 +630,8 @@ type Union struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool         `json:"exported"`
 	Variant  UnionVariant `json:"variant"`
@@ -653,6 +669,8 @@ type State struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// 状態の型。配線が名前で参照したときの値の型（main/spec/types.hozo「形の書き方」）
 	Type Type `json:"type"`
 	// 列数の範囲。type の最も外側から決まる
@@ -673,6 +691,8 @@ type Exception struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
@@ -710,6 +730,8 @@ type Effect struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない
 	Implicit bool `json:"implicit"`
 	// 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []）
@@ -789,6 +811,8 @@ type Read struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない
 	Implicit bool `json:"implicit"`
 	// 読むときに受け取る値。なければ空（JSON では []）
@@ -813,6 +837,8 @@ type Classify struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基本状態（StatesSubject）、例外の分類なら ExceptionSubject
@@ -1022,6 +1048,8 @@ type Op struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空

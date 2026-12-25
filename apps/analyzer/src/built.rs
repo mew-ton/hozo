@@ -41,7 +41,7 @@ use crate::resolve::{bare, Lookup, Place};
 use crate::signed;
 use crate::unions;
 
-const VERSION: &str = "0.42";
+const VERSION: &str = "0.43";
 
 /// 代わりの名前の頭。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
 pub(crate) const MISSING_PREFIX: &str = "$missing:";
@@ -299,6 +299,7 @@ fn scalar(names: &Names, written: &Written<'_, ScalarDecl>) -> Scalar {
         decl,
     } = written;
     Scalar {
+        uses: Vec::new(),
         name: fqn(namespace, &decl.name.text),
         description: described(names, namespace, &decl.modifiers),
         decorators: applied(names, (file, namespace), "scalar", &[], &decl.modifiers),
@@ -337,6 +338,7 @@ pub(crate) fn state(names: &Names, written: &Written<'_, StateDecl>) -> State {
         row => (StateShape::Single, row.clone()),
     };
     State {
+        uses: Vec::new(),
         name: fqn(written.namespace, &decl.name.text),
         description: described(names, written.namespace, &decl.modifiers),
         decorators: applied(
@@ -710,6 +712,16 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
     let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
     bodies::wire(&subset, names, &binds, &mut decls)?;
     signed::sign(&mut decls);
+    let owners: Vec<Option<usize>> = names
+        .trees()
+        .map(|(file, _)| names.project_of(file))
+        .collect();
+    for (order, _, decl) in &mut decls {
+        if let Some(project) = owners[*order] {
+            mark(decl, project);
+        }
+    }
+    crate::uses::fill(&mut decls);
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
         .map(|name| Namespace {
@@ -723,14 +735,7 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
             decls: Vec::new(),
         })
         .collect();
-    let owners: Vec<Option<usize>> = names
-        .trees()
-        .map(|(file, _)| names.project_of(file))
-        .collect();
-    for (order, namespace, mut decl) in decls {
-        if let Some(project) = owners[order] {
-            mark(&mut decl, project);
-        }
+    for (_, namespace, decl) in decls {
         if let Some(space) = spaces.iter_mut().find(|space| space.name == namespace) {
             space.decls.push(decl);
         }

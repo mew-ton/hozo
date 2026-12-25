@@ -330,6 +330,7 @@ impl<'a> Models<'a> {
             overridden: expanded.overridden.clone(),
         });
         Model {
+            uses: Vec::new(),
             name: fqn(namespace, &decl.name.text),
             description: described(self.names, namespace, &decl.modifiers),
             decorators: applied(self.names, (file, namespace), "model", &[], &decl.modifiers),

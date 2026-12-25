@@ -109,8 +109,8 @@ type use struct {
 	project   *int64 // 別のプロジェクトから読んだ宣言なら、Program.projects の添字。読む側の宣言なら nil
 }
 
-// uses は名前空間 nsName の出力が参照する他名前空間（または別プロジェクト）の宣言を最初の一つずつ返す。
-// 型内部は辿るが参照先宣言の中までは辿らない。デコレータ適用・型で決まる分類・他名前空間の op/read/effect 自体は数えない。
+// uses は名前空間 nsName の出力が使う、別の名前空間（か、別のプロジェクト）の宣言を、名前空間ごとに、最初の一つずつ返す。
+// op は、files にあるものだけを数える。
 func uses(ix *index, nsName string, files []string) []use {
 	ns := ix.p.Namespace(nsName)
 	if ns == nil {
@@ -118,24 +118,107 @@ func uses(ix *index, nsName string, files []string) []use {
 	}
 	var out []use
 	seen := map[string]bool{}
+	for _, d := range ns.Decls {
+		if d == nil {
+			continue
+		}
+		if o, ok := d.(ir.Op); ok && !contains(files, o.Span.File) {
+			continue
+		}
+		for _, u := range usesOf(d) {
+			key := u.Namespace
+			if u.Project != nil {
+				key = sprintf("%d\x00%s", *u.Project, u.Namespace)
+			}
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, use{namespace: u.Namespace, decl: u.Decl, project: u.Project})
+		}
+	}
+	return out
+}
+
+func usesOf(d ir.Decl) []ir.Use {
+	switch x := d.(type) {
+	case ir.Model:
+		return x.Uses
+	case ir.Scalar:
+		return x.Uses
+	case ir.Union:
+		return x.Uses
+	case ir.Exception:
+		return x.Uses
+	case ir.State:
+		return x.Uses
+	case ir.Read:
+		return x.Uses
+	case ir.Effect:
+		return x.Uses
+	case ir.Classify:
+		return x.Uses
+	case ir.Op:
+		return x.Uses
+	}
+	return nil
+}
+
+// withUses は宣言 d の Uses を埋めた宣言を返す。Uses を持たない種類は、そのまま返す。
+func withUses(ix *index, nsName string, d ir.Decl) ir.Decl {
+	found := declUses(ix, nsName, d)
+	switch x := d.(type) {
+	case ir.Model:
+		x.Uses = found
+		return x
+	case ir.Scalar:
+		x.Uses = found
+		return x
+	case ir.Union:
+		x.Uses = found
+		return x
+	case ir.Exception:
+		x.Uses = found
+		return x
+	case ir.State:
+		x.Uses = found
+		return x
+	case ir.Read:
+		x.Uses = found
+		return x
+	case ir.Effect:
+		x.Uses = found
+		return x
+	case ir.Classify:
+		x.Uses = found
+		return x
+	}
+	return d
+}
+
+// declUses は名前空間 nsName の宣言 d の出力が使う、別の名前空間（か、別のプロジェクト）の宣言（最初に出た順で、一度ずつ）。
+// 型の中は辿るが、指した宣言の中までは辿らない。デコレータの適用、型で決まる分類、別の名前空間の op/read/effect そのものは数えない。
+func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
+	out := []ir.Use{}
+	if ir.Base(d).Project != nil {
+		return out
+	}
+	seen := map[string]bool{}
 	decl := func(fqn string) {
-		d, known := ix.decls[fqn]
+		target, known := ix.decls[fqn]
 		if !known {
 			return
 		}
 		m := ix.namespaceOf(fqn)
-		project := ir.Base(d).Project
-		key := m
-		if project != nil {
-			key = sprintf("%d\x00%s", *project, m)
-		} else if m == nsName {
+		project := ir.Base(target).Project
+		if project == nil && m == nsName {
 			return
 		}
-		if seen[key] {
+		if seen[fqn] {
 			return
 		}
-		seen[key] = true
-		out = append(out, use{namespace: m, decl: fqn, project: project})
+		seen[fqn] = true
+		out = append(out, ir.Use{Decl: fqn, Namespace: m, Project: project})
 	}
 	var typ func(t ir.Type)
 	typ = func(t ir.Type) {
@@ -169,70 +252,62 @@ func uses(ix *index, nsName string, files []string) []use {
 			}
 		}
 	}
-	for _, d := range ns.Decls {
-		if d == nil || ir.Base(d).Project != nil {
-			continue
+	switch x := d.(type) {
+	case ir.Model:
+		for _, f := range x.Fields {
+			typ(f.Type)
 		}
-		switch x := d.(type) {
-		case ir.Model:
-			for _, f := range x.Fields {
-				typ(f.Type)
-			}
-			if x.Index != nil {
-				typ(x.Index.Key)
-				typ(x.Index.Value)
-			}
-		case ir.Scalar:
-			typ(x.Base)
-		case ir.Union:
-			for _, a := range x.Arms {
-				typ(a.Type)
-			}
-		case ir.Exception:
-			params(x.Params)
-		case ir.State:
-			typ(x.Type)
-		case ir.Read:
-			params(x.Params)
-			typ(x.Returns)
-		case ir.Effect:
-			params(x.Params)
-			for _, e := range x.Throws {
-				decl(e)
-			}
-			for _, p := range x.Params {
-				narrowing(p.Type)
-			}
-		case ir.Classify:
-			typ(x.SubjectType())
-			for _, cs := range x.Cases {
-				for _, as := range cs.As {
-					typ(as.Type)
-				}
-			}
-		case ir.Op:
-			if !contains(files, x.Span.File) {
-				continue
-			}
-			signature(&x)
-			for _, e := range x.Signature.Exceptions {
-				decl(e)
-			}
-			if x.Body == nil {
-				narrowing(x.Returns)
-				continue
-			}
-			eachCall(x.Body, func(c *ir.Call) {
-				if callee := ix.op(c.CalledOp()); callee != nil {
-					signature(callee)
-				}
-			})
-			eachMatch(x.Body, func(m *ir.Match) {
-				if cl, ok := ir.As[ir.Classify](ix.decls[m.Classify]); ok && cl.DecidedBy == ir.DecidedPredicate {
-					decl(cl.Name)
-				}
-			})
+		if x.Index != nil {
+			typ(x.Index.Key)
+			typ(x.Index.Value)
 		}
+	case ir.Scalar:
+		typ(x.Base)
+	case ir.Union:
+		for _, a := range x.Arms {
+			typ(a.Type)
+		}
+	case ir.Exception:
+		params(x.Params)
+	case ir.State:
+		typ(x.Type)
+	case ir.Read:
+		params(x.Params)
+		typ(x.Returns)
+	case ir.Effect:
+		params(x.Params)
+		for _, e := range x.Throws {
+			decl(e)
+		}
+		for _, p := range x.Params {
+			narrowing(p.Type)
+		}
+	case ir.Classify:
+		typ(x.SubjectType())
+		for _, cs := range x.Cases {
+			for _, as := range cs.As {
+				typ(as.Type)
+			}
+		}
+	case ir.Op:
+		signature(&x)
+		for _, e := range x.Signature.Exceptions {
+			decl(e)
+		}
+		if x.Body == nil {
+			narrowing(x.Returns)
+			break
+		}
+		eachCall(x.Body, func(c *ir.Call) {
+			if callee := ix.op(c.CalledOp()); callee != nil {
+				signature(callee)
+			}
+		})
+		eachMatch(x.Body, func(m *ir.Match) {
+			if cl, ok := ir.As[ir.Classify](ix.decls[m.Classify]); ok && cl.DecidedBy == ir.DecidedPredicate {
+				decl(cl.Name)
+			}
+		})
 	}
 	return out
 }

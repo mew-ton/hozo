@@ -642,6 +642,76 @@ impl hozo_runtime::Json for EntryTargetKind {
 
 impl hozo_runtime::Validate for EntryTargetKind {}
 
+/// Use は宣言の出力が使う、別の名前空間か、別のプロジェクトの宣言一つ（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
+#[derive(Debug, Clone, PartialEq)]
+pub struct Use {
+    /// 使う宣言の FQN
+    pub decl: String,
+    /// 使う宣言の名前空間。グローバルの名前空間は、""
+    pub namespace: String,
+    /// 使う宣言が、別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない
+    pub project: Option<i64>,
+}
+
+impl hozo_runtime::Json for Use {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "decl", &self.decl)?;
+        hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
+        hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Use {
+    const NAME: &'static str = "language.ir.Use";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "decl" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "namespace" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "project" => f2 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            decl: hozo_runtime::json::required(f0, "decl")?,
+            namespace: hozo_runtime::json::required(f1, "namespace")?,
+            project: f2,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Use {}
+
+/// Use の下書き。値を入れてから、Use::build で仕上げる。
+pub struct UseDraft {
+    pub decl: String,
+    pub namespace: String,
+    pub project: Option<i64>,
+}
+
+impl Use {
+    /// 下書きから Use を仕上げる。
+    pub fn build(draft: UseDraft) -> Result<Use, hozo_runtime::ValidationError> {
+        let value = Use {
+            decl: draft.decl,
+            namespace: draft.namespace,
+            project: draft.project,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Program は IR 全体（plugins/language/spec/ir-spec.hozo「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/spec/ir-spec.hozo「原則」の「宣言の順序は出現順」に従う
 #[derive(Debug, Clone, PartialEq)]
 pub struct Program {
@@ -1903,6 +1973,8 @@ pub struct Model {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
     /// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/spec/types.hozo「継承した model」の「フィールド」）。インデックスの model なら空
@@ -1924,6 +1996,7 @@ impl hozo_runtime::Json for Model {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
         hozo_runtime::json::write_field(&mut m, "fields", &self.fields)?;
         hozo_runtime::json::write_optional(&mut m, "index", &self.index)?;
@@ -1952,6 +2025,7 @@ impl hozo_runtime::json::Object for Model {
         let mut f8 = None;
         let mut f9 = None;
         let mut f10 = None;
+        let mut f11 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"model\"")?,
@@ -1960,11 +2034,12 @@ impl hozo_runtime::json::Object for Model {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "exported" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "fields" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "index" => f8 = hozo_runtime::json::read_field(&mut a)?,
-                "extends" => f9 = hozo_runtime::json::read_field(&mut a)?,
-                "synthesizedFrom" => f10 = hozo_runtime::json::read_field(&mut a)?,
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exported" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "fields" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "index" => f9 = hozo_runtime::json::read_field(&mut a)?,
+                "extends" => f10 = hozo_runtime::json::read_field(&mut a)?,
+                "synthesizedFrom" => f11 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1975,11 +2050,12 @@ impl hozo_runtime::json::Object for Model {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            exported: hozo_runtime::json::required(f6, "exported")?,
-            fields: hozo_runtime::json::required(f7, "fields")?,
-            index: f8,
-            extends: f9,
-            synthesized_from: f10,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            exported: hozo_runtime::json::required(f7, "exported")?,
+            fields: hozo_runtime::json::required(f8, "fields")?,
+            index: f9,
+            extends: f10,
+            synthesized_from: f11,
         })
     }
 }
@@ -1993,6 +2069,7 @@ pub struct ModelDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub exported: bool,
     pub fields: Vec<Field>,
     pub index: Option<ModelIndex>,
@@ -2009,6 +2086,7 @@ impl Model {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             exported: draft.exported,
             fields: draft.fields,
             index: draft.index,
@@ -2264,6 +2342,8 @@ pub struct Scalar {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
     /// `ambient` の型（`ambient scalar`。main/spec/types.hozo「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
@@ -2281,6 +2361,7 @@ impl hozo_runtime::Json for Scalar {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
         hozo_runtime::json::write_optional(&mut m, "ambient", &self.ambient)?;
         hozo_runtime::json::write_optional(&mut m, "base", &self.base)?;
@@ -2305,6 +2386,7 @@ impl hozo_runtime::json::Object for Scalar {
         let mut f6 = None;
         let mut f7 = None;
         let mut f8 = None;
+        let mut f9 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"scalar\"")?,
@@ -2313,9 +2395,10 @@ impl hozo_runtime::json::Object for Scalar {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "exported" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "ambient" => f7 = hozo_runtime::json::read_field(&mut a)?,
-                "base" => f8 = hozo_runtime::json::read_field(&mut a)?,
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exported" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "ambient" => f8 = hozo_runtime::json::read_field(&mut a)?,
+                "base" => f9 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -2326,9 +2409,10 @@ impl hozo_runtime::json::Object for Scalar {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            exported: hozo_runtime::json::required(f6, "exported")?,
-            ambient: f7,
-            base: f8,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            exported: hozo_runtime::json::required(f7, "exported")?,
+            ambient: f8,
+            base: f9,
         })
     }
 }
@@ -2342,6 +2426,7 @@ pub struct ScalarDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub exported: bool,
     pub ambient: Option<bool>,
     pub base: Option<Type>,
@@ -2356,6 +2441,7 @@ impl Scalar {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             exported: draft.exported,
             ambient: draft.ambient,
             base: draft.base,
@@ -2378,6 +2464,8 @@ pub struct Union {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
     pub variant: UnionVariant,
@@ -2396,6 +2484,7 @@ impl hozo_runtime::Json for Union {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
         hozo_runtime::json::write_field(&mut m, "variant", &self.variant)?;
         hozo_runtime::json::write_field(&mut m, "arms", &self.arms)?;
@@ -2422,6 +2511,7 @@ impl hozo_runtime::json::Object for Union {
         let mut f7 = None;
         let mut f8 = None;
         let mut f9 = None;
+        let mut f10 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"union\"")?,
@@ -2430,10 +2520,11 @@ impl hozo_runtime::json::Object for Union {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "exported" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "variant" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "arms" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "members" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exported" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "variant" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "arms" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "members" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -2444,10 +2535,11 @@ impl hozo_runtime::json::Object for Union {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            exported: hozo_runtime::json::required(f6, "exported")?,
-            variant: hozo_runtime::json::required(f7, "variant")?,
-            arms: hozo_runtime::json::required(f8, "arms")?,
-            members: hozo_runtime::json::required(f9, "members")?,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            exported: hozo_runtime::json::required(f7, "exported")?,
+            variant: hozo_runtime::json::required(f8, "variant")?,
+            arms: hozo_runtime::json::required(f9, "arms")?,
+            members: hozo_runtime::json::required(f10, "members")?,
         })
     }
 }
@@ -2461,6 +2553,7 @@ pub struct UnionDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub exported: bool,
     pub variant: UnionVariant,
     pub arms: Vec<UnionArm>,
@@ -2476,6 +2569,7 @@ impl Union {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             exported: draft.exported,
             variant: draft.variant,
             arms: draft.arms,
@@ -2641,6 +2735,8 @@ pub struct State {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// 状態の型。配線が名前で参照したときの値の型（main/spec/types.hozo「形の書き方」）
     pub type_: Type,
     /// 列数の範囲。type の最も外側から決まる
@@ -2658,6 +2754,7 @@ impl hozo_runtime::Json for State {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
         hozo_runtime::json::write_field(&mut m, "shape", &self.shape)?;
         hozo_runtime::json::write_field(&mut m, "element", &self.element)?;
@@ -2682,6 +2779,7 @@ impl hozo_runtime::json::Object for State {
         let mut f6 = None;
         let mut f7 = None;
         let mut f8 = None;
+        let mut f9 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"state\"")?,
@@ -2690,9 +2788,10 @@ impl hozo_runtime::json::Object for State {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "type" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "shape" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "element" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "type" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "shape" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "element" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -2703,9 +2802,10 @@ impl hozo_runtime::json::Object for State {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            type_: hozo_runtime::json::required(f6, "type")?,
-            shape: hozo_runtime::json::required(f7, "shape")?,
-            element: hozo_runtime::json::required(f8, "element")?,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            type_: hozo_runtime::json::required(f7, "type")?,
+            shape: hozo_runtime::json::required(f8, "shape")?,
+            element: hozo_runtime::json::required(f9, "element")?,
         })
     }
 }
@@ -2719,6 +2819,7 @@ pub struct StateDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub type_: Type,
     pub shape: StateShape,
     pub element: Type,
@@ -2733,6 +2834,7 @@ impl State {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             type_: draft.type_,
             shape: draft.shape,
             element: draft.element,
@@ -2755,6 +2857,8 @@ pub struct Exception {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
     /// 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
@@ -2774,6 +2878,7 @@ impl hozo_runtime::Json for Exception {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
         hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
         hozo_runtime::json::write_optional(&mut m, "shape", &self.shape)?;
@@ -2800,6 +2905,7 @@ impl hozo_runtime::json::Object for Exception {
         let mut f7 = None;
         let mut f8 = None;
         let mut f9 = None;
+        let mut f10 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"exception\"")?,
@@ -2808,10 +2914,11 @@ impl hozo_runtime::json::Object for Exception {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "exported" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "params" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "shape" => f8 = hozo_runtime::json::read_field(&mut a)?,
-                "body" => f9 = hozo_runtime::json::read_field(&mut a)?,
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exported" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "params" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "shape" => f9 = hozo_runtime::json::read_field(&mut a)?,
+                "body" => f10 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -2822,10 +2929,11 @@ impl hozo_runtime::json::Object for Exception {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            exported: hozo_runtime::json::required(f6, "exported")?,
-            params: hozo_runtime::json::required(f7, "params")?,
-            shape: f8,
-            body: f9,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            exported: hozo_runtime::json::required(f7, "exported")?,
+            params: hozo_runtime::json::required(f8, "params")?,
+            shape: f9,
+            body: f10,
         })
     }
 }
@@ -2839,6 +2947,7 @@ pub struct ExceptionDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub exported: bool,
     pub params: Vec<OpParam>,
     pub shape: Option<String>,
@@ -2854,6 +2963,7 @@ impl Exception {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             exported: draft.exported,
             params: draft.params,
             shape: draft.shape,
@@ -2974,6 +3084,8 @@ pub struct Effect {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない
     pub implicit: bool,
     /// 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []）
@@ -3000,6 +3112,7 @@ impl hozo_runtime::Json for Effect {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "implicit", &self.implicit)?;
         hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
         hozo_runtime::json::write_field(&mut m, "throws", &self.throws)?;
@@ -3032,6 +3145,7 @@ impl hozo_runtime::json::Object for Effect {
         let mut f10 = None;
         let mut f11 = None;
         let mut f12 = None;
+        let mut f13 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"effect\"")?,
@@ -3040,13 +3154,14 @@ impl hozo_runtime::json::Object for Effect {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "implicit" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "params" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "throws" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "target" => f9 = hozo_runtime::json::read_field(&mut a)?,
-                "writes" => f10 = hozo_runtime::json::read_field(&mut a)?,
-                "row" => f11 = hozo_runtime::json::read_field(&mut a)?,
-                "carried" => f12 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "implicit" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "params" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "throws" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "target" => f10 = hozo_runtime::json::read_field(&mut a)?,
+                "writes" => f11 = hozo_runtime::json::read_field(&mut a)?,
+                "row" => f12 = hozo_runtime::json::read_field(&mut a)?,
+                "carried" => f13 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -3057,13 +3172,14 @@ impl hozo_runtime::json::Object for Effect {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            implicit: hozo_runtime::json::required(f6, "implicit")?,
-            params: hozo_runtime::json::required(f7, "params")?,
-            throws: hozo_runtime::json::required(f8, "throws")?,
-            target: f9,
-            writes: f10,
-            row: f11,
-            carried: hozo_runtime::json::required(f12, "carried")?,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            implicit: hozo_runtime::json::required(f7, "implicit")?,
+            params: hozo_runtime::json::required(f8, "params")?,
+            throws: hozo_runtime::json::required(f9, "throws")?,
+            target: f10,
+            writes: f11,
+            row: f12,
+            carried: hozo_runtime::json::required(f13, "carried")?,
         })
     }
 }
@@ -3077,6 +3193,7 @@ pub struct EffectDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub implicit: bool,
     pub params: Vec<OpParam>,
     pub throws: Vec<String>,
@@ -3095,6 +3212,7 @@ impl Effect {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             implicit: draft.implicit,
             params: draft.params,
             throws: draft.throws,
@@ -3499,6 +3617,8 @@ pub struct Read {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない
     pub implicit: bool,
     /// 読むときに受け取る値。なければ空（JSON では []）
@@ -3520,6 +3640,7 @@ impl hozo_runtime::Json for Read {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "implicit", &self.implicit)?;
         hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
         hozo_runtime::json::write_field(&mut m, "returns", &self.returns)?;
@@ -3548,6 +3669,7 @@ impl hozo_runtime::json::Object for Read {
         let mut f8 = None;
         let mut f9 = None;
         let mut f10 = None;
+        let mut f11 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"read\"")?,
@@ -3556,11 +3678,12 @@ impl hozo_runtime::json::Object for Read {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "implicit" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "params" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "returns" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "state" => f9 = hozo_runtime::json::read_field(&mut a)?,
-                "carried" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "implicit" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "params" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "returns" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "state" => f10 = hozo_runtime::json::read_field(&mut a)?,
+                "carried" => f11 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -3571,11 +3694,12 @@ impl hozo_runtime::json::Object for Read {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            implicit: hozo_runtime::json::required(f6, "implicit")?,
-            params: hozo_runtime::json::required(f7, "params")?,
-            returns: hozo_runtime::json::required(f8, "returns")?,
-            state: f9,
-            carried: hozo_runtime::json::required(f10, "carried")?,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            implicit: hozo_runtime::json::required(f7, "implicit")?,
+            params: hozo_runtime::json::required(f8, "params")?,
+            returns: hozo_runtime::json::required(f9, "returns")?,
+            state: f10,
+            carried: hozo_runtime::json::required(f11, "carried")?,
         })
     }
 }
@@ -3589,6 +3713,7 @@ pub struct ReadDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub implicit: bool,
     pub params: Vec<OpParam>,
     pub returns: Type,
@@ -3605,6 +3730,7 @@ impl Read {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             implicit: draft.implicit,
             params: draft.params,
             returns: draft.returns,
@@ -3629,6 +3755,8 @@ pub struct Classify {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
     /// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基本状態（StatesSubject）、例外の分類なら ExceptionSubject
@@ -3650,6 +3778,7 @@ impl hozo_runtime::Json for Classify {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
         hozo_runtime::json::write_field(&mut m, "subject", &self.subject)?;
         hozo_runtime::json::write_field(&mut m, "cases", &self.cases)?;
@@ -3678,6 +3807,7 @@ impl hozo_runtime::json::Object for Classify {
         let mut f8 = None;
         let mut f9 = None;
         let mut f10 = None;
+        let mut f11 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"classify\"")?,
@@ -3686,11 +3816,12 @@ impl hozo_runtime::json::Object for Classify {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "exported" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "subject" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "cases" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "decidedBy" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "absent" => f10 = hozo_runtime::json::read_field(&mut a)?,
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exported" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "subject" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "cases" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "decidedBy" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "absent" => f11 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -3701,11 +3832,12 @@ impl hozo_runtime::json::Object for Classify {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            exported: hozo_runtime::json::required(f6, "exported")?,
-            subject: hozo_runtime::json::required(f7, "subject")?,
-            cases: hozo_runtime::json::required(f8, "cases")?,
-            decided_by: hozo_runtime::json::required(f9, "decidedBy")?,
-            absent: f10,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            exported: hozo_runtime::json::required(f7, "exported")?,
+            subject: hozo_runtime::json::required(f8, "subject")?,
+            cases: hozo_runtime::json::required(f9, "cases")?,
+            decided_by: hozo_runtime::json::required(f10, "decidedBy")?,
+            absent: f11,
         })
     }
 }
@@ -3719,6 +3851,7 @@ pub struct ClassifyDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub exported: bool,
     pub subject: ClassifySubject,
     pub cases: Vec<ClassifyCase>,
@@ -3735,6 +3868,7 @@ impl Classify {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             exported: draft.exported,
             subject: draft.subject,
             cases: draft.cases,
@@ -5040,6 +5174,8 @@ pub struct Op {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
     /// `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空
@@ -5079,6 +5215,7 @@ impl hozo_runtime::Json for Op {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "uses", &self.uses)?;
         hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
         hozo_runtime::json::write_field(&mut m, "implicit", &self.implicit)?;
         hozo_runtime::json::write_optional(&mut m, "extern", &self.extern_)?;
@@ -5125,6 +5262,7 @@ impl hozo_runtime::json::Object for Op {
         let mut f17 = None;
         let mut f18 = None;
         let mut f19 = None;
+        let mut f20 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"op\"")?,
@@ -5133,20 +5271,21 @@ impl hozo_runtime::json::Object for Op {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "exported" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "implicit" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "extern" => f8 = hozo_runtime::json::read_field(&mut a)?,
-                "params" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "returns" => f10 = hozo_runtime::json::read_field(&mut a)?,
-                "effects" => f11 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "reads" => f12 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "calls" => f13 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "carried" => f14 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "throws" => f15 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "body" => f16 = hozo_runtime::json::read_field(&mut a)?,
-                "inferred" => f17 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "own" => f18 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "signature" => f19 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "uses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exported" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "implicit" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "extern" => f9 = hozo_runtime::json::read_field(&mut a)?,
+                "params" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "returns" => f11 = hozo_runtime::json::read_field(&mut a)?,
+                "effects" => f12 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f13 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "calls" => f14 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "carried" => f15 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "throws" => f16 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "body" => f17 = hozo_runtime::json::read_field(&mut a)?,
+                "inferred" => f18 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "own" => f19 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "signature" => f20 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -5157,20 +5296,21 @@ impl hozo_runtime::json::Object for Op {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            exported: hozo_runtime::json::required(f6, "exported")?,
-            implicit: hozo_runtime::json::required(f7, "implicit")?,
-            extern_: f8,
-            params: hozo_runtime::json::required(f9, "params")?,
-            returns: f10,
-            effects: hozo_runtime::json::required(f11, "effects")?,
-            reads: hozo_runtime::json::required(f12, "reads")?,
-            calls: hozo_runtime::json::required(f13, "calls")?,
-            carried: hozo_runtime::json::required(f14, "carried")?,
-            throws: hozo_runtime::json::required(f15, "throws")?,
-            body: f16,
-            inferred: hozo_runtime::json::required(f17, "inferred")?,
-            own: hozo_runtime::json::required(f18, "own")?,
-            signature: hozo_runtime::json::required(f19, "signature")?,
+            uses: hozo_runtime::json::required(f6, "uses")?,
+            exported: hozo_runtime::json::required(f7, "exported")?,
+            implicit: hozo_runtime::json::required(f8, "implicit")?,
+            extern_: f9,
+            params: hozo_runtime::json::required(f10, "params")?,
+            returns: f11,
+            effects: hozo_runtime::json::required(f12, "effects")?,
+            reads: hozo_runtime::json::required(f13, "reads")?,
+            calls: hozo_runtime::json::required(f14, "calls")?,
+            carried: hozo_runtime::json::required(f15, "carried")?,
+            throws: hozo_runtime::json::required(f16, "throws")?,
+            body: f17,
+            inferred: hozo_runtime::json::required(f18, "inferred")?,
+            own: hozo_runtime::json::required(f19, "own")?,
+            signature: hozo_runtime::json::required(f20, "signature")?,
         })
     }
 }
@@ -5184,6 +5324,7 @@ pub struct OpDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub uses: Vec<Use>,
     pub exported: bool,
     pub implicit: bool,
     pub extern_: Option<String>,
@@ -5209,6 +5350,7 @@ impl Op {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            uses: draft.uses,
             exported: draft.exported,
             implicit: draft.implicit,
             extern_: draft.extern_,

@@ -293,6 +293,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                 _ => None,
             };
             let effect = Effect {
+                uses: Vec::new(),
                 name: fqn(written.namespace, &decl.name.text),
                 description: described(names, written.namespace, &decl.modifiers),
                 decorators: applied(names, place, "effect", &own, &decl.modifiers),

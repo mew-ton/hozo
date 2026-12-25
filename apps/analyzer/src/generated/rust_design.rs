@@ -2643,6 +2643,13 @@ pub trait Requirements {
     /// - op `parse` と op `references` は、別のプロジェクトのファイルを受け取らない。
     /// 指している設計: hozo.analyzer.joined、hozo.analyzer.across、hozo.analyzer.validVisible、hozo.analyzer.validUnique、hozo.analyzer.validCoreNames、hozo.analyzer.validBlocks、hozo.analyzer.validSimilar、hozo.analyzer.kept、hozo.analyzer.unreadable、hozo.analyzer.judged、hozo.analyzer.analyze
     fn analyzer_req102(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req103 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ103: IR の宣言の `uses` は、その宣言の出力が使う、別の名前空間か、別のプロジェクトの宣言。数え方は、
+    /// `plugins/language/spec/ir-spec.hozo`「出力が使う宣言」。
+    ///
+    /// - 配線が呼ぶ op は、呼び出しの名前が指す op。`match` のアームが、じかに呼ぶ op も、数える。
+    /// - 宣言のない名前（代わりの型）は、数えない。
+    /// 指している設計: hozo.analyzer.built
+    fn analyzer_req103(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3127,6 +3134,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ102", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req102(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ103", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req103(&mut t);
         t.finish();
     });
     s.finish();
