@@ -323,5 +323,25 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR3, Decision000.CONFIG_ADR7, Decision000.CONFIG_ADR10)
     @adr.proposed
     CONFIG_ADR11;
+
+    /**
+     * 設定の `plugin_dirs` の要素と、マニフェストの `vocabulary` のパスは、設定のツールが、読んだ所で、綴りを畳む。
+     *
+     * - 畳み方: `/` で分けた要素のうち、空のものと `.` を落とし、`<名前>/..` を消す。頭の `..` と、絶対パスの頭の `/` は、
+     *   残す。
+     * - `plugin_dirs = ["./plugins/"]` と `["sub/../plugins"]` は、どちらも `["plugins"]` と同じ。
+     * - `vocabulary = ["sub/../spec/a.hozo"]` は、`["spec/a.hozo"]` と同じ: 読む場所も、診断と IR に出すパスも。
+     * - 畳むのは、綴りだけ。ファイルシステムは見ない（リンクは、たどらない）。
+     *
+     * @adr.context `plugin_dirs` は、マニフェストを探す所と、その下を仕様のファイルから除く所の、二か所で使う。書いたままの
+     *   綴りで比べると、同じ場所を指す別の書き方（`./plugins`、`plugins/`）で、プラグインの下の語彙のファイルが、
+     *   仕様としても読まれた。畳まないパスは、途中の要素（`sub`）がないと、読めなかった。
+     * @adr.consequence 設定を受け取る側は、どれも、畳んだ綴りを見る。比べる所ごとに、畳まなくてよい。
+     * @adr.alternative 使う所ごとに畳む: 畳み忘れた所で、同じ場所が、別の場所として扱われる
+     * @adr.alternative ファイルシステムで、実際の場所に解決してから比べる: 設定のツールは、ファイルシステムを見ない
+     */
+    @adr.amends(Decision000.CONFIG_ADR3)
+    @adr.proposed
+    CONFIG_ADR12;
   }
 }

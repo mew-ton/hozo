@@ -46,6 +46,9 @@ namespace hozo.config {
      *
      * - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
      * - 設定のファイルがないときと、TOML として読めないときも、空。
+     * - `plugin_dirs` の要素は、パスの綴りを畳む（決定 CONFIG_ADR12）: `/` で分けた要素のうち、空のものと `.` を落とし、
+     *   `<名前>/..` を消す。頭の `..` と、絶対パスの頭の `/` は、残す。要素が残らなければ、`.`。`./plugins/`、
+     *   `sub/../plugins` は、どちらも `plugins`。
      */
     CONFIG_REQ5;
 
@@ -346,7 +349,7 @@ namespace hozo.config {
     imports: string[];
     /** 別のプロジェクトのディレクトリ（`[hozo].projects`。プロジェクトのルートからの相対パス） */
     projects: string[];
-    /** プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス） */
+    /** プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス）。綴りは、畳んだもの（Requirement.CONFIG_REQ5） */
     pluginDirs: string[];
     /** 語彙を読むプラグインの名前（`[hozo].vocabularies`） */
     vocabularies: string[];
@@ -782,7 +785,12 @@ namespace hozo.config {
     diagnostics: hozo.common.Diagnostic[];
   }
 
-  /** プラグイン一つが配る語彙のファイル。書いた順 */
+  /**
+   * プラグイン一つが配る語彙のファイル。書いた順。
+   *
+   * マニフェストからの相対パスは、`location` でも `path` でも、綴りを畳む（`plugin_dirs` と同じ畳み方:
+   * Requirement.CONFIG_REQ5）: `sub/../spec/a.hozo` は、`spec/a.hozo`。
+   */
   fn filesOf(plugin: Manifest): VocabularyFile[];
 
   /** 語彙のファイルを、パス（`VocabularyFile.path`）の辞書順に並べる */
