@@ -16,8 +16,7 @@ pub trait Requirements {
     ///   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
     /// - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
     /// - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
-    /// - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR11、
-    ///   CLI_ADR16）。
+    /// - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR16）。
     /// - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
     ///   続けて並べる（配線 `selection`）。
     /// - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。

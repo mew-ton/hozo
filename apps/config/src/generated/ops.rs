@@ -79,12 +79,12 @@ pub trait Leaves {
     /// nearest はプラグインごとに、使うマニフェストのファイルを選ぶ: `<ディレクトリ>/<名前>/hozo-plugin.toml`。同じ名前が、二つ以上の
     /// ディレクトリにあれば、`dirs` の順で、最初のもの。並びは、`manifests` の順。
     ///
-    /// - `dirs` にないディレクトリのマニフェストは、`dirs` のどのディレクトリのものよりも、後。その中では、`manifests` の順で、
-    ///   最初のもの。
+    /// - 同じ名前のうち、`dirs` のディレクトリのものがあれば、`dirs` にないディレクトリのものは、選ばない。どれも `dirs` に
+    ///   なければ、`manifests` の順で、最初のもの。
     ///
     /// 引数:
     ///   - dirs: プラグインを探すディレクトリ
-    ///   - manifests: そのディレクトリの下の、マニフェストのファイル
+    ///   - manifests: マニフェストのファイル
     fn nearest(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.nearest"))
     }
@@ -424,12 +424,12 @@ impl Impl {
     /// nearest はプラグインごとに、使うマニフェストのファイルを選ぶ: `<ディレクトリ>/<名前>/hozo-plugin.toml`。同じ名前が、二つ以上の
     /// ディレクトリにあれば、`dirs` の順で、最初のもの。並びは、`manifests` の順。
     ///
-    /// - `dirs` にないディレクトリのマニフェストは、`dirs` のどのディレクトリのものよりも、後。その中では、`manifests` の順で、
-    ///   最初のもの。
+    /// - 同じ名前のうち、`dirs` のディレクトリのものがあれば、`dirs` にないディレクトリのものは、選ばない。どれも `dirs` に
+    ///   なければ、`manifests` の順で、最初のもの。
     ///
     /// 引数:
     ///   - dirs: プラグインを探すディレクトリ
-    ///   - manifests: そのディレクトリの下の、マニフェストのファイル
+    ///   - manifests: マニフェストのファイル
     pub(crate) fn nearest(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         self.leaves.nearest(dirs, manifests)
     }

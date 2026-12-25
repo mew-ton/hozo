@@ -331,7 +331,7 @@ impl Transpiler {
 pub struct Manifest {
     /// プラグインの名前: マニフェストのあるディレクトリの名前
     pub plugin: String,
-    /// マニフェストのあるディレクトリ。プロジェクトのルートからの相対パス
+    /// マニフェストのあるディレクトリ。綴りは、マニフェストのファイルのパスのとおり（プロジェクトのルートからの相対パスか、絶対パス）
     pub dir: String,
     /// 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順
     pub vocabulary: Vec<String>,
@@ -527,7 +527,7 @@ impl Chosen {
 /// VocabularyFile は読む語彙のファイル一つ
 #[derive(Debug, Clone, PartialEq)]
 pub struct VocabularyFile {
-    /// ファイルの場所。プロジェクトのルートからの相対パス
+    /// ファイルの場所。プロジェクトのルートからの相対パスか、絶対パス（`Manifest.dir` の綴りで始まる）
     pub location: String,
     /// 診断と IR に出すパス: `hozo:plugin/<プラグインの名前>/<マニフェストからの相対パス>`
     pub path: String,

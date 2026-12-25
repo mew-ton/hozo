@@ -33,7 +33,7 @@ impl hozo_runtime::Exception for CheckFailed {
 pub struct BuildInput {
     /// 検査だけをして、出力しない。`--no-emit=false` は、未決: #732
     pub no_emit: bool,
-    /// プラグインを探す、プロジェクトの外のディレクトリ。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける
+    /// プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける
     pub plugin_path: Option<String>,
 }
 
