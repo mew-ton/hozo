@@ -675,6 +675,19 @@ impl Requirements for Config {
                 );
             },
         );
+        t.case(
+            "plugin_dirs の要素は、綴りを畳む: 空の要素と . を落とし、<名前>/.. を消す。頭の .. と / は残す",
+            || {
+                let dirs = "\"./plugins/\", \"sub/../plugins\", \"a//b/./c\", \"../shared/x/..\", \"../../up\", \"/abs/./p/\", \"./\", \"a/..\", \"a/../..\", \"/../x\"";
+                assert_keys(
+                    &format!("[hozo]\nplugin_dirs = [{dirs}]\nvocabularies = [\"./http\"]\n"),
+                    (
+                        &["plugins", "plugins", "a/b/c", "../shared", "../../up", "/abs/p", ".", ".", "..", "/x"],
+                        &["./http"],
+                    ),
+                );
+            },
+        );
         t.case("鍵がなければ、空", || {
             assert_keys("", (&[], &[]));
             assert_keys("[hozo]\n", (&[], &[]));

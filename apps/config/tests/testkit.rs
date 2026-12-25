@@ -551,6 +551,35 @@ fn unreadable_message_names_the_reason() {
     }
 }
 
+/// 語彙のファイルの、マニフェストからの相対パスは、場所でも、出すパスでも、綴りを畳む。
+#[test]
+fn files_of_folds_the_relative_path() {
+    let plugin = Manifest {
+        plugin: "design".to_string(),
+        name: "design".to_string(),
+        protocol: None,
+        dir: "vendor/design".to_string(),
+        vocabulary: strings(&["sub/../spec/a.hozo", "./spec//b.hozo"]),
+        transpilers: vec![],
+    };
+    let got = Config.files_of(&plugin);
+    assert_eq!(
+        *value(&got),
+        vec![
+            vocabulary_file(
+                "vendor/design/spec/a.hozo",
+                "hozo:plugin/design/spec/a.hozo",
+                "vendor/design/hozo-plugin.toml"
+            ),
+            vocabulary_file(
+                "vendor/design/spec/b.hozo",
+                "hozo:plugin/design/spec/b.hozo",
+                "vendor/design/hozo-plugin.toml"
+            ),
+        ]
+    );
+}
+
 #[test]
 fn mismatched_message_without_protocol() {
     let got = Config.mismatched_message(&versioned("bare", None), &"0.7".to_string());
