@@ -289,7 +289,8 @@ namespace hozo.config {
      * 設定のファイル（`Loaded.file`）。
      *
      * - 仕様の宣言（名前空間、ファイル、op か、IR の `uses`）と、読む側の設定の外にある置き場（`Abroad`）は、呼ぶ側が渡す。
-     * - ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない。
+     * - ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない。op `units` は、使える単位ごとに、ちょうど一つに決まったベース
+     *   （`Target.base`）を返す。
      * - 語彙の持ち主と、別のプロジェクトの置き場は、呼ぶ側が、その設定の単位と宣言を、op `homes` に渡して作る。
      */
     CONFIG_REQ32;
@@ -1461,7 +1462,7 @@ namespace hozo.config {
   fn interpretedBy(each: Resolved[]): string[];
 
   /** 使える単位ごとの、対応しないデコレータと、ベース。単位の順 */
-  @prd.satisfies(Requirement.CONFIG_REQ29)
+  @prd.satisfies(Requirement.CONFIG_REQ29, Requirement.CONFIG_REQ32)
   fn targets(each: Resolved[]): Target[] {
     val aimed: Target[];
     for (val found of each) {
