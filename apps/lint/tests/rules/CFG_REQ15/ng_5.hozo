@@ -1,0 +1,9 @@
+// CFG_REQ15: 例外の形（`exception E(...): T { … }` の `T`）も、出力が使う宣言（既定の設定: 単位は a だけ）
+namespace a {
+  export exception Refused(id: string): b.Reason {
+    return { id: id };
+  }
+}
+namespace b {
+  export model Reason { id: string; }
+}
