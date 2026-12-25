@@ -489,7 +489,7 @@ namespace hozo.cli {
    * @param loaded 読んだ設定
    * @param selected 配線 `selection` が返したもの
    */
-  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ15)
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ15, Requirement.CLI_REQ16)
   fn confirmed(
     program: language.ir.Program,
     sources: hozo.common.SourceFile[],
@@ -511,7 +511,7 @@ namespace hozo.cli {
   }
 
   /**
-   * 解析し、返った IR を、設定の単位と、リンターで確かめる（配線 `confirmed`）。返すのは、解析の診断と、解析が、読めないと返した
+   * 解析し、返った IR を、配線 `confirmed` で確かめる。返すのは、解析の診断と、解析が、読めないと返した
    * プロジェクトの診断と、配線 `confirmed` の診断
    *
    * @param sources 仕様のファイル
@@ -594,7 +594,13 @@ namespace hozo.cli {
 
   /** 仕様を検査する */
   @cli.command("build")
-  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ12, Requirement.CLI_REQ13, Requirement.CLI_REQ15)
+  @prd.satisfies(
+    Requirement.CLI_REQ11,
+    Requirement.CLI_REQ12,
+    Requirement.CLI_REQ13,
+    Requirement.CLI_REQ15,
+    Requirement.CLI_REQ16
+  )
   export fn build(input: BuildInput): CheckResult
     throws ConfigInvalid, CheckFailed
   {

@@ -310,8 +310,12 @@ namespace hozo.decisions.config {
      * @adr.context プラグインと `hozoc` が交わす版は、IR の版で、その値を決めるのは、IR を作るツール。マニフェストを読むのは、
      *   設定のツール。
      * @adr.consequence op `hozo.config.protocols` は、IR ができた後に呼ぶ。決定 CONFIG_ADR3 の、設定のツールが診断にしない
-     *   中身のうち、`MAN_REQ1` の行と、決定 CONFIG_ADR7 と CONFIG_ADR10 の「`MAN_REQ1` の持ち主は、決めていない」は、効かなくなる。
-     *   語彙を配らず、単位にも名前のない、`[read]` だけのプラグインの `protocol` は、確かめない: 動かすツールができたときに決める。
+     *   中身のうち、`MAN_REQ1` の行と、次の文は、効かなくなる。
+     *
+     *   - 決定 CONFIG_ADR7 の「マニフェストの中身の検査（`MAN_REQ1`、`MAN_REQ2`）の持ち主は、決めていない」のうち、`MAN_REQ1`。
+     *   - 決定 CONFIG_ADR10 の「版が `hozoc` と合うか（`MAN_REQ1`）の持ち主は、決めていない」。
+     *
+     *   語彙を配らず、単位にも名前のない、`[read]` だけのプラグインの `protocol` は、確かめない。未決: #732
      * @adr.alternative 設定のツールが、版の値を持つ: 版の正本が、IR を作るツールと、設定のツールの、二か所になる
      * @adr.alternative 入っているプラグインのすべてを確かめる: 使わないプラグインの版が古いだけで、ビルドが止まる
      * @adr.alternative 版の合わないプラグインを、入っていないものとして扱う: 語彙が読めなくなり、名前が見つからない診断が重なる

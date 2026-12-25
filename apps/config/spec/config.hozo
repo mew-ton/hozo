@@ -310,9 +310,12 @@ namespace hozo.config {
     CONFIG_REQ33;
 
     /**
-     * 語彙を読むプラグイン（配線 `readers`）のうち、マニフェストの `protocol` が、IR の版と合わないもの（葉 `mismatched`）は、
-     * 一つごとに、診断（`MAN_REQ1`。ファイルは、そのマニフェスト）にする（配線 `protocols`。決定 CONFIG_ADR11）。そのプラグインは、
-     * 入っているものとして扱う。
+     * op `protocols` は、マニフェストの `protocol` が、IR の版と合わないプラグイン（葉 `mismatched`）を、一つごとに、診断
+     * （`MAN_REQ1`）にする（決定 CONFIG_ADR11）。
+     *
+     * - 確かめるのは、語彙を読むプラグイン（配線 `readers`。語彙を配らない、使うプラグインも含む）。
+     * - 診断のファイルは、そのマニフェスト（葉 `manifestPath`）。
+     * - 版の合わないプラグインも、入っているものとして扱う。
      */
     CONFIG_REQ34;
   }
@@ -398,7 +401,7 @@ namespace hozo.config {
     unsupported: string[];
   }
 
-  /** 入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name` */
+  /** 入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name`、`protocol` */
   model Manifest {
     /** プラグインの名前: マニフェストのあるディレクトリの名前 */
     plugin: string;
@@ -713,7 +716,8 @@ namespace hozo.config {
   /**
    * `plugins` のうち、`protocol` が、`version` と合わないもの。並びは、`plugins` の順。
    *
-   * - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけ）。
+   * - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけで、符号のない 64 ビットの整数に収まる）。
+   * - 版は、数として比べる: `0.07` は、`0.7` と同じ。
    * - 合うのは、どちらも版の綴りで、大きい版が同じで、小さい版が、次のとおりのもの。
    *   - 大きい版が `0`: 小さい版が、同じ。
    *   - 大きい版が `1` 以上: `protocol` の小さい版が、`version` の小さい版以下。
@@ -723,7 +727,7 @@ namespace hozo.config {
    */
   fn mismatched(plugins: Manifest[], version: string): Manifest[];
 
-  /** 版の合わないプラグインのメッセージ。プラグインの `protocol` と、`version` を含む。文は、この op の実装が決める */
+  /** 版の合わないプラグインのメッセージ。プラグインの `protocol`（あれば）と、`version` を含む。文は、この op の実装が決める */
   fn mismatchedMessage(plugin: Manifest, version: string): string;
 
   /** マニフェストのパス: `<Manifest.dir>/hozo-plugin.toml` */
@@ -742,7 +746,7 @@ namespace hozo.config {
    * 語彙を読むプラグインの `protocol` を、IR の版に照らした診断
    *
    * @param loaded 読んだ設定
-   * @param manifests プラグインのマニフェストのファイル
+   * @param manifests `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
    * @param version IR の版（`language.ir.Program.version`）
    */
   @prd.satisfies(Requirement.CONFIG_REQ34)
@@ -766,7 +770,7 @@ namespace hozo.config {
     location: string;
     /** 診断と IR に出すパス: `hozo:plugin/<プラグインの名前>/<マニフェストからの相対パス>` */
     path: string;
-    /** このファイルを挙げたマニフェストのパス（`SourceFile.path`） */
+    /** このファイルを挙げたマニフェストのパス（葉 `manifestPath`） */
     manifest: string;
   }
 
