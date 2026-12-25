@@ -201,6 +201,7 @@ make generate && git diff --exit-code
   - Rust の CLI: `cli/tests/rules.rs` が、すべての例を、例ごとの一時プロジェクトで `hozoc::run`（`build --no-emit`）に通し、表示した診断を、件数も含めて注釈と比べ、終了コードも確かめます。
 - **コーパスとゴールデン（`cli/tests/corpus/<名前>/`）**: `design`・`state`・`units`・`view`・`model`・`calls` の各コーパスで `check.txt` / `emit/` ゴールデンと生成 Go の `go vet`、および `hozoc build --no-emit` と LSP `publishDiagnostics` の一致を検証します。ゴールデン更新は`main` で `go test ./... -update` を実行し、差分を仕様に照らしてレビューします。
   - Rust の CLI: `cli/tests/corpus.rs` が、各コーパスを作業ディレクトリにして実行ファイル `hozoc`（`build --no-emit`）を走らせ、標準出力を `check.txt` と比べます。リポジトリの `plugins/` は `HOZO_PLUGIN_PATH` で渡します。
+- **リポジトリのプロジェクト（`cli/tests/projects.rs`）**: `hozo.toml` を持つプロジェクト（テストの入力を除く）ごとに、実行ファイル `hozoc`（`build --no-emit`）を走らせ、error の診断がないことを確かめます。プロジェクトを足したら、一覧 `PROJECTS` に足します。別のプロジェクトを `projects` で読むプロジェクトは、相手の仕様が使う語彙を、自分の `vocabularies` にも書きます（相手の仕様は、読む側の語彙で読むため）。
 - **文書とコードの一致**:
   - 規則テスト網羅（`main/tests/rules_test.go`）
   - 診断コード・重要度一致、文書内診断表の禁止、外部ドラフト参照禁止（`main/tests/codes_test.go`）
