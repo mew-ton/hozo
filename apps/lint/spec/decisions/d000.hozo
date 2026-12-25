@@ -191,5 +191,29 @@ namespace hozo.decisions.lint {
     @adr.amends(Decision000.LINT_ADR3)
     @adr.proposed
     LINT_ADR6;
+
+    /**
+     * 名前を宣言する所についての誤り（`WIRE_REQ4`、`WIRE_REQ8`、`WIRE_REQ12`）の位置は、名前ではなく、宣言した所: `val` の文、
+     * `for` の文、`catch` の節。
+     *
+     * ```hozo
+     * namespace a {
+     *   fn lookup(): string;
+     *   fn run(): string {
+     *     val unused = lookup();
+     *     return lookup();
+     *   }
+     * }
+     * ```
+     *
+     * `WIRE_REQ8` の位置は、`val unused = lookup();` の文（頭は、`val`）。
+     *
+     * @adr.context リンターは、IR だけを受け取り（決定 LINT_ADR1）、IR は、`val` の文、`for` の文、`catch` の節の位置を持つが、
+     *   名前の位置は、持たない。
+     * @adr.consequence IR は、変わらない。診断の行は、名前を指すときと同じで、範囲が、文か節の全体になる。
+     * @adr.alternative IR に、名前の位置を足す: IR の形と版が変わり、IR を作る側と、読むプラグインが、すべて、追うことになる
+     */
+    @adr.proposed
+    LINT_ADR7;
   }
 }

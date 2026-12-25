@@ -1945,7 +1945,7 @@ namespace hozo.diagnostics {
   @error(Rule.WIRE_REQ3)
   exception ReturnMisplaced;
 
-  /** 位置は、後から宣言した名前。`Related` に、最初の定義を示す */
+  /** 位置は、後から名前を宣言した所: `val` の文、`for` の文、`catch` の節。`Related` に、最初の定義を示す */
   @prd.satisfies(Rule.WIRE_REQ4)
   @error(Rule.WIRE_REQ4)
   exception BindingNameAlreadyVisible;
@@ -1960,7 +1960,7 @@ namespace hozo.diagnostics {
   @error(Rule.WIRE_REQ7)
   exception WiringCallCycle;
 
-  /** 位置は、宣言の名前 */
+  /** 位置は、その `val` の文 */
   @prd.satisfies(Rule.WIRE_REQ8)
   @error(Rule.WIRE_REQ8, error.Severity.Warning)
   exception UnusedBinding;
@@ -1980,7 +1980,7 @@ namespace hozo.diagnostics {
   @error(Rule.WIRE_REQ11)
   exception BindingNotAssignable;
 
-  /** 位置は、宣言の名前 */
+  /** 位置は、その `val` の文 */
   @prd.satisfies(Rule.WIRE_REQ12)
   @error(Rule.WIRE_REQ12)
   exception EmptyBindingNeverFilled;
