@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR9）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR10）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR9 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR10 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -270,5 +270,28 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR8)
     @adr.proposed
     CONFIG_ADR9;
+
+    /**
+     * マニフェストの中身（`hozo-plugin.toml`）は、設定のツールが確かめる: 知らない鍵、値の型、鍵 `name`、`wasm`、
+     * `[[transpiler]]`、`[read]` の決まりと、なくした鍵（`command`、`requires_vocabulary`）
+     * （`hozo.config.Requirement.CONFIG_REQ33`）。
+     *
+     * - プラグインの名前は、マニフェストのあるディレクトリの名前のまま。鍵 `name` が、それと違うマニフェストは、診断
+     *   （`MAN_REQ2`）にして、プラグインに数えない。
+     * - マニフェスト一つに、診断は一つ: 誤りが幾つあっても、最初に当たった一つを言う。
+     * - マニフェストの `protocol` が、`hozoc` と合うか（`MAN_REQ1`）は、未決: #732
+     *
+     * @adr.context 決定 CONFIG_ADR3 は、マニフェストの、語彙を選ぶのに読む鍵だけを確かめ、ほかの鍵を確かめるツールを、
+     *   決めていなかった。マニフェストを読むのは、設定のツールだけで、誤りのあるマニフェストのプラグインを、入っていないものと
+     *   して扱うのも、設定のツール。
+     * @adr.consequence 鍵の書き違いや、`wasm` のないマニフェストは、プラグインを動かす前に、診断になる。プラグインを動かすツールは、
+     *   マニフェストの形を、確かめ直さない。
+     * @adr.alternative プラグインを動かすツールが確かめる: 使わないプラグインのマニフェストの誤りが、診断にならない。語彙と単位を
+     *   決めるツールと、マニフェストを断るツールが分かれ、同じマニフェストを、二つのツールが読む
+     * @adr.alternative 誤りごとに、診断を一つ返す: 読めないマニフェストから、どこまでを読めたとするかを、決めることになる
+     */
+    @adr.amends(Decision000.CONFIG_ADR3)
+    @adr.proposed
+    CONFIG_ADR10;
   }
 }
