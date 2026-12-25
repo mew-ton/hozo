@@ -61,16 +61,30 @@ fn fits(value: &Value, kind: Kind) -> bool {
     }
 }
 
-/// 読めない理由。メッセージの、パスの後ろに続ける文。
+/// 読めない理由: 当たった決まりを言う、一つの文。
 type Reason = String;
 
-/// どの鍵も `known` にあり、値の型が合うか。`place` は、理由に書く、表の呼び名。
+const ROOT_PLACE: &str = "ルート";
+const TRANSPILER_PLACE: &str = "`[[transpiler]]` の表";
+
+/// 型の呼び名。
+fn called(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Text => "文字列",
+        Kind::Texts => "文字列の配列",
+        Kind::Tables => "テーブルの配列",
+        Kind::Table => "テーブル",
+        Kind::Flag => "真偽値",
+    }
+}
+
+/// どの鍵も `known` にあり、値の型が合うか。`place` は、表の呼び名。
 fn shaped(table: &Table, known: &[(&str, Kind)], place: &str) -> Result<(), Reason> {
     for (key, value) in table {
         match known.iter().find(|(name, _)| name == key) {
             None => return Err(format!("{place}に、知らない鍵 `{key}` がある")),
             Some((_, kind)) if !fits(value, *kind) => {
-                return Err(format!("{place}の鍵 `{key}` の、値の型が違う"));
+                return Err(format!("{place}の鍵 `{key}` が、{}でない", called(*kind)));
             }
             Some(_) => {}
         }
@@ -118,7 +132,7 @@ fn distinct(items: &[String]) -> bool {
 }
 
 fn transpiler(table: &Table) -> Result<Transpiler, Reason> {
-    const PLACE: &str = "`[[transpiler]]` ";
+    const PLACE: &str = TRANSPILER_PLACE;
     shaped(table, TRANSPILER, PLACE)?;
     let name = required(table, "name", PLACE)?.to_string();
     let language = required(table, "language", PLACE)?.to_string();
@@ -159,36 +173,37 @@ fn launched(root: &Table) -> bool {
 fn sections(root: &Table) -> Result<(), Reason> {
     for (key, known) in [("read", READ), ("import", IMPORT), ("coverage", COVERAGE)] {
         if let Some(table) = root.get(key).and_then(Value::as_table) {
-            shaped(table, known, &format!("`[{key}]` "))?;
+            shaped(table, known, &format!("`[{key}]` の表"))?;
         }
     }
     if let Some(table) = root.get("read").and_then(Value::as_table) {
         let namespaces = texts(table, "namespaces");
         if namespaces.is_empty() {
-            return Err("`[read]` の鍵 `namespaces` が、ないか、空".to_string());
+            return Err("`[read]` の表の鍵 `namespaces` が、ないか、空".to_string());
         }
-        listed(&namespaces, "namespaces", "`[read]` ")?;
+        listed(&namespaces, "namespaces", "`[read]` の表")?;
     }
     Ok(())
 }
 
-/// マニフェストか、読めない理由。理由は、最初に当たった決まり。
+/// マニフェストか、読めない理由。
 pub(crate) fn read(file: &SourceFile) -> Result<Manifest, Reason> {
     let root: Table = match file.content.parse() {
         Ok(root) => root,
         Err(err) => return Err(format!("TOML として読めない（{}）", err.message())),
     };
-    shaped(&root, ROOT, "ルート")?;
+    shaped(&root, ROOT, ROOT_PLACE)?;
     sections(&root)?;
     match root.get("wasm").and_then(Value::as_str) {
         Some(path) if strays(path) => {
-            return Err(format!(
-                "鍵 `wasm` の `{path}` が、空か、マニフェストのディレクトリの中を指す相対パスでない"
-            ));
+            return Err(
+                "ルートの鍵 `wasm` が、空か、マニフェストのディレクトリの中を指す相対パスでない"
+                    .to_string(),
+            );
         }
         None if launched(&root) => {
             return Err(
-                "動かす口（`[[transpiler]]`、`[read]`、`[import]` の `formats`）があるのに、鍵 `wasm` がない"
+                "動かす口（`[[transpiler]]`、`[read]`、`[import]` の `formats`）があるのに、ルートの鍵 `wasm` がない"
                     .to_string(),
             );
         }
@@ -199,14 +214,14 @@ pub(crate) fn read(file: &SourceFile) -> Result<Manifest, Reason> {
     let mut names = HashSet::new();
     if let Some(twice) = transpilers.iter().find(|each| !names.insert(&each.name)) {
         return Err(format!(
-            "同じ名前 `{}` の `[[transpiler]]` が、二つある",
+            "同じ名前 `{}` の `[[transpiler]]` が、二つ以上ある",
             twice.name
         ));
     }
     let dir = parent(&file.path);
     Ok(Manifest {
         plugin: name_of(dir).to_string(),
-        name: required(&root, "name", "ルート")?.to_string(),
+        name: required(&root, "name", ROOT_PLACE)?.to_string(),
         protocol: root
             .get("protocol")
             .and_then(Value::as_str)
