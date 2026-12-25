@@ -75,7 +75,7 @@ impl<'d> Known<'d> {
         }
     }
 
-    /// 述語で決まる分類。状態を対象にする分類は、ない（ANALYZER_REQ103）。
+    /// 述語で決まる分類。状態を対象にする分類は、除く（ANALYZER_REQ103）。
     fn predicate(&self, name: &str) -> Option<&'d Classify> {
         match self.first.get(name) {
             Some((_, Decl::Classify(classify))) => Some(classify).filter(|classify| {

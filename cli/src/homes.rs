@@ -67,13 +67,17 @@ pub(crate) fn owners(
     let mut found = Vec::new();
     for manifest in manifests {
         let dir = plugin_dir(manifest);
-        // `hozo.toml` のないプラグインは、単位がなく、置き場にならない。
-        let loaded = calls.load(&calls.config_at(&dir.to_string())?)?;
-        let mut dirs: Vec<String> = Vec::new();
-        for written in &loaded.plugin_dirs {
+        let Some(file) = calls.config_at(&dir.to_string())? else {
+            continue;
+        };
+        let mut loaded = calls.load(&Some(file))?;
+        // 持ち主の `plugin_dirs` を、作業ディレクトリからの綴りにする: マニフェストのパスと、同じ起点で比べられる。
+        let own = loaded.plugin_dirs.iter().map(|written| {
             let joined = Path::new(dir).join(written);
-            dirs.push(joined.to_string_lossy().into_owned());
-        }
+            joined.to_string_lossy().into_owned()
+        });
+        loaded.plugin_dirs = own.collect();
+        let mut dirs = loaded.plugin_dirs.clone();
         dirs.extend(crate::leaves::path_dirs(plugin_path));
         let units = calls.units(&loaded, &calls.manifest_files(&dirs)?)?;
         let broken = |each: &hozo_common::generated::Diagnostic| each.severity == Severity::Error;
