@@ -23,11 +23,12 @@ namespace hozo.config {
      * `hozo.toml` のスキーマと glob 照合規則。
      *
      * @spec.rule TOML 読み込みは `github.com/BurntSushi/toml` を使う。トップレベル許可キーは `[hozo]`・`[options]`・`[[emit]]` のみとし、未知キー・型違い・テーブル配列でない `[emit]` は `CFG_REQ3`
-     * @spec.rule `[hozo]`（省略可）のキー: `sources`（ルート相対 glob 列、既定は配下全 `.hozo`、各単位の `out` 配下と `plugin_dirs` 配下は常に除外し隠しディレクトリは除外しない）、`plugin_dirs`（ルート相対ディレクトリ列、既定 `[]`。絶対パスの要素は `CFG_REQ3`）、`vocabularies`（語彙プラグイン名列、既定 `[]`）、`projects`（別プロジェクトディレクトリ列、既定 `[]`）、`imports`（外部 `.hozo` パス/glob 列、既定 `[]`）、`max_bindings`（`WIRE_REQ6` 閾値）、`max_nesting`（`WIRE_REQ18` 閾値）
+     * @spec.rule `[hozo]`（省略可）のキー: `sources`（ルート相対 glob 列、既定は配下全 `.hozo`、各単位の `out` 配下と `plugin_dirs` 配下は常に除外し隠しディレクトリは除外しない）、`plugin_dirs`（ルート相対ディレクトリ列、既定 `[]`）、`vocabularies`（語彙プラグイン名列、既定 `[]`）、`projects`（別プロジェクトディレクトリ列、既定 `[]`）、`imports`（外部 `.hozo` パス/glob 列、既定 `[]`）、`max_bindings`（`WIRE_REQ6` 閾値）、`max_nesting`（`WIRE_REQ18` 閾値）
      * @spec.rule `[[emit]]` のキー: 必須は `namespace`（視点 FQN）・`transpilers`（1 つ以上のトランスパイラ名）・`out`（ルート配下の相対ディレクトリ。絶対パス・`..` でルート外に出るパス・ルート `.` 自身は `CFG_REQ3`）。省略可は `in`（読込済みユーザーファイルを絞る glob 列、既定は全ファイル）・`options`。`CFG_REQ3` / `CFG_REQ5` の単位は除外して他単位を読み続ける。`[[emit]]` が 0 個なら検査のみ行う
      * @spec.rule glob は照合前に `./`・余分な `/`・`a/..` を正規化し `/` 区切り要素単位で照合する。単一要素のワイルドカード・文字クラスは `/` を越えず `.` 始まりにも一致、再帰ワイルドカードは 0 個以上のディレクトリに一致する。一致ファイルはバイト辞書順かつ重複排除で 1 回だけ読む
      * @spec.rule `sources` と `in` が一致するのは通常ファイルのみとし、シンボリックリンクには一致せずリンクディレクトリにも入らない。`sources` はプロジェクトルート外を読まない
-     * @spec.scope glob の未決事項: `/` 始まり（未決: #732）、文字クラス否定・エスケープ（未決: #732）、末尾再帰の手前が通常ファイルの場合（未決: #732）、不正 glob（未決: #732）、読めないディレクトリ（未決: #732）
+     * @spec.rule `sources`・`imports`・`plugin_dirs`・単位の `in` の、`/` で始まる要素（絶対パス）は `CFG_REQ3`。`sources`・`imports`・`plugin_dirs` はその要素を使わず、`in` はその単位を除外する
+     * @spec.scope glob の未決事項: 文字クラス否定・エスケープ（未決: #732）、末尾再帰の手前が通常ファイルの場合（未決: #732）、不正 glob（未決: #732）、読めないディレクトリ（未決: #732）
      */
     @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
     SchemaAndGlob;

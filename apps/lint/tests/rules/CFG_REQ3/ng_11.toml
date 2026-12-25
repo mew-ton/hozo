@@ -1,0 +1,13 @@
+# sources、imports、単位の in の要素が、絶対パス → 要素ごとに CFG_REQ3（その glob は使わず、in は、その単位を使わない）
+# ERROR: CFG_REQ3
+# ERROR: CFG_REQ3
+# ERROR: CFG_REQ3
+[hozo]
+sources = ["*.hozo", "/abs/*.hozo"]
+imports = ["/abs/shared/*.hozo"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+in          = ["/abs/*.hozo"]

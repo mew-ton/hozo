@@ -194,6 +194,10 @@ func TestDiagnostics(t *testing.T) {
 		{"in wrong type", unit + "in = \"*.hozo\"\n", []string{"CFG_REQ3"}, 0},
 		{"sources wrong type", "[hozo]\nsources = \"**/*.hozo\"\n", []string{"CFG_REQ3"}, 0},
 		{"plugin_dirs wrong type", "[hozo]\nplugin_dirs = [1]\n", []string{"CFG_REQ3"}, 0},
+		{"sources absolute", "[hozo]\nsources = [\"a/*.hozo\", \"/abs/*.hozo\", \"/b\"]\n", []string{"CFG_REQ3", "CFG_REQ3"}, 0},
+		{"imports absolute", "[hozo]\nimports = [\"/abs/*.hozo\"]\n", []string{"CFG_REQ3"}, 0},
+		{"in absolute and wrong type", unit + "in = [\"/abs/*.hozo\", 1]\n", []string{"CFG_REQ3"}, 0},
+		{"in absolute drops the unit", unit + "in = [\"spec/*.hozo\", \"/abs/*.hozo\"]\n", []string{"CFG_REQ3"}, 0},
 		{"plugin_dirs absolute", "[hozo]\nplugin_dirs = [\"a\", \"/abs/p\", \"/\"]\n", []string{"CFG_REQ3", "CFG_REQ3"}, 0},
 		{"projects wrong type", "[hozo]\nprojects = \"../b\"\n", []string{"CFG_REQ3"}, 0},
 		{"imports wrong type", "[hozo]\nimports = [1]\n", []string{"CFG_REQ3"}, 0},
@@ -474,6 +478,30 @@ func TestProjectOptionsDiagnostics(t *testing.T) {
 				t.Fatalf("codes = %v（期待は %s）: %+v", got, tc.code, diags)
 			}
 		})
+	}
+}
+
+// sources と imports の絶対パスの要素は、使わない。ほかの要素は、書いた順のまま。
+func TestLoadDropsAbsoluteGlobs(t *testing.T) {
+	cfg, diags := Load(write(t, "[hozo]\nsources = [\"a/*.hozo\", \"/abs/*.hozo\"]\nimports = [\"/i/*.hozo\", \"../s/*.hozo\"]\n"))
+	if len(diags) != 2 || !strings.Contains(diags[0].Message, `hozo.imports の "/i/*.hozo"`) || !strings.Contains(diags[1].Message, `hozo.sources の "/abs/*.hozo"`) {
+		t.Fatalf("diags = %v, want one for imports and one for sources", diags)
+	}
+	if want := []string{"a/*.hozo"}; !reflect.DeepEqual(cfg.Hozo.Sources, want) {
+		t.Errorf("Sources = %v, want %v", cfg.Hozo.Sources, want)
+	}
+	if want := []string{"../s/*.hozo"}; !reflect.DeepEqual(cfg.Hozo.Imports, want) {
+		t.Errorf("Imports = %v, want %v", cfg.Hozo.Imports, want)
+	}
+	// 残りが空でも、既定の値にしない
+	cfg, diags = Load(write(t, "[hozo]\nsources = [\"/abs/*.hozo\"]\n"))
+	if len(diags) != 1 || cfg.Hozo.Sources == nil || len(cfg.Hozo.Sources) != 0 {
+		t.Errorf("絶対パスだけ: Sources = %v, diags = %v, want [] and one diagnostic", cfg.Hozo.Sources, diags)
+	}
+	// 単位の in: 診断は、何番目の単位かと、書いた glob を言う
+	_, diags = Load(write(t, "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\nout = \"x\"\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\nout = \"y\"\nin = [\"/abs/*.hozo\"]\n"))
+	if len(diags) != 1 || !strings.Contains(diags[0].Message, "2 番目") || !strings.Contains(diags[0].Message, `"/abs/*.hozo"`) {
+		t.Errorf("in: diags = %v, want one naming the second unit and the glob", diags)
 	}
 }
 

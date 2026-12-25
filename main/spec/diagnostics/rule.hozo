@@ -1448,7 +1448,8 @@ namespace hozo.diagnostics {
      * - 一つの単位の `transpilers` に同じ名前が二度ある。
      * - `[hozo].vocabularies` に同じ名前が二度ある。
      * - 単位の `out` がルートの下のディレクトリでない（絶対パス、ルートの外、ルートそのもの）。
-     * - `[hozo].plugin_dirs` の要素が、絶対パス（その要素は、探さない）。
+     * - `[hozo].sources`、`[hozo].imports`、`[hozo].plugin_dirs`、単位の `in` の要素が、絶対パス（`/` で始まる）。`sources`、
+     *   `imports`、`plugin_dirs` は、その要素を使わない。`in` は、その単位を使わない。
      * - `--config` か `HOZO_CONFIG` で指定されたファイルが読めない。
      * - 設定なしで `hozoc build` した（`main/internal/app`（パッケージ `app` の説明））。
      */
@@ -1612,6 +1613,7 @@ namespace hozo.diagnostics {
      *
      * 相手のディレクトリに `hozo.toml` がない、相手の解析に error がある、または、相手の宣言を、読む側で解析できない
      * （相手の `export` の宣言が使う語彙を、読む側が `vocabularies` に書いていない、など）設定は、拒否する。相手ごとに一つ。
+     * 絶対パス（`/` で始まる）で書いた相手は、その場所を探さずに、拒否する。
      */
     @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR387)
     @checkedBy(hozo.compiler.verify)

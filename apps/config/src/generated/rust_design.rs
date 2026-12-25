@@ -13,6 +13,9 @@ pub trait Requirements {
     /// config_req2 は、要求 hozo.config.Requirement.CONFIG_REQ2: `[hozo].sources` は、文字列の配列で、書いた並びが、そのまま、設定の `sources` になる。
     ///
     /// テーブル `hozo` か、その鍵 `sources` がなければ、`sources` は、既定の値（`Requirement.CONFIG_REQ1`）。
+    ///
+    /// `/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返し、その glob は、
+    /// `sources` に入れない。残りが空でも、既定の値には、しない。
     /// 指している設計: hozo.config.load
     fn config_req2(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req3 は、要求 hozo.config.Requirement.CONFIG_REQ3: TOML として読めない中身は、拒否する: 診断を一つ返し、設定は、既定の値（`Requirement.CONFIG_REQ1`）。
@@ -78,6 +81,8 @@ pub trait Requirements {
     ///
     /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["shared/*.hozo", 1]`）。
     /// - 設定のファイルがないときと、TOML として読めないときも、空。
+    /// - `/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返し、その glob は、
+    ///   `Loaded.imports` に入れない。
     /// 指している設計: hozo.config.load
     fn config_req13(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req14 は、要求 hozo.config.Requirement.CONFIG_REQ14: `imports` の glob のうち、どのファイルにも合わなかったもの（葉 `unmatched`）は、glob ごとに、診断（`CFG_REQ24`）にする。
@@ -120,6 +125,8 @@ pub trait Requirements {
     /// - 単位に書ける鍵と、値の型: `namespace` と `out` は、文字列。`transpilers` と `in` は、文字列の配列。`options` は、テーブルで、
     ///   鍵ごとの値も、テーブル。
     /// - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返し、その単位は、`units` に入れない。
+    /// - `in` の、`/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返し、
+    ///   その単位は、`units` に入れない。
     /// - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
     /// - `Unit.index` は、読めなかった `[[emit]]` も数えた、1 からの番号。
     /// - 設定のファイルがないときと、TOML として読めないときは、空。
