@@ -154,11 +154,15 @@ impl generated::Leaves for Config {
     }
 
     fn manifest(&self, file: &SourceFile) -> Result<Option<Manifest>, Error> {
-        Ok(manifest::manifest(file))
+        Ok(manifest::read(file).ok())
     }
 
     fn unreadable_message(&self, file: &SourceFile) -> Result<String, Error> {
-        Ok(format!("プラグインのマニフェストを読めない: {}", file.path))
+        let reason = manifest::read(file).err().unwrap_or_default();
+        Ok(format!(
+            "プラグインのマニフェスト {} を読めない: {reason}",
+            file.path
+        ))
     }
 
     fn commanded_message(&self, file: &SourceFile) -> Result<String, Error> {

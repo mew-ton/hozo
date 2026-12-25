@@ -1,6 +1,6 @@
 # コーパス `state`
 
-状態の分類（複数状態対象含む）・遷移効果（`Effect.target` の `transition`）・状態 `match` 計算を検証するコーパスです（IR 検証は `main/tests/state_test.go` の `TestStateCorpusIR`、出力検証は `TestCorpusEmitGolden`）。
+状態の分類（複数状態対象含む）・遷移効果（`Effect.target` の `transition`）・状態 `match` 計算を検証するコーパスです（IR 検証は `main/tests/view_test.go` の `TestStateCorpusIR`、出力検証は `TestCorpusEmitGolden`）。
 
 ## 構成
 

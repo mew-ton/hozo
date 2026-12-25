@@ -496,7 +496,7 @@ namespace hozo.config {
   /** 鍵 `name` が、ディレクトリの名前と違うマニフェストのメッセージ。文は、この op の実装が決める */
   fn misnamedMessage(plugin: Manifest): string;
 
-  /** 読めないマニフェストのメッセージ。文は、この op の実装が決める */
+  /** 読めないマニフェストのメッセージ。マニフェストのパスと、読めない理由を一つ含む。どの理由かと、文は、この op の実装が決める */
   fn unreadableMessage(file: hozo.common.SourceFile): string;
 
   /** マニフェストの `vocabulary` のパスが、マニフェストのディレクトリの上に出ないか。指す先が、読めるファイルかは、見ない */
