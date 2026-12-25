@@ -14,6 +14,9 @@ mod leaves;
 pub mod generated;
 mod text;
 
+pub use diagnostics::ByErrors;
+pub use leaves::Pure;
+
 /// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は `env` からだけ読む）。
 pub fn run(
     cwd: &Path,

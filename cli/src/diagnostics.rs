@@ -38,7 +38,7 @@ fn file_order(file: Option<&str>) -> FileOrder<'_> {
 }
 
 /// 分類 `hozo.cli.Verdict` の述語（CLI_REQ12）。
-pub(crate) struct ByErrors;
+pub struct ByErrors;
 
 impl generated::VerdictCases for ByErrors {
     fn misconfigured(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {

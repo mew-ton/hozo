@@ -15,7 +15,7 @@ use crate::{diagnostics, files, generated, homes};
 /// 読む側のプロジェクトのディレクトリ（作業ディレクトリ）の綴り。
 const OWN: &str = ".";
 
-pub(crate) struct Pure;
+pub struct Pure;
 
 /// `HOZO_PLUGIN_PATH` の値 `plugin_path` のディレクトリ。空の要素は、数えない。
 pub(crate) fn path_dirs(plugin_path: &Option<String>) -> Vec<String> {
