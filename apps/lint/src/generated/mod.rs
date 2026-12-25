@@ -29,8 +29,7 @@
 //!   - 診断を出さない規則と、なくした規則。
 //!   - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型を付け、名前を解決して見つかる矛盾の規則（`hozo.analyzer.Rule` の
 //!     ケース）: IR 生成（`apps/analyzer`）が持つ（決定 LINT_ADR1）。
-//!   - 診断が、設定のファイルを指す規則（`CFG_REQ1` と `CFG_REQ15` のほかの `CFG_REQ*`）: 設定のツール（`apps/config`）が持つ。
-//!     `CFG_REQ15` は、未決: #732。
+//!   - 診断が、設定のファイルを指す規則（`CFG_REQ1` のほかの `CFG_REQ*`）: 設定のツール（`apps/config`）が持つ。
 //!   - プラグインが見る規則（`PAGE_REQ*`）。
 
 #[rustfmt::skip]

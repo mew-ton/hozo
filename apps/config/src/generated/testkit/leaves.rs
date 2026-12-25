@@ -619,6 +619,19 @@ pub struct SharedSeamMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// SoleBaseCases は、op hozo.config.soleBase の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SoleBaseCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SoleBaseCase;
+}
+
+/// SoleBaseCase は、op hozo.config.soleBase の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SoleBaseCase {
+    pub found: crate::generated::Resolved,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Option<String>, hozo_runtime::Error>)>>,
+}
+
 /// UnsupportedByCases は、op hozo.config.unsupportedBy の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait UnsupportedByCases {
     /// ok は、正常に終わるケース。
@@ -685,6 +698,49 @@ pub struct AbsentNamespaceMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// HomesCases は、op hozo.config.homes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait HomesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> HomesCase;
+}
+
+/// HomesCase は、op hozo.config.homes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct HomesCase {
+    pub scoped: Vec<crate::generated::Scoped>,
+    pub declared: Vec<crate::generated::Declared>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Home>, hozo_runtime::Error>)>>,
+}
+
+/// HomelessCases は、op hozo.config.homeless の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait HomelessCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> HomelessCase;
+}
+
+/// HomelessCase は、op hozo.config.homeless の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct HomelessCase {
+    pub scoped: Vec<crate::generated::Scoped>,
+    pub declared: Vec<crate::generated::Declared>,
+    pub own: Vec<crate::generated::Home>,
+    pub abroad: Vec<crate::generated::Abroad>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Homeless>, hozo_runtime::Error>)>>,
+}
+
+/// HomelessMessageCases は、op hozo.config.homelessMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait HomelessMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> HomelessMessageCase;
+}
+
+/// HomelessMessageCase は、op hozo.config.homelessMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct HomelessMessageCase {
+    pub found: crate::generated::Homeless,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -734,11 +790,15 @@ pub trait LeafCases {
     fn uninstalled_message(&self) -> &dyn UninstalledMessageCases;
     fn bases_message(&self) -> &dyn BasesMessageCases;
     fn shared_seam_message(&self) -> &dyn SharedSeamMessageCases;
+    fn sole_base(&self) -> &dyn SoleBaseCases;
     fn unsupported_by(&self) -> &dyn UnsupportedByCases;
     fn interpreted_by(&self) -> &dyn InterpretedByCases;
     fn unmatched_scope_message(&self) -> &dyn UnmatchedScopeMessageCases;
     fn absent_namespaces(&self) -> &dyn AbsentNamespacesCases;
     fn absent_namespace_message(&self) -> &dyn AbsentNamespaceMessageCases;
+    fn homes(&self) -> &dyn HomesCases;
+    fn homeless(&self) -> &dyn HomelessCases;
+    fn homeless_message(&self) -> &dyn HomelessMessageCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1205,6 +1265,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
+    s.case("hozo.config.soleBase/OK", || {
+        let k = c.sole_base().ok();
+        let got = leaves.sole_base(&k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
     s.case("hozo.config.unsupportedBy/OK", || {
         let k = c.unsupported_by().ok();
         let got = leaves.unsupported_by(&k.found);
@@ -1248,6 +1318,36 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.absentNamespaceMessage/OK", || {
         let k = c.absent_namespace_message().ok();
         let got = leaves.absent_namespace_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.homes/OK", || {
+        let k = c.homes().ok();
+        let got = leaves.homes(&k.scoped, &k.declared);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.homeless/OK", || {
+        let k = c.homeless().ok();
+        let got = leaves.homeless(&k.scoped, &k.declared, &k.own, &k.abroad);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.homelessMessage/OK", || {
+        let k = c.homeless_message().ok();
+        let got = leaves.homeless_message(&k.found);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

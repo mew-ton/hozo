@@ -62,6 +62,27 @@ pub trait Ops {
     ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
     ///   - namespaces: 仕様にある名前空間の名前
     fn aimed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// homes は使える単位の置き場: ベースの決まった単位（`Target.base` がある）ごとの、出力する名前空間と、そのベース。単位の順、
+    /// `declared` に最初に出た名前空間の順で、同じ組は、一度だけ。
+    ///
+    /// - 単位が出力する名前空間は、グローバルでない名前空間のうち、その名前空間か、最も近い祖先を `namespace` に書いた単位の
+    ///   一つで、単位の対象のファイル（`Scoped.files`）に、宣言を持つもの。最も近い祖先は、`scoped` のどれかの単位が
+    ///   `namespace` に書いた祖先のうち、最も深いもの。
+    ///
+    /// 引数:
+    ///   - scoped: 設定一つの、使える単位と、対象のファイル
+    ///   - declared: その設定の単位の対象になりうる宣言
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error>;
+
+    /// housed は使える単位の出力が使う宣言の、置き場を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - declared: 読む側の仕様と、語彙の宣言
+    ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
+    fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -347,6 +368,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.sharedSeamMessage"))
     }
 
+    /// sole_base は単位のベース。ちょうど一つに決まるとき（`Based.Single`）だけ、ある
+    fn sole_base(&self, found: &Resolved) -> Result<Option<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.soleBase"))
+    }
+
     /// unsupported_by は単位のトランスパイラ（`Resolved.certain`）の `unsupported`。最初に出た順で、同じ FQN は、一度だけ
     fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.unsupportedBy"))
@@ -375,6 +401,40 @@ pub trait Leaves {
     /// absent_namespace_message は仕様にない `namespace` のメッセージ。名前を含む。文は、この op の実装が決める
     fn absent_namespace_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.absentNamespaceMessage"))
+    }
+
+    /// homes は使える単位の置き場: ベースの決まった単位（`Target.base` がある）ごとの、出力する名前空間と、そのベース。単位の順、
+    /// `declared` に最初に出た名前空間の順で、同じ組は、一度だけ。
+    ///
+    /// - 単位が出力する名前空間は、グローバルでない名前空間のうち、その名前空間か、最も近い祖先を `namespace` に書いた単位の
+    ///   一つで、単位の対象のファイル（`Scoped.files`）に、宣言を持つもの。最も近い祖先は、`scoped` のどれかの単位が
+    ///   `namespace` に書いた祖先のうち、最も深いもの。
+    ///
+    /// 引数:
+    ///   - scoped: 設定一つの、使える単位と、対象のファイル
+    ///   - declared: その設定の単位の対象になりうる宣言
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.homes"))
+    }
+
+    /// homeless は置き場のない、使う宣言。単位の順、出力する名前空間の順、宣言の順、`uses` の順で、単位ごとに、同じ名前空間
+    /// （別のプロジェクトの宣言は、同じプロジェクトの、同じ名前空間）は、最初の一つだけ。
+    ///
+    /// - 確かめるのは、ベースの決まった単位の、出力する名前空間（op `homes` と同じ決め方）の宣言の `uses`。op は、単位の対象の
+    ///   ファイルにあるものだけ。
+    /// - 読む側の宣言（`Used.project` がない）の置き場は、`own` と、語彙の持ち主の置き場（`Abroad.project` がない）。
+    /// - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。
+    ///
+    /// 引数:
+    ///   - own: 読む側の置き場（op `homes`）
+    fn homeless(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>, own: &Vec<Home>, abroad: &Vec<Abroad>) -> Result<Vec<Homeless>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.homeless"))
+    }
+
+    /// homeless_message は置き場のない宣言のメッセージ。何番目の単位か、単位の `namespace`、使う宣言、足りない名前空間、ベースを含む。別の
+    /// プロジェクトの宣言なら、そのディレクトリも。文は、この op の実装が決める
+    fn homeless_message(&self, found: &Homeless) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.homelessMessage"))
     }
 }
 
@@ -692,6 +752,11 @@ impl Impl {
         self.leaves.shared_seam_message(found, seam)
     }
 
+    /// sole_base は単位のベース。ちょうど一つに決まるとき（`Based.Single`）だけ、ある
+    pub(crate) fn sole_base(&self, found: &Resolved) -> Result<Option<String>, hozo_runtime::Error> {
+        self.leaves.sole_base(found)
+    }
+
     /// unsupported_by は単位のトランスパイラ（`Resolved.certain`）の `unsupported`。最初に出た順で、同じ FQN は、一度だけ
     pub(crate) fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
         self.leaves.unsupported_by(found)
@@ -720,6 +785,30 @@ impl Impl {
     /// absent_namespace_message は仕様にない `namespace` のメッセージ。名前を含む。文は、この op の実装が決める
     pub(crate) fn absent_namespace_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
         self.leaves.absent_namespace_message(name)
+    }
+
+    pub fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error> {
+        self.leaves.homes(scoped, declared)
+    }
+
+    /// homeless は置き場のない、使う宣言。単位の順、出力する名前空間の順、宣言の順、`uses` の順で、単位ごとに、同じ名前空間
+    /// （別のプロジェクトの宣言は、同じプロジェクトの、同じ名前空間）は、最初の一つだけ。
+    ///
+    /// - 確かめるのは、ベースの決まった単位の、出力する名前空間（op `homes` と同じ決め方）の宣言の `uses`。op は、単位の対象の
+    ///   ファイルにあるものだけ。
+    /// - 読む側の宣言（`Used.project` がない）の置き場は、`own` と、語彙の持ち主の置き場（`Abroad.project` がない）。
+    /// - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。
+    ///
+    /// 引数:
+    ///   - own: 読む側の置き場（op `homes`）
+    pub(crate) fn homeless(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>, own: &Vec<Home>, abroad: &Vec<Abroad>) -> Result<Vec<Homeless>, hozo_runtime::Error> {
+        self.leaves.homeless(scoped, declared, own, abroad)
+    }
+
+    /// homeless_message は置き場のない宣言のメッセージ。何番目の単位か、単位の `namespace`、使う宣言、足りない名前空間、ベースを含む。別の
+    /// プロジェクトの宣言なら、そのディレクトリも。文は、この op の実装が決める
+    pub(crate) fn homeless_message(&self, found: &Homeless) -> Result<String, hozo_runtime::Error> {
+        self.leaves.homeless_message(found)
     }
 }
 
@@ -754,5 +843,13 @@ impl Ops for Impl {
 
     fn aimed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::aimed(self, loaded, scoped, namespaces)
+    }
+
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error> {
+        Impl::homes(self, scoped, declared)
+    }
+
+    fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::housed(self, loaded, scoped, declared, abroad)
     }
 }
