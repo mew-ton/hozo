@@ -1,4 +1,4 @@
-# a の op f は、throw で、 b.Gone を使うが、b を出力する go の単位がない → CFG_REQ15
+# a の op f は、throw で、b.Gone を使うが、b を出力する go の単位がない → CFG_REQ15
 # ERROR: CFG_REQ15
 [hozo]
 plugin_dirs = ["plugins"]

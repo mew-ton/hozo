@@ -1,0 +1,11 @@
+// CFG_REQ15: val の型も、出力が使う宣言（既定の設定: 単位は a だけ）
+namespace a {
+  fn keep(id: string);
+  fn f(x: string) {
+    val m: b.M = { id: x };
+    keep(m.id);
+  }
+}
+namespace b {
+  export model M { id: string; }
+}
