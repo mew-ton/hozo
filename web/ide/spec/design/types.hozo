@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 2a（StructureModeled）：純粋コア全体が共有する値型・FQN 参照キー・テキスト編集・診断・ハーネスレベル型（決定 WEBIDE_ADR24）。
+// Web IDE 純粋コア全体が共有する値型・FQN 参照キー・部分置換パッチ・診断・ハーネスレベル型（決定 WEBIDE_ADR24・WEBIDE_ADR26）。
 
 /** Web IDE 純粋コアの共通値型（将来の `apps/ide/` 切り出し単位） */
 namespace hozo.ide.core.types {

@@ -1,0 +1,183 @@
+// Web IDE UI 境界の例外対処（Hozo 例外設計表 決定 WEBIDE_ADR21 に基づく例外軸の境界デコレータ一括対処とユースケース軸の例外分類＋`try-catch` 個別対処：決定 WEBIDE_ADR28）。
+// すべての UI 入口で未対処の到達例外を 0 件へ閉じつつ、各対処方針を doc コメントとして `.hozo` 正本へ残す。
+
+/** Web IDE UI 境界の例外対処（通知状態・境界デコレータ・例外分類） */
+namespace hozo.ide.ui {
+  /** UI 通知・エラーバナーの種別 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR21, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  export union UiNoticeKind {
+    /** ローカルブリッジ切断（直前キャッシュで読み取り専用閲覧を維持＋再接続案内） */
+    BridgeOffline: "bridge_offline";
+    /** ローカルブリッジ書き込み権限拒否（未適用通知） */
+    PermissionDenied: "permission_denied";
+    /** 外部変更との書き戻しハッシュ競合（`conflictBanner`＋再読み込み誘導） */
+    WriteConflict: "write_conflict";
+    /** 構文エラーによる書き戻しブロック（編集・提案は保持したままエラー箇所を案内） */
+    SyntaxBlocked: "syntax_blocked";
+    /** AI 提案が正本の先行変更と意味的競合（`Conflicted` 表示＋再起案／却下案内） */
+    ProposalConflicted: "proposal_conflicted";
+    /** `Choice` 型提案で修正案（`ProposalCandidate`）が未選択 */
+    ChoiceRequired: "choice_required";
+    /** 別操作や `hozoc mcp` 取り下げ等により提案状態が変化済み */
+    StaleProposal: "stale_proposal";
+    /** `.hozo/` 配下の JSON メタデータ破損警告（`.hozo` 正本はそのまま開き続ける） */
+    MetadataWarning: "metadata_warning";
+    /** プロジェクトまたは正本ファイルの読み込み失敗（再試行案内） */
+    LoadFailed: "load_failed";
+  }
+
+  /** UI 通知・エラーバナーの View Model */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  export model UiNotice {
+    kind: UiNoticeKind;
+    message: string;
+  }
+
+  /** 表示中の通知・競合バナー状態（表示データ `canvasVm` や開閉状態とは別 `state` に分離：決定 UI_ADR2） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  state activeNotice: nullable<UiNotice>;
+
+  read fn currentNotice(): UiNotice? reads activeNotice;
+
+  /** 対処方針：ローカルブリッジ切断時は直前キャッシュを消さず読み取り専用表示を維持し、再接続バナーを出す */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showBridgeOfflineNotice(): effects activeNotice.put;
+
+  /** 対処方針：書き込み権限拒否時はディスクを変更せず、対象パスと権限エラーを通知する */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showPermissionDeniedNotice(): effects activeNotice.put;
+
+  /** 対処方針：書き戻しハッシュ競合時は上書き破壊せず、競合バナー（`conflictBanner`）と再読み込みボタンを出す */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showWriteConflictNotice(): effects activeNotice.put;
+
+  /** 対処方針：構文エラーで部分置換できない場合は編集内容や提案を保持したまま対象ファイルと位置を案内する */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showSyntaxBlockedNotice(): effects activeNotice.put;
+
+  /** 対処方針：正本の先行変更と意味的競合した AI 提案は `Conflicted` 表示へ倒し、再起案または却下を促す */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showProposalConflictedNotice(): effects activeNotice.put;
+
+  /** 対処方針：`Choice` 型提案で案未選択のまま採択しようとした場合はドロワー内で案選択を促す */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showChoiceRequiredNotice(): effects activeNotice.put;
+
+  /** 対処方針：すでに別操作や `hozoc mcp` で状態が変わった提案は下描きを消去し通知して最新へ再同期する */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showStaleProposalNotice(): effects activeNotice.put;
+
+  /** 対処方針：`.hozo/` JSON メタデータが壊れていても `.hozo` 正本は閉じず、破損ファイルを警告通知へ退避する */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showMetadataWarningNotice(): effects activeNotice.put;
+
+  /** 対処方針：ワークスペースまたは正本ファイルの読み込み失敗時はエラー表示と再試行ボタンを出す */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn showLoadFailedNotice(): effects activeNotice.put;
+
+  /** 正常完了・再読み込み成功時に通知バナーを消す */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  effect fn clearNotice(): effects activeNotice.delete;
+
+  // ---- 通知・競合バナーの描画シミュレーション（`plugins/ui`） ----
+
+  /** 通知・競合バナーの表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  classify NoticeBannerDisplay of activeNotice {
+    Hidden;
+    Visible;
+  }
+
+  /** 通知・競合バナーの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  export fn renderNoticeBanner(): ui.Simulate {
+    return match (by NoticeBannerDisplay) {
+      Hidden => ui.renderHidden();
+      Visible => ui.render(conflictBanner);
+    };
+  }
+
+  // ---- 例外軸：境界デコレータによる一括対処（決定 WEBIDE_ADR21・WEBIDE_ADR28） ----
+
+  /**
+   * 対処方針：UI 境界で到達した指定例外を一括捕捉し、案内通知効果へ切り替える汎用境界デコレータ。
+   *
+   * @param error 一括捕捉する例外
+   * @param then 例外捕捉時に実行する UI 通知効果
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR21, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  @repeatable
+  decorator fn recover(error: any exception, then: any effect):
+    catches error halts then;
+
+  // ---- ユースケース軸：個別 `try-catch` 用の例外分類 ----
+
+  /** ワークスペース同期・読み込み時の例外分類 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  classify SyncLoadFailure of any exception {
+    /** `.hozo/` メタデータ JSON 破損：警告へ退避し、正本 `.hozo` と健全ボードは開き続ける */
+    InvalidMetadata: any exception as hozo.ide.core.workspace.InvalidJsonMetadata;
+    /** ワークスペース不在・正本読込失敗：エラー画面＋再試行を表示 */
+    FatalLoad: any exception as hozo.ide.core.workspace.WorkspaceNotFound | hozo.ide.core.workspace.FileReadFailed;
+    /** 通信障害・切断等：上位の `@onBridgeFailure` へ委譲 */
+    Other: any exception as else;
+  }
+
+  /** キャンバス直接編集（`editSpecOnCanvas`）時の例外分類 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  classify CanvasEditFailure of any exception {
+    /** ハッシュ不一致による書き戻し競合：競合バナー＋最新再読み込みへ誘導 */
+    WriteConflict: any exception as hozo.ide.core.workspace.FileWriteConflict;
+    /** 構文エラーによるブロック：編集内容を保持したまま対象ファイルと位置を案内 */
+    SyntaxBlocked: any exception as hozo.ide.core.patch.SyntaxErrorBlocksPatch;
+    /** 対象要素消失・同名衝突：競合通知のうえ最新ワークスペースを再同期 */
+    SemanticMismatch: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.patch.DuplicateSymbolConflict;
+    /** 通信・権限障害：上位の境界デコレータへ委譲 */
+    Other: any exception as else;
+  }
+
+  /** AI 提案の下描きプレビュー（`previewProposalCandidate`）時の例外分類 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  classify ProposalPreviewFailure of any exception {
+    /** 構文エラーにより仮想パッチ適用不可：対象ファイルと位置を案内 */
+    SyntaxBlocked: any exception as hozo.ide.core.patch.SyntaxErrorBlocksPatch;
+    /** 正本の先行変更と意味的競合：`Conflicted` 表示へ倒して再起案／却下を促す */
+    Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.patch.DuplicateSymbolConflict | hozo.ide.core.workspace.FileWriteConflict;
+    /** 提案または修正案が存在しない・未選択：下描きを消去して通知 */
+    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.CandidateNotFound | hozo.ide.core.proposal.CandidateChoiceRequired;
+    /** 通信・切断：上位の `@onBridgeFailure` へ委譲 */
+    Other: any exception as else;
+  }
+
+  /** AI 提案の墨入れ採択（`acceptSelectedProposal`）時の例外分類 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  classify ProposalAcceptFailure of any exception {
+    /** `Choice` 型提案で案未選択：ドロワー内で案選択を促す */
+    ChoiceRequired: any exception as hozo.ide.core.proposal.CandidateChoiceRequired;
+    /** 書き戻しハッシュ競合：競合バナー＋最新再読み込みへ誘導 */
+    WriteConflict: any exception as hozo.ide.core.workspace.FileWriteConflict;
+    /** 構文エラーによるブロック：提案を保持したままエラー箇所を案内 */
+    SyntaxBlocked: any exception as hozo.ide.core.patch.SyntaxErrorBlocksPatch;
+    /** 正本の先行変更と意味的競合：`Conflicted` 通知＋再起案／却下を促す */
+    Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.patch.DuplicateSymbolConflict | hozo.ide.core.proposal.ProposalConflict;
+    /** 提案がすでに解決済み・消失：下描き消去＋通知＋再同期 */
+    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.ProposalAlreadyResolved | hozo.ide.core.proposal.CandidateNotFound;
+    /** 通信・権限障害：上位の境界デコレータへ委譲 */
+    Other: any exception as else;
+  }
+
+  /** AI 提案の却下（`rejectSelectedProposal`）時の例外分類 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  classify ProposalRejectFailure of any exception {
+    /** 書き戻しハッシュ競合：競合バナー＋最新再読み込みへ誘導 */
+    WriteConflict: any exception as hozo.ide.core.workspace.FileWriteConflict;
+    /** 提案がすでに消失：下描き消去＋通知＋再同期 */
+    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound;
+    /** 通信・権限障害：上位の境界デコレータへ委譲 */
+    Other: any exception as else;
+  }
+
+  /** 壊れた `.hozo/` JSON メタデータを除外し、`.hozo` 正本と健全なボードだけでフォールバック投影する補助葉 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  fn loadSpecOnlyFallback(): CanvasVm;
+}
