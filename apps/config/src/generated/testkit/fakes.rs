@@ -9,6 +9,9 @@ pub struct LeavesFake {
     pub load: hozo_runtime::testing::Fake<(Option<hozo_common::generated::SourceFile>,), crate::generated::Loaded>,
     pub nearest: hozo_runtime::testing::Fake<(Vec<String>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::SourceFile>>,
     pub manifest: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), Option<crate::generated::Manifest>>,
+    pub commanded_message: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), String>,
+    pub outdated_message: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), String>,
+    pub misnamed_message: hozo_runtime::testing::Fake<(crate::generated::Manifest,), String>,
     pub unreadable_message: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), String>,
     pub straying_message: hozo_runtime::testing::Fake<(crate::generated::Manifest,), String>,
     pub used: hozo_runtime::testing::Fake<(Vec<String>, Vec<crate::generated::Manifest>), Vec<crate::generated::Manifest>>,
@@ -80,6 +83,18 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<crate::generated::Manifest>, hozo_runtime::Error> {
         self.fake.manifest.call("LeavesFake.manifest", (<hozo_common::generated::SourceFile>::clone(file),), Some(&|| self.real.manifest(file)))
+    }
+
+    fn commanded_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        self.fake.commanded_message.call("LeavesFake.commanded_message", (<hozo_common::generated::SourceFile>::clone(file),), Some(&|| self.real.commanded_message(file)))
+    }
+
+    fn outdated_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        self.fake.outdated_message.call("LeavesFake.outdated_message", (<hozo_common::generated::SourceFile>::clone(file),), Some(&|| self.real.outdated_message(file)))
+    }
+
+    fn misnamed_message(&self, plugin: &crate::generated::Manifest) -> Result<String, hozo_runtime::Error> {
+        self.fake.misnamed_message.call("LeavesFake.misnamed_message", (<crate::generated::Manifest>::clone(plugin),), Some(&|| self.real.misnamed_message(plugin)))
     }
 
     fn unreadable_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
@@ -593,6 +608,85 @@ impl crate::generated::ShapeCases for WithShapeCasesFake {
     }
 }
 
+/// TitledCasesFake は、分類 hozo.config.Titled の述語（crate::generated::TitledCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct TitledCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Titled>>,
+}
+
+impl TitledCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Titled) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithTitledCasesFake は、TitledCasesFake と本物を、crate::generated::TitledCases にする。
+struct WithTitledCasesFake {
+    fake: std::rc::Rc<TitledCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::TitledCases>,
+}
+
+impl crate::generated::TitledCases for WithTitledCasesFake {
+    fn matching(&self, v: &crate::generated::Manifest) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Titled::Matching),
+            None => self.real.matching(v),
+        }
+    }
+
+    fn misnamed(&self, v: &crate::generated::Manifest) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Titled::Misnamed),
+            None => self.real.misnamed(v),
+        }
+    }
+}
+
+/// WrittenCasesFake は、分類 hozo.config.Written の述語（crate::generated::WrittenCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct WrittenCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Written>>,
+}
+
+impl WrittenCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Written) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithWrittenCasesFake は、WrittenCasesFake と本物を、crate::generated::WrittenCases にする。
+struct WithWrittenCasesFake {
+    fake: std::rc::Rc<WrittenCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::WrittenCases>,
+}
+
+impl crate::generated::WrittenCases for WithWrittenCasesFake {
+    fn commanded(&self, v: &hozo_common::generated::SourceFile) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Written::Commanded),
+            None => self.real.commanded(v),
+        }
+    }
+
+    fn outdated(&self, v: &hozo_common::generated::SourceFile) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Written::Outdated),
+            None => self.real.outdated(v),
+        }
+    }
+
+    fn current(&self, v: &hozo_common::generated::SourceFile) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Written::Current),
+            None => self.real.current(v),
+        }
+    }
+}
+
 /// Fakes は、名前空間 hozo.config の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
 #[derive(Default)]
 pub struct Fakes {
@@ -614,10 +708,14 @@ pub struct Fakes {
     pub placed: std::rc::Rc<PlacedCasesFake>,
     /// shape は、分類 hozo.config.Shape の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub shape: std::rc::Rc<ShapeCasesFake>,
+    /// titled は、分類 hozo.config.Titled の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub titled: std::rc::Rc<TitledCasesFake>,
+    /// written は、分類 hozo.config.Written の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub written: std::rc::Rc<WrittenCasesFake>,
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.config の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves、aim、based、filled、languages、named、paths、placed、shape）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、aim、based、filled、languages、named、paths、placed、shape、titled、written）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
@@ -629,6 +727,8 @@ pub fn new_ops(
     paths: std::rc::Rc<dyn crate::generated::PathsCases>,
     placed: std::rc::Rc<dyn crate::generated::PlacedCases>,
     shape: std::rc::Rc<dyn crate::generated::ShapeCases>,
+    titled: std::rc::Rc<dyn crate::generated::TitledCases>,
+    written: std::rc::Rc<dyn crate::generated::WrittenCases>,
 ) -> crate::generated::Impl {
     crate::generated::Impl::new(
         std::rc::Rc::new(WithLeavesFake {
@@ -666,6 +766,14 @@ pub fn new_ops(
         std::rc::Rc::new(WithShapeCasesFake {
             fake: f.shape.clone(),
             real: shape,
+        }),
+        std::rc::Rc::new(WithTitledCasesFake {
+            fake: f.titled.clone(),
+            real: titled,
+        }),
+        std::rc::Rc::new(WithWrittenCasesFake {
+            fake: f.written.clone(),
+            real: written,
         }),
     )
 }

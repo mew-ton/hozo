@@ -2,6 +2,75 @@
 
 #![allow(dead_code)]
 
+/// WrittenExamples は、分類 hozo.config.Written の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait WrittenExamples {
+    /// commanded は、ケース Commanded に当たる値。
+    fn commanded(&self) -> hozo_common::generated::SourceFile;
+    /// outdated は、ケース Outdated に当たる値。
+    fn outdated(&self) -> hozo_common::generated::SourceFile;
+    /// current は、ケース Current に当たる値。
+    fn current(&self) -> hozo_common::generated::SourceFile;
+}
+
+/// run_written は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_written に渡し、そのケースになることを確かめる。
+pub fn run_written(cases: &dyn crate::generated::WrittenCases, x: &dyn WrittenExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Written/Commanded", || {
+        match crate::generated::classify_written(cases, &x.commanded()) {
+            Ok(crate::generated::Written::Commanded) => {}
+            Ok(kind) => panic!("want case Commanded, got {}", kind.name()),
+            Err(err) => panic!("want case Commanded, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Written/Outdated", || {
+        match crate::generated::classify_written(cases, &x.outdated()) {
+            Ok(crate::generated::Written::Outdated) => {}
+            Ok(kind) => panic!("want case Outdated, got {}", kind.name()),
+            Err(err) => panic!("want case Outdated, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Written/Current", || {
+        match crate::generated::classify_written(cases, &x.current()) {
+            Ok(crate::generated::Written::Current) => {}
+            Ok(kind) => panic!("want case Current, got {}", kind.name()),
+            Err(err) => panic!("want case Current, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
+/// TitledExamples は、分類 hozo.config.Titled の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait TitledExamples {
+    /// matching は、ケース Matching に当たる値。
+    fn matching(&self) -> crate::generated::Manifest;
+    /// misnamed は、ケース Misnamed に当たる値。
+    fn misnamed(&self) -> crate::generated::Manifest;
+}
+
+/// run_titled は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_titled に渡し、そのケースになることを確かめる。
+pub fn run_titled(cases: &dyn crate::generated::TitledCases, x: &dyn TitledExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Titled/Matching", || {
+        match crate::generated::classify_titled(cases, &x.matching()) {
+            Ok(crate::generated::Titled::Matching) => {}
+            Ok(kind) => panic!("want case Matching, got {}", kind.name()),
+            Err(err) => panic!("want case Matching, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Titled/Misnamed", || {
+        match crate::generated::classify_titled(cases, &x.misnamed()) {
+            Ok(crate::generated::Titled::Misnamed) => {}
+            Ok(kind) => panic!("want case Misnamed, got {}", kind.name()),
+            Err(err) => panic!("want case Misnamed, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
 /// PathsExamples は、分類 hozo.config.Paths の判定の、ケースごとの例: そのケースに当たる値。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait PathsExamples {

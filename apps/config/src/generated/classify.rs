@@ -4,6 +4,102 @@
 
 use super::*;
 
+/// Written はマニフェストに、なくした鍵があるか。TOML として読めないマニフェストは、`Current`
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Written {
+    /// ルートに、鍵 `command` がある
+    Commanded,
+    /// 上に当たらず、`[[transpiler]]` のどれかに、鍵 `requires_vocabulary` がある
+    Outdated,
+    /// どちらの鍵も、ない
+    Current,
+}
+
+impl Written {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Written::Commanded => "Commanded",
+            Written::Outdated => "Outdated",
+            Written::Current => "Current",
+        }
+    }
+}
+
+/// WrittenCases は分類 hozo.config.Written のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait WrittenCases {
+    /// commanded はケース Commanded の述語。
+    fn commanded(&self, v: &hozo_common::generated::SourceFile) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Written.Commanded"))
+    }
+    /// outdated はケース Outdated の述語。
+    fn outdated(&self, v: &hozo_common::generated::SourceFile) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Written.Outdated"))
+    }
+    /// current はケース Current の述語。
+    fn current(&self, v: &hozo_common::generated::SourceFile) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Written.Current"))
+    }
+}
+
+/// classify_written は v を hozo.config.Written で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_written(c: &dyn WrittenCases, v: &hozo_common::generated::SourceFile) -> Result<Written, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Written",
+        [
+            ("Commanded", Written::Commanded, c.commanded(v)),
+            ("Outdated", Written::Outdated, c.outdated(v)),
+            ("Current", Written::Current, c.current(v)),
+        ],
+    )
+}
+
+/// Titled はマニフェストの鍵 `name` が、ディレクトリの名前と同じか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Titled {
+    /// `name` が、`plugin` と同じ
+    Matching,
+    /// `name` が、`plugin` と違う
+    Misnamed,
+}
+
+impl Titled {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Titled::Matching => "Matching",
+            Titled::Misnamed => "Misnamed",
+        }
+    }
+}
+
+/// TitledCases は分類 hozo.config.Titled のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait TitledCases {
+    /// matching はケース Matching の述語。
+    fn matching(&self, v: &Manifest) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Titled.Matching"))
+    }
+    /// misnamed はケース Misnamed の述語。
+    fn misnamed(&self, v: &Manifest) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Titled.Misnamed"))
+    }
+}
+
+/// classify_titled は v を hozo.config.Titled で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_titled(c: &dyn TitledCases, v: &Manifest) -> Result<Titled, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Titled",
+        [
+            ("Matching", Titled::Matching, c.matching(v)),
+            ("Misnamed", Titled::Misnamed, c.misnamed(v)),
+        ],
+    )
+}
+
 /// Paths はマニフェストの `vocabulary` のパスが、マニフェストのディレクトリの上に出ないか。指す先が、読めるファイルかは、見ない
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Paths {
