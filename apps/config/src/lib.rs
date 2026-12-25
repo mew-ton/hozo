@@ -203,7 +203,7 @@ impl generated::Leaves for Config {
     }
 
     fn manifest_path(&self, plugin: &Manifest) -> Result<String, Error> {
-        Ok(format!("{}/{MANIFEST}", plugin.dir))
+        Ok(manifest_path(plugin))
     }
 
     fn used(
@@ -292,7 +292,7 @@ impl generated::Leaves for Config {
             .map(|relative| VocabularyFile {
                 location: format!("{}/{relative}", plugin.dir),
                 path: format!("hozo:plugin/{}/{relative}", plugin.plugin),
-                manifest: format!("{}/{MANIFEST}", plugin.dir),
+                manifest: manifest_path(plugin),
             })
             .collect())
     }
@@ -675,6 +675,10 @@ pub fn ops() -> generated::Impl {
 }
 
 const MANIFEST: &str = "hozo-plugin.toml";
+
+fn manifest_path(plugin: &Manifest) -> String {
+    format!("{}/{MANIFEST}", plugin.dir)
+}
 
 const ROOT_KEYS: [&str; 4] = ["hozo", "lint", "options", "emit"];
 

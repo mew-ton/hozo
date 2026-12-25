@@ -1,4 +1,4 @@
-//! プラグインのマニフェスト（`hozo-plugin.toml`）を読む（CONFIG_REQ7、CONFIG_REQ33）。
+//! プラグインのマニフェスト（`hozo-plugin.toml`）を読む（CONFIG_REQ7、CONFIG_REQ33、CONFIG_REQ34）。
 
 use std::collections::HashSet;
 
