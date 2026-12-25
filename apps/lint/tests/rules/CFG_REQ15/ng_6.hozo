@@ -1,0 +1,23 @@
+// CFG_REQ15: 例外の分類で分ける match の、アームが受けるケースの例外も、出力が使う宣言（既定の設定: 単位は a だけ）
+namespace a {
+  classify Failure of any exception {
+    Known: any exception as b.Gone;
+    Other: any exception as else;
+  }
+  fn f(x: string) {
+    try {
+      c.risky(x);
+    } catch (e) {
+      match (e by Failure) {
+        Known => none;
+        else => none;
+      };
+    }
+  }
+}
+namespace b {
+  export exception Gone;
+}
+namespace c {
+  export fn risky(x: string): throws b.Gone;
+}
