@@ -12,12 +12,15 @@ fn run_build(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
     let f0 = line.field("noEmit", "検査だけをして、出力しない。`--no-emit=false` は、未決: #732", "boolean");
     line.flag(f0, "no-emit");
     line.required(f0);
+    let f1 = line.field("pluginPath", "プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける", "string");
+    line.env(f1, "HOZO_PLUGIN_PATH");
     let mut read = match line.read(io) {
         Ok(read) => read,
         Err(code) => return code,
     };
     let in_ = match io.validate(super::BuildInput::build(super::BuildInputDraft {
         no_emit: read.take(f0),
+        plugin_path: read.take(f1),
     })) {
         Ok(v) => v,
         Err(code) => return code,

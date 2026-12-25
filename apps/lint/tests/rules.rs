@@ -191,7 +191,7 @@ fn check_example(code: &str, example: &Example) {
         .collect();
     let vocabulary = vocabulary_of(code, example);
     let analysis = hozo_analyzer::ops()
-        .analyze(&files, &vocabulary)
+        .analyze(&files, &vocabulary, &Vec::new())
         .unwrap_or_else(|err| panic!("{code}/{name}: analyze: want no error, got {err}"));
     let ops = hozo_lint::ops();
     let limits = Limits {

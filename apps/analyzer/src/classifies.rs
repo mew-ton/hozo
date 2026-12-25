@@ -409,6 +409,7 @@ impl<'a> Subjects<'a> {
             })
             .collect();
         Classify {
+            uses: Vec::new(),
             name,
             description: described(self.names, written.namespace, &decl.modifiers),
             decorators: applied(self.names, place, "classify", &[], &decl.modifiers),

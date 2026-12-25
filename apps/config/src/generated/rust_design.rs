@@ -29,21 +29,13 @@ pub trait Requirements {
     /// - 設定のファイルがないときと、TOML として読めないときも、空。
     /// 指している設計: hozo.config.load
     fn config_req5(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req6 は、要求 hozo.config.Requirement.CONFIG_REQ6: `Loaded.transpilers` は、すべての単位（`[[emit]]`）の `transpilers` の名前を、書いた順に並べたもの。単位として読めない
-    /// 所は、飛ばし、診断は、返さない。
-    ///
-    /// - 飛ばすのは、単位ごと: `transpilers` が、文字列の配列でない単位（`["a", 1]`）からは、名前を一つも取らない。
-    /// - 同じ名前が、二つの単位にあれば、二度並ぶ。
-    /// - 設定のファイルがないときと、TOML として読めないときは、空。
-    /// 指している設計: hozo.config.load
-    fn config_req6(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）と、語彙の
     /// パスが、プラグインのディレクトリの上に出るマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
     /// （`MAN_REQ3`）にして、プラグインに数えない。
     /// 指している設計: hozo.config.rejected、hozo.config.confined、hozo.config.installedOne、hozo.config.installed、hozo.config.vocabulary
     fn config_req7(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req8 は、要求 hozo.config.Requirement.CONFIG_REQ8: 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの
-    /// 指している設計: hozo.config.supplied、hozo.config.selected、hozo.config.vocabulary
+    /// 指している設計: hozo.config.supplied、hozo.config.selected、hozo.config.vocabulary、hozo.config.chosenFiles
     fn config_req8(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req9 は、要求 hozo.config.Requirement.CONFIG_REQ9: `vocabularies` の名前のうち、語彙を読めないもの（分類 `Named` の `Absent` と `Silent`）は、名前ごとに、診断（`CFG_REQ20`）に
     /// する。二度書いた名前（葉 `repeated`）は、名前ごとに、診断（`CFG_REQ3`）にする。
@@ -75,6 +67,154 @@ pub trait Requirements {
     /// - `hozo` がテーブルでないときも、`[lint]` は、読む。
     /// 指している設計: hozo.config.load
     fn config_req12(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req13 は、要求 hozo.config.Requirement.CONFIG_REQ13: `[hozo].imports` は、文字列の配列で、書いた並びが、そのまま、`Loaded.imports` になる。鍵がなければ、空。文字列の配列で
+    /// なければ、拒否する: 診断を一つ返し、値は、空。
+    ///
+    /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["shared/*.hozo", 1]`）。
+    /// - 設定のファイルがないときと、TOML として読めないときも、空。
+    /// 指している設計: hozo.config.load
+    fn config_req13(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req14 は、要求 hozo.config.Requirement.CONFIG_REQ14: `imports` の glob のうち、どのファイルにも合わなかったもの（葉 `unmatched`）は、glob ごとに、診断（`CFG_REQ24`）にする。
+    /// 診断のファイルは、設定のファイル（`Loaded.file`）。
+    ///
+    /// - 並びは、呼ぶ側が渡した順。同じ glob を二度渡せば、二つ。
+    /// - メッセージは、glob を、渡したとおりの綴りで含む。
+    /// - 合うファイルを探すのは、呼ぶ側: 設定のツールは、glob ごとの、合ったファイル（`Imported`）を受け取る。
+    /// 指している設計: hozo.config.barren
+    fn config_req14(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req15 は、要求 hozo.config.Requirement.CONFIG_REQ15: `[hozo].projects` は、文字列の配列で、書いた並びが、そのまま、`Loaded.projects` になる。鍵がなければ、空。文字列の配列で
+    /// なければ、拒否する: 診断を一つ返し、値は、空。
+    ///
+    /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["other", 1]`）。
+    /// - 設定のファイルがないときと、TOML として読めないときも、空。
+    /// 指している設計: hozo.config.load
+    fn config_req15(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req16 は、要求 hozo.config.Requirement.CONFIG_REQ16: 設定の `projects` を、たどった結果（`Reach`）のうち、輪（葉 `rings`）は、輪ごとに、診断（`CFG_REQ23`）にし、読めない、
+    /// 直接の相手（葉 `blocked`）は、相手ごとに、診断（`CFG_REQ22`）にする。診断のファイルは、設定のファイル（`Loaded.file`）。
+    ///
+    /// - 読めないプロジェクトは、葉 `faulty` が返すもの（op `others`）と、呼ぶ側が、解析のあとで、読めないと渡すもの
+    ///   （op `misread`）。直接の相手一つに、診断は、合わせて一つ。
+    /// - 解析に渡すプロジェクトは、葉 `readable` が返すもの（op `others`）。
+    /// - メッセージは、輪なら、輪の上のディレクトリを、読めない相手なら、その相手と、読めない元のプロジェクトのディレクトリを、
+    ///   `Reach` の綴りで含む。
+    /// - たどって、ファイルを読むのは、呼ぶ側（決定 CONFIG_ADR6）。
+    /// 指している設計: hozo.config.ringed、hozo.config.stuck、hozo.config.misread、hozo.config.others
+    fn config_req16(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req17 は、要求 hozo.config.Requirement.CONFIG_REQ17: `hozo.toml` に書ける鍵は、決まっている。ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返す。書ける鍵の値は、
+    /// 読む。
+    ///
+    /// - トップレベル: `hozo`、`lint`、`options`、`emit`。
+    /// - テーブル `hozo`: `sources`、`imports`、`projects`、`plugin_dirs`、`vocabularies`、`max_bindings`、`max_nesting`。
+    /// - 単位（`[[emit]]`）の鍵は、`Requirement.CONFIG_REQ18`。`[lint]` の鍵は、確かめない（`Requirement.CONFIG_REQ12`）。
+    /// 指している設計: hozo.config.load
+    fn config_req17(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req18 は、要求 hozo.config.Requirement.CONFIG_REQ18: `[[emit]]` の一つごとが、単位。読めた単位が、書いた順に、`Loaded.units` になる。`emit` がなければ、空。
+    ///
+    /// - `emit` が、テーブルの配列でなければ、拒否する: 診断（`CFG_REQ3`）を一つ返し、`units` は、空。
+    /// - 単位に書ける鍵と、値の型: `namespace` と `out` は、文字列。`transpilers` と `in` は、文字列の配列。`options` は、テーブルで、
+    ///   鍵ごとの値も、テーブル。
+    /// - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返し、その単位は、`units` に入れない。
+    /// - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
+    /// - `Unit.index` は、読めなかった `[[emit]]` も数えた、1 からの番号。
+    /// - 設定のファイルがないときと、TOML として読めないときは、空。
+    /// 指している設計: hozo.config.load
+    fn config_req18(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req19 は、要求 hozo.config.Requirement.CONFIG_REQ19: `[options]` は、テーブルで、鍵（トランスパイラの名前）ごとの値も、テーブル。鍵が、バイトの辞書順に、`Loaded.options` になる。
+    ///
+    /// - `options` がなければ、空。設定のファイルがないときと、TOML として読めないときも、空。
+    /// - `options` がテーブルでなければ、拒否する: 診断（`CFG_REQ3`）を一つ返し、`Loaded.options` は、空。
+    /// - 値がテーブルでない鍵と、値の中（入れ子のテーブルと、配列の中も）に、日時の値がある鍵は、拒否する: 鍵ごとに、診断
+    ///   （`CFG_REQ3`）を一つ返し、その鍵は、`Loaded.options` に入れない。
+    /// 指している設計: hozo.config.load
+    fn config_req19(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req20 は、要求 hozo.config.Requirement.CONFIG_REQ20: 使える単位は、読めた単位（`Loaded.units`）のうち、分類 `Shape` が `Sound` のもの。ほかの単位は、使わず、欠けている所ごとに、
+    /// 診断にする。
+    ///
+    /// | 欠けている所 | 診断 |
+    /// |---|---|
+    /// | `namespace`、`transpilers`、`out` のどれかが、ないか、空（分類 `Filled` の `Lacking`） | 単位ごとに一つ。`CFG_REQ5` |
+    /// | `out` が、ルートの下のディレクトリでない（分類 `Placed` の `Outside`） | 単位ごとに一つ。`CFG_REQ3` |
+    /// | `transpilers` に、同じ名前を、二度書いている（葉 `repeated`） | 二度目から後の、書いた一つごと。`CFG_REQ3` |
+    /// 指している設計: hozo.config.lackingMistakes、hozo.config.outsideMistakes、hozo.config.doubledMistakes、hozo.config.soundOne、hozo.config.sound、hozo.config.ownMistakes、hozo.config.eachOwnMistakes、hozo.config.settingMistakes、hozo.config.units
+    fn config_req20(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req21 は、要求 hozo.config.Requirement.CONFIG_REQ21: オプションのテーブルの名前は、トランスパイラの名前。
+    ///
+    /// - 読めた単位の `[emit.options.<名前>]` の `<名前>` が、その単位の `transpilers` になければ（葉 `strayOptions`）、単位と
+    ///   名前の組ごとに、診断（`CFG_REQ14`）にする。その単位は、使う。
+    /// - `[options.<名前>]` の `<名前>` が、使える単位の、どの `transpilers` にもなければ（葉 `idleOptions`）、名前ごとに、診断
+    ///   （`CFG_REQ17`）にする。
+    /// 指している設計: hozo.config.strayOptionMistakes、hozo.config.idleOptionMistakes、hozo.config.ownMistakes、hozo.config.eachOwnMistakes、hozo.config.settingMistakes、hozo.config.units
+    fn config_req21(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req22 は、要求 hozo.config.Requirement.CONFIG_REQ22: 使える単位の二つの `out` が、同じディレクトリか、一方が他方の下にあれば（葉 `overlaps`）、単位の組ごとに、診断
+    /// （`CFG_REQ10`）にする。どちらの単位も、使う。
+    /// 指している設計: hozo.config.overlapMistakes、hozo.config.settingMistakes、hozo.config.units
+    fn config_req22(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req23 は、要求 hozo.config.Requirement.CONFIG_REQ23: 使える単位の `transpilers` の名前は、入っているプラグイン（配線 `installed`）の、ちょうど一つが提供する。
+    ///
+    /// - どのプラグインも提供しない名前（`Resolved.unprovided`）は、単位と名前の組ごとに、診断（`CFG_REQ7`）にする。
+    /// - 二つ以上のプラグインが提供する名前（`Resolved.contested`）は、単位と名前の組ごとに、診断（`CFG_REQ8`）にする。
+    /// - 下の要求（`Requirement.CONFIG_REQ24`〜`Requirement.CONFIG_REQ27`）が見るのは、提供するプラグインが、ちょうど一つの
+    ///   トランスパイラ（`Resolved.certain`）だけ。
+    /// 指している設計: hozo.config.unprovidedMistakes、hozo.config.contestedMistakes、hozo.config.offerMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
+    fn config_req23(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req24 は、要求 hozo.config.Requirement.CONFIG_REQ24: 一つの単位のトランスパイラ（`Resolved.certain`）の `language` が、そろっていなければ（分類 `Languages` の `Mixed`）、
+    /// 単位ごとに、診断（`CFG_REQ9`）を一つ返す。
+    /// 指している設計: hozo.config.mixedMistakes、hozo.config.offerMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
+    fn config_req24(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req25 は、要求 hozo.config.Requirement.CONFIG_REQ25: 単位のトランスパイラ（`Resolved.certain`）が、マニフェストの `requires` に書いた名前は、入っていて、指すものが、一つに決まり、トランスパイラの名前なら、その単位の `transpilers` にある。
+    ///
+    /// | `requires` の名前 | 診断 |
+    /// |---|---|
+    /// | トランスパイラの名前で、その単位の `transpilers` にない（`Resolved.unlisted`） | 単位と名前の組ごとに一つ。`CFG_REQ12` |
+    /// | トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある（`Resolved.ambiguous`） | 単位と名前の組ごとに一つ。`CFG_REQ21` |
+    /// | トランスパイラの名前でも、プラグインの名前でもない（`Resolved.uninstalled`） | 単位と名前の組ごとに一つ。`CFG_REQ18` |
+    ///
+    /// トランスパイラの名前は、入っているプラグインのどれかが提供する名前。
+    /// 指している設計: hozo.config.unlistedMistakes、hozo.config.ambiguousMistakes、hozo.config.uninstalledMistakes、hozo.config.requiresMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
+    fn config_req25(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req26 は、要求 hozo.config.Requirement.CONFIG_REQ26: 単位のベース（`Resolved.bases`）が、ちょうど一つでなければ（分類 `Based` の `Baseless` と `Crowded`）、単位ごとに、診断
+    /// （`CFG_REQ13`）を一つ返す。ベースが決まらない単位（`Based` の `Unsettled`）には、返さない。
+    /// 指している設計: hozo.config.basesMistakes、hozo.config.requiresMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
+    fn config_req26(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req27 は、要求 hozo.config.Requirement.CONFIG_REQ27: 一つの単位の、二つ以上のトランスパイラ（`Resolved.certain`）が、マニフェストの `seams` に、同じデコレータを書いていれば
+    /// （葉 `sharedSeams`）、単位とデコレータの組ごとに、診断（`CFG_REQ16`）にする。
+    /// 指している設計: hozo.config.sharedSeamMistakes、hozo.config.resolvedMistakes、hozo.config.pluginMistakes、hozo.config.units
+    fn config_req27(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req28 は、要求 hozo.config.Requirement.CONFIG_REQ28: 語彙を選ぶのに使う、単位のトランスパイラの名前は、使える単位（`Requirement.CONFIG_REQ20`）のもの（葉 `transpilerNames`）
+    /// 指している設計: hozo.config.vocabulary、hozo.config.unitTranspilers、hozo.config.chosenFiles
+    fn config_req28(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req29 は、要求 hozo.config.Requirement.CONFIG_REQ29: op `units` は、使える単位ごとに、その単位が対応しないデコレータ（`Target.unsupported`）を返し、設定が解釈するデコレータ
+    /// （`Units.interpreted`）を返す。
+    ///
+    /// - 対応しないデコレータは、単位のトランスパイラ（`Resolved.certain`）の、マニフェストの `unsupported`。
+    /// - 解釈するデコレータは、使える単位のすべての、トランスパイラ（`Resolved.certain`）の、マニフェストの `interprets` と `seams`。
+    /// - どちらも、最初に出た順で、同じ FQN は、一度だけ。
+    /// 指している設計: hozo.config.targets、hozo.config.outcome、hozo.config.units
+    fn config_req29(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req30 は、要求 hozo.config.Requirement.CONFIG_REQ30: `in` を書いた、使える単位は、`in` の glob が、読んだ仕様のファイルの、どれかに合う。一つも合わなければ（`Aim.Unmatched`）、
+    /// 単位ごとに、診断（`CFG_REQ11`）を一つ返す。診断のファイルは、設定のファイル（`Loaded.file`）。
+    ///
+    /// - 合うファイルを探すのは、呼ぶ側: 設定のツールは、単位ごとの、合ったファイルのパス（`Scoped`）を受け取る。
+    /// - `in` のない単位と、`in` が空の単位は、診断にしない。
+    /// 指している設計: hozo.config.unmatchedScopeMistake、hozo.config.unmatchedScopeMistakes、hozo.config.aimed
+    fn config_req30(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req31 は、要求 hozo.config.Requirement.CONFIG_REQ31: 使える単位の `namespace` の名前空間か、その子孫が、仕様にある。なければ（葉 `absentNamespaces`）、名前ごとに、診断
+    /// （`CFG_REQ4`）を一つ返す。診断のファイルは、設定のファイル（`Loaded.file`）。
+    ///
+    /// - 仕様にある名前空間の名前は、呼ぶ側が渡す。
+    /// - 子孫は、名前が、`<namespace>.` で始まる名前空間。
+    /// - 同じ `namespace` の単位が、二つ以上あっても、診断は、一つ。並びは、単位の順。
+    /// 指している設計: hozo.config.absentNamespaceMistakes、hozo.config.aimed
+    fn config_req31(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req32 は、要求 hozo.config.Requirement.CONFIG_REQ32: 使える単位の出力が使う、別の名前空間か、別のプロジェクトの宣言には、その名前空間を、同じベースで出力する単位（置き場）が
+    /// ある。なければ（葉 `homeless`）、単位と、足りない名前空間の組ごとに、診断（`CFG_REQ15`）を一つ返す。診断のファイルは、
+    /// 設定のファイル（`Loaded.file`）。
+    ///
+    /// - 仕様の宣言（`Declared`）と、読む側の設定の外にある置き場（`Abroad`）は、呼ぶ側が渡す。
+    /// - ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない。
+    /// - op `units` は、使える単位ごとに、ちょうど一つに決まったベース（`Target.base`）を返す。
+    /// 指している設計: hozo.config.targets、hozo.config.outcome、hozo.config.units、hozo.config.homes、hozo.config.housed
+    fn config_req32(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -106,11 +246,6 @@ pub fn run_requirements(c: &dyn Requirements) {
         c.config_req5(&mut t);
         t.finish();
     });
-    s.case("hozo.config.Requirement.CONFIG_REQ6", || {
-        let mut t = hozo_runtime::testing::Suite::new();
-        c.config_req6(&mut t);
-        t.finish();
-    });
     s.case("hozo.config.Requirement.CONFIG_REQ7", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req7(&mut t);
@@ -139,6 +274,106 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ12", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req12(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ13", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req13(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ14", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req14(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ15", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req15(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ16", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req16(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ17", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req17(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ18", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req18(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ19", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req19(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ20", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req20(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ21", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req21(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ22", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req22(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ23", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req23(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ24", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req24(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ25", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req25(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ26", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req26(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ27", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req27(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ28", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req28(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ29", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req29(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ30", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req30(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ31", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req31(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ32", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req32(&mut t);
         t.finish();
     });
     s.finish();

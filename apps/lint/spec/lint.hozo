@@ -1,13 +1,15 @@
 /**
  * リンター: IR（`language.ir.Program`）を読み、規則に反する所を、診断にして返す。
  *
- * - 受け取るのは、IR と、配線の本体の上限と、規則の重要度の設定（決定 LINT_ADR1）。仕様のファイルと、設定のファイルには、触れない
+ * - 受け取るのは、IR と、配線の本体の上限と、規則の重要度の設定（決定 LINT_ADR1）と、出力の単位（決定 LINT_ADR5）。仕様のファイルと、設定のファイルには、触れない
  *   （決定 REPO_ADR166）。
  * - この仕様が持つのは、規則ごとの判定と、判定が確かめる IR の単位と、段と、誤りを診断にすること（決定 LINT_ADR2）。規則の条件の
  *   オーナーは、`Requirement.LINT_REQ1`。IR の歩き方と、条件の検証方は、葉の実装が持つ。
- * - 判定の葉（`valid` で始まる名前）は、IR の単位一つ（引数 `unit`）か、その単位から求めた材料を確かめ、規則一つの誤りを返す。
+ * - 判定の葉（`valid` で始まる名前）は、段の単位一つ（引数 `unit`）か、その単位から求めた材料を確かめ、規則一つの誤りを返す。
  *   戻り値の型の絞り込みが、その規則。引数 `program` は、ほかの宣言を引くための IR。
- * - 段の葉は、`calls` の op: 本体を持たず、IR から、その段の単位を取り出して、材料を求める葉と、判定の葉だけを呼ぶ。
+ * - 段の葉は、`calls` の op: 本体を持たず、その段の単位を取り出して、材料を求める葉と、判定の葉だけを呼ぶ。単位は、IR から
+ *   取り出す（段 `targeted` だけは、引数 `emitting` から）。別のプロジェクトから読んだ宣言は、単位にしない
+ *   （`Requirement.LINT_REQ4`）。
  *
  *   | 段 | 単位 |
  *   |---|---|
@@ -18,13 +20,13 @@
  *   | `signed` | op 一つの頭（節と、付けたデコレータ） |
  *   | `wired` | op 一つの、配線の本体か `calls` の節と、例外一つの本体と、`decorator fn` 一つの本体 |
  *   | `branched` | op 一つの、配線の本体の分かれ道（受けた例外の分類、`disjoint`） |
+ *   | `targeted` | 出力の単位（`Target`）一つ |
  *
  * - `hozo.diagnostics.Rule` のケースのうち、分類 `Rule` にないものは、次のどれか。
  *   - 診断を出さない規則と、なくした規則。
  *   - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型を付け、名前を解決して見つかる矛盾の規則（`hozo.analyzer.Rule` の
  *     ケース）: IR 生成（`apps/analyzer`）が持つ（決定 LINT_ADR1）。
- *   - 設定だけを見る規則（`CFG_REQ*` の残り）: 設定のツール（`apps/config`）が持つ。
- *   - 仕様と設定を突き合わせる規則（`CFG_REQ2`、`CFG_REQ4`、`CFG_REQ11`、`CFG_REQ15`、`CFG_REQ19`）: 未決: #732。
+ *   - 診断が、設定のファイルを指す規則（`CFG_REQ1` のほかの `CFG_REQ*`）: 設定のツール（`apps/config`）が持つ。
  *   - プラグインが見る規則（`PAGE_REQ*`）。
  */
 namespace hozo.lint {
@@ -51,13 +53,32 @@ namespace hozo.lint {
     LINT_REQ2;
 
     /**
-     * 診断の並びは、段の順（配線 `declarationErrors`、`opErrors` が、段を呼ぶ順）。段の中は、IR の単位の順で、一つの単位の中は、
-     * 段の `calls` に書いた、判定の順。
+     * 診断の並びは、段の順（配線 `declarationErrors`、`opErrors` が、段を呼ぶ順。段 `targeted` は、その後ろ）。段の中は、単位の順で、
+     * 一つの単位の中は、段の `calls` に書いた、判定の順。
      *
-     * - 単位の順は、名前空間の順（`Program.namespaces`）で、その中は、宣言の順（`Namespace.decls`）。種類の違う単位を持つ段でも、同じ。
+     * - IR の単位の順は、名前空間の順（`Program.namespaces`）で、その中は、宣言の順（`Namespace.decls`）。種類の違う単位を持つ段でも、同じ。
      * - `bind` は、どの宣言よりも後ろで、`Program.binds` の順。
+     * - 出力の単位の順は、`Emitting.targets` の順。
      */
     LINT_REQ3;
+
+    /**
+     * 別のプロジェクトから読んだ宣言（`project` を持つ宣言）は、段の単位にしない: その宣言と、その中の所は、誤りにしない。
+     *
+     * 単位の宣言を確かめるときに、名前から引く先としては、読む（決定 LINT_ADR4）。
+     */
+    LINT_REQ4;
+
+    /**
+     * 段 `targeted` が見るのは、出力の単位の、対象の宣言に付けたデコレータ（葉 `attachments`）。
+     *
+     * - 名前空間 N を対象にする単位は、N か、N の祖先の名前のうち、どれかの単位の `namespace` と同じ、いちばん近い名前を、
+     *   `Target.namespace` に持つ単位。グローバルの名前空間は、どの単位の対象でもない。
+     * - 単位の対象の宣言は、単位が対象にする名前空間の宣言のうち、位置のファイルが、`Target.files` か、`Emitting.shared` にあるもの。
+     * - 見るデコレータは、対象の宣言と、そのフィールド（model）と、ケース（分類）に付けたもの。
+     * - 同じ位置の、同じ規則の誤りは、一度だけ: 後ろの単位では、誤りにしない。
+     */
+    LINT_REQ5;
   }
 
   // ---- 誤りと規則 ----
@@ -158,6 +179,12 @@ namespace hozo.lint {
     DISJ_REQ1;
     DISJ_REQ2;
     DISJ_REQ3;
+
+    // 段 `targeted`
+    @configurable("unsupported-decorator", "warning")
+    CFG_REQ2;
+    @configurable("uninterpreted-decorator", "warning")
+    CFG_REQ19;
   }
 
   // ---- 段 `declared`: 宣言一つ ----
@@ -181,7 +208,7 @@ namespace hozo.lint {
   fn validCarriedCalls(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ28>;
 
   /** 段: 宣言ごとに、名前の書き方、`export`、付けたデコレータを確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn declared(program: language.ir.Program): list<LintError on
     Rule.NAME_REQ1 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ13 | Rule.DEC_REQ28>
     calls validNaming, validExported, validExportedArguments, validRepeats, validCarriedCalls;
@@ -198,7 +225,7 @@ namespace hozo.lint {
   fn validBareCases(unit: language.ir.Classify): list<LintError on Rule.CLS_REQ9>;
 
   /** 段: 分類の宣言ごとに、ケースを確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn classified(program: language.ir.Program): list<LintError on
     Rule.CLS_REQ1 | Rule.CLS_REQ2 | Rule.CLS_REQ9>
     calls validCaseNames, validCaseCount, validBareCases;
@@ -224,7 +251,7 @@ namespace hozo.lint {
   fn validDecoratorRelationKind(unit: language.ir.Decorator): list<LintError on Rule.REL_REQ4>;
 
   /** 段: デコレータの宣言ごとに、節、本体を確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn decorated(program: language.ir.Program): list<LintError on
     Rule.DEC_REQ6 | Rule.DEC_REQ17 | Rule.DEC_REQ18 | Rule.DEC_REQ22 | Rule.REL_REQ1 | Rule.REL_REQ4>
     calls validNetThrows, validNoReturn, validBodyClauses, validHint, validDecoratorThrowsOnce, validDecoratorRelationKind;
@@ -247,7 +274,7 @@ namespace hozo.lint {
   fn validBindShape(program: language.ir.Program, unit: language.ir.Bind): list<LintError on Rule.BIND_REQ6>;
 
   /** 段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移の形、効果の例外、`bind` の状態の形を確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn stated(program: language.ir.Program): list<LintError on
     Rule.STATE_REQ3 | Rule.STATE_REQ1 | Rule.STATE_REQ8 | Rule.REL_REQ1 | Rule.BIND_REQ6>
     calls validElement, validTargetOperation, validRowForm, validEffectThrowsOnce, validBindShape;
@@ -391,7 +418,7 @@ namespace hozo.lint {
   fn validValueWrap(head: Head): list<LintError on Rule.DEC_REQ23>;
 
   /** 段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn signed(program: language.ir.Program): list<LintError on
     Rule.STATE_REQ2 | Rule.READS_REQ1 | Rule.STATE_REQ1 | Rule.EFF_REQ2 | Rule.READS_REQ2 | Rule.REL_REQ1 | Rule.REL_REQ2
     | Rule.REL_REQ4 | Rule.DEC_REQ4 | Rule.DEC_REQ5 | Rule.DEC_REQ14 | Rule.DEC_REQ29 | Rule.DEC_REQ20 | Rule.DEC_REQ21
@@ -672,7 +699,7 @@ namespace hozo.lint {
    *   `validReturnBlocks`、`validExceptionBody`。
    * - 本体を持つ `decorator fn`: op の判定のうち、`validValCount`、`validAcyclic`、`validExternCalls` を除くもの。
    */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn wired(program: language.ir.Program, limits: Limits): list<LintError on
     Rule.WIRE_REQ3 | Rule.WIRE_REQ4 | Rule.WIRE_REQ6 | Rule.WIRE_REQ7 | Rule.WIRE_REQ8 | Rule.WIRE_REQ9
     | Rule.WIRE_REQ10 | Rule.WIRE_REQ11 | Rule.WIRE_REQ12 | Rule.WIRE_REQ13 | Rule.WIRE_REQ14 | Rule.WIRE_REQ17
@@ -760,10 +787,60 @@ namespace hozo.lint {
   fn validDisjointRows(found: Disjointed[]): list<LintError on Rule.DISJ_REQ3>;
 
   /** 段: op ごとに、配線の本体の、受けた例外の分類と、`disjoint` の材料を求めて、確かめる */
-  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn branched(program: language.ir.Program): list<LintError on
     Rule.MATCH_REQ9 | Rule.DISJ_REQ1 | Rule.DISJ_REQ2 | Rule.DISJ_REQ3>
     calls caughtMatches, disjoints, validCaughtCases, validDisjointThrows, validDisjointReads, validDisjointRows;
+
+  // ---- 段 `targeted`: 出力の単位一つ ----
+
+  /** 出力の単位（設定の `[[emit]]`）一つ */
+  export model Target {
+    /** 出力する名前空間 */
+    namespace: string;
+    /** 読んだ仕様のファイルのうち、この単位の対象のもののパス */
+    files: string[];
+    /** この単位のトランスパイラが、対応しないデコレータの FQN */
+    unsupported: string[];
+  }
+
+  /** 出力の単位のすべてと、どの単位にも共通のもの */
+  export model Emitting {
+    targets: Target[];
+    /** どの単位でも、対象のファイル: 語彙のファイルのパス */
+    shared: string[];
+    /** 設定の、どれかの単位のトランスパイラが、解釈するデコレータの FQN */
+    interpreted: string[];
+  }
+
+  /** 単位の対象の宣言か、そのフィールドか、ケースに付けたデコレータ一つ */
+  model Attached {
+    application: language.ir.Application;
+    /** 付けた先: 宣言は、名前。フィールドは、`<model の名前>.<フィールドの名前>`。ケースは、`<分類の名前>.<ケースの名前>` */
+    holder: string;
+  }
+
+  /** 単位の対象の宣言に付けたデコレータ（`Requirement.LINT_REQ5`）。IR の順で、宣言、フィールドかケースの順 */
+  @prd.satisfies(Requirement.LINT_REQ5)
+  fn attachments(program: language.ir.Program, unit: Target, emitting: Emitting): Attached[];
+
+  /** 単位が対応しないデコレータ（`Target.unsupported`）を探す。照らすのは、デコレータの FQN と、名前付きなら、その FQN */
+  fn validSupported(found: Attached[], unit: Target): list<LintError on Rule.CFG_REQ2>;
+
+  /**
+   * 本体のない、`@hint` でないデコレータのうち、設定が解釈しないもの（`interpreted` にないもの）を探す。照らすのは、デコレータの
+   * FQN と、名前付きなら、その FQN
+   *
+   * - 指すデコレータの宣言が、IR にない適用は、誤りにしない。
+   * - メッセージは、その宣言で取れる直し方を並べる: 宣言に本体を書く（`decorator fn` だけ）。解釈するトランスパイラを、単位に
+   *   並べる。宣言に `@hint` を付ける（`@entry` も、節も持たない宣言だけ）。
+   */
+  fn validInterpreted(program: language.ir.Program, found: Attached[], interpreted: string[]): list<LintError on Rule.CFG_REQ19>;
+
+  /** 段: 出力の単位ごとに、対象の宣言に付けたデコレータを求めて、確かめる */
+  @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4, Requirement.LINT_REQ5)
+  fn targeted(program: language.ir.Program, emitting: Emitting): list<LintError on Rule.CFG_REQ2 | Rule.CFG_REQ19>
+    calls attachments, validSupported, validInterpreted;
 
   // ---- 診断 ----
 
@@ -820,18 +897,26 @@ namespace hozo.lint {
   // ---- 外に見せる op ----
 
   /**
-   * IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）。
+   * IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）、
+   * 段 `targeted`。
    *
    * @param program 確かめる IR
    * @param limits 配線の本体の上限
    * @param settings 規則の重要度の設定
+   * @param emitting 出力の単位
    */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ2, Requirement.LINT_REQ3)
-  export fn lint(program: language.ir.Program, limits: Limits, settings: Setting[]): hozo.common.Diagnostic[] {
+  export fn lint(
+    program: language.ir.Program,
+    limits: Limits,
+    settings: Setting[],
+    emitting: Emitting
+  ): hozo.common.Diagnostic[] {
     val declarations = declarationErrors(program);
     val ops = opErrors(program, limits);
+    val units = targeted(program, emitting);
     val errors: LintError[];
-    for (val part of [declarations, ops]) {
+    for (val part of [declarations, ops, units]) {
       for (val error of part) {
         errors collect error;
       }

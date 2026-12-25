@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR4）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR9）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR4 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR9 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -155,5 +155,120 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR2, Decision000.CONFIG_ADR3)
     @adr.proposed
     CONFIG_ADR4;
+
+    /**
+     * 設定のツールは、`hozo.toml` の `[hozo].imports` を読み（`Loaded.imports`）、どのファイルにも合わなかった glob を、診断
+     * （`CFG_REQ24`）にする（op `barren`）。glob に合うファイルを探すのは、呼ぶ側。
+     *
+     * ```toml
+     * [hozo]
+     * sources = ["spec/**\/*.hozo"]
+     * imports = ["../shared/*.hozo"]
+     * ```
+     *
+     * - **読む**: `imports` は、文字列の配列。文字列の配列でなければ、診断（`CFG_REQ3`）を一つ返し、値は、空。
+     * - **合うファイルを探す**: 呼ぶ側が、glob ごとに、合ったファイルを集め（`Imported`）、op `barren` に渡す。
+     * - **診断にする**: op `barren` は、合ったファイルが一つもない glob ごとに、診断を一つ返す。診断のファイルは、設定のファイル。
+     *
+     * @adr.context 鍵 `imports` は、一つのプロジェクトの定義が、分かれて置かれているときに、別の場所の `.hozo` を、自分の定義として
+     *   読むためのもの（決定 MAIN_ADR387）。どのファイルにも合わない glob は、設定の誤り（`Rule.CFG_REQ24`）。設定のツールは、
+     *   ファイルに触れない（決定 REPO_ADR166）。設定のツールが、`hozo.toml` から読む鍵は、それを使うツールを足すときに、足す
+     *   （決定 CONFIG_ADR2）。
+     * @adr.consequence 語彙のファイルの、読めなかったものを診断にする op `missing` と、同じ分け方になる: 呼ぶ側がファイルを
+     *   読み、設定のツールが、足りないものを診断にする。glob の合い方（`*` が `/` を越えるか、など）は、呼ぶ側が決める。
+     * @adr.alternative 呼ぶ側が、診断を作る: コード `CFG_REQ24` と、診断のファイルの決まりが、設定のツールの外に出る
+     * @adr.alternative 設定のツールが、すべてのファイルのパスを受け取り、glob に合うかを自分で見る: glob の合い方が、仕様の
+     *   ファイルを選ぶ呼ぶ側と、設定のツールの、二か所に要る
+     */
+    @adr.amends(Decision000.CONFIG_ADR2)
+    @adr.proposed
+    CONFIG_ADR5;
+
+    /**
+     * 設定の鍵 `projects` は、設定のツールが読み（`Loaded.projects`）、呼ぶ側が、たどって、ファイルを読む。たどった結果（`Reach`）
+     * から、解析に渡すプロジェクトと、診断（`CFG_REQ22`、`CFG_REQ23`）を決めるのは、設定のツール（`Requirement.CONFIG_REQ16`）。
+     *
+     * @adr.context 別のプロジェクトを読めない設定は、`Rule.CFG_REQ22`、輪になる設定は、`Rule.CFG_REQ23`。設定のツールは、
+     *   ファイルに触れない（決定 REPO_ADR166）。
+     * @adr.consequence `imports` の op `barren` と、同じ分け方になる（決定 CONFIG_ADR5）: 呼ぶ側が、ファイルを読み、設定の
+     *   ツールが、診断にする。
+     * @adr.alternative 呼ぶ側が、輪と、読めない相手を見つけて、診断を作る: コード `CFG_REQ22`、`CFG_REQ23` と、診断のファイルの
+     *   決まりが、設定のツールの外に出る
+     * @adr.alternative 設定のツールが、たどる: 設定のツールが、ファイルを読むことになる
+     */
+    @adr.amends(Decision000.CONFIG_ADR2)
+    @adr.proposed
+    CONFIG_ADR6;
+
+    /**
+     * 単位（`[[emit]]`）と、オプション（`[options]`）の検査のうち、`hozo.toml` と、プラグインのマニフェストだけで決まるものは、
+     * 設定のツールが確かめる。
+     *
+     * - 設定を読む op `hozo.config.load` が、単位と、`[options]` を読み、知らない鍵と、値の型の違いを、診断（`CFG_REQ3`）にする
+     *   （`Requirement.CONFIG_REQ17`〜`Requirement.CONFIG_REQ19`）。
+     * - op `hozo.config.units` が、使える単位を決め、診断（`CFG_REQ3`、`CFG_REQ5`、`CFG_REQ7`〜`CFG_REQ10`、`CFG_REQ12`〜
+     *   `CFG_REQ14`、`CFG_REQ16`〜`CFG_REQ18`、`CFG_REQ21`）を返す（`Requirement.CONFIG_REQ20`〜`Requirement.CONFIG_REQ27`）。
+     * - 単位ごとに、入っているプラグインに照らした材料（`hozo.config.Resolved`）を、葉が、一度だけ作る。規則ごとの配線は、
+     *   材料から、診断を選ぶだけで、診断のコードは、配線に書く。
+     * - 語彙を選ぶのに使う、トランスパイラの名前は、使える単位のもの（`Requirement.CONFIG_REQ28`）。
+     * - `language` と、`seams` と、`requires` を見るのは、提供するプラグインが、ちょうど一つのトランスパイラだけ。
+     *
+     * @adr.context 設定のツールは、`hozo.toml` と、マニフェストを、語彙を選ぶために、すでに読んでいる（決定 CONFIG_ADR3）。
+     *   決定 CONFIG_ADR2 と CONFIG_ADR3 は、単位を使うツールがないので、単位を確かめないと決めていた。仕様の宣言（IR）を見る検査
+     *   （`CFG_REQ2`、`CFG_REQ4`、`CFG_REQ11`、`CFG_REQ15`、`CFG_REQ19`）は、設定とマニフェストだけでは、決まらない。
+     * @adr.consequence 決定 CONFIG_ADR2 の「ほかの鍵は、読まず、確かめない」と、決定 CONFIG_ADR3 の「設定のツールが診断に
+     *   しない中身」は、単位と、オプションについては、効かなくなる。仕様の宣言を見る検査と、マニフェストの中身の検査（`MAN_REQ1`、`MAN_REQ2`）の持ち主は、決めていない。
+     * @adr.alternative 単位を解決するツールを、新しく作る: ツールと、ツールの間の型（マニフェスト）が、一つずつ増える。`hozo.toml` と
+     *   マニフェストを読む所が、二つになる
+     * @adr.alternative 単位を使うツール（出力）を作るまで、待つ: 単位の書き違いが、それまで、診断にならない
+     * @adr.alternative 規則ごとに、葉が、プラグインに照らして、診断を返す: 名前から、トランスパイラを決める決まりが、葉ごとに
+     *   できる
+     */
+    @adr.amends(Decision000.CONFIG_ADR2, Decision000.CONFIG_ADR3)
+    @adr.proposed
+    CONFIG_ADR7;
+
+    /**
+     * 仕様と、設定の単位（`[[emit]]`）を突き合わせる規則のうち、診断が、設定のファイルを指すもの（`CFG_REQ4`、`CFG_REQ11`）は、
+     * 設定のツールが持つ: op `hozo.config.aimed`。
+     *
+     * - 仕様から要るものは、呼ぶ側が渡す: 単位ごとの、`in` に合ったファイルのパス（`hozo.config.Scoped`）と、仕様にある名前空間の
+     *   名前。設定のツールは、IR も、ファイルも、読まない。
+     * - op `hozo.config.units` は、使える単位ごとの、対応しないデコレータと、設定が解釈するデコレータを返す
+     *   （`Requirement.CONFIG_REQ29`）: リンターに渡すもの（決定 LINT_ADR5）。
+     * - 単位の `in` の、「鍵がない」と「空の配列」は、分けない: どちらも、読んだ仕様のファイルのすべてが、対象。
+     *
+     * @adr.context 決定 CONFIG_ADR7 は、仕様の宣言を見る検査の持ち主を、決めていなかった。`imports` の glob の検査は、合った
+     *   ファイルを、呼ぶ側が渡す形（決定 CONFIG_ADR5）。この二つの規則の診断は、位置を持たず、設定のファイルを指す。リンターの
+     *   誤りは、仕様の位置を持つ。
+     * @adr.consequence 設定のファイルを指す診断は、どれも、設定のツールが返す。仕様の位置を指す二つの規則（`CFG_REQ2`、
+     *   `CFG_REQ19`）は、リンターが持つ（決定 LINT_ADR5）。`CFG_REQ15` の持ち主は、決めていない。
+     * @adr.alternative リンターが、設定のファイルを指す診断も返す: リンターの誤りに、位置のないものができ、設定のファイルの
+     *   パスを、リンターが受け取ることになる
+     * @adr.alternative 設定のツールが、IR を受け取る: 設定のツールが、IR の型に依り、名前空間の名前のほかの所まで、読めてしまう
+     */
+    @adr.amends(Decision000.CONFIG_ADR7)
+    @adr.proposed
+    CONFIG_ADR8;
+
+    /**
+     * 型の置き場の規則（`CFG_REQ15`）は、設定のツールが持つ: op `hozo.config.housed`。
+     *
+     * - 仕様から要るものは、呼ぶ側が渡す: 宣言ごとの、名前空間、ファイル、op か、`uses` の写し（`hozo.config.Declared`）。
+     *   設定のツールは、IR を読まない。
+     * - 読む側の設定の外にある置き場（語彙の持ち主の単位、別のプロジェクトの単位）も、呼ぶ側が渡す（`hozo.config.Abroad`）。
+     *   呼ぶ側は、op `hozo.config.homes` で、作る。
+     * - op `hozo.config.units` は、使える単位ごとに、ちょうど一つに決まったベースを返す（`hozo.config.Target.base`）。
+     *
+     * @adr.context 決定 CONFIG_ADR8 は、`CFG_REQ15` の持ち主を、決めていなかった。この規則の診断は、位置を持たず、設定の
+     *   ファイルを指す。出力が使う宣言は、IR が、宣言ごとに持つ（決定 LANG_ADR513）。
+     * @adr.consequence 語彙の持ち主の設定と、別のプロジェクトの設定を読んで、単位を確かめるのは、呼ぶ側。
+     * @adr.alternative リンターが持つ: リンターの誤りに、位置のないものができる（決定 CONFIG_ADR8 が、採らなかった形）
+     * @adr.alternative 設定のツールが、語彙の持ち主の設定と、別のプロジェクトの設定を、自分で読む: 設定のツールが、ファイルを
+     *   読むことになる（決定 CONFIG_ADR8 は、読まないと決めている）
+     */
+    @adr.amends(Decision000.CONFIG_ADR8)
+    @adr.proposed
+    CONFIG_ADR9;
   }
 }

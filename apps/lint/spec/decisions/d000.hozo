@@ -1,9 +1,9 @@
-// 作り直す hozoc の、リンター（apps/lint）の決定の記録（LINT_ADR1〜LINT_ADR3）。名前空間 hozo.decisions.lint。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、リンター（apps/lint）の決定の記録（LINT_ADR1〜LINT_ADR5）。名前空間 hozo.decisions.lint。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.lint {
-  /** 作り直す hozoc の、リンター（apps/lint）の決定。LINT_ADR1〜LINT_ADR3 */
+  /** 作り直す hozoc の、リンター（apps/lint）の決定。LINT_ADR1〜LINT_ADR5 */
   export classify Decision000 of never {
     /**
      * リンターの op `hozo.lint.lint` は、IR（`language.ir.Program`）と、配線の本体の上限（`hozo.lint.Limits`）と、規則の重さの設定
@@ -117,5 +117,60 @@ namespace hozo.decisions.lint {
      */
     @adr.proposed
     LINT_ADR3;
+
+    /**
+     * リンターは、別のプロジェクトから読んだ宣言（IR の `project` を持つ宣言）を、確かめない。
+     *
+     * ```hozo
+     * // 読む側（設定の projects に、other を書いた）
+     * namespace a {
+     *   fn f(item: b.Item): b.Item;
+     * }
+     * ```
+     *
+     * ```hozo
+     * // other の仕様: 型の名前 item は、NAME_REQ1 に反する
+     * namespace b {
+     *   export model Item { id: string; }
+     *   model item { id: string; }
+     * }
+     * ```
+     *
+     * 読む側を確かめるとき、`b.item` は、診断にならない。`a.f` の引数の型 `b.Item` は、IR から引いて、読む。
+     *
+     * @adr.context IR は、読む側の宣言と、別のプロジェクトの宣言を、同じ形で持つ（決定 ANALYZER_ADR38）。リンターが受け取る
+     *   上限と、規則の重さの設定は、読む側の設定のもの（決定 LINT_ADR1）。別のプロジェクトは、自分の設定で、確かめる。
+     * @adr.consequence 別のプロジェクトに、リンターの規則に反する所があっても、読む側の診断は、変わらない。その所は、
+     *   別のプロジェクトを確かめたときに、診断になる。
+     * @adr.alternative 別のプロジェクトの宣言も、読む側の設定で確かめる: 別のプロジェクトが切った規則が、読む側では、診断になる
+     * @adr.alternative 別のプロジェクトごとに、その設定で、リンターを呼ぶ: 呼ぶ側が、プロジェクトの数だけリンターを呼び、
+     *   診断を、ファイルで振り分けることになる
+     */
+    @adr.proposed
+    LINT_ADR4;
+
+    /**
+     * 仕様と、設定の単位（`[[emit]]`）を突き合わせる規則のうち、診断が、仕様の位置を指すもの（`CFG_REQ2`、`CFG_REQ19`）は、
+     * リンターが持つ。
+     *
+     * - リンターは、出力の単位（`hozo.lint.Emitting`）を、引数で受け取る: 単位ごとの、名前空間、対象のファイル、対応しない
+     *   デコレータと、設定が解釈するデコレータ。
+     * - 単位ごとに、対象の宣言に付けたデコレータを、葉が、一度だけ求め、規則ごとの判定は、そこから選ぶ（段 `targeted`）。
+     * - どちらの規則も、既定の重要度は、warning で、設定の `[lint]` で変えられる（鍵 `unsupported-decorator`、
+     *   `uninterpreted-decorator`）。
+     * - 二つの単位が、同じ宣言を対象にしても、同じ位置の、同じ規則の誤りは、一度だけ返す: 直す所は、デコレータを付けた一か所。
+     *
+     * @adr.context リンターは、IR だけを受け取っていた（決定 LINT_ADR1）。この二つの規則は、デコレータを付けた位置を指し、
+     *   型を付け、名前を解決して見つかる矛盾ではない。単位の、対象のファイルと、トランスパイラの申告は、設定のツールと、
+     *   コマンドラインが、すでに求めている（決定 CONFIG_ADR7、CONFIG_ADR8）。
+     * @adr.consequence リンターを呼ぶ側は、設定とマニフェストから求めた、出力の単位を渡す。単位のない呼び方では、この段は、誤りを
+     *   作らない。判定の葉が受け取る単位は、IR の単位か、出力の単位（段 `targeted`）。リンターは、設定のファイルも、マニフェストも、読まない。
+     * @adr.alternative 設定のツールが、IR を受け取って確かめる: 設定のツールが、IR の歩き方を持ち、位置のある診断の重要度の設定
+     *   （`[lint]`）を、リンターと別に持つことになる
+     * @adr.alternative コマンドラインの葉が確かめる: 規則の判定が、ツールの外に出て、設計から、どの規則を誰が出すかが、読めない
+     */
+    @adr.amends(Decision000.LINT_ADR1, Decision000.LINT_ADR2)
+    @adr.proposed
+    LINT_ADR5;
   }
 }

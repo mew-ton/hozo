@@ -1,4 +1,4 @@
-// Web IDE の画面仕様とユーザーアクション配線（`plugins/ui` 語彙 決定 UI_ADR1〜UI_ADR3・大原則 5 条 決定 REPO_ADR182・画面骨格 決定 WEBIDE_ADR25・配線 決定 WEBIDE_ADR26・例外対処 決定 WEBIDE_ADR27）。
+// Web IDE の画面仕様とユーザーアクション配線（`plugins/ui` 語彙 決定 UI_ADR1〜UI_ADR3・大原則 5 条 決定 REPO_ADR182・画面骨格 決定 WEBIDE_ADR25・配線 決定 WEBIDE_ADR26・例外対処 決定 WEBIDE_ADR28）。
 // 構成は「全面製図紙主役 ＋ 呼び出し式オーバーレイ（表集中シート・折りたたみドロワー）＋ 必要時のみの 2 面スプリット（例外設計表×配線図 D&D／2 図比較）」。
 // 注: `@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記する。
 
@@ -343,7 +343,7 @@ namespace hozo.ide.ui {
     };
   }
 
-  // ---- ユーザーアクション入口（異常系完結配線・動詞的命名・1 デコレータ 1 責務：決定 UI_ADR3・WEBIDE_ADR21・WEBIDE_ADR26・WEBIDE_ADR27） ----
+  // ---- ユーザーアクション入口（異常系完結配線・動詞的命名・1 デコレータ 1 責務：決定 UI_ADR3・WEBIDE_ADR21・WEBIDE_ADR26・WEBIDE_ADR28） ----
 
   /** ローカルブリッジからワークスペースを取得し、`WasmCore` で再解析してキャンバス View Model へ反映する正常系本体 */
   fn fetchAndProjectOnce() {
@@ -380,7 +380,7 @@ namespace hozo.ide.ui {
   @ui.simulate(renderCanvas)
   @ui.simulate(renderNoticeBanner)
   @recover(http.NetworkError | http.ServerError, showBridgeOfflineNotice)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   export fn visitWorkspaceBoard() {
     syncAndProjectWorkspace();
   }
@@ -439,7 +439,7 @@ namespace hozo.ide.ui {
   @ui.simulate(renderNoticeBanner)
   @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
   @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   export fn editSpecOnCanvas(ops: hozo.ide.core.patch.SpecOp[]) {
     try {
       commitCanvasSpecEdit(ops);
@@ -486,7 +486,7 @@ namespace hozo.ide.ui {
   @ui.simulate(renderSideDrawer)
   @ui.simulate(renderNoticeBanner)
   @recover(hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   export fn previewProposalCandidate(
     proposalId: hozo.ide.core.types.ProposalId,
     candidateId: hozo.ide.core.types.CandidateId
@@ -527,7 +527,7 @@ namespace hozo.ide.ui {
   @ui.simulate(renderNoticeBanner)
   @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
   @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   export fn acceptSelectedProposal(
     proposalId: hozo.ide.core.types.ProposalId,
     candidateId: hozo.ide.core.types.CandidateId?
@@ -580,7 +580,7 @@ namespace hozo.ide.ui {
   @ui.simulate(renderNoticeBanner)
   @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
   @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   export fn rejectSelectedProposal(proposalId: hozo.ide.core.types.ProposalId) {
     try {
       commitProposalReject(proposalId);
@@ -600,7 +600,7 @@ namespace hozo.ide.ui {
   @ui.simulate(renderCanvas)
   @ui.simulate(renderNoticeBanner)
   @recover(http.NetworkError | http.ServerError, showBridgeOfflineNotice)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   export fn reloadWorkspaceAfterConflict() {
     syncAndProjectWorkspace();
   }

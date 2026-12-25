@@ -66,6 +66,8 @@ pub(crate) struct Entry {
     pub(crate) sort: Option<Sort>,
     /// `implicit` の付いた op、read、効果か。
     pub(crate) implicit: bool,
+    /// `export` を書いたか（頭に誤りがあれば、偽）。
+    pub(crate) exported: bool,
 }
 
 /// 参照先としての宣言の種類（RES_REQ4）。
@@ -99,6 +101,22 @@ fn implicit(tree: &Tree) -> bool {
         Tree::Effect(decl) => decl.implicit.is_some(),
         _ => false,
     }
+}
+
+fn exported(tree: &Tree) -> bool {
+    let modifiers = match tree {
+        Tree::Scalar(decl) => &decl.modifiers,
+        Tree::Model(decl) => &decl.modifiers,
+        Tree::Union(decl) => &decl.modifiers,
+        Tree::Exception(decl) => &decl.modifiers,
+        Tree::Classify(decl) => &decl.modifiers,
+        Tree::Op(decl) => &decl.modifiers,
+        Tree::Decorator(DecoratorDecl::Fn(decl)) => &decl.modifiers,
+        Tree::Decorator(DecoratorDecl::For(decl)) => &decl.modifiers,
+        Tree::Decorator(DecoratorDecl::Alias(decl)) => &decl.modifiers,
+        _ => return false,
+    };
+    modifiers.exported.is_some()
 }
 
 fn sort(tree: &Tree) -> Option<Sort> {
@@ -896,6 +914,7 @@ fn headed_file(
                     targets: tree.as_ref().and_then(targets),
                     sort: tree.as_ref().and_then(sort),
                     implicit: tree.as_ref().is_some_and(implicit),
+                    exported: tree.as_ref().is_some_and(exported),
                 });
             }
             let Some(tree) = tree else {

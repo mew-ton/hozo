@@ -1,21 +1,22 @@
-//! 作業ディレクトリ配下の通常ファイル読み取り（状態 `hozo.cli.files`）。
+//! 作業ディレクトリから相対パスで指す通常ファイルの読み取り（状態 `hozo.cli.files`）。
 
+use std::ffi::OsString;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use glob::{MatchOptions, Pattern};
 use hozo_common::generated::SourceFile;
-use hozo_config::generated::VocabularyFile;
+use hozo_config::generated::{Imported, VocabularyFile};
 use hozo_runtime::Error;
 
-use crate::generated::FilesState;
+use crate::generated::{FilesState, Located};
 
 const CONFIG: &str = "hozo.toml";
 
 const MANIFEST: &str = "hozo-plugin.toml";
 
-/// 作業ディレクトリ配下の通常ファイル（問い合わせごとに読み直す）。
+/// 作業ディレクトリから相対パスで指す通常ファイル（問い合わせごとに読み直す）。
 pub(crate) struct Files {
     root: PathBuf,
 }
@@ -30,7 +31,42 @@ impl Files {
     /// 作業ディレクトリ相対の通常ファイルパス一覧（`/` 区切り・辞書順。シンボリックリンクは除外）。
     fn paths(&self) -> io::Result<Vec<String>> {
         let mut paths = Vec::new();
-        walk(&self.root, "", &mut paths)?;
+        walk(&self.root, "", None, &mut paths)?;
+        paths.sort();
+        Ok(paths)
+    }
+
+    /// 畳んだ glob `pattern` に一致する通常ファイルのパス（辞書順。`../` で作業ディレクトリの外も指す）。
+    fn matching(&self, pattern: &str) -> Result<Vec<String>, Error> {
+        // glob として読めない綴りは、どのファイルにも一致しない。
+        let Ok(compiled) = Pattern::new(pattern) else {
+            return Ok(Vec::new());
+        };
+        let parts: Vec<&str> = pattern.split('/').collect();
+        let fixed = parts.iter().take_while(|part| !has_meta(part)).count();
+        let whole = fixed == parts.len();
+        // メタ文字のない先頭のディレクトリは、シンボリックリンクを通らない。
+        let dirs = if whole { fixed - 1 } else { fixed };
+        for end in 1..=dirs {
+            if !is_dir(&self.root.join(parts[..end].join("/"))).map_err(Error::other)? {
+                return Ok(Vec::new());
+            }
+        }
+        if whole {
+            let found = is_file(&self.root.join(pattern)).map_err(Error::other)?;
+            return Ok(found.then(|| pattern.to_string()).into_iter().collect());
+        }
+        // メタ文字のない先頭のディレクトリだけを歩く。`**` がなければ、glob の要素の数より深くは合わない。
+        let base = parts[..fixed].join("/");
+        let depth = (!parts.contains(&"**")).then(|| parts.len() - fixed);
+        let prefix = if base.is_empty() {
+            String::new()
+        } else {
+            format!("{base}/")
+        };
+        let mut paths = Vec::new();
+        walk(&self.root.join(&base), &prefix, depth, &mut paths).map_err(Error::other)?;
+        paths.retain(|path| compiled.matches_with(path, OPTIONS));
         paths.sort();
         Ok(paths)
     }
@@ -46,9 +82,73 @@ impl Files {
             .map(|path| self.read(path).map_err(Error::other))
             .collect()
     }
+
+    /// glob に一致し `excluded` 配下にない通常ファイル（辞書順・重複なし。パスは起点からの相対）。
+    fn sources(&self, patterns: &[String], excluded: &[String]) -> Result<Vec<SourceFile>, Error> {
+        let patterns = patterns
+            .iter()
+            .filter_map(|p| folded(p))
+            .map(|p| Pattern::new(&p).map_err(Error::other))
+            .collect::<Result<Vec<Pattern>, Error>>()?;
+        let mut paths = self.paths().map_err(Error::other)?;
+        paths.retain(|path| {
+            patterns.iter().any(|p| p.matches_with(path, OPTIONS))
+                && !excluded.iter().any(|dir| under(path, dir))
+        });
+        self.read_all(paths)
+    }
+
+    /// glob ごとに、一致し `excluded` 配下にない通常ファイル（辞書順。パスは起点からの相対）。
+    fn imported(&self, patterns: &[String], excluded: &[String]) -> Result<Vec<Imported>, Error> {
+        let mut imported = Vec::new();
+        for pattern in patterns {
+            let mut paths = match folded(pattern) {
+                Some(folded) => self.matching(&folded)?,
+                None => Vec::new(),
+            };
+            paths.retain(|path| !excluded.iter().any(|dir| under(path, dir)));
+            imported.push(Imported {
+                pattern: pattern.clone(),
+                files: self.read_all(paths)?,
+            });
+        }
+        Ok(imported)
+    }
+
+    /// 起点を、今の起点からの相対パス `root` にした読み取り。
+    fn rooted(&self, root: &str) -> Files {
+        Files::new(&self.root.join(root))
+    }
+
+    /// 起点の絶対パスを、`.` と `..` を畳んだ要素の並びにする。
+    fn absolute(&self) -> io::Result<Vec<OsString>> {
+        Ok(collapsed(&std::path::absolute(&self.root)?))
+    }
 }
 
-fn walk(dir: &Path, prefix: &str, paths: &mut Vec<String>) -> io::Result<()> {
+/// `.` と `..` を畳んだ、通常の要素の並び（ルートより上には出ない）。
+fn collapsed(path: &Path) -> Vec<OsString> {
+    let mut parts = Vec::new();
+    for part in path.components() {
+        match part {
+            Component::Normal(name) => parts.push(name.to_os_string()),
+            Component::ParentDir => {
+                parts.pop();
+            }
+            _ => {}
+        }
+    }
+    parts
+}
+
+/// `file` のパス（`root` からの相対パス）を、`root` の起点からの相対パスにする。
+fn rebased(root: &str, file: SourceFile) -> SourceFile {
+    let path = folded(&format!("{root}/{}", file.path)).unwrap_or_default();
+    SourceFile { path, ..file }
+}
+
+/// `dir` の下の通常ファイルを集める。`depth` があれば、その段数より深くは下りない（1 は直下だけ）。
+fn walk(dir: &Path, prefix: &str, depth: Option<usize>, paths: &mut Vec<String>) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let name = entry.file_name().into_string().map_err(|name| {
@@ -59,7 +159,10 @@ fn walk(dir: &Path, prefix: &str, paths: &mut Vec<String>) -> io::Result<()> {
         })?;
         let kind = entry.file_type()?;
         if kind.is_dir() {
-            walk(&entry.path(), &format!("{prefix}{name}/"), paths)?;
+            if depth != Some(1) {
+                let deeper = depth.map(|depth| depth - 1);
+                walk(&entry.path(), &format!("{prefix}{name}/"), deeper, paths)?;
+            }
         } else if kind.is_file() {
             paths.push(format!("{prefix}{name}"));
         }
@@ -92,20 +195,83 @@ impl FilesState for Files {
     /// glob に一致し `excluded` 配下にない通常ファイルを辞書順・重複なしで返す。
     fn source_files(
         &self,
+        root: &String,
         patterns: &Vec<String>,
         excluded: &Vec<String>,
     ) -> Result<Vec<SourceFile>, Error> {
-        let patterns = patterns
-            .iter()
-            .filter_map(|p| folded(p))
-            .map(|p| Pattern::new(&p).map_err(Error::other))
-            .collect::<Result<Vec<Pattern>, Error>>()?;
-        let mut paths = self.paths().map_err(Error::other)?;
-        paths.retain(|path| {
-            patterns.iter().any(|p| p.matches_with(path, OPTIONS))
-                && !excluded.iter().any(|dir| under(path, dir))
-        });
-        self.read_all(paths)
+        let base = self.rooted(root);
+        let found = base.sources(patterns, excluded)?;
+        Ok(found.into_iter().map(|file| rebased(root, file)).collect())
+    }
+
+    /// glob ごとに、一致し `excluded` 配下にない通常ファイルを辞書順で返す。
+    fn imported_files(
+        &self,
+        root: &String,
+        patterns: &Vec<String>,
+        excluded: &Vec<String>,
+    ) -> Result<Vec<Imported>, Error> {
+        let base = self.rooted(root);
+        let found = base.imported(patterns, excluded)?;
+        Ok(found
+            .into_iter()
+            .map(|each| Imported {
+                pattern: each.pattern,
+                files: each
+                    .files
+                    .into_iter()
+                    .map(|file| rebased(root, file))
+                    .collect(),
+            })
+            .collect())
+    }
+
+    /// 絶対パスで畳んだ綴りを、作業ディレクトリからの相対パスに戻す（`/` 始まりの `written` は、どこも指さない）。
+    fn project_at(&self, from: &String, written: &String) -> Result<Located, Error> {
+        if written.starts_with('/') {
+            return Ok(Located {
+                dir: written.clone(),
+                file: None,
+            });
+        }
+        let cwd = self.absolute().map_err(Error::other)?;
+        let mut target = cwd.clone();
+        for part in [from, written].iter().flat_map(|path| path.split('/')) {
+            match part {
+                "" | "." => {}
+                ".." => {
+                    target.pop();
+                }
+                name => target.push(OsString::from(name)),
+            }
+        }
+        let shared = cwd.iter().zip(&target).take_while(|(a, b)| a == b).count();
+        let mut parts = vec!["..".to_string(); cwd.len() - shared];
+        parts.extend(
+            target[shared..]
+                .iter()
+                .map(|part| part.to_string_lossy().into_owned()),
+        );
+        let dir = if parts.is_empty() {
+            ".".to_string()
+        } else {
+            parts.join("/")
+        };
+        let mut real = true;
+        let mut at: PathBuf = std::iter::once(OsString::from("/"))
+            .chain(target[..shared].iter().cloned())
+            .collect();
+        for part in &target[shared..] {
+            at.push(part);
+            real = real && is_dir(&at).map_err(Error::other)?;
+        }
+        let path = folded(&format!("{dir}/{CONFIG}")).unwrap_or_default();
+        let file = if real && is_file(&self.root.join(&path)).map_err(Error::other)? {
+            Some(self.read(path).map_err(Error::other)?)
+        } else {
+            None
+        };
+        Ok(Located { dir, file })
     }
 
     /// `dirs` 順に直下サブディレクトリ（辞書順）の `hozo-plugin.toml` を読む。存在しないディレクトリは無視する。
@@ -152,6 +318,15 @@ fn is_file(path: &Path) -> io::Result<bool> {
     }
 }
 
+/// シンボリックリンクを除いたディレクトリか。
+fn is_dir(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) => Ok(meta.is_dir()),
+        Err(e) if absent(&e) => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
 /// 直下のサブディレクトリ名（辞書順。ディレクトリでなければ空）。
 fn children(dir: &Path) -> io::Result<Vec<String>> {
     let entries = match fs::read_dir(dir) {
@@ -180,14 +355,18 @@ fn absent(e: &io::Error) -> bool {
 }
 
 /// `*`・`?`・`[...]` は `/` を越えず、`.` 始まりの名前にも一致させる。
-const OPTIONS: MatchOptions = MatchOptions {
+pub(crate) const OPTIONS: MatchOptions = MatchOptions {
     case_sensitive: true,
     require_literal_separator: true,
     require_literal_leading_dot: false,
 };
 
-/// `./`・余分な `/`・`a/..` を畳む。作業ディレクトリ外や空になる glob は `None`。
-fn folded(pattern: &str) -> Option<String> {
+fn has_meta(part: &str) -> bool {
+    part.contains(['*', '?', '['])
+}
+
+/// `./`・余分な `/`・`a/..` を畳む（先頭の `..` は残す）。`/` 始まりや空になる glob は `None`。
+pub(crate) fn folded(pattern: &str) -> Option<String> {
     if pattern.starts_with('/') {
         return None;
     }

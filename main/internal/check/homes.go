@@ -57,30 +57,30 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 		reported := map[string]bool{}
 		for _, name := range outs[i] {
 			for _, use := range uses(ix, name, units[i].Files) {
-				if use.project != nil {
-					key := sprintf("%d\x00%s", *use.project, use.namespace)
-					if reported[key] || int(*use.project) >= len(p.Projects) {
+				if use.Project != nil {
+					key := sprintf("%d\x00%s", *use.Project, use.Namespace)
+					if reported[key] || int(*use.Project) >= len(p.Projects) {
 						continue
 					}
-					other := &p.Projects[*use.project]
-					if hasBase(other.Namespaces[use.namespace], units[i].Base) {
+					other := &p.Projects[*use.Project]
+					if hasBase(other.Namespaces[use.Namespace], units[i].Base) {
 						continue
 					}
 					reported[key] = true
 					diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ15", File: file,
 						Message: fmt.Sprintf("%d 番目の [[emit]]（namespace = %q）は、projects で読んだ %s の %s を使うが、%s に、%s を出力する %s の単位がない。"+
 							"%s の hozo.toml に、[[emit]] namespace = %q、transpilers = [%q] の単位を足す",
-							u.Index, u.Namespace, other.Dir, use.decl, other.Dir, displayNamespace(use.namespace), units[i].Base, other.Dir, use.namespace, units[i].Base)})
+							u.Index, u.Namespace, other.Dir, use.Decl, other.Dir, displayNamespace(use.Namespace), units[i].Base, other.Dir, use.Namespace, units[i].Base)})
 					continue
 				}
-				if has[units[i].Base][use.namespace] || reported[use.namespace] {
+				if has[units[i].Base][use.Namespace] || reported[use.Namespace] {
 					continue
 				}
-				reported[use.namespace] = true
+				reported[use.Namespace] = true
 				diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ15", File: file,
 					Message: fmt.Sprintf("%d 番目の [[emit]]（namespace = %q）は %s を使うが、%s を出力する %s の単位がない。"+
 						"[[emit]] namespace = %q、transpilers = [%q] の単位を足す",
-						u.Index, u.Namespace, use.decl, displayNamespace(use.namespace), units[i].Base, use.namespace, units[i].Base)})
+						u.Index, u.Namespace, use.Decl, displayNamespace(use.Namespace), units[i].Base, use.Namespace, units[i].Base)})
 			}
 		}
 	}
@@ -103,39 +103,118 @@ func displayNamespace(ns string) string {
 	return ns
 }
 
-type use struct {
-	namespace string // 宣言の名前空間
-	decl      string // 宣言の FQN
-	project   *int64 // 別のプロジェクトから読んだ宣言なら、Program.projects の添字。読む側の宣言なら nil
-}
-
-// uses は名前空間 nsName の出力が参照する他名前空間（または別プロジェクト）の宣言を最初の一つずつ返す。
-// 型内部は辿るが参照先宣言の中までは辿らない。デコレータ適用・型で決まる分類・他名前空間の op/read/effect 自体は数えない。
-func uses(ix *index, nsName string, files []string) []use {
+// uses は名前空間 nsName の出力が使う、別の名前空間（か、別のプロジェクト）の宣言を、名前空間ごとに、最初の一つずつ返す。
+// op は、files にあるものだけを数える。
+func uses(ix *index, nsName string, files []string) []ir.Use {
 	ns := ix.p.Namespace(nsName)
 	if ns == nil {
 		return nil
 	}
-	var out []use
+	var out []ir.Use
+	seen := map[string]bool{}
+	for _, d := range ns.Decls {
+		if d == nil {
+			continue
+		}
+		if o, ok := d.(ir.Op); ok && !contains(files, o.Span.File) {
+			continue
+		}
+		for _, u := range usesOf(d) {
+			key := u.Namespace
+			if u.Project != nil {
+				key = sprintf("%d\x00%s", *u.Project, u.Namespace)
+			}
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+func usesOf(d ir.Decl) []ir.Use {
+	switch x := d.(type) {
+	case ir.Model:
+		return x.Uses
+	case ir.Scalar:
+		return x.Uses
+	case ir.Union:
+		return x.Uses
+	case ir.Exception:
+		return x.Uses
+	case ir.State:
+		return x.Uses
+	case ir.Read:
+		return x.Uses
+	case ir.Effect:
+		return x.Uses
+	case ir.Classify:
+		return x.Uses
+	case ir.Op:
+		return x.Uses
+	}
+	return nil
+}
+
+// withUses は宣言 d の Uses を埋めた宣言を返す。Uses を持たない種類は、そのまま返す。
+func withUses(ix *index, nsName string, d ir.Decl) ir.Decl {
+	found := declUses(ix, nsName, d)
+	switch x := d.(type) {
+	case ir.Model:
+		x.Uses = found
+		return x
+	case ir.Scalar:
+		x.Uses = found
+		return x
+	case ir.Union:
+		x.Uses = found
+		return x
+	case ir.Exception:
+		x.Uses = found
+		return x
+	case ir.State:
+		x.Uses = found
+		return x
+	case ir.Read:
+		x.Uses = found
+		return x
+	case ir.Effect:
+		x.Uses = found
+		return x
+	case ir.Classify:
+		x.Uses = found
+		return x
+	case ir.Op:
+		x.Uses = found
+		return x
+	}
+	return d
+}
+
+// declUses は名前空間 nsName の宣言 d の出力が使う、別の名前空間（か、別のプロジェクト）の宣言（最初に出た順で、一度ずつ）。
+func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
+	out := []ir.Use{}
+	if ir.Base(d).Project != nil {
+		return out
+	}
 	seen := map[string]bool{}
 	decl := func(fqn string) {
-		d, known := ix.decls[fqn]
+		target, known := ix.decls[fqn]
 		if !known {
 			return
 		}
 		m := ix.namespaceOf(fqn)
-		project := ir.Base(d).Project
-		key := m
-		if project != nil {
-			key = sprintf("%d\x00%s", *project, m)
-		} else if m == nsName {
+		project := ir.Base(target).Project
+		if project == nil && m == nsName {
 			return
 		}
-		if seen[key] {
+		if seen[fqn] {
 			return
 		}
-		seen[key] = true
-		out = append(out, use{namespace: m, decl: fqn, project: project})
+		seen[fqn] = true
+		out = append(out, ir.Use{Decl: fqn, Namespace: m, Project: project})
 	}
 	var typ func(t ir.Type)
 	typ = func(t ir.Type) {
@@ -169,92 +248,108 @@ func uses(ix *index, nsName string, files []string) []use {
 			}
 		}
 	}
-	for _, d := range ns.Decls {
-		if d == nil || ir.Base(d).Project != nil {
-			continue
+	switch x := d.(type) {
+	case ir.Model:
+		for _, f := range x.Fields {
+			typ(f.Type)
 		}
-		switch x := d.(type) {
-		case ir.Model:
-			for _, f := range x.Fields {
-				typ(f.Type)
-			}
-			if x.Index != nil {
-				typ(x.Index.Key)
-				typ(x.Index.Value)
-			}
-		case ir.Scalar:
-			typ(x.Base)
-		case ir.Union:
-			for _, a := range x.Arms {
-				typ(a.Type)
-			}
-		case ir.Exception:
-			params(x.Params)
-		case ir.State:
-			typ(x.Type)
-		case ir.Read:
-			params(x.Params)
-			typ(x.Returns)
-		case ir.Effect:
-			params(x.Params)
-			for _, e := range x.Throws {
-				decl(e)
-			}
-			for _, p := range x.Params {
-				narrowing(p.Type)
-			}
-		case ir.Classify:
-			typ(x.SubjectType())
-			for _, cs := range x.Cases {
-				for _, as := range cs.As {
-					typ(as.Type)
-				}
-			}
-		case ir.Op:
-			if !contains(files, x.Span.File) {
-				continue
-			}
-			signature(&x)
-			for _, e := range x.Signature.Exceptions {
-				decl(e)
-			}
-			if x.Body == nil {
-				narrowing(x.Returns)
-				continue
-			}
-			eachCall(x.Body, func(c *ir.Call) {
-				if callee := ix.op(c.CalledOp()); callee != nil {
-					signature(callee)
-				}
-			})
-			eachMatch(x.Body, func(m *ir.Match) {
-				if cl, ok := ir.As[ir.Classify](ix.decls[m.Classify]); ok && cl.DecidedBy == ir.DecidedPredicate {
-					decl(cl.Name)
-				}
-			})
+		if x.Index != nil {
+			typ(x.Index.Key)
+			typ(x.Index.Value)
 		}
+	case ir.Scalar:
+		typ(x.Base)
+	case ir.Union:
+		for _, a := range x.Arms {
+			typ(a.Type)
+		}
+	case ir.Exception:
+		params(x.Params)
+	case ir.State:
+		typ(x.Type)
+	case ir.Read:
+		params(x.Params)
+		typ(x.Returns)
+	case ir.Effect:
+		params(x.Params)
+		for _, e := range x.Throws {
+			decl(e)
+		}
+		for _, p := range x.Params {
+			narrowing(p.Type)
+		}
+	case ir.Classify:
+		typ(x.SubjectType())
+		for _, cs := range x.Cases {
+			for _, as := range cs.As {
+				typ(as.Type)
+			}
+		}
+	case ir.Op:
+		signature(&x)
+		for _, e := range x.Signature.Exceptions {
+			decl(e)
+		}
+		if x.Body == nil {
+			narrowing(x.Returns)
+			break
+		}
+		eachCall(x.Body, func(c *ir.Call) {
+			if callee := ix.op(c.CalledOp()); callee != nil {
+				signature(callee)
+			}
+		})
+		eachMatch(x.Body, func(m *ir.Match) {
+			if cl, ok := ir.As[ir.Classify](ix.decls[m.Classify]); ok && cl.DecidedBy == ir.DecidedPredicate {
+				decl(cl.Name)
+			}
+		})
 	}
 	return out
 }
 
+// eachCall は配線の本体が呼ぶ op を、書いた順に渡す。match は、アームを書いた順に、ブロックのアームは、中の文の順に辿る。
 func eachCall(w *ir.Wiring, fn func(c *ir.Call)) {
-	expr := func(e ir.Expr) {
+	var stmts func(list []ir.Statement)
+	var expr func(e ir.Expr)
+	expr = func(e ir.Expr) {
 		switch x := e.(type) {
 		case ir.CallExpr:
 			fn(&x.Call)
 		case ir.MatchExpr:
 			for j := range x.Match.Arms {
-				if ce, ok := x.Match.Arms[j].Body.(ir.CallExpr); ok {
-					fn(&ce.Call)
+				switch body := x.Match.Arms[j].Body.(type) {
+				case ir.CallExpr:
+					fn(&body.Call)
+				case ir.BlockBody:
+					stmts(body.Statements)
+					if body.Value != nil {
+						expr(body.Value)
+					}
 				}
 			}
 		}
 	}
-	walkStmts(w.Statements, func(st ir.Statement, _ []int) {
-		if e, _, ok := stmtExpr(st); ok {
-			expr(e)
+	stmts = func(list []ir.Statement) {
+		for _, st := range list {
+			switch s := st.(type) {
+			case ir.DisjointStmt:
+				for _, arm := range s.Arms {
+					stmts(arm.Statements)
+				}
+			case ir.ForStmt:
+				stmts(s.Body)
+			case ir.TryStmt:
+				stmts(s.Body)
+				stmts(s.Catch.Body)
+			default:
+				if e, _, ok := stmtExpr(st); ok {
+					expr(e)
+				}
+			}
 		}
-	})
+	}
+	stmts(w.Statements)
 }
 
 func eachMatch(w *ir.Wiring, fn func(m *ir.Match)) {

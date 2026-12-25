@@ -1,12 +1,16 @@
 //! 名前の段: 宣言の表、名前空間のブロック、宣言の木から作る索引（`Names`）と、それを読む判定の葉。
 //!
-//! どの判定の葉も、仕様のファイル、語彙のファイルの順で、その中は、ファイルの順と宣言の並び（ANALYZER_REQ8）の順に返す。
+//! どの判定の葉も、仕様のファイル、語彙のファイル、別のプロジェクトのファイルの順で、その中は、ファイルの順と宣言の並び
+//! （ANALYZER_REQ8）の順に返す。
 
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
+
+use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 
 use crate::ambient::hozo::analyzer::Tree;
 use crate::applied::Decorations;
-use crate::generated::{Declared, ParseError, Reference, Rule, Token};
+use crate::generated::{Declared, ParseError, ProjectFiles, Reference, Rule, Token};
 use crate::headed::{Entry, Sort};
 use crate::lexeme::piece;
 use crate::message::{error, named};
@@ -14,15 +18,27 @@ use crate::resolve::{uses, Index, Lookup, Place, Use};
 use crate::rivals::clashing;
 use crate::scoped::Heading;
 use crate::table::{claimed, core_named, duplicates, similar, Space};
-use crate::wired::{Placed, Wired};
+use crate::wired::{Placed, Wired, WiredFile};
 
 /// 名前の段の材料（`Names`）。木と表は、段 3 の結果を写さずに共有し、索引は、宣言を写して持つ。
 #[derive(Clone)]
 pub struct Names {
     spec: Wired,
     vocabulary: Wired,
+    /// 別のプロジェクトのファイルを読んだもの（ANALYZER_REQ102）。
+    foreign: Option<Wired>,
+    owners: Rc<Owners>,
     index: Rc<Index>,
     decorations: Rc<Decorations>,
+}
+
+/// 別のプロジェクトと、そのファイル。
+#[derive(Default)]
+struct Owners {
+    /// プロジェクトごとの `dir` と `direct`（渡した順）。
+    projects: Vec<(String, bool)>,
+    /// ファイルのパスから、プロジェクトの添字へ。
+    by_file: HashMap<String, usize>,
 }
 
 fn entries(read: &Wired) -> Vec<&Entry> {
@@ -48,20 +64,49 @@ fn spaces(read: &Wired) -> Vec<Space<'_>> {
 }
 
 pub(crate) fn indexed(spec: &Wired, vocabulary: &Wired) -> Names {
-    let own_spaces = spaces(spec);
-    let supplied_spaces = spaces(vocabulary);
-    let mut index = Index::new(
-        entries(spec).into_iter().chain(entries(vocabulary)),
-        own_spaces
+    assembled(spec, vocabulary, None, Owners::default())
+}
+
+/// ANALYZER_REQ102
+pub(crate) fn foreign_files(projects: &[ProjectFiles]) -> Vec<SourceFile> {
+    let files = projects.iter().flat_map(|project| &project.files);
+    files.cloned().collect()
+}
+
+/// ANALYZER_REQ102
+pub(crate) fn joined(names: &Names, foreign: &Wired, projects: &[ProjectFiles]) -> Names {
+    let listed = projects.iter().enumerate();
+    let owners = Owners {
+        projects: projects
             .iter()
-            .chain(&supplied_spaces)
-            .map(|space| space.heading.name.as_str()),
+            .map(|project| (project.dir.clone(), project.direct))
+            .collect(),
+        by_file: listed
+            .flat_map(|(at, project)| {
+                project
+                    .files
+                    .iter()
+                    .map(move |file| (file.path.clone(), at))
+            })
+            .collect(),
+    };
+    assembled(&names.spec, &names.vocabulary, Some(foreign), owners)
+}
+
+fn assembled(spec: &Wired, vocabulary: &Wired, foreign: Option<&Wired>, owners: Owners) -> Names {
+    let read = || {
+        [Some(spec), Some(vocabulary), foreign]
+            .into_iter()
+            .flatten()
+    };
+    let all_spaces: Vec<Space<'_>> = read().flat_map(spaces).collect();
+    let mut index = Index::new(
+        read().flat_map(entries),
+        all_spaces.iter().map(|space| space.heading.name.as_str()),
     );
     // 対象が state かは、対象の名前の引き当てで決まるので、索引を作った後に分ける
-    let stated: Vec<(&str, &str)> = spec
-        .files
-        .iter()
-        .chain(vocabulary.files.iter())
+    let stated: Vec<(&str, &str)> = read()
+        .flat_map(|read| read.files.iter())
         .flat_map(|file| file.trees.iter().map(move |placed| (file, placed)))
         .filter_map(|(file, placed)| match &placed.tree {
             Tree::Classify(decl) if index.over_states(&file.path, &placed.namespace, decl) => {
@@ -73,13 +118,15 @@ pub(crate) fn indexed(spec: &Wired, vocabulary: &Wired) -> Names {
     for (namespace, name) in stated {
         index.restate(namespace, name);
     }
-    let trees = spec.files.iter().chain(vocabulary.files.iter());
+    let trees = read().flat_map(|read| read.files.iter());
     let placed = trees.flat_map(|file| &file.trees);
     let decorations =
         Decorations::new(placed.map(|placed| (placed.namespace.as_str(), &placed.tree)));
     Names {
         spec: spec.clone(),
         vocabulary: vocabulary.clone(),
+        foreign: foreign.cloned(),
+        owners: Rc::new(owners),
         index: Rc::new(index),
         decorations: Rc::new(decorations),
     }
@@ -94,34 +141,60 @@ impl Names {
         &self.decorations
     }
 
-    /// 頭に誤りのない名前空間のブロック（仕様が先、書いた順）。
+    /// 読んだもの: 仕様、語彙、別のプロジェクトの順。
+    fn read(&self) -> impl Iterator<Item = &Wired> {
+        [&self.spec, &self.vocabulary]
+            .into_iter()
+            .chain(&self.foreign)
+    }
+
+    fn files(&self) -> impl Iterator<Item = &WiredFile> {
+        self.read().flat_map(|read| read.files.iter())
+    }
+
+    /// 別のプロジェクトの宣言の表（渡した順）。
+    fn foreign_entries(&self) -> Vec<&Entry> {
+        self.foreign.iter().flat_map(entries).collect()
+    }
+
+    /// ファイル `path` が、別のプロジェクトのものなら、そのプロジェクトの添字。
+    pub(crate) fn project_of(&self, path: &str) -> Option<usize> {
+        self.owners.by_file.get(path).copied()
+    }
+
+    /// 別のプロジェクトの `dir` と `direct`（渡した順）。
+    pub(crate) fn projects(&self) -> &[(String, bool)] {
+        &self.owners.projects
+    }
+
+    /// ファイル `path` に書いた名前から、宣言 `entry` が見えないか（ANALYZER_REQ102）。
+    pub(crate) fn hidden_from(&self, path: &str, entry: &Entry) -> bool {
+        let shown = |at: usize| entry.exported && self.owners.projects[at].1;
+        self.project_of(path).is_none() && self.project_of(&entry.file).is_some_and(|at| !shown(at))
+    }
+
+    /// 頭に誤りのない名前空間のブロック（仕様、語彙、別のプロジェクトの順で、書いた順）。
     pub(crate) fn headings(&self) -> impl Iterator<Item = &Heading> {
         self.headings_in().map(|(_, heading)| heading)
     }
 
     /// `headings` と同じブロックと、それを書いたファイルのパス。
     pub(crate) fn headings_in(&self) -> impl Iterator<Item = (&str, &Heading)> {
-        let files = self.spec.headed.scoped.files.iter();
-        files
-            .chain(self.vocabulary.headed.scoped.files.iter())
-            .flat_map(|file| {
-                file.headings
-                    .iter()
-                    .map(move |heading| (file.path.as_str(), heading))
-            })
+        let files = self.read().flat_map(|read| read.headed.scoped.files.iter());
+        files.flat_map(|file| {
+            file.headings
+                .iter()
+                .map(move |heading| (file.path.as_str(), heading))
+        })
     }
 
-    /// 仕様と語彙の、ファイルごとの木（仕様が先）。
+    /// ファイルごとの木（仕様、語彙、別のプロジェクトの順）。
     pub(crate) fn trees(&self) -> impl Iterator<Item = (&str, &Placed)> {
-        self.spec
-            .files
-            .iter()
-            .chain(self.vocabulary.files.iter())
-            .flat_map(|file| {
-                file.trees
-                    .iter()
-                    .map(move |placed| (file.path.as_str(), placed))
-            })
+        self.files().flat_map(|file| {
+            file.trees
+                .iter()
+                .map(move |placed| (file.path.as_str(), placed))
+        })
     }
 
     /// 木に書いた名前と位置と、書いた所の名前空間と、その引き当て（書いた順）。
@@ -154,13 +227,71 @@ fn each(rule: Rule, chosen: Vec<&Entry>, say: fn(&str) -> String) -> Vec<ParseEr
         .collect()
 }
 
-/// ANALYZER_REQ5
+/// ANALYZER_REQ5、ANALYZER_REQ102
 pub(crate) fn valid_unique(names: &Names) -> Vec<ParseError> {
-    each(
+    let say = |name: &str| format!("同じスコープに、同じ名前の宣言が、前にある: {name}");
+    let supplied = entries(&names.vocabulary);
+    let foreign = names.foreign_entries();
+    let known: Vec<&Entry> = supplied.iter().chain(&foreign).copied().collect();
+    let mut found = each(
         Rule::ResReq6,
-        duplicates(&entries(&names.spec), &entries(&names.vocabulary)),
-        |name| format!("同じスコープに、同じ名前の宣言が、前にある: {name}"),
-    )
+        duplicates(&entries(&names.spec), &known),
+        say,
+    );
+    found.extend(each(Rule::ResReq6, duplicates(&foreign, &supplied), say));
+    found
+}
+
+/// ANALYZER_REQ102
+pub(crate) fn valid_visible(names: &Names) -> Vec<ParseError> {
+    names
+        .placed_lookups()
+        .filter(|(path, _, found)| match found {
+            Lookup::Found(entry) | Lookup::Reached(entry, _) => names.hidden_from(path, entry),
+            _ => false,
+        })
+        .map(|(path, used, _)| {
+            named(Rule::ResReq1, path, &used.name, |name| {
+                format!(
+                    "{name} は、別のプロジェクトの、見えない宣言を指す（`export` を書いていないか、設定の `projects` に書いていないプロジェクトの宣言）"
+                )
+            })
+        })
+        .collect()
+}
+
+/// 診断のうち、別のプロジェクトのファイルを指さないもの（ANALYZER_REQ102）。
+pub(crate) fn kept(diagnostics: &[Diagnostic], names: &Names) -> Vec<Diagnostic> {
+    let own = |found: &&Diagnostic| {
+        let file = found.file.as_deref();
+        file.is_none_or(|path| names.project_of(path).is_none())
+    };
+    diagnostics.iter().filter(own).cloned().collect()
+}
+
+/// 構文の誤りか、error の診断のあった、別のプロジェクトの `dir`（ANALYZER_REQ102）。
+pub(crate) fn unreadable(diagnostics: &[Diagnostic], names: &Names) -> Vec<String> {
+    let errors = diagnostics
+        .iter()
+        .filter(|found| found.severity == Severity::Error)
+        .filter_map(|found| found.file.as_deref());
+    let headed = names.foreign.iter().map(|read| &read.headed);
+    let scopes = headed.clone().flat_map(|headed| {
+        let files = headed.scoped.files.iter();
+        files.flat_map(|file| file.misplaced.iter())
+    });
+    let heads = headed.flat_map(|headed| headed.files.iter().flat_map(|file| &file.mistakes));
+    let bodies = names.foreign.iter().flat_map(|read| {
+        let files = read.files.iter();
+        files.flat_map(|file| file.mistakes.iter())
+    });
+    let unread = scopes.chain(heads).chain(bodies);
+    let broken: BTreeSet<usize> = errors
+        .chain(unread.map(|mistake| mistake.file.as_str()))
+        .filter_map(|path| names.project_of(path))
+        .collect();
+    let dirs = broken.into_iter().map(|at| names.projects()[at].0.clone());
+    dirs.collect()
 }
 
 /// ANALYZER_REQ16
@@ -181,12 +312,19 @@ pub(crate) fn valid_core_names(names: &Names) -> Vec<ParseError> {
         core_named(&entries(&names.vocabulary)),
         say,
     ));
+    found.extend(each(
+        Rule::ResReq7,
+        core_named(&names.foreign_entries()),
+        say,
+    ));
     found
 }
 
 /// ANALYZER_REQ18
 pub(crate) fn valid_blocks(names: &Names) -> Vec<ParseError> {
-    claimed(&spaces(&names.spec), &spaces(&names.vocabulary))
+    let written = [Some(&names.spec), names.foreign.as_ref()];
+    let written: Vec<Space<'_>> = written.into_iter().flatten().flat_map(spaces).collect();
+    claimed(&written, &spaces(&names.vocabulary))
         .into_iter()
         .map(|space| {
             named(Rule::ResReq8, space.file, &space.heading.label, |_| {
@@ -206,8 +344,11 @@ pub(crate) fn valid_similar(names: &Names) -> Vec<ParseError> {
     };
     let own = entries(&names.spec);
     let supplied = entries(&names.vocabulary);
-    let mut found = each(Rule::ResReq11, similar(&own, &supplied), say);
+    let foreign = names.foreign_entries();
+    let known: Vec<&Entry> = supplied.iter().chain(&foreign).copied().collect();
+    let mut found = each(Rule::ResReq11, similar(&own, &known), say);
     found.extend(each(Rule::ResReq11, similar(&supplied, &[]), say));
+    found.extend(each(Rule::ResReq11, similar(&foreign, &supplied), say));
     found
 }
 
@@ -257,7 +398,8 @@ pub(crate) fn valid_unambiguous(names: &Names) -> Vec<ParseError> {
 pub(crate) fn valid_accepted(names: &Names) -> Vec<ParseError> {
     names
         .placed_lookups()
-        .filter(|(_, used, found)| match found {
+        .filter(|(path, used, found)| match found {
+            Lookup::Found(entry) if names.hidden_from(path, entry) => false,
             Lookup::Found(entry) => entry
                 .sort
                 .is_some_and(|sort| !used.place.accepts(sort, entry.implicit)),
@@ -345,6 +487,11 @@ pub(crate) fn valid_reached(names: &Names) -> Vec<ParseError> {
         .spaced_lookups()
         .filter_map(|(path, namespace, used, found)| {
             let (rule, at, message) = match found {
+                Lookup::Found(entry) | Lookup::Reached(entry, _)
+                    if names.hidden_from(path, entry) =>
+                {
+                    return None
+                }
                 Lookup::Reached(entry, taken) => reached(names, &used, entry, taken, namespace)?,
                 Lookup::Found(entry) if used.place == Place::Transition => {
                     let held = matches!(entry.sort, Some(Sort::State | Sort::States));

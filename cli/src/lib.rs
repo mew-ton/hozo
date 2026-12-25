@@ -8,28 +8,30 @@ use hozo_common::generated::{Diagnostic, SourceFile};
 
 mod diagnostics;
 mod files;
+mod leaves;
 #[rustfmt::skip]
 pub mod generated;
 mod text;
 
-/// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は読まない）。
+/// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は `env` からだけ読む）。
 pub fn run(
     cwd: &Path,
     analyzer: Rc<dyn generated::HozoAnalyzerOps>,
     linter: Rc<dyn generated::HozoLintOps>,
     args: &[String],
+    env: &dyn Fn(&str) -> Option<String>,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> i32 {
     let ops = generated::Impl::new(
-        Rc::new(diagnostics::InOrder),
+        Rc::new(leaves::Pure),
         Rc::new(files::Files::new(cwd)),
         Rc::new(diagnostics::ByErrors),
         analyzer,
         Rc::new(hozo_config::ops()),
         linter,
     );
-    generated::rust_cli::main(&ops, &text::Text, args, &|_| None, stdout, stderr)
+    generated::rust_cli::main(&ops, &text::Text, args, env, stdout, stderr)
 }
 
 impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {
@@ -37,8 +39,9 @@ impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {
         &self,
         files: &Vec<SourceFile>,
         vocabulary: &Vec<SourceFile>,
+        projects: &Vec<hozo_analyzer::generated::ProjectFiles>,
     ) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error> {
-        hozo_analyzer::generated::Impl::analyze(self, files, vocabulary)
+        hozo_analyzer::generated::Impl::analyze(self, files, vocabulary, projects)
     }
 }
 
@@ -48,8 +51,9 @@ impl generated::HozoLintOps for hozo_lint::generated::Impl {
         program: &hozo_ir::generated::Program,
         limits: &hozo_lint::generated::Limits,
         settings: &Vec<hozo_lint::generated::Setting>,
+        emitting: &hozo_lint::generated::Emitting,
     ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
-        hozo_lint::generated::Impl::lint(self, program, limits, settings)
+        hozo_lint::generated::Impl::lint(self, program, limits, settings, emitting)
     }
 }
 
@@ -59,6 +63,14 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         file: &Option<SourceFile>,
     ) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error> {
         hozo_config::generated::Impl::load(self, file)
+    }
+
+    fn barren(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        imported: &Vec<hozo_config::generated::Imported>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::barren(self, loaded, imported)
     }
 
     fn missing(
@@ -75,5 +87,39 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         manifests: &Vec<SourceFile>,
     ) -> Result<hozo_config::generated::Selected, hozo_runtime::Error> {
         hozo_config::generated::Impl::vocabulary(self, loaded, manifests)
+    }
+
+    fn units(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        manifests: &Vec<SourceFile>,
+    ) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
+        hozo_config::generated::Impl::units(self, loaded, manifests)
+    }
+
+    fn aimed(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        scoped: &Vec<hozo_config::generated::Scoped>,
+        namespaces: &Vec<String>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::aimed(self, loaded, scoped, namespaces)
+    }
+
+    fn others(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        reach: &hozo_config::generated::Reach,
+    ) -> Result<hozo_config::generated::Others, hozo_runtime::Error> {
+        hozo_config::generated::Impl::others(self, loaded, reach)
+    }
+
+    fn misread(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        reach: &hozo_config::generated::Reach,
+        faults: &Vec<String>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::misread(self, loaded, reach, faults)
     }
 }

@@ -3,8 +3,9 @@
  *
  * - OS（ファイル、標準出力、終了コード）に触れるのは、このプロジェクトだけ（決定 REPO_ADR166）。
  * - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の契約 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
- * - プロジェクトのルートは、作業ディレクトリ。設定のファイルは、作業ディレクトリの `hozo.toml` だけを見る: 親のディレクトリは、探さず、
- *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。
+ * - プロジェクトのルートは、作業ディレクトリ。読む側の設定のファイルは、作業ディレクトリの `hozo.toml` だけ: 親のディレクトリは、探さず、
+ *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。別のプロジェクトの `hozo.toml` は、設定の `projects` を、たどって読む
+ *   （`Requirement.CLI_REQ14`）。
  * - 表示の形式は、text だけ（`main/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
  */
 namespace hozo.cli {
@@ -12,15 +13,26 @@ namespace hozo.cli {
   classify Requirement of never {
     /**
      * `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
-     * 仕様のファイルと、語彙のファイルを読んで、解析し（`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ
-     * （`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を選ぶときの診断、解析の診断、リンターの診断を、
-     * `main/spec/diagnostics.hozo`「順序」の順に並べたものを、結果にする。
+     * 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
+     * （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
+     * 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
+     * 並べたものを、結果にする。
      *
      * - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
+     * - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
+     *   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
+     * - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
      * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
-     * - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
+     * - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR16）。
+     * - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
+     *   続けて並べる（配線 `selection`）。
      * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
+     * - 使える単位ごとに、仕様のファイルのうち、`in` の glob に合うものを選ぶ（葉 `scopedPaths`）。合うものがない単位と、
+     *   `namespace` が仕様にない単位は、`hozo.config.aimed` が、診断にする（配線 `aimMistakes`）。仕様にある名前空間は、IR の
+     *   名前空間のすべて: 語彙のファイルの名前空間と、別のプロジェクトから読んだ名前空間も、数える。
      * - リンターに渡す上限と、規則の重要度の設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
+     * - リンターに渡す出力の単位は、使える単位ごとの、`namespace`、選んだファイル、対応しないデコレータと、語彙のファイルのパス、
+     *   設定が解釈するデコレータ（配線 `emittingOf`）。
      * - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
      */
     CLI_REQ11;
@@ -34,8 +46,9 @@ namespace hozo.cli {
      * | 上に当たらず、error の診断がある | `Failed` | 例外 `CheckFailed` |
      * | error の診断がない | `Passed` | 成功 |
      *
-     * - 同じ表の、例外 `OutputConflict`（3）と `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ1`、`CFG_REQ9`）を
-     *   返すツールが、ない。上の表は、この二つのコードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+     * - 同じ表の、例外 `OutputConflict`（3）は、持たない: それを決める診断（`CFG_REQ1`）を返すツールが、ない。上の表は、この
+     *   コードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+     * - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
      */
     CLI_REQ12;
 
@@ -45,6 +58,21 @@ namespace hozo.cli {
      * 出す先は、成功なら標準出力、例外 `ConfigInvalid` と `CheckFailed` なら標準エラー。
      */
     CLI_REQ13;
+
+    /**
+     * 設定の `projects` を、たどって（葉 `reached`）、別のプロジェクトの仕様のファイルを、解析に渡す（決定 CLI_ADR15）。
+     *
+     * - たどり方: 読む側の設定の `projects` の一つごとに、作業ディレクトリから、たどった先のディレクトリと、その `hozo.toml` を
+     *   読む（read `projectAt`）。`hozo.toml` があれば、設定として読み、その設定が選ぶ、仕様のファイルを読んで（配線 `opened`）、
+     *   その設定の `projects` を、そのディレクトリから、たどる。
+     * - 同じディレクトリのプロジェクトは、一度だけ読む。
+     * - 別のプロジェクトの仕様のファイルは、そのディレクトリを起点に、読む側と同じに選ぶ（配線 `specFiles`）。
+     * - 解析に渡すプロジェクトと、輪の診断、読めない相手の診断は、`hozo.config.others` が決める。解析が、読めないと返した
+     *   プロジェクト（`hozo.analyzer.Analysis.unreadable`）は、`hozo.config.misread` が、診断にする（配線 `checked`）。
+     * - 別のプロジェクトの設定のうち、使うのは、`sources`、`imports`、`plugin_dirs`、`projects`。語彙と、リンターの設定は、
+     *   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
+     */
+    CLI_REQ14;
   }
 
   /** 設定に誤りがある */
@@ -59,6 +87,8 @@ namespace hozo.cli {
   export model BuildInput {
     /** 検査だけをして、出力しない。`--no-emit=false` は、未決: #732 */
     @cli.flag("no-emit") @cli.required noEmit: boolean;
+    /** プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける */
+    @cli.env("HOZO_PLUGIN_PATH") pluginPath: string?;
   }
 
   /** 誤りのなかった検査の結果 */
@@ -77,31 +107,81 @@ namespace hozo.cli {
     Passed;
   }
 
-  /** 作業ディレクトリの下の、普通のファイル。名前か中身が UTF-8 でないファイルは、未決: #732 */
+  /**
+   * 作業ディレクトリから、相対パスで指す、普通のファイル。名前か中身が UTF-8 でないファイルは、未決: #732
+   */
   state files: list<hozo.common.SourceFile>;
 
   /** 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #732 */
   read fn configFile(): hozo.common.SourceFile? reads files;
 
   /**
-   * glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないもの。パスの辞書順
+   * ディレクトリ `root` の下のファイルのうち、glob のどれかに合い、`excluded` のディレクトリの下にないもの。パスの辞書順
+   *
+   * 返すファイルのパスは、作業ディレクトリからの相対パス: `root` と、`root` からのパスを、つないで畳んだもの。
    *
    * 未決: #732
    *
-   * @param patterns 作業ディレクトリからの glob の並び
-   * @param excluded 除くディレクトリ（作業ディレクトリからの相対パス）
+   * @param root 起点のディレクトリ（作業ディレクトリからの相対パス。作業ディレクトリは、`.`）
+   * @param patterns `root` からの glob の並び
+   * @param excluded 除くディレクトリ（`root` からの相対パス）
    */
-  read fn sourceFiles(patterns: string[], excluded: string[]): hozo.common.SourceFile[] reads files;
+  read fn sourceFiles(root: string, patterns: string[], excluded: string[]): hozo.common.SourceFile[] reads files;
+
+  /**
+   * `patterns` の glob ごとに、合うファイルのうち、`excluded` のディレクトリの下にないもの。並びは、`patterns` の順で、glob の中は、
+   * パスの辞書順
+   *
+   * - glob の起点は、ディレクトリ `root`。`root` の外のファイルにも合う。
+   * - 返すファイルのパスは、作業ディレクトリからの相対パス: `root` と、畳んだ glob の綴りから作ったパスを、つないで畳んだもの。
+   *   作業ディレクトリの外のファイルのパスは、`../` で始まる。
+   * - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob は、どのファイルにも合わない。
+   * - glob として読めない綴り（`[.hozo`）は、どのファイルにも合わない。
+   * - シンボリックリンクは、ファイルも、glob の途中のディレクトリも、合わない。
+   * - 拡張子は、見ない。
+   * - パスは、畳んだ glob の綴りから作る: 作業ディレクトリの外から、中へ戻る glob（`../root/a.hozo`）に合うファイルのパスは、
+   *   `a.hozo` とは、別のパス。
+   * - 読めないディレクトリと、名前か中身が UTF-8 でないファイルは、未決: #732
+   *
+   * @param root 起点のディレクトリ（作業ディレクトリからの相対パス。作業ディレクトリは、`.`）
+   * @param patterns `root` からの glob の並び
+   * @param excluded 除くディレクトリ（`root` からの相対パス）
+   */
+  read fn importedFiles(root: string, patterns: string[], excluded: string[]): hozo.config.Imported[] reads files;
+
+  /** たどった先のディレクトリと、その設定のファイル */
+  model Located {
+    /** ディレクトリ。作業ディレクトリからの相対パスで、同じディレクトリは、どうたどっても、同じ綴り。作業ディレクトリは、`.` */
+    dir: string;
+    /** そのディレクトリの `hozo.toml`。なければ、ない。パスは、作業ディレクトリからの相対パス（`other/hozo.toml`） */
+    file: hozo.common.SourceFile?;
+  }
+
+  /**
+   * ディレクトリ `from` から、`written` で、たどった先のディレクトリと、その `hozo.toml`
+   *
+   * - `Located.dir` は、作業ディレクトリの絶対パスに、`from` と `written` をつなぎ、`.` と `..` を畳んでから、作業ディレクトリ
+   *   からの相対パスに戻したもの: 作業ディレクトリの外は、`../` で始まり、作業ディレクトリが `/work/root` なら、`../root/other` は、
+   *   `other`。綴りを作るときに、シンボリックリンクは、解かない。
+   * - `/` で始まる `written` は、どのディレクトリも指さない: `Located.dir` は、`written` のとおりで、`Located.file` は、ない。
+   * - `hozo.toml` の、シンボリックリンクとディレクトリは、read `configFile` と同じ。たどった先の絶対パスの要素のうち、
+   *   作業ディレクトリの絶対パスと、頭から同じ要素より後ろのどれかが、ディレクトリでないか、シンボリックリンクなら、
+   *   `Located.file` は、ない。
+   *
+   * @param from 起点のディレクトリ（`Located.dir` の綴り）
+   * @param written 設定の `projects` に書いた、`from` からの相対パス
+   */
+  read fn projectAt(from: string, written: string): Located reads files;
 
   /**
    * プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
-   * `dirs` に書いたとおり
+   * `dirs` に書いたとおり。並びは、`dirs` の順で、その中は、名前の辞書順
    *
    * 未決: #732
    *
    * 未決: #732
    *
-   * @param dirs プラグインを探すディレクトリ（作業ディレクトリからの相対パス）
+   * @param dirs プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）
    */
   read fn manifestFiles(dirs: string[]): hozo.common.SourceFile[] reads files;
 
@@ -129,30 +209,191 @@ namespace hozo.cli {
     spec: hozo.common.Diagnostic[]
   ): hozo.common.Diagnostic[];
 
-  /** 読む語彙のファイルを選ぶ: プラグインのマニフェストを読んで、設定のツールに渡す */
+  /**
+   * プラグインを探すディレクトリ: 設定の `plugin_dirs`、その後ろに、`pluginPath` を、OS の、パスの並びの区切りで分けたもの
+   *
+   * - 設定のファイルがなければ、空: プラグインを探さない。
+   * - `pluginPath` の、空の要素は、数えない。
+   *
+   * @param file 作業ディレクトリの設定のファイル
+   * @param loaded 読んだ設定
+   * @param pluginPath 環境変数 `HOZO_PLUGIN_PATH` の値
+   */
   @prd.satisfies(Requirement.CLI_REQ11)
-  fn selection(loaded: hozo.config.Loaded): hozo.config.Selected {
-    val manifests = manifestFiles(loaded.pluginDirs);
-    return hozo.config.vocabulary(loaded, manifests);
+  fn searchDirs(file: hozo.common.SourceFile?, loaded: hozo.config.Loaded, pluginPath: string?): string[];
+
+  /** `listed` のファイルと、`imported` の glob に合ったファイルを、合わせたもの。同じパスのファイルは、一つ。並びは、パスの辞書順 */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn merged(listed: hozo.common.SourceFile[], imported: hozo.config.Imported[]): hozo.common.SourceFile[];
+
+  /** 配線 `specFiles` が返すもの */
+  model SpecFiles {
+    /** 仕様のファイル */
+    files: hozo.common.SourceFile[];
+    /** どのファイルにも合わなかった `imports` の glob の診断 */
+    diagnostics: hozo.common.Diagnostic[];
   }
 
   /**
-   * 解析し、返った IR を、リンターで確かめる。返すのは、解析の診断と、リンターの診断
+   * 仕様のファイルを読む: 設定の `sources` に合うファイルと、`imports` に合うファイル
    *
+   * @param root その設定のプロジェクトのディレクトリ（作業ディレクトリからの相対パス）
+   * @param loaded 読んだ設定
+   */
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ14)
+  fn specFiles(root: string, loaded: hozo.config.Loaded): SpecFiles {
+    val listed = sourceFiles(root, loaded.sources, loaded.pluginDirs);
+    val imported = importedFiles(root, loaded.imports, loaded.pluginDirs);
+    val files = merged(listed, imported);
+    val barren = hozo.config.barren(loaded, imported);
+    return { files: files, diagnostics: barren };
+  }
+
+  /** 配線 `selection` が返すもの */
+  model Selection {
+    /** 読む語彙のファイル */
+    files: hozo.config.VocabularyFile[];
+    /** 使える単位 */
+    targets: hozo.config.Target[];
+    /** 設定が解釈するデコレータの FQN */
+    interpreted: string[];
+    /** 語彙を選ぶときの診断と、単位の診断 */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /**
+   * 読む語彙のファイルを選び、単位を確かめる: プラグインのマニフェストを読んで、設定のツールに渡す。返す診断は、語彙を選ぶときの
+   * 診断と、単位の診断
+   */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn selection(file: hozo.common.SourceFile?, loaded: hozo.config.Loaded, pluginPath: string?): Selection {
+    val dirs = searchDirs(file, loaded, pluginPath);
+    val manifests = manifestFiles(dirs);
+    val chosen = hozo.config.vocabulary(loaded, manifests);
+    val checked = hozo.config.units(loaded, manifests);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [chosen.diagnostics, checked.diagnostics]) {
+      for (val mistake of part) {
+        mistakes collect mistake;
+      }
+    }
+    return { files: chosen.files, targets: checked.targets, interpreted: checked.interpreted, diagnostics: mistakes };
+  }
+
+  /** 配線 `opened` が返すもの */
+  model Opening {
+    /** 読んだ設定 */
+    loaded: hozo.config.Loaded;
+    /** その設定が選ぶ、仕様のファイル */
+    files: hozo.common.SourceFile[];
+    /** どのファイルにも合わなかった `imports` の glob の診断 */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /**
+   * 別のプロジェクト一つを読む: 設定と、その設定が選ぶ、仕様のファイル
+   *
+   * @param dir プロジェクトのディレクトリ（`Located.dir`）
+   * @param file そのディレクトリの `hozo.toml`
+   */
+  @prd.satisfies(Requirement.CLI_REQ14)
+  fn opened(dir: string, file: hozo.common.SourceFile): Opening {
+    val loaded = hozo.config.load(file);
+    val spec = specFiles(dir, loaded);
+    return { loaded: loaded, files: spec.files, diagnostics: spec.diagnostics };
+  }
+
+  /**
+   * 設定の `projects` を、たどる（`Requirement.CLI_REQ14` の、たどり方）。
+   *
+   * - `Reach.own` は、`.`。
+   * - `Reach.direct` と `Opened.reads` は、たどった先の `Located.dir`。
+   * - `hozo.toml` のないディレクトリの `Opened` は、設定がなく、`reads`、`files`、`diagnostics` が、空。
+   * - `Reach.projects` の、直接の相手の後ろは、読む側に近い順。同じ近さなら、たどった順。
+   *
+   * @param loaded 読む側の、読んだ設定
+   */
+  @prd.satisfies(Requirement.CLI_REQ14)
+  fn reached(loaded: hozo.config.Loaded): hozo.config.Reach calls projectAt, opened;
+
+  /**
+   * `files` のうち、glob のどれかに合うファイルのパス。`patterns` が空なら、`files` のすべてのパス。並びは、`files` の順
+   *
+   * - glob を照らすのは、ファイルのパス（作業ディレクトリからの相対パス）。`*` は、`/` を越えない。
+   * - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob と、glob として読めない
+   *   綴りは、どのファイルにも合わない。
+   *
+   * @param files 仕様のファイル
+   * @param patterns 作業ディレクトリからの glob の並び
+   */
+  fn scopedPaths(files: hozo.common.SourceFile[], patterns: string[]): string[];
+
+  /** 使える単位ごとに、仕様のファイルのうち、`in` の glob に合うものを選ぶ */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn scopes(targets: hozo.config.Target[], sources: hozo.common.SourceFile[]): hozo.config.Scoped[] {
+    val scoped: hozo.config.Scoped[];
+    for (val target of targets) {
+      val paths = scopedPaths(sources, target.unit.scope);
+      scoped collect { target: target, files: paths };
+    }
+    return scoped;
+  }
+
+  /** 使える単位を、仕様に照らした診断: IR の名前空間の名前を、`hozo.config.aimed` に渡す */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn aimMistakes(
+    loaded: hozo.config.Loaded,
+    scoped: hozo.config.Scoped[],
+    program: language.ir.Program
+  ): hozo.common.Diagnostic[] {
+    val names: string[];
+    for (val each of program.namespaces) {
+      names collect each.name;
+    }
+    return hozo.config.aimed(loaded, scoped, names);
+  }
+
+  /** リンターに渡す、出力の単位 */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn emittingOf(
+    scoped: hozo.config.Scoped[],
+    vocabulary: hozo.common.SourceFile[],
+    interpreted: string[]
+  ): hozo.lint.Emitting {
+    val targets: hozo.lint.Target[];
+    for (val each of scoped) {
+      targets collect { namespace: each.target.unit.namespace, files: each.files, unsupported: each.target.unsupported };
+    }
+    val shared: string[];
+    for (val file of vocabulary) {
+      shared collect file.path;
+    }
+    return { targets: targets, shared: shared, interpreted: interpreted };
+  }
+
+  /**
+   * IR を、設定の単位と、リンターで確かめる。返すのは、`hozo.config.aimed` の診断と、リンターの診断
+   *
+   * @param program 解析が返した IR
    * @param sources 仕様のファイル
    * @param vocabulary 語彙のファイル
    * @param loaded 読んだ設定
+   * @param selected 使える単位と、設定が解釈するデコレータ
    */
   @prd.satisfies(Requirement.CLI_REQ11)
-  fn checked(
+  fn confirmed(
+    program: language.ir.Program,
     sources: hozo.common.SourceFile[],
     vocabulary: hozo.common.SourceFile[],
-    loaded: hozo.config.Loaded
+    loaded: hozo.config.Loaded,
+    selected: Selection
   ): hozo.common.Diagnostic[] {
-    val analysis = hozo.analyzer.analyze(sources, vocabulary);
-    val linted = hozo.lint.lint(analysis.program, loaded.limits, loaded.settings);
+    val scoped = scopes(selected.targets, sources);
+    val aims = aimMistakes(loaded, scoped, program);
+    val emitting = emittingOf(scoped, vocabulary, selected.interpreted);
+    val linted = hozo.lint.lint(program, loaded.limits, loaded.settings, emitting);
     val found: hozo.common.Diagnostic[];
-    for (val part of [analysis.diagnostics, linted]) {
+    for (val part of [aims, linted]) {
       for (val mistake of part) {
         found collect mistake;
       }
@@ -161,17 +402,80 @@ namespace hozo.cli {
   }
 
   /**
-   * 仕様のファイルと、語彙のファイルを読んで、確かめる（配線 `checked`）。返すのは、読めなかった語彙のファイルの診断と、
-   * 配線 `checked` の診断
+   * 解析し、返った IR を、設定の単位と、リンターで確かめる（配線 `confirmed`）。返すのは、解析の診断と、解析が、読めないと返した
+   * プロジェクトの診断と、配線 `confirmed` の診断
+   *
+   * @param sources 仕様のファイル
+   * @param vocabulary 語彙のファイル
+   * @param loaded 読んだ設定
+   * @param reach 設定の `projects` を、たどった結果
+   * @param others 解析に渡す、別のプロジェクト
+   * @param selected 使える単位と、設定が解釈するデコレータ
+   */
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ14)
+  fn checked(
+    sources: hozo.common.SourceFile[],
+    vocabulary: hozo.common.SourceFile[],
+    loaded: hozo.config.Loaded,
+    reach: hozo.config.Reach,
+    others: hozo.config.Other[],
+    selected: Selection
+  ): hozo.common.Diagnostic[] {
+    val projects: hozo.analyzer.ProjectFiles[];
+    for (val other of others) {
+      projects collect { dir: other.dir, direct: other.direct, files: other.files };
+    }
+    val analysis = hozo.analyzer.analyze(sources, vocabulary, projects);
+    val stuck = hozo.config.misread(loaded, reach, analysis.unreadable);
+    val judged = confirmed(analysis.program, sources, vocabulary, loaded, selected);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [analysis.diagnostics, stuck, judged]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * 別のプロジェクトを読んで、確かめる（配線 `checked`）。返すのは、輪の診断、読めない相手の診断、配線 `checked` の診断
+   *
+   * @param sources 仕様のファイル
+   * @param vocabulary 語彙のファイル
+   * @param loaded 読んだ設定
+   * @param selected 使える単位と、設定が解釈するデコレータ
+   */
+  @prd.satisfies(Requirement.CLI_REQ14)
+  fn verified(
+    sources: hozo.common.SourceFile[],
+    vocabulary: hozo.common.SourceFile[],
+    loaded: hozo.config.Loaded,
+    selected: Selection
+  ): hozo.common.Diagnostic[] {
+    val reach = reached(loaded);
+    val others = hozo.config.others(loaded, reach);
+    val checks = checked(sources, vocabulary, loaded, reach, others.projects, selected);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [others.diagnostics, checks]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * 仕様のファイルと、語彙のファイルを読んで、確かめる（配線 `verified`）。返すのは、配線 `specFiles` の診断、読めなかった語彙の
+   * ファイルの診断、配線 `verified` の診断
    */
   @prd.satisfies(Requirement.CLI_REQ11)
-  fn analyzed(loaded: hozo.config.Loaded, selected: hozo.config.Selected): hozo.common.Diagnostic[] {
-    val sources = sourceFiles(loaded.sources, loaded.pluginDirs);
+  fn analyzed(loaded: hozo.config.Loaded, selected: Selection): hozo.common.Diagnostic[] {
+    val spec = specFiles(".", loaded);
     val vocabulary = vocabularyFiles(selected.files);
     val lost = hozo.config.missing(selected.files, vocabulary);
-    val verified = checked(sources, vocabulary, loaded);
+    val checks = verified(spec.files, vocabulary, loaded, selected);
     val found: hozo.common.Diagnostic[];
-    for (val part of [lost, verified]) {
+    for (val part of [spec.diagnostics, lost, checks]) {
       for (val mistake of part) {
         found collect mistake;
       }
@@ -187,7 +491,7 @@ namespace hozo.cli {
   {
     val file = configFile();
     val loaded = hozo.config.load(file);
-    val selected = selection(loaded);
+    val selected = selection(file, loaded, input.pluginPath);
     val found = analyzed(loaded, selected);
     val diagnostics = inOrder(loaded.diagnostics, selected.diagnostics, found);
     return match (diagnostics by Verdict) {

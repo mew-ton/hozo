@@ -938,6 +938,65 @@ pub struct BranchedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
+/// AttachmentsCases は、op hozo.lint.attachments の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait AttachmentsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> AttachmentsCase;
+}
+
+/// AttachmentsCase は、op hozo.lint.attachments の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct AttachmentsCase {
+    pub program: hozo_ir::generated::Program,
+    pub unit: crate::generated::Target,
+    pub emitting: crate::generated::Emitting,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Attached>, hozo_runtime::Error>)>>,
+}
+
+/// ValidSupportedCases は、op hozo.lint.validSupported の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidSupportedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidSupportedCase;
+}
+
+/// ValidSupportedCase は、op hozo.lint.validSupported の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidSupportedCase {
+    pub found: Vec<crate::generated::Attached>,
+    pub unit: crate::generated::Target,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidInterpretedCases は、op hozo.lint.validInterpreted の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidInterpretedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidInterpretedCase;
+}
+
+/// ValidInterpretedCase は、op hozo.lint.validInterpreted の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidInterpretedCase {
+    pub program: hozo_ir::generated::Program,
+    pub found: Vec<crate::generated::Attached>,
+    pub interpreted: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
+}
+
+/// TargetedCases は、op hozo.lint.targeted の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait TargetedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> TargetedCase;
+}
+
+/// TargetedCase は、op hozo.lint.targeted の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct TargetedCase {
+    pub calls: Box<dyn crate::generated::TargetedCalls>,
+    pub program: hozo_ir::generated::Program,
+    pub emitting: crate::generated::Emitting,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
+}
+
 /// ReportedCases は、op hozo.lint.reported の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ReportedCases {
     /// ok は、正常に終わるケース。
@@ -1025,6 +1084,10 @@ pub trait LeafCases {
     fn valid_disjoint_reads(&self) -> &dyn ValidDisjointReadsCases;
     fn valid_disjoint_rows(&self) -> &dyn ValidDisjointRowsCases;
     fn branched(&self) -> &dyn BranchedCases;
+    fn attachments(&self) -> &dyn AttachmentsCases;
+    fn valid_supported(&self) -> &dyn ValidSupportedCases;
+    fn valid_interpreted(&self) -> &dyn ValidInterpretedCases;
+    fn targeted(&self) -> &dyn TargetedCases;
     fn reported(&self) -> &dyn ReportedCases;
 }
 
@@ -1725,6 +1788,46 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.branched/OK", || {
         let k = c.branched().ok();
         let got = leaves.branched(&*k.calls, &k.program);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.attachments/OK", || {
+        let k = c.attachments().ok();
+        let got = leaves.attachments(&k.program, &k.unit, &k.emitting);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.validSupported/OK", || {
+        let k = c.valid_supported().ok();
+        let got = leaves.valid_supported(&k.found, &k.unit);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.validInterpreted/OK", || {
+        let k = c.valid_interpreted().ok();
+        let got = leaves.valid_interpreted(&k.program, &k.found, &k.interpreted);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.targeted/OK", || {
+        let k = c.targeted().ok();
+        let got = leaves.targeted(&*k.calls, &k.program, &k.emitting);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

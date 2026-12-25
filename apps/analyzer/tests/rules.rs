@@ -8,10 +8,12 @@
 //!   （渡すパスは、`VocabularyFile.path`）。
 //! - 返った診断を、例の注釈と、「ファイル、行、重さ、エラーコード」の組の集合で比べる。一覧にないコードの組は、どちらからも
 //!   外す。
+//! - 一覧のコードの診断が、ほかの規則の例でも、注釈と同じことは、`passing_codes_match_in_every_rule` が確かめる。
 //! - 通すエラーコードの注釈のうち、まだ返らないものの一覧は、`PENDING`。一覧の注釈は、比べる前に、注釈の側から外す。
 //!   一覧の組が、どれも、例の注釈にあることは、`pending_annotations_exist` が確かめる。
 //! - 通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、`ok_examples_have_no_diagnostics` が、診断を一つも
-//!   返さないことで確かめる（決定 REPO_ADR181）。例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す。
+//!   返さないことで確かめる（決定 REPO_ADR181）。
+//! - `passing_codes_match_in_every_rule` と `ok_examples_have_no_diagnostics` は、`reads_elsewhere` が真の例を外す。
 
 use std::collections::BTreeSet;
 
@@ -41,6 +43,7 @@ macro_rules! passing {
 
 passing! {
     res_req12 => "RES_REQ12",
+    res_req1 => "RES_REQ1",
     res_req4 => "RES_REQ4",
     res_req5 => "RES_REQ5",
     syn_req1 => "SYN_REQ1",
@@ -135,7 +138,7 @@ fn run_examples(code: &str) {
     suite.finish();
 }
 
-/// どの規則の例でも、通すエラーコードの診断は、注釈と同じ。
+/// どの規則の例でも、通すエラーコードの診断は、注釈と同じ。例の設定が `ELSEWHERE` の鍵を書く例は、外す。
 #[test]
 fn passing_codes_match_in_every_rule() {
     let mut suite = Suite::new();
@@ -144,6 +147,9 @@ fn passing_codes_match_in_every_rule() {
             continue;
         }
         for example in examples(&code) {
+            if reads_elsewhere(&example) {
+                continue;
+            }
             suite.case(&format!("{code}/{}", example.name), || {
                 check_example(&code, &example);
             });
@@ -206,7 +212,7 @@ fn ok_examples_have_no_diagnostics() {
     suite.finish();
 }
 
-/// 通る例の、外す鍵: 表 `[hozo]` の、別の場所の定義を読む鍵。テストは、その定義を `parse` に渡さない（#251）。
+/// 外す例の鍵: 表 `[hozo]` の、別の場所の定義を読む鍵。テストは、その定義を `parse` に渡さない（#251）。
 const ELSEWHERE: &[&str] = &["projects", "imports"];
 
 /// 例の設定が、表 `[hozo]` に、`ELSEWHERE` の鍵のどれかを書く。鍵は、表 `[hozo]` の中の鍵（`projects = …`）か、表の外の、
@@ -246,7 +252,7 @@ fn reads_elsewhere(example: &Example) -> bool {
 }
 
 /// 外す例の見分け方: 表 `[hozo]` の鍵 `projects` と `imports`（引用符の鍵、点でつないだ鍵、見出しの空白とコメントを含む）を書く
-/// 例だけを外し、値の中の綴り、ほかの鍵、ほかの表の同じ名前の鍵では、外さない。外す例は、規則のディレクトリのすべてで、`CFG_REQ22/ok_1`、`CFG_REQ23/ok_1`、`CFG_REQ24/ok_1` だけ。
+/// 例だけを外し、値の中の綴り、ほかの鍵、ほかの表の同じ名前の鍵では、外さない。外す例は、規則のディレクトリのすべてで、`CFG_REQ22`、`CFG_REQ23`、`CFG_REQ24` の例の 9 個だけ。
 #[test]
 fn elsewhere_examples_are_skipped() {
     let example = |config: Option<&str>| Example {
@@ -289,14 +295,24 @@ fn elsewhere_examples_are_skipped() {
             continue;
         }
         for example in examples(&code) {
-            if example.name.starts_with("ok_") && reads_elsewhere(&example) {
+            if reads_elsewhere(&example) {
                 skipped.push(format!("{code}/{}", example.name));
             }
         }
     }
     assert_eq!(
         skipped,
-        vec!["CFG_REQ22/ok_1", "CFG_REQ23/ok_1", "CFG_REQ24/ok_1"]
+        vec![
+            "CFG_REQ22/ng_1",
+            "CFG_REQ22/ng_2",
+            "CFG_REQ22/ng_3",
+            "CFG_REQ22/ok_1",
+            "CFG_REQ23/ng_1",
+            "CFG_REQ23/ng_2",
+            "CFG_REQ23/ok_1",
+            "CFG_REQ24/ng_1",
+            "CFG_REQ24/ok_1"
+        ]
     );
 }
 

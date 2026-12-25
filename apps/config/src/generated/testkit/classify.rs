@@ -68,3 +68,201 @@ pub fn run_named(cases: &dyn crate::generated::NamedCases, x: &dyn NamedExamples
     });
     s.finish();
 }
+
+/// FilledExamples は、分類 hozo.config.Filled の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait FilledExamples {
+    /// complete は、ケース Complete に当たる値。
+    fn complete(&self) -> crate::generated::Unit;
+    /// lacking は、ケース Lacking に当たる値。
+    fn lacking(&self) -> crate::generated::Unit;
+}
+
+/// run_filled は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_filled に渡し、そのケースになることを確かめる。
+pub fn run_filled(cases: &dyn crate::generated::FilledCases, x: &dyn FilledExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Filled/Complete", || {
+        match crate::generated::classify_filled(cases, &x.complete()) {
+            Ok(crate::generated::Filled::Complete) => {}
+            Ok(kind) => panic!("want case Complete, got {}", kind.name()),
+            Err(err) => panic!("want case Complete, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Filled/Lacking", || {
+        match crate::generated::classify_filled(cases, &x.lacking()) {
+            Ok(crate::generated::Filled::Lacking) => {}
+            Ok(kind) => panic!("want case Lacking, got {}", kind.name()),
+            Err(err) => panic!("want case Lacking, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
+/// PlacedExamples は、分類 hozo.config.Placed の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait PlacedExamples {
+    /// inside は、ケース Inside に当たる値。
+    fn inside(&self) -> crate::generated::Unit;
+    /// outside は、ケース Outside に当たる値。
+    fn outside(&self) -> crate::generated::Unit;
+}
+
+/// run_placed は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_placed に渡し、そのケースになることを確かめる。
+pub fn run_placed(cases: &dyn crate::generated::PlacedCases, x: &dyn PlacedExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Placed/Inside", || {
+        match crate::generated::classify_placed(cases, &x.inside()) {
+            Ok(crate::generated::Placed::Inside) => {}
+            Ok(kind) => panic!("want case Inside, got {}", kind.name()),
+            Err(err) => panic!("want case Inside, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Placed/Outside", || {
+        match crate::generated::classify_placed(cases, &x.outside()) {
+            Ok(crate::generated::Placed::Outside) => {}
+            Ok(kind) => panic!("want case Outside, got {}", kind.name()),
+            Err(err) => panic!("want case Outside, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
+/// ShapeExamples は、分類 hozo.config.Shape の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait ShapeExamples {
+    /// sound は、ケース Sound に当たる値。
+    fn sound(&self) -> crate::generated::Unit;
+    /// flawed は、ケース Flawed に当たる値。
+    fn flawed(&self) -> crate::generated::Unit;
+}
+
+/// run_shape は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_shape に渡し、そのケースになることを確かめる。
+pub fn run_shape(cases: &dyn crate::generated::ShapeCases, x: &dyn ShapeExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Shape/Sound", || {
+        match crate::generated::classify_shape(cases, &x.sound()) {
+            Ok(crate::generated::Shape::Sound) => {}
+            Ok(kind) => panic!("want case Sound, got {}", kind.name()),
+            Err(err) => panic!("want case Sound, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Shape/Flawed", || {
+        match crate::generated::classify_shape(cases, &x.flawed()) {
+            Ok(crate::generated::Shape::Flawed) => {}
+            Ok(kind) => panic!("want case Flawed, got {}", kind.name()),
+            Err(err) => panic!("want case Flawed, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
+/// LanguagesExamples は、分類 hozo.config.Languages の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait LanguagesExamples {
+    /// uniform は、ケース Uniform に当たる値。
+    fn uniform(&self) -> crate::generated::Resolved;
+    /// mixed は、ケース Mixed に当たる値。
+    fn mixed(&self) -> crate::generated::Resolved;
+}
+
+/// run_languages は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_languages に渡し、そのケースになることを確かめる。
+pub fn run_languages(cases: &dyn crate::generated::LanguagesCases, x: &dyn LanguagesExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Languages/Uniform", || {
+        match crate::generated::classify_languages(cases, &x.uniform()) {
+            Ok(crate::generated::Languages::Uniform) => {}
+            Ok(kind) => panic!("want case Uniform, got {}", kind.name()),
+            Err(err) => panic!("want case Uniform, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Languages/Mixed", || {
+        match crate::generated::classify_languages(cases, &x.mixed()) {
+            Ok(crate::generated::Languages::Mixed) => {}
+            Ok(kind) => panic!("want case Mixed, got {}", kind.name()),
+            Err(err) => panic!("want case Mixed, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
+/// BasedExamples は、分類 hozo.config.Based の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait BasedExamples {
+    /// unsettled は、ケース Unsettled に当たる値。
+    fn unsettled(&self) -> crate::generated::Resolved;
+    /// single は、ケース Single に当たる値。
+    fn single(&self) -> crate::generated::Resolved;
+    /// baseless は、ケース Baseless に当たる値。
+    fn baseless(&self) -> crate::generated::Resolved;
+    /// crowded は、ケース Crowded に当たる値。
+    fn crowded(&self) -> crate::generated::Resolved;
+}
+
+/// run_based は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_based に渡し、そのケースになることを確かめる。
+pub fn run_based(cases: &dyn crate::generated::BasedCases, x: &dyn BasedExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Based/Unsettled", || {
+        match crate::generated::classify_based(cases, &x.unsettled()) {
+            Ok(crate::generated::Based::Unsettled) => {}
+            Ok(kind) => panic!("want case Unsettled, got {}", kind.name()),
+            Err(err) => panic!("want case Unsettled, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Based/Single", || {
+        match crate::generated::classify_based(cases, &x.single()) {
+            Ok(crate::generated::Based::Single) => {}
+            Ok(kind) => panic!("want case Single, got {}", kind.name()),
+            Err(err) => panic!("want case Single, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Based/Baseless", || {
+        match crate::generated::classify_based(cases, &x.baseless()) {
+            Ok(crate::generated::Based::Baseless) => {}
+            Ok(kind) => panic!("want case Baseless, got {}", kind.name()),
+            Err(err) => panic!("want case Baseless, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Based/Crowded", || {
+        match crate::generated::classify_based(cases, &x.crowded()) {
+            Ok(crate::generated::Based::Crowded) => {}
+            Ok(kind) => panic!("want case Crowded, got {}", kind.name()),
+            Err(err) => panic!("want case Crowded, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
+/// AimExamples は、分類 hozo.config.Aim の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait AimExamples {
+    /// matched は、ケース Matched に当たる値。
+    fn matched(&self) -> crate::generated::Scoped;
+    /// unmatched は、ケース Unmatched に当たる値。
+    fn unmatched(&self) -> crate::generated::Scoped;
+}
+
+/// run_aim は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_aim に渡し、そのケースになることを確かめる。
+pub fn run_aim(cases: &dyn crate::generated::AimCases, x: &dyn AimExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Aim/Matched", || {
+        match crate::generated::classify_aim(cases, &x.matched()) {
+            Ok(crate::generated::Aim::Matched) => {}
+            Ok(kind) => panic!("want case Matched, got {}", kind.name()),
+            Err(err) => panic!("want case Matched, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Aim/Unmatched", || {
+        match crate::generated::classify_aim(cases, &x.unmatched()) {
+            Ok(crate::generated::Aim::Unmatched) => {}
+            Ok(kind) => panic!("want case Unmatched, got {}", kind.name()),
+            Err(err) => panic!("want case Unmatched, got error {}", err),
+        }
+    });
+    s.finish();
+}

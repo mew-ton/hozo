@@ -9,15 +9,16 @@
 //! `main/spec/config.hozo`「形」）から、手で書く。設定の診断のメッセージの文面は、仕様が決めていないので、その行は、
 //! メッセージの前までを比べる。
 
+use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use hozo_analyzer::generated::Analysis;
+use hozo_analyzer::generated::{Analysis, ProjectFiles};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
-use hozo_ir::generated::Program;
-use hozo_lint::generated::{Level, Limits, Setting};
+use hozo_ir::generated::{Namespace, Program};
+use hozo_lint::generated::{Emitting, Level, Limits, Setting, Target};
 use hozo_runtime::testing::Suite;
 use hozoc::generated::rust_design::{run_requirements, Requirements};
 use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake};
@@ -26,6 +27,8 @@ use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake};
 struct Project {
     top: PathBuf,
     root: PathBuf,
+    /// 環境変数 `HOZO_PLUGIN_PATH` の値。
+    plugin_path: RefCell<Option<String>>,
 }
 
 impl Project {
@@ -37,7 +40,22 @@ impl Project {
         let _ = fs::remove_dir_all(&top);
         let root = top.join("root");
         fs::create_dir_all(&root).unwrap();
-        Project { top, root }
+        Project {
+            top,
+            root,
+            plugin_path: RefCell::new(None),
+        }
+    }
+
+    /// 環境変数 `HOZO_PLUGIN_PATH` を、`value` にする。
+    fn plugin_path(&self, value: &str) -> &Project {
+        *self.plugin_path.borrow_mut() = Some(value.to_string());
+        self
+    }
+
+    /// 作業ディレクトリの一つ上のディレクトリからの相対パス `path` の、絶対パス。
+    fn outside(&self, path: &str) -> String {
+        self.top.join(path).to_string_lossy().into_owned()
     }
 
     /// 作業ディレクトリからの相対パス `path` に、中身 `content` のファイルを置く（`../` で、外にも置ける）。
@@ -69,18 +87,36 @@ impl Project {
         self.run_linted(args, parsed, vec![])
     }
 
-    /// `hozoc <args>` を走らせる。解析（`hozo.analyzer.analyze`）は、IR `analyzed_program()` と、診断 `parsed` を返し、
-    /// リンター（`hozo.lint.lint`）は、診断 `linted` を返す。
+    /// `hozoc build --no-emit` を走らせる。解析は、診断を返さず、別のプロジェクトのうち、`unreadable` を、読めないと返す。
+    fn build_unreadable(&self, unreadable: &[&str]) -> Outcome {
+        let unreadable = unreadable.iter().map(ToString::to_string).collect();
+        self.run_analyzed(&["build", "--no-emit"], vec![], unreadable, vec![])
+    }
+
+    /// `hozoc <args>` を走らせる。解析は、診断 `parsed` を返し、リンターは、診断 `linted` を返す。
     fn run_linted(
         &self,
         args: &[&str],
         parsed: Vec<Diagnostic>,
         linted: Vec<Diagnostic>,
     ) -> Outcome {
+        self.run_analyzed(args, parsed, Vec::new(), linted)
+    }
+
+    /// `hozoc <args>` を走らせる。解析（`hozo.analyzer.analyze`）は、IR `analyzed_program()` と、診断 `parsed` と、読めない
+    /// プロジェクト `unreadable` を返し、リンター（`hozo.lint.lint`）は、診断 `linted` を返す。
+    fn run_analyzed(
+        &self,
+        args: &[&str],
+        parsed: Vec<Diagnostic>,
+        unreadable: Vec<String>,
+        linted: Vec<Diagnostic>,
+    ) -> Outcome {
         let analyzer = Rc::new(HozoAnalyzerOpsFake::default());
         analyzer.analyze.returns(Analysis {
             program: analyzed_program(),
             diagnostics: parsed,
+            unreadable,
         });
         let linter = Rc::new(HozoLintOpsFake::default());
         linter.lint.returns(linted);
@@ -92,6 +128,10 @@ impl Project {
             analyzer.clone(),
             linter.clone(),
             &args,
+            &|name| match name {
+                "HOZO_PLUGIN_PATH" => self.plugin_path.borrow().clone(),
+                _ => None,
+            },
             &mut stdout,
             &mut stderr,
         );
@@ -100,11 +140,12 @@ impl Project {
             code,
             stdout: String::from_utf8(stdout).unwrap(),
             stderr: String::from_utf8(stderr).unwrap(),
-            parsed: calls.iter().map(|(files, _)| files.clone()).collect(),
+            parsed: calls.iter().map(|(files, _, _)| files.clone()).collect(),
             vocabulary: calls
-                .into_iter()
-                .map(|(_, vocabulary)| vocabulary)
+                .iter()
+                .map(|(_, vocabulary, _)| vocabulary.clone())
                 .collect(),
+            projects: calls.into_iter().map(|(_, _, projects)| projects).collect(),
             linted: linter.lint.calls(),
         }
     }
@@ -117,7 +158,8 @@ impl Drop for Project {
 }
 
 /// 一度の実行の結果: 終了コード、標準出力、標準エラー、解析が呼ばれるたびに受け取った、仕様のファイルの並び（`parsed`）と、
-/// 語彙のファイルの並び（`vocabulary`）、リンターが呼ばれるたびに受け取った、IR と、上限と、規則の重さの設定（`linted`）。
+/// 語彙のファイルの並び（`vocabulary`）と、別のプロジェクトの並び（`projects`）、リンターが呼ばれるたびに受け取った、IR と、
+/// 上限と、規則の重さの設定（`linted`）。
 #[derive(Debug)]
 struct Outcome {
     code: i32,
@@ -125,7 +167,8 @@ struct Outcome {
     stderr: String,
     parsed: Vec<Vec<SourceFile>>,
     vocabulary: Vec<Vec<SourceFile>>,
-    linted: Vec<(Program, Limits, Vec<Setting>)>,
+    projects: Vec<Vec<ProjectFiles>>,
+    linted: Vec<(Program, Limits, Vec<Setting>, Emitting)>,
 }
 
 impl Outcome {
@@ -133,6 +176,27 @@ impl Outcome {
     fn assert_parsed_paths(&self, want: &[&str]) {
         assert_eq!(self.parsed.len(), 1, "parse must be called once: {self:?}");
         let got: Vec<&str> = self.parsed[0].iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(got, want, "{self:?}");
+    }
+
+    /// 解析が、ちょうど一度、別のプロジェクトの並び `want`（ディレクトリ、直接の相手か、ファイルのパス）で呼ばれたことを確かめる。
+    fn assert_projects(&self, want: &[(&str, bool, &[&str])]) {
+        assert_eq!(
+            self.projects.len(),
+            1,
+            "parse must be called once: {self:?}"
+        );
+        let got: Vec<(&str, bool, Vec<&str>)> = self.projects[0]
+            .iter()
+            .map(|project| {
+                let paths = project.files.iter().map(|f| f.path.as_str()).collect();
+                (project.dir.as_str(), project.direct, paths)
+            })
+            .collect();
+        let want: Vec<(&str, bool, Vec<&str>)> = want
+            .iter()
+            .map(|(dir, direct, paths)| (*dir, *direct, paths.to_vec()))
+            .collect();
         assert_eq!(got, want, "{self:?}");
     }
 
@@ -168,11 +232,24 @@ impl Outcome {
 
     /// リンターが、ちょうど一度、解析が返した IR と、上限 `limits` と、規則の重さの設定 `settings` で呼ばれたことを確かめる。
     fn assert_linted(&self, limits: Limits, settings: &[Setting]) {
+        let got: Vec<(Program, Limits, Vec<Setting>)> = self
+            .linted
+            .iter()
+            .map(|(program, limits, settings, _)| {
+                (program.clone(), limits.clone(), settings.clone())
+            })
+            .collect();
         assert_eq!(
-            self.linted,
+            got,
             vec![(analyzed_program(), limits, settings.to_vec())],
             "{self:?}"
         );
+    }
+
+    /// リンターが、ちょうど一度、出力の単位 `want` で呼ばれたことを確かめる。
+    fn assert_emitting(&self, want: &Emitting) {
+        let got: Vec<&Emitting> = self.linted.iter().map(|(_, _, _, all)| all).collect();
+        assert_eq!(got, vec![want], "{self:?}");
     }
 
     /// 成功: 終了コード 0 で、標準出力が `stdout`、標準エラーは、空。
@@ -196,7 +273,18 @@ impl Outcome {
 fn analyzed_program() -> Program {
     Program {
         version: "the analyzed program".to_string(),
-        namespaces: vec![],
+        namespaces: vec![
+            Namespace {
+                name: "a".to_string(),
+                description: None,
+                decls: vec![],
+            },
+            Namespace {
+                name: "b.deep".to_string(),
+                description: None,
+                decls: vec![],
+            },
+        ],
         binds: vec![],
         projects: vec![],
         vocabulary_owners: vec![],
@@ -471,6 +559,7 @@ impl Requirements for Cli {
             p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\"]\nout = \"gen\"\n")
                 .file("a.hozo", "")
                 .file("gen/g.hozo", "")
+                .file("plugins/p/hozo-plugin.toml", "[[transpiler]]\nname = \"rust\"\n")
                 .file("plugins/p/spec/p.hozo", "")
                 .file("plugins/top.hozo", "");
             let got = p.build(vec![]);
@@ -553,6 +642,175 @@ impl Requirements for Cli {
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[("hozo:plugin/golang/spec/v.hozo", "namespace go {}\n")]);
                 got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "リンターに渡す出力の単位: 使える単位ごとの、namespace、in に合うファイル、対応しないデコレータと、語彙のファイルのパス、設定が解釈するデコレータ",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/a\"\nin = [\"api/*.hozo\", \"./z.hozo\"]\n\n[[emit]]\nnamespace = \"b\"\ntranspilers = [\"go\"]\nout = \"gen/b\"\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\n")
+                    .file("plugins/golang/hozo-plugin.toml", "vocabulary = [\"spec/v.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = [\"go.seam\"]\ninterprets = [\"go.read\"]\nunsupported = [\"go.old\"]\n")
+                    .file("plugins/golang/spec/v.hozo", "namespace go {}\n")
+                    .file("a.hozo", "")
+                    .file("api/b.hozo", "")
+                    .file("api/deep/c.hozo", "")
+                    .file("z.hozo", "");
+                let got = p.build(vec![]);
+                let target = |namespace: &str, files: &[&str]| Target {
+                    namespace: namespace.to_string(),
+                    files: files.iter().map(ToString::to_string).collect(),
+                    unsupported: vec!["go.old".to_string()],
+                };
+                got.assert_emitting(&Emitting {
+                    targets: vec![
+                        target("a", &["api/b.hozo", "z.hozo"]),
+                        target("b", &["a.hozo", "api/b.hozo", "api/deep/c.hozo", "z.hozo"]),
+                    ],
+                    shared: vec!["hozo:plugin/golang/spec/v.hozo".to_string()],
+                    interpreted: vec!["go.read".to_string(), "go.seam".to_string()],
+                });
+                // 使わない単位（3 番目）の診断だけ。
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ5]: "], "1 error, 0 warnings");
+            },
+        );
+
+        t.case(
+            "単位がなければ、リンターに渡す出力の単位は、空",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "");
+                p.build(vec![]).assert_emitting(&Emitting {
+                    targets: vec![],
+                    shared: vec![],
+                    interpreted: vec![],
+                });
+            },
+        );
+
+        t.case(
+            "in の glob に合うファイルがない単位（CFG_REQ11）と、namespace も、その子孫も、IR にない単位（CFG_REQ4）は、hozo.toml の診断で、終わり方は、設定の誤り。リンターの診断と、合わせる",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"b\"\ntranspilers = [\"go\"]\nout = \"gen/b\"\nin = [\"api/*.hozo\"]\n\n[[emit]]\nnamespace = \"lost\"\ntranspilers = [\"go\"]\nout = \"gen/lost\"\n")
+                    .file("plugins/golang/hozo-plugin.toml", "[[transpiler]]\nname = \"go\"\n")
+                    .file("a.hozo", "")
+                    .file("api/deep/c.hozo", "");
+                let linted = error("NS_REQ6", "リンターの誤り", Some("a.hozo"), at(1, 1));
+                let got = p.build_linted(vec![], vec![linted]);
+                got.assert_misconfigured(
+                    &[
+                        "a.hozo:1:1: error[NS_REQ6]: リンターの誤",
+                        "hozo.toml: error[CFG_REQ11]: ",
+                        "hozo.toml: error[CFG_REQ4]: ",
+                    ],
+                    "3 errors, 0 warnings",
+                );
+                assert_eq!(got.linted[0].3.targets[0].files, Vec::<String>::new());
+            },
+        );
+
+        t.case(
+            "in の glob: / で始まるものと、畳むと空になるものと、glob として読めないものは、どのファイルにも合わない。./ と、a/.. は、畳む。imports の、作業ディレクトリの外のファイルにも、合う",
+            || {
+                let p = Project::new();
+                let config = |globs: &str| {
+                    format!("[hozo]\nimports = [\"../shared/*.hozo\"]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\nin = [{globs}]\n")
+                };
+                p.file("plugins/golang/hozo-plugin.toml", "[[transpiler]]\nname = \"go\"\n")
+                    .file("a.hozo", "")
+                    .file("api/b.hozo", "")
+                    .file("../shared/s.hozo", "");
+                let files = |globs: &str| -> Vec<String> {
+                    p.file("hozo.toml", &config(globs));
+                    let got = p.build(vec![]);
+                    got.linted[0].3.targets[0].files.clone()
+                };
+                assert_eq!(files("\"/a.hozo\", \"[\", \".\", \"a/..\""), Vec::<String>::new());
+                assert_eq!(files("\"./api/../a.hozo\""), ["a.hozo"]);
+                assert_eq!(files("\"../shared/*.hozo\", \"api/**\""), ["../shared/s.hozo", "api/b.hozo"]);
+                assert_eq!(files("\"*\""), ["a.hozo"]);
+            },
+        );
+
+        t.case(
+            "環境変数 HOZO_PLUGIN_PATH のディレクトリでも、プラグインを探す: 区切りは、OS の、パスの並びの区切りで、空の要素は、数えない。同じ名前のプラグインは、先に書いたディレクトリのもの",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\", \"db\"]\n")
+                    .file("a.hozo", "")
+                    .file("../one/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../one/http/spec/v.hozo", "h")
+                    .file("../two/db/hozo-plugin.toml", SUPPLYING)
+                    .file("../two/db/spec/v.hozo", "d")
+                    .file("../two/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../two/http/spec/v.hozo", "later");
+                let joined = std::env::join_paths(["", &p.outside("one"), "", &p.outside("two")]);
+                p.plugin_path(joined.unwrap().to_str().unwrap());
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[
+                    ("hozo:plugin/db/spec/v.hozo", "d"),
+                    ("hozo:plugin/http/spec/v.hozo", "h"),
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "同じ名前のプラグインが、plugin_dirs と、環境変数のディレクトリにあれば、plugin_dirs のものを使う",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["http"]))
+                    .file("a.hozo", "")
+                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/http/spec/v.hozo", "inner")
+                    .file("../env/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../env/http/spec/v.hozo", "outer");
+                p.plugin_path(&p.outside("env"));
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "inner")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "環境変数のディレクトリの下の、読めないマニフェストの診断は、パスが、環境変数に書いたとおりの綴りで始まる",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\n")
+                    .file("a.hozo", "")
+                    .file("../env/bad/hozo-plugin.toml", "vocabulary = [\n");
+                let dir = p.outside("env");
+                p.plugin_path(&dir);
+                let got = p.build(vec![]);
+                let line = format!("{dir}/bad/hozo-plugin.toml: error[MAN_REQ3]: ");
+                got.assert_misconfigured(&[&line], "1 error, 0 warnings");
+            },
+        );
+
+        t.case(
+            "環境変数の相対パスのディレクトリは、作業ディレクトリから辿る",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")
+                    .file("a.hozo", "")
+                    .file("../rel/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../rel/http/spec/v.hozo", "h");
+                p.plugin_path("../rel");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "h")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "設定のファイルがなければ、環境変数のディレクトリでも、プラグインを探さない",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "")
+                    .file("../env/bad/hozo-plugin.toml", "vocabulary = [\n");
+                p.plugin_path(&p.outside("env"));
+                p.build(vec![]).assert_passed("0 errors, 0 warnings\n");
             },
         );
 
@@ -674,7 +932,7 @@ impl Requirements for Cli {
         );
 
         t.case(
-            "プラグインを探すのは、plugin_dirs だけ: 書いていなければ、作業ディレクトリの plugins/ のプラグインは、入っていない",
+            "plugin_dirs にも、環境変数にも書いていなければ、作業ディレクトリの plugins/ のプラグインは、入っていない",
             || {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")
@@ -740,7 +998,7 @@ impl Requirements for Cli {
         );
 
         t.case(
-            "語彙のパスが、プラグインのディレクトリの外を指すマニフェストは、MAN_REQ3 で、終わり方は、設定の誤り。外のファイルは、解析に渡さない",
+            "語彙のパスが、プラグインのディレクトリの外を指すマニフェストは、MAN_REQ3 で、終わり方は、設定の誤り。外のファイルは、解析に渡さない。そのプラグインのトランスパイラは、入っていない（CFG_REQ7）",
             || {
                 let p = Project::new();
                 p.file("a.hozo", "")
@@ -756,8 +1014,34 @@ impl Requirements for Cli {
                 got.assert_parsed_paths(&["a.hozo"]);
                 got.assert_vocabulary(&[]);
                 got.assert_misconfigured(
-                    &["plugins/web/hozo-plugin.toml: error[MAN_REQ3]: "],
-                    "1 error, 0 warnings",
+                    &[
+                        "hozo.toml: error[CFG_REQ7]: ",
+                        "plugins/web/hozo-plugin.toml: error[MAN_REQ3]: ",
+                    ],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+
+        t.case(
+            "単位と、オプションの誤りは、hozo.toml の診断で、終わり方は、設定の誤り。仕様のファイルは、解析に渡す",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "").file(
+                    "plugins/p/hozo-plugin.toml",
+                    "[[transpiler]]\nname = \"rust\"\n",
+                );
+                let config = "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[options.idle]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\", \"nope\"]\nout = \"gen\"\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\"]\n";
+                p.file("hozo.toml", config);
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_misconfigured(
+                    &[
+                        "hozo.toml: error[CFG_REQ17]: ",
+                        "hozo.toml: error[CFG_REQ5]: ",
+                        "hozo.toml: error[CFG_REQ7]: ",
+                    ],
+                    "3 errors, 0 warnings",
                 );
             },
         );
@@ -1191,6 +1475,305 @@ impl Requirements for Cli {
                 );
             },
         );
+
+        t.case(
+            "imports に合うファイルを、sources に合うファイルと合わせて、中身と一緒に、解析に渡す",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"a.hozo\"]\nimports = [\"shared/*.hozo\"]\n",
+                )
+                .file("a.hozo", "namespace a {}\n")
+                .file("shared/types.hozo", "namespace a { model User {} }\n")
+                .file("shared/notes.txt", "x")
+                .file("other/b.hozo", "");
+                let got = p.build(vec![]);
+                assert_eq!(
+                    got.parsed,
+                    vec![vec![
+                        source("a.hozo", "namespace a {}\n"),
+                        source("shared/types.hozo", "namespace a { model User {} }\n")
+                    ]],
+                    "{got:?}"
+                );
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "imports は、作業ディレクトリの外のファイルにも合う。パスは、../ で始まる相対パスで、並びは、パスの辞書順",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"*.hozo\"]\nimports = [\"../shared/*.hozo\", \"../top.hozo\"]\n",
+                )
+                .file("a.hozo", "")
+                .file("../shared/types.hozo", "namespace t {}\n")
+                .file("../shared/deep/no.hozo", "")
+                .file("../top.hozo", "")
+                .file("../other.hozo", "");
+                let got = p.build(vec![]);
+                assert_eq!(
+                    got.parsed,
+                    vec![vec![
+                        source("../shared/types.hozo", "namespace t {}\n"),
+                        source("../top.hozo", ""),
+                        source("a.hozo", "")
+                    ]],
+                    "{got:?}"
+                );
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "sources と imports の両方に合うファイルと、imports の二つの glob に合うファイルは、一度だけ渡す",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"**/*.hozo\"]\nimports = [\"shared/*.hozo\", \"./shared/types.hozo\", \"../out/*.hozo\", \"../out/o.hozo\"]\n",
+                )
+                .file("a.hozo", "")
+                .file("shared/types.hozo", "")
+                .file("../out/o.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["../out/o.hozo", "a.hozo", "shared/types.hozo"]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "imports の glob も、* は / を越えず、最後の要素の ** は、その下のすべてに合う",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = []\nimports = [\"../one/*.hozo\", \"../all/**\"]\n",
+                )
+                .file("../one/a.hozo", "")
+                .file("../one/sub/b.hozo", "")
+                .file("../all/c.hozo", "")
+                .file("../all/sub/deep/d.txt", "");
+                p.build(vec![]).assert_parsed_paths(&[
+                    "../all/c.hozo",
+                    "../all/sub/deep/d.txt",
+                    "../one/a.hozo",
+                ]);
+            },
+        );
+
+        t.case(
+            "imports に合うファイルからも、plugin_dirs の下は、除く",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = []\nplugin_dirs = [\"../vendor\", \"plugins\"]\nimports = [\"../*/*.hozo\", \"*/*.hozo\"]\n",
+                )
+                .file("../vendor/v.hozo", "")
+                .file("../kept/k.hozo", "")
+                .file("plugins/w.hozo", "")
+                .file("spec/s.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["../kept/k.hozo", "spec/s.hozo"]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "どのファイルにも合わない imports の glob は、glob ごとに、設定のファイルの CFG_REQ24。ほかのファイルは、解析に渡す",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"a.hozo\"]\nimports = [\"none/*.hozo\", \"shared/*.hozo\", \"../gone.hozo\", \"missing/*.hozo\", \"a.hozo/*.hozo\", \"shared/[.hozo\"]\n",
+                )
+                .file("a.hozo", "")
+                .file("shared/types.hozo", "")
+                .dir("none");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo", "shared/types.hozo"]);
+                got.assert_misconfigured(
+                    &[
+                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ24]: ",
+                    ],
+                    "5 errors, 0 warnings",
+                );
+                assert!(got.stderr.contains("none/*.hozo"), "{got:?}");
+                assert!(got.stderr.contains("../gone.hozo"), "{got:?}");
+                // 歩く先のディレクトリがない glob、歩く先がファイルの glob、glob として読めない綴り。
+                assert!(got.stderr.contains("missing/*.hozo"), "{got:?}");
+                assert!(got.stderr.contains("a.hozo/*.hozo"), "{got:?}");
+                assert!(got.stderr.contains("shared/[.hozo"), "{got:?}");
+                assert_eq!(got.linted.len(), 1, "the linter must be called: {got:?}");
+            },
+        );
+
+        t.case(
+            "/ で始まる glob と、畳むと空になる glob は、どのファイルにも合わない",
+            || {
+                let p = Project::new();
+                let absolute = p.root.join("a.hozo");
+                p.file(
+                    "hozo.toml",
+                    &format!(
+                        "[hozo]\nsources = []\nimports = [{:?}, \"././\", \"sub/..\"]\n",
+                        absolute.to_str().unwrap()
+                    ),
+                )
+                .file("a.hozo", "")
+                .file("sub/b.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&[]);
+                got.assert_misconfigured(
+                    &[
+                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ24]: ",
+                    ],
+                    "3 errors, 0 warnings",
+                );
+                // メッセージの glob は、畳む前の、書いたとおりのもの。
+                assert!(got.stderr.contains("././"), "{got:?}");
+                assert!(got.stderr.contains("sub/.."), "{got:?}");
+            },
+        );
+
+        t.case(
+            "imports に合うのは、普通のファイルだけ: ディレクトリは、合わない",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = []\nimports = [\"../shared/*\", \"../dir.hozo\"]\n",
+                )
+                .dir("../shared/sub.hozo")
+                .dir("../dir.hozo")
+                .file("../shared/t.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["../shared/t.hozo"]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ24]: "], "1 error, 0 warnings");
+            },
+        );
+
+        t.case(
+            "imports を書かなければ、sources に合うファイルだけで、診断は、足さない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"a.hozo\"]\n")
+                    .file("a.hozo", "")
+                    .file("../shared/types.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "imports の glob の診断も、ほかの診断と合わせて、順序の鍵で並べる",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"a.hozo\"]\nimports = [\"none.hozo\"]\n",
+                )
+                .file("a.hozo", "");
+                let got = p.build(vec![error(
+                    "SYN_REQ3",
+                    "読めない",
+                    Some("a.hozo"),
+                    at(1, 1),
+                )]);
+                assert_eq!(got.code, 2, "{got:?}");
+                let lines: Vec<&str> = got.stderr.lines().collect();
+                assert_eq!(lines.len(), 3, "{got:?}");
+                assert_eq!(lines[0], "a.hozo:1:1: error[SYN_REQ3]: 読めない", "{got:?}");
+                assert!(
+                    lines[1].starts_with("hozo.toml: error[CFG_REQ24]: "),
+                    "{got:?}"
+                );
+                assert_eq!(lines[2], "2 errors, 0 warnings", "{got:?}");
+            },
+        );
+
+        t.case(
+            "imports の glob は、メタ文字の後ろに、要素が続いてもよい。途中の ** は、0 個以上のディレクトリに合う",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = []\nimports = [\"../pkgs/*/spec/*.hozo\", \"../deep/**/x.hozo\"]\n",
+                )
+                .file("../pkgs/a/spec/one.hozo", "")
+                .file("../pkgs/b/spec/two.hozo", "")
+                .file("../pkgs/b/spec/sub/no.hozo", "")
+                .file("../pkgs/b/other/no.hozo", "")
+                .file("../pkgs/no.hozo", "")
+                .file("../deep/x.hozo", "")
+                .file("../deep/m/n/x.hozo", "")
+                .file("../deep/m/y.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&[
+                    "../deep/m/n/x.hozo",
+                    "../deep/x.hozo",
+                    "../pkgs/a/spec/one.hozo",
+                    "../pkgs/b/spec/two.hozo",
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "imports の glob は、照らす前に、余分な / と、a/.. を畳む。パスは、畳んだ綴りから作る",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = []\nimports = [\"x/../shared/*.hozo\", \"lib//t.hozo\", \"../out/./o.hozo\"]\n",
+                )
+                .file("shared/s.hozo", "")
+                .file("lib/t.hozo", "")
+                .file("../out/o.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["../out/o.hozo", "lib/t.hozo", "shared/s.hozo"]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "imports に合うのは、普通のファイルだけ: シンボリックリンクは、ファイルも、glob の途中のディレクトリも、合わない",
+            || {
+                use std::os::unix::fs::symlink;
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = []\nimports = [\"../linked/in.hozo\", \"../linked/*.hozo\", \"../real/*.hozo\", \"../real/alias.hozo\", \"../*/in.hozo\"]\n",
+                )
+                .file("../real/in.hozo", "");
+                symlink(p.top.join("real"), p.top.join("linked")).unwrap();
+                symlink(p.top.join("real/in.hozo"), p.top.join("real/alias.hozo")).unwrap();
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["../real/in.hozo"]);
+                got.assert_misconfigured(
+                    &[
+                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ24]: ",
+                    ],
+                    "3 errors, 0 warnings",
+                );
+                assert!(got.stderr.contains("../linked/in.hozo"), "{got:?}");
+                assert!(got.stderr.contains("../linked/*.hozo"), "{got:?}");
+                assert!(got.stderr.contains("../real/alias.hozo"), "{got:?}");
+            },
+        );
     }
 
     fn cli_req12(&self, t: &mut Suite) {
@@ -1405,6 +1988,435 @@ impl Requirements for Cli {
                 );
                 assert_eq!(lines[1], "1 error, 0 warnings", "{got:?}");
                 assert_eq!(lines[2], "", "{got:?}");
+            },
+        );
+    }
+
+    fn cli_req14(&self, t: &mut Suite) {
+        const OWN: &str = "[hozo]\nsources = [\"a.hozo\"]\n";
+        let own = |projects: &str| format!("{OWN}projects = {projects}\n");
+        t.case(
+            "projects を書かなければ、解析に、別のプロジェクトを渡さない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", OWN)
+                    .file("a.hozo", "")
+                    .file("other/hozo.toml", "")
+                    .file("other/b.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_projects(&[]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+        t.case(
+            "直接の相手の hozo.toml を読み、その sources に合うファイルを、解析に渡す。パスは、作業ディレクトリからの相対パス",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"other\"]"))
+                    .file("a.hozo", "")
+                    .file("other/hozo.toml", "[hozo]\nsources = [\"b.hozo\", \"sub/*.hozo\"]\n")
+                    .file("other/b.hozo", "namespace b {}\n")
+                    .file("other/sub/c.hozo", "")
+                    .file("other/skip.hozo", "")
+                    .file("b.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_projects(&[("other", true, &["other/b.hozo", "other/sub/c.hozo"])]);
+                assert_eq!(got.projects[0][0].files[0].content, "namespace b {}\n");
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+        t.case(
+            "相手の設定の projects も、その相手のディレクトリから、たどる。その先は、直接の相手でない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"other\"]"))
+                    .file("a.hozo", "")
+                    .file("other/hozo.toml", "[hozo]\nprojects = [\"../third\"]\n")
+                    .file("other/b.hozo", "")
+                    .file("third/hozo.toml", "")
+                    .file("third/c.hozo", "")
+                    .file("other/third/no.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_projects(&[
+                    ("other", true, &["other/b.hozo", "other/third/no.hozo"]),
+                    ("third", false, &["third/c.hozo"]),
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+        t.case(
+            "作業ディレクトリの外の相手も、読む。ディレクトリと、ファイルのパスは、../ で始まる",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"../out\"]"))
+                    .file("a.hozo", "")
+                    .file(
+                        "../out/hozo.toml",
+                        "[hozo]\nprojects = [\"inner\", \"../root/in\"]\n",
+                    )
+                    .file("../out/x.hozo", "")
+                    .file("../out/inner/hozo.toml", "[hozo]\nsources = [\"y.hozo\"]\n")
+                    .file("../out/inner/y.hozo", "")
+                    .file("in/hozo.toml", "[hozo]\nsources = [\"z.hozo\"]\n")
+                    .file("in/z.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_projects(&[
+                    ("../out", true, &["../out/inner/y.hozo", "../out/x.hozo"]),
+                    ("../out/inner", false, &["../out/inner/y.hozo"]),
+                    ("in", false, &["in/z.hozo"]),
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+        t.case(
+            "相手の仕様のファイルは、相手の imports に合うファイルを足し、相手の plugin_dirs の下を除く",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"other\"]"))
+                    .file("a.hozo", "")
+                    .file(
+                        "other/hozo.toml",
+                        "[hozo]\nimports = [\"../shared/*.hozo\", \"b.hozo\"]\nplugin_dirs = [\"plugins\"]\n",
+                    )
+                    .file("other/b.hozo", "")
+                    .file("other/plugins/p/v.hozo", "")
+                    .file("shared/s.hozo", "")
+                    .file("plugins/q/w.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_projects(&[("other", true, &["other/b.hozo", "shared/s.hozo"])]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+        t.case(
+            "並びは、直接の相手が、設定に書いた順で、その後ろは、読む側に近い順。同じ近さなら、たどった順",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"b\", \"a\"]"))
+                    .file("a.hozo", "")
+                    .file("b/hozo.toml", "[hozo]\nsources = []\nprojects = [\"../t\"]\n")
+                    .file("a/hozo.toml", "[hozo]\nsources = []\nprojects = [\"../u\", \"../b\"]\n")
+                    .file("t/hozo.toml", "[hozo]\nsources = []\nprojects = [\"../v\"]\n")
+                    .file("u/hozo.toml", "[hozo]\nsources = []\n")
+                    .file("v/hozo.toml", "[hozo]\nsources = []\n");
+                let got = p.build(vec![]);
+                got.assert_projects(&[
+                    ("b", true, &[]),
+                    ("a", true, &[]),
+                    ("t", false, &[]),
+                    ("u", false, &[]),
+                    ("v", false, &[]),
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+        t.case(
+            "同じディレクトリは、綴りが違っても、二つの道で届いても、一度だけ読む",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    &own("[\"other\", \"./other\", \"other/\", \"more/../other\", \"../root/other\", \"more\"]"),
+                )
+                .file("a.hozo", "")
+                .file("other/hozo.toml", "[hozo]\nsources = []\nprojects = [\"../third\"]\n")
+                .file("more/hozo.toml", "[hozo]\nsources = []\nprojects = [\"../third\", \"../other\"]\n")
+                .file("third/hozo.toml", "[hozo]\nsources = []\n");
+                let got = p.build(vec![]);
+                got.assert_projects(&[
+                    ("other", true, &[]),
+                    ("more", true, &[]),
+                    ("third", false, &[]),
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+        t.case(
+            "同じディレクトリを、二度書いても、診断は、一つ",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    &own("[\"gone\", \"./gone\", \".\", \"gone/..\"]"),
+                )
+                .file("a.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_misconfigured(
+                    &[
+                        "hozo.toml: error[CFG_REQ22]: ",
+                        "hozo.toml: error[CFG_REQ23]: ",
+                    ],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+        t.case(
+            "hozo.toml のない相手は、CFG_REQ22 一つで、解析に渡さない。解析と、リンターは、呼ぶ",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"gone\", \"other\"]"))
+                    .file("a.hozo", "")
+                    .file("gone/b.hozo", "")
+                    .file("other/hozo.toml", "[hozo]\nsources = []\n");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_projects(&[("other", true, &[])]);
+                got.assert_linted(DEFAULT_LIMITS, &[]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ22]: "], "1 error, 0 warnings");
+                assert!(got.stderr.contains("gone"), "{got:?}");
+            },
+        );
+        t.case(
+            "/ で始まる projects は、どのディレクトリも指さない: CFG_REQ22 一つ",
+            || {
+                let p = Project::new();
+                let outside = p.top.join("abs").display().to_string();
+                let inside = outside.trim_start_matches('/');
+                p.file("hozo.toml", &own(&format!("[\"{outside}\"]")))
+                    .file("a.hozo", "")
+                    .file("../abs/hozo.toml", "[hozo]\nsources = []\n")
+                    .file(&format!("{inside}/hozo.toml"), "[hozo]\nsources = []\n");
+                let got = p.build(vec![]);
+                got.assert_projects(&[]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ22]: "], "1 error, 0 warnings");
+            },
+        );
+        t.case(
+            "相手の hozo.toml は、普通のファイルだけ: ディレクトリと、シンボリックリンクは、ないものとする",
+            || {
+                use std::os::unix::fs::symlink;
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"asdir\", \"linked\"]"))
+                    .file("a.hozo", "")
+                    .dir("asdir/hozo.toml")
+                    .dir("linked")
+                    .file("real.toml", "[hozo]\nsources = []\n");
+                symlink(p.root.join("real.toml"), p.root.join("linked/hozo.toml")).unwrap();
+                let got = p.build(vec![]);
+                got.assert_projects(&[]);
+                got.assert_misconfigured(
+                    &["hozo.toml: error[CFG_REQ22]: ", "hozo.toml: error[CFG_REQ22]: "],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+        t.case(
+            "設定に誤りのある相手と、imports の glob が、どのファイルにも合わない相手は、CFG_REQ22 一つずつ。相手の診断は、出さない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"broken\", \"barren\", \"fine\"]"))
+                    .file("a.hozo", "")
+                    .file("broken/hozo.toml", BROKEN_TOML)
+                    .file("barren/hozo.toml", "[hozo]\nsources = []\nimports = [\"none.hozo\"]\n")
+                    .file("fine/hozo.toml", "[hozo]\nsources = []\nimports = [\"../a.hozo\"]\n");
+                let got = p.build(vec![]);
+                got.assert_projects(&[("fine", true, &["a.hozo"])]);
+                got.assert_misconfigured(
+                    &["hozo.toml: error[CFG_REQ22]: ", "hozo.toml: error[CFG_REQ22]: "],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+        t.case(
+            "相手の先のプロジェクトを読めなければ、直接の相手が、CFG_REQ22 一つ。どちらも、解析に渡さない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"other\"]"))
+                    .file("a.hozo", "")
+                    .file("other/hozo.toml", "[hozo]\nsources = []\nprojects = [\"../third\"]\n")
+                    .file("third/hozo.toml", "[hozo]\nsources = []\nprojects = [\"nowhere\"]\n");
+                let got = p.build(vec![]);
+                got.assert_projects(&[]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ22]: "], "1 error, 0 warnings");
+                assert!(got.stderr.contains("third/nowhere"), "{got:?}");
+            },
+        );
+        for (name, written) in [
+            ("自分のディレクトリ", "[\".\"]"),
+            ("空の文字列", "[\"\"]"),
+            ("作業ディレクトリの外から、戻る綴り", "[\"../root\"]"),
+            ("下のディレクトリから、戻る綴り", "[\"other/..\"]"),
+        ] {
+            t.case(
+                &format!("自分を読む設定は、CFG_REQ23 一つ: {name}"),
+                || {
+                    let p = Project::new();
+                    p.file("hozo.toml", &own(written))
+                        .file("a.hozo", "")
+                        .dir("other");
+                    let got = p.build(vec![]);
+                    got.assert_parsed_paths(&["a.hozo"]);
+                    got.assert_projects(&[]);
+                    got.assert_misconfigured(
+                        &["hozo.toml: error[CFG_REQ23]: "],
+                        "1 error, 0 warnings",
+                    );
+                },
+            );
+        }
+        t.case(
+            "相手を、たどると、読む側に戻る設定は、CFG_REQ23 一つ。輪があっても、終わる",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"other\", \"fine\"]"))
+                    .file("a.hozo", "")
+                    .file(
+                        "other/hozo.toml",
+                        "[hozo]\nsources = []\nprojects = [\"../third\"]\n",
+                    )
+                    .file(
+                        "third/hozo.toml",
+                        "[hozo]\nsources = []\nprojects = [\"..\", \"../other\"]\n",
+                    )
+                    .file("fine/hozo.toml", "[hozo]\nsources = []\n");
+                let got = p.build(vec![]);
+                got.assert_projects(&[("fine", true, &[])]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ23]: "], "1 error, 0 warnings");
+                assert!(got.stderr.contains("other"), "{got:?}");
+                assert!(got.stderr.contains("third"), "{got:?}");
+            },
+        );
+        t.case(
+            "読む側を通らない輪の上の相手は、CFG_REQ22",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"other\"]"))
+                    .file("a.hozo", "")
+                    .file(
+                        "other/hozo.toml",
+                        "[hozo]\nsources = []\nprojects = [\"../third\"]\n",
+                    )
+                    .file(
+                        "third/hozo.toml",
+                        "[hozo]\nsources = []\nprojects = [\"../other\"]\n",
+                    );
+                let got = p.build(vec![]);
+                got.assert_projects(&[]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ22]: "], "1 error, 0 warnings");
+            },
+        );
+        t.case(
+            "解析が、読めないと返したプロジェクトか、そこに届く、直接の相手は、CFG_REQ22 一つ",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"other\", \"more\"]"))
+                    .file("a.hozo", "")
+                    .file(
+                        "other/hozo.toml",
+                        "[hozo]\nsources = []\nprojects = [\"../third\"]\n",
+                    )
+                    .file("more/hozo.toml", "[hozo]\nsources = []\n")
+                    .file("third/hozo.toml", "[hozo]\nsources = []\n");
+                let got = p.build_unreadable(&["third"]);
+                got.assert_projects(&[
+                    ("other", true, &[]),
+                    ("more", true, &[]),
+                    ("third", false, &[]),
+                ]);
+                got.assert_linted(DEFAULT_LIMITS, &[]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ22]: "], "1 error, 0 warnings");
+                assert!(got.stderr.contains("other"), "{got:?}");
+                assert!(got.stderr.contains("third"), "{got:?}");
+                let got = p.build_unreadable(&["more", "other"]);
+                got.assert_misconfigured(
+                    &[
+                        "hozo.toml: error[CFG_REQ22]: ",
+                        "hozo.toml: error[CFG_REQ22]: ",
+                    ],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+        t.case(
+            "読めない相手に、解析が、読めないと返したプロジェクトが届いても、その相手の診断は、一つ",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"early\", \"late\"]"))
+                    .file("a.hozo", "")
+                    .file("early/hozo.toml", "[hozo]\nsources = []\nprojects = [\"gone\", \"../third\"]\n")
+                    .file("late/hozo.toml", "[hozo]\nsources = []\nprojects = [\"../third\"]\n")
+                    .file("third/hozo.toml", "[hozo]\nsources = []\n");
+                let got = p.build_unreadable(&["third"]);
+                got.assert_projects(&[("late", true, &[]), ("third", false, &[])]);
+                got.assert_misconfigured(
+                    &["hozo.toml: error[CFG_REQ22]: ", "hozo.toml: error[CFG_REQ22]: "],
+                    "2 errors, 0 warnings",
+                );
+                assert!(got.stderr.contains("early/gone"), "{got:?}");
+                assert!(got.stderr.contains("late"), "{got:?}");
+            },
+        );
+        t.case(
+            "ディレクトリのシンボリックリンクは、たどらない: リンクの先に `hozo.toml` があっても、CFG_REQ22",
+            || {
+                use std::os::unix::fs::symlink;
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"linked\", \"linked/inner\"]"))
+                    .file("a.hozo", "")
+                    .file("real/hozo.toml", "[hozo]\nsources = []\n")
+                    .file("real/inner/hozo.toml", "[hozo]\nsources = []\n");
+                symlink(p.root.join("real"), p.root.join("linked")).unwrap();
+                let got = p.build(vec![]);
+                got.assert_projects(&[]);
+                got.assert_misconfigured(
+                    &["hozo.toml: error[CFG_REQ22]: ", "hozo.toml: error[CFG_REQ22]: "],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+        t.case(
+            "相手の設定のうち、語彙と、リンターの設定は、使わない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &format!("{}max_bindings = 7\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"v\"]\n[lint]\nnaming = \"off\"\n", own("[\"other\"]")))
+                    .file("a.hozo", "")
+                    .file("plugins/v/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/v/spec/v.hozo", "own")
+                    .file(
+                        "other/hozo.toml",
+                        "[hozo]\nsources = []\nmax_bindings = 1\nmax_nesting = 1\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"w\", \"nowhere\"]\n[lint]\nunused-val = \"error\"\n",
+                    )
+                    .file("other/plugins/w/hozo-plugin.toml", SUPPLYING)
+                    .file("other/plugins/w/spec/v.hozo", "other");
+                let got = p.build(vec![]);
+                got.assert_projects(&[("other", true, &[])]);
+                got.assert_vocabulary(&[("hozo:plugin/v/spec/v.hozo", "own")]);
+                got.assert_linted(
+                    Limits {
+                        max_bindings: 7,
+                        max_nesting: 3,
+                    },
+                    &[setting("naming", Level::Off)],
+                );
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+        t.case(
+            "別のプロジェクトの診断も、ほかの診断と合わせて、順序の鍵で並べる",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &own("[\"gone\", \".\"]"))
+                    .file("a.hozo", "");
+                let got = p.build(vec![error(
+                    "SYN_REQ3",
+                    "読めない",
+                    Some("a.hozo"),
+                    at(1, 1),
+                )]);
+                assert_eq!(got.code, 2, "{got:?}");
+                let lines: Vec<&str> = got.stderr.lines().collect();
+                assert_eq!(lines.len(), 4, "{got:?}");
+                assert_eq!(lines[0], "a.hozo:1:1: error[SYN_REQ3]: 読めない", "{got:?}");
+                assert!(
+                    lines[1].starts_with("hozo.toml: error[CFG_REQ22]: "),
+                    "{got:?}"
+                );
+                assert!(
+                    lines[2].starts_with("hozo.toml: error[CFG_REQ23]: "),
+                    "{got:?}"
+                );
+                assert_eq!(lines[3], "3 errors, 0 warnings", "{got:?}");
             },
         );
     }

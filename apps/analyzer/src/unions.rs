@@ -187,6 +187,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
         let name = fqn(written.namespace, &decl.name.text);
         if !armed(decl) {
             let union = Union {
+                uses: Vec::new(),
                 name,
                 description: described(names, written.namespace, &decl.modifiers),
                 decorators: applied(names, place, "union", &[], &decl.modifiers),
@@ -217,6 +218,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                     };
                     let target = format!("{name}.{}", member.name.text);
                     inline.push(Model {
+                        uses: Vec::new(),
                         name: target.clone(),
                         description: None,
                         decorators: Vec::new(),
@@ -239,6 +241,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
             });
         }
         let union = Union {
+            uses: Vec::new(),
             name,
             description: described(names, written.namespace, &decl.modifiers),
             decorators: applied(names, place, "union", &[], &decl.modifiers),

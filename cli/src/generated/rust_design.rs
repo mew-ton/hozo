@@ -6,17 +6,28 @@
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait Requirements {
     /// cli_req11 は、要求 hozo.cli.Requirement.CLI_REQ11: `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
-    /// 仕様のファイルと、語彙のファイルを読んで、解析し（`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ
-    /// （`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を選ぶときの診断、解析の診断、リンターの診断を、
-    /// `main/spec/diagnostics.hozo`「順序」の順に並べたものを、結果にする。
+    /// 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
+    /// （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
+    /// 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
+    /// 並べたものを、結果にする。
     ///
     /// - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
+    /// - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
+    ///   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
+    /// - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
     /// - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
-    /// - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
+    /// - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR16）。
+    /// - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
+    ///   続けて並べる（配線 `selection`）。
     /// - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
+    /// - 使える単位ごとに、仕様のファイルのうち、`in` の glob に合うものを選ぶ（葉 `scopedPaths`）。合うものがない単位と、
+    ///   `namespace` が仕様にない単位は、`hozo.config.aimed` が、診断にする（配線 `aimMistakes`）。仕様にある名前空間は、IR の
+    ///   名前空間のすべて: 語彙のファイルの名前空間と、別のプロジェクトから読んだ名前空間も、数える。
     /// - リンターに渡す上限と、規則の重要度の設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
+    /// - リンターに渡す出力の単位は、使える単位ごとの、`namespace`、選んだファイル、対応しないデコレータと、語彙のファイルのパス、
+    ///   設定が解釈するデコレータ（配線 `emittingOf`）。
     /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
-    /// 指している設計: hozo.cli.inOrder、hozo.cli.selection、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.build
+    /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
     ///
@@ -26,8 +37,9 @@ pub trait Requirements {
     /// | 上に当たらず、error の診断がある | `Failed` | 例外 `CheckFailed` |
     /// | error の診断がない | `Passed` | 成功 |
     ///
-    /// - 同じ表の、例外 `OutputConflict`（3）と `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ1`、`CFG_REQ9`）を
-    ///   返すツールが、ない。上の表は、この二つのコードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+    /// - 同じ表の、例外 `OutputConflict`（3）は、持たない: それを決める診断（`CFG_REQ1`）を返すツールが、ない。上の表は、この
+    ///   コードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+    /// - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
     /// 指している設計: hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
@@ -35,6 +47,19 @@ pub trait Requirements {
     /// 出す先は、成功なら標準出力、例外 `ConfigInvalid` と `CheckFailed` なら標準エラー。
     /// 指している設計: hozo.cli.build
     fn cli_req13(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req14 は、要求 hozo.cli.Requirement.CLI_REQ14: 設定の `projects` を、たどって（葉 `reached`）、別のプロジェクトの仕様のファイルを、解析に渡す（決定 CLI_ADR15）。
+    ///
+    /// - たどり方: 読む側の設定の `projects` の一つごとに、作業ディレクトリから、たどった先のディレクトリと、その `hozo.toml` を
+    ///   読む（read `projectAt`）。`hozo.toml` があれば、設定として読み、その設定が選ぶ、仕様のファイルを読んで（配線 `opened`）、
+    ///   その設定の `projects` を、そのディレクトリから、たどる。
+    /// - 同じディレクトリのプロジェクトは、一度だけ読む。
+    /// - 別のプロジェクトの仕様のファイルは、そのディレクトリを起点に、読む側と同じに選ぶ（配線 `specFiles`）。
+    /// - 解析に渡すプロジェクトと、輪の診断、読めない相手の診断は、`hozo.config.others` が決める。解析が、読めないと返した
+    ///   プロジェクト（`hozo.analyzer.Analysis.unreadable`）は、`hozo.config.misread` が、診断にする（配線 `checked`）。
+    /// - 別のプロジェクトの設定のうち、使うのは、`sources`、`imports`、`plugin_dirs`、`projects`。語彙と、リンターの設定は、
+    ///   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
+    /// 指している設計: hozo.cli.specFiles、hozo.cli.opened、hozo.cli.reached、hozo.cli.checked、hozo.cli.verified
+    fn cli_req14(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -54,6 +79,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ13", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req13(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ14", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req14(&mut t);
         t.finish();
     });
     s.finish();

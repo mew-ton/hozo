@@ -12,12 +12,38 @@ pub trait FilesState {
     fn get(&self) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// config_file は問い合わせ（read hozo.cli.configFile）: 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #732
     fn config_file(&self) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
-    /// source_files は問い合わせ（read hozo.cli.sourceFiles）: glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないもの。パスの辞書順
+    /// source_files は問い合わせ（read hozo.cli.sourceFiles）: ディレクトリ `root` の下のファイルのうち、glob のどれかに合い、`excluded` のディレクトリの下にないもの。パスの辞書順
+    ///
+    /// 返すファイルのパスは、作業ディレクトリからの相対パス: `root` と、`root` からのパスを、つないで畳んだもの。
     ///
     /// 未決: #732
-    fn source_files(&self, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    fn source_files(&self, root: &String, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    /// imported_files は問い合わせ（read hozo.cli.importedFiles）: `patterns` の glob ごとに、合うファイルのうち、`excluded` のディレクトリの下にないもの。並びは、`patterns` の順で、glob の中は、
+    /// パスの辞書順
+    ///
+    /// - glob の起点は、ディレクトリ `root`。`root` の外のファイルにも合う。
+    /// - 返すファイルのパスは、作業ディレクトリからの相対パス: `root` と、畳んだ glob の綴りから作ったパスを、つないで畳んだもの。
+    ///   作業ディレクトリの外のファイルのパスは、`../` で始まる。
+    /// - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob は、どのファイルにも合わない。
+    /// - glob として読めない綴り（`[.hozo`）は、どのファイルにも合わない。
+    /// - シンボリックリンクは、ファイルも、glob の途中のディレクトリも、合わない。
+    /// - 拡張子は、見ない。
+    /// - パスは、畳んだ glob の綴りから作る: 作業ディレクトリの外から、中へ戻る glob（`../root/a.hozo`）に合うファイルのパスは、
+    ///   `a.hozo` とは、別のパス。
+    /// - 読めないディレクトリと、名前か中身が UTF-8 でないファイルは、未決: #732
+    fn imported_files(&self, root: &String, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_config::generated::Imported>, hozo_runtime::Error>;
+    /// project_at は問い合わせ（read hozo.cli.projectAt）: ディレクトリ `from` から、`written` で、たどった先のディレクトリと、その `hozo.toml`
+    ///
+    /// - `Located.dir` は、作業ディレクトリの絶対パスに、`from` と `written` をつなぎ、`.` と `..` を畳んでから、作業ディレクトリ
+    ///   からの相対パスに戻したもの: 作業ディレクトリの外は、`../` で始まり、作業ディレクトリが `/work/root` なら、`../root/other` は、
+    ///   `other`。綴りを作るときに、シンボリックリンクは、解かない。
+    /// - `/` で始まる `written` は、どのディレクトリも指さない: `Located.dir` は、`written` のとおりで、`Located.file` は、ない。
+    /// - `hozo.toml` の、シンボリックリンクとディレクトリは、read `configFile` と同じ。たどった先の絶対パスの要素のうち、
+    ///   作業ディレクトリの絶対パスと、頭から同じ要素より後ろのどれかが、ディレクトリでないか、シンボリックリンクなら、
+    ///   `Located.file` は、ない。
+    fn project_at(&self, from: &String, written: &String) -> Result<Located, hozo_runtime::Error>;
     /// manifest_files は問い合わせ（read hozo.cli.manifestFiles）: プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
-    /// `dirs` に書いたとおり
+    /// `dirs` に書いたとおり。並びは、`dirs` の順で、その中は、名前の辞書順
     ///
     /// 未決: #732
     ///

@@ -468,6 +468,21 @@ namespace hozo.decisions.web_ide {
     WEBIDE_ADR26;
 
     /**
+     * 業務フロー図（`methods/businessflow.hozo`）の手順編集・スイムレーン描画は、呼び出し式デコレータ `@prd.by(Actor, lane?)`（決定 `LANG_ADR512`・`DESIGN_ADR36`）を正本として手順ごとの実行アクターおよび同種複数人のレーン名を明示管理し、ユースケース側の `@prd.usecase.of(...)` との不整合を機械検出（`findActorMismatches`）する。
+     *
+     * - **手順ごとの実行主語と複数人レーン**: `addStep` / `proposeAddStep` は呼び出す `Usecase` に加えて実行 `Actor` と任意の `lane` 名（例: SNS の `"me"` / `"other"`）を受け取り、業務フロー本体の該当呼び出し直前へ `@prd.by(Actor, lane?)` として書き戻す。`review.businessflow.swimlane` は各手順の `@prd.by` からスイムレーン（同種アクターで `lane` が分かれる場合は別レーン）を自動描画する。
+     * - **アクター不整合の機械検出（`findActorMismatches`）**: 手順に指定された `@prd.by(Actor)` が呼び出し先ユースケースの `@prd.usecase.of(...)` に含まれない箇所、または複数アクターを持つユースケース呼び出しで `@prd.by` が未指定の箇所を `review.businessflow.findActorMismatches` で検出する。
+     * - **`playwright` E2E 導入時の `Actor` ハーネス連動**: `WEBIDE_ADR18` でレベル 1 注記扱いとしていた `Actor` は、E2E プラグイン（`playwright`、決定 `DESIGN_ADR36`）が有効なプロジェクトでは `defineActor`・`forApp` 整合・`actor.does(...)` 権限型制約のハーネス対象として連携させる（具体的なハーネス集計規則の更新は `playwright` 実装時に合流する、未決: #744）。
+     *
+     * @adr.context ユースケースは複数アクターから呼ばれうる（例: `Designer` / `Reviewer` / `Assistant` が共通で呼ぶ参照ユースケースや、SNS で自分と他人が共通で呼ぶ投稿ユースケース）。業務フロー手順が `Usecase` だけを参照する形では、複数アクター対応ユースケースの所属レーンも同種アクター複数人の区別も正本から一意に決まらず、スイムレーン描画と `playwright` E2E の `actor.does(...)` 生成の双方が破綻する。
+     * @adr.consequence ユースケース図の多対多関係を保ったまま、業務フロー図のスイムレーン編集・不整合レビュー・`playwright` E2E シナリオ生成が `@prd.by(Actor, lane?)` 1 本の正本で一致する。
+     * @adr.alternative 業務フロー手順の所属レーンを `.hozo` 正本に書かず IDE 側のボード配置 JSON（`.hozo/boards/*.json`）だけで保持する: コンパイラ検査や `playwright` E2E 生成プラグインから手順の実行主語を参照できない
+     * @adr.alternative 複数アクターや同種複数人ごとにユースケース自体を複製する: ユースケース図に重複ノードが乱立し、ドメインのユースケース構造が歪む
+     */
+    @adr.accepted
+    WEBIDE_ADR27;
+
+    /**
      * Web IDE の UI 境界における例外対処方針（`exceptions-handling.hozo`・`ui-canvas.hozo`）は、Hozo 例外設計表（決定 WEBIDE_ADR21）の 2 軸に従い、**横断的な境界例外（通信障害・切断・権限拒否）は境界デコレータで一括対処**し、**ユースケース固有の整合・競合例外は個別 `try-catch`** で対処して全 UI 入口の未対処例外を 0 件へ閉じる。
      *
      * - **例外軸（境界での一括対処方針）**:
@@ -485,6 +500,6 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative 全例外を単一の汎用エラー画面へ丸め込む: 外部変更競合の再読み込み誘導や `Choice` 提案の案選択促進・構文エラー位置案内といった文脈に応じた回復導線が失われる
      */
     @adr.accepted
-    WEBIDE_ADR27;
+    WEBIDE_ADR28;
   }
 }

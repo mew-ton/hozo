@@ -15,6 +15,9 @@ pub struct LeavesFake {
     pub mistakes: hozo_runtime::testing::Fake<(crate::generated::Wired,), crate::generated::Mistakes>,
     pub trees_of: hozo_runtime::testing::Fake<(crate::generated::Wired,), Vec<crate::generated::Tree>>,
     pub indexed: hozo_runtime::testing::Fake<(crate::generated::Wired, crate::generated::Wired), crate::generated::Names>,
+    pub foreign_files: hozo_runtime::testing::Fake<(Vec<crate::generated::ProjectFiles>,), Vec<hozo_common::generated::SourceFile>>,
+    pub joined: hozo_runtime::testing::Fake<(crate::generated::Names, crate::generated::Wired, Vec<crate::generated::ProjectFiles>), crate::generated::Names>,
+    pub valid_visible: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_unique: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_vocabulary_unique: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_core_names: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
@@ -61,6 +64,8 @@ pub struct LeavesFake {
     pub valid_op_clauses: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_relations: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_never_ops: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub kept: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::Diagnostic>, crate::generated::Names), Vec<hozo_common::generated::Diagnostic>>,
+    pub unreadable: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::Diagnostic>, crate::generated::Names), Vec<String>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -104,6 +109,18 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn indexed(&self, spec: &crate::generated::Wired, vocabulary: &crate::generated::Wired) -> Result<crate::generated::Names, hozo_runtime::Error> {
         self.fake.indexed.call("LeavesFake.indexed", (<crate::generated::Wired>::clone(spec), <crate::generated::Wired>::clone(vocabulary)), Some(&|| self.real.indexed(spec, vocabulary)))
+    }
+
+    fn foreign_files(&self, projects: &Vec<crate::generated::ProjectFiles>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.fake.foreign_files.call("LeavesFake.foreign_files", (<Vec<crate::generated::ProjectFiles>>::clone(projects),), Some(&|| self.real.foreign_files(projects)))
+    }
+
+    fn joined(&self, names: &crate::generated::Names, foreign: &crate::generated::Wired, projects: &Vec<crate::generated::ProjectFiles>) -> Result<crate::generated::Names, hozo_runtime::Error> {
+        self.fake.joined.call("LeavesFake.joined", (<crate::generated::Names>::clone(names), <crate::generated::Wired>::clone(foreign), <Vec<crate::generated::ProjectFiles>>::clone(projects)), Some(&|| self.real.joined(names, foreign, projects)))
+    }
+
+    fn valid_visible(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_visible.call("LeavesFake.valid_visible", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_visible(names)))
     }
 
     fn valid_unique(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
@@ -288,6 +305,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_never_ops(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_never_ops.call("LeavesFake.valid_never_ops", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_never_ops(names)))
+    }
+
+    fn kept(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>, names: &crate::generated::Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.fake.kept.call("LeavesFake.kept", (<Vec<hozo_common::generated::Diagnostic>>::clone(diagnostics), <crate::generated::Names>::clone(names)), Some(&|| self.real.kept(diagnostics, names)))
+    }
+
+    fn unreadable(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>, names: &crate::generated::Names) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.unreadable.call("LeavesFake.unreadable", (<Vec<hozo_common::generated::Diagnostic>>::clone(diagnostics), <crate::generated::Names>::clone(names)), Some(&|| self.real.unreadable(diagnostics, names)))
     }
 }
 

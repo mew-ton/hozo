@@ -353,6 +353,28 @@ func (c *computer) computeAll() {
 		c.fillBefore(o)
 		c.ix.store(i)
 	}
+	c.fillUses()
+}
+
+// fillUses は全宣言の Uses を埋める。op の Signature を読むので、その後に呼ぶ。
+func (c *computer) fillUses() {
+	p := c.ix.p
+	if p == nil {
+		return
+	}
+	for i := range p.Namespaces {
+		ns := &p.Namespaces[i]
+		for j, d := range ns.Decls {
+			if _, isOp := d.(ir.Op); d == nil || isOp {
+				continue
+			}
+			ns.Decls[j] = withUses(c.ix, ns.Name, d)
+		}
+	}
+	for i, o := range c.ix.ops {
+		o.Uses = declUses(c.ix, c.ix.opsNS[i], *o)
+		c.ix.store(i)
+	}
 }
 
 func (c *computer) signature(o *ir.Op, viewer string) ir.Signature {

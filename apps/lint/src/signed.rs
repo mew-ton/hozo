@@ -14,11 +14,11 @@ use crate::generated::{
 };
 use crate::{error, find, walk};
 
-/// 名前空間の順、その中は宣言の順に、op ごとに、材料を求めて、判定を呼ぶ（LINT_REQ3）。
+/// 読む側の op ごとに、材料を求めて、判定を呼ぶ。
 pub(crate) fn signed(calls: &dyn SignedCalls, program: &Program) -> Result<Vec<LintError>, Error> {
     let cycles = calls.cycles(program)?;
     let mut errors = Vec::new();
-    for decl in program.namespaces.iter().flat_map(|each| &each.decls) {
+    for decl in find::own(program) {
         let Decl::Op(unit) = decl else {
             continue;
         };
@@ -472,11 +472,12 @@ pub(crate) fn unknown_recovery(head: &Head) -> Vec<LintError> {
             continue;
         }
         let message = format!(
-            "{} が {} を吸収すると、{} の効果 {} が、成功したときに、起きたか、決まらなくなる",
+            "{} は {} を recovers で吸収するが、{} のとき効果 {} は不明なので、{} の成功のアームでも不明になる",
             applied.text,
             each.exception,
-            unit.name,
-            lost.join("、")
+            each.exception,
+            lost.join("、"),
+            unit.name
         );
         errors.push(error(Rule::DecReq5, &applied.span, message));
     }

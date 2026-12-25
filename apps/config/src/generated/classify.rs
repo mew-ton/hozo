@@ -96,3 +96,284 @@ pub fn classify_named(c: &dyn NamedCases, v: &Option<Manifest>) -> Result<Named,
         ],
     )
 }
+
+/// Filled は単位の `namespace`、`transpilers`、`out` が、どれも、書いてあるか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Filled {
+    /// どれも、空でない。`transpilers` の名前も、どれも、空の文字列でない
+    Complete,
+    /// `namespace` か `out` が、空の文字列か、`transpilers` が、空か、`transpilers` に、空の文字列の名前がある
+    Lacking,
+}
+
+impl Filled {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Filled::Complete => "Complete",
+            Filled::Lacking => "Lacking",
+        }
+    }
+}
+
+/// FilledCases は分類 hozo.config.Filled のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait FilledCases {
+    /// complete はケース Complete の述語。
+    fn complete(&self, v: &Unit) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Filled.Complete"))
+    }
+    /// lacking はケース Lacking の述語。
+    fn lacking(&self, v: &Unit) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Filled.Lacking"))
+    }
+}
+
+/// classify_filled は v を hozo.config.Filled で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_filled(c: &dyn FilledCases, v: &Unit) -> Result<Filled, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Filled",
+        [
+            ("Complete", Filled::Complete, c.complete(v)),
+            ("Lacking", Filled::Lacking, c.lacking(v)),
+        ],
+    )
+}
+
+/// Placed は単位の `out` が、プロジェクトのルートの下のディレクトリか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Placed {
+    /// ルートの下のディレクトリ。空の文字列の `out` も、ここ（`Filled` が見る）
+    Inside,
+    /// `/` で始まるか、`/` で区切った要素を、前からたどる（`.` と、空の要素は、そのまま、`..` は、一つ上）と、途中で、ルートより
+    /// 上に出るか、たどり終えた所が、ルートそのもの（`.`、`a/..`）
+    Outside,
+}
+
+impl Placed {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Placed::Inside => "Inside",
+            Placed::Outside => "Outside",
+        }
+    }
+}
+
+/// PlacedCases は分類 hozo.config.Placed のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait PlacedCases {
+    /// inside はケース Inside の述語。
+    fn inside(&self, v: &Unit) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Placed.Inside"))
+    }
+    /// outside はケース Outside の述語。
+    fn outside(&self, v: &Unit) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Placed.Outside"))
+    }
+}
+
+/// classify_placed は v を hozo.config.Placed で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_placed(c: &dyn PlacedCases, v: &Unit) -> Result<Placed, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Placed",
+        [
+            ("Inside", Placed::Inside, c.inside(v)),
+            ("Outside", Placed::Outside, c.outside(v)),
+        ],
+    )
+}
+
+/// Shape は単位が、使えるか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    /// `Filled` が `Complete`、`Placed` が `Inside` で、`transpilers` に、同じ名前が、二度ない
+    Sound,
+    /// そのほか
+    Flawed,
+}
+
+impl Shape {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Shape::Sound => "Sound",
+            Shape::Flawed => "Flawed",
+        }
+    }
+}
+
+/// ShapeCases は分類 hozo.config.Shape のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait ShapeCases {
+    /// sound はケース Sound の述語。
+    fn sound(&self, v: &Unit) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Shape.Sound"))
+    }
+    /// flawed はケース Flawed の述語。
+    fn flawed(&self, v: &Unit) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Shape.Flawed"))
+    }
+}
+
+/// classify_shape は v を hozo.config.Shape で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_shape(c: &dyn ShapeCases, v: &Unit) -> Result<Shape, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Shape",
+        [
+            ("Sound", Shape::Sound, c.sound(v)),
+            ("Flawed", Shape::Flawed, c.flawed(v)),
+        ],
+    )
+}
+
+/// Languages は単位のトランスパイラの `language` が、そろっているか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Languages {
+    /// `certain` の `language` が、どれも同じ。`certain` が、空か、一つのときも、ここ
+    Uniform,
+    /// `certain` に、`language` の違うトランスパイラがある
+    Mixed,
+}
+
+impl Languages {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Languages::Uniform => "Uniform",
+            Languages::Mixed => "Mixed",
+        }
+    }
+}
+
+/// LanguagesCases は分類 hozo.config.Languages のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait LanguagesCases {
+    /// uniform はケース Uniform の述語。
+    fn uniform(&self, v: &Resolved) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Languages.Uniform"))
+    }
+    /// mixed はケース Mixed の述語。
+    fn mixed(&self, v: &Resolved) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Languages.Mixed"))
+    }
+}
+
+/// classify_languages は v を hozo.config.Languages で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_languages(c: &dyn LanguagesCases, v: &Resolved) -> Result<Languages, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Languages",
+        [
+            ("Uniform", Languages::Uniform, c.uniform(v)),
+            ("Mixed", Languages::Mixed, c.mixed(v)),
+        ],
+    )
+}
+
+/// Based は単位のベースが、ちょうど一つか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Based {
+    /// ベースが決まらない: `unprovided`、`contested`、`uninstalled` のどれかが、空でない（そこに、ベースがあるかもしれない）
+    Unsettled,
+    /// `bases` が、ちょうど一つ
+    Single,
+    /// `bases` が、空
+    Baseless,
+    /// `bases` が、二つ以上
+    Crowded,
+}
+
+impl Based {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Based::Unsettled => "Unsettled",
+            Based::Single => "Single",
+            Based::Baseless => "Baseless",
+            Based::Crowded => "Crowded",
+        }
+    }
+}
+
+/// BasedCases は分類 hozo.config.Based のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait BasedCases {
+    /// unsettled はケース Unsettled の述語。
+    fn unsettled(&self, v: &Resolved) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Based.Unsettled"))
+    }
+    /// single はケース Single の述語。
+    fn single(&self, v: &Resolved) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Based.Single"))
+    }
+    /// baseless はケース Baseless の述語。
+    fn baseless(&self, v: &Resolved) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Based.Baseless"))
+    }
+    /// crowded はケース Crowded の述語。
+    fn crowded(&self, v: &Resolved) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Based.Crowded"))
+    }
+}
+
+/// classify_based は v を hozo.config.Based で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_based(c: &dyn BasedCases, v: &Resolved) -> Result<Based, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Based",
+        [
+            ("Unsettled", Based::Unsettled, c.unsettled(v)),
+            ("Single", Based::Single, c.single(v)),
+            ("Baseless", Based::Baseless, c.baseless(v)),
+            ("Crowded", Based::Crowded, c.crowded(v)),
+        ],
+    )
+}
+
+/// Aim は単位の対象のファイルが、あるか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Aim {
+    /// `target.unit.scope` が空か、`files` が、空でない
+    Matched,
+    /// `target.unit.scope` が、空でなく、`files` が、空
+    Unmatched,
+}
+
+impl Aim {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Aim::Matched => "Matched",
+            Aim::Unmatched => "Unmatched",
+        }
+    }
+}
+
+/// AimCases は分類 hozo.config.Aim のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait AimCases {
+    /// matched はケース Matched の述語。
+    fn matched(&self, v: &Scoped) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Aim.Matched"))
+    }
+    /// unmatched はケース Unmatched の述語。
+    fn unmatched(&self, v: &Scoped) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Aim.Unmatched"))
+    }
+}
+
+/// classify_aim は v を hozo.config.Aim で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_aim(c: &dyn AimCases, v: &Scoped) -> Result<Aim, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Aim",
+        [
+            ("Matched", Aim::Matched, c.matched(v)),
+            ("Unmatched", Aim::Unmatched, c.unmatched(v)),
+        ],
+    )
+}

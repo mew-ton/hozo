@@ -17,10 +17,71 @@ pub struct InOrderCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>)>>,
 }
 
+/// SearchDirsCases は、op hozo.cli.searchDirs の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SearchDirsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SearchDirsCase;
+}
+
+/// SearchDirsCase は、op hozo.cli.searchDirs の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SearchDirsCase {
+    pub file: Option<hozo_common::generated::SourceFile>,
+    pub loaded: hozo_config::generated::Loaded,
+    pub plugin_path: Option<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// MergedCases は、op hozo.cli.merged の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait MergedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> MergedCase;
+}
+
+/// MergedCase は、op hozo.cli.merged の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct MergedCase {
+    pub listed: Vec<hozo_common::generated::SourceFile>,
+    pub imported: Vec<hozo_config::generated::Imported>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>)>>,
+}
+
+/// ReachedCases は、op hozo.cli.reached の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ReachedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ReachedCase;
+}
+
+/// ReachedCase は、op hozo.cli.reached の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ReachedCase {
+    pub calls: Box<dyn crate::generated::ReachedCalls>,
+    pub loaded: hozo_config::generated::Loaded,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<hozo_config::generated::Reach, hozo_runtime::Error>)>>,
+}
+
+/// ScopedPathsCases は、op hozo.cli.scopedPaths の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ScopedPathsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ScopedPathsCase;
+}
+
+/// ScopedPathsCase は、op hozo.cli.scopedPaths の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ScopedPathsCase {
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    pub patterns: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn in_order(&self) -> &dyn InOrderCases;
+    fn search_dirs(&self) -> &dyn SearchDirsCases;
+    fn merged(&self) -> &dyn MergedCases;
+    fn reached(&self) -> &dyn ReachedCases;
+    fn scoped_paths(&self) -> &dyn ScopedPathsCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -30,6 +91,46 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.inOrder/OK", || {
         let k = c.in_order().ok();
         let got = leaves.in_order(&k.config, &k.plugins, &k.spec);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.searchDirs/OK", || {
+        let k = c.search_dirs().ok();
+        let got = leaves.search_dirs(&k.file, &k.loaded, &k.plugin_path);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.merged/OK", || {
+        let k = c.merged().ok();
+        let got = leaves.merged(&k.listed, &k.imported);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.reached/OK", || {
+        let k = c.reached().ok();
+        let got = leaves.reached(&*k.calls, &k.loaded);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.scopedPaths/OK", || {
+        let k = c.scoped_paths().ok();
+        let got = leaves.scoped_paths(&k.files, &k.patterns);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

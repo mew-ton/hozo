@@ -26,6 +26,60 @@ pub trait Leaves {
     fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.inOrder"))
     }
+
+    /// search_dirs はプラグインを探すディレクトリ: 設定の `plugin_dirs`、その後ろに、`pluginPath` を、OS の、パスの並びの区切りで分けたもの
+    ///
+    /// - 設定のファイルがなければ、空: プラグインを探さない。
+    /// - `pluginPath` の、空の要素は、数えない。
+    ///
+    /// 引数:
+    ///   - file: 作業ディレクトリの設定のファイル
+    ///   - loaded: 読んだ設定
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    fn search_dirs(&self, file: &Option<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, plugin_path: &Option<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.searchDirs"))
+    }
+
+    /// merged は `listed` のファイルと、`imported` の glob に合ったファイルを、合わせたもの。同じパスのファイルは、一つ。並びは、パスの辞書順
+    fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.merged"))
+    }
+
+    /// reached は設定の `projects` を、たどる（`Requirement.CLI_REQ14` の、たどり方）。
+    ///
+    /// - `Reach.own` は、`.`。
+    /// - `Reach.direct` と `Opened.reads` は、たどった先の `Located.dir`。
+    /// - `hozo.toml` のないディレクトリの `Opened` は、設定がなく、`reads`、`files`、`diagnostics` が、空。
+    /// - `Reach.projects` の、直接の相手の後ろは、読む側に近い順。同じ近さなら、たどった順。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///
+    /// Reads: hozo.cli.files
+    fn reached(&self, calls: &dyn ReachedCalls, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Reach, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.reached"))
+    }
+
+    /// scoped_paths は `files` のうち、glob のどれかに合うファイルのパス。`patterns` が空なら、`files` のすべてのパス。並びは、`files` の順
+    ///
+    /// - glob を照らすのは、ファイルのパス（作業ディレクトリからの相対パス）。`*` は、`/` を越えない。
+    /// - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob と、glob として読めない
+    ///   綴りは、どのファイルにも合わない。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - patterns: 作業ディレクトリからの glob の並び
+    fn scoped_paths(&self, files: &Vec<hozo_common::generated::SourceFile>, patterns: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.scopedPaths"))
+    }
+}
+
+/// ReachedCalls は、op hozo.cli.reached の calls に書いた相手。Leaves::reached の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ReachedCalls {
+    /// project_at は read hozo.cli.projectAt を呼ぶ。
+    fn project_at(&self, from: &String, written: &String) -> Result<Located, hozo_runtime::Error>;
+    /// opened は op hozo.cli.opened を呼ぶ。
+    fn opened(&self, dir: &String, file: &hozo_common::generated::SourceFile) -> Result<Opening, hozo_runtime::Error>;
 }
 
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
@@ -35,7 +89,8 @@ pub trait HozoAnalyzerOps {
     /// 引数:
     ///   - files: 仕様のファイル
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
-    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error>;
+    ///   - projects: 別のプロジェクト
+    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<hozo_analyzer::generated::ProjectFiles>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error>;
 }
 
 /// HozoConfigOps は名前空間 hozo.config の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_config に渡す。
@@ -53,23 +108,62 @@ pub trait HozoConfigOps {
     ///   - files: そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
     fn missing(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
+    /// barren は op hozo.config.barren: `imports` の glob のうち、どのファイルにも合わなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
+    fn barren(&self, loaded: &hozo_config::generated::Loaded, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// misread は op hozo.config.misread: 解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    fn misread(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// others は op hozo.config.others: 設定の `projects` を、たどった結果から、解析に渡すプロジェクトを選び、輪と、読めない相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    fn others(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach) -> Result<hozo_config::generated::Others, hozo_runtime::Error>;
+
     /// vocabulary は op hozo.config.vocabulary: 読む語彙のファイルを選ぶ。
     ///
     /// 引数:
     ///   - loaded: 読んだ設定
     ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `pluginDirs` に書いたとおり）
     fn vocabulary(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Selected, hozo_runtime::Error>;
+
+    /// units は op hozo.config.units: 単位（`[[emit]]`）と、オプション（`[options]`）を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error>;
+
+    /// aimed は op hozo.config.aimed: 使える単位を、読んだ仕様に照らして確かめる。返す診断は、`in` の glob の診断、`namespace` の診断の順。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - namespaces: 仕様にある名前空間の名前
+    fn aimed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// HozoLintOps は名前空間 hozo.lint の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_lint に渡す。
 pub trait HozoLintOps {
-    /// lint は op hozo.lint.lint: IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）。
+    /// lint は op hozo.lint.lint: IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）、
+    /// 段 `targeted`。
     ///
     /// 引数:
     ///   - program: 確かめる IR
     ///   - limits: 配線の本体の上限
     ///   - settings: 規則の重要度の設定
-    fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    ///   - emitting: 出力の単位
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>, emitting: &hozo_lint::generated::Emitting) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -111,10 +205,66 @@ impl Impl {
     pub(crate) fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.leaves.in_order(config, plugins, spec)
     }
+
+    /// search_dirs はプラグインを探すディレクトリ: 設定の `plugin_dirs`、その後ろに、`pluginPath` を、OS の、パスの並びの区切りで分けたもの
+    ///
+    /// - 設定のファイルがなければ、空: プラグインを探さない。
+    /// - `pluginPath` の、空の要素は、数えない。
+    ///
+    /// 引数:
+    ///   - file: 作業ディレクトリの設定のファイル
+    ///   - loaded: 読んだ設定
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    pub(crate) fn search_dirs(&self, file: &Option<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, plugin_path: &Option<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.search_dirs(file, loaded, plugin_path)
+    }
+
+    /// merged は `listed` のファイルと、`imported` の glob に合ったファイルを、合わせたもの。同じパスのファイルは、一つ。並びは、パスの辞書順
+    pub(crate) fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.leaves.merged(listed, imported)
+    }
+
+    /// reached は設定の `projects` を、たどる（`Requirement.CLI_REQ14` の、たどり方）。
+    ///
+    /// - `Reach.own` は、`.`。
+    /// - `Reach.direct` と `Opened.reads` は、たどった先の `Located.dir`。
+    /// - `hozo.toml` のないディレクトリの `Opened` は、設定がなく、`reads`、`files`、`diagnostics` が、空。
+    /// - `Reach.projects` の、直接の相手の後ろは、読む側に近い順。同じ近さなら、たどった順。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn reached(&self, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Reach, hozo_runtime::Error> {
+        self.leaves.reached(self, loaded)
+    }
+
+    /// scoped_paths は `files` のうち、glob のどれかに合うファイルのパス。`patterns` が空なら、`files` のすべてのパス。並びは、`files` の順
+    ///
+    /// - glob を照らすのは、ファイルのパス（作業ディレクトリからの相対パス）。`*` は、`/` を越えない。
+    /// - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob と、glob として読めない
+    ///   綴りは、どのファイルにも合わない。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - patterns: 作業ディレクトリからの glob の並び
+    pub(crate) fn scoped_paths(&self, files: &Vec<hozo_common::generated::SourceFile>, patterns: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.scoped_paths(files, patterns)
+    }
 }
 
 impl Ops for Impl {
     fn build(&self, input: &BuildInput) -> Result<CheckResult, hozo_runtime::Error> {
         Impl::build(self, input)
+    }
+}
+
+impl ReachedCalls for Impl {
+    fn project_at(&self, from: &String, written: &String) -> Result<Located, hozo_runtime::Error> {
+        self.files.project_at(from, written)
+    }
+
+    fn opened(&self, dir: &String, file: &hozo_common::generated::SourceFile) -> Result<Opening, hozo_runtime::Error> {
+        self.opened(dir, file)
     }
 }

@@ -1,5 +1,5 @@
 {
-  "version": "0.42",
+  "version": "0.43",
   "viewer": "browser.page",
   "config": {
     "index": 3,
@@ -74,7 +74,7 @@
     ]
   },
   "program": {
-    "version": "0.42",
+    "version": "0.43",
     "namespaces": [
       {
         "name": "",
@@ -112,6 +112,7 @@
                 "col": 39
               }
             },
+            "uses": [],
             "exported": true,
             "base": {
               "kind": "core",
@@ -140,6 +141,7 @@
                 "col": 38
               }
             },
+            "uses": [],
             "exported": true,
             "base": {
               "kind": "core",
@@ -161,6 +163,7 @@
                 "col": 35
               }
             },
+            "uses": [],
             "exported": false,
             "base": {
               "kind": "ref",
@@ -182,6 +185,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -363,6 +367,7 @@
                 "col": 51
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [],
             "index": {
@@ -406,6 +411,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -550,6 +556,7 @@
                 "col": 89
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -661,6 +668,7 @@
                 "col": 37
               }
             },
+            "uses": [],
             "type": {
               "kind": "array",
               "of": {
@@ -705,6 +713,7 @@
                 "col": 43
               }
             },
+            "uses": [],
             "type": {
               "kind": "array",
               "of": {
@@ -772,6 +781,7 @@
                 "col": 44
               }
             },
+            "uses": [],
             "exported": true,
             "params": [
               {
@@ -844,6 +854,7 @@
                 "col": 33
               }
             },
+            "uses": [],
             "exported": true,
             "params": []
           },
@@ -896,6 +907,7 @@
                 "col": 29
               }
             },
+            "uses": [],
             "exported": true,
             "params": []
           },
@@ -921,6 +933,7 @@
                 "col": 28
               }
             },
+            "uses": [],
             "exported": true,
             "params": []
           },
@@ -939,6 +952,7 @@
                 "col": 48
               }
             },
+            "uses": [],
             "exported": false,
             "variant": "set",
             "arms": [],
@@ -988,6 +1002,7 @@
                 "col": 43
               }
             },
+            "uses": [],
             "exported": false,
             "variant": "set",
             "arms": [],
@@ -1058,6 +1073,7 @@
                 "col": 68
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -1115,6 +1131,7 @@
                 "col": 67
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -1175,6 +1192,7 @@
                 "col": 54
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -1253,6 +1271,7 @@
                 "col": 51
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -1397,6 +1416,7 @@
                 "col": 64
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -1537,6 +1557,7 @@
                 "col": 59
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -1651,6 +1672,7 @@
                 "col": 21
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -1735,6 +1757,7 @@
                 "col": 63
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -1792,6 +1815,7 @@
                 "col": 70
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -1852,6 +1876,7 @@
                 "col": 52
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -1935,6 +1960,7 @@
                 "col": 45
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -2033,6 +2059,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -2348,6 +2375,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -2516,6 +2544,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -2787,6 +2816,7 @@
                 "col": 108
               }
             },
+            "uses": [],
             "exported": false,
             "fields": [
               {
@@ -2891,6 +2921,7 @@
                 "col": 25
               }
             },
+            "uses": [],
             "type": {
               "kind": "optional",
               "of": {
@@ -2919,6 +2950,7 @@
                 "col": 22
               }
             },
+            "uses": [],
             "type": {
               "kind": "core",
               "name": "string"
@@ -2951,6 +2983,7 @@
                 "col": 33
               }
             },
+            "uses": [],
             "exported": false,
             "base": {
               "kind": "ref",
@@ -2979,6 +3012,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "fields": [
               {
@@ -3203,6 +3237,7 @@
                 "col": 52
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -3310,6 +3345,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -3616,6 +3652,7 @@
                 "col": 48
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [],
@@ -3678,6 +3715,7 @@
                 "col": 33
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -3750,6 +3788,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "op",
@@ -3855,6 +3894,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "states",
@@ -3957,6 +3997,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -4298,6 +4339,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [],
@@ -4480,6 +4522,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [],
@@ -4575,6 +4618,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [],
@@ -5034,6 +5078,7 @@
                 "col": 69
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -5103,6 +5148,7 @@
                 "col": 47
               }
             },
+            "uses": [],
             "exported": false,
             "variant": "set",
             "arms": [],
@@ -5196,6 +5242,7 @@
                 "col": 45
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -5314,6 +5361,7 @@
                 "col": 37
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -5520,6 +5568,7 @@
                 "col": 13
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [],
@@ -5612,6 +5661,7 @@
                 "col": 33
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -5735,6 +5785,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -6173,6 +6224,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -6649,6 +6701,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -7095,6 +7148,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -7468,6 +7522,7 @@
                 "col": 53
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -7527,6 +7582,7 @@
                 "col": 30
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -7599,6 +7655,7 @@
                 "col": 51
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -7690,6 +7747,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -8937,6 +8995,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -9123,6 +9182,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "op",
@@ -9235,6 +9295,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "variant": "arms",
             "arms": [
@@ -9292,6 +9353,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -9389,6 +9451,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -9730,6 +9793,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -9986,6 +10050,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "op",
@@ -10059,6 +10124,7 @@
                 "col": 70
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -10166,6 +10232,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -10435,6 +10502,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -10749,6 +10817,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -11090,6 +11159,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -11376,6 +11446,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -11529,6 +11600,7 @@
                 "col": 69
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -11591,6 +11663,7 @@
                 "col": 119
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -11680,6 +11753,7 @@
                 "col": 73
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -11742,6 +11816,7 @@
                 "col": 75
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -11809,6 +11884,7 @@
                 "col": 95
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [
               {
@@ -11871,6 +11947,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -12182,6 +12259,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [
@@ -12605,6 +12683,12 @@
                 "col": 36
               }
             },
+            "uses": [
+              {
+                "decl": "api.Token",
+                "namespace": "api"
+              }
+            ],
             "type": {
               "kind": "optional",
               "of": {
@@ -12649,6 +12733,12 @@
                 "col": 46
               }
             },
+            "uses": [
+              {
+                "decl": "browser.page.Route",
+                "namespace": "browser.page"
+              }
+            ],
             "type": {
               "kind": "ref",
               "target": "browser.page.Route"
@@ -12681,6 +12771,7 @@
                 "col": 45
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [],
             "throws": [],
@@ -12718,6 +12809,7 @@
                 "col": 44
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [],
             "throws": [],
@@ -12755,6 +12847,7 @@
                 "col": 49
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [],
             "throws": [],
@@ -12792,6 +12885,7 @@
                 "col": 23
               }
             },
+            "uses": [],
             "exported": false,
             "fields": []
           },
@@ -12817,6 +12911,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "variant": "arms",
             "arms": [
@@ -12881,6 +12976,12 @@
                 "col": 37
               }
             },
+            "uses": [
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "fields": [
               {
@@ -12927,6 +13028,7 @@
                 "col": 21
               }
             },
+            "uses": [],
             "exported": false,
             "params": []
           },
@@ -13211,6 +13313,12 @@
                 "col": 4
               }
             },
+            "uses": [
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -13284,6 +13392,12 @@
                 "col": 64
               }
             },
+            "uses": [
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -13473,6 +13587,12 @@
                 "col": 84
               }
             },
+            "uses": [
+              {
+                "decl": "api.UserId",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "fields": [
               {
@@ -13577,6 +13697,12 @@
                 "col": 49
               }
             },
+            "uses": [
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [
@@ -13649,6 +13775,12 @@
                 "col": 68
               }
             },
+            "uses": [
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [
@@ -13728,6 +13860,12 @@
                 "col": 47
               }
             },
+            "uses": [
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [
@@ -13867,6 +14005,7 @@
                 "col": 37
               }
             },
+            "uses": [],
             "exported": false,
             "implicit": false,
             "params": [],
@@ -14025,6 +14164,24 @@
                 "col": 4
               }
             },
+            "uses": [
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.NotFound",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Unauthorized",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.GetUserInput",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [
@@ -14208,6 +14365,12 @@
                 "col": 4
               }
             },
+            "uses": [
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [
@@ -14471,6 +14634,24 @@
                 "col": 4
               }
             },
+            "uses": [
+              {
+                "decl": "api.UserId",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.NotFound",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Unauthorized",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [
@@ -14925,6 +15106,20 @@
                 "col": 4
               }
             },
+            "uses": [
+              {
+                "decl": "api.UserId",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.NotFound",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.PublicUser",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [
@@ -15408,6 +15603,12 @@
                 "col": 4
               }
             },
+            "uses": [
+              {
+                "decl": "api.Token",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [],
@@ -15615,6 +15816,7 @@
                 "col": 54
               }
             },
+            "uses": [],
             "exported": false,
             "fields": [
               {
@@ -15688,6 +15890,20 @@
                 "col": 4
               }
             },
+            "uses": [
+              {
+                "decl": "api.Session",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Invalid",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.LoginInput",
+                "namespace": "api"
+              }
+            ],
             "exported": false,
             "implicit": false,
             "params": [
@@ -16030,6 +16246,7 @@
                 "col": 23
               }
             },
+            "uses": [],
             "exported": false,
             "params": []
           },
@@ -16055,6 +16272,7 @@
                 "col": 33
               }
             },
+            "uses": [],
             "exported": false,
             "base": {
               "kind": "core",
@@ -16083,6 +16301,7 @@
                 "col": 46
               }
             },
+            "uses": [],
             "exported": false,
             "fields": [],
             "index": {
@@ -17364,6 +17583,7 @@
                 "col": 6
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -18663,6 +18883,7 @@
                 "col": 6
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -18788,6 +19009,7 @@
                 "col": 6
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "type",
@@ -19440,6 +19662,7 @@
                 "col": 30
               }
             },
+            "uses": [],
             "exported": false,
             "base": {
               "kind": "core",
@@ -19468,6 +19691,7 @@
                 "col": 30
               }
             },
+            "uses": [],
             "exported": false,
             "base": {
               "kind": "core",
@@ -19496,6 +19720,7 @@
                 "col": 4
               }
             },
+            "uses": [],
             "exported": false,
             "variant": "arms",
             "arms": [
@@ -19973,6 +20198,7 @@
                 "col": 25
               }
             },
+            "uses": [],
             "exported": false,
             "params": []
           },
@@ -19998,6 +20224,7 @@
                 "col": 26
               }
             },
+            "uses": [],
             "exported": false,
             "params": []
           },
@@ -20023,6 +20250,7 @@
                 "col": 56
               }
             },
+            "uses": [],
             "exported": false,
             "fields": [
               {
@@ -20087,6 +20315,7 @@
                 "col": 66
               }
             },
+            "uses": [],
             "exported": false,
             "params": [
               {
@@ -20839,6 +21068,7 @@
                 "col": 6
               }
             },
+            "uses": [],
             "exported": false,
             "subject": {
               "kind": "type",

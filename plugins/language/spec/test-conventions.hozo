@@ -69,14 +69,15 @@ namespace hozo.language {
     Decorator;
 
     /**
-     * E2E テスト契約（決定 GODESIGN_ADR1）。
+     * E2E テスト契約（決定 GODESIGN_ADR1・DESIGN_ADR36）。
      *
-     * @spec.rule フロー op（`@prd.business.flow`）を起点とし、ベースが生成したフロー配線で操作 op からバックエンド・末端状態まで通して結果と事後状態を検証する（画面操作記述は持たない）
-     * @spec.rule 手書きはフロー 1 本につき 1 ケースの引数・`Given`（初期状態）・`Then`（事後状態と返り値検証）のみとする
+     * @spec.rule フロー op（`@prd.business.flow`）を起点とし、プロセス内直呼び版（`go-design` / `rust-design`）ではベース生成のフロー配線で操作 op から末端状態まで通し、手書きはフロー 1 本につき 1 ケースの引数・`Given`・`Then` とする
+     * @spec.rule クロスアプリ E2E 版（`ts` ＋ `playwright` コア ＋ 媒体別ドライバ `playwright-{web,http,cli,...}-driver`、決定 `DESIGN_ADR36`）では、引数なしの業務フロー・ユースケースおよび呼び出し式デコレータ `@prd.by(Actor, lane?)`（`LANG_ADR512`）を起点に、`defineApp` / `defineActor` / `defineUsecase`・`actor.does(...)`（`test.step` ネスト・アクター権限制約・コンテキスト分離）・`*.spec.ts` を `gen/` へ生成する
+     * @spec.rule クロスアプリ E2E では、新規アプリは `db` / `ui` / `browser` / `html` 語彙から DB シード・操作列・遷移先 `@ui.onLoad`/`@ui.async` 待機・`@ui.simulate` 検証まで自動生成（レベル 4）し、既存アプリや未対応媒体ではセットアップ関数や `setup` のみ手動差し込み（レベル 3）を選べる。インフラ語彙とはプラグイン設定値・環境変数の口で疎結合に連携する
      * @spec.rule ケース未実装はコンパイルエラー、呼び出し順は生成配線、成否はテスト実行、対応ラベルはフローの FQN で担保する
-     * @spec.scope 詳細契約は `plugins/design/spec/prd.hozo` の `prd.contracts.FlowTests`、言語ごとの口は `GODESIGN_REQ2` / `3`・`RUSTDESIGN_REQ2` / `10`
+     * @spec.scope 詳細契約は `plugins/design/spec/prd.hozo` の `prd.contracts.FlowTests`、言語ごとの口は `GODESIGN_REQ2` / `3`・`RUSTDESIGN_REQ2` / `10`、`playwright` 系の詳細設計は `DESIGN_ADR36`（実装は未決: #742、#745）
      */
-    @adr.decided(hozo.decisions.design.Decision000.DESIGN_ADR1)
+    @adr.decided(hozo.decisions.design.Decision000.DESIGN_ADR1, hozo.decisions.design.Decision000.DESIGN_ADR36)
     E2E;
 
     /**

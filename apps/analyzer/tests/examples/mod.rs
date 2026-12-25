@@ -17,14 +17,21 @@ use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 /// 比べる組: ファイル、行、重さ、エラーコード。ファイルか位置を持たない診断は、その所が `None`。
 pub type Found = (Option<String>, Option<i64>, &'static str, String);
 
-/// 規則ごとのテストの例の置き場。
+/// 規則ごとのテストの例の置き場。リポジトリのルートからの相対パス。
+const RULES: &str = "apps/lint/tests/rules";
+
 pub fn rules_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../lint/tests/rules")
+    repository().join(RULES)
 }
 
-/// リポジトリのルート。
+/// リポジトリのルート: クレートのディレクトリから上で、最初に、例の置き場を持つディレクトリ。このモジュールを読むクレートは、
+/// ルートからの深さが、そろっていない。
 pub fn repository() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .find(|dir| dir.join(RULES).is_dir())
+        .expect("the repository root")
+        .to_path_buf()
 }
 
 /// 設定のファイルの名前。
@@ -221,9 +228,9 @@ pub fn annotations(name: &str, content: &str) -> Vec<Found> {
 
 /// 注釈一つ。
 pub struct Annotation {
-    severity: &'static str,
-    target: Target,
-    codes: Vec<String>,
+    pub severity: &'static str,
+    pub target: Target,
+    pub codes: Vec<String>,
 }
 
 /// 注釈が指す行。

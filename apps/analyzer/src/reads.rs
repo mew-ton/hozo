@@ -46,6 +46,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
             let place = (written.file, written.namespace);
             let own = owned(&decl.params);
             let read = Read {
+                uses: Vec::new(),
                 name: fqn(written.namespace, &decl.name.text),
                 description: described(names, written.namespace, &decl.modifiers),
                 decorators: applied(names, place, "read", &own, &decl.modifiers),

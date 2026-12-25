@@ -2,13 +2,13 @@
 
 use std::rc::Rc;
 
-use hozo_common::generated::SourceFile;
+use hozo_common::generated::{Diagnostic, SourceFile};
 use hozo_ir::generated::Program;
 use hozo_runtime::Error;
 
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
-    BuiltCalls, HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls,
+    BuiltCalls, HeadedCalls, Mistakes, ParseError, ProjectFiles, Reference, Rule, ScopedCalls,
     ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls,
     ValidPlacedValuesCalls, ValidRelationsCalls, WiredCalls,
 };
@@ -58,6 +58,7 @@ mod subsets;
 mod table;
 mod tags;
 mod unions;
+mod uses;
 mod valid;
 mod wired;
 mod wiring;
@@ -121,6 +122,35 @@ impl generated::Leaves for Analyzer {
 
     fn indexed(&self, spec: &Wired, vocabulary: &Wired) -> Result<Names, Error> {
         Ok(names::indexed(spec, vocabulary))
+    }
+
+    fn foreign_files(&self, projects: &Vec<ProjectFiles>) -> Result<Vec<SourceFile>, Error> {
+        Ok(names::foreign_files(projects))
+    }
+
+    fn joined(
+        &self,
+        names: &Names,
+        foreign: &Wired,
+        projects: &Vec<ProjectFiles>,
+    ) -> Result<Names, Error> {
+        Ok(names::joined(names, foreign, projects))
+    }
+
+    fn valid_visible(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(names::valid_visible(names))
+    }
+
+    fn kept(&self, diagnostics: &Vec<Diagnostic>, names: &Names) -> Result<Vec<Diagnostic>, Error> {
+        Ok(names::kept(diagnostics, names))
+    }
+
+    fn unreadable(
+        &self,
+        diagnostics: &Vec<Diagnostic>,
+        names: &Names,
+    ) -> Result<Vec<String>, Error> {
+        Ok(names::unreadable(diagnostics, names))
     }
 
     fn valid_unique(&self, names: &Names) -> Result<Vec<ParseError>, Error> {

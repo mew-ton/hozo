@@ -19,12 +19,73 @@ pub trait Ops {
     ///   - files: そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
     fn missing(&self, chosen: &Vec<VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
+    /// barren は `imports` の glob のうち、どのファイルにも合わなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
+    fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// misread は解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    fn misread(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// others は設定の `projects` を、たどった結果から、解析に渡すプロジェクトを選び、輪と、読めない相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    fn others(&self, loaded: &Loaded, reach: &Reach) -> Result<Others, hozo_runtime::Error>;
+
     /// vocabulary は読む語彙のファイルを選ぶ。
     ///
     /// 引数:
     ///   - loaded: 読んだ設定
     ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `pluginDirs` に書いたとおり）
     fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error>;
+
+    /// units は単位（`[[emit]]`）と、オプション（`[options]`）を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    fn units(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Units, hozo_runtime::Error>;
+
+    /// aimed は使える単位を、読んだ仕様に照らして確かめる。返す診断は、`in` の glob の診断、`namespace` の診断の順。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - namespaces: 仕様にある名前空間の名前
+    fn aimed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// homes は使える単位の置き場: ベースの決まった単位（`Target.base` がある）ごとの、出力する名前空間と、そのベース。単位の順、
+    /// `declared` に最初に出た名前空間の順で、同じ組は、一度だけ。
+    ///
+    /// 単位が、名前空間を出力するのは、次のどれも成り立つとき。
+    ///
+    /// - 名前空間が、グローバルでない。
+    /// - 単位の `namespace` が、その名前空間か、祖先のうち、`scoped` のどれかの単位（ベースの決まらない単位も）が `namespace` に
+    ///   書いた、最も深いもの。同じ `namespace` の単位は、どれも。
+    /// - 単位の対象のファイル（`Scoped.files`）に、その名前空間の宣言がある。
+    ///
+    /// 引数:
+    ///   - scoped: 設定一つの、使える単位と、対象のファイル。対象のファイルを選ぶのは、呼ぶ側
+    ///   - declared: その設定の単位が、対象にしうる宣言（`Declared`）
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error>;
+
+    /// housed は使える単位の出力が使う宣言の、置き場を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - declared: 読む側の仕様と、語彙の宣言（`Declared`）
+    ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
+    fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -42,18 +103,23 @@ pub trait Leaves {
     /// nearest はプラグインごとに、使うマニフェストのファイルを選ぶ: `<ディレクトリ>/<名前>/hozo-plugin.toml`。同じ名前が、二つ以上の
     /// ディレクトリにあれば、`dirs` の順で、最初のもの。並びは、`manifests` の順。
     ///
+    /// - 同じ名前のうち、`dirs` のディレクトリのものがあれば、`dirs` にないディレクトリのものは、選ばない。どれも `dirs` に
+    ///   なければ、`manifests` の順で、最初のもの。
+    ///
     /// 引数:
     ///   - dirs: プラグインを探すディレクトリ
-    ///   - manifests: そのディレクトリの下の、マニフェストのファイル
+    ///   - manifests: マニフェストのファイル
     fn nearest(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.nearest"))
     }
 
     /// manifest はマニフェストを読む。読めなければ、ない。
     ///
-    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires` は、
-    ///   文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` は、文字列で、なければ、読めない。
-    /// - `vocabulary`、`transpiler`、`requires` がなければ、空。
+    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
+    ///   `seams`、`interprets`、`unsupported` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
+    ///   なければ、読めない。
+    /// - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
+    /// - `vocabulary`、`transpiler`、`requires`、`seams`、`interprets`、`unsupported` がなければ、空。`language` がなければ、空の文字列。
     /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
     fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.manifest"))
@@ -129,26 +195,292 @@ pub trait Leaves {
     fn unread_message(&self, file: &VocabularyFile) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.unreadMessage"))
     }
+
+    /// unmatched は合ったファイルが一つもない glob。並びは、`imported` の順
+    fn unmatched(&self, imported: &Vec<Imported>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unmatched"))
+    }
+
+    /// unmatched_message はどのファイルにも合わない glob のメッセージ。文は、この op の実装が決める
+    fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unmatchedMessage"))
+    }
+
+    /// rings は読む側に戻る輪。直接の相手ごとに（`Reach.direct` の順）、その相手が、読む側のプロジェクトか、その相手から、読む側に届けば、一つ。
+    ///
+    /// - `Ring.dirs` は、読む側、その相手、その相手から読む側までの道。道は、最も短いもので、同じ長さなら、`reads` の順で、
+    ///   先のもの。
+    /// - 相手が、読む側のプロジェクトなら、`Ring.dirs` は、読む側を、二つ。
+    fn rings(&self, reach: &Reach) -> Result<Vec<Ring>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.rings"))
+    }
+
+    /// faulty は読めないプロジェクトのディレクトリ。並びは、`Reach.projects` の順。読めないのは、次のどれかに当たるプロジェクト。
+    ///
+    /// - `hozo.toml` がない（`Opened.loaded` が、ない）。
+    /// - 設定を読むときか、仕様のファイルを選ぶときに、診断がある（`Loaded.diagnostics` か `Opened.diagnostics` が、空でない）。
+    /// - 自分から、自分に届く。
+    fn faulty(&self, reach: &Reach) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.faulty"))
+    }
+
+    /// blocked は直接の相手のうち、輪（葉 `rings`）の上になく、その相手か、その相手から届くプロジェクトのどれかが、`faults` にあるもの。
+    /// 並びは、`Reach.direct` の順。
+    ///
+    /// `Blocked.at` は、`faults` にあるもののうち、その相手に、最も近いもの（その相手が `faults` にあれば、その相手）。同じ近さなら、
+    /// `reads` の順で、先のもの。
+    ///
+    /// 引数:
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    fn blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.blocked"))
+    }
+
+    /// newly_blocked は解析のあとで、読めないと分かった、直接の相手: 葉 `blocked` が、`faults` で返すもののうち、葉 `faulty` が返すプロジェクトでは、
+    /// 返さない相手。
+    ///
+    /// 引数:
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    fn newly_blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.newlyBlocked"))
+    }
+
+    /// readable は解析に渡すプロジェクト: 直接の相手のうち、輪（葉 `rings`）の上になく、葉 `blocked` が返さないものと、そこから届く
+    /// プロジェクト。並びは、`Reach.projects` の順。
+    ///
+    /// 引数:
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    fn readable(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Other>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.readable"))
+    }
+
+    /// ring_message は輪のメッセージ。文は、この op の実装が決める
+    fn ring_message(&self, ring: &Ring) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.ringMessage"))
+    }
+
+    /// blocked_message は読めない相手のメッセージ。文は、この op の実装が決める
+    ///
+    /// 引数:
+    ///   - found: 読めない相手
+    ///   - reach: 設定の `projects` を、たどった結果。読めない元のプロジェクトが、なぜ読めないかを、言うために見る
+    fn blocked_message(&self, found: &Blocked, reach: &Reach) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.blockedMessage"))
+    }
+
+    /// lacking_message は鍵が欠けている単位のメッセージ。何番目の単位かを含む。文は、この op の実装が決める
+    fn lacking_message(&self, unit: &Unit) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.lackingMessage"))
+    }
+
+    /// outside_message は `out` が、ルートの下のディレクトリでない単位のメッセージ。何番目の単位かと、`out` の綴りを含む。文は、この op の実装が決める
+    fn outside_message(&self, unit: &Unit) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.outsideMessage"))
+    }
+
+    /// doubled_message は `transpilers` に、二度書いた名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn doubled_message(&self, unit: &Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.doubledMessage"))
+    }
+
+    /// transpiler_names はすべての単位の `transpilers` の名前を、書いた順に並べる。同じ名前が、二つの単位にあれば、二度並ぶ
+    fn transpiler_names(&self, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.transpilerNames"))
+    }
+
+    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順
+    fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.strayOptions"))
+    }
+
+    /// idle_options は `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順
+    fn idle_options(&self, options: &Vec<String>, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.idleOptions"))
+    }
+
+    /// stray_option_message は単位の `transpilers` にない、`[emit.options.<名前>]` のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn stray_option_message(&self, unit: &Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.strayOptionMessage"))
+    }
+
+    /// idle_option_message はどの単位の `transpilers` にもない、`[options.<名前>]` のメッセージ。名前を含む。文は、この op の実装が決める
+    fn idle_option_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.idleOptionMessage"))
+    }
+
+    /// overlaps は `out` が、同じディレクトリか、一方が他方の下にある、単位の組。並びは、`first` の順、同じ `first` なら、`second` の順。
+    ///
+    /// 比べるのは、`out` を、`/` で区切った要素でたどった先（`.` と、空の要素は、そのまま、`..` は、一つ上）: `gen/a` と
+    /// `./gen/a/` は、同じ。`gen/a/sub` は、`gen/a` の下。`gen/ab` は、`gen/a` の下でない。
+    fn overlaps(&self, units: &Vec<Unit>) -> Result<Vec<Overlap>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.overlaps"))
+    }
+
+    /// overlap_message は `out` が重なる、単位の組のメッセージ。二つの単位が何番目かを含む。文は、この op の実装が決める
+    fn overlap_message(&self, found: &Overlap) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.overlapMessage"))
+    }
+
+    /// resolved は使える単位一つを、入っているプラグインに照らす
+    fn resolved(&self, unit: &Unit, plugins: &Vec<Manifest>) -> Result<Resolved, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.resolved"))
+    }
+
+    /// shared_seams は `certain` の二つ以上のトランスパイラが、`seams` に書いたデコレータ。最初に出た順で、一度だけ
+    fn shared_seams(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.sharedSeams"))
+    }
+
+    /// unprovided_message はどのプラグインも提供しない名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn unprovided_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unprovidedMessage"))
+    }
+
+    /// contested_message は二つ以上のプラグインが提供する名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn contested_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.contestedMessage"))
+    }
+
+    /// mixed_message は `language` が、そろっていない単位のメッセージ。何番目の単位かと、トランスパイラごとの `language` を含む。文は、この op の実装が決める
+    fn mixed_message(&self, found: &Resolved) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.mixedMessage"))
+    }
+
+    /// unlisted_message は `transpilers` にない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn unlisted_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unlistedMessage"))
+    }
+
+    /// ambiguous_message は指すものが、一つに決まらない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn ambiguous_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.ambiguousMessage"))
+    }
+
+    /// uninstalled_message は入っていない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    fn uninstalled_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.uninstalledMessage"))
+    }
+
+    /// bases_message はベースが、ちょうど一つでない単位のメッセージ。何番目の単位かと、ベースの名前を含む。文は、この op の実装が決める
+    fn bases_message(&self, found: &Resolved) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.basesMessage"))
+    }
+
+    /// shared_seam_message は二つ以上のトランスパイラが、`seams` に書いたデコレータのメッセージ。何番目の単位かと、デコレータを含む。文は、この op の実装が決める
+    fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.sharedSeamMessage"))
+    }
+
+    /// sole_base は単位のベース。ちょうど一つに決まるとき（`Based.Single`）だけ、ある
+    fn sole_base(&self, found: &Resolved) -> Result<Option<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.soleBase"))
+    }
+
+    /// unsupported_by は単位のトランスパイラ（`Resolved.certain`）の `unsupported`。最初に出た順で、同じ FQN は、一度だけ
+    fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unsupportedBy"))
+    }
+
+    /// interpreted_by は単位のすべての、トランスパイラ（`Resolved.certain`）の `interprets` と `seams`。最初に出た順（単位、トランスパイラ、`interprets`、
+    /// `seams` の順）で、同じ FQN は、一度だけ
+    fn interpreted_by(&self, each: &Vec<Resolved>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.interpretedBy"))
+    }
+
+    /// unmatched_scope_message は `in` の glob が、どのファイルにも合わない単位のメッセージ。何番目の単位かと、glob を含む。文は、この op の実装が決める
+    fn unmatched_scope_message(&self, found: &Scoped) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unmatchedScopeMessage"))
+    }
+
+    /// absent_namespaces は単位の `namespace` のうち、その名前空間も、子孫も、`namespaces` にないもの。最初に出た順で、同じ名前は、一度だけ。
+    ///
+    /// 引数:
+    ///   - scoped: 使える単位
+    ///   - namespaces: 仕様にある名前空間の名前
+    fn absent_namespaces(&self, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.absentNamespaces"))
+    }
+
+    /// absent_namespace_message は仕様にない `namespace` のメッセージ。名前を含む。文は、この op の実装が決める
+    fn absent_namespace_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.absentNamespaceMessage"))
+    }
+
+    /// homes は使える単位の置き場: ベースの決まった単位（`Target.base` がある）ごとの、出力する名前空間と、そのベース。単位の順、
+    /// `declared` に最初に出た名前空間の順で、同じ組は、一度だけ。
+    ///
+    /// 単位が、名前空間を出力するのは、次のどれも成り立つとき。
+    ///
+    /// - 名前空間が、グローバルでない。
+    /// - 単位の `namespace` が、その名前空間か、祖先のうち、`scoped` のどれかの単位（ベースの決まらない単位も）が `namespace` に
+    ///   書いた、最も深いもの。同じ `namespace` の単位は、どれも。
+    /// - 単位の対象のファイル（`Scoped.files`）に、その名前空間の宣言がある。
+    ///
+    /// 引数:
+    ///   - scoped: 設定一つの、使える単位と、対象のファイル。対象のファイルを選ぶのは、呼ぶ側
+    ///   - declared: その設定の単位が、対象にしうる宣言（`Declared`）
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.homes"))
+    }
+
+    /// homeless は置き場のない、使う宣言。単位の順、出力する名前空間の順、宣言の順、`uses` の順で、単位ごとに、同じ名前空間
+    /// （別のプロジェクトの宣言は、同じプロジェクトの、同じ名前空間）は、最初の一つだけ。
+    ///
+    /// - 確かめるのは、ベースの決まった単位の、出力する名前空間（op `homes` と同じ決め方）の宣言の `uses`。op は、単位の対象の
+    ///   ファイルにあるものだけ。
+    /// - 読む側の宣言（`Used.project` がない）の置き場は、`own` と、語彙の持ち主の置き場（`Abroad.project` がない）。
+    /// - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。そのプロジェクトの
+    ///   `Abroad` がなければ、その宣言は、確かめない。
+    ///
+    /// 引数:
+    ///   - own: 読む側の置き場（op `homes`）
+    fn homeless(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>, own: &Vec<Home>, abroad: &Vec<Abroad>) -> Result<Vec<Homeless>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.homeless"))
+    }
+
+    /// homeless_message は置き場のない宣言のメッセージ。何番目の単位か、単位の `namespace`、使う宣言、足りない名前空間、ベースを含む。別の
+    /// プロジェクトの宣言なら、そのディレクトリも。文は、この op の実装が決める
+    fn homeless_message(&self, found: &Homeless) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.homelessMessage"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) aim: std::rc::Rc<dyn AimCases>,
+    pub(super) based: std::rc::Rc<dyn BasedCases>,
+    pub(super) filled: std::rc::Rc<dyn FilledCases>,
+    pub(super) languages: std::rc::Rc<dyn LanguagesCases>,
     pub(super) named: std::rc::Rc<dyn NamedCases>,
     pub(super) paths: std::rc::Rc<dyn PathsCases>,
+    pub(super) placed: std::rc::Rc<dyn PlacedCases>,
+    pub(super) shape: std::rc::Rc<dyn ShapeCases>,
 }
 
 impl Impl {
     /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
+        aim: std::rc::Rc<dyn AimCases>,
+        based: std::rc::Rc<dyn BasedCases>,
+        filled: std::rc::Rc<dyn FilledCases>,
+        languages: std::rc::Rc<dyn LanguagesCases>,
         named: std::rc::Rc<dyn NamedCases>,
         paths: std::rc::Rc<dyn PathsCases>,
+        placed: std::rc::Rc<dyn PlacedCases>,
+        shape: std::rc::Rc<dyn ShapeCases>,
     ) -> Impl {
         Impl {
             leaves,
+            aim,
+            based,
+            filled,
+            languages,
             named,
             paths,
+            placed,
+            shape,
         }
     }
 
@@ -159,18 +491,23 @@ impl Impl {
     /// nearest はプラグインごとに、使うマニフェストのファイルを選ぶ: `<ディレクトリ>/<名前>/hozo-plugin.toml`。同じ名前が、二つ以上の
     /// ディレクトリにあれば、`dirs` の順で、最初のもの。並びは、`manifests` の順。
     ///
+    /// - 同じ名前のうち、`dirs` のディレクトリのものがあれば、`dirs` にないディレクトリのものは、選ばない。どれも `dirs` に
+    ///   なければ、`manifests` の順で、最初のもの。
+    ///
     /// 引数:
     ///   - dirs: プラグインを探すディレクトリ
-    ///   - manifests: そのディレクトリの下の、マニフェストのファイル
+    ///   - manifests: マニフェストのファイル
     pub(crate) fn nearest(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         self.leaves.nearest(dirs, manifests)
     }
 
     /// manifest はマニフェストを読む。読めなければ、ない。
     ///
-    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires` は、
-    ///   文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` は、文字列で、なければ、読めない。
-    /// - `vocabulary`、`transpiler`、`requires` がなければ、空。
+    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
+    ///   `seams`、`interprets`、`unsupported` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
+    ///   なければ、読めない。
+    /// - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
+    /// - `vocabulary`、`transpiler`、`requires`、`seams`、`interprets`、`unsupported` がなければ、空。`language` がなければ、空の文字列。
     /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
     pub(crate) fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         self.leaves.manifest(file)
@@ -246,6 +583,241 @@ impl Impl {
     pub(crate) fn unread_message(&self, file: &VocabularyFile) -> Result<String, hozo_runtime::Error> {
         self.leaves.unread_message(file)
     }
+
+    /// unmatched は合ったファイルが一つもない glob。並びは、`imported` の順
+    pub(crate) fn unmatched(&self, imported: &Vec<Imported>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.unmatched(imported)
+    }
+
+    /// unmatched_message はどのファイルにも合わない glob のメッセージ。文は、この op の実装が決める
+    pub(crate) fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unmatched_message(pattern)
+    }
+
+    /// rings は読む側に戻る輪。直接の相手ごとに（`Reach.direct` の順）、その相手が、読む側のプロジェクトか、その相手から、読む側に届けば、一つ。
+    ///
+    /// - `Ring.dirs` は、読む側、その相手、その相手から読む側までの道。道は、最も短いもので、同じ長さなら、`reads` の順で、
+    ///   先のもの。
+    /// - 相手が、読む側のプロジェクトなら、`Ring.dirs` は、読む側を、二つ。
+    pub(crate) fn rings(&self, reach: &Reach) -> Result<Vec<Ring>, hozo_runtime::Error> {
+        self.leaves.rings(reach)
+    }
+
+    /// faulty は読めないプロジェクトのディレクトリ。並びは、`Reach.projects` の順。読めないのは、次のどれかに当たるプロジェクト。
+    ///
+    /// - `hozo.toml` がない（`Opened.loaded` が、ない）。
+    /// - 設定を読むときか、仕様のファイルを選ぶときに、診断がある（`Loaded.diagnostics` か `Opened.diagnostics` が、空でない）。
+    /// - 自分から、自分に届く。
+    pub(crate) fn faulty(&self, reach: &Reach) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.faulty(reach)
+    }
+
+    /// blocked は直接の相手のうち、輪（葉 `rings`）の上になく、その相手か、その相手から届くプロジェクトのどれかが、`faults` にあるもの。
+    /// 並びは、`Reach.direct` の順。
+    ///
+    /// `Blocked.at` は、`faults` にあるもののうち、その相手に、最も近いもの（その相手が `faults` にあれば、その相手）。同じ近さなら、
+    /// `reads` の順で、先のもの。
+    ///
+    /// 引数:
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    pub(crate) fn blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
+        self.leaves.blocked(reach, faults)
+    }
+
+    /// newly_blocked は解析のあとで、読めないと分かった、直接の相手: 葉 `blocked` が、`faults` で返すもののうち、葉 `faulty` が返すプロジェクトでは、
+    /// 返さない相手。
+    ///
+    /// 引数:
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    pub(crate) fn newly_blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, hozo_runtime::Error> {
+        self.leaves.newly_blocked(reach, faults)
+    }
+
+    /// readable は解析に渡すプロジェクト: 直接の相手のうち、輪（葉 `rings`）の上になく、葉 `blocked` が返さないものと、そこから届く
+    /// プロジェクト。並びは、`Reach.projects` の順。
+    ///
+    /// 引数:
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    pub(crate) fn readable(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Other>, hozo_runtime::Error> {
+        self.leaves.readable(reach, faults)
+    }
+
+    /// ring_message は輪のメッセージ。文は、この op の実装が決める
+    pub(crate) fn ring_message(&self, ring: &Ring) -> Result<String, hozo_runtime::Error> {
+        self.leaves.ring_message(ring)
+    }
+
+    /// blocked_message は読めない相手のメッセージ。文は、この op の実装が決める
+    ///
+    /// 引数:
+    ///   - found: 読めない相手
+    ///   - reach: 設定の `projects` を、たどった結果。読めない元のプロジェクトが、なぜ読めないかを、言うために見る
+    pub(crate) fn blocked_message(&self, found: &Blocked, reach: &Reach) -> Result<String, hozo_runtime::Error> {
+        self.leaves.blocked_message(found, reach)
+    }
+
+    /// lacking_message は鍵が欠けている単位のメッセージ。何番目の単位かを含む。文は、この op の実装が決める
+    pub(crate) fn lacking_message(&self, unit: &Unit) -> Result<String, hozo_runtime::Error> {
+        self.leaves.lacking_message(unit)
+    }
+
+    /// outside_message は `out` が、ルートの下のディレクトリでない単位のメッセージ。何番目の単位かと、`out` の綴りを含む。文は、この op の実装が決める
+    pub(crate) fn outside_message(&self, unit: &Unit) -> Result<String, hozo_runtime::Error> {
+        self.leaves.outside_message(unit)
+    }
+
+    /// doubled_message は `transpilers` に、二度書いた名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn doubled_message(&self, unit: &Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.doubled_message(unit, name)
+    }
+
+    /// transpiler_names はすべての単位の `transpilers` の名前を、書いた順に並べる。同じ名前が、二つの単位にあれば、二度並ぶ
+    pub(crate) fn transpiler_names(&self, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.transpiler_names(units)
+    }
+
+    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順
+    pub(crate) fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.stray_options(unit)
+    }
+
+    /// idle_options は `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順
+    pub(crate) fn idle_options(&self, options: &Vec<String>, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.idle_options(options, units)
+    }
+
+    /// stray_option_message は単位の `transpilers` にない、`[emit.options.<名前>]` のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn stray_option_message(&self, unit: &Unit, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.stray_option_message(unit, name)
+    }
+
+    /// idle_option_message はどの単位の `transpilers` にもない、`[options.<名前>]` のメッセージ。名前を含む。文は、この op の実装が決める
+    pub(crate) fn idle_option_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.idle_option_message(name)
+    }
+
+    /// overlaps は `out` が、同じディレクトリか、一方が他方の下にある、単位の組。並びは、`first` の順、同じ `first` なら、`second` の順。
+    ///
+    /// 比べるのは、`out` を、`/` で区切った要素でたどった先（`.` と、空の要素は、そのまま、`..` は、一つ上）: `gen/a` と
+    /// `./gen/a/` は、同じ。`gen/a/sub` は、`gen/a` の下。`gen/ab` は、`gen/a` の下でない。
+    pub(crate) fn overlaps(&self, units: &Vec<Unit>) -> Result<Vec<Overlap>, hozo_runtime::Error> {
+        self.leaves.overlaps(units)
+    }
+
+    /// overlap_message は `out` が重なる、単位の組のメッセージ。二つの単位が何番目かを含む。文は、この op の実装が決める
+    pub(crate) fn overlap_message(&self, found: &Overlap) -> Result<String, hozo_runtime::Error> {
+        self.leaves.overlap_message(found)
+    }
+
+    /// resolved は使える単位一つを、入っているプラグインに照らす
+    pub(crate) fn resolved(&self, unit: &Unit, plugins: &Vec<Manifest>) -> Result<Resolved, hozo_runtime::Error> {
+        self.leaves.resolved(unit, plugins)
+    }
+
+    /// shared_seams は `certain` の二つ以上のトランスパイラが、`seams` に書いたデコレータ。最初に出た順で、一度だけ
+    pub(crate) fn shared_seams(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.shared_seams(found)
+    }
+
+    /// unprovided_message はどのプラグインも提供しない名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn unprovided_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unprovided_message(found, name)
+    }
+
+    /// contested_message は二つ以上のプラグインが提供する名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn contested_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.contested_message(found, name)
+    }
+
+    /// mixed_message は `language` が、そろっていない単位のメッセージ。何番目の単位かと、トランスパイラごとの `language` を含む。文は、この op の実装が決める
+    pub(crate) fn mixed_message(&self, found: &Resolved) -> Result<String, hozo_runtime::Error> {
+        self.leaves.mixed_message(found)
+    }
+
+    /// unlisted_message は `transpilers` にない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn unlisted_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unlisted_message(found, name)
+    }
+
+    /// ambiguous_message は指すものが、一つに決まらない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn ambiguous_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.ambiguous_message(found, name)
+    }
+
+    /// uninstalled_message は入っていない、`requires` の名前のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める
+    pub(crate) fn uninstalled_message(&self, found: &Resolved, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.uninstalled_message(found, name)
+    }
+
+    /// bases_message はベースが、ちょうど一つでない単位のメッセージ。何番目の単位かと、ベースの名前を含む。文は、この op の実装が決める
+    pub(crate) fn bases_message(&self, found: &Resolved) -> Result<String, hozo_runtime::Error> {
+        self.leaves.bases_message(found)
+    }
+
+    /// shared_seam_message は二つ以上のトランスパイラが、`seams` に書いたデコレータのメッセージ。何番目の単位かと、デコレータを含む。文は、この op の実装が決める
+    pub(crate) fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.shared_seam_message(found, seam)
+    }
+
+    /// sole_base は単位のベース。ちょうど一つに決まるとき（`Based.Single`）だけ、ある
+    pub(crate) fn sole_base(&self, found: &Resolved) -> Result<Option<String>, hozo_runtime::Error> {
+        self.leaves.sole_base(found)
+    }
+
+    /// unsupported_by は単位のトランスパイラ（`Resolved.certain`）の `unsupported`。最初に出た順で、同じ FQN は、一度だけ
+    pub(crate) fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.unsupported_by(found)
+    }
+
+    /// interpreted_by は単位のすべての、トランスパイラ（`Resolved.certain`）の `interprets` と `seams`。最初に出た順（単位、トランスパイラ、`interprets`、
+    /// `seams` の順）で、同じ FQN は、一度だけ
+    pub(crate) fn interpreted_by(&self, each: &Vec<Resolved>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.interpreted_by(each)
+    }
+
+    /// unmatched_scope_message は `in` の glob が、どのファイルにも合わない単位のメッセージ。何番目の単位かと、glob を含む。文は、この op の実装が決める
+    pub(crate) fn unmatched_scope_message(&self, found: &Scoped) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unmatched_scope_message(found)
+    }
+
+    /// absent_namespaces は単位の `namespace` のうち、その名前空間も、子孫も、`namespaces` にないもの。最初に出た順で、同じ名前は、一度だけ。
+    ///
+    /// 引数:
+    ///   - scoped: 使える単位
+    ///   - namespaces: 仕様にある名前空間の名前
+    pub(crate) fn absent_namespaces(&self, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.absent_namespaces(scoped, namespaces)
+    }
+
+    /// absent_namespace_message は仕様にない `namespace` のメッセージ。名前を含む。文は、この op の実装が決める
+    pub(crate) fn absent_namespace_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.absent_namespace_message(name)
+    }
+
+    pub fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error> {
+        self.leaves.homes(scoped, declared)
+    }
+
+    /// homeless は置き場のない、使う宣言。単位の順、出力する名前空間の順、宣言の順、`uses` の順で、単位ごとに、同じ名前空間
+    /// （別のプロジェクトの宣言は、同じプロジェクトの、同じ名前空間）は、最初の一つだけ。
+    ///
+    /// - 確かめるのは、ベースの決まった単位の、出力する名前空間（op `homes` と同じ決め方）の宣言の `uses`。op は、単位の対象の
+    ///   ファイルにあるものだけ。
+    /// - 読む側の宣言（`Used.project` がない）の置き場は、`own` と、語彙の持ち主の置き場（`Abroad.project` がない）。
+    /// - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。そのプロジェクトの
+    ///   `Abroad` がなければ、その宣言は、確かめない。
+    ///
+    /// 引数:
+    ///   - own: 読む側の置き場（op `homes`）
+    pub(crate) fn homeless(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>, own: &Vec<Home>, abroad: &Vec<Abroad>) -> Result<Vec<Homeless>, hozo_runtime::Error> {
+        self.leaves.homeless(scoped, declared, own, abroad)
+    }
+
+    /// homeless_message は置き場のない宣言のメッセージ。何番目の単位か、単位の `namespace`、使う宣言、足りない名前空間、ベースを含む。別の
+    /// プロジェクトの宣言なら、そのディレクトリも。文は、この op の実装が決める
+    pub(crate) fn homeless_message(&self, found: &Homeless) -> Result<String, hozo_runtime::Error> {
+        self.leaves.homeless_message(found)
+    }
 }
 
 impl Ops for Impl {
@@ -257,7 +829,35 @@ impl Ops for Impl {
         Impl::missing(self, chosen, files)
     }
 
+    fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::barren(self, loaded, imported)
+    }
+
+    fn misread(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::misread(self, loaded, reach, faults)
+    }
+
+    fn others(&self, loaded: &Loaded, reach: &Reach) -> Result<Others, hozo_runtime::Error> {
+        Impl::others(self, loaded, reach)
+    }
+
     fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error> {
         Impl::vocabulary(self, loaded, manifests)
+    }
+
+    fn units(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Units, hozo_runtime::Error> {
+        Impl::units(self, loaded, manifests)
+    }
+
+    fn aimed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::aimed(self, loaded, scoped, namespaces)
+    }
+
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error> {
+        Impl::homes(self, scoped, declared)
+    }
+
+    fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::housed(self, loaded, scoped, declared, abroad)
     }
 }

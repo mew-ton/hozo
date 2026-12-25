@@ -9,7 +9,7 @@ use crate::generated::{
 };
 use crate::{error, find};
 
-/// 名前空間の順、その中は宣言の順に、単位ごとに、材料を求めて、判定を呼ぶ（LINT_REQ3）。
+/// 読む側の op、例外、`decorator fn` ごとに、材料を求めて、判定を呼ぶ。
 pub(crate) fn wired(
     calls: &dyn WiredCalls,
     program: &Program,
@@ -17,7 +17,7 @@ pub(crate) fn wired(
 ) -> Result<Vec<LintError>, Error> {
     let cycles = calls.cycles(program)?;
     let mut errors = Vec::new();
-    for decl in program.namespaces.iter().flat_map(|each| &each.decls) {
+    for decl in find::own(program) {
         match decl {
             Decl::Op(unit) => {
                 let body = calls.op_body(program, unit)?;

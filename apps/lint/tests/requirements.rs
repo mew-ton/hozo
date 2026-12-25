@@ -9,11 +9,14 @@
 
 mod common;
 
-use common::{assert_errors, diagnostic_of, error_of, head, program_with};
+use common::{
+    assert_errors, diagnostic_of, emitting, error_of, head, program_across, program_with, target,
+    OTHER, PATH, VOCABULARY,
+};
 use hozo_common::generated::{Diagnostic, Severity};
 use hozo_ir::generated::{Decl, Program};
 use hozo_lint::generated::rust_design::{run_requirements, Requirements};
-use hozo_lint::generated::{Leaves, Level, Limits, LintError, Setting};
+use hozo_lint::generated::{Emitting, Leaves, Level, Limits, LintError, Setting, Target};
 use hozo_lint::Lint;
 use hozo_runtime::testing::Suite;
 
@@ -23,6 +26,20 @@ struct Cases;
 fn declared(program: &Program) -> Vec<LintError> {
     Lint.declared(&hozo_lint::ops(), program)
         .unwrap_or_else(|err| panic!("declared: want no error, got {err}"))
+}
+
+/// 段 `targeted` の誤り。
+fn targeted(program: &Program, all: &Emitting) -> Vec<LintError> {
+    Lint.targeted(&hozo_lint::ops(), program, all)
+        .unwrap_or_else(|err| panic!("targeted: want no error, got {err}"))
+}
+
+/// 単位 `all.targets[at]` の、対象の宣言に付けたデコレータの、付けた先。
+fn holders(program: &Program, all: &Emitting, at: usize) -> Vec<String> {
+    let found = Lint
+        .attachments(program, &all.targets[at], all)
+        .unwrap_or_else(|err| panic!("attachments: want no error, got {err}"));
+    found.into_iter().map(|each| each.holder).collect()
 }
 
 /// 段 `classified` の誤り。
@@ -1675,6 +1692,381 @@ impl Requirements for Cases {
                         ("DISJ_REQ3", "disjoint {\n      b.touch"),
                     ],
                 );
+            },
+        );
+    }
+
+    fn lint_req5(&self, t: &mut Suite) {
+        // 名前空間 d のデコレータ mark を、名前空間 a、a.b、a.b.c、z の model に、一つずつ付けた仕様。
+        const NESTED: &str = "namespace d {\n  decorator mark for model;\n}\nnamespace a {\n  @d.mark\n  model A { id: string; }\n}\nnamespace a.b {\n  @d.mark\n  model B { id: string; }\n}\nnamespace a.b.c {\n  @d.mark\n  model C { id: string; }\n}\nnamespace z {\n  @d.mark\n  model Z { id: string; }\n}\n";
+        t.case(
+            "名前空間を対象にする単位は、namespace が、いちばん近い祖先か、その名前空間のもの",
+            || {
+                let program = program_with(NESTED, None, &[]);
+                let all = emitting(vec![target("a", &[]), target("a.b", &[])], &[]);
+                assert_eq!(holders(&program, &all, 0), ["a.A"]);
+                assert_eq!(holders(&program, &all, 1), ["a.b.B", "a.b.c.C"]);
+                let only = emitting(vec![target("a", &[])], &[]);
+                assert_eq!(holders(&program, &only, 0), ["a.A", "a.b.B", "a.b.c.C"]);
+            },
+        );
+        t.case("名前が、単位の namespace で始まるだけの名前空間は、対象でない", || {
+            let content = "namespace d {\n  decorator mark for model;\n}\nnamespace ab {\n  @d.mark\n  model A { id: string; }\n}\n";
+            let all = emitting(vec![target("a", &[])], &[]);
+            assert_eq!(holders(&program_with(content, None, &[]), &all, 0), Vec::<String>::new());
+        });
+        t.case(
+            "同じ namespace の単位は、どちらも、対象にする",
+            || {
+                let program = program_with(NESTED, None, &[]);
+                let all = emitting(vec![target("z", &[]), target("z", &[])], &[]);
+                assert_eq!(holders(&program, &all, 0), ["z.Z"]);
+                assert_eq!(holders(&program, &all, 1), ["z.Z"]);
+            },
+        );
+        t.case(
+            "namespace が空の単位は、何も、対象にしない",
+            || {
+                let program = program_with(NESTED, None, &[]);
+                let all = emitting(vec![target("", &[])], &[]);
+                assert_eq!(holders(&program, &all, 0), Vec::<String>::new());
+            },
+        );
+        t.case(
+            "対象は、位置のファイルが、単位の files か、shared にある宣言だけ",
+            || {
+                let program = program_with(NESTED, None, &[]);
+                let elsewhere = Target {
+                    files: vec!["spec/b.hozo".to_string()],
+                    ..target("a", &[])
+                };
+                let all = emitting(vec![elsewhere.clone()], &[]);
+                assert_eq!(holders(&program, &all, 0), Vec::<String>::new());
+                let shared = Emitting {
+                    shared: vec![PATH.to_string()],
+                    ..emitting(vec![elsewhere], &[])
+                };
+                assert_eq!(holders(&program, &shared, 0), ["a.A", "a.b.B", "a.b.c.C"]);
+            },
+        );
+        t.case("語彙のファイルの宣言は、shared に、そのファイルがあれば、対象", || {
+            let vocabulary = "namespace note {\n  decorator mark for model;\n  @mark\n  model N { id: string; }\n}\n";
+            let program = program_with("namespace a {\n  fn f();\n}\n", Some(vocabulary), &[]);
+            let all = emitting(vec![target("note", &[])], &[]);
+            assert_eq!(holders(&program, &all, 0), Vec::<String>::new());
+            let shared = Emitting { shared: vec![VOCABULARY.to_string()], ..all };
+            assert_eq!(holders(&program, &shared, 0), ["note.N"]);
+        });
+        t.case("別のプロジェクトから読んだ宣言は、ファイルが files にあっても、対象でない", || {
+            let other = "namespace b {\n  export decorator mark for model;\n  @mark\n  export model B { id: string; }\n}\n";
+            let program = program_across("namespace a {\n  fn f(): b.B;\n}\n", other);
+            let wide = Target { files: vec![PATH.to_string(), format!("{OTHER}/b.hozo")], ..target("b", &[]) };
+            let all = emitting(vec![wide], &[]);
+            assert_eq!(holders(&program, &all, 0), Vec::<String>::new());
+        });
+        t.case("見るのは、宣言と、フィールドと、ケースに付けたデコレータ。IR の順", || {
+            let content = "namespace a {\n  decorator mark for model, classify, field;\n  decorator tag for case of never;\n  decorator fn wrap();\n  @wrap\n  fn f();\n  @mark\n  classify Role of never {\n    @tag\n    Admin;\n    @tag\n    Member;\n  }\n  @mark\n  model M {\n    @mark\n    id: string;\n    name: string;\n  }\n}\n";
+            let all = emitting(vec![target("a", &[])], &[]);
+            assert_eq!(
+                holders(&program_with(content, None, &[]), &all, 0),
+                ["a.f", "a.Role", "a.Role.Admin", "a.Role.Member", "a.M", "a.M.id"]
+            );
+        });
+        // 本体のない a.plain、a.other と、本体のある a.logged、`@hint` の a.note を、op に付けた仕様。
+        const KINDS: &str = "namespace a {\n  decorator fn plain();\n  decorator fn other();\n  decorator fn logged(next: fn) { next(); }\n  @hint\n  decorator note for op, field;\n  @plain\n  @other\n  @logged\n  @note\n  fn f();\n}\n";
+        t.case(
+            "CFG_REQ19 は、本体のない、@hint でないデコレータのうち、interpreted にないもの",
+            || {
+                let program = program_with(KINDS, None, &[]);
+                let all = emitting(vec![target("a", &[])], &["a.other"]);
+                assert_errors(targeted(&program, &all), KINDS, &[("CFG_REQ19", "@plain")]);
+                let none = emitting(vec![target("a", &[])], &[]);
+                assert_errors(
+                    targeted(&program, &none),
+                    KINDS,
+                    &[("CFG_REQ19", "@plain"), ("CFG_REQ19", "@other")],
+                );
+            },
+        );
+        t.case(
+            "CFG_REQ2 は、単位の unsupported にあるデコレータ: 本体があっても、@hint でも",
+            || {
+                let program = program_with(KINDS, None, &[]);
+                let all = emitting(
+                    vec![target("a", &["a.logged", "a.note", "a.absent"])],
+                    &["a.plain", "a.other"],
+                );
+                assert_errors(
+                    targeted(&program, &all),
+                    KINDS,
+                    &[("CFG_REQ2", "@logged"), ("CFG_REQ2", "@note")],
+                );
+            },
+        );
+        t.case("同じ位置に、二つの規則の誤りがあれば、どちらも返す: 単位の中は、CFG_REQ2、CFG_REQ19 の順", || {
+            let program = program_with(KINDS, None, &[]);
+            let all = emitting(vec![target("a", &["a.plain"])], &["a.other"]);
+            assert_errors(
+                targeted(&program, &all),
+                KINDS,
+                &[("CFG_REQ2", "@plain"), ("CFG_REQ19", "@plain")],
+            );
+        });
+        t.case(
+            "同じ位置の、同じ規則の誤りは、一度だけ: 後ろの単位では、誤りにしない",
+            || {
+                let program = program_with(KINDS, None, &[]);
+                let all = emitting(
+                    vec![
+                        target("a", &["a.logged"]),
+                        target("a", &["a.logged", "a.note"]),
+                    ],
+                    &["a.plain", "a.other"],
+                );
+                assert_errors(
+                    targeted(&program, &all),
+                    KINDS,
+                    &[("CFG_REQ2", "@logged"), ("CFG_REQ2", "@note")],
+                );
+            },
+        );
+        t.case("同じ行の、別の位置の誤りは、どちらも返す", || {
+            let content = "namespace a {\n  decorator fn plain();\n  decorator fn other();\n  @plain @other\n  fn f();\n}\n";
+            let program = program_with(content, None, &[]);
+            let all = emitting(vec![target("a", &["a.plain", "a.other"])], &["a.plain", "a.other"]);
+            assert_errors(
+                targeted(&program, &all),
+                content,
+                &[("CFG_REQ2", "@plain"), ("CFG_REQ2", "@other")],
+            );
+        });
+        // 汎用デコレータ a.label を、名前付きデコレータ a.tagged を通して付けた所と、直に付けた所のある仕様。
+        const NAMED: &str = "namespace a {\n  decorator label(name: string) for field;\n  decorator tagged = label(\"t\");\n  model M {\n    @tagged\n    id: string;\n    @label(\"u\")\n    name: string;\n  }\n}\n";
+        t.case("名前付きデコレータを通した適用は、汎用デコレータの FQN でも、名前付きデコレータの FQN でも、照らす", || {
+            let program = program_with(NAMED, None, &[]);
+            let named = emitting(vec![target("a", &["a.tagged"])], &["a.tagged"]);
+            assert_errors(
+                targeted(&program, &named),
+                NAMED,
+                &[("CFG_REQ2", "@tagged"), ("CFG_REQ19", "@label")],
+            );
+            let general = emitting(vec![target("a", &["a.label"])], &["a.label"]);
+            assert_errors(
+                targeted(&program, &general),
+                NAMED,
+                &[("CFG_REQ2", "@tagged"), ("CFG_REQ2", "@label")],
+            );
+        });
+        t.case("誤りの並びは、単位の順（Emitting.targets の順）で、仕様の中の順ではない", || {
+            let content = "namespace d {\n  decorator early for model;\n  decorator late for model;\n}\nnamespace a {\n  @d.early\n  model A { id: string; }\n}\nnamespace b {\n  @d.late\n  model B { id: string; }\n}\n";
+            let program = program_with(content, None, &[]);
+            let all = emitting(
+                vec![target("b", &["d.late"]), target("a", &["d.early"])],
+                &["d.early", "d.late"],
+            );
+            assert_errors(
+                targeted(&program, &all),
+                content,
+                &[("CFG_REQ2", "@d.late"), ("CFG_REQ2", "@d.early")],
+            );
+        });
+        t.case(
+            "指すデコレータの宣言が、IR にない適用は、CFG_REQ19 にしない",
+            || {
+                let content = "namespace a {\n  @absent\n  fn f();\n}\n";
+                let program = program_with(content, None, &["RES_REQ1"]);
+                let all = emitting(vec![target("a", &[])], &[]);
+                assert_eq!(holders(&program, &all, 0), ["a.f"]);
+                assert_eq!(targeted(&program, &all), vec![]);
+            },
+        );
+        t.case("CFG_REQ19 のメッセージは、その宣言で取れる直し方を並べる", || {
+            let content = "namespace a {\n  exception E;\n  state items: list<string>;\n  fn note();\n  decorator plain for model;\n  decorator fn bare();\n  decorator fn throwing(): throws E;\n  @entry\n  decorator fn door(): outer throws E;\n  @entry\n  decorator fn gate();\n  decorator fn catching(): catches E recovers;\n  decorator fn reading(): reads items;\n  decorator fn writing(): effects items.post;\n  decorator fn calling(): implicit calls note;\n  decorator fn outer(): outer throws E;\n  @plain\n  model M { id: string; }\n  @bare @throwing @door @gate @catching @reading @writing @calling @outer\n  fn f();\n}\n";
+            let program = program_with(content, None, &[]);
+            let all = emitting(vec![target("a", &[])], &[]);
+            let errors = targeted(&program, &all);
+            assert_eq!(errors[1].message, "@a.bare を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける");
+            let got: Vec<(bool, bool, bool)> = errors
+                .iter()
+                .map(|error| {
+                    let has = |part: &str| error.message.contains(part);
+                    (has("本体を書く"), has("transpilers に並べる"), has("@hint を付ける"))
+                })
+                .collect();
+            let want = [
+                (false, true, true),
+                (true, true, true),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+            ];
+            assert_eq!(got, want);
+        });
+        t.case("単位がなければ、誤りはない", || {
+            let program = program_with(KINDS, None, &[]);
+            assert_eq!(targeted(&program, &emitting(vec![], &[])), vec![]);
+        });
+        t.case("op `lint`: 段 targeted の診断は、ほかの段の後ろで、既定の重要度は、warning。設定で、変えられる", || {
+            let content = "namespace a {\n  decorator fn plain();\n  @plain\n  fn f();\n  model low { id: string; }\n}\n";
+            let program = program_with(content, None, &[]);
+            let limits = Limits { max_bindings: 5, max_nesting: 3 };
+            let all = emitting(vec![target("a", &["a.plain"])], &[]);
+            let lint = |settings: Vec<Setting>| -> Vec<(String, Severity)> {
+                let got = hozo_lint::ops()
+                    .lint(&program, &limits, &settings, &all)
+                    .unwrap_or_else(|err| panic!("lint: want no error, got {err}"));
+                got.into_iter().map(|each| (each.code, each.severity)).collect()
+            };
+            let code = |code: &str, severity: Severity| (code.to_string(), severity);
+            assert_eq!(
+                lint(vec![]),
+                vec![
+                    code("NAME_REQ1", Severity::Warning),
+                    code("CFG_REQ2", Severity::Warning),
+                    code("CFG_REQ19", Severity::Warning),
+                ]
+            );
+            let changed = vec![
+                Setting { key: "unsupported-decorator".to_string(), level: Level::Error },
+                Setting { key: "uninterpreted-decorator".to_string(), level: Level::Off },
+            ];
+            assert_eq!(
+                lint(changed),
+                vec![code("NAME_REQ1", Severity::Warning), code("CFG_REQ2", Severity::Error)]
+            );
+        });
+    }
+
+    fn lint_req4(&self, t: &mut Suite) {
+        // 段ごとの、規則に反する仕様と、それを、読む側の仕様として確かめたときの、誤りのコード。
+        let wired = |program: &Program| {
+            let limits = Limits {
+                max_bindings: 5,
+                max_nesting: 3,
+            };
+            Lint.wired(&hozo_lint::ops(), program, &limits)
+                .unwrap_or_else(|err| panic!("wired: want no error, got {err}"))
+        };
+        let branched = |program: &Program| {
+            Lint.branched(&hozo_lint::ops(), program)
+                .unwrap_or_else(|err| panic!("branched: want no error, got {err}"))
+        };
+        type Stage<'a> = &'a dyn Fn(&Program) -> Vec<LintError>;
+        let stages: [(&str, Stage, &str, &[&str]); 7] = [
+            (
+                "declared",
+                &declared,
+                "namespace b {\n  model low { id: string; }\n}\n",
+                &["NAME_REQ1"],
+            ),
+            (
+                "classified",
+                &classified,
+                "namespace b {\n  classify Late of never { }\n}\n",
+                &["CLS_REQ2"],
+            ),
+            (
+                "decorated",
+                &decorated,
+                "namespace b {\n  exception Late;\n  decorator fn late(): catches Late recovers throws Late;\n}\n",
+                &["DEC_REQ6"],
+            ),
+            (
+                "stated",
+                &stated,
+                "namespace b {\n  exception E;\n  state items: list<string?>;\n  state one: single<string>;\n  effect fn all(row: string): throws E, E effects one.delete;\n}\n",
+                &["STATE_REQ3", "STATE_REQ1", "REL_REQ1"],
+            ),
+            (
+                "signed",
+                &signed,
+                "namespace b {\n  state one: single<string>;\n  fn idle(): string reads one {\n    return \"a\";\n  }\n}\n",
+                &["READS_REQ2"],
+            ),
+            (
+                "wired",
+                &wired,
+                "namespace b {\n  fn hidden(): string;\n  model Body { note: string; }\n  exception Odd(note: string): Body {\n    val note = \"a\";\n    return { note: note };\n  }\n  decorator fn late(next: fn) {\n    val unused = hidden();\n    next();\n  }\n  fn last() {\n    val unusedToo = hidden();\n  }\n}\n",
+                &["WIRE_REQ4", "WIRE_REQ8", "WIRE_REQ8"],
+            ),
+            (
+                "branched",
+                &branched,
+                "namespace b {\n  model Order { id: string; }\n  state orders: list<Order>;\n  effect fn touch(order: Order): effects orders.put;\n  fn last(z: Order) {\n    disjoint {\n      touch(z);\n      touch(z);\n    }\n  }\n}\n",
+                &["DISJ_REQ3"],
+            ),
+        ];
+        let codes = |errors: Vec<LintError>| -> Vec<String> {
+            errors.iter().map(|error| error.code.clone()).collect()
+        };
+        for (name, stage, content, own) in stages {
+            t.case(
+                &format!("段 `{name}`: 別のプロジェクトから読んだ宣言は、単位にしない"),
+                || {
+                    assert_eq!(codes(stage(&program_with(content, None, &[]))), own);
+                    let across = program_across("namespace a {\n  fn f();\n}\n", content);
+                    assert_eq!(stage(&across), vec![]);
+                },
+            );
+        }
+        t.case(
+            "段 `stated`: 別のプロジェクトの `bind` は、IR になく、誤りにしない",
+            || {
+                let content =
+                    "namespace b {\n  state items: list<string>;\n  bind items to b.*;\n}\n";
+                assert_eq!(
+                    codes(stated(&program_with(content, None, &[]))),
+                    ["BIND_REQ6"]
+                );
+                let across = program_across("namespace a {\n  fn f();\n}\n", content);
+                assert_eq!(stated(&across), vec![]);
+            },
+        );
+        t.case(
+            "op `lint`: 別のプロジェクトの宣言からは、診断を作らない",
+            || {
+                let content = "namespace b {\n  model low { id: string; }\n  classify Late of never { }\n  fn hidden(): string;\n  fn last() {\n    val unusedToo = hidden();\n  }\n}\n";
+                let limits = Limits {
+                    max_bindings: 5,
+                    max_nesting: 3,
+                };
+                let lint = |program: &Program| {
+                    hozo_lint::ops()
+                        .lint(program, &limits, &vec![], &emitting(vec![], &[]))
+                        .unwrap_or_else(|err| panic!("lint: want no error, got {err}"))
+                };
+                assert_eq!(lint(&program_with(content, None, &[])).len(), 3);
+                let across = program_across("namespace a {\n  fn f();\n}\n", content);
+                assert_eq!(lint(&across), vec![]);
+            },
+        );
+        t.case(
+            "読む側の `export` の宣言が、別のプロジェクトの、`export` のない宣言を見せても、誤りにしない",
+            || {
+                let own = "namespace a {\n  @b.guard\n  export fn f();\n}\n";
+                let other =
+                    "namespace b {\n  exception X;\n  export decorator fn guard(): throws X;\n}\n";
+                let alone = format!("{other}namespace a {{\n  @b.guard\n  export fn f();\n}}\n");
+                assert_eq!(
+                    codes(declared(&program_with(&alone, None, &[]))),
+                    ["NS_REQ6"]
+                );
+                assert_eq!(declared(&program_across(own, other)), vec![]);
+            },
+        );
+        t.case(
+            "読む側の宣言を確かめるときは、別のプロジェクトの宣言を、名前から引く",
+            || {
+                let own = "namespace a {\n  fn f(): string {\n    b.fail();\n    return \"a\";\n  }\n}\n";
+                let other =
+                    "namespace b {\n  export exception X;\n  export fn fail(): never throws X;\n}\n";
+                let across = program_across(own, other);
+                assert_errors(wired(&across), own, &[("WIRE_REQ9", "b.fail")]);
             },
         );
     }

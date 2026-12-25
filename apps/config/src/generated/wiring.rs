@@ -206,6 +206,110 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
+    /// barren は `imports` の glob のうち、どのファイルにも合わなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
+    pub fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let empty: Vec<String> = self.unmatched(&imported)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for pattern in empty.iter() {
+            let text: String = self.unmatched_message(&pattern)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ24"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// ringed は輪を、診断にする
+    pub(crate) fn ringed(&self, loaded: &Loaded, reach: &Reach) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let round: Vec<Ring> = self.rings(&reach)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for ring in round.iter() {
+            let text: String = self.ring_message(&ring)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ23"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// stuck は読めない、直接の相手（葉 `blocked`）を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - faults: 読めないプロジェクトのディレクトリ
+    pub(crate) fn stuck(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let halted: Vec<Blocked> = self.blocked(&reach, &faults)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for found in halted.iter() {
+            let text: String = self.blocked_message(&found, &reach)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ22"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// misread は解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - faults: 解析が、読めないと返したプロジェクトのディレクトリ
+    pub fn misread(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let halted: Vec<Blocked> = self.newly_blocked(&reach, &faults)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for found in halted.iter() {
+            let text: String = self.blocked_message(&found, &reach)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ22"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// others は設定の `projects` を、たどった結果から、解析に渡すプロジェクトを選び、輪と、読めない相手を、診断にする。
+    ///
+    /// 引数:
+    ///   - loaded: 読む側の、読んだ設定
+    ///   - reach: 設定の `projects` を、たどった結果
+    pub fn others(&self, loaded: &Loaded, reach: &Reach) -> Result<Others, hozo_runtime::Error> {
+        let faults: Vec<String> = self.faulty(&reach)?;
+        let round: Vec<hozo_common::generated::Diagnostic> = self.ringed(&loaded, &reach)?;
+        let halted: Vec<hozo_common::generated::Diagnostic> = self.stuck(&loaded, &reach, &faults)?;
+        let passed: Vec<Other> = self.readable(&reach, &faults)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&round), <Vec<hozo_common::generated::Diagnostic>>::clone(&halted)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(Others {
+            projects: <Vec<Other>>::clone(&passed),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
+        });
+    }
+
     /// gathered はマニフェストの診断、読めない名前の診断、二度書いた名前の診断を、一つの並びにする
     pub(crate) fn gathered(&self, manifests: &Vec<hozo_common::generated::Diagnostic>, names: &Vec<hozo_common::generated::Diagnostic>, twice: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut all: Vec<hozo_common::generated::Diagnostic> = Vec::new();
@@ -226,11 +330,568 @@ impl Impl {
         let found: Installed = self.installed(&loaded.plugin_dirs, &manifests)?;
         let chosen: Chosen = self.listed(&loaded, &found.plugins)?;
         let twice: Vec<hozo_common::generated::Diagnostic> = self.repeated_mistakes(&loaded)?;
-        let files: Vec<VocabularyFile> = self.selected(&loaded.transpilers, &found.plugins, &chosen.plugins)?;
+        let files: Vec<VocabularyFile> = self.chosen_files(&loaded, &found.plugins, &chosen.plugins)?;
         let mistakes: Vec<hozo_common::generated::Diagnostic> = self.gathered(&found.diagnostics, &chosen.diagnostics, &twice)?;
         return Ok(Selected {
             files: <Vec<VocabularyFile>>::clone(&files),
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
         });
+    }
+
+    /// lacking_mistakes は鍵が欠けている単位を、診断にする
+    pub(crate) fn lacking_mistakes(&self, file: &Option<String>, unit: &Unit) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mistakes: Vec<hozo_common::generated::Diagnostic>;
+        // match (unit by hozo.config.Filled)
+        match super::classify_filled(&*self.filled, &unit)? {
+            // Complete
+            Filled::Complete => {
+                mistakes = Vec::new();
+            }
+            // Lacking
+            Filled::Lacking => {
+                let text: String = self.lacking_message(&unit)?;
+                mistakes = vec![hozo_common::generated::Diagnostic {
+                    severity: hozo_common::generated::Severity::Error,
+                    code: String::from("CFG_REQ5"),
+                    message: <String>::clone(&text),
+                    file: <Option<String>>::clone(&file),
+                    range: None,
+                }];
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// outside_mistakes は `out` が、ルートの下のディレクトリでない単位を、診断にする
+    pub(crate) fn outside_mistakes(&self, file: &Option<String>, unit: &Unit) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mistakes: Vec<hozo_common::generated::Diagnostic>;
+        // match (unit by hozo.config.Placed)
+        match super::classify_placed(&*self.placed, &unit)? {
+            // Inside
+            Placed::Inside => {
+                mistakes = Vec::new();
+            }
+            // Outside
+            Placed::Outside => {
+                let text: String = self.outside_message(&unit)?;
+                mistakes = vec![hozo_common::generated::Diagnostic {
+                    severity: hozo_common::generated::Severity::Error,
+                    code: String::from("CFG_REQ3"),
+                    message: <String>::clone(&text),
+                    file: <Option<String>>::clone(&file),
+                    range: None,
+                }];
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// doubled_mistakes は単位の `transpilers` に、二度書いた名前を、診断にする
+    pub(crate) fn doubled_mistakes(&self, file: &Option<String>, unit: &Unit) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let twice: Vec<String> = self.repeated(&unit.transpilers)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in twice.iter() {
+            let text: String = self.doubled_message(&unit, &name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ3"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// sound_one は単位一つが、使えれば、その単位。使えなければ、空
+    pub(crate) fn sound_one(&self, unit: &Unit) -> Result<Vec<Unit>, hozo_runtime::Error> {
+        let kept: Vec<Unit>;
+        // match (unit by hozo.config.Shape)
+        match super::classify_shape(&*self.shape, &unit)? {
+            // Sound
+            Shape::Sound => {
+                kept = vec![<Unit>::clone(&unit)];
+            }
+            // Flawed
+            Shape::Flawed => {
+                kept = Vec::new();
+            }
+        }
+        return Ok(<Vec<Unit>>::clone(&kept));
+    }
+
+    /// sound は使える単位。書いた順
+    pub(crate) fn sound(&self, units: &Vec<Unit>) -> Result<Vec<Unit>, hozo_runtime::Error> {
+        let mut kept: Vec<Unit> = Vec::new();
+        for unit in units.iter() {
+            let one: Vec<Unit> = self.sound_one(&unit)?;
+            for each in one.iter() {
+                kept.push(<Unit>::clone(&each));
+            }
+        }
+        return Ok(<Vec<Unit>>::clone(&kept));
+    }
+
+    /// unit_transpilers は使える単位の、トランスパイラの名前
+    pub(crate) fn unit_transpilers(&self, loaded: &Loaded) -> Result<Vec<String>, hozo_runtime::Error> {
+        let kept: Vec<Unit> = self.sound(&loaded.units)?;
+        return self.transpiler_names(&kept);
+    }
+
+    /// chosen_files は使える単位のトランスパイラから決まる、読む語彙のファイル
+    ///
+    /// 引数:
+    ///   - listed: `vocabularies` の名前から選んだプラグイン
+    pub(crate) fn chosen_files(&self, loaded: &Loaded, plugins: &Vec<Manifest>, listed: &Vec<Manifest>) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
+        let names: Vec<String> = self.unit_transpilers(&loaded)?;
+        return self.selected(&names, &plugins, &listed);
+    }
+
+    /// stray_option_mistakes は単位の `transpilers` にない、`[emit.options.<名前>]` を、診断にする
+    pub(crate) fn stray_option_mistakes(&self, file: &Option<String>, unit: &Unit) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let stray: Vec<String> = self.stray_options(&unit)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in stray.iter() {
+            let text: String = self.stray_option_message(&unit, &name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ14"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// idle_option_mistakes は使える単位の、どの `transpilers` にもない、`[options.<名前>]` を、診断にする
+    pub(crate) fn idle_option_mistakes(&self, loaded: &Loaded, kept: &Vec<Unit>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let idle: Vec<String> = self.idle_options(&loaded.options, &kept)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in idle.iter() {
+            let text: String = self.idle_option_message(&name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ17"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// own_mistakes は読めた単位一つの、その単位だけで決まる診断: 欠けている鍵、`out` の置き場、二度書いた名前、`[emit.options.<名前>]` の名前
+    pub(crate) fn own_mistakes(&self, file: &Option<String>, unit: &Unit) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let lacks: Vec<hozo_common::generated::Diagnostic> = self.lacking_mistakes(&file, &unit)?;
+        let places: Vec<hozo_common::generated::Diagnostic> = self.outside_mistakes(&file, &unit)?;
+        let twice: Vec<hozo_common::generated::Diagnostic> = self.doubled_mistakes(&file, &unit)?;
+        let stray: Vec<hozo_common::generated::Diagnostic> = self.stray_option_mistakes(&file, &unit)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&lacks), <Vec<hozo_common::generated::Diagnostic>>::clone(&places), <Vec<hozo_common::generated::Diagnostic>>::clone(&twice), <Vec<hozo_common::generated::Diagnostic>>::clone(&stray)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// overlap_mistakes は `out` が重なる、使える単位の組を、診断にする
+    pub(crate) fn overlap_mistakes(&self, file: &Option<String>, kept: &Vec<Unit>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let found: Vec<Overlap> = self.overlaps(&kept)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for each in found.iter() {
+            let text: String = self.overlap_message(&each)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ10"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// each_own_mistakes は読めた単位のすべての、その単位だけで決まる診断。単位の順
+    pub(crate) fn each_own_mistakes(&self, loaded: &Loaded) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for unit in loaded.units.iter() {
+            let shape: Vec<hozo_common::generated::Diagnostic> = self.own_mistakes(&loaded.file, &unit)?;
+            for mistake in shape.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// setting_mistakes は設定だけで決まる診断: 読めた単位の、その単位だけで決まるもの、`[options.<名前>]` の名前、使える単位の `out` の重なり
+    pub(crate) fn setting_mistakes(&self, loaded: &Loaded, kept: &Vec<Unit>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let own: Vec<hozo_common::generated::Diagnostic> = self.each_own_mistakes(&loaded)?;
+        let idle: Vec<hozo_common::generated::Diagnostic> = self.idle_option_mistakes(&loaded, &kept)?;
+        let outs: Vec<hozo_common::generated::Diagnostic> = self.overlap_mistakes(&loaded.file, &kept)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&own), <Vec<hozo_common::generated::Diagnostic>>::clone(&idle), <Vec<hozo_common::generated::Diagnostic>>::clone(&outs)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// unprovided_mistakes はどのプラグインも提供しない名前を、診断にする
+    pub(crate) fn unprovided_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in found.unprovided.iter() {
+            let text: String = self.unprovided_message(&found, &name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ7"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// contested_mistakes は二つ以上のプラグインが提供する名前を、診断にする
+    pub(crate) fn contested_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in found.contested.iter() {
+            let text: String = self.contested_message(&found, &name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ8"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// mixed_mistakes は `language` が、そろっていない単位を、診断にする
+    pub(crate) fn mixed_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mistakes: Vec<hozo_common::generated::Diagnostic>;
+        // match (found by hozo.config.Languages)
+        match super::classify_languages(&*self.languages, &found)? {
+            // Uniform
+            Languages::Uniform => {
+                mistakes = Vec::new();
+            }
+            // Mixed
+            Languages::Mixed => {
+                let text: String = self.mixed_message(&found)?;
+                mistakes = vec![hozo_common::generated::Diagnostic {
+                    severity: hozo_common::generated::Severity::Error,
+                    code: String::from("CFG_REQ9"),
+                    message: <String>::clone(&text),
+                    file: <Option<String>>::clone(&file),
+                    range: None,
+                }];
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// unlisted_mistakes は `transpilers` にない、`requires` の名前を、診断にする
+    pub(crate) fn unlisted_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in found.unlisted.iter() {
+            let text: String = self.unlisted_message(&found, &name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ12"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// ambiguous_mistakes は指すものが、一つに決まらない、`requires` の名前を、診断にする
+    pub(crate) fn ambiguous_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in found.ambiguous.iter() {
+            let text: String = self.ambiguous_message(&found, &name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ21"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// uninstalled_mistakes は入っていない、`requires` の名前を、診断にする
+    pub(crate) fn uninstalled_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in found.uninstalled.iter() {
+            let text: String = self.uninstalled_message(&found, &name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ18"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// bases_mistakes はベースが、ちょうど一つでない単位を、診断にする
+    pub(crate) fn bases_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mistakes: Vec<hozo_common::generated::Diagnostic>;
+        // match (found by hozo.config.Based)
+        match super::classify_based(&*self.based, &found)? {
+            // Unsettled, Single
+            Based::Unsettled | Based::Single => {
+                mistakes = Vec::new();
+            }
+            // Baseless, Crowded
+            Based::Baseless | Based::Crowded => {
+                let text: String = self.bases_message(&found)?;
+                mistakes = vec![hozo_common::generated::Diagnostic {
+                    severity: hozo_common::generated::Severity::Error,
+                    code: String::from("CFG_REQ13"),
+                    message: <String>::clone(&text),
+                    file: <Option<String>>::clone(&file),
+                    range: None,
+                }];
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// shared_seam_mistakes は二つ以上のトランスパイラが、`seams` に書いたデコレータを、診断にする
+    pub(crate) fn shared_seam_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let shared: Vec<String> = self.shared_seams(&found)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for seam in shared.iter() {
+            let text: String = self.shared_seam_message(&found, &seam)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ16"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// offer_mistakes は単位一つの、`transpilers` の名前の診断と、`language` の診断
+    pub(crate) fn offer_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let nobody: Vec<hozo_common::generated::Diagnostic> = self.unprovided_mistakes(&file, &found)?;
+        let several: Vec<hozo_common::generated::Diagnostic> = self.contested_mistakes(&file, &found)?;
+        let languages: Vec<hozo_common::generated::Diagnostic> = self.mixed_mistakes(&file, &found)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&nobody), <Vec<hozo_common::generated::Diagnostic>>::clone(&several), <Vec<hozo_common::generated::Diagnostic>>::clone(&languages)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// requires_mistakes は単位一つの、`requires` の診断と、ベースの診断
+    pub(crate) fn requires_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let lost: Vec<hozo_common::generated::Diagnostic> = self.unlisted_mistakes(&file, &found)?;
+        let unclear: Vec<hozo_common::generated::Diagnostic> = self.ambiguous_mistakes(&file, &found)?;
+        let absent: Vec<hozo_common::generated::Diagnostic> = self.uninstalled_mistakes(&file, &found)?;
+        let bases: Vec<hozo_common::generated::Diagnostic> = self.bases_mistakes(&file, &found)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&lost), <Vec<hozo_common::generated::Diagnostic>>::clone(&unclear), <Vec<hozo_common::generated::Diagnostic>>::clone(&absent), <Vec<hozo_common::generated::Diagnostic>>::clone(&bases)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// resolved_mistakes は使える単位一つを、入っているプラグインに照らした診断
+    pub(crate) fn resolved_mistakes(&self, file: &Option<String>, found: &Resolved) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let offers: Vec<hozo_common::generated::Diagnostic> = self.offer_mistakes(&file, &found)?;
+        let needs: Vec<hozo_common::generated::Diagnostic> = self.requires_mistakes(&file, &found)?;
+        let seams: Vec<hozo_common::generated::Diagnostic> = self.shared_seam_mistakes(&file, &found)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&offers), <Vec<hozo_common::generated::Diagnostic>>::clone(&needs), <Vec<hozo_common::generated::Diagnostic>>::clone(&seams)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// resolved_each は使える単位のすべてを、入っているプラグインに照らす。単位の順
+    pub(crate) fn resolved_each(&self, kept: &Vec<Unit>, plugins: &Vec<Manifest>) -> Result<Vec<Resolved>, hozo_runtime::Error> {
+        let mut each: Vec<Resolved> = Vec::new();
+        for unit in kept.iter() {
+            each.push(self.resolved(&unit, &plugins)?);
+        }
+        return Ok(<Vec<Resolved>>::clone(&each));
+    }
+
+    /// plugin_mistakes は使える単位のすべての、入っているプラグインに照らした診断。単位の順
+    pub(crate) fn plugin_mistakes(&self, file: &Option<String>, each: &Vec<Resolved>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for found in each.iter() {
+            let one: Vec<hozo_common::generated::Diagnostic> = self.resolved_mistakes(&file, &found)?;
+            for mistake in one.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// unit_mistakes は単位と、オプションの診断: 設定だけで決まるもの（配線 `settingMistakes`）、プラグインに照らしたもの（配線 `pluginMistakes`）の順
+    pub(crate) fn unit_mistakes(&self, loaded: &Loaded, kept: &Vec<Unit>, each: &Vec<Resolved>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let alone: Vec<hozo_common::generated::Diagnostic> = self.setting_mistakes(&loaded, &kept)?;
+        let against: Vec<hozo_common::generated::Diagnostic> = self.plugin_mistakes(&loaded.file, &each)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&alone), <Vec<hozo_common::generated::Diagnostic>>::clone(&against)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// targets は使える単位ごとの、対応しないデコレータと、ベース。単位の順
+    pub(crate) fn targets(&self, each: &Vec<Resolved>) -> Result<Vec<Target>, hozo_runtime::Error> {
+        let mut aimed: Vec<Target> = Vec::new();
+        for found in each.iter() {
+            let unsupported: Vec<String> = self.unsupported_by(&found)?;
+            let base: Option<String> = self.sole_base(&found)?;
+            aimed.push(Target {
+                unit: <Unit>::clone(&found.unit),
+                unsupported: <Vec<String>>::clone(&unsupported),
+                base: <Option<String>>::clone(&base),
+            });
+        }
+        return Ok(<Vec<Target>>::clone(&aimed));
+    }
+
+    /// outcome は使える単位と、設定が解釈するデコレータに、診断を添える
+    pub(crate) fn outcome(&self, each: &Vec<Resolved>, mistakes: &Vec<hozo_common::generated::Diagnostic>) -> Result<Units, hozo_runtime::Error> {
+        let aimed: Vec<Target> = self.targets(&each)?;
+        let interpreted: Vec<String> = self.interpreted_by(&each)?;
+        return Ok(Units {
+            targets: <Vec<Target>>::clone(&aimed),
+            interpreted: <Vec<String>>::clone(&interpreted),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
+        });
+    }
+
+    /// units は単位（`[[emit]]`）と、オプション（`[options]`）を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    pub fn units(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Units, hozo_runtime::Error> {
+        let kept: Vec<Unit> = self.sound(&loaded.units)?;
+        let found: Installed = self.installed(&loaded.plugin_dirs, &manifests)?;
+        let each: Vec<Resolved> = self.resolved_each(&kept, &found.plugins)?;
+        let mistakes: Vec<hozo_common::generated::Diagnostic> = self.unit_mistakes(&loaded, &kept, &each)?;
+        return self.outcome(&each, &mistakes);
+    }
+
+    /// unmatched_scope_mistake は `in` の glob が、どのファイルにも合わない単位を、診断にする
+    pub(crate) fn unmatched_scope_mistake(&self, file: &Option<String>, found: &Scoped) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mistakes: Vec<hozo_common::generated::Diagnostic>;
+        // match (found by hozo.config.Aim)
+        match super::classify_aim(&*self.aim, &found)? {
+            // Matched
+            Aim::Matched => {
+                mistakes = Vec::new();
+            }
+            // Unmatched
+            Aim::Unmatched => {
+                let text: String = self.unmatched_scope_message(&found)?;
+                mistakes = vec![hozo_common::generated::Diagnostic {
+                    severity: hozo_common::generated::Severity::Error,
+                    code: String::from("CFG_REQ11"),
+                    message: <String>::clone(&text),
+                    file: <Option<String>>::clone(&file),
+                    range: None,
+                }];
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// unmatched_scope_mistakes は `in` の glob が、どのファイルにも合わない単位の診断。単位の順
+    pub(crate) fn unmatched_scope_mistakes(&self, file: &Option<String>, scoped: &Vec<Scoped>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for found in scoped.iter() {
+            let one: Vec<hozo_common::generated::Diagnostic> = self.unmatched_scope_mistake(&file, &found)?;
+            for mistake in one.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// absent_namespace_mistakes は仕様にない `namespace` を、診断にする
+    pub(crate) fn absent_namespace_mistakes(&self, file: &Option<String>, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let absent: Vec<String> = self.absent_namespaces(&scoped, &namespaces)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for name in absent.iter() {
+            let text: String = self.absent_namespace_message(&name)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ4"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// aimed は使える単位を、読んだ仕様に照らして確かめる。返す診断は、`in` の glob の診断、`namespace` の診断の順。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - namespaces: 仕様にある名前空間の名前
+    pub fn aimed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let globs: Vec<hozo_common::generated::Diagnostic> = self.unmatched_scope_mistakes(&loaded.file, &scoped)?;
+        let names: Vec<hozo_common::generated::Diagnostic> = self.absent_namespace_mistakes(&loaded.file, &scoped, &namespaces)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&globs), <Vec<hozo_common::generated::Diagnostic>>::clone(&names)].iter() {
+            for mistake in part.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// housed は使える単位の出力が使う宣言の、置き場を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - declared: 読む側の仕様と、語彙の宣言（`Declared`）
+    ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
+    pub fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let own: Vec<Home> = self.homes(&scoped, &declared)?;
+        let lost: Vec<Homeless> = self.homeless(&scoped, &declared, &own, &abroad)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for found in lost.iter() {
+            let text: String = self.homeless_message(&found)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ15"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 }
