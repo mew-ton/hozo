@@ -1884,7 +1884,9 @@ impl Requirements for Cases {
             let content = "namespace a {\n  exception E;\n  state items: list<string>;\n  fn note();\n  decorator plain for model;\n  decorator fn bare();\n  decorator fn throwing(): throws E;\n  @entry\n  decorator fn door(): outer throws E;\n  @entry\n  decorator fn gate();\n  decorator fn catching(): catches E recovers;\n  decorator fn reading(): reads items;\n  decorator fn writing(): effects items.post;\n  decorator fn calling(): implicit calls note;\n  decorator fn outer(): outer throws E;\n  @plain\n  model M { id: string; }\n  @bare @throwing @door @gate @catching @reading @writing @calling @outer\n  fn f();\n}\n";
             let program = program_with(content, None, &[]);
             let all = emitting(vec![target("a", &[])], &[]);
-            let got: Vec<(bool, bool, bool)> = targeted(&program, &all)
+            let errors = targeted(&program, &all);
+            assert_eq!(errors[1].message, "@a.bare を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける");
+            let got: Vec<(bool, bool, bool)> = errors
                 .iter()
                 .map(|error| {
                     let has = |part: &str| error.message.contains(part);
