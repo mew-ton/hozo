@@ -734,6 +734,16 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ20;
 
+    /**
+     * 例外の本体の `match` の分類は、型で決まる分類。
+     *
+     * 例外の本体の `match` に、述語で決まる分類（状態を対象にする分類も）を使う仕様は、拒否する: 述語の判定は、人が書く関数の
+     * 呼び出しで、例外の本体は、呼び出しを持たない（`WIRE_REQ17`）。
+     */
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR514)
+    @checkedBy(hozo.compiler.verify)
+    WIRE_REQ21;
+
     // disjoint
 
     /**
@@ -2009,6 +2019,11 @@ namespace hozo.diagnostics {
   @prd.satisfies(Rule.WIRE_REQ20)
   @error(Rule.WIRE_REQ20)
   exception ExternCalledFromNonExtern;
+
+  /** `match` ごとに、一件。位置は、その `match` */
+  @prd.satisfies(Rule.WIRE_REQ21)
+  @error(Rule.WIRE_REQ21)
+  exception JudgedMatchInExceptionBody;
 
   // disjoint
 

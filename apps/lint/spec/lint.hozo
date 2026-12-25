@@ -171,6 +171,8 @@ namespace hozo.lint {
     @configurable("nesting", "warning")
     WIRE_REQ18;
     WIRE_REQ20;
+    @configurable("predicate-match-in-exception", "error")
+    WIRE_REQ21;
     NS_REQ5;
     STATE_REQ6;
 
@@ -600,6 +602,8 @@ namespace hozo.lint {
     calls: CallSite[];
     /** アームの本体に、じかに書いた `throw` の位置 */
     armThrows: language.ir.Span[];
+    /** 述語で決まる分類の `match` の位置（書いた順） */
+    judgedMatches: language.ir.Span[];
     /**
      * 入れ子の点数: `for` は 1、`disjoint for`、`disjoint`、`try`、`match` は 2 で、中の点数のいちばん大きいものを足す。`catch` は、
      * `try` と同じ深さ。受けた例外の `match` だけを持つ `catch` は、その `match` を数えない
@@ -679,6 +683,9 @@ namespace hozo.lint {
   /** コアマーカー `extern` のない op の呼び出しのうち、相手が、`extern` の付いた op のものを探す */
   fn validExternCalls(body: Body): list<LintError on Rule.WIRE_REQ20>;
 
+  /** 例外の本体の、述語で決まる分類の `match` を探す */
+  fn validExceptionMatches(body: Body): list<LintError on Rule.WIRE_REQ21>;
+
   /** 呼び出しのうち、相手が、別の名前空間の、`export` のない op のものを探す */
   fn validExportedCalls(body: Body): list<LintError on Rule.NS_REQ4>;
 
@@ -694,20 +701,21 @@ namespace hozo.lint {
   /**
    * 段: op、例外、`decorator fn` ごとに、本体の材料を求めて、文、名前、呼び出しを確かめる。
    *
-   * - op: どの判定も呼ぶ（`validExceptionBody` を除く）。
+   * - op: どの判定も呼ぶ（`validExceptionBody`、`validExceptionMatches` を除く）。
    * - 例外: `validReturns`、`validValNames`、`validValsRead`、`validAssignedReads`、`validAssignTargets`、`validEmptyVals`、
-   *   `validReturnBlocks`、`validExceptionBody`。
+   *   `validReturnBlocks`、`validExceptionBody`、`validExceptionMatches`。
    * - 本体を持つ `decorator fn`: op の判定のうち、`validValCount`、`validAcyclic`、`validExternCalls` を除くもの。
    */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn wired(program: language.ir.Program, limits: Limits): list<LintError on
     Rule.WIRE_REQ3 | Rule.WIRE_REQ4 | Rule.WIRE_REQ6 | Rule.WIRE_REQ7 | Rule.WIRE_REQ8 | Rule.WIRE_REQ9
     | Rule.WIRE_REQ10 | Rule.WIRE_REQ11 | Rule.WIRE_REQ12 | Rule.WIRE_REQ13 | Rule.WIRE_REQ14 | Rule.WIRE_REQ17
-    | Rule.WIRE_REQ18 | Rule.WIRE_REQ20 | Rule.NS_REQ4 | Rule.NS_REQ5 | Rule.STATE_REQ1 | Rule.STATE_REQ6>
+    | Rule.WIRE_REQ18 | Rule.WIRE_REQ20 | Rule.WIRE_REQ21 | Rule.NS_REQ4 | Rule.NS_REQ5 | Rule.STATE_REQ1
+    | Rule.STATE_REQ6>
     calls opBody, exceptionBody, decoratorBody, cycles, validReturns, validValNames, validValCount, validAcyclic,
       validValsRead, validNeverPlace, validAssignedReads, validAssignTargets, validEmptyVals, validReturnBlocks,
-      validCollectTargets, validExceptionBody, validNesting, validExternCalls, validExportedCalls, validOwnCalls,
-      validOperations, validListWrites;
+      validCollectTargets, validExceptionBody, validExceptionMatches, validNesting, validExternCalls,
+      validExportedCalls, validOwnCalls, validOperations, validListWrites;
 
   // ---- 段 `branched`: op 一つの、配線の本体の分かれ道 ----
 
