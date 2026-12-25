@@ -562,7 +562,7 @@ func (l *loader) relativeDirs(dirs []string) []string {
 	kept := []string{}
 	for _, d := range dirs {
 		if strings.HasPrefix(d, "/") {
-			l.errorf("CFG_REQ3", "hozo.plugin_dirs の %q が、絶対パス", d)
+			l.errorf("CFG_REQ3", "hozo.plugin_dirs の %q が、絶対パス（プロジェクトのルートからの相対パスで書く）", d)
 			continue
 		}
 		kept = append(kept, d)

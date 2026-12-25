@@ -62,7 +62,7 @@ impl generated::Leaves for Config {
         let mut plugin_dirs = Vec::new();
         for dir in &written {
             if dir.starts_with('/') {
-                reject(format!("`hozo.plugin_dirs` の {dir:?} が、絶対パス"));
+                reject(format!("`hozo.plugin_dirs` の {dir:?} が、絶対パス（プロジェクトのルートからの相対パスで書く）"));
             } else {
                 plugin_dirs.push(folded(dir));
             }
