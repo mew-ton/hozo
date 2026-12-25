@@ -348,18 +348,26 @@ namespace hozo.decisions.config {
     CONFIG_ADR12;
 
     /**
-     * 設定の `plugin_dirs` に書けるのは、プロジェクトのルートからの相対パスだけ。絶対パス（`/` で始まる要素）は、拒否する
-     * （`hozo.config.Requirement.CONFIG_REQ5`）。
+     * `hozo.toml` に書くパスと glob は、プロジェクトのルートからの相対だけ。絶対パス（`/` で始まる綴り）は、拒否する。
      *
-     * - `plugin_dirs = ["/home/me/ext"]` は、診断（`CFG_REQ3`）。その場所は、探さない。
-     * - ルートの外を指す相対パス（`../shared/plugins`）は、書ける。
+     * | 鍵 | 絶対パスを書いたとき | 要求 |
+     * |---|---|---|
+     * | `[hozo].sources`、`[hozo].imports` | 診断（`CFG_REQ3`）。その glob は、使わない | `CONFIG_REQ2`、`CONFIG_REQ13` |
+     * | `[hozo].plugin_dirs` | 診断（`CFG_REQ3`）。その場所は、探さない | `CONFIG_REQ5` |
+     * | 単位の `in`、`out` | 診断（`CFG_REQ3`）。その単位は、使わない | `CONFIG_REQ18`、`CONFIG_REQ20` |
+     *
+     * - 診断は、書いた一つごと: `sources = ["/a/*.hozo", "/b/*.hozo"]` は、二つ。
+     * - ルートの外を指す相対パス（`../shared/plugins`）は、鍵ごとの決まりのとおり。この決定は、変えない。
+     * - `[hozo].projects` の絶対パスは、読めないプロジェクトの診断（`CFG_REQ22`）のまま。
      *
      * @adr.context `hozo.toml` は、リポジトリに入れて、共有するファイル。絶対パスは、書いた人の計算機でだけ通る。
-     * @adr.consequence その場所のプラグインは、入っていないものになる。`vocabularies` か、単位の `transpilers` が、その
-     *   プラグインの名前を指していれば、その診断（`CFG_REQ20`、`CFG_REQ7`）も出る。決定 CONFIG_ADR3 の、op `load` が返す
-     *   診断の原因に、一つ足す。
+     * @adr.consequence 絶対パスを書いた `plugin_dirs` の場所のプラグインは、入っていないものになる。`vocabularies` か、単位の
+     *   `transpilers` が、そのプラグインの名前を指していれば、その診断（`CFG_REQ20`、`CFG_REQ7`）も出る。絶対パスの `in` を
+     *   書いた単位を使わないのは、その glob だけを落とすと、対象のファイルが、書いた範囲より広がるため。決定 CONFIG_ADR3 の、
+     *   op `load` が返す診断の原因に、足す。
      * @adr.alternative 絶対パスを読む: 共有できない設定が、誤りなく通る
-     * @adr.alternative 絶対パスの場所を、黙って探さない: プラグインが見つからない診断だけが出て、原因が伝わらない
+     * @adr.alternative 絶対パスを、黙って使わない: ファイルやプラグインが見つからない診断だけが出るか、何も出ず、原因が伝わらない
+     * @adr.alternative 頭の `/` を落として、ルートからの相対として読む: 書いた場所と違う場所を、黙って読む
      */
     @adr.amends(Decision000.CONFIG_ADR3)
     @adr.proposed

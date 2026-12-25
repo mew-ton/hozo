@@ -1448,7 +1448,8 @@ namespace hozo.diagnostics {
      * - 一つの単位の `transpilers` に同じ名前が二度ある。
      * - `[hozo].vocabularies` に同じ名前が二度ある。
      * - 単位の `out` がルートの下のディレクトリでない（絶対パス、ルートの外、ルートそのもの）。
-     * - `[hozo].plugin_dirs` の要素が、絶対パス（その要素は、探さない）。
+     * - `[hozo].sources`、`[hozo].imports`、`[hozo].plugin_dirs`、単位の `in` の要素が、絶対パス（`/` で始まる）。`sources`、
+     *   `imports`、`plugin_dirs` は、その要素を使わない。`in` は、その単位を使わない。
      * - `--config` か `HOZO_CONFIG` で指定されたファイルが読めない。
      * - 設定なしで `hozoc build` した（`main/internal/app`（パッケージ `app` の説明））。
      */
