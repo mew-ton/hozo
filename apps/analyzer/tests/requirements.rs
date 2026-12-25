@@ -19949,7 +19949,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "ブロックのアーム、for、try、disjoint の中の、呼び出しと match も、数える",
+            "for、try、catch の中の呼び出しと、値を返す match のブロックのアームの中の match も、数える",
             || {
                 let own = "namespace a {\n  fn f(xs: string[], x: string): string {\n    for (val each of xs) {\n      c.take(each);\n    }\n    try {\n      c.risky();\n    } catch (e) {\n      c.log(x);\n    }\n    return match (x by c.Kind) {\n      A => {\n        val y = match (x by c.Size) {\n          Small => c.small();\n          else => x;\n        };\n        return y;\n      };\n      else => x;\n    };\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export classify Size of string { Small; Large; }\n  export fn take(x: string): b.M?;\n  export fn risky(): throws b.Gone;\n  export fn log(x: string, n: b.N?);\n  export fn small(): string;\n}\n";
                 let program = clean_ir(&format!("{own}{TYPES}"));
@@ -20005,6 +20005,40 @@ impl Requirements for Analyzer {
                 let program = ir(own);
                 assert_eq!(uses_of(&program, "a.pick"), used(&[("c.Order", "c")]));
                 assert_eq!(uses_of(&program, "a.held"), used(&[("c.Order", "c")]));
+            },
+        );
+        t.case(
+            "並び: 引数、戻り値、例外、呼ぶ op の型、match の分類の順。呼ぶ op は、本体に書いた順で、ブロックのアームは、中の文の順。同じ宣言は、一度だけ",
+            || {
+                let own = "namespace a {\n  fn f(n: b.N, x: string): string {\n    val kept = c.keep(x);\n    val all;\n    all = c.wide(kept);\n    match (x by c.Kind) {\n      A => { c.two(x); };\n      else => c.one(x);\n    }\n    return x;\n  }\n  fn gather(xs: string[]): string[] {\n    val out;\n    for (val each of xs) {\n      out collect c.wide(each);\n    }\n    return out;\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export model Extra { id: string; }\n  export model Wide { id: string; }\n  export fn keep(x: string, e: Extra?): string;\n  export fn one(x: string, m: b.M?);\n  export fn two(x: string, n: b.N?, m: b.M?): throws b.Gone;\n  export fn wide(x: string, w: Wide?): string;\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(
+                    uses_of(&program, "a.f"),
+                    used(&[("b.N", "b"), ("b.Gone", "b"), ("c.Extra", "c"), ("c.Wide", "c"), ("b.M", "b"), ("c.Kind", "c")])
+                );
+                assert_eq!(uses_of(&program, "a.gather"), used(&[("c.Wide", "c")]));
+            },
+        );
+        t.case(
+            "文の match、for、try、catch、disjoint の中の match の分類も、数える",
+            || {
+                let own = "namespace a {\n  fn f(xs: string[], x: string) {\n    match (x by c.K1) {\n      A => keep(x);\n      else => none;\n    }\n    for (val each of xs) {\n      match (each by c.K2) {\n        A => keep(each);\n        else => none;\n      }\n    }\n    try {\n      match (x by c.K3) {\n        A => risky(x);\n        else => none;\n      }\n    } catch (e) {\n      match (x by c.K4) {\n        A => keep(x);\n        else => none;\n      }\n    }\n    disjoint {\n      keep(x);\n      {\n        match (x by c.K5) {\n          A => other(x);\n          else => none;\n        }\n      }\n    }\n  }\n  fn keep(x: string);\n  fn other(x: string);\n  fn risky(x: string): throws b.Gone;\n}\nnamespace c {\n  export classify K1 of string { A; Other; }\n  export classify K2 of string { A; Other; }\n  export classify K3 of string { A; Other; }\n  export classify K4 of string { A; Other; }\n  export classify K5 of string { A; Other; }\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(
+                    uses_of(&program, "a.f"),
+                    used(&[("c.K1", "c"), ("c.K2", "c"), ("c.K3", "c"), ("c.K4", "c"), ("c.K5", "c")])
+                );
+            },
+        );
+        t.case(
+            "インデックスのキーの型、op を対象にする分類の、ケースの as の型も、数える。配線が呼ぶ、別の名前空間の read と effect の型と、絞り込み型の、型で決まる分類は、数えない",
+            || {
+                let own = "namespace a {\n  model Table { [key: c.Key]: string; }\n  fn find(id: string): c.Whole?;\n  classify Hit of find { Found: find as c.Whole; Missing: find as else; }\n  fn wired(x: string) {\n    c.all(x);\n    c.add(x);\n  }\n  fn typed(id: string): string? on c.Present.Some;\n}\nnamespace c {\n  export scalar Key extends string;\n  export model Whole { id: string; }\n  state rows: list<b.N>;\n  read fn all(x: string, m: b.M?): b.N[] reads rows;\n  effect fn add(x: string, n: b.N?): effects rows.post;\n  export classify Present of string? {\n    Some: string? as string;\n    Other: string? as else;\n  }\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(uses_of(&program, "a.Table"), used(&[("c.Key", "c")]));
+                assert_eq!(uses_of(&program, "a.Hit"), used(&[("c.Whole", "c")]));
+                assert_eq!(uses_of(&program, "a.wired"), used(&[]));
+                assert_eq!(uses_of(&program, "a.typed"), used(&[]));
             },
         );
         t.case(
