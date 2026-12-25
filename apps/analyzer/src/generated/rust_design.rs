@@ -2646,8 +2646,7 @@ pub trait Requirements {
     /// analyzer_req103 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ103: IR の宣言の `uses` は、その宣言の出力が使う、別の名前空間か、別のプロジェクトの宣言。数え方は、
     /// `plugins/language/spec/ir-spec.hozo`「出力が使う宣言」。
     ///
-    /// - 配線が呼ぶ op は、呼び出しの名前が指す op。`match` のアームが、じかに呼ぶ op も、数える。
-    /// - 宣言のない名前（代わりの型）は、数えない。
+    /// 配線が呼ぶ op は、呼び出しの名前が指す op。
     /// 指している設計: hozo.analyzer.built
     fn analyzer_req103(&self, t: &mut hozo_runtime::testing::Suite);
 }

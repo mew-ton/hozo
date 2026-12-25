@@ -1973,7 +1973,7 @@ pub struct Model {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
@@ -2342,7 +2342,7 @@ pub struct Scalar {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
@@ -2464,7 +2464,7 @@ pub struct Union {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
@@ -2735,7 +2735,7 @@ pub struct State {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// 状態の型。配線が名前で参照したときの値の型（main/spec/types.hozo「形の書き方」）
     pub type_: Type,
@@ -2857,7 +2857,7 @@ pub struct Exception {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
@@ -3084,7 +3084,7 @@ pub struct Effect {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない
     pub implicit: bool,
@@ -3617,7 +3617,7 @@ pub struct Read {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない
     pub implicit: bool,
@@ -3755,7 +3755,7 @@ pub struct Classify {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,
@@ -5174,7 +5174,7 @@ pub struct Op {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+    /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
     /// `export` が付いているか（main/spec/check.hozo「export」）
     pub exported: bool,

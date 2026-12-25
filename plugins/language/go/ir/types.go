@@ -549,7 +549,7 @@ type Model struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
@@ -608,7 +608,7 @@ type Scalar struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
@@ -630,7 +630,7 @@ type Union struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool         `json:"exported"`
@@ -669,7 +669,7 @@ type State struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// 状態の型。配線が名前で参照したときの値の型（main/spec/types.hozo「形の書き方」）
 	Type Type `json:"type"`
@@ -691,7 +691,7 @@ type Exception struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
@@ -730,7 +730,7 @@ type Effect struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない
 	Implicit bool `json:"implicit"`
@@ -811,7 +811,7 @@ type Read struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない
 	Implicit bool `json:"implicit"`
@@ -837,7 +837,7 @@ type Classify struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
@@ -1048,7 +1048,7 @@ type Op struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ
+	// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
 	Uses []Use `json:"uses"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
