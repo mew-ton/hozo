@@ -170,7 +170,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.misnamedMessage"))
     }
 
-    /// unreadable_message は読めないマニフェストのメッセージ。マニフェストのパスと、読めない理由（最初に当たった決まり）を含む。文は、この op の実装が決める
+    /// unreadable_message は読めないマニフェストのメッセージ。マニフェストのパスと、読めない理由を一つ含む。どの理由かと、文は、この op の実装が決める
     fn unreadable_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.unreadableMessage"))
     }
@@ -626,7 +626,7 @@ impl Impl {
         self.leaves.misnamed_message(plugin)
     }
 
-    /// unreadable_message は読めないマニフェストのメッセージ。マニフェストのパスと、読めない理由（最初に当たった決まり）を含む。文は、この op の実装が決める
+    /// unreadable_message は読めないマニフェストのメッセージ。マニフェストのパスと、読めない理由を一つ含む。どの理由かと、文は、この op の実装が決める
     pub(crate) fn unreadable_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
         self.leaves.unreadable_message(file)
     }
