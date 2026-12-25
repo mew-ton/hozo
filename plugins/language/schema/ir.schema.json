@@ -889,6 +889,12 @@
         },
         "subject": {
           "$ref": "#/$defs/ClassifySubject"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -896,6 +902,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "exported",
         "subject",
         "cases",
@@ -1088,7 +1095,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.42"
+          "const": "0.43"
         }
       },
       "required": [
@@ -1585,6 +1592,12 @@
           },
           "type": "array"
         },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
+        },
         "writes": {
           "items": {
             "type": "string"
@@ -1597,6 +1610,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "implicit",
         "params",
         "throws",
@@ -1700,7 +1714,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.42"
+          "const": "0.43"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -1931,6 +1945,12 @@
         },
         "span": {
           "$ref": "#/$defs/Span"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -1938,6 +1958,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "exported",
         "params"
       ],
@@ -2090,7 +2111,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.42"
+          "const": "0.43"
         }
       },
       "required": [
@@ -2487,6 +2508,12 @@
         },
         "synthesizedFrom": {
           "type": "string"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -2494,6 +2521,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "exported",
         "fields"
       ],
@@ -2839,6 +2867,12 @@
             "$ref": "#/$defs/ThrowsClause"
           },
           "type": "array"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -2846,6 +2880,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "exported",
         "implicit",
         "params",
@@ -3149,7 +3184,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.42"
+          "const": "0.43"
         },
         "vocabularyOwners": {
           "items": {
@@ -3234,6 +3269,12 @@
         },
         "state": {
           "type": "string"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -3241,6 +3282,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "implicit",
         "params",
         "returns",
@@ -3281,7 +3323,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.42"
+          "const": "0.43"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -3526,6 +3568,12 @@
         },
         "span": {
           "$ref": "#/$defs/Span"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -3533,6 +3581,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "exported"
       ],
       "type": "object"
@@ -3687,6 +3736,12 @@
         },
         "type": {
           "$ref": "#/$defs/Type"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -3694,6 +3749,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "type",
         "shape",
         "element"
@@ -4101,6 +4157,12 @@
         "span": {
           "$ref": "#/$defs/Span"
         },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "array"
+        },
         "variant": {
           "$ref": "#/$defs/UnionVariant"
         }
@@ -4110,6 +4172,7 @@
         "name",
         "decorators",
         "span",
+        "uses",
         "exported",
         "variant",
         "arms",
@@ -4167,6 +4230,25 @@
         "set"
       ],
       "type": "string"
+    },
+    "Use": {
+      "additionalProperties": false,
+      "properties": {
+        "decl": {
+          "type": "string"
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "project": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "decl",
+        "namespace"
+      ],
+      "type": "object"
     },
     "ValStmt": {
       "additionalProperties": false,
@@ -4276,7 +4358,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.42"
+          "const": "0.43"
         },
         "viewer": {
           "type": "string"

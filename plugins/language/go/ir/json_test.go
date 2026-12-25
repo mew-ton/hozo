@@ -348,7 +348,7 @@ func TestRoundTripEffectTargets(t *testing.T) {
 	// params と throws と carried.calls は空でも [] で出す。writes は、値がなければキーごと省く（implicit effect fn は持たない。版 0.38）。
 	// implicit は、偽でも出す。target は kind で分かれる。
 	b := roundTrip(t, Effect{Name: "e", Span: sp(), Target: BuiltinTarget{State: "s", Operation: OpPut}})
-	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"implicit":false,"params":[],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"carried":{"calls":[]}}`; string(b) != want {
+	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"uses":[],"implicit":false,"params":[],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"carried":{"calls":[]}}`; string(b) != want {
 		t.Errorf("effect\nwant %s\ngot  %s", want, b)
 	}
 	// throws（版 0.12）: 効果が投げうる例外の FQN の並び
@@ -358,7 +358,7 @@ func TestRoundTripEffectTargets(t *testing.T) {
 		Target: TransitionTarget{Of: "C", From: Cases("A"), To: AnyCase()},
 		Writes: []string{"s1", "s2"},
 	})
-	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"implicit":false,"params":[],"throws":["s.Taken","t.Full"],"target":{"kind":"transition","of":"C","from":{"kind":"cases","cases":["A"]},"to":{"kind":"any"}},"writes":["s1","s2"],"carried":{"calls":[]}}`; string(b) != want {
+	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"uses":[],"implicit":false,"params":[],"throws":["s.Taken","t.Full"],"target":{"kind":"transition","of":"C","from":{"kind":"cases","cases":["A"]},"to":{"kind":"any"}},"writes":["s1","s2"],"carried":{"calls":[]}}`; string(b) != want {
 		t.Errorf("effect\nwant %s\ngot  %s", want, b)
 	}
 	// 行の遷移（版 0.9。plugins/language/spec/ir-spec.hozo「state / exception / effect」の RowTransition）: 書いていなければ row のキーごと省く（上の二つ）。
@@ -370,7 +370,7 @@ func TestRoundTripEffectTargets(t *testing.T) {
 		Writes: []string{"s"},
 		Row:    &RowTransition{Param: "order", Classify: Opt("s.Stage"), To: Opt("Shipped")},
 	})
-	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"implicit":false,"params":[{"name":"order","type":{"kind":"ref","target":"s.Order"},"decorators":[],` + spJSON +
+	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"uses":[],"implicit":false,"params":[{"name":"order","type":{"kind":"ref","target":"s.Order"},"decorators":[],` + spJSON +
 		`}],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"writes":["s"],"row":{"param":"order","classify":"s.Stage","to":"Shipped"},"carried":{"calls":[]}}`; string(b) != want {
 		t.Errorf("effect with row\nwant %s\ngot  %s", want, b)
 	}
@@ -517,7 +517,7 @@ func TestStateShapes(t *testing.T) {
 		}
 	}
 	b := roundTrip(t, State{Name: "token", Span: sp(), Type: Optional(Ref("Token")), Shape: StateNullable, Element: Ref("Token")})
-	if want := `{"kind":"state","name":"token","decorators":[],` + spJSON + `,"type":{"kind":"optional","of":{"kind":"ref","target":"Token"}},"shape":"nullable","element":{"kind":"ref","target":"Token"}}`; string(b) != want {
+	if want := `{"kind":"state","name":"token","decorators":[],` + spJSON + `,"uses":[],"type":{"kind":"optional","of":{"kind":"ref","target":"Token"}},"shape":"nullable","element":{"kind":"ref","target":"Token"}}`; string(b) != want {
 		t.Errorf("state\nwant %s\ngot  %s", want, b)
 	}
 	// 形は型の最も外側から決まる（main/spec/check.hozo「状態の形」の表）。
@@ -637,7 +637,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.42","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}`
+	want := `{"version":"0.43","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -645,7 +645,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.42","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.42","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.43","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.43","namespaces":[],"binds":[],"projects":[],"vocabularyOwners":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -656,7 +656,7 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"kind":"op","name":"f","decorators":[],` + spJSON + `,"exported":false,"implicit":false,"params":[],"effects":[],"reads":[],"calls":[],"carried":{"reads":[],"effects":[],"calls":[]},"throws":[],` +
+	want := `{"kind":"op","name":"f","decorators":[],` + spJSON + `,"uses":[],"exported":false,"implicit":false,"params":[],"effects":[],"reads":[],"calls":[],"carried":{"reads":[],"effects":[],"calls":[]},"throws":[],` +
 		`"inferred":{"effects":[],"reads":[]},"own":{"exceptions":[],"effects":[],"relations":[],"successEffects":[],"reads":[],"pure":false},` +
 		`"signature":{"exceptions":[],"effects":[],"relations":[],"successEffects":[],"reads":[],"pure":false}}`
 	if string(b) != want {
@@ -1079,19 +1079,19 @@ func TestVersion06Refs(t *testing.T) {
 func TestAmbientScalarJSON(t *testing.T) {
 	yes := true
 	b := roundTrip(t, Scalar{Name: "html.Element", Span: sp(), Exported: true, Ambient: &yes})
-	if want := `{"kind":"scalar","name":"html.Element","decorators":[],` + spJSON + `,"exported":true,"ambient":true}`; string(b) != want {
+	if want := `{"kind":"scalar","name":"html.Element","decorators":[],` + spJSON + `,"uses":[],"exported":true,"ambient":true}`; string(b) != want {
 		t.Errorf("元のない ambient の型\nwant %s\ngot  %s", want, b)
 	}
 	b = roundTrip(t, Scalar{Name: "html.Anchor", Span: sp(), Ambient: &yes, Base: Ref("html.Element")})
-	if want := `{"kind":"scalar","name":"html.Anchor","decorators":[],` + spJSON + `,"exported":false,"ambient":true,"base":{"kind":"ref","target":"html.Element"}}`; string(b) != want {
+	if want := `{"kind":"scalar","name":"html.Anchor","decorators":[],` + spJSON + `,"uses":[],"exported":false,"ambient":true,"base":{"kind":"ref","target":"html.Element"}}`; string(b) != want {
 		t.Errorf("extends を書いた ambient の型\nwant %s\ngot  %s", want, b)
 	}
 	b = roundTrip(t, Scalar{Name: "html.Url", Span: sp(), Base: String()})
-	if want := `{"kind":"scalar","name":"html.Url","decorators":[],` + spJSON + `,"exported":false,"base":{"kind":"core","name":"string"}}`; string(b) != want {
+	if want := `{"kind":"scalar","name":"html.Url","decorators":[],` + spJSON + `,"uses":[],"exported":false,"base":{"kind":"core","name":"string"}}`; string(b) != want {
 		t.Errorf("ambient でない scalar\nwant %s\ngot  %s", want, b)
 	}
 	var back Scalar
-	if err := Unmarshal([]byte(`{"kind":"scalar","name":"html.Element","decorators":[],`+spJSON+`,"exported":true,"ambient":true}`), &back); err != nil {
+	if err := Unmarshal([]byte(`{"kind":"scalar","name":"html.Element","decorators":[],`+spJSON+`,"uses":[],"exported":true,"ambient":true}`), &back); err != nil {
 		t.Fatal(err)
 	}
 	if back.Base != nil || back.Ambient == nil || !*back.Ambient {

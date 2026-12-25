@@ -58,6 +58,7 @@ mod subsets;
 mod table;
 mod tags;
 mod unions;
+mod uses;
 mod valid;
 mod wired;
 mod wiring;

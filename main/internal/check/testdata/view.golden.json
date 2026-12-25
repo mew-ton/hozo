@@ -1,5 +1,5 @@
 {
-  "version": "0.42",
+  "version": "0.43",
   "viewer": "client",
   "config": {
     "index": 2,
@@ -78,7 +78,7 @@
     ]
   },
   "program": {
-    "version": "0.42",
+    "version": "0.43",
     "namespaces": [
       {
         "name": "http",
@@ -98,6 +98,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "params": []
           },
@@ -116,6 +117,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "params": []
           },
@@ -251,6 +253,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "base": {
               "kind": "core",
@@ -272,6 +275,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -329,6 +333,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "type": {
               "kind": "array",
               "of": {
@@ -357,6 +362,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [],
             "throws": [],
@@ -387,6 +393,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -455,6 +462,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -554,6 +562,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -614,6 +623,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "fields": [
               {
@@ -671,6 +681,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [
@@ -770,6 +781,12 @@
                 "col": 10
               }
             },
+            "uses": [
+              {
+                "decl": "server.Token",
+                "namespace": "server"
+              }
+            ],
             "type": {
               "kind": "optional",
               "of": {
@@ -798,6 +815,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "implicit": false,
             "params": [],
             "throws": [],
@@ -828,6 +846,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [],
@@ -964,6 +983,12 @@
                 "col": 10
               }
             },
+            "uses": [
+              {
+                "decl": "server.LogoutInput",
+                "namespace": "server"
+              }
+            ],
             "exported": true,
             "implicit": false,
             "params": [],
@@ -1133,6 +1158,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": true,
             "implicit": false,
             "params": [],
@@ -1314,6 +1340,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": false,
             "fields": [],
             "synthesizedFrom": "server.logout"
@@ -1333,6 +1360,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": false,
             "fields": [
               {
@@ -1391,6 +1419,7 @@
                 "col": 10
               }
             },
+            "uses": [],
             "exported": false,
             "fields": [
               {

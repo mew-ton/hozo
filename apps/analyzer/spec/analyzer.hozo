@@ -2873,6 +2873,14 @@ namespace hozo.analyzer {
      * - op `parse` と op `references` は、別のプロジェクトのファイルを受け取らない。
      */
     ANALYZER_REQ102;
+
+    /**
+     * IR の宣言の `uses` は、その宣言の出力が使う、別の名前空間か、別のプロジェクトの宣言。数え方は、
+     * `plugins/language/spec/ir-spec.hozo`「出力が使う宣言」。
+     *
+     * 配線が呼ぶ op は、呼び出しの名前が指す op。
+     */
+    ANALYZER_REQ103;
   }
 
   // ---- 外に見せる値 ----
@@ -3533,7 +3541,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ71,
     Requirement.ANALYZER_REQ72,
     Requirement.ANALYZER_REQ73,
-    Requirement.ANALYZER_REQ80
+    Requirement.ANALYZER_REQ80,
+    Requirement.ANALYZER_REQ103
   )
   fn built(names: Names): language.ir.Program calls subset;
 

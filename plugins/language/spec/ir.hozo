@@ -121,6 +121,16 @@ namespace language.ir {
     Classify: "classify";
   }
 
+  /** 宣言の出力が使う、別の名前空間か、別のプロジェクトの宣言一つ（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+  export model Use {
+    /** 使う宣言の FQN */
+    decl: string;
+    /** 使う宣言の名前空間。グローバルの名前空間は、"" */
+    namespace: string;
+    /** 使う宣言が、別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない */
+    project: int?;
+  }
+
   // ---- Program ----
 
   /** IR 全体（plugins/language/spec/ir-spec.hozo「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/spec/ir-spec.hozo「原則」の「宣言の順序は出現順」に従う */
@@ -280,6 +290,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/spec/types.hozo「継承した model」の「フィールド」）。インデックスの model なら空 */
@@ -334,6 +346,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** `ambient` の型（`ambient scalar`。main/spec/types.hozo「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない */
@@ -354,6 +368,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     variant: UnionVariant;
@@ -386,6 +402,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** 状態の型。配線が名前で参照したときの値の型（main/spec/types.hozo「形の書き方」） */
     type: Type;
     /** 列数の範囲。type の最も外側から決まる */
@@ -406,6 +424,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []） */
@@ -443,6 +463,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない */
     implicit: boolean;
     /** 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []） */
@@ -518,6 +540,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない */
     implicit: boolean;
     /** 読むときに受け取る値。なければ空（JSON では []） */
@@ -544,6 +568,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基本状態（StatesSubject）、例外の分類なら ExceptionSubject */
@@ -748,6 +774,8 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
+    uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空 */

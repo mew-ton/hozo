@@ -1508,6 +1508,7 @@ fn span_of(file: &str, content: &str, needle: &str) -> Span {
 /// `export` も `ambient` もない scalar の宣言の IR。
 fn plain_scalar(name: &str, span: Span, base: Option<Type>) -> Scalar {
     Scalar {
+        uses: Vec::new(),
         name: name.to_string(),
         description: None,
         decorators: vec![],
@@ -2079,6 +2080,38 @@ fn global();
 "#;
 
 struct Analyzer;
+
+/// 名前 `name` の宣言の `uses`: 使う宣言の FQN、名前空間、プロジェクト。
+fn uses_of(program: &Program, name: &str) -> Vec<(String, String, Option<i64>)> {
+    let decls = program.namespaces.iter().flat_map(|space| &space.decls);
+    let uses = decls
+        .filter_map(|decl| match decl {
+            Decl::Model(d) => Some((&d.name, &d.uses)),
+            Decl::Scalar(d) => Some((&d.name, &d.uses)),
+            Decl::Union(d) => Some((&d.name, &d.uses)),
+            Decl::State(d) => Some((&d.name, &d.uses)),
+            Decl::Exception(d) => Some((&d.name, &d.uses)),
+            Decl::Effect(d) => Some((&d.name, &d.uses)),
+            Decl::Read(d) => Some((&d.name, &d.uses)),
+            Decl::Classify(d) => Some((&d.name, &d.uses)),
+            Decl::Op(d) => Some((&d.name, &d.uses)),
+            Decl::Decorator(_) | Decl::Ambient(_) => None,
+        })
+        .find(|(found, _)| *found == name)
+        .unwrap_or_else(|| panic!("no declaration {name}"))
+        .1;
+    uses.iter()
+        .map(|used| (used.decl.clone(), used.namespace.clone(), used.project))
+        .collect()
+}
+
+/// 読む側の宣言の `uses` の期待: 使う宣言の FQN と、名前空間。
+fn used(pairs: &[(&str, &str)]) -> Vec<(String, String, Option<i64>)> {
+    pairs
+        .iter()
+        .map(|(decl, namespace)| (decl.to_string(), namespace.to_string(), None))
+        .collect()
+}
 
 impl Requirements for Analyzer {
     fn analyzer_req1(&self, t: &mut Suite) {
@@ -9478,7 +9511,7 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     got,
                     Program {
-                        version: "0.42".to_string(),
+                        version: "0.43".to_string(),
                         namespaces: vec![Namespace {
                             name: String::new(),
                             description: None,
@@ -9612,7 +9645,7 @@ impl Requirements for Analyzer {
                 assert!(got.binds.is_empty());
                 assert!(got.projects.is_empty());
                 assert!(got.vocabulary_owners.is_empty());
-                assert_eq!(got.version, "0.42");
+                assert_eq!(got.version, "0.43");
             },
         );
     }
@@ -10206,7 +10239,7 @@ impl Requirements for Analyzer {
                 let got = ir(content);
                 assert_eq!(
                     models(&got, "a"),
-                    [&Model {
+                    [&Model { uses: Vec::new(),
                         name: "a.M".to_string(),
                         description: Some(prose("説明", "説明")),
                         decorators: vec![tagged("tag", content, "@tag()\n  export model M")],
@@ -10693,7 +10726,7 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     space.decls[1..],
                     [
-                        Decl::Union(Union {
+                        Decl::Union(Union { uses: Vec::new(),
                             name: "a.Page".to_string(),
                             description: Some(prose("説明", "説明")),
                             decorators: vec![tagged("tag", &content, union)],
@@ -10708,7 +10741,7 @@ impl Requirements for Analyzer {
                             ],
                             members: vec![],
                         }),
-                        Decl::Model(Model {
+                        Decl::Model(Model { uses: Vec::new(),
                             name: "a.Page.Empty".to_string(),
                             description: None,
                             decorators: vec![],
@@ -11414,7 +11447,7 @@ impl Requirements for Analyzer {
                 let got = ir(&content);
                 assert_eq!(
                     states(&got, "a"),
-                    [&State {
+                    [&State { uses: Vec::new(),
                         name: "a.orders".to_string(),
                         description: Some(prose("説明", "説明")),
                         decorators: vec![tagged("tag", &content, state)],
@@ -11533,7 +11566,7 @@ impl Requirements for Analyzer {
                 let got = ir(&content);
                 assert_eq!(
                     exceptions(&got, "a"),
-                    [&Exception {
+                    [&Exception { uses: Vec::new(),
                         name: "a.Gone".to_string(),
                         description: Some(prose("説明", "説明")),
                         decorators: vec![tagged("tag", &content, exception)],
@@ -11765,7 +11798,7 @@ impl Requirements for Analyzer {
                 let got = ir(&content);
                 assert_eq!(
                     classify_named(&got, "a.Life"),
-                    &Classify {
+                    &Classify { uses: Vec::new(),
                         name: "a.Life".to_string(),
                         description: Some(prose("説明", "説明")),
                         decorators: vec![tagged("tag", &content, classify)],
@@ -13257,7 +13290,7 @@ impl Requirements for Analyzer {
                 let got = ir(&content);
                 assert_eq!(
                     reads(&got, "a"),
-                    [&Read {
+                    [&Read { uses: Vec::new(),
                         name: "a.byId".to_string(),
                         description: Some(prose("説明", "説明")),
                         decorators: vec![],
@@ -13431,7 +13464,7 @@ impl Requirements for Analyzer {
                 let got = ir(&content);
                 assert_eq!(
                     unions(&got, "a"),
-                    [&Union {
+                    [&Union { uses: Vec::new(),
                         name: "a.Errors".to_string(),
                         description: Some(prose("説明", "説明")),
                         decorators: vec![],
@@ -13564,7 +13597,7 @@ impl Requirements for Analyzer {
                 let got = ir(&content);
                 assert_eq!(
                     effects(&got, "a"),
-                    [&Effect {
+                    [&Effect { uses: Vec::new(),
                         name: "a.add".to_string(),
                         description: Some(prose("説明", "説明")),
                         decorators: vec![],
@@ -13927,7 +13960,7 @@ impl Requirements for Analyzer {
                 let got = ir(&content);
                 assert_eq!(
                     ops(&got, "a")[1],
-                    &Op {
+                    &Op { uses: Vec::new(),
                         name: "a.find".to_string(),
                         description: Some(prose("説明", "説明")),
                         decorators: vec![],
@@ -19851,6 +19884,179 @@ impl Requirements for Analyzer {
             "受ける側の型を持たない位置の、値の `match` は、アームを二度写しても、診断は、一つ",
             || {
                 assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn run(m: M, n: N): void {\n    val v = match (m by K) {\n      A => { takeM(n); return m; };\n      B => m;\n    };\n  }\n}\n"), marks(&[("TYPE_REQ4", "n")]));
+            },
+        );
+    }
+
+    fn analyzer_req103(&self, t: &mut Suite) {
+        const TYPES: &str = "namespace b {\n  export model M { id: string; }\n  export model N { id: string; }\n  export exception E(m: N);\n  export exception Gone;\n}\n";
+        t.case(
+            "型の宣言は、型が指す、別の名前空間の宣言を数える: 並びと、ない値の型は、中を辿る。最初に出た順で、一度だけ。同じ名前空間の宣言は、数えない",
+            || {
+                let own = "namespace a {\n  model Own { id: string; }\n  model Box { n: b.N[]; own: Own; m: b.M?; again: b.N; text: string; }\n  model Table { [key: string]: b.M; }\n  union Either { Left: b.M; Right: Own; }\n  exception Failed(m: b.M, n: b.N);\n  state items: list<b.N>;\n  read fn all(m: b.M): b.N[] reads items;\n  classify Sized of b.M { Small; Large; }\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                let both = used(&[("b.N", "b"), ("b.M", "b")]);
+                assert_eq!(uses_of(&program, "a.Box"), both);
+                assert_eq!(uses_of(&program, "a.Table"), used(&[("b.M", "b")]));
+                assert_eq!(uses_of(&program, "a.Either"), used(&[("b.M", "b")]));
+                assert_eq!(uses_of(&program, "a.Failed"), used(&[("b.M", "b"), ("b.N", "b")]));
+                assert_eq!(uses_of(&program, "a.items"), used(&[("b.N", "b")]));
+                assert_eq!(uses_of(&program, "a.all"), used(&[("b.M", "b"), ("b.N", "b")]));
+                assert_eq!(uses_of(&program, "a.Sized"), used(&[("b.M", "b")]));
+                assert_eq!(uses_of(&program, "a.Own"), used(&[]));
+                assert_eq!(uses_of(&program, "b.E"), used(&[]));
+            },
+        );
+        t.case(
+            "指した宣言の中は、辿らない。子の名前空間も、別の名前空間。グローバルの名前空間の宣言の名前空間は、空",
+            || {
+                let own = "model Top { id: string; }\nnamespace a {\n  model Outer { inner: a.deep.Inner; top: Top; }\n}\nnamespace a.deep {\n  export model Inner { m: b.M; }\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(
+                    uses_of(&program, "a.Outer"),
+                    used(&[("a.deep.Inner", "a.deep"), ("Top", "")])
+                );
+                assert_eq!(uses_of(&program, "a.deep.Inner"), used(&[("b.M", "b")]));
+            },
+        );
+        t.case(
+            "scalar は、元の型。分類は、ケースの as の型も。effect は、引数の型と、投げる例外",
+            || {
+                let own = "namespace a {\n  scalar Id extends c.Code;\n  classify Which of c.Shape {\n    IsDot: c.Shape as b.M;\n    Rest: c.Shape as else;\n  }\n  state rows: list<b.N>;\n  effect fn add(n: b.N): throws b.Gone effects rows.post;\n}\nnamespace c {\n  export scalar Code extends string;\n  export union Shape { Dot: b.M; Line: b.N; }\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(uses_of(&program, "a.Id"), used(&[("c.Code", "c")]));
+                assert_eq!(
+                    uses_of(&program, "a.Which"),
+                    used(&[("c.Shape", "c"), ("b.M", "b"), ("b.N", "b")])
+                );
+                assert_eq!(
+                    uses_of(&program, "a.add"),
+                    used(&[("b.N", "b"), ("b.Gone", "b")])
+                );
+            },
+        );
+        t.case(
+            "op は、引数の型、戻り値の型、デコレータを合わせた後の例外。配線は、呼ぶ op の引数の型と戻り値の型、match に使う、述語で決まる分類も",
+            || {
+                let own = "namespace a {\n  fn leaf(m: b.M): b.N throws b.Gone;\n  fn f(x: string): string {\n    return match (x by c.Kind) {\n      A => c.g(x);\n      else => c.plain();\n    };\n  }\n  fn h(x: string) {\n    c.take(x);\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export fn g(x: string): string throws b.E;\n  export fn plain(): string;\n  export fn take(x: string, n: b.N?);\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(
+                    uses_of(&program, "a.leaf"),
+                    used(&[("b.M", "b"), ("b.N", "b"), ("b.Gone", "b")])
+                );
+                assert_eq!(uses_of(&program, "a.f"), used(&[("b.E", "b"), ("c.Kind", "c")]));
+                assert_eq!(uses_of(&program, "a.h"), used(&[("b.N", "b")]));
+            },
+        );
+        t.case(
+            "for、try、catch の中の呼び出しと、値を返す match のブロックのアームの中の match も、数える",
+            || {
+                let own = "namespace a {\n  fn f(xs: string[], x: string): string {\n    for (val each of xs) {\n      c.take(each);\n    }\n    try {\n      c.risky();\n    } catch (e) {\n      c.log(x);\n    }\n    return match (x by c.Kind) {\n      A => {\n        val y = match (x by c.Size) {\n          Small => c.small();\n          else => x;\n        };\n        return y;\n      };\n      else => x;\n    };\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export classify Size of string { Small; Large; }\n  export fn take(x: string): b.M?;\n  export fn risky(): throws b.Gone;\n  export fn log(x: string, n: b.N?);\n  export fn small(): string;\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(
+                    uses_of(&program, "a.f"),
+                    used(&[("b.M", "b"), ("b.N", "b"), ("c.Kind", "c"), ("c.Size", "c")])
+                );
+            },
+        );
+        t.case(
+            "数えないもの: デコレータの適用と、その引数。別の名前空間の op そのもの。型で決まる分類。宣言のない名前",
+            || {
+                let own = "namespace a {\n  @c.mark(b.Gone)\n  fn f() {\n    c.g();\n  }\n  fn h(x: string?): string {\n    return match (x by c.Present) {\n      Some => keep(x);\n      else => keep(\"none\");\n    };\n  }\n  fn keep(x: string): string;\n  model Lost { m: b.Nothing; }\n}\nnamespace c {\n  decorator fn mark(e: any exception);\n  export fn g();\n  export classify Present of string? {\n    Some: string? as string;\n    Other: string? as else;\n  }\n}\n";
+                let program = ir(&format!("{own}{TYPES}"));
+                assert_eq!(uses_of(&program, "a.f"), used(&[]));
+                assert_eq!(uses_of(&program, "a.h"), used(&[]));
+                assert_eq!(uses_of(&program, "a.Lost"), used(&[]));
+            },
+        );
+        t.case(
+            "絞り込み型の、述語で決まる分類は、effect の引数の型と、葉の op の戻り値の型にあれば、数える。状態を対象にする分類と、配線の op の戻り値の型は、数えない",
+            || {
+                let own = "namespace a {\n  model Order { id: string; }\n  state orders: list<Order>;\n  effect fn keep(order: Order on c.Paid.Yes): effects orders.post;\n  fn pick(id: string): Order on c.Paid.Yes;\n  fn wired(id: string): Order on c.Paid.Yes {\n    return pick(id);\n  }\n  fn plain(order: Order on c.Paid.Yes);\n}\nnamespace c {\n  export classify Paid of a.Order { Yes; No; }\n}\n";
+                let program = clean_ir(own);
+                assert_eq!(uses_of(&program, "a.keep"), used(&[("c.Paid", "c")]));
+                assert_eq!(uses_of(&program, "a.pick"), used(&[("c.Paid", "c")]));
+                assert_eq!(uses_of(&program, "a.wired"), used(&[]));
+                assert_eq!(uses_of(&program, "a.plain"), used(&[]));
+            },
+        );
+        t.case(
+            "match のアームが、じかに呼ぶ op、ブロックのアームの中の文と、返す式、try の本体、disjoint のアームの、呼ぶ op の型も、数える",
+            || {
+                let own = "namespace a {\n  fn direct(x: string): string {\n    return match (x by Kind) {\n      A => c.one(x);\n      else => x;\n    };\n  }\n  fn block(x: string) {\n    match (x by Kind) {\n      A => { c.two(x); c.three(x); };\n      else => none;\n    }\n  }\n  fn tried(x: string) {\n    try {\n      c.two(x);\n    } catch (e) {\n      keep(x);\n    }\n  }\n  fn apart(x: string) {\n    disjoint {\n      c.two(x);\n      {\n        c.three(x);\n      }\n    }\n  }\n  fn valued(x: string): string {\n    val y = match (x by Kind) {\n      A => { keep(x); return c.one(x); };\n      else => x;\n    };\n    return y;\n  }\n  fn keep(x: string);\n  classify Kind of string { A; Other; }\n}\nnamespace c {\n  export fn one(x: string, m: b.M?): string;\n  export fn two(x: string, n: b.N?): throws b.Gone;\n  export fn three(x: string, e: c.Extra?);\n  export model Extra { id: string; }\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(uses_of(&program, "a.direct"), used(&[("b.M", "b")]));
+                assert_eq!(
+                    uses_of(&program, "a.block"),
+                    used(&[("b.Gone", "b"), ("b.N", "b"), ("c.Extra", "c")])
+                );
+                assert_eq!(uses_of(&program, "a.tried"), used(&[("b.N", "b")]));
+                assert_eq!(uses_of(&program, "a.valued"), used(&[("b.M", "b")]));
+                assert_eq!(
+                    uses_of(&program, "a.apart"),
+                    used(&[("b.Gone", "b"), ("b.N", "b"), ("c.Extra", "c")])
+                );
+            },
+        );
+        t.case(
+            "絞り込み型は、中の型も数える。状態を対象にする分類は、絞り込み型にあっても、数えない",
+            || {
+                let own = "namespace a {\n  classify Paid of c.Order { Yes; No; }\n  fn pick(id: string): c.Order on Paid.Yes;\n  fn held(id: string): c.Order on c.Checkout.Ordered;\n}\nnamespace c {\n  export model Order { id: string; }\n  state orders: list<Order>;\n  export classify Checkout of orders { Shopping; Ordered; }\n}\n";
+                let program = ir(own);
+                assert_eq!(uses_of(&program, "a.pick"), used(&[("c.Order", "c")]));
+                assert_eq!(uses_of(&program, "a.held"), used(&[("c.Order", "c")]));
+            },
+        );
+        t.case(
+            "並び: 引数、戻り値、例外、呼ぶ op の型、match の分類の順。呼ぶ op は、本体に書いた順で、ブロックのアームは、中の文の順。同じ宣言は、一度だけ",
+            || {
+                let own = "namespace a {\n  fn f(n: b.N, x: string): string {\n    val kept = c.keep(x);\n    val all;\n    all = c.wide(kept);\n    match (x by c.Kind) {\n      A => { c.two(x); };\n      else => c.one(x);\n    }\n    return x;\n  }\n  fn gather(xs: string[]): string[] {\n    val out;\n    for (val each of xs) {\n      out collect c.wide(each);\n    }\n    return out;\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export model Extra { id: string; }\n  export model Wide { id: string; }\n  export fn keep(x: string, e: Extra?): string;\n  export fn one(x: string, m: b.M?);\n  export fn two(x: string, n: b.N?, m: b.M?): throws b.Gone;\n  export fn wide(x: string, w: Wide?): string;\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(
+                    uses_of(&program, "a.f"),
+                    used(&[("b.N", "b"), ("b.Gone", "b"), ("c.Extra", "c"), ("c.Wide", "c"), ("b.M", "b"), ("c.Kind", "c")])
+                );
+                assert_eq!(uses_of(&program, "a.gather"), used(&[("c.Wide", "c")]));
+            },
+        );
+        t.case(
+            "文の match、for、try、catch、disjoint の中の match の分類も、数える",
+            || {
+                let own = "namespace a {\n  fn f(xs: string[], x: string) {\n    match (x by c.K1) {\n      A => keep(x);\n      else => none;\n    }\n    for (val each of xs) {\n      match (each by c.K2) {\n        A => keep(each);\n        else => none;\n      }\n    }\n    try {\n      match (x by c.K3) {\n        A => risky(x);\n        else => none;\n      }\n    } catch (e) {\n      match (x by c.K4) {\n        A => keep(x);\n        else => none;\n      }\n    }\n    disjoint {\n      keep(x);\n      {\n        match (x by c.K5) {\n          A => other(x);\n          else => none;\n        }\n      }\n    }\n  }\n  fn keep(x: string);\n  fn other(x: string);\n  fn risky(x: string): throws b.Gone;\n}\nnamespace c {\n  export classify K1 of string { A; Other; }\n  export classify K2 of string { A; Other; }\n  export classify K3 of string { A; Other; }\n  export classify K4 of string { A; Other; }\n  export classify K5 of string { A; Other; }\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(
+                    uses_of(&program, "a.f"),
+                    used(&[("c.K1", "c"), ("c.K2", "c"), ("c.K3", "c"), ("c.K4", "c"), ("c.K5", "c")])
+                );
+            },
+        );
+        t.case(
+            "インデックスのキーの型、op を対象にする分類の、ケースの as の型も、数える。配線が呼ぶ、別の名前空間の read と effect の型と、絞り込み型の、型で決まる分類は、数えない",
+            || {
+                let own = "namespace a {\n  model Table { [key: c.Key]: string; }\n  fn find(id: string): c.Whole?;\n  classify Hit of find { Found: find as c.Whole; Missing: find as else; }\n  fn wired(x: string) {\n    c.all(x);\n    c.add(x);\n  }\n  fn typed(id: string): string? on c.Present.Some;\n}\nnamespace c {\n  export scalar Key extends string;\n  export model Whole { id: string; }\n  state rows: list<b.N>;\n  read fn all(x: string, m: b.M?): b.N[] reads rows;\n  effect fn add(x: string, n: b.N?): effects rows.post;\n  export classify Present of string? {\n    Some: string? as string;\n    Other: string? as else;\n  }\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(uses_of(&program, "a.Table"), used(&[("c.Key", "c")]));
+                assert_eq!(uses_of(&program, "a.Hit"), used(&[("c.Whole", "c")]));
+                assert_eq!(uses_of(&program, "a.wired"), used(&[]));
+                assert_eq!(uses_of(&program, "a.typed"), used(&[]));
+            },
+        );
+        t.case(
+            "別のプロジェクトの宣言は、名前空間が同じでも数え、Program.projects の添字を持つ。別のプロジェクトの宣言の uses は、空",
+            || {
+                const OTHER: &str = "namespace a {\n  export model Shared { item: b.Item; }\n}\nnamespace b {\n  export model Item { id: string; }\n}\n";
+                let own = "namespace a {\n  model Box { shared: Shared; item: b.Item; }\n}\n";
+                let others: Vec<Other<'static>> = vec![("other", true, &[("other/x.hozo", OTHER)])];
+                let got = analyzed_across(&[(PATH, own)], &[], &others);
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(
+                    uses_of(&got.program, "a.Box"),
+                    vec![
+                        ("a.Shared".to_string(), "a".to_string(), Some(0)),
+                        ("b.Item".to_string(), "b".to_string(), Some(0)),
+                    ]
+                );
+                assert_eq!(uses_of(&got.program, "a.Shared"), used(&[]));
             },
         );
     }
