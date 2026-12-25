@@ -7,6 +7,7 @@
 #[derive(Default)]
 pub struct LeavesFake {
     pub in_order: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::Diagnostic>), Vec<hozo_common::generated::Diagnostic>>,
+    pub search_dirs: hozo_runtime::testing::Fake<(Option<hozo_common::generated::SourceFile>, hozo_config::generated::Loaded, Option<String>), Vec<String>>,
     pub merged: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::SourceFile>>,
     pub reached: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded,), hozo_config::generated::Reach>,
     pub scoped_paths: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<String>), Vec<String>>,
@@ -21,6 +22,10 @@ struct WithLeavesFake {
 impl crate::generated::Leaves for WithLeavesFake {
     fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.fake.in_order.call("LeavesFake.in_order", (<Vec<hozo_common::generated::Diagnostic>>::clone(config), <Vec<hozo_common::generated::Diagnostic>>::clone(plugins), <Vec<hozo_common::generated::Diagnostic>>::clone(spec)), Some(&|| self.real.in_order(config, plugins, spec)))
+    }
+
+    fn search_dirs(&self, file: &Option<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, plugin_path: &Option<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.search_dirs.call("LeavesFake.search_dirs", (<Option<hozo_common::generated::SourceFile>>::clone(file), <hozo_config::generated::Loaded>::clone(loaded), <Option<String>>::clone(plugin_path)), Some(&|| self.real.search_dirs(file, loaded, plugin_path)))
     }
 
     fn merged(&self, listed: &Vec<hozo_common::generated::SourceFile>, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {

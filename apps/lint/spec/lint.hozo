@@ -833,6 +833,8 @@ namespace hozo.lint {
    * FQN と、名前付きなら、その FQN
    *
    * - 指すデコレータの宣言が、IR にない適用は、誤りにしない。
+   * - メッセージは、その宣言で取れる直し方を並べる: 宣言に本体を書く（`decorator fn` だけ）。解釈するトランスパイラを、単位に
+   *   並べる。宣言に `@hint` を付ける（`@entry` も、節も持たない宣言だけ）。
    */
   fn validInterpreted(program: language.ir.Program, found: Attached[], interpreted: string[]): list<LintError on Rule.CFG_REQ19>;
 

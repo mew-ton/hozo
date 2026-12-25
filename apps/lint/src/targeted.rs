@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use hozo_ir::generated::{Application, Decl, Program};
+use hozo_ir::generated::{Application, Decl, Decorator, Program};
 use hozo_runtime::Error;
 
 use crate::generated::{Attached, Emitting, LintError, Rule, Target, TargetedCalls};
@@ -123,6 +123,26 @@ pub(crate) fn unsupported(found: &[Attached], unit: &Target) -> Vec<LintError> {
     errors
 }
 
+/// 解釈されないデコレータの直し方: 本体を書けるのは `decorator fn` だけで、`@hint` を付けられるのは、入口でも、節を持つ
+/// デコレータでもないものだけ。
+fn remedies(decorator: &Decorator) -> Vec<&'static str> {
+    let clauses = decorator.throws.len()
+        + decorator.outer_throws.len()
+        + decorator.catches.len()
+        + decorator.reads.len()
+        + decorator.effects.len()
+        + decorator.implicit_calls.len();
+    let mut ways = Vec::new();
+    if decorator.fn_ {
+        ways.push("デコレータの宣言に本体を書く");
+    }
+    ways.push("解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる");
+    if !decorator.entry && clauses == 0 {
+        ways.push("解釈されなくてよい印なら、デコレータの宣言に @hint を付ける");
+    }
+    ways
+}
+
 /// CFG_REQ19: 本体のない、`@hint` でないデコレータのうち、設定が解釈しないもの。指す宣言のない適用は、見ない。
 pub(crate) fn uninterpreted(
     program: &Program,
@@ -142,9 +162,9 @@ pub(crate) fn uninterpreted(
             continue;
         }
         let message = format!(
-            "デコレータ {} を解釈するトランスパイラが、設定の、どの単位にもない（{} に付けても、何も生成されない）",
+            "@{} を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。{}",
             written(application),
-            attached.holder
+            remedies(decorator).join("。または、")
         );
         errors.push(error(Rule::CfgReq19, &application.span, message));
     }

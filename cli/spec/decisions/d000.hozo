@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR13。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR16。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR13。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR16。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -257,5 +257,34 @@ namespace hozo.decisions.hozoc {
     @adr.amends(Decision000.CLI_ADR9)
     @adr.proposed
     CLI_ADR15;
+
+    /**
+     * コマンドラインは、プラグインを、設定の `plugin_dirs` の後ろに、環境変数 `HOZO_PLUGIN_PATH` のディレクトリでも探す。
+     *
+     * ```sh
+     * HOZO_PLUGIN_PATH=/opt/hozo/plugins:/work/shared hozoc build --no-emit
+     * ```
+     *
+     * - 環境変数の値は、コマンドの入力のフィールド（`@cli.env`）で受け取り、葉 `searchDirs` が、探すディレクトリの並びにする。
+     *   葉は、プロセスの環境を、読まない。
+     * - 関数 `run` は、環境変数を読む関数も、受け取る。プロセスの環境を読むのは、実行ファイルの入口（`src/main.rs`）だけ。
+     * - 同じ名前のプラグインが、二つのディレクトリにあれば、先に探したものを使う（`hozo.config.installed`）。
+     * - 設定のファイルがなければ、探さない。
+     * - 仕様のファイルから除くのは、設定の `plugin_dirs` の下だけ。
+     * - ホームのディレクトリの下（`~/.hozo/plugins`）は、探さない（未決: #732）。
+     *
+     * @adr.context 決定 CLI_ADR11 は、探す所を、設定の `plugin_dirs` だけにしていた: コマンドラインに、環境変数を読む口が
+     *   なかった。語彙 `cli` の `@cli.env` は、環境変数の値を、入力のフィールドにする。コーパス（`main/tests/corpus/`）は、
+     *   リポジトリの `plugins/` を、環境変数 `HOZO_PLUGIN_PATH` で受け取る。
+     * @adr.consequence プロジェクトの外に入れたプラグインの語彙と、トランスパイラを、設定に置き場を書かずに、使える。
+     *   環境変数のディレクトリの下のマニフェストの診断は、パスが、環境変数に書いたとおりの綴りで始まる。
+     *   環境変数のディレクトリが、作業ディレクトリの下にあって、設定の `sources` が、その下の語彙のファイルに合えば、
+     *   そのファイルは、語彙としても、仕様としても読まれる。
+     * @adr.alternative コーパスの設定に、`plugin_dirs` で、リポジトリの `plugins/` を書く: コーパスを、別の場所に写すテストで、
+     *   相対パスが、変わる
+     */
+    @adr.amends(Decision000.CLI_ADR7, Decision000.CLI_ADR11)
+    @adr.proposed
+    CLI_ADR16;
   }
 }

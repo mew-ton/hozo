@@ -23,7 +23,7 @@ namespace hozo.cli {
      *   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
      * - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
      * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
-     * - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
+     * - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR16）。
      * - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
      *   続けて並べる（配線 `selection`）。
      * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
@@ -87,6 +87,8 @@ namespace hozo.cli {
   export model BuildInput {
     /** 検査だけをして、出力しない。`--no-emit=false` は、未決: #732 */
     @cli.flag("no-emit") @cli.required noEmit: boolean;
+    /** プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける */
+    @cli.env("HOZO_PLUGIN_PATH") pluginPath: string?;
   }
 
   /** 誤りのなかった検査の結果 */
@@ -173,13 +175,13 @@ namespace hozo.cli {
 
   /**
    * プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
-   * `dirs` に書いたとおり
+   * `dirs` に書いたとおり。並びは、`dirs` の順で、その中は、名前の辞書順
    *
    * 未決: #732
    *
    * 未決: #732
    *
-   * @param dirs プラグインを探すディレクトリ（作業ディレクトリからの相対パス）
+   * @param dirs プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）
    */
   read fn manifestFiles(dirs: string[]): hozo.common.SourceFile[] reads files;
 
@@ -206,6 +208,19 @@ namespace hozo.cli {
     plugins: hozo.common.Diagnostic[],
     spec: hozo.common.Diagnostic[]
   ): hozo.common.Diagnostic[];
+
+  /**
+   * プラグインを探すディレクトリ: 設定の `plugin_dirs`、その後ろに、`pluginPath` を、OS の、パスの並びの区切りで分けたもの
+   *
+   * - 設定のファイルがなければ、空: プラグインを探さない。
+   * - `pluginPath` の、空の要素は、数えない。
+   *
+   * @param file 作業ディレクトリの設定のファイル
+   * @param loaded 読んだ設定
+   * @param pluginPath 環境変数 `HOZO_PLUGIN_PATH` の値
+   */
+  @prd.satisfies(Requirement.CLI_REQ11)
+  fn searchDirs(file: hozo.common.SourceFile?, loaded: hozo.config.Loaded, pluginPath: string?): string[];
 
   /** `listed` のファイルと、`imported` の glob に合ったファイルを、合わせたもの。同じパスのファイルは、一つ。並びは、パスの辞書順 */
   @prd.satisfies(Requirement.CLI_REQ11)
@@ -251,8 +266,9 @@ namespace hozo.cli {
    * 診断と、単位の診断
    */
   @prd.satisfies(Requirement.CLI_REQ11)
-  fn selection(loaded: hozo.config.Loaded): Selection {
-    val manifests = manifestFiles(loaded.pluginDirs);
+  fn selection(file: hozo.common.SourceFile?, loaded: hozo.config.Loaded, pluginPath: string?): Selection {
+    val dirs = searchDirs(file, loaded, pluginPath);
+    val manifests = manifestFiles(dirs);
     val chosen = hozo.config.vocabulary(loaded, manifests);
     val checked = hozo.config.units(loaded, manifests);
     val mistakes: hozo.common.Diagnostic[];
@@ -475,7 +491,7 @@ namespace hozo.cli {
   {
     val file = configFile();
     val loaded = hozo.config.load(file);
-    val selected = selection(loaded);
+    val selected = selection(file, loaded, input.pluginPath);
     val found = analyzed(loaded, selected);
     val diagnostics = inOrder(loaded.diagnostics, selected.diagnostics, found);
     return match (diagnostics by Verdict) {

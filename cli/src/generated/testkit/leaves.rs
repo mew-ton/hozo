@@ -17,6 +17,21 @@ pub struct InOrderCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>)>>,
 }
 
+/// SearchDirsCases は、op hozo.cli.searchDirs の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SearchDirsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SearchDirsCase;
+}
+
+/// SearchDirsCase は、op hozo.cli.searchDirs の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SearchDirsCase {
+    pub file: Option<hozo_common::generated::SourceFile>,
+    pub loaded: hozo_config::generated::Loaded,
+    pub plugin_path: Option<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
 /// MergedCases は、op hozo.cli.merged の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait MergedCases {
     /// ok は、正常に終わるケース。
@@ -63,6 +78,7 @@ pub struct ScopedPathsCase {
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn in_order(&self) -> &dyn InOrderCases;
+    fn search_dirs(&self) -> &dyn SearchDirsCases;
     fn merged(&self) -> &dyn MergedCases;
     fn reached(&self) -> &dyn ReachedCases;
     fn scoped_paths(&self) -> &dyn ScopedPathsCases;
@@ -75,6 +91,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.inOrder/OK", || {
         let k = c.in_order().ok();
         let got = leaves.in_order(&k.config, &k.plugins, &k.spec);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.searchDirs/OK", || {
+        let k = c.search_dirs().ok();
+        let got = leaves.search_dirs(&k.file, &k.loaded, &k.plugin_path);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -43,7 +43,7 @@ pub trait FilesState {
     ///   `Located.file` は、ない。
     fn project_at(&self, from: &String, written: &String) -> Result<Located, hozo_runtime::Error>;
     /// manifest_files は問い合わせ（read hozo.cli.manifestFiles）: プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
-    /// `dirs` に書いたとおり
+    /// `dirs` に書いたとおり。並びは、`dirs` の順で、その中は、名前の辞書順
     ///
     /// 未決: #732
     ///

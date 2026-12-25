@@ -1966,6 +1966,25 @@ fn nearest_manifests() {
         },
     );
     s.case(
+        "dirs にないディレクトリのものは、dirs のものより後。その中では、manifests の順で、最初のもの",
+        || {
+            let manifests = vec![
+                source("/env/one/http/hozo-plugin.toml", "# one"),
+                source("/env/two/db/hozo-plugin.toml", "# two"),
+                source("/env/one/db/hozo-plugin.toml", "# one"),
+                source("plugins/http/hozo-plugin.toml", "# inner"),
+            ];
+            let got = Config.nearest(&strings(&["plugins"]), &manifests);
+            assert_eq!(
+                *value(&got),
+                vec![
+                    source("/env/two/db/hozo-plugin.toml", "# two"),
+                    source("plugins/http/hozo-plugin.toml", "# inner"),
+                ]
+            );
+        },
+    );
+    s.case(
         "深いディレクトリでも、プラグインの名前は、マニフェストのあるディレクトリの名前",
         || {
             let manifests = vec![

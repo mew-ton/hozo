@@ -27,8 +27,9 @@ impl Impl {
     /// 診断と、単位の診断
     ///
     /// Reads: hozo.cli.files
-    pub(crate) fn selection(&self, loaded: &hozo_config::generated::Loaded) -> Result<Selection, hozo_runtime::Error> {
-        let manifests: Vec<hozo_common::generated::SourceFile> = self.files.manifest_files(&loaded.plugin_dirs)?;
+    pub(crate) fn selection(&self, file: &Option<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, plugin_path: &Option<String>) -> Result<Selection, hozo_runtime::Error> {
+        let dirs: Vec<String> = self.search_dirs(&file, &loaded, &plugin_path)?;
+        let manifests: Vec<hozo_common::generated::SourceFile> = self.files.manifest_files(&dirs)?;
         let chosen: hozo_config::generated::Selected = self.hozo_config.vocabulary(&loaded, &manifests)?;
         let checked: hozo_config::generated::Units = self.hozo_config.units(&loaded, &manifests)?;
         let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
@@ -203,10 +204,9 @@ impl Impl {
     /// Throws: hozo.cli.ConfigInvalid, hozo.cli.CheckFailed
     /// Reads: hozo.cli.files
     pub fn build(&self, input: &BuildInput) -> Result<CheckResult, hozo_runtime::Error> {
-        let _ = &input;
         let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
         let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
-        let selected: Selection = self.selection(&loaded)?;
+        let selected: Selection = self.selection(&file, &loaded, &input.plugin_path)?;
         let found: Vec<hozo_common::generated::Diagnostic> = self.analyzed(&loaded, &selected)?;
         let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &found)?;
         // match (diagnostics by hozo.cli.Verdict)

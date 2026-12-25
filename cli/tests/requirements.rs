@@ -9,6 +9,7 @@
 //! `main/spec/config.hozo`「形」）から、手で書く。設定の診断のメッセージの文面は、仕様が決めていないので、その行は、
 //! メッセージの前までを比べる。
 
+use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -26,6 +27,8 @@ use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake};
 struct Project {
     top: PathBuf,
     root: PathBuf,
+    /// 環境変数 `HOZO_PLUGIN_PATH` の値。
+    plugin_path: RefCell<Option<String>>,
 }
 
 impl Project {
@@ -37,7 +40,22 @@ impl Project {
         let _ = fs::remove_dir_all(&top);
         let root = top.join("root");
         fs::create_dir_all(&root).unwrap();
-        Project { top, root }
+        Project {
+            top,
+            root,
+            plugin_path: RefCell::new(None),
+        }
+    }
+
+    /// 環境変数 `HOZO_PLUGIN_PATH` を、`value` にする。
+    fn plugin_path(&self, value: &str) -> &Project {
+        *self.plugin_path.borrow_mut() = Some(value.to_string());
+        self
+    }
+
+    /// 作業ディレクトリの一つ上のディレクトリからの相対パス `path` の、絶対パス。
+    fn outside(&self, path: &str) -> String {
+        self.top.join(path).to_string_lossy().into_owned()
     }
 
     /// 作業ディレクトリからの相対パス `path` に、中身 `content` のファイルを置く（`../` で、外にも置ける）。
@@ -110,6 +128,10 @@ impl Project {
             analyzer.clone(),
             linter.clone(),
             &args,
+            &|name| match name {
+                "HOZO_PLUGIN_PATH" => self.plugin_path.borrow().clone(),
+                _ => None,
+            },
             &mut stdout,
             &mut stderr,
         );
@@ -712,6 +734,87 @@ impl Requirements for Cli {
         );
 
         t.case(
+            "環境変数 HOZO_PLUGIN_PATH のディレクトリでも、プラグインを探す: 区切りは、OS の、パスの並びの区切りで、空の要素は、数えない。同じ名前のプラグインは、先に書いたディレクトリのもの",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\", \"db\"]\n")
+                    .file("a.hozo", "")
+                    .file("../one/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../one/http/spec/v.hozo", "h")
+                    .file("../two/db/hozo-plugin.toml", SUPPLYING)
+                    .file("../two/db/spec/v.hozo", "d")
+                    .file("../two/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../two/http/spec/v.hozo", "later");
+                let joined = std::env::join_paths(["", &p.outside("one"), "", &p.outside("two")]);
+                p.plugin_path(joined.unwrap().to_str().unwrap());
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[
+                    ("hozo:plugin/db/spec/v.hozo", "d"),
+                    ("hozo:plugin/http/spec/v.hozo", "h"),
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "同じ名前のプラグインが、plugin_dirs と、環境変数のディレクトリにあれば、plugin_dirs のものを使う",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["http"]))
+                    .file("a.hozo", "")
+                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/http/spec/v.hozo", "inner")
+                    .file("../env/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../env/http/spec/v.hozo", "outer");
+                p.plugin_path(&p.outside("env"));
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "inner")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "環境変数のディレクトリの下の、読めないマニフェストの診断は、パスが、環境変数に書いたとおりの綴りで始まる",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\n")
+                    .file("a.hozo", "")
+                    .file("../env/bad/hozo-plugin.toml", "vocabulary = [\n");
+                let dir = p.outside("env");
+                p.plugin_path(&dir);
+                let got = p.build(vec![]);
+                let line = format!("{dir}/bad/hozo-plugin.toml: error[MAN_REQ3]: ");
+                got.assert_misconfigured(&[&line], "1 error, 0 warnings");
+            },
+        );
+
+        t.case(
+            "環境変数の相対パスのディレクトリは、作業ディレクトリから辿る",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")
+                    .file("a.hozo", "")
+                    .file("../rel/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../rel/http/spec/v.hozo", "h");
+                p.plugin_path("../rel");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "h")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "設定のファイルがなければ、環境変数のディレクトリでも、プラグインを探さない",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "")
+                    .file("../env/bad/hozo-plugin.toml", "vocabulary = [\n");
+                p.plugin_path(&p.outside("env"));
+                p.build(vec![]).assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
             "入っているだけのプラグインの語彙のファイルは、渡さない",
             || {
                 let p = Project::new();
@@ -829,7 +932,7 @@ impl Requirements for Cli {
         );
 
         t.case(
-            "プラグインを探すのは、plugin_dirs だけ: 書いていなければ、作業ディレクトリの plugins/ のプラグインは、入っていない",
+            "plugin_dirs にも、環境変数にも書いていなければ、作業ディレクトリの plugins/ のプラグインは、入っていない",
             || {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")

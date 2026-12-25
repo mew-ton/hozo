@@ -240,6 +240,7 @@ fn run(sample: &Sample) -> Mismatch {
         Rc::new(hozo_analyzer::ops()),
         Rc::new(hozo_lint::ops()),
         &args,
+        &|_| None,
         &mut stdout,
         &mut stderr,
     );
