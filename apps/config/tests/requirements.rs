@@ -13,8 +13,8 @@
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 use hozo_config::generated::rust_design::{run_requirements, Requirements};
 use hozo_config::generated::{
-    Imported, Loaded, Opened, Other, Others, Reach, Scoped, Selected, Target, Unit, Units,
-    VocabularyFile,
+    Abroad, Declared, Home, Imported, Loaded, Opened, Other, Others, Reach, Scoped, Selected,
+    Target, Unit, Units, Used, VocabularyFile,
 };
 use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
@@ -149,9 +149,80 @@ fn scoped(unit: Unit, files: &[&str]) -> Scoped {
         target: Target {
             unit,
             unsupported: vec![],
+            base: None,
         },
         files: strings(files),
     }
+}
+
+/// `index` 番目の単位: `namespace` が `namespace`、ベースが `base`、対象のファイルが `files`。
+fn housing(index: i64, namespace: &str, base: &str, files: &[&str]) -> Scoped {
+    let mut found = scoped(scoping(index, namespace, &[]), files);
+    found.target.base = Some(base.to_string());
+    found
+}
+
+/// ファイル `file` の、名前空間 `namespace` の宣言（op でない）。使う宣言は、`uses`（FQN）: 名前空間は、FQN の、最後の `.` の前。
+fn declared(namespace: &str, file: &str, uses: &[&str]) -> Declared {
+    let uses = uses.iter().map(|decl| Used {
+        decl: decl.to_string(),
+        namespace: decl
+            .rsplit_once('.')
+            .map_or("", |(space, _)| space)
+            .to_string(),
+        project: None,
+    });
+    Declared {
+        namespace: namespace.to_string(),
+        file: file.to_string(),
+        op: false,
+        uses: uses.collect(),
+    }
+}
+
+/// 宣言 `found` を、op にする。
+fn as_op(found: Declared) -> Declared {
+    Declared { op: true, ..found }
+}
+
+/// 宣言 `found` の、使う宣言を、`project` 番目のプロジェクトの宣言にする。
+fn from_project(mut found: Declared, project: i64) -> Declared {
+    for used in &mut found.uses {
+        used.project = Some(project);
+    }
+    found
+}
+
+/// 読む側の設定の外にある置き場: 名前空間と、ベースの組 `homes`。
+fn abroad(project: Option<i64>, dir: Option<&str>, homes: &[(&str, &str)]) -> Abroad {
+    let homes = homes.iter().map(|(namespace, base)| Home {
+        namespace: namespace.to_string(),
+        base: base.to_string(),
+    });
+    Abroad {
+        project,
+        dir: dir.map(str::to_string),
+        homes: homes.collect(),
+    }
+}
+
+/// 使える単位 `scoped` の、置き場の診断の、メッセージ。診断は、どれも、`CFG_REQ15` の error で、ファイルが `PATH`、位置がない。
+fn housed(scoped: &[Scoped], declared: &[Declared], abroad: &[Abroad]) -> Vec<String> {
+    let loaded = loaded(&[], &[]);
+    let got = hozo_config::ops().housed(
+        &loaded,
+        &scoped.to_vec(),
+        &declared.to_vec(),
+        &abroad.to_vec(),
+    );
+    let got = got.unwrap_or_else(|err| panic!("want no error, got {err}"));
+    for each in &got {
+        assert_eq!(each.code, "CFG_REQ15");
+        assert_eq!(each.file.as_deref(), Some(PATH));
+        assert_eq!(each.severity, Severity::Error);
+        assert_eq!(each.range, None);
+    }
+    got.into_iter().map(|each| each.message).collect()
 }
 
 /// `index` 番目の単位: `namespace` が `namespace`、`in` が `globs`。
@@ -2977,6 +3048,193 @@ impl Requirements for Config {
                 assert_eq!(got.len(), 2, "{got:?}");
                 assert!(got[0].contains("lost.deep"), "{got:?}");
                 assert!(got[1].contains("gone"), "{got:?}");
+            },
+        );
+    }
+
+    fn config_req32(&self, t: &mut Suite) {
+        const A: &str = "a.hozo";
+        const B: &str = "b.hozo";
+        t.case(
+            "使う宣言の名前空間を、同じベースで出力する単位がなければ、診断 CFG_REQ15。メッセージは、単位、使う宣言、名前空間、ベースを含む",
+            || {
+                let all = [declared("a", A, &["b.M"]), declared("b", B, &[])];
+                let got = housed(&[housing(3, "a", "go", &[A, B])], &all, &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                for part in ["3 番目", "\"a\"", "b.M", "\"b\"", "go"] {
+                    assert!(got[0].contains(part), "{part}: {got:?}");
+                }
+            },
+        );
+        t.case(
+            "同じベースの単位が、その名前空間か、最も近い祖先を出力していれば、診断にしない。ベースが違えば、診断",
+            || {
+                let all = [declared("a", A, &["b.c.M"]), declared("b.c", B, &[])];
+                let user = housing(1, "a", "go", &[A, B]);
+                let same = [user.clone(), housing(2, "b", "go", &[A, B])];
+                assert_eq!(housed(&same, &all, &[]), Vec::<String>::new());
+                let exact = [user.clone(), housing(2, "b.c", "go", &[A, B])];
+                assert_eq!(housed(&exact, &all, &[]), Vec::<String>::new());
+                let other = [user.clone(), housing(2, "b", "rust", &[A, B])];
+                assert_eq!(housed(&other, &all, &[]).len(), 1);
+                // より近い祖先の単位があれば、遠い祖先の単位は、その名前空間を出力しない
+                let far = [
+                    user,
+                    housing(2, "b", "go", &[A, B]),
+                    housing(3, "b.c", "rust", &[A, B]),
+                ];
+                assert_eq!(housed(&far, &all, &[]).len(), 1);
+            },
+        );
+        t.case(
+            "対象のファイルに、宣言のない名前空間は、出力しない: 置き場にならず、その宣言の使う宣言も、確かめない",
+            || {
+                let all = [declared("a", A, &["b.M"]), declared("b", B, &["c.N"])];
+                let units = [housing(1, "a", "go", &[A]), housing(2, "b", "go", &[A])];
+                let got = housed(&units, &all, &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert!(got[0].contains("1 番目"), "{got:?}");
+            },
+        );
+        t.case(
+            "ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない",
+            || {
+                let all = [declared("a", A, &["b.M"]), declared("b", B, &["a.N"])];
+                let unsettled = scoped(scoping(2, "b", &[]), &[A, B]);
+                let got = housed(&[housing(1, "a", "go", &[A, B]), unsettled], &all, &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert!(got[0].contains("1 番目"), "{got:?}");
+            },
+        );
+        t.case(
+            "op は、単位の対象のファイルにあるものだけを数える。ほかの宣言は、ファイルによらない",
+            || {
+                let op = as_op(declared("a", B, &["b.M"]));
+                let all = [declared("a", A, &[]), op.clone(), declared("b", B, &[])];
+                assert_eq!(
+                    housed(&[housing(1, "a", "go", &[A])], &all, &[]),
+                    Vec::<String>::new()
+                );
+                assert_eq!(
+                    housed(&[housing(1, "a", "go", &[A, B])], &all, &[]).len(),
+                    1
+                );
+                let model = Declared { op: false, ..op };
+                let all = [declared("a", A, &[]), model, declared("b", B, &[])];
+                assert_eq!(housed(&[housing(1, "a", "go", &[A])], &all, &[]).len(), 1);
+            },
+        );
+        t.case(
+            "診断は、単位と、足りない名前空間の組ごとに、一つ。並びは、単位の順、使う宣言の順",
+            || {
+                let all = [
+                    declared("a", A, &["c.N", "b.M", "c.O"]),
+                    declared("a.sub", A, &["b.P"]),
+                    declared("z", A, &["b.M"]),
+                ];
+                let units = [housing(1, "z", "go", &[A]), housing(2, "a", "go", &[A])];
+                let got = housed(&units, &all, &[]);
+                assert_eq!(got.len(), 3, "{got:?}");
+                assert!(
+                    got[0].contains("1 番目") && got[0].contains("b.M"),
+                    "{got:?}"
+                );
+                assert!(
+                    got[1].contains("2 番目") && got[1].contains("c.N"),
+                    "{got:?}"
+                );
+                assert!(
+                    got[2].contains("2 番目") && got[2].contains("b.M"),
+                    "{got:?}"
+                );
+            },
+        );
+        t.case(
+            "グローバルの名前空間は、どの単位も、出力しない: グローバルの名前空間の宣言を使えば、診断",
+            || {
+                let all = [declared("a", A, &["Top"]), declared("", A, &["a.M"])];
+                let got = housed(&[housing(1, "a", "go", &[A])], &all, &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert!(got[0].contains("Top") && got[0].contains("グローバル"), "{got:?}");
+            },
+        );
+        t.case(
+            "読む側の宣言の置き場は、語彙の持ち主の置き場でもよい。別のプロジェクトの置き場は、数えない",
+            || {
+                let all = [declared("a", A, &["http.Status"])];
+                let units = [housing(1, "a", "go", &[A])];
+                let owner = abroad(None, None, &[("http", "go")]);
+                assert_eq!(housed(&units, &all, &[owner]), Vec::<String>::new());
+                let wrong = abroad(None, None, &[("http", "rust"), ("web", "go")]);
+                assert_eq!(housed(&units, &all, &[wrong]).len(), 1);
+                let project = abroad(Some(0), Some("../other"), &[("http", "go")]);
+                assert_eq!(housed(&units, &all, &[project]).len(), 1);
+            },
+        );
+        t.case(
+            "別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場だけ。メッセージは、そのディレクトリを含む",
+            || {
+                let all = [
+                    from_project(declared("a", A, &["b.M"]), 1),
+                    declared("b", B, &[]),
+                ];
+                let units = [housing(1, "a", "go", &[A, B]), housing(2, "b", "go", &[A, B])];
+                let zero = abroad(Some(0), Some("../zero"), &[("b", "go")]);
+                let one = |homes: &[(&str, &str)]| abroad(Some(1), Some("../one"), homes);
+                assert_eq!(housed(&units, &all, &[zero.clone(), one(&[("b", "go")])]), Vec::<String>::new());
+                let got = housed(&units, &all, &[zero, one(&[("b", "rust")]), abroad(None, None, &[("b", "go")])]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert!(got[0].contains("../one") && got[0].contains("b.M"), "{got:?}");
+            },
+        );
+        t.case(
+            "op units は、使える単位ごとに、ちょうど一つに決まったベースを返す。決まらない単位には、ない",
+            || {
+                let all = vec![
+                    unit(1, &["go", "go-x"]),
+                    unit(2, &["go", "go-b"]),
+                    unit(3, &["go-x"]),
+                    unit(4, &["ts"]),
+                    unit(5, &["go", "nowhere"]),
+                ];
+                let got = units(&with_units(all.clone()), &[standard()]);
+                assert_eq!(usable(&got), all);
+                let bases: Vec<Option<&str>> = got.targets.iter().map(|each| each.base.as_deref()).collect();
+                assert_eq!(bases, vec![Some("go"), None, None, Some("ts"), None]);
+            },
+        );
+        t.case(
+            "op homes は、ベースの決まった単位が出力する名前空間と、そのベース。単位の順で、同じ組は、一度だけ",
+            || {
+                let all = [declared("a", A, &[]), declared("b.c", B, &[]), declared("a", B, &[]), declared("", A, &[])];
+                let units = vec![
+                    housing(1, "b", "go", &[A, B]),
+                    housing(2, "a", "go", &[A]),
+                    housing(3, "a", "go", &[B]),
+                    housing(4, "a", "rust", &[B]),
+                    scoped(scoping(5, "b", &[]), &[A, B]),
+                ];
+                let got = hozo_config::ops().homes(&units, &all.to_vec());
+                let got = got.unwrap_or_else(|err| panic!("want no error, got {err}"));
+                let pairs: Vec<(&str, &str)> = got.iter().map(|home| (home.namespace.as_str(), home.base.as_str())).collect();
+                assert_eq!(pairs, vec![("b.c", "go"), ("a", "go"), ("a", "rust")]);
+            },
+        );
+        t.case(
+            "同じ名前空間でも、読む側の宣言と、別のプロジェクトの宣言は、別々に確かめる",
+            || {
+                let mut user = declared("a", A, &["b.M", "b.N"]);
+                user.uses[1].project = Some(0);
+                let got = housed(
+                    &[housing(1, "a", "go", &[A])],
+                    &[user],
+                    &[abroad(Some(0), Some("../zero"), &[])],
+                );
+                assert_eq!(got.len(), 2, "{got:?}");
+                assert!(
+                    !got[0].contains("../zero") && got[1].contains("../zero"),
+                    "{got:?}"
+                );
             },
         );
     }

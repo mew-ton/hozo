@@ -9,9 +9,9 @@ use hozo_common::generated::SourceFile;
 use hozo_config::generated::testkit::*;
 use hozo_config::generated::{
     classify_aim, classify_based, classify_filled, classify_languages, classify_paths,
-    classify_placed, classify_shape, Aim, Based, Blocked, Filled, Imported, Languages, Leaves,
-    Loaded, Manifest, Opened, Other, Overlap, Paths, Placed, Reach, Resolved, Ring, Scoped, Shape,
-    Target, Transpiler, Unit, VocabularyFile,
+    classify_placed, classify_shape, Aim, Based, Blocked, Declared, Filled, Home, Homeless,
+    Imported, Languages, Leaves, Loaded, Manifest, Opened, Other, Overlap, Paths, Placed, Reach,
+    Resolved, Ring, Scoped, Shape, Target, Transpiler, Unit, Used, VocabularyFile,
 };
 use hozo_config::Config;
 use hozo_lint::generated::{Level, Limits, Setting};
@@ -72,6 +72,7 @@ fn scoped(unit: Unit, files: &[&str]) -> Scoped {
         target: Target {
             unit,
             unsupported: vec![],
+            base: None,
         },
         files: strings(files),
     }
@@ -1066,8 +1067,122 @@ impl AbsentNamespaceMessageCases for Cases {
     }
 }
 
+/// 単位（`namespace` が `namespace`、ベースが `base`）と、対象のファイル `files`。
+fn housing(namespace: &str, base: &str, files: &[&str]) -> Scoped {
+    let mut found = scoped(scoping(namespace, &[]), files);
+    found.target.base = Some(base.to_string());
+    found
+}
+
+/// ファイル `file` の、名前空間 `namespace` の宣言（op でない）。使う宣言は、`uses`（FQN と、名前空間）。
+fn declared(namespace: &str, file: &str, uses: &[(&str, &str)]) -> Declared {
+    let uses = uses.iter().map(|(decl, space)| Used {
+        decl: decl.to_string(),
+        namespace: space.to_string(),
+        project: None,
+    });
+    Declared {
+        namespace: namespace.to_string(),
+        file: file.to_string(),
+        op: false,
+        uses: uses.collect(),
+    }
+}
+
+fn home(namespace: &str, base: &str) -> Home {
+    Home {
+        namespace: namespace.to_string(),
+        base: base.to_string(),
+    }
+}
+
+impl SoleBaseCases for Cases {
+    fn ok(&self) -> SoleBaseCase {
+        let mut found = material(unit(1, &["go", "go-x"]), vec![]);
+        found.bases = strings(&["go"]);
+        SoleBaseCase {
+            found,
+            then: then(|got: &Got<Option<String>>| {
+                assert_eq!(value(got).as_deref(), Some("go"));
+            }),
+        }
+    }
+}
+
+impl HomesCases for Cases {
+    fn ok(&self) -> HomesCase {
+        HomesCase {
+            scoped: vec![
+                housing("a", "go", &["a.hozo"]),
+                scoped(scoping("b", &[]), &["a.hozo"]),
+            ],
+            declared: vec![
+                declared("a.sub", "a.hozo", &[]),
+                declared("b", "a.hozo", &[]),
+                declared("a", "other.hozo", &[]),
+            ],
+            then: then(|got: &Got<Vec<Home>>| {
+                assert_eq!(*value(got), vec![home("a.sub", "go")]);
+            }),
+        }
+    }
+}
+
+impl HomelessCases for Cases {
+    fn ok(&self) -> HomelessCase {
+        HomelessCase {
+            scoped: vec![housing("a", "go", &["a.hozo"])],
+            declared: vec![declared(
+                "a",
+                "a.hozo",
+                &[("b.M", "b"), ("c.N", "c"), ("b.O", "b")],
+            )],
+            own: vec![home("a", "go"), home("c", "go")],
+            abroad: vec![],
+            then: then(|got: &Got<Vec<Homeless>>| {
+                let found = value(got);
+                assert_eq!(found.len(), 1, "{found:?}");
+                assert_eq!(found[0].unit, scoping("a", &[]));
+                assert_eq!(found[0].base, "go");
+                assert_eq!(found[0].used.decl, "b.M");
+                assert_eq!(found[0].dir, None);
+            }),
+        }
+    }
+}
+
+impl HomelessMessageCases for Cases {
+    fn ok(&self) -> HomelessMessageCase {
+        HomelessMessageCase {
+            found: Homeless {
+                unit: scoping("a", &[]),
+                base: "go".to_string(),
+                used: Used {
+                    decl: "b.M".to_string(),
+                    namespace: "b".to_string(),
+                    project: Some(0),
+                },
+                dir: Some("../other".to_string()),
+            },
+            then: containing(&["7 番目", "\"a\"", "b.M", "\"b\"", "go", "../other"]),
+        }
+    }
+}
+
 impl LeafCases for Cases {
     fn unsupported_by(&self) -> &dyn UnsupportedByCases {
+        self
+    }
+    fn sole_base(&self) -> &dyn SoleBaseCases {
+        self
+    }
+    fn homes(&self) -> &dyn HomesCases {
+        self
+    }
+    fn homeless(&self) -> &dyn HomelessCases {
+        self
+    }
+    fn homeless_message(&self) -> &dyn HomelessMessageCases {
         self
     }
     fn interpreted_by(&self) -> &dyn InterpretedByCases {
@@ -1385,6 +1500,38 @@ fn unit_targets() {
         "同じ namespace は、一度だけ。並びは、最初に出た順",
         || {
             assert_eq!(absent(&["z", "a", "z", "a"], &["x"]), strings(&["z", "a"]));
+        },
+    );
+    s.case(
+        "soleBase: ベースが、一つもないか、二つ以上か、決まらない単位には、ない",
+        || {
+            let with = |bases: &[&str], unprovided: &[&str]| {
+                let mut found = material(unit(1, &["go"]), vec![]);
+                found.bases = strings(bases);
+                found.unprovided = strings(unprovided);
+                case(Config.sole_base(&found))
+            };
+            assert_eq!(with(&[], &[]), None);
+            assert_eq!(with(&["go", "ts"], &[]), None);
+            assert_eq!(with(&["go"], &["nowhere"]), None);
+        },
+    );
+    s.case(
+        "homelessMessage: 読む側の宣言なら、ディレクトリを含まない。グローバルの名前空間は、その呼び名で書く",
+        || {
+            let found = Homeless {
+                unit: scoping("a", &[]),
+                base: "go".to_string(),
+                used: Used {
+                    decl: "Top".to_string(),
+                    namespace: String::new(),
+                    project: None,
+                },
+                dir: None,
+            };
+            let got = case(Config.homeless_message(&found));
+            assert!(got.contains("グローバルの名前空間") && got.contains("Top"), "{got}");
+            assert!(!got.contains("projects"), "{got}");
         },
     );
     s.case(
