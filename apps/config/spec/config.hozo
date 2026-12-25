@@ -308,6 +308,13 @@ namespace hozo.config {
      * | 鍵 `name` が、ディレクトリの名前と違う | 分類 `Titled` の `Misnamed` | `MAN_REQ2` |
      */
     CONFIG_REQ33;
+
+    /**
+     * 語彙を読むプラグイン（配線 `readers`）のうち、マニフェストの `protocol` が、IR の版と合わないもの（葉 `mismatched`）は、
+     * 一つごとに、診断（`MAN_REQ1`。ファイルは、そのマニフェスト）にする（配線 `protocols`。決定 CONFIG_ADR11）。そのプラグインは、
+     * 入っているものとして扱う。
+     */
+    CONFIG_REQ34;
   }
 
   /** 単位（`[[emit]]`）一つ: `hozo.toml` に書いたとおり */
@@ -397,6 +404,8 @@ namespace hozo.config {
     plugin: string;
     /** マニフェストの鍵 `name` */
     name: string;
+    /** マニフェストの鍵 `protocol`。鍵がなければ、ない */
+    protocol: string?;
     /** マニフェストのあるディレクトリ。綴りは、マニフェストのファイルのパスのとおり（プロジェクトのルートからの相対パスか、絶対パス） */
     dir: string;
     /** 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順 */
@@ -699,6 +708,54 @@ namespace hozo.config {
       }
     }
     return once(all);
+  }
+
+  /**
+   * `plugins` のうち、`protocol` が、`version` と合わないもの。並びは、`plugins` の順。
+   *
+   * - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけ）。
+   * - 合うのは、どちらも版の綴りで、大きい版が同じで、小さい版が、次のとおりのもの。
+   *   - 大きい版が `0`: 小さい版が、同じ。
+   *   - 大きい版が `1` 以上: `protocol` の小さい版が、`version` の小さい版以下。
+   * - `protocol` のないプラグインは、合わない。
+   *
+   * @param version IR の版（`language.ir.Program.version`）
+   */
+  fn mismatched(plugins: Manifest[], version: string): Manifest[];
+
+  /** 版の合わないプラグインのメッセージ。プラグインの `protocol` と、`version` を含む。文は、この op の実装が決める */
+  fn mismatchedMessage(plugin: Manifest, version: string): string;
+
+  /** マニフェストのパス: `<Manifest.dir>/hozo-plugin.toml` */
+  fn manifestPath(plugin: Manifest): string;
+
+  /** 設定と、マニフェストから決まる、語彙を読むプラグイン */
+  @prd.satisfies(Requirement.CONFIG_REQ34)
+  fn reading(loaded: Loaded, manifests: hozo.common.SourceFile[]): Manifest[] {
+    val found = installed(loaded.pluginDirs, manifests);
+    val chosen = listed(loaded, found.plugins);
+    val names = unitTranspilers(loaded);
+    return readers(names, found.plugins, chosen.plugins);
+  }
+
+  /**
+   * 語彙を読むプラグインの `protocol` を、IR の版に照らした診断
+   *
+   * @param loaded 読んだ設定
+   * @param manifests プラグインのマニフェストのファイル
+   * @param version IR の版（`language.ir.Program.version`）
+   */
+  @prd.satisfies(Requirement.CONFIG_REQ34)
+  export fn protocols(loaded: Loaded, manifests: hozo.common.SourceFile[], version: string): hozo.common.Diagnostic[] {
+    val using = reading(loaded, manifests);
+    val off = mismatched(using, version);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val each of off) {
+      val text = mismatchedMessage(each, version);
+      val path = manifestPath(each);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "MAN_REQ1", message: text, file: path };
+    }
+    return mistakes;
   }
 
   // ---- 語彙のファイル ----

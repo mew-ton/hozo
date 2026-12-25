@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR10）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR11）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR10 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR11 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -298,5 +298,26 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR3, Decision000.CONFIG_ADR7)
     @adr.proposed
     CONFIG_ADR10;
+
+    /**
+     * マニフェストの `protocol` が合うか（`MAN_REQ1`）は、設定のツールが、IR の版に照らして確かめる
+     * （`hozo.config.Requirement.CONFIG_REQ34`）。
+     *
+     * - 照らす相手は、呼ぶ側が渡す、IR の版（`language.ir.Program.version`）。設定のツールは、版の値を持たない。
+     * - 確かめるのは、語彙を読むプラグインだけ。入っているだけのプラグインの `protocol` は、診断にしない。
+     * - 版の合わないプラグインも、入っているものとして扱う: 語彙は読み、単位も確かめる。
+     *
+     * @adr.context プラグインと `hozoc` が交わす版は、IR の版で、その値を決めるのは、IR を作るツール。マニフェストを読むのは、
+     *   設定のツール。
+     * @adr.consequence op `hozo.config.protocols` は、IR ができた後に呼ぶ。決定 CONFIG_ADR3 の、設定のツールが診断にしない
+     *   中身のうち、`MAN_REQ1` の行と、決定 CONFIG_ADR7 と CONFIG_ADR10 の「`MAN_REQ1` の持ち主は、決めていない」は、効かなくなる。
+     *   語彙を配らず、単位にも名前のない、`[read]` だけのプラグインの `protocol` は、確かめない: 動かすツールができたときに決める。
+     * @adr.alternative 設定のツールが、版の値を持つ: 版の正本が、IR を作るツールと、設定のツールの、二か所になる
+     * @adr.alternative 入っているプラグインのすべてを確かめる: 使わないプラグインの版が古いだけで、ビルドが止まる
+     * @adr.alternative 版の合わないプラグインを、入っていないものとして扱う: 語彙が読めなくなり、名前が見つからない診断が重なる
+     */
+    @adr.amends(Decision000.CONFIG_ADR3, Decision000.CONFIG_ADR7, Decision000.CONFIG_ADR10)
+    @adr.proposed
+    CONFIG_ADR11;
   }
 }
