@@ -13,12 +13,13 @@ mod leaves;
 pub mod generated;
 mod text;
 
-/// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は読まない）。
+/// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は `env` からだけ読む）。
 pub fn run(
     cwd: &Path,
     analyzer: Rc<dyn generated::HozoAnalyzerOps>,
     linter: Rc<dyn generated::HozoLintOps>,
     args: &[String],
+    env: &dyn Fn(&str) -> Option<String>,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> i32 {
@@ -30,7 +31,7 @@ pub fn run(
         Rc::new(hozo_config::ops()),
         linter,
     );
-    generated::rust_cli::main(&ops, &text::Text, args, &|_| None, stdout, stderr)
+    generated::rust_cli::main(&ops, &text::Text, args, env, stdout, stderr)
 }
 
 impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {

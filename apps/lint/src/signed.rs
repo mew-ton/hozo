@@ -472,11 +472,12 @@ pub(crate) fn unknown_recovery(head: &Head) -> Vec<LintError> {
             continue;
         }
         let message = format!(
-            "{} が {} を吸収すると、{} の効果 {} が、成功したときに、起きたか、決まらなくなる",
+            "{} は {} を recovers で吸収するが、{} のとき効果 {} は不明なので、{} の成功のアームでも不明になる",
             applied.text,
             each.exception,
-            unit.name,
-            lost.join("、")
+            each.exception,
+            lost.join("、"),
+            unit.name
         );
         errors.push(error(Rule::DecReq5, &applied.span, message));
     }

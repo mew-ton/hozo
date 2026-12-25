@@ -16,6 +16,7 @@ fn main() {
             Rc::new(hozo_analyzer::ops()),
             Rc::new(hozo_lint::ops()),
             &args,
+            &|name| std::env::var(name).ok(),
             &mut stdout,
             &mut stderr,
         ),

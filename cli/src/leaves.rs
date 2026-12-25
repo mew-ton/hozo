@@ -24,6 +24,24 @@ impl generated::Leaves for Pure {
         Ok(diagnostics::in_order(config, plugins, spec))
     }
 
+    /// 設定のファイルがなければ、探さない。`plugin_path` の空の要素は、数えない（CLI_REQ11）。
+    fn search_dirs(
+        &self,
+        file: &Option<SourceFile>,
+        loaded: &Loaded,
+        plugin_path: &Option<String>,
+    ) -> Result<Vec<String>, Error> {
+        if file.is_none() {
+            return Ok(Vec::new());
+        }
+        let mut dirs = loaded.plugin_dirs.clone();
+        if let Some(path) = plugin_path {
+            let extra = std::env::split_paths(path).filter(|dir| !dir.as_os_str().is_empty());
+            dirs.extend(extra.map(|dir| dir.to_string_lossy().into_owned()));
+        }
+        Ok(dirs)
+    }
+
     /// `patterns` が空なら全部。読めない glob は、どのファイルにも合わない（CLI_REQ11）。
     fn scoped_paths(
         &self,
