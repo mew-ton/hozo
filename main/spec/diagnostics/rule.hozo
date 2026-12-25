@@ -1613,6 +1613,7 @@ namespace hozo.diagnostics {
      *
      * 相手のディレクトリに `hozo.toml` がない、相手の解析に error がある、または、相手の宣言を、読む側で解析できない
      * （相手の `export` の宣言が使う語彙を、読む側が `vocabularies` に書いていない、など）設定は、拒否する。相手ごとに一つ。
+     * 絶対パス（`/` で始まる）で書いた相手は、その場所を探さずに、拒否する。
      */
     @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR387)
     @checkedBy(hozo.compiler.verify)

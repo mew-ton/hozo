@@ -350,19 +350,20 @@ namespace hozo.decisions.config {
     /**
      * `hozo.toml` に書くパスと glob は、プロジェクトのルートからの相対だけ。絶対パス（`/` で始まる綴り）は、拒否する。
      *
-     * | 鍵 | 絶対パスを書いたとき | 要求 |
+     * | 鍵 | 絶対パスを書いたとき | 要求（`hozo.config.Requirement`） |
      * |---|---|---|
-     * | `[hozo].sources`、`[hozo].imports` | 診断（`CFG_REQ3`）。その glob は、使わない | `CONFIG_REQ2`、`CONFIG_REQ13` |
-     * | `[hozo].plugin_dirs` | 診断（`CFG_REQ3`）。その場所は、探さない | `CONFIG_REQ5` |
-     * | 単位の `in`、`out` | 診断（`CFG_REQ3`）。その単位は、使わない | `CONFIG_REQ18`、`CONFIG_REQ20` |
+     * | `[hozo].sources`、`[hozo].imports` | 書いた一つごとに、診断（`CFG_REQ3`）。その glob は、使わない | `CONFIG_REQ2`、`CONFIG_REQ13` |
+     * | `[hozo].plugin_dirs` | 書いた一つごとに、診断（`CFG_REQ3`）。その場所は、探さない | `CONFIG_REQ5` |
+     * | 単位の `in` | 書いた一つごとに、診断（`CFG_REQ3`）。その単位は、読まない | `CONFIG_REQ18` |
+     * | 単位の `out` | 単位ごとに、診断（`CFG_REQ3`）。その単位は、使わない | `CONFIG_REQ20` |
+     * | `[hozo].projects` | 書いた一つごとに、読めないプロジェクトの診断（`CFG_REQ22`） | `CONFIG_REQ16` |
      *
-     * - 診断は、書いた一つごと: `sources = ["/a/*.hozo", "/b/*.hozo"]` は、二つ。
      * - ルートの外を指す相対パス（`../shared/plugins`）は、鍵ごとの決まりのとおり。この決定は、変えない。
-     * - `[hozo].projects` の絶対パスは、読めないプロジェクトの診断（`CFG_REQ22`）のまま。
      *
      * @adr.context `hozo.toml` は、リポジトリに入れて、共有するファイル。絶対パスは、書いた人の計算機でだけ通る。
-     * @adr.consequence 絶対パスを書いた `plugin_dirs` の場所のプラグインは、入っていないものになる。`vocabularies` か、単位の
-     *   `transpilers` が、そのプラグインの名前を指していれば、その診断（`CFG_REQ20`、`CFG_REQ7`）も出る。絶対パスの `in` を
+     * @adr.consequence 絶対パスを書いた `plugin_dirs` の場所のプラグインは、入っていないものになる。`vocabularies` が、その
+     *   プラグインの名前を指すか、単位の `transpilers` が、そのプラグインの提供するトランスパイラを指していれば、その診断
+     *   （`CFG_REQ20`、`CFG_REQ7`）も出る。絶対パスの `in` を
      *   書いた単位を使わないのは、その glob だけを落とすと、対象のファイルが、書いた範囲より広がるため。決定 CONFIG_ADR3 の、
      *   op `load` が返す診断の原因に、足す。
      * @adr.alternative 絶対パスを読む: 共有できない設定が、誤りなく通る
