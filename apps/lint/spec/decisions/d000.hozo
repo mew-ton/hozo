@@ -172,5 +172,24 @@ namespace hozo.decisions.lint {
     @adr.amends(Decision000.LINT_ADR1, Decision000.LINT_ADR2)
     @adr.proposed
     LINT_ADR5;
+
+    /**
+     * 既定の重要度が error の規則も、反したままで IR が壊れないなら、設定で重要度を変えられる。
+     *
+     * - 当たるのは、IR としては正しいが、避ける書き方を止める規則。最初の規則は、`WIRE_REQ21`（鍵
+     *   `predicate-match-in-exception`）。
+     * - 書き方は、既定が warning の規則と同じ: 規則のケースに `@configurable(鍵, "error")` を付ける。
+     * - 反したままでは IR が壊れる規則は、`@configurable` を付けず、error のまま。
+     *
+     * @adr.context 設定で変えられる規則は、既定の重要度が warning の規則だけだった（決定 LINT_ADR3）: error の規則を切ると、
+     *   壊れた IR が、プラグインに渡るため。避ける書き方を error で止める規則は、切っても、IR は壊れない。
+     * @adr.consequence 重要度を下げた仕様は、IR のまま、トランスパイラに渡る。その書き方を出力できないトランスパイラは、
+     *   自分の診断で断る。
+     * @adr.alternative 既定を warning にする: 避ける書き方が、既定の設定で、出力まで進む
+     * @adr.alternative 変えられない error にする: その書き方を出力できるトランスパイラがあっても、利用者は、使えない
+     */
+    @adr.amends(Decision000.LINT_ADR3)
+    @adr.proposed
+    LINT_ADR6;
   }
 }
