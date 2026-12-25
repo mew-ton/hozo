@@ -1880,6 +1880,31 @@ impl Requirements for Cases {
                 assert_eq!(targeted(&program, &all), vec![]);
             },
         );
+        t.case("CFG_REQ19 のメッセージは、その宣言で取れる直し方を並べる", || {
+            let content = "namespace a {\n  exception E;\n  state items: list<string>;\n  fn note();\n  decorator plain for model;\n  decorator fn bare();\n  decorator fn throwing(): throws E;\n  @entry\n  decorator fn door(): outer throws E;\n  @entry\n  decorator fn gate();\n  decorator fn catching(): catches E recovers;\n  decorator fn reading(): reads items;\n  decorator fn writing(): effects items.post;\n  decorator fn calling(): implicit calls note;\n  decorator fn outer(): outer throws E;\n  @plain\n  model M { id: string; }\n  @bare @throwing @door @gate @catching @reading @writing @calling @outer\n  fn f();\n}\n";
+            let program = program_with(content, None, &[]);
+            let all = emitting(vec![target("a", &[])], &[]);
+            let got: Vec<(bool, bool, bool)> = targeted(&program, &all)
+                .iter()
+                .map(|error| {
+                    let has = |part: &str| error.message.contains(part);
+                    (has("本体を書く"), has("transpilers に並べる"), has("@hint を付ける"))
+                })
+                .collect();
+            let want = [
+                (false, true, true),
+                (true, true, true),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+                (true, true, false),
+            ];
+            assert_eq!(got, want);
+        });
         t.case("単位がなければ、誤りはない", || {
             let program = program_with(KINDS, None, &[]);
             assert_eq!(targeted(&program, &emitting(vec![], &[])), vec![]);
