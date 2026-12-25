@@ -160,6 +160,7 @@ fn containing(parts: &'static [&'static str]) -> Then<String> {
 fn plugin(name: &str, vocabulary: &[&str], transpilers: Vec<Transpiler>) -> Manifest {
     Manifest {
         plugin: name.to_string(),
+        name: name.to_string(),
         dir: format!("plugins/{name}"),
         vocabulary: strings(vocabulary),
         transpilers,
@@ -307,6 +308,7 @@ impl ManifestCases for Cases {
                     *value(got),
                     Some(Manifest {
                         plugin: "go-http".to_string(),
+                        name: "other".to_string(),
                         dir: "vendor/hozo/go-http".to_string(),
                         vocabulary: strings(&["spec/b.hozo", "spec/a.hozo"]),
                         transpilers: vec![
@@ -328,6 +330,41 @@ impl UnreadableMessageCases for Cases {
         UnreadableMessageCase {
             file: source("plugins/broken/hozo-plugin.toml", "vocabulary = [\n"),
             then: not_empty(),
+        }
+    }
+}
+
+impl CommandedMessageCases for Cases {
+    fn ok(&self) -> CommandedMessageCase {
+        CommandedMessageCase {
+            file: source("plugins/old/hozo-plugin.toml", "command = [\"old\"]\n"),
+            then: then(|got: &Got<String>| {
+                assert!(value(got).contains("plugins/old/hozo-plugin.toml"));
+            }),
+        }
+    }
+}
+
+impl OutdatedMessageCases for Cases {
+    fn ok(&self) -> OutdatedMessageCase {
+        OutdatedMessageCase {
+            file: source("plugins/old/hozo-plugin.toml", ""),
+            then: then(|got: &Got<String>| {
+                assert!(value(got).contains("plugins/old/hozo-plugin.toml"));
+            }),
+        }
+    }
+}
+
+impl MisnamedMessageCases for Cases {
+    fn ok(&self) -> MisnamedMessageCase {
+        let mut misnamed = plugin("web", &[], vec![]);
+        misnamed.name = "http".to_string();
+        MisnamedMessageCase {
+            plugin: misnamed,
+            then: then(|got: &Got<String>| {
+                assert!(value(got).contains("`http`") && value(got).contains("`web`"));
+            }),
         }
     }
 }
@@ -645,6 +682,7 @@ impl FilesOfCases for Cases {
         FilesOfCase {
             plugin: Manifest {
                 plugin: "design".to_string(),
+                name: "design".to_string(),
                 dir: "vendor/hozo/design".to_string(),
                 vocabulary: strings(&["spec/prd.hozo", "spec/adr.hozo"]),
                 transpilers: vec![],
@@ -1272,6 +1310,15 @@ impl LeafCases for Cases {
     fn straying_message(&self) -> &dyn StrayingMessageCases {
         self
     }
+    fn commanded_message(&self) -> &dyn CommandedMessageCases {
+        self
+    }
+    fn outdated_message(&self) -> &dyn OutdatedMessageCases {
+        self
+    }
+    fn misnamed_message(&self) -> &dyn MisnamedMessageCases {
+        self
+    }
     fn used(&self) -> &dyn UsedCases {
         self
     }
@@ -1354,6 +1401,42 @@ impl NamedExamples for Cases {
 #[test]
 fn named() {
     run_named(&Config, &Cases);
+}
+
+impl WrittenExamples for Cases {
+    fn commanded(&self) -> SourceFile {
+        let content = "command = [\"old\"]\n[[transpiler]]\nrequires_vocabulary = [\"http\"]\n";
+        source("plugins/old/hozo-plugin.toml", content)
+    }
+    fn outdated(&self) -> SourceFile {
+        let content =
+            "[[transpiler]]\nname = \"a\"\n[[transpiler]]\nrequires_vocabulary = [\"http\"]\n";
+        source("plugins/old/hozo-plugin.toml", content)
+    }
+    fn current(&self) -> SourceFile {
+        source("plugins/new/hozo-plugin.toml", "name = \"new\"\n")
+    }
+}
+
+#[test]
+fn written_examples() {
+    run_written(&Config, &Cases);
+}
+
+impl TitledExamples for Cases {
+    fn matching(&self) -> Manifest {
+        plugin("web", &[], vec![])
+    }
+    fn misnamed(&self) -> Manifest {
+        let mut misnamed = plugin("web", &[], vec![]);
+        misnamed.name = "Web".to_string();
+        misnamed
+    }
+}
+
+#[test]
+fn titled_examples() {
+    run_titled(&Config, &Cases);
 }
 
 impl PathsExamples for Cases {
@@ -2050,6 +2133,7 @@ fn vocabulary_paths() {
         || {
             let deep = |vocabulary: &[&str]| Manifest {
                 plugin: "p".to_string(),
+                name: "p".to_string(),
                 dir: "vendor/hozo/p".to_string(),
                 vocabulary: strings(vocabulary),
                 transpilers: vec![transpiler("../t", &["../r", "/r", ""])],
@@ -2163,7 +2247,15 @@ fn nearest_manifests() {
     s.finish();
 }
 
-/// 葉 `manifest`: マニフェストから、語彙を選ぶのに読む所。
+/// マニフェスト `plugins/<name>/hozo-plugin.toml`: 鍵 `name`（ディレクトリの名前）と `wasm` の後ろに、`content`。
+fn written(name: &str, content: &str) -> SourceFile {
+    source(
+        &format!("plugins/{name}/hozo-plugin.toml"),
+        &format!("name = \"{name}\"\nwasm = \"plugin.wasm\"\n{content}"),
+    )
+}
+
+/// 葉 `manifest`: マニフェストを読む。
 #[test]
 fn manifests() {
     let mut s = Suite::new();
@@ -2171,10 +2263,10 @@ fn manifests() {
         for content in [
             "vocabulary = [\n",
             "[[transpiler\n",
-            "name = \n",
+            "vocabulary = \n",
             "not toml\n",
         ] {
-            let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", content));
+            let got = Config.manifest(&written("x", content));
             assert_eq!(*value(&got), None, "content: {content:?}");
         }
     });
@@ -2187,84 +2279,48 @@ fn manifests() {
             "transpiler = [\"go\"]\n",
             "[transpiler]\nname = \"go\"\n",
             "[[transpiler]]\nname = 5\n",
-            "[[transpiler]]\nname = \"go\"\nrequires = \"http\"\n",
-            "[[transpiler]]\nname = \"go\"\nrequires = [\"http\", 1]\n",
-            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = 5\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = \"http\"\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = [\"http\", 1]\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = 5\n",
             "[[transpiler]]\nname = \"go\"\nlanguage = 5\n",
             "[[transpiler]]\nname = \"go\"\nlanguage = [\"go\"]\n",
-            "[[transpiler]]\nname = \"go\"\nseams = \"a.dec\"\n",
-            "[[transpiler]]\nname = \"go\"\nseams = [\"a.dec\", 1]\n",
-            "[[transpiler]]\nname = \"go\"\ninterprets = \"a.dec\"\n",
-            "[[transpiler]]\nname = \"go\"\ninterprets = [1]\n",
-            "[[transpiler]]\nname = \"go\"\nunsupported = \"a.dec\"\n",
-            "[[transpiler]]\nname = \"go\"\nunsupported = [1]\n",
-            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"go\"\n",
-            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"ts\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = \"a.dec\"\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = [\"a.dec\", 1]\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\ninterprets = \"a.dec\"\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\ninterprets = [1]\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nunsupported = \"a.dec\"\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nunsupported = [1]\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"ts\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
         ] {
-            let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", content));
+            let got = Config.manifest(&written("x", content));
             assert_eq!(*value(&got), None, "content: {content:?}");
         }
     });
     s.case("[[transpiler]] に name がなければ、ない", || {
         for content in [
             "[[transpiler]]\nlanguage = \"go\"\n",
-            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nrequires = []\n",
+            "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nrequires = []\n",
         ] {
-            let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", content));
+            let got = Config.manifest(&written("x", content));
             assert_eq!(*value(&got), None, "content: {content:?}");
         }
     });
     s.case(
-        "ほかの鍵は、読まず、確かめない: 型が違っても、知らない鍵があっても、読める",
-        || {
-            let got = Config.manifest(&source(
-                "plugins/http/hozo-plugin.toml",
-                "name = 5\nprotocol = [1]\nunknown = { a = 1 }\nvocabulary = [\"spec/http.hozo\"]\n",
-            ));
-            assert_eq!(*value(&got), Some(http()));
-            let got = Config.manifest(&source(
-                "plugins/go/hozo-plugin.toml",
-                "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\noptions = 5\ndescription = [\"x\"]\n",
-            ));
-            assert_eq!(*value(&got), Some(go()));
-        },
-    );
-    s.case(
-        "language がなければ、空の文字列。seams、interprets、unsupported、requires がなければ、空",
-        || {
-            let got = Config.manifest(&source(
-                "plugins/go/hozo-plugin.toml",
-                "[[transpiler]]\nname = \"go\"\n",
-            ));
-            let bare = Transpiler {
-                name: "go".to_string(),
-                requires: vec![],
-                language: String::new(),
-                seams: vec![],
-                interprets: vec![],
-                unsupported: vec![],
-            };
-            assert_eq!(*value(&got), Some(plugin("go", &[], vec![bare])));
-        },
-    );
-    s.case(
         "seams、interprets、unsupported は、書いた順",
         || {
-            let got = Config.manifest(&source(
-                "plugins/go/hozo-plugin.toml",
+            let got = Config.manifest(&written(
+                "go",
                 "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = [\"b.s\", \"a.s\"]\ninterprets = [\"b.i\", \"a.i\"]\nunsupported = [\"b.u\", \"a.u\"]\n",
             ));
             let full = declaring("go", &["b.s", "a.s"], &["b.i", "a.i"], &["b.u", "a.u"]);
             assert_eq!(*value(&got), Some(plugin("go", &[], vec![full])));
         },
     );
-    s.case(
-        "空のマニフェストは、読めて、どれも空",
-        || {
-            let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", ""));
-            assert_eq!(*value(&got), Some(plugin("x", &[], vec![])));
-        },
-    );
+    s.case("空のマニフェストは、ない", || {
+        let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", ""));
+        assert_eq!(*value(&got), None);
+    });
     s.case(
         "語彙を配らず、トランスパイラも提供しないマニフェスト",
         || {
@@ -2272,25 +2328,25 @@ fn manifests() {
             assert_eq!(*value(&got), Some(plugin("x", &[], vec![])));
         },
     );
-    s.case("語彙だけを配るマニフェスト", || {
-        let got = Config.manifest(&source(
-            "plugins/http/hozo-plugin.toml",
-            "name = \"http\"\nvocabulary = [\"spec/http.hozo\"]\ncontracts = [\"http.contracts\"]\n[read]\nnamespaces = [\"http\"]\n",
+    s.case("語彙を配り、[read] を持つマニフェスト", || {
+        let got = Config.manifest(&written(
+            "http",
+            "vocabulary = [\"spec/http.hozo\"]\ncontracts = [\"http.contracts\"]\n[read]\nnamespaces = [\"http\"]\n",
         ));
         assert_eq!(*value(&got), Some(http()));
     });
     s.case(
-        "requires のないトランスパイラの requires は、空",
+        "requires、seams、interprets、unsupported がなければ、空",
         || {
-            let got = Config.manifest(&source(
-                "plugins/go/hozo-plugin.toml",
+            let got = Config.manifest(&written(
+                "go",
                 "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
             ));
             assert_eq!(*value(&got), Some(go()));
         },
     );
     s.case(
-        "プラグインの名前は、ディレクトリの名前: 鍵 name では、ない",
+        "プラグインの名前は、ディレクトリの名前。鍵 name は、name に入る",
         || {
             let got = Config.manifest(&source(
                 "plugins/web/hozo-plugin.toml",
@@ -2298,6 +2354,7 @@ fn manifests() {
             ));
             let want = Manifest {
                 plugin: "web".to_string(),
+                name: "http".to_string(),
                 dir: "plugins/web".to_string(),
                 vocabulary: strings(&["spec/http.hozo"]),
                 transpilers: vec![],

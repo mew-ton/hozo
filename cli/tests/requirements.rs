@@ -66,6 +66,16 @@ impl Project {
         self
     }
 
+    /// 相対パス `path`（`<ディレクトリ>/hozo-plugin.toml`）に、マニフェストを置く: 鍵 `name`（ディレクトリの名前）と `wasm` の後ろに、`content`。
+    fn manifest(&self, path: &str, content: &str) -> &Project {
+        let name = Path::new(path).parent().and_then(Path::file_name).unwrap();
+        let name = name.to_str().unwrap();
+        self.file(
+            path,
+            &format!("name = \"{name}\"\nwasm = \"plugin.wasm\"\n{content}"),
+        )
+    }
+
     /// 作業ディレクトリからの相対パス `path` に、ディレクトリを作る。
     fn dir(&self, path: &str) -> &Project {
         fs::create_dir_all(self.root.join(path)).unwrap();
@@ -393,7 +403,8 @@ const BROKEN_TOML: &str = "[hozo\n";
 const SUPPLYING: &str = "vocabulary = [\"spec/v.hozo\"]\n";
 
 /// 語彙のファイルを一つ配り、トランスパイラ `go` を提供する、プラグインのマニフェスト（鍵 `vocabulary` と `[[transpiler]]`）。
-const GO: &str = "vocabulary = [\"spec/v.hozo\"]\n\n[[transpiler]]\nname = \"go\"\n";
+const GO: &str =
+    "vocabulary = [\"spec/v.hozo\"]\n\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n";
 
 /// 設定: プラグインを `plugins` で探し、語彙 `names` を読む。
 fn reading(names: &[&str]) -> String {
@@ -587,7 +598,7 @@ impl Requirements for Cli {
             p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\"]\nout = \"gen\"\n")
                 .file("a.hozo", "")
                 .file("gen/g.hozo", "")
-                .file("plugins/p/hozo-plugin.toml", "[[transpiler]]\nname = \"rust\"\n")
+                .manifest("plugins/p/hozo-plugin.toml", "[[transpiler]]\nname = \"rust\"\nlanguage = \"go\"\n")
                 .file("plugins/p/spec/p.hozo", "")
                 .file("plugins/top.hozo", "");
             let got = p.build(vec![]);
@@ -647,7 +658,7 @@ impl Requirements for Cli {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&["http"]))
                     .file("a.hozo", "namespace a {}\n")
-                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/http/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/http/spec/v.hozo", "namespace http {}\n");
                 let got = p.build(vec![]);
                 assert_eq!(
@@ -665,7 +676,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n")
-                    .file("plugins/golang/hozo-plugin.toml", GO)
+                    .manifest("plugins/golang/hozo-plugin.toml", GO)
                     .file("plugins/golang/spec/v.hozo", "namespace go {}\n");
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[("hozo:plugin/golang/spec/v.hozo", "namespace go {}\n")]);
@@ -678,7 +689,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/a\"\nin = [\"api/*.hozo\", \"./z.hozo\"]\n\n[[emit]]\nnamespace = \"b\"\ntranspilers = [\"go\"]\nout = \"gen/b\"\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\n")
-                    .file("plugins/golang/hozo-plugin.toml", "vocabulary = [\"spec/v.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = [\"go.seam\"]\ninterprets = [\"go.read\"]\nunsupported = [\"go.old\"]\n")
+                    .manifest("plugins/golang/hozo-plugin.toml", "vocabulary = [\"spec/v.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = [\"go.seam\"]\ninterprets = [\"go.read\"]\nunsupported = [\"go.old\"]\n")
                     .file("plugins/golang/spec/v.hozo", "namespace go {}\n")
                     .file("a.hozo", "")
                     .file("api/b.hozo", "")
@@ -721,7 +732,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"b\"\ntranspilers = [\"go\"]\nout = \"gen/b\"\nin = [\"api/*.hozo\"]\n\n[[emit]]\nnamespace = \"lost\"\ntranspilers = [\"go\"]\nout = \"gen/lost\"\n")
-                    .file("plugins/golang/hozo-plugin.toml", "[[transpiler]]\nname = \"go\"\n")
+                    .manifest("plugins/golang/hozo-plugin.toml", "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n")
                     .file("a.hozo", "")
                     .file("api/deep/c.hozo", "");
                 let linted = error("NS_REQ6", "リンターの誤り", Some("a.hozo"), at(1, 1));
@@ -745,7 +756,7 @@ impl Requirements for Cli {
                 let config = |globs: &str| {
                     format!("[hozo]\nimports = [\"../shared/*.hozo\"]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\nin = [{globs}]\n")
                 };
-                p.file("plugins/golang/hozo-plugin.toml", "[[transpiler]]\nname = \"go\"\n")
+                p.manifest("plugins/golang/hozo-plugin.toml", "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n")
                     .file("a.hozo", "")
                     .file("api/b.hozo", "")
                     .file("../shared/s.hozo", "");
@@ -767,11 +778,11 @@ impl Requirements for Cli {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\", \"db\"]\n")
                     .file("a.hozo", "")
-                    .file("../one/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("../one/http/hozo-plugin.toml", SUPPLYING)
                     .file("../one/http/spec/v.hozo", "h")
-                    .file("../two/db/hozo-plugin.toml", SUPPLYING)
+                    .manifest("../two/db/hozo-plugin.toml", SUPPLYING)
                     .file("../two/db/spec/v.hozo", "d")
-                    .file("../two/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("../two/http/hozo-plugin.toml", SUPPLYING)
                     .file("../two/http/spec/v.hozo", "later");
                 let joined = std::env::join_paths(["", &p.outside("one"), "", &p.outside("two")]);
                 p.plugin_path(joined.unwrap().to_str().unwrap());
@@ -790,9 +801,9 @@ impl Requirements for Cli {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&["http"]))
                     .file("a.hozo", "")
-                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/http/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/http/spec/v.hozo", "inner")
-                    .file("../env/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("../env/http/hozo-plugin.toml", SUPPLYING)
                     .file("../env/http/spec/v.hozo", "outer");
                 p.plugin_path(&p.outside("env"));
                 let got = p.build(vec![]);
@@ -807,7 +818,7 @@ impl Requirements for Cli {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\n")
                     .file("a.hozo", "")
-                    .file("../env/bad/hozo-plugin.toml", "vocabulary = [\n");
+                    .manifest("../env/bad/hozo-plugin.toml", "vocabulary = [\n");
                 let dir = p.outside("env");
                 p.plugin_path(&dir);
                 let got = p.build(vec![]);
@@ -822,7 +833,7 @@ impl Requirements for Cli {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")
                     .file("a.hozo", "")
-                    .file("../rel/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("../rel/http/hozo-plugin.toml", SUPPLYING)
                     .file("../rel/http/spec/v.hozo", "h");
                 p.plugin_path("../rel");
                 let got = p.build(vec![]);
@@ -836,7 +847,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("a.hozo", "")
-                    .file("../env/bad/hozo-plugin.toml", "vocabulary = [\n");
+                    .manifest("../env/bad/hozo-plugin.toml", "vocabulary = [\n");
                 p.plugin_path(&p.outside("env"));
                 p.build(vec![]).assert_passed("0 errors, 0 warnings\n");
             },
@@ -847,9 +858,9 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&["http"]))
-                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/http/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/http/spec/v.hozo", "h")
-                    .file("plugins/db/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/db/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/db/spec/v.hozo", "d");
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "h")]);
@@ -862,7 +873,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("a.hozo", "")
-                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/http/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/http/spec/v.hozo", "h");
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[]);
@@ -875,13 +886,13 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&["web", "db"]))
-                    .file(
+                    .manifest(
                         "plugins/web/hozo-plugin.toml",
                         "vocabulary = [\"spec/z.hozo\", \"spec/a.hozo\"]\n",
                     )
                     .file("plugins/web/spec/z.hozo", "wz")
                     .file("plugins/web/spec/a.hozo", "wa")
-                    .file("plugins/db/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/db/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/db/spec/v.hozo", "d");
                 p.build(vec![]).assert_vocabulary(&[
                     ("hozo:plugin/db/spec/v.hozo", "d"),
@@ -897,7 +908,7 @@ impl Requirements for Cli {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&["web"]))
                     .file("a.hozo", "")
-                    .file(
+                    .manifest(
                         "plugins/web/hozo-plugin.toml",
                         "vocabulary = [\"spec/gone.hozo\", \"spec/here.hozo\"]\n",
                     )
@@ -917,11 +928,11 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&["web", "db"]))
-                    .file(
+                    .manifest(
                         "plugins/web/hozo-plugin.toml",
                         "vocabulary = [\"spec/a.hozo\", \"spec/b.hozo\"]\n",
                     )
-                    .file("plugins/db/hozo-plugin.toml", SUPPLYING);
+                    .manifest("plugins/db/hozo-plugin.toml", SUPPLYING);
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[]);
                 got.assert_misconfigured(
@@ -942,7 +953,7 @@ impl Requirements for Cli {
                 p.file("hozo.toml", &reading(&["web"]))
                     .file("a.hozo", "")
                     .file("z.hozo", "")
-                    .file("plugins/web/hozo-plugin.toml", SUPPLYING);
+                    .manifest("plugins/web/hozo-plugin.toml", SUPPLYING);
                 let got = p.build(vec![
                     error("SYN_REQ3", "z の誤り", Some("z.hozo"), at(1, 1)),
                     error("SYN_REQ3", "a の誤り", Some("a.hozo"), at(1, 1)),
@@ -964,7 +975,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")
-                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/http/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/http/spec/v.hozo", "");
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[]);
@@ -978,7 +989,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&["http"]))
-                    .file("plugins/group/http/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/group/http/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/group/http/spec/v.hozo", "");
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[]);
@@ -994,9 +1005,9 @@ impl Requirements for Cli {
                     "hozo.toml",
                     "[hozo]\nplugin_dirs = [\"near\", \"far\"]\nvocabularies = [\"http\"]\n",
                 )
-                .file("far/http/hozo-plugin.toml", SUPPLYING)
+                .manifest("far/http/hozo-plugin.toml", SUPPLYING)
                 .file("far/http/spec/v.hozo", "far")
-                .file("near/http/hozo-plugin.toml", SUPPLYING)
+                .manifest("near/http/hozo-plugin.toml", SUPPLYING)
                 .file("near/http/spec/v.hozo", "near");
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "near")]);
@@ -1012,9 +1023,9 @@ impl Requirements for Cli {
                     "hozo.toml",
                     "[hozo]\nplugin_dirs = [\"near\", \"far\"]\nvocabularies = [\"db\", \"http\"]\n",
                 )
-                .file("near/http/hozo-plugin.toml", SUPPLYING)
+                .manifest("near/http/hozo-plugin.toml", SUPPLYING)
                 .file("near/http/spec/v.hozo", "near http")
-                .file("far/db/hozo-plugin.toml", SUPPLYING)
+                .manifest("far/db/hozo-plugin.toml", SUPPLYING)
                 .file("far/db/spec/v.hozo", "far db");
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[
@@ -1030,9 +1041,9 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 p.file("a.hozo", "")
-                    .file(
+                    .manifest(
                         "plugins/web/hozo-plugin.toml",
-                        "vocabulary = [\"spec/in.hozo\", \"../../../outside/v.hozo\"]\n\n[[transpiler]]\nname = \"web\"\n",
+                        "vocabulary = [\"spec/in.hozo\", \"../../../outside/v.hozo\"]\n\n[[transpiler]]\nname = \"web\"\nlanguage = \"go\"\n",
                     )
                     .file("plugins/web/spec/in.hozo", "in")
                     .file("../outside/v.hozo", "out");
@@ -1055,9 +1066,9 @@ impl Requirements for Cli {
             "単位と、オプションの誤りは、hozo.toml の診断で、終わり方は、設定の誤り。仕様のファイルは、解析に渡す",
             || {
                 let p = Project::new();
-                p.file("a.hozo", "").file(
+                p.file("a.hozo", "").manifest(
                     "plugins/p/hozo-plugin.toml",
-                    "[[transpiler]]\nname = \"rust\"\n",
+                    "[[transpiler]]\nname = \"rust\"\nlanguage = \"go\"\n",
                 );
                 let config = "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[options.idle]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\", \"nope\"]\nout = \"gen\"\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\"]\n";
                 p.file("hozo.toml", config);
@@ -1080,7 +1091,7 @@ impl Requirements for Cli {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&[]))
                     .file("a.hozo", "")
-                    .file("plugins/bad/hozo-plugin.toml", "vocabulary = [\n");
+                    .manifest("plugins/bad/hozo-plugin.toml", "vocabulary = [\n");
                 let got = p.build(vec![]);
                 got.assert_parsed_paths(&["a.hozo"]);
                 got.assert_misconfigured(
@@ -1100,7 +1111,7 @@ impl Requirements for Cli {
                 )
                 .file("a.hozo", "")
                 .file("z.hozo", "")
-                .file("plugins/bad/hozo-plugin.toml", "vocabulary = [\n");
+                .manifest("plugins/bad/hozo-plugin.toml", "vocabulary = [\n");
                 let got = p.build(vec![
                     error("SYN_REQ3", "z の誤り", Some("z.hozo"), at(1, 1)),
                     error(
@@ -2399,13 +2410,13 @@ impl Requirements for Cli {
                 let p = Project::new();
                 p.file("hozo.toml", &format!("{}max_bindings = 7\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"v\"]\n[lint]\nnaming = \"off\"\n", own("[\"other\"]")))
                     .file("a.hozo", "")
-                    .file("plugins/v/hozo-plugin.toml", SUPPLYING)
+                    .manifest("plugins/v/hozo-plugin.toml", SUPPLYING)
                     .file("plugins/v/spec/v.hozo", "own")
                     .file(
                         "other/hozo.toml",
                         "[hozo]\nsources = []\nmax_bindings = 1\nmax_nesting = 1\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"w\", \"nowhere\"]\n[lint]\nunused-val = \"error\"\n",
                     )
-                    .file("other/plugins/w/hozo-plugin.toml", SUPPLYING)
+                    .manifest("other/plugins/w/hozo-plugin.toml", SUPPLYING)
                     .file("other/plugins/w/spec/v.hozo", "other");
                 let got = p.build(vec![]);
                 got.assert_projects(&[("other", true, &[])]);
@@ -2451,7 +2462,7 @@ impl Requirements for Cli {
 
     fn cli_req15(&self, t: &mut Suite) {
         /// トランスパイラ `go` と `go-b`（どちらも、ベース）を提供するプラグインのマニフェスト。
-        const BASES: &str = "[[transpiler]]\nname = \"go\"\n\n[[transpiler]]\nname = \"go-b\"\n";
+        const BASES: &str = "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n\n[[transpiler]]\nname = \"go-b\"\nlanguage = \"go\"\n";
         /// `head` の後ろに、`units` の（`namespace`、トランスパイラ）ごとの単位を並べた設定。
         fn config(head: &str, units: &[(&str, &str)]) -> String {
             let mut text = format!("[hozo]\nplugin_dirs = [\"plugins\"]\n{head}");
@@ -2462,8 +2473,8 @@ impl Requirements for Cli {
         }
         /// 語彙 `owned` を配るプラグイン。持ち主の設定は、`owner`（`None` なら、`hozo.toml` を置かない）。
         fn owned(p: &Project, owner: Option<&str>) {
-            p.file("plugins/std/hozo-plugin.toml", BASES)
-                .file(
+            p.manifest("plugins/std/hozo-plugin.toml", BASES)
+                .manifest(
                     "plugins/owned/hozo-plugin.toml",
                     "vocabulary = [\"o.hozo\"]\n",
                 )
@@ -2485,7 +2496,7 @@ impl Requirements for Cli {
             "使う宣言の名前空間を、同じベースで出力する単位がなければ、診断 CFG_REQ15: 設定のファイルを指し、終了コードは 2",
             || {
                 let p = Project::new();
-                p.file("plugins/std/hozo-plugin.toml", BASES)
+                p.manifest("plugins/std/hozo-plugin.toml", BASES)
                     .file("spec/a.hozo", USING)
                     .file("hozo.toml", &config("", &[("a", "go")]));
                 let got = p.build_whole();
@@ -2499,7 +2510,7 @@ impl Requirements for Cli {
             "同じベースの単位があれば、診断にしない。ベースが違えば、診断",
             || {
                 let p = Project::new();
-                p.file("plugins/std/hozo-plugin.toml", BASES)
+                p.manifest("plugins/std/hozo-plugin.toml", BASES)
                     .file("spec/a.hozo", USING)
                     .file("hozo.toml", &config("", &[("a", "go"), ("b", "go")]));
                 let got = p.build_whole();
@@ -2526,7 +2537,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 let unit = "\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\nin = [\"spec/a.hozo\"]\n";
-                p.file("plugins/std/hozo-plugin.toml", BASES)
+                p.manifest("plugins/std/hozo-plugin.toml", BASES)
                     .file("spec/a.hozo", "namespace a {\n  export model Own { id: string; }\n}\n")
                     .file("spec/more.hozo", "namespace a {\n  export fn f(m: b.M);\n}\nnamespace b {\n  export model M { id: string; }\n}\n")
                     .file("hozo.toml", &format!("[hozo]\nplugin_dirs = [\"plugins\"]\n{unit}"));
@@ -2539,7 +2550,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 let units = "\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\nin = [\"spec/a.hozo\"]\n";
-                p.file("plugins/std/hozo-plugin.toml", BASES)
+                p.manifest("plugins/std/hozo-plugin.toml", BASES)
                     .file("spec/a.hozo", "namespace a {\n  export model Own { id: string; }\n}\n")
                     .file("spec/more.hozo", "namespace a {\n  export model Box { m: b.M; }\n}\nnamespace b {\n  export model M { id: string; }\n}\n")
                     .file("hozo.toml", &format!("[hozo]\nplugin_dirs = [\"plugins\"]\n{units}"));
@@ -2598,13 +2609,13 @@ impl Requirements for Cli {
                 p.file("hozo.toml", &config("vocabularies = [\"owned\"]\n", &[("a", "go")]));
                 let got = p.build_whole();
                 assert_eq!(got.stderr.matches("error[CFG_REQ15]").count(), 1, "{got:?}");
-                p.file("plugins/owned/own/std/hozo-plugin.toml", BASES);
+                p.manifest("plugins/owned/own/std/hozo-plugin.toml", BASES);
                 let got = p.build_whole();
                 assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
                 let q = Project::new();
                 q.dir("plugins")
-                    .file("../env/std/hozo-plugin.toml", BASES)
-                    .file("../env/owned/hozo-plugin.toml", "vocabulary = [\"o.hozo\"]\n")
+                    .manifest("../env/std/hozo-plugin.toml", BASES)
+                    .manifest("../env/owned/hozo-plugin.toml", "vocabulary = [\"o.hozo\"]\n")
                     .file("../env/owned/o.hozo", "namespace owned {\n  export model Thing { id: string; }\n}\n")
                     .file("../env/owned/hozo.toml", &OWNER.replace("plugin_dirs = [\"..\"]", "plugin_dirs = []"))
                     .file("spec/a.hozo", "namespace a {\n  export fn f(id: string): owned.Thing;\n}\n")
@@ -2619,7 +2630,7 @@ impl Requirements for Cli {
             || {
                 let p = Project::new();
                 owned(&p, Some(&OWNER.replace("plugin_dirs = [\"..\"]", "plugin_dirs = [\"plugins\"]")));
-                p.file("plugins/owned/plugins/std/hozo-plugin.toml", "[[transpiler]]\nname = \"go-b\"\n")
+                p.manifest("plugins/owned/plugins/std/hozo-plugin.toml", "[[transpiler]]\nname = \"go-b\"\nlanguage = \"go\"\n")
                     .file("hozo.toml", &config("vocabularies = [\"owned\"]\n", &[("a", "go")]));
                 p.plugin_path("plugins");
                 let got = p.build_whole();
@@ -2643,7 +2654,7 @@ impl Requirements for Cli {
             "別のプロジェクトの宣言の置き場は、確かめない",
             || {
                 let p = Project::new();
-                p.file("plugins/std/hozo-plugin.toml", BASES)
+                p.manifest("plugins/std/hozo-plugin.toml", BASES)
                     .file(
                         "spec/a.hozo",
                         "namespace a {\n  export model Box { m: b.M; }\n}\n",
