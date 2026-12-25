@@ -14,6 +14,9 @@ namespace a {
   exception Shaped(n: b.N): b.M {
     return { id: "x" };
   }
+  exception Local(id: string): Own {
+    return { id: id };
+  }
   classify Kind of string { A; Other; }
   fn leaf(m: b.M): b.N throws b.Gone;
   fn mixed(x: string) {
@@ -56,6 +59,7 @@ func TestUses(t *testing.T) {
 		"a.Box":    {"b.N", "b.M"},
 		"a.Own":    {},
 		"a.Shaped": {"b.N", "b.M"},
+		"a.Local":  {},
 		"a.leaf":   {"b.M", "b.N", "b.Gone"},
 		"a.mixed":  {"b.N", "b.M", "c.Size"},
 		"a.nested": {"c.Extra", "b.M"},
