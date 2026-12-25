@@ -4,8 +4,10 @@
  * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
  * - `hozo.toml` に書ける鍵は、`Requirement.CONFIG_REQ17` と `Requirement.CONFIG_REQ18` が挙げるものだけ。ほかの鍵は、
  *   拒否する（決定 CONFIG_ADR7）。
- * - 単位（`[[emit]]`）は、op `units` と、読んだ仕様に照らす op `aimed`（決定 CONFIG_ADR8）、op `housed`（決定 CONFIG_ADR9）が確かめる。op `units` は、単位ごとに、
- *   入っているプラグインに照らした材料（`Resolved`）を、一度だけ作り、規則ごとの配線が、材料から、診断を選ぶ（決定 CONFIG_ADR7）。
+ * - 単位（`[[emit]]`）は、op `units` と、読んだ仕様に照らす op `aimed`（決定 CONFIG_ADR8）、op `housed`（決定 CONFIG_ADR9）が
+ *   確かめる。
+ * - op `units` は、単位ごとに、入っているプラグインに照らした材料（`Resolved`）を、一度だけ作り、規則ごとの配線が、材料から、
+ *   診断を選ぶ（決定 CONFIG_ADR7）。
  * - 読む語彙のファイルは、op `vocabulary` が選ぶ: 入っているプラグイン（`installed`）のうち、語彙を読むプラグイン（`readers`）の、
  *   マニフェストの `vocabulary`（決定 CONFIG_ADR3）。
  * - 返す診断は、どれも、重要度が error で、位置を持たない。
@@ -288,10 +290,9 @@ namespace hozo.config {
      * ある。なければ（葉 `homeless`）、単位と、足りない名前空間の組ごとに、診断（`CFG_REQ15`）を一つ返す。診断のファイルは、
      * 設定のファイル（`Loaded.file`）。
      *
-     * - 仕様の宣言（名前空間、ファイル、op か、IR の `uses`）と、読む側の設定の外にある置き場（`Abroad`）は、呼ぶ側が渡す。
-     * - ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない。op `units` は、使える単位ごとに、ちょうど一つに決まったベース
-     *   （`Target.base`）を返す。
-     * - 語彙の持ち主と、別のプロジェクトの置き場は、呼ぶ側が、その設定の単位と宣言を、op `homes` に渡して作る。
+     * - 仕様の宣言（`Declared`）と、読む側の設定の外にある置き場（`Abroad`）は、呼ぶ側が渡す。
+     * - ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない。
+     * - op `units` は、使える単位ごとに、ちょうど一つに決まったベース（`Target.base`）を返す。
      */
     CONFIG_REQ32;
   }
@@ -1440,12 +1441,12 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 使える単位一つと、その単位が対応しないデコレータ */
+  /** 使える単位一つと、その単位が対応しないデコレータと、ベース */
   export model Target {
     unit: Unit;
     /** 単位のトランスパイラが、マニフェストの `unsupported` に書いたデコレータの FQN */
     unsupported: string[];
-    /** 単位のベース。ちょうど一つに決まるとき（`Based.Single`）だけ、ある */
+    /** 単位のベース（葉 `soleBase`） */
     base: string?;
   }
 
@@ -1484,7 +1485,7 @@ namespace hozo.config {
   }
 
   /** 使える単位と、設定が解釈するデコレータに、診断を添える */
-  @prd.satisfies(Requirement.CONFIG_REQ29)
+  @prd.satisfies(Requirement.CONFIG_REQ29, Requirement.CONFIG_REQ32)
   fn outcome(each: Resolved[], mistakes: hozo.common.Diagnostic[]): Units {
     val aimed = targets(each);
     val interpreted = interpretedBy(each);
@@ -1506,7 +1507,8 @@ namespace hozo.config {
     Requirement.CONFIG_REQ25,
     Requirement.CONFIG_REQ26,
     Requirement.CONFIG_REQ27,
-    Requirement.CONFIG_REQ29
+    Requirement.CONFIG_REQ29,
+    Requirement.CONFIG_REQ32
   )
   export fn units(loaded: Loaded, manifests: hozo.common.SourceFile[]): Units {
     val kept = sound(loaded.units);
@@ -1620,7 +1622,11 @@ namespace hozo.config {
     project: int?;
   }
 
-  /** 仕様の宣言一つの、置き場を確かめるのに要る部分 */
+  /**
+   * 仕様の宣言一つの、置き場を確かめるのに要る部分。
+   *
+   * - 呼ぶ側は、IR の名前空間の宣言を、どの種類も、IR の順で渡す。`uses` を持たない種類の宣言は、`uses` が空。
+   */
   export model Declared {
     /** 宣言の名前空間。グローバルの名前空間は、空の文字列 */
     namespace: string;
@@ -1638,7 +1644,11 @@ namespace hozo.config {
     base: string;
   }
 
-  /** 読む側の設定の外にある置き場: 語彙の持ち主のものか、別のプロジェクトのもの */
+  /**
+   * 読む側の設定の外にある置き場: 語彙の持ち主のものか、別のプロジェクトのもの。
+   *
+   * - 呼ぶ側は、別のプロジェクトごとに、一つ渡す: 置き場がなければ、`homes` が空。
+   */
   export model Abroad {
     /** 別のプロジェクトの置き場なら、そのプロジェクトの添字。語彙の持ち主の置き場なら、ない */
     project: int?;
@@ -1663,12 +1673,15 @@ namespace hozo.config {
    * 使える単位の置き場: ベースの決まった単位（`Target.base` がある）ごとの、出力する名前空間と、そのベース。単位の順、
    * `declared` に最初に出た名前空間の順で、同じ組は、一度だけ。
    *
-   * - 単位が出力する名前空間は、グローバルでない名前空間のうち、その名前空間か、最も近い祖先を `namespace` に書いた単位の
-   *   一つで、単位の対象のファイル（`Scoped.files`）に、宣言を持つもの。最も近い祖先は、`scoped` のどれかの単位が
-   *   `namespace` に書いた祖先のうち、最も深いもの。
+   * 単位が、名前空間を出力するのは、次のどれも成り立つとき。
    *
-   * @param scoped 設定一つの、使える単位と、対象のファイル
-   * @param declared その設定の単位の対象になりうる宣言
+   * - 名前空間が、グローバルでない。
+   * - 単位の `namespace` が、その名前空間か、祖先のうち、`scoped` のどれかの単位（ベースの決まらない単位も）が `namespace` に
+   *   書いた、最も深いもの。同じ `namespace` の単位は、どれも。
+   * - 単位の対象のファイル（`Scoped.files`）に、その名前空間の宣言がある。
+   *
+   * @param scoped 設定一つの、使える単位と、対象のファイル。対象のファイルを選ぶのは、呼ぶ側
+   * @param declared その設定の単位が、対象にしうる宣言（`Declared`）
    */
   @prd.satisfies(Requirement.CONFIG_REQ32)
   export fn homes(scoped: Scoped[], declared: Declared[]): Home[];
@@ -1680,7 +1693,8 @@ namespace hozo.config {
    * - 確かめるのは、ベースの決まった単位の、出力する名前空間（op `homes` と同じ決め方）の宣言の `uses`。op は、単位の対象の
    *   ファイルにあるものだけ。
    * - 読む側の宣言（`Used.project` がない）の置き場は、`own` と、語彙の持ち主の置き場（`Abroad.project` がない）。
-   * - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。
+   * - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。そのプロジェクトの
+   *   `Abroad` がなければ、その宣言は、確かめない。
    *
    * @param own 読む側の置き場（op `homes`）
    */
@@ -1697,7 +1711,7 @@ namespace hozo.config {
    *
    * @param loaded 読んだ設定
    * @param scoped 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
-   * @param declared 読む側の仕様と、語彙の宣言
+   * @param declared 読む側の仕様と、語彙の宣言（`Declared`）
    * @param abroad 語彙の持ち主と、別のプロジェクトの置き場
    */
   @prd.satisfies(Requirement.CONFIG_REQ32)
