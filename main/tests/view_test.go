@@ -20,10 +20,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// viewCorpus は main/tests/corpus/view（その README.md に見出し → 構文の対応がある）。
-const viewCorpus = "corpus/view"
+// viewCorpus は cli/tests/corpus/view（その README.md に見出し → 構文の対応がある）。
+const viewCorpus = "../../cli/tests/corpus/view"
 
-// entryDecorator はテスト用の印のデコレータ（main/tests/corpus/view/t.hozo）。SDK の plugin.OpsWith が、このデコレータの付いた、
+// entryDecorator はテスト用の印のデコレータ（cli/tests/corpus/view/t.hozo）。SDK の plugin.OpsWith が、このデコレータの付いた、
 // 単位の対象の op を返すことを確かめるのに使う（相乗りが自分の対象を探す道具。plugins/language/spec/plugin-protocol.hozo「選択をなくしたこと」）。
 const entryDecorator = "t.entry"
 
@@ -37,7 +37,7 @@ func loadViewCorpus(t *testing.T) (*project.Project, *ir.View) {
 		for _, d := range p.Diags {
 			fmt.Fprintf(&b, "%s[%s]: %s\n", d.Severity, d.Code, d.Message)
 		}
-		t.Fatalf("tests/corpus/view に error がある:\n%s", b.String())
+		t.Fatalf("cli/tests/corpus/view に error がある:\n%s", b.String())
 	}
 	v := viewsOf(p)["web"]
 	if v == nil {
@@ -60,9 +60,9 @@ func viewsOf(p *project.Project) map[string]*ir.View {
 	return out
 }
 
-// TestViewFromEntry は、main/tests/corpus/view（起点は @t.entry の付いた web の op）から hozoc が作る View
+// TestViewFromEntry は、cli/tests/corpus/view（起点は @t.entry の付いた web の op）から hozoc が作る View
 // （plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）が文書の要求どおりであることを確かめる。
-// 全体はゴールデン main/tests/corpus/view/testdata/expected/view.web.json と比べ（-update で更新）、
+// 全体はゴールデン cli/tests/corpus/view/testdata/expected/view.web.json と比べ（-update で更新）、
 // 要求ごとの期待値はサブテスト（名前はその要求の文書の見出し）で明示する。
 func TestViewFromEntry(t *testing.T) {
 	p, v := loadViewCorpus(t)
@@ -872,12 +872,12 @@ func TestViewFromEntry(t *testing.T) {
 	})
 }
 
-// stateCorpus は main/tests/corpus/state（その README.md に見出し → 構文の対応がある）。
-const stateCorpus = "corpus/state"
+// stateCorpus は cli/tests/corpus/state（その README.md に見出し → 構文の対応がある）。
+const stateCorpus = "../../cli/tests/corpus/state"
 
 // TestStateCorpusIR は、状態を分類で表す決定（決定 LANG_ADR195）の構文が、文書どおりの形で
 // IR（main/internal/project の Load → Sema.Program）に載ることを確かめる。サブテストの名前は要求の文書の見出し。
-// このコーパスは check だけを確かめる（emit は main/tests/corpus/state/README.md「emit のゴールデンがない理由」）。
+// このコーパスは check だけを確かめる（emit は cli/tests/corpus/state/README.md「emit のゴールデンがない理由」）。
 func TestStateCorpusIR(t *testing.T) {
 	p := project.LoadWith(project.Options{Root: stateCorpus, Stderr: io.Discard, PluginPath: repoPlugins(t)})
 	if len(p.Diags) > 0 {
@@ -885,7 +885,7 @@ func TestStateCorpusIR(t *testing.T) {
 		for _, d := range p.Diags {
 			fmt.Fprintf(&b, "%s[%s]: %s\n", d.Severity, d.Code, d.Message)
 		}
-		t.Fatalf("tests/corpus/state に診断がある（error も warning も想定しない）:\n%s", b.String())
+		t.Fatalf("cli/tests/corpus/state に診断がある（error も warning も想定しない）:\n%s", b.String())
 	}
 	prog := p.Sema.Program
 	effect := func(name string) *ir.Effect { return ir.Must[ir.Effect](declOf(t, prog, name)) }
@@ -1079,7 +1079,7 @@ func TestStateCorpusIR(t *testing.T) {
 }
 
 // TestViewDeliveredToPlugin は、`hozoc` の実行ファイル（CONTRIBUTING.md「走らせる hozoc」）の `hozoc build` が
-// view-dump プラグイン（main/tests/corpus/view/plugins/view-dump）に渡す View が、main/internal/project の web の View と
+// view-dump プラグイン（cli/tests/corpus/view/plugins/view-dump）に渡す View が、main/internal/project の web の View と
 // 同じであることを確かめる。プラグインは受け取った view を <view.config.dir>/view.json に書き出すので、それを読み戻して比べる。
 // コーパスは一時ディレクトリに写してモジュールのルートにする（copyCorpusAsModule）。
 func TestViewDeliveredToPlugin(t *testing.T) {
@@ -1362,7 +1362,7 @@ func keysOf[V any](m map[string]V) []string {
 	return keys
 }
 
-// lineOf は main/tests/corpus/view/<file> で needle を含む最初の行（1 始まり）。
+// lineOf は cli/tests/corpus/view/<file> で needle を含む最初の行（1 始まり）。
 func lineOf(t *testing.T, file, needle string) int {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(viewCorpus, file))

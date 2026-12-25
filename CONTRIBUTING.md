@@ -31,7 +31,7 @@
 
 ### Go モジュール
 
-リポジトリのルートは Go モジュールではありません（`go.mod` を持たない）。Go モジュールは `main`、Go 実装を持つ各 `plugins/<名前>`、`plugins/go/runtime`、`tests`、`tools/selfgen` ごとに独立しています。
+リポジトリのルートは Go モジュールではありません（`go.mod` を持たない）。Go モジュールは `main`、Go 実装を持つ各 `plugins/<名前>`、`plugins/go/runtime`、コーパス `view` のテスト用プラグイン `cli/tests/corpus/view/plugins/view-dump`、`tests`、`tools/selfgen` ごとに独立しています。
 
 - **全モジュール一括実行**: `Makefile` の `MODULES` に対して `make build` / `make vet` / `make test` / `make tidy` を実行します（全モジュール漏れは `tests/deps_test.go` の `TestModulesInMakefile` が検証）。単一モジュール確認はそのディレクトリ配下で `go test ./...` を実行します。
 - **`go.mod` の `replace` 規約**: リポジトリ内の別モジュールを `require`（`v0.0.0`）するときは、間接依存も含めて同一 `go.mod` に相対パス `replace` を書きます（`tests/deps_test.go` の `TestModuleRequires` が検証）。
@@ -181,10 +181,10 @@ make generate && git diff --exit-code
 | 置き場 | 検証対象 |
 |---|---|
 | `main/internal/<パッケージ>/` | 本体パッケージ単体（構文・意味解析・検査・プラグイン・LSP 等） |
-| `main/tests/` | 本体の振る舞い（規則テスト、`corpus/` コーパス、自己検査、`View`、診断コード一致） |
+| `main/tests/` | 本体の振る舞い（規則テスト、コーパスのテスト、自己検査、`View`、診断コード一致） |
 | `plugins/<名前>/` | プラグイン単体・統合テスト（`requirements_test.go`、テストファイルのみ `main/hozotest` を import 可） |
 | `tests/`（ルート） | リポジトリ横断規約（依存表・`go.mod`・生成物・ADR・サンプル・プラグイン診断 E2E） |
-| `cli/tests/`、`apps/<ツール>/tests/` | Rust 再構築クレートの要求テスト（`requirements.rs`）・葉の単体テスト（`testkit.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`、`apps/lint/tests/rules.rs`、`cli/tests/rules.rs`）。規則テストの例は `apps/lint/tests/rules/` にあり、Go の `TestRules` もそこを読む。Rust 移行に伴い `corpus/`・`fakeplugin` は該当クレート配下へ段階移行する |
+| `cli/tests/`、`apps/<ツール>/tests/` | Rust 再構築クレートの要求テスト（`requirements.rs`）・葉の単体テスト（`testkit.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`、`apps/lint/tests/rules.rs`、`cli/tests/rules.rs`）。規則テストの例は `apps/lint/tests/rules/` にあり、Go の `TestRules` もそこを読む。コーパスは `cli/tests/corpus/` にあり、Go のテスト（`main/tests/`）もそこを読む。Rust 移行に伴い `fakeplugin` は該当クレート配下へ段階移行する |
 
 - 移行期間中は `hozoc-old`（Go）と `hozoc`（Rust）を分けて運用し、Go ハーネスのサブテスト先頭にコマンド名（例: `TestRules/hozoc-old/...`）を付けます。
 
@@ -199,7 +199,7 @@ make generate && git diff --exit-code
   - Go: `TestRules` が、例ごとの一時プロジェクトで `hozoc-old build --no-emit --format json` を走らせ、診断の集合を厳密比較します。
   - Rust の IR 生成とリンター: `passing!` 一覧の規則ごとに、`apps/analyzer/tests/rules.rs` が `hozo.analyzer.parse` を、`apps/lint/tests/rules.rs` が、IR を渡したリンターのパスの葉を、直接検証します。一覧のコードの診断は、すべての規則の例で、注釈と比べます。
   - Rust の CLI: `cli/tests/rules.rs` が、すべての例を、例ごとの一時プロジェクトで `hozoc::run`（`build --no-emit`）に通し、表示した診断を、件数も含めて注釈と比べ、終了コードも確かめます。
-- **コーパスとゴールデン（`main/tests/corpus/<名前>/`）**: `design`・`state`・`units`・`view`・`model`・`calls` の各コーパスで `check.txt` / `emit/` ゴールデンと生成 Go の `go vet`、および `hozoc build --no-emit` と LSP `publishDiagnostics` の一致を検証します。ゴールデン更新は対象モジュールで `go test ./... -update` を実行し、差分を仕様に照らしてレビューします。
+- **コーパスとゴールデン（`cli/tests/corpus/<名前>/`）**: `design`・`state`・`units`・`view`・`model`・`calls` の各コーパスで `check.txt` / `emit/` ゴールデンと生成 Go の `go vet`、および `hozoc build --no-emit` と LSP `publishDiagnostics` の一致を検証します。ゴールデン更新は`main` で `go test ./... -update` を実行し、差分を仕様に照らしてレビューします。
   - Rust の CLI: `cli/tests/corpus.rs` が、各コーパスを作業ディレクトリにして実行ファイル `hozoc`（`build --no-emit`）を走らせ、標準出力を `check.txt` と比べます。リポジトリの `plugins/` は `HOZO_PLUGIN_PATH` で渡します。
 - **文書とコードの一致**:
   - 規則テスト網羅（`main/tests/rules_test.go`）

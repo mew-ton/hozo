@@ -251,10 +251,10 @@ func (c *testClient) shutdown() {
 	}
 }
 
-// corpusDir は main/tests/corpus/design の絶対パス。
+// corpusDir は cli/tests/corpus/design の絶対パス。
 func corpusDir(t *testing.T) string {
 	t.Helper()
-	dir, err := filepath.Abs(filepath.Join("..", "..", "tests", "corpus", "design"))
+	dir, err := filepath.Abs(filepath.Join("..", "..", "..", "cli", "tests", "corpus", "design"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -333,7 +333,7 @@ namespace server {
 }
 `
 
-// corpusWithWarning は main/tests/corpus/design の直下のファイルを一時ディレクトリに写し、warn.hozo（warnFile）を足した
+// corpusWithWarning は cli/tests/corpus/design の直下のファイルを一時ディレクトリに写し、warn.hozo（warnFile）を足した
 // プロジェクトのルート。
 func corpusWithWarning(t *testing.T) string {
 	t.Helper()

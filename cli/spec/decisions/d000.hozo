@@ -274,7 +274,7 @@ namespace hozo.decisions.hozoc {
      * - ホームのディレクトリの下（`~/.hozo/plugins`）は、探さない（未決: #732）。
      *
      * @adr.context 決定 CLI_ADR11 は、探す所を、設定の `plugin_dirs` だけにしていた: コマンドラインに、環境変数を読む口が
-     *   なかった。語彙 `cli` の `@cli.env` は、環境変数の値を、入力のフィールドにする。コーパス（`main/tests/corpus/`）は、
+     *   なかった。語彙 `cli` の `@cli.env` は、環境変数の値を、入力のフィールドにする。コーパス（`cli/tests/corpus/`）は、
      *   リポジトリの `plugins/` を、環境変数 `HOZO_PLUGIN_PATH` で受け取る。
      * @adr.consequence プロジェクトの外に入れたプラグインの語彙と、トランスパイラを、設定に置き場を書かずに、使える。
      *   環境変数のディレクトリの下のマニフェストの診断は、パスが、環境変数に書いたとおりの綴りで始まる。

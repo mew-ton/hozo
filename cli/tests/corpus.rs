@@ -1,4 +1,4 @@
-//! コーパスのテスト: コーパス（`main/tests/corpus/<名前>/`）を作業ディレクトリにして、実行ファイル `hozoc` の
+//! コーパスのテスト: コーパス（`cli/tests/corpus/<名前>/`）を作業ディレクトリにして、実行ファイル `hozoc` の
 //! `build --no-emit` を走らせ、標準出力が、期待出力（`testdata/expected/check.txt`）と、同じであることを確かめる。
 //!
 //! - リポジトリの `plugins/` は、環境変数 `HOZO_PLUGIN_PATH` で渡す。
@@ -19,7 +19,7 @@ fn corpora_match_expected_check() {
     let plugins = repository().join("plugins").canonicalize().unwrap();
     let mut failures = Vec::new();
     for name in CORPORA {
-        let root = repository().join("main/tests/corpus").join(name);
+        let root = repository().join("cli/tests/corpus").join(name);
         let want = fs::read_to_string(root.join("testdata/expected/check.txt")).unwrap();
         let output = Command::new(env!("CARGO_BIN_EXE_hozoc"))
             .args(["build", "--no-emit"])
@@ -41,7 +41,7 @@ fn corpora_match_expected_check() {
 
 #[test]
 fn every_corpus_is_listed() {
-    let mut found: Vec<String> = fs::read_dir(repository().join("main/tests/corpus"))
+    let mut found: Vec<String> = fs::read_dir(repository().join("cli/tests/corpus"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();

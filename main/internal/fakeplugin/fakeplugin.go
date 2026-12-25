@@ -97,7 +97,7 @@ func PlaceAt(path string) error {
 	return out.Close()
 }
 
-// DesignDecorators は設計コーパス（main/tests/corpus/design）で使われる非 @hint・本体なしデコレータ FQN 一覧。
+// DesignDecorators は設計コーパス（cli/tests/corpus/design）で使われる非 @hint・本体なしデコレータ FQN 一覧。
 // ダミートランスパイラ実行時に CFG_REQ19 が混ざるのを避けるため interprets に渡す。
 var DesignDecorators = []string{
 	"client.ignoreFailure", "client.unavailableOnFailure",

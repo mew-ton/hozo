@@ -16,7 +16,7 @@ import (
 // すべての .hozo が構文エラーなしに解析できることを確かめる。
 func TestParseAllHozo(t *testing.T) {
 	var files []string
-	for _, pattern := range []string{"corpus/*/*.hozo", "../plugins/*/*.hozo", "../plugins/*/spec/*.hozo"} {
+	for _, pattern := range []string{"../../cli/tests/corpus/*/*.hozo", "../plugins/*/*.hozo", "../plugins/*/spec/*.hozo"} {
 		m, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)
