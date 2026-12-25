@@ -1061,6 +1061,28 @@ impl Requirements for Cli {
         );
 
         t.case(
+            "plugin_dirs の絶対パスは、hozo.toml の診断で、終わり方は、設定の誤り。その場所のプラグインは、入っていない",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "")
+                    .manifest("../ext/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../ext/http/spec/v.hozo", "v");
+                let config = format!(
+                    "[hozo]\nplugin_dirs = [\"{}\"]\nvocabularies = [\"http\"]\n",
+                    p.outside("ext")
+                );
+                assert!(config.contains("[\"/"), "{config}");
+                p.file("hozo.toml", &config);
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[]);
+                got.assert_misconfigured(
+                    &["hozo.toml: error[CFG_REQ20]: ", "hozo.toml: error[CFG_REQ3]: "],
+                    "2 errors, 0 warnings",
+                );
+            },
+        );
+
+        t.case(
             "マニフェストの vocabulary の、畳めるパスは、畳んだ場所を読み、畳んだパスで出す",
             || {
                 let p = Project::new();

@@ -194,6 +194,7 @@ func TestDiagnostics(t *testing.T) {
 		{"in wrong type", unit + "in = \"*.hozo\"\n", []string{"CFG_REQ3"}, 0},
 		{"sources wrong type", "[hozo]\nsources = \"**/*.hozo\"\n", []string{"CFG_REQ3"}, 0},
 		{"plugin_dirs wrong type", "[hozo]\nplugin_dirs = [1]\n", []string{"CFG_REQ3"}, 0},
+		{"plugin_dirs absolute", "[hozo]\nplugin_dirs = [\"a\", \"/abs/p\", \"/\"]\n", []string{"CFG_REQ3", "CFG_REQ3"}, 0},
 		{"projects wrong type", "[hozo]\nprojects = \"../b\"\n", []string{"CFG_REQ3"}, 0},
 		{"imports wrong type", "[hozo]\nimports = [1]\n", []string{"CFG_REQ3"}, 0},
 		{"max_bindings wrong type", "[hozo]\nmax_bindings = \"5\"\n", []string{"CFG_REQ3"}, 0},
@@ -473,5 +474,16 @@ func TestProjectOptionsDiagnostics(t *testing.T) {
 				t.Fatalf("codes = %v（期待は %s）: %+v", got, tc.code, diags)
 			}
 		})
+	}
+}
+
+// plugin_dirs の絶対パスの要素は、探す場所に入れない。ほかの要素は、書いた順のまま。
+func TestLoadDropsAbsolutePluginDirs(t *testing.T) {
+	cfg, diags := Load(write(t, "[hozo]\nplugin_dirs = [\"a\", \"/abs/p\", \"../b\", \"/\"]\n"))
+	if len(diags) != 2 {
+		t.Fatalf("diags = %v, want 2", diags)
+	}
+	if want := []string{"a", "../b"}; !reflect.DeepEqual(cfg.Hozo.PluginDirs, want) {
+		t.Errorf("PluginDirs = %v, want %v", cfg.Hozo.PluginDirs, want)
 	}
 }

@@ -678,11 +678,11 @@ impl Requirements for Config {
         t.case(
             "plugin_dirs の要素は、綴りを畳む: 空の要素と . を落とし、<名前>/.. を消す。頭の .. と / は残す",
             || {
-                let dirs = "\"./plugins/\", \"sub/../plugins\", \"a//b/./c\", \"../shared/x/..\", \"../../up\", \"/abs/./p/\", \"./\", \"a/..\", \"a/../..\", \"/../x\"";
+                let dirs = "\"./plugins/\", \"sub/../plugins\", \"a//b/./c\", \"../shared/x/..\", \"../../up\", \"./\", \"a/..\", \"a/../..\"";
                 assert_keys(
                     &format!("[hozo]\nplugin_dirs = [{dirs}]\nvocabularies = [\"./http\"]\n"),
                     (
-                        &["plugins", "plugins", "a/b/c", "../shared", "../../up", "/abs/p", ".", ".", "..", "/x"],
+                        &["plugins", "plugins", "a/b/c", "../shared", "../../up", ".", ".", ".."],
                         &["./http"],
                     ),
                 );
@@ -691,11 +691,29 @@ impl Requirements for Config {
         t.case(
             "plugin_dirs の、畳むと要素が残らない綴りと、.. だけの綴り",
             || {
-                let dirs = "\"\", \"/\", \"//\", \"/..\", \"..\", \"./..\", \"a/../../b\"";
+                let dirs = "\"\", \"..\", \"./..\", \"a/../../b\"";
                 assert_keys(
                     &format!("[hozo]\nplugin_dirs = [{dirs}]\n"),
-                    (&[".", "/", "/", "/", "..", "..", "../b"], &[]),
+                    (&[".", "..", "..", "../b"], &[]),
                 );
+            },
+        );
+        t.case(
+            "plugin_dirs の / で始まる要素は、要素ごとに、診断を一つ返し、pluginDirs に入れない。ほかの要素と鍵は、そのまま",
+            || {
+                let got = load(
+                    "[hozo]\nplugin_dirs = [\"a\", \"/abs/p\", \"../b\", \"/\", \"//c/..\"]\nvocabularies = [\"http\"]\n",
+                );
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH), ("CFG_REQ3", PATH)],
+                );
+                assert_eq!(got.plugin_dirs, strings(&["a", "../b"]));
+                assert_eq!(got.vocabularies, strings(&["http"]));
+                for written in ["\"/abs/p\"", "\"/\"", "\"//c/..\""] {
+                    let named = |d: &Diagnostic| d.message.contains(written);
+                    assert_eq!(got.diagnostics.iter().filter(|d| named(d)).count(), 1, "{written}: {got:?}");
+                }
             },
         );
         t.case("鍵がなければ、空", || {
