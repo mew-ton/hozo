@@ -83,7 +83,7 @@ impl<'d> Known<'d> {
     }
 
     /// 例外を対象にする分類。
-    fn failures(&self, name: &str) -> Option<&'d Classify> {
+    fn exception_classify(&self, name: &str) -> Option<&'d Classify> {
         match self.first.get(name) {
             Some((_, Decl::Classify(classify))) => Some(classify)
                 .filter(|classify| matches!(classify.subject, ClassifySubject::Exception(_))),
@@ -160,7 +160,7 @@ impl Found<'_, '_> {
         }
     }
 
-    /// 受けた例外の投げ直しは、例外を名指さない。
+    /// `throw` が名指す例外と、その引数の型。受けた例外の投げ直しは、例外を名指さない。
     fn throw(&mut self, throw: &ThrowBody) {
         self.decl(&throw.exception);
         if let Some(exception) = self.known.exception(&throw.exception) {
@@ -199,6 +199,9 @@ impl Found<'_, '_> {
                     if let Some(expr) = &val.expr {
                         self.expr(expr);
                     }
+                    if let Some(type_) = &val.type_ {
+                        self.type_(type_);
+                    }
                 }
                 Statement::Assign(assign) => self.expr(&assign.expr),
                 Statement::Collect(collect) => self.expr(&collect.expr),
@@ -221,18 +224,18 @@ impl Found<'_, '_> {
     }
 
     /// 本体の `match` に使う、述語で決まる分類と、例外の分類のアームが受けるケースの例外。
-    fn classifies(&mut self, statements: &[Statement]) {
+    fn matched(&mut self, statements: &[Statement]) {
         let mut found = Vec::new();
         matches(statements, &mut found);
         for match_ in found {
             if let Some(classify) = self.known.predicate(&match_.classify) {
                 self.decl(&classify.name);
             }
-            let Some(failures) = self.known.failures(&match_.classify) else {
+            let Some(classify) = self.known.exception_classify(&match_.classify) else {
                 continue;
             };
             for arm in &match_.arms {
-                for case in failures
+                for case in classify
                     .cases
                     .iter()
                     .filter(|case| arm.cases.contains(&case.name))
@@ -306,7 +309,7 @@ impl Found<'_, '_> {
                 match &op.body {
                     Some(body) => {
                         self.statements(&body.statements);
-                        self.classifies(&body.statements);
+                        self.matched(&body.statements);
                     }
                     None => {
                         if let Some(returns) = &op.returns {

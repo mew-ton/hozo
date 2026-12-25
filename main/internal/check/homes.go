@@ -298,23 +298,27 @@ func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
 			narrowing(x.Returns)
 			break
 		}
-		eachCall(x.Body, func(c *ir.Call) {
-			if callee := ix.op(c.CalledOp()); callee != nil {
-				signature(callee)
-			}
-		}, func(t *ir.ThrowBody) {
-			// 受けた例外の投げ直しは、例外を名指さない
-			decl(t.Exception)
-			if thrown, ok := ir.As[ir.Exception](ix.decls[t.Exception]); ok {
-				params(thrown.Params)
-			}
+		eachStep(x.Body, steps{
+			call: func(c *ir.Call) {
+				if callee := ix.op(c.CalledOp()); callee != nil {
+					signature(callee)
+				}
+			},
+			val: typ,
+			throw: func(t *ir.ThrowBody) {
+				// 受けた例外の投げ直しは、例外を名指さない
+				decl(t.Exception)
+				if thrown, ok := ir.As[ir.Exception](ix.decls[t.Exception]); ok {
+					params(thrown.Params)
+				}
+			},
 		})
 		eachMatch(x.Body, func(m *ir.Match) {
 			cl, ok := ir.As[ir.Classify](ix.decls[m.Classify])
 			if !ok {
 				return
 			}
-			if cl.DecidedBy == ir.DecidedPredicate {
+			if _, isState := cl.SubjectStates(); cl.DecidedBy == ir.DecidedPredicate && !isState {
 				decl(cl.Name)
 			}
 			for _, arm := range m.Arms {
@@ -332,21 +336,29 @@ func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
 	return out
 }
 
-// eachCall は配線の本体が呼ぶ op を fn に、throw を thrown に、書いた順に渡す。match は、アームを書いた順に、ブロックのアームは、中の文の順に辿る。
-func eachCall(w *ir.Wiring, fn func(c *ir.Call), thrown func(t *ir.ThrowBody)) {
+// steps は、配線の本体の文から拾うもの: 呼び出し、val の型、throw。
+type steps struct {
+	call  func(c *ir.Call)
+	val   func(t ir.Type)
+	throw func(t *ir.ThrowBody)
+}
+
+// eachStep は配線の本体の、呼び出し、val の型、throw を、書いた順に渡す。match は、アームを書いた順に、ブロックのアームは、中の文の順に辿る。
+// val は、入れる式の後に、型。
+func eachStep(w *ir.Wiring, to steps) {
 	var stmts func(list []ir.Statement)
 	var expr func(e ir.Expr)
 	expr = func(e ir.Expr) {
 		switch x := e.(type) {
 		case ir.CallExpr:
-			fn(&x.Call)
+			to.call(&x.Call)
 		case ir.MatchExpr:
 			for j := range x.Match.Arms {
 				switch body := x.Match.Arms[j].Body.(type) {
 				case ir.CallExpr:
-					fn(&body.Call)
+					to.call(&body.Call)
 				case ir.ThrowBody:
-					thrown(&body)
+					to.throw(&body)
 				case ir.BlockBody:
 					stmts(body.Statements)
 					if body.Value != nil {
@@ -369,10 +381,13 @@ func eachCall(w *ir.Wiring, fn func(c *ir.Call), thrown func(t *ir.ThrowBody)) {
 				stmts(s.Body)
 				stmts(s.Catch.Body)
 			case ir.ThrowStmt:
-				thrown(&s.Throw)
+				to.throw(&s.Throw)
 			default:
 				if e, _, ok := stmtExpr(st); ok {
 					expr(e)
+				}
+				if v, isVal := st.(ir.ValStmt); isVal {
+					to.val(v.Type)
 				}
 			}
 		}
