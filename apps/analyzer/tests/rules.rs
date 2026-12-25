@@ -311,7 +311,8 @@ fn elsewhere_examples_are_skipped() {
             "CFG_REQ23/ng_2",
             "CFG_REQ23/ok_1",
             "CFG_REQ24/ng_1",
-            "CFG_REQ24/ok_1"
+            "CFG_REQ24/ok_1",
+            "CFG_REQ3/ng_11.hozo"
         ]
     );
 }

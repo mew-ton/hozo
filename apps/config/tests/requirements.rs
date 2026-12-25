@@ -2680,6 +2680,13 @@ impl Requirements for Config {
                 let indexes: Vec<i64> = units.iter().map(|unit| unit.index).collect();
                 assert_eq!(indexes, vec![2]);
                 assert_eq!(units[0].scope, strings(&["spec/*.hozo"]));
+                let got = load(&format!("{good}\n{bad}"));
+                for written in ["\"/abs/*.hozo\"", "\"/b\""] {
+                    let named = |d: &Diagnostic| d.message.contains(written) && d.message.contains("2 番目");
+                    assert_eq!(got.diagnostics.iter().filter(|d| named(d)).count(), 1, "{written}: {got:?}");
+                }
+                // 文字列の配列でない in は、型の診断だけ
+                assert_eq!(read("[[emit]]\nin = [\"/abs/*.hozo\", 1]\n", 1), vec![]);
             },
         );
         t.case(

@@ -1667,6 +1667,19 @@ func TestProjectsNamespacesOpen(t *testing.T) {
 	if m, _ := p.Sema.Program.Lookup("b.Item").(ir.Model); m.Project == nil {
 		t.Error("相手が後ろ: 表に残った b.Item が、読む側の宣言")
 	}
+	// 絶対パスで書いた相手は、頭の / を落とした場所に hozo.toml があっても、読まない
+	abs := t.TempDir()
+	write(t, filepath.Join(abs, "z", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(abs, "z", "z.hozo"), "namespace b {\n  export model Item { id: string; }\n}\n")
+	write(t, filepath.Join(abs, "hozo.toml"), "[hozo]\nsources = [\"a.hozo\"]\nprojects = [\"/z\"]\n")
+	write(t, filepath.Join(abs, "a.hozo"), "namespace a {\n  model Use { id: string; }\n}\n")
+	p = LoadWith(Options{Root: abs, NoPlugins: true})
+	if got := strings.Join(located(p), ","); got != "CFG_REQ22@hozo.toml" {
+		t.Errorf("絶対パスの相手: located = %v, want [CFG_REQ22@hozo.toml]\n%s", got, text(p))
+	}
+	if !strings.Contains(text(p), `"/z"`) || p.Sema.Program.Lookup("b.Item") != nil {
+		t.Errorf("絶対パスの相手: 診断が書いた綴りを言わないか、相手を読んだ\n%s", text(p))
+	}
 	// 二つの相手から読んだ宣言が、同じ名前
 	top := filepath.Dir(dir)
 	write(t, filepath.Join(top, "c", "hozo.toml"), "[hozo]\n")
