@@ -57,16 +57,20 @@ impl generated::Leaves for Config {
         let sources = key("sources").unwrap_or_else(default_sources);
         let imports = key("imports").unwrap_or_default();
         let projects = key("projects").unwrap_or_default();
-        let written = key("plugin_dirs").unwrap_or_default();
+        let plugin_dirs = key("plugin_dirs").unwrap_or_default();
         let vocabularies = key("vocabularies").unwrap_or_default();
-        let mut plugin_dirs = Vec::new();
-        for dir in &written {
-            if dir.starts_with('/') {
-                reject(format!("`hozo.plugin_dirs` の {dir:?} が、絶対パス（プロジェクトのルートからの相対パスで書く）"));
-            } else {
-                plugin_dirs.push(folded(dir));
+        let mut relative = |name: &str, written: Vec<String>| -> Vec<String> {
+            let (absolute, kept): (Vec<String>, Vec<String>) =
+                written.into_iter().partition(|each| is_absolute(each));
+            for each in absolute {
+                reject(absolute_message(&format!("`hozo.{name}`"), &each));
             }
-        }
+            kept
+        };
+        let sources = relative("sources", sources);
+        let imports = relative("imports", imports);
+        let plugin_dirs = relative("plugin_dirs", plugin_dirs);
+        let plugin_dirs = plugin_dirs.iter().map(|dir| folded(dir)).collect();
         let mut limit = |name: &str, default: i64| -> i64 {
             let Some(value) = hozo.and_then(|hozo| hozo.get(name)) else {
                 return default;
@@ -651,6 +655,15 @@ impl generated::PathsCases for Config {
     fn straying(&self, v: &Manifest) -> Result<bool, Error> {
         Ok(v.vocabulary.iter().any(|path| strays(path)))
     }
+}
+
+pub(crate) fn is_absolute(written: &str) -> bool {
+    written.starts_with('/')
+}
+
+/// 絶対パスを書いた鍵 `place` の診断の文（CFG_REQ3）。
+pub(crate) fn absolute_message(place: &str, written: &str) -> String {
+    format!("{place} の {written:?} が、絶対パス（プロジェクトのルートからの相対パスで書く）")
 }
 
 /// 相対パスの綴りを畳む: 空の要素と `.` を落とし、`<名前>/..` を消す。頭の `..` は残す（CONFIG_REQ5）。
