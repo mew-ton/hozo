@@ -109,7 +109,7 @@ pub struct Loaded {
     pub imports: Vec<String>,
     /// 別のプロジェクトのディレクトリ（`[hozo].projects`。プロジェクトのルートからの相対パス）
     pub projects: Vec<String>,
-    /// プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス）
+    /// プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス）。綴りは、畳んだもの（Requirement.CONFIG_REQ5）
     pub plugin_dirs: Vec<String>,
     /// 語彙を読むプラグインの名前（`[hozo].vocabularies`）
     pub vocabularies: Vec<String>,

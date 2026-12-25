@@ -27,6 +27,9 @@ pub trait Requirements {
     ///
     /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
     /// - 設定のファイルがないときと、TOML として読めないときも、空。
+    /// - `plugin_dirs` の要素は、パスの綴りを畳む（決定 CONFIG_ADR12）: `/` で分けた要素のうち、空のものと `.` を落とし、
+    ///   `<名前>/..` を消す。頭の `..` と、絶対パスの頭の `/` は、残す。要素が残らなければ、`.`。`./plugins/`、
+    ///   `sub/../plugins` は、どちらも `plugins`。
     /// 指している設計: hozo.config.load
     fn config_req5(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの: 葉 `nearest` が選んだマニフェストのうち、

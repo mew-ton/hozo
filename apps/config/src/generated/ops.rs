@@ -245,7 +245,10 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.manifestPath"))
     }
 
-    /// files_of はプラグイン一つが配る語彙のファイル。書いた順
+    /// files_of はプラグイン一つが配る語彙のファイル。書いた順。
+    ///
+    /// マニフェストからの相対パスは、`location` でも `path` でも、綴りを畳む（`plugin_dirs` と同じ畳み方:
+    /// Requirement.CONFIG_REQ5）: `sub/../spec/a.hozo` は、`spec/a.hozo`。
     fn files_of(&self, plugin: &Manifest) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.filesOf"))
     }
@@ -701,7 +704,10 @@ impl Impl {
         self.leaves.manifest_path(plugin)
     }
 
-    /// files_of はプラグイン一つが配る語彙のファイル。書いた順
+    /// files_of はプラグイン一つが配る語彙のファイル。書いた順。
+    ///
+    /// マニフェストからの相対パスは、`location` でも `path` でも、綴りを畳む（`plugin_dirs` と同じ畳み方:
+    /// Requirement.CONFIG_REQ5）: `sub/../spec/a.hozo` は、`spec/a.hozo`。
     pub(crate) fn files_of(&self, plugin: &Manifest) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
         self.leaves.files_of(plugin)
     }
