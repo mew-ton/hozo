@@ -267,6 +267,7 @@ namespace hozo.decisions.hozoc {
      *
      * - 環境変数の値は、コマンドの入力のフィールド（`@cli.env`）で受け取り、葉 `searchDirs` が、探すディレクトリの並びにする。
      *   葉は、プロセスの環境を、読まない。
+     * - 関数 `run` は、環境変数を読む関数も、受け取る。プロセスの環境を読むのは、実行ファイルの入口（`src/main.rs`）だけ。
      * - 同じ名前のプラグインが、二つのディレクトリにあれば、先に探したものを使う（`hozo.config.installed`）。
      * - 設定のファイルがなければ、探さない。
      * - 仕様のファイルから除くのは、設定の `plugin_dirs` の下だけ。
@@ -277,11 +278,12 @@ namespace hozo.decisions.hozoc {
      *   リポジトリの `plugins/` を、環境変数 `HOZO_PLUGIN_PATH` で受け取る。
      * @adr.consequence プロジェクトの外に入れたプラグインの語彙と、トランスパイラを、設定に置き場を書かずに、使える。
      *   環境変数のディレクトリの下のマニフェストの診断は、パスが、環境変数に書いたとおりの綴りで始まる。
+     *   環境変数のディレクトリが、作業ディレクトリの下にあって、設定の `sources` が、その下の語彙のファイルに合えば、
+     *   そのファイルは、語彙としても、仕様としても読まれる。
      * @adr.alternative コーパスの設定に、`plugin_dirs` で、リポジトリの `plugins/` を書く: コーパスを、別の場所に写すテストで、
      *   相対パスが、変わる
-     * @adr.alternative ホームのディレクトリの下も、探す: ホームのディレクトリの決め方（OS ごとの環境変数）を、入力に持つことになる
      */
-    @adr.amends(Decision000.CLI_ADR11)
+    @adr.amends(Decision000.CLI_ADR7, Decision000.CLI_ADR11)
     @adr.proposed
     CLI_ADR16;
   }

@@ -369,7 +369,7 @@ namespace hozo.config {
   model Manifest {
     /** プラグインの名前: マニフェストのあるディレクトリの名前 */
     plugin: string;
-    /** マニフェストのあるディレクトリ。プロジェクトのルートからの相対パス */
+    /** マニフェストのあるディレクトリ。綴りは、マニフェストのファイルのパスのとおり（プロジェクトのルートからの相対パスか、絶対パス） */
     dir: string;
     /** 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順 */
     vocabulary: string[];
@@ -387,11 +387,11 @@ namespace hozo.config {
    * プラグインごとに、使うマニフェストのファイルを選ぶ: `<ディレクトリ>/<名前>/hozo-plugin.toml`。同じ名前が、二つ以上の
    * ディレクトリにあれば、`dirs` の順で、最初のもの。並びは、`manifests` の順。
    *
-   * - `dirs` にないディレクトリのマニフェストは、`dirs` のどのディレクトリのものよりも、後。その中では、`manifests` の順で、
-   *   最初のもの。
+   * - 同じ名前のうち、`dirs` のディレクトリのものがあれば、`dirs` にないディレクトリのものは、選ばない。どれも `dirs` に
+   *   なければ、`manifests` の順で、最初のもの。
    *
    * @param dirs プラグインを探すディレクトリ
-   * @param manifests そのディレクトリの下の、マニフェストのファイル
+   * @param manifests マニフェストのファイル
    */
   fn nearest(dirs: string[], manifests: hozo.common.SourceFile[]): hozo.common.SourceFile[];
 
@@ -592,7 +592,7 @@ namespace hozo.config {
 
   /** 読む語彙のファイル一つ */
   export model VocabularyFile {
-    /** ファイルの場所。プロジェクトのルートからの相対パス */
+    /** ファイルの場所。プロジェクトのルートからの相対パスか、絶対パス（`Manifest.dir` の綴りで始まる） */
     location: string;
     /** 診断と IR に出すパス: `hozo:plugin/<プラグインの名前>/<マニフェストからの相対パス>` */
     path: string;

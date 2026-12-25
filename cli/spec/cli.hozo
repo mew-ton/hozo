@@ -23,8 +23,7 @@ namespace hozo.cli {
      *   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
      * - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
      * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
-     * - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR11、
-     *   CLI_ADR16）。
+     * - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR16）。
      * - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
      *   続けて並べる（配線 `selection`）。
      * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
@@ -88,7 +87,7 @@ namespace hozo.cli {
   export model BuildInput {
     /** 検査だけをして、出力しない。`--no-emit=false` は、未決: #732 */
     @cli.flag("no-emit") @cli.required noEmit: boolean;
-    /** プラグインを探す、プロジェクトの外のディレクトリ。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける */
+    /** プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける */
     @cli.env("HOZO_PLUGIN_PATH") pluginPath: string?;
   }
 
@@ -176,7 +175,7 @@ namespace hozo.cli {
 
   /**
    * プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
-   * `dirs` に書いたとおり
+   * `dirs` に書いたとおり。並びは、`dirs` の順で、その中は、名前の辞書順
    *
    * 未決: #732
    *
