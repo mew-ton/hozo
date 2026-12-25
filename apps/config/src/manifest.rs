@@ -61,12 +61,37 @@ fn fits(value: &Value, kind: Kind) -> bool {
     }
 }
 
-/// どの鍵も `known` にあり、値の型が合うか。
-fn shaped(table: &Table, known: &[(&str, Kind)]) -> bool {
-    table.iter().all(|(key, value)| {
-        let kind = known.iter().find(|(name, _)| name == key);
-        kind.is_some_and(|(_, kind)| fits(value, *kind))
-    })
+/// 読めない理由。メッセージの、パスの後ろに続ける文。
+type Reason = String;
+
+/// どの鍵も `known` にあり、値の型が合うか。`place` は、理由に書く、表の呼び名。
+fn shaped(table: &Table, known: &[(&str, Kind)], place: &str) -> Result<(), Reason> {
+    for (key, value) in table {
+        match known.iter().find(|(name, _)| name == key) {
+            None => return Err(format!("{place}に、知らない鍵 `{key}` がある")),
+            Some((_, kind)) if !fits(value, *kind) => {
+                return Err(format!("{place}の鍵 `{key}` の、値の型が違う"));
+            }
+            Some(_) => {}
+        }
+    }
+    Ok(())
+}
+
+/// 空でない文字列の鍵。
+fn required<'t>(table: &'t Table, key: &str, place: &str) -> Result<&'t str, Reason> {
+    text(table, key).ok_or_else(|| format!("{place}の鍵 `{key}` が、ないか、空"))
+}
+
+/// 並びの鍵に、空の文字列も、同じ要素の繰り返しも、ないこと。
+fn listed(items: &[String], key: &str, place: &str) -> Result<(), Reason> {
+    if distinct(items) {
+        Ok(())
+    } else {
+        Err(format!(
+            "{place}の鍵 `{key}` に、空の文字列か、同じ要素の繰り返しがある"
+        ))
+    }
 }
 
 fn texts(table: &Table, key: &str) -> Vec<String> {
@@ -92,23 +117,31 @@ fn distinct(items: &[String]) -> bool {
         .all(|item| !item.is_empty() && seen.insert(item))
 }
 
-fn transpiler(table: &Table) -> Option<Transpiler> {
-    if !shaped(table, TRANSPILER) {
-        return None;
-    }
-    let name = text(table, "name")?.to_string();
+fn transpiler(table: &Table) -> Result<Transpiler, Reason> {
+    const PLACE: &str = "`[[transpiler]]` ";
+    shaped(table, TRANSPILER, PLACE)?;
+    let name = required(table, "name", PLACE)?.to_string();
+    let language = required(table, "language", PLACE)?.to_string();
     let requires = texts(table, "requires");
     let seams = texts(table, "seams");
     let interprets = texts(table, "interprets");
-    let sound = distinct(&requires)
-        && !requires.contains(&name)
-        && distinct(&seams)
-        && distinct(&interprets)
-        && !interprets.iter().any(|fqn| seams.contains(fqn));
-    sound.then_some(Transpiler {
+    listed(&requires, "requires", PLACE)?;
+    if requires.contains(&name) {
+        return Err(format!(
+            "{PLACE}の鍵 `requires` に、自分の名前 `{name}` がある"
+        ));
+    }
+    listed(&seams, "seams", PLACE)?;
+    listed(&interprets, "interprets", PLACE)?;
+    if let Some(both) = interprets.iter().find(|fqn| seams.contains(fqn)) {
+        return Err(format!(
+            "{PLACE}の鍵 `seams` と `interprets` の両方に、`{both}` がある"
+        ));
+    }
+    Ok(Transpiler {
         name,
         requires,
-        language: text(table, "language")?.to_string(),
+        language,
         seams,
         interprets,
         unsupported: texts(table, "unsupported"),
@@ -123,40 +156,57 @@ fn launched(root: &Table) -> bool {
         || formats.is_some_and(|table| !texts(table, "formats").is_empty())
 }
 
-fn sections(root: &Table) -> bool {
-    let part = |key: &str, known: &[(&str, Kind)]| match root.get(key).and_then(Value::as_table) {
-        Some(table) => shaped(table, known),
-        None => true,
-    };
-    let read = match root.get("read").and_then(Value::as_table) {
-        Some(table) => {
-            let namespaces = texts(table, "namespaces");
-            !namespaces.is_empty() && distinct(&namespaces)
+fn sections(root: &Table) -> Result<(), Reason> {
+    for (key, known) in [("read", READ), ("import", IMPORT), ("coverage", COVERAGE)] {
+        if let Some(table) = root.get(key).and_then(Value::as_table) {
+            shaped(table, known, &format!("`[{key}]` "))?;
         }
-        None => true,
-    };
-    part("read", READ) && part("import", IMPORT) && part("coverage", COVERAGE) && read
+    }
+    if let Some(table) = root.get("read").and_then(Value::as_table) {
+        let namespaces = texts(table, "namespaces");
+        if namespaces.is_empty() {
+            return Err("`[read]` の鍵 `namespaces` が、ないか、空".to_string());
+        }
+        listed(&namespaces, "namespaces", "`[read]` ")?;
+    }
+    Ok(())
 }
 
-pub(crate) fn manifest(file: &SourceFile) -> Option<Manifest> {
-    let root: Table = file.content.parse().ok()?;
-    if !shaped(&root, ROOT) || !sections(&root) {
-        return None;
-    }
-    let wasm = match root.get("wasm").and_then(Value::as_str) {
-        Some(path) => !strays(path),
-        None => !launched(&root),
+/// マニフェストか、読めない理由。理由は、最初に当たった決まり。
+pub(crate) fn read(file: &SourceFile) -> Result<Manifest, Reason> {
+    let root: Table = match file.content.parse() {
+        Ok(root) => root,
+        Err(err) => return Err(format!("TOML として読めない（{}）", err.message())),
     };
+    shaped(&root, ROOT, "ルート")?;
+    sections(&root)?;
+    match root.get("wasm").and_then(Value::as_str) {
+        Some(path) if strays(path) => {
+            return Err(format!(
+                "鍵 `wasm` の `{path}` が、空か、マニフェストのディレクトリの中を指す相対パスでない"
+            ));
+        }
+        None if launched(&root) => {
+            return Err(
+                "動かす口（`[[transpiler]]`、`[read]`、`[import]` の `formats`）があるのに、鍵 `wasm` がない"
+                    .to_string(),
+            );
+        }
+        _ => {}
+    }
     let transpilers = tables(&root, "transpiler").into_iter().map(transpiler);
-    let transpilers = transpilers.collect::<Option<Vec<Transpiler>>>()?;
+    let transpilers = transpilers.collect::<Result<Vec<Transpiler>, Reason>>()?;
     let mut names = HashSet::new();
-    if !wasm || !transpilers.iter().all(|each| names.insert(&each.name)) {
-        return None;
+    if let Some(twice) = transpilers.iter().find(|each| !names.insert(&each.name)) {
+        return Err(format!(
+            "同じ名前 `{}` の `[[transpiler]]` が、二つある",
+            twice.name
+        ));
     }
     let dir = parent(&file.path);
-    Some(Manifest {
+    Ok(Manifest {
         plugin: name_of(dir).to_string(),
-        name: text(&root, "name")?.to_string(),
+        name: required(&root, "name", "ルート")?.to_string(),
         protocol: root
             .get("protocol")
             .and_then(Value::as_str)
