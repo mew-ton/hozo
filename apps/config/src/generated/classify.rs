@@ -9,7 +9,7 @@ use super::*;
 pub enum Written {
     /// ルートに、鍵 `command` がある
     Commanded,
-    /// 上に当たらず、`[[transpiler]]` のどれかに、鍵 `requires_vocabulary` がある
+    /// `Commanded` でなく、`[[transpiler]]` のどれかに、鍵 `requires_vocabulary` がある
     Outdated,
     /// どちらの鍵も、ない
     Current,

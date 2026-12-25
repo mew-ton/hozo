@@ -239,7 +239,7 @@ pub struct Transpiler {
     pub name: String,
     /// 依存する、トランスパイラとプラグインの名前（`requires`）
     pub requires: Vec<String>,
-    /// 出力する言語（`language`）。鍵がなければ、空の文字列
+    /// 出力する言語（`language`）
     pub language: String,
     /// 継ぎ目を書き出すデコレータの FQN（`seams`）。書いた順
     pub seams: Vec<String>,
@@ -326,7 +326,7 @@ impl Transpiler {
     }
 }
 
-/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所
+/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name`
 #[derive(Debug, Clone, PartialEq)]
 pub struct Manifest {
     /// プラグインの名前: マニフェストのあるディレクトリの名前

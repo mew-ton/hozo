@@ -29,9 +29,8 @@ pub trait Requirements {
     /// - 設定のファイルがないときと、TOML として読めないときも、空。
     /// 指している設計: hozo.config.load
     fn config_req5(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）と、語彙の
-    /// パスが、プラグインのディレクトリの上に出るマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
-    /// （`MAN_REQ3`）にして、プラグインに数えない。
+    /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの: 葉 `nearest` が選んだマニフェストのうち、
+    /// `Requirement.CONFIG_REQ33` が診断にしないもの。
     /// 指している設計: hozo.config.rejected、hozo.config.confined、hozo.config.parsedOne、hozo.config.installed、hozo.config.vocabulary
     fn config_req7(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req8 は、要求 hozo.config.Requirement.CONFIG_REQ8: 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの

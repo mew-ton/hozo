@@ -113,18 +113,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.nearest"))
     }
 
-    /// manifest はマニフェストを読む。読めなければ、ない。読めないのは、次のどれかに当たる中身。
-    ///
-    /// - TOML として読めない。
-    /// - 知らない鍵がある。知っている鍵は、次の表のもの。`[transpiler.language_options]` の中は、確かめない。
-    /// - 値の型が、次の表と違う。
-    /// - `name` が、ないか、空。
-    /// - `[[transpiler]]`、`[read]`、空でない `[import]` の `formats` のどれかがあるのに、`wasm` がない。`wasm` が、空か、
-    ///   マニフェストのディレクトリの中を指す相対パスでない（分類 `Paths` の `Straying` と同じ決まり）。
-    /// - `[[transpiler]]` に、`name` か `language` がないか、空。同じ `name` の `[[transpiler]]` が、二つ以上ある。
-    /// - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
-    /// - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。同じ FQN が、`seams` と `interprets` の両方にある。
-    /// - `[read]` の `namespaces` が、ないか、空。空の文字列か、同じ名前が二度ある。
+    /// manifest はマニフェストを読む。読めなければ、ない。知っている鍵と、その値の型は、次の表のもの。配列の鍵がなければ、空。
     ///
     /// | 置き場 | 鍵 | 型 |
     /// |---|---|---|
@@ -134,13 +123,26 @@ pub trait Leaves {
     /// | ルート | `read`、`import`、`coverage` | テーブル |
     /// | `[[transpiler]]` | `name`、`language` | 文字列 |
     /// | `[[transpiler]]` | `requires`、`seams`、`interprets`、`unsupported` | 文字列の配列 |
-    /// | `[[transpiler]]` | `language_options` | テーブル |
+    /// | `[[transpiler]]` | `language_options` | テーブル（中の鍵は、確かめない） |
     /// | `[read]` | `namespaces` | 文字列の配列 |
     /// | `[import]` | `formats` | 文字列の配列 |
     /// | `[coverage]` | `enabled` | 真偽値 |
     ///
-    /// - 配列の鍵がなければ、空。
-    /// - なくした鍵（ルートの `command`、`[[transpiler]]` の `requires_vocabulary`）は、知らない鍵に数えない: 分類 `Written` が見る。
+    /// 読めないのは、次のどれかに当たる中身。
+    ///
+    /// - TOML として読めない。
+    /// - 表にない鍵がある。
+    /// - 値の型が、表と違う。
+    /// - `name` が、ないか、空。
+    /// - `[[transpiler]]`（一つ以上）、`[read]`、空でない `[import]` の `formats` のどれかがあるのに、`wasm` がない。
+    /// - `wasm` が、空か、マニフェストのディレクトリの上に出るパス（分類 `Paths` の `Straying` と同じ決まり）。
+    /// - `[[transpiler]]` に、`name` か `language` がないか、空。
+    /// - 同じ `name` の `[[transpiler]]` が、二つ以上ある。
+    /// - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
+    /// - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。
+    /// - 同じ FQN が、`seams` と `interprets` の両方にある。
+    /// - `[read]` に、`namespaces` がないか、空。
+    /// - `namespaces` に、空の文字列か、同じ名前が二度ある。
     fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.manifest"))
     }
@@ -542,18 +544,7 @@ impl Impl {
         self.leaves.nearest(dirs, manifests)
     }
 
-    /// manifest はマニフェストを読む。読めなければ、ない。読めないのは、次のどれかに当たる中身。
-    ///
-    /// - TOML として読めない。
-    /// - 知らない鍵がある。知っている鍵は、次の表のもの。`[transpiler.language_options]` の中は、確かめない。
-    /// - 値の型が、次の表と違う。
-    /// - `name` が、ないか、空。
-    /// - `[[transpiler]]`、`[read]`、空でない `[import]` の `formats` のどれかがあるのに、`wasm` がない。`wasm` が、空か、
-    ///   マニフェストのディレクトリの中を指す相対パスでない（分類 `Paths` の `Straying` と同じ決まり）。
-    /// - `[[transpiler]]` に、`name` か `language` がないか、空。同じ `name` の `[[transpiler]]` が、二つ以上ある。
-    /// - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
-    /// - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。同じ FQN が、`seams` と `interprets` の両方にある。
-    /// - `[read]` の `namespaces` が、ないか、空。空の文字列か、同じ名前が二度ある。
+    /// manifest はマニフェストを読む。読めなければ、ない。知っている鍵と、その値の型は、次の表のもの。配列の鍵がなければ、空。
     ///
     /// | 置き場 | 鍵 | 型 |
     /// |---|---|---|
@@ -563,13 +554,26 @@ impl Impl {
     /// | ルート | `read`、`import`、`coverage` | テーブル |
     /// | `[[transpiler]]` | `name`、`language` | 文字列 |
     /// | `[[transpiler]]` | `requires`、`seams`、`interprets`、`unsupported` | 文字列の配列 |
-    /// | `[[transpiler]]` | `language_options` | テーブル |
+    /// | `[[transpiler]]` | `language_options` | テーブル（中の鍵は、確かめない） |
     /// | `[read]` | `namespaces` | 文字列の配列 |
     /// | `[import]` | `formats` | 文字列の配列 |
     /// | `[coverage]` | `enabled` | 真偽値 |
     ///
-    /// - 配列の鍵がなければ、空。
-    /// - なくした鍵（ルートの `command`、`[[transpiler]]` の `requires_vocabulary`）は、知らない鍵に数えない: 分類 `Written` が見る。
+    /// 読めないのは、次のどれかに当たる中身。
+    ///
+    /// - TOML として読めない。
+    /// - 表にない鍵がある。
+    /// - 値の型が、表と違う。
+    /// - `name` が、ないか、空。
+    /// - `[[transpiler]]`（一つ以上）、`[read]`、空でない `[import]` の `formats` のどれかがあるのに、`wasm` がない。
+    /// - `wasm` が、空か、マニフェストのディレクトリの上に出るパス（分類 `Paths` の `Straying` と同じ決まり）。
+    /// - `[[transpiler]]` に、`name` か `language` がないか、空。
+    /// - 同じ `name` の `[[transpiler]]` が、二つ以上ある。
+    /// - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
+    /// - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。
+    /// - 同じ FQN が、`seams` と `interprets` の両方にある。
+    /// - `[read]` に、`namespaces` がないか、空。
+    /// - `namespaces` に、空の文字列か、同じ名前が二度ある。
     pub(crate) fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         self.leaves.manifest(file)
     }
