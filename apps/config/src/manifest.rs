@@ -186,7 +186,7 @@ pub(crate) fn outdated(file: &SourceFile) -> bool {
 /// 版の綴り `<大きい版>.<小さい版>` を、数にする。
 fn version(spelled: &str) -> Option<(u64, u64)> {
     let (major, minor) = spelled.split_once('.')?;
-    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
     if !digits(major) || !digits(minor) {
         return None;
     }
