@@ -67,7 +67,7 @@ func hozocCorpusWith(t *testing.T, c *hozocCommand, dir string, args []string, s
 	return hozocRun(c, dir, repoPlugins(t), args, stdout, stderr)
 }
 
-// corpusDir はコーパス name のディレクトリ（tests/ からの相対パス）。
+// corpusDir はコーパス name のディレクトリ（main/tests/ からの相対パス）。
 func corpusDir(name string) string { return filepath.Join("..", "..", "cli", "tests", "corpus", name) }
 
 // goldenDir はコーパス name のゴールデンの置き場 `cli/tests/corpus/<名前>/testdata/expected/`（CONTRIBUTING.md「コーパス」）。
