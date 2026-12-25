@@ -12,9 +12,9 @@ import (
 var repoPlugins = filepath.Join("..", "..", "plugins")
 
 // TestViews は、Views が、単位の順、その中は名前空間の辞書順に、単位が出力する名前空間ごとの View を返すこと
-// （コーパス units: 四つの単位。main/tests/corpus/units/hozo.toml）。
+// （コーパス units: 四つの単位。cli/tests/corpus/units/hozo.toml）。
 func TestViews(t *testing.T) {
-	views := hozotest.Views(t, filepath.Join("..", "tests", "corpus", "units"), hozotest.Options{PluginDirs: []string{repoPlugins}})
+	views := hozotest.Views(t, filepath.Join("..", "..", "cli", "tests", "corpus", "units"), hozotest.Options{PluginDirs: []string{repoPlugins}})
 	var got []string
 	for _, v := range views {
 		got = append(got, v.Viewer)

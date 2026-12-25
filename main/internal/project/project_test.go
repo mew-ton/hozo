@@ -21,7 +21,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-const corpusDir = "../../tests/corpus/design"
+const corpusDir = "../../../cli/tests/corpus/design"
 
 // repoPlugins は、リポジトリの plugins/（基底 go のマニフェストがある）。コーパスの単位のトランスパイラは、ここから
 // HOZO_PLUGIN_PATH として渡して探す（CONTRIBUTING.md「コーパス」）。検査では起動しない。
@@ -102,7 +102,7 @@ func copyCorpus(t *testing.T) string {
 
 // TestDesignCorpus は設計書のコーパス（CONTRIBUTING.md「コーパス」）: error はなく、warning は CFG_REQ19 だけ（単位のトランスパイラは
 // 基底 go だけで、語彙のデコレータを、どのトランスパイラも解釈しない。一覧は、ゴールデン testdata/expected/check.txt が持つ。
-// main/tests/corpus/design/README.md の想定。§7.3 の placeOrder を配線に直した経緯はその表の 14）。
+// cli/tests/corpus/design/README.md の想定。§7.3 の placeOrder を配線に直した経緯はその表の 14）。
 func TestDesignCorpus(t *testing.T) {
 	p := loadCorpus(t, corpusDir, "", nil)
 	if p.NoConfig {

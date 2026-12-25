@@ -15,11 +15,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// modelCorpus は main/tests/corpus/model（その README.md に見出し → 構文の対応がある）。
-const modelCorpus = "corpus/model"
+// modelCorpus は cli/tests/corpus/model（その README.md に見出し → 構文の対応がある）。
+const modelCorpus = "../../cli/tests/corpus/model"
 
-// designCorpus は main/tests/corpus/design（設計書の例）。
-const designCorpus = "corpus/design"
+// designCorpus は cli/tests/corpus/design（設計書の例）。
+const designCorpus = "../../cli/tests/corpus/design"
 
 // loadClean はコーパス root を main/internal/project で解析する。CFG_REQ19 の warning のほかに、診断が一つでもあれば失敗。
 func loadClean(t *testing.T, root string) *project.Project {
@@ -75,9 +75,9 @@ func copyHozo(t *testing.T, src, dst string) {
 }
 
 // TestModelCorpus は「モデルが先」の決定（決定 LANG_ADR281、GO_ADR10、MAIN_ADR307）が IR と検査に現れることを、
-// main/tests/corpus/model で確かめる: 宣言に付けた印のデコレータ（名前空間には付けられない）、どの単位の対象でもない名前空間（出力しない。検査は同じ）、
+// cli/tests/corpus/model で確かめる: 宣言に付けた印のデコレータ（名前空間には付けられない）、どの単位の対象でもない名前空間（出力しない。検査は同じ）、
 // どのプラグインも読まない印のデコレータ（throws を宣言していれば Signature に効く）。
-// サブテストの名前は main/tests/corpus/model/README.md の「見出し → 構文」の表の見出し。
+// サブテストの名前は cli/tests/corpus/model/README.md の「見出し → 構文」の表の見出し。
 func TestModelCorpus(t *testing.T) {
 	p := loadClean(t, modelCorpus)
 	prog := p.Sema.Program
@@ -275,7 +275,7 @@ func TestModelCorpus(t *testing.T) {
 	})
 }
 
-// TestDesignPlaceOrderRelations は設計書 §7.3 の placeOrder（main/tests/corpus/design/README.md の表の 14）。
+// TestDesignPlaceOrderRelations は設計書 §7.3 の placeOrder（cli/tests/corpus/design/README.md の表の 14）。
 // 原文は葉の op に `effects createOrder | notifyUser throws NotificationFailed keeps createOrder prevents notifyUser` と
 // 書くが、葉の op が直に持つ効果は一つまで（決定 LANG_ADR187）で、prevents / keeps の目的語は effects だけ（LANG_ADR272）なので、
 // 効果ごとの葉の op（saveOrder、sendOrderNotice）を配線でつないだ。原文が手で書いていた関係

@@ -68,14 +68,14 @@ func hozocCorpusWith(t *testing.T, c *hozocCommand, dir string, args []string, s
 }
 
 // corpusDir はコーパス name のディレクトリ（tests/ からの相対パス）。
-func corpusDir(name string) string { return filepath.Join("corpus", name) }
+func corpusDir(name string) string { return filepath.Join("..", "..", "cli", "tests", "corpus", name) }
 
-// goldenDir はコーパス name のゴールデンの置き場 `main/tests/corpus/<名前>/testdata/expected/`（CONTRIBUTING.md「コーパス」）。
+// goldenDir はコーパス name のゴールデンの置き場 `cli/tests/corpus/<名前>/testdata/expected/`（CONTRIBUTING.md「コーパス」）。
 // ゴールデンの .go を `go build ./...` / `go vet ./...` がパッケージとして拾わないように、Go が無視する testdata の下に置く。
 func goldenDir(name string) string { return filepath.Join(corpusDir(name), "testdata", "expected") }
 
 // TestCorpusCheckGolden は各コーパスの `hozoc build --no-emit` の text 出力（warning を含む）がゴールデン
-// `main/tests/corpus/<名前>/testdata/expected/check.txt` と一致すること（CONTRIBUTING.md「コーパス」）。error が出れば失敗。
+// `cli/tests/corpus/<名前>/testdata/expected/check.txt` と一致すること（CONTRIBUTING.md「コーパス」）。error が出れば失敗。
 func TestCorpusCheckGolden(t *testing.T) {
 	for _, h := range hozocCommands {
 		if !h.corpusCheck {
@@ -97,7 +97,7 @@ func TestCorpusCheckGolden(t *testing.T) {
 	}
 }
 
-// TestCorpusEmitGolden は各コーパスの `hozoc build` が書き出すファイルの木が、ゴールデン `main/tests/corpus/<名前>/testdata/expected/emit/`
+// TestCorpusEmitGolden は各コーパスの `hozoc build` が書き出すファイルの木が、ゴールデン `cli/tests/corpus/<名前>/testdata/expected/emit/`
 // とバイト単位で一致すること（CONTRIBUTING.md「コーパス」）。コーパスを一時ディレクトリに写して emit し
 // （copyCorpusAsModule）、新しくできたファイルをすべて比べる。差分はファイルごとに示す。更新は `cd main && go test ./tests -update`。
 func TestCorpusEmitGolden(t *testing.T) {

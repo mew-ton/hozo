@@ -100,10 +100,10 @@ func diffKeys(t *testing.T, want, got map[diagKey]bool) {
 
 // testCheckAgreement は CONTRIBUTING.md「言語サーバーと check の一致」: 各コーパスについて project.Load の診断と
 // publishDiagnostics の診断（LSP の形から戻したもの）が同じ集合であること。utf-16 と utf-8 の両方で。
-// コーパスは main/tests/corpus の下のすべて（足せばここにも入る）と、設計書のコーパスに warning を一つ足したもの
+// コーパスは cli/tests/corpus の下のすべて（足せばここにも入る）と、設計書のコーパスに warning を一つ足したもの
 // （corpusWithWarning。設計書のコーパスには診断がないので、空でない集合でも確かめる）。
 func testCheckAgreement(t *testing.T) {
-	corpora, err := filepath.Abs(filepath.Join("..", "..", "tests", "corpus"))
+	corpora, err := filepath.Abs(filepath.Join("..", "..", "..", "cli", "tests", "corpus"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -636,9 +636,9 @@ func shift(p protocol.Position, n int) protocol.Position {
 
 // testStateClassification は、状態を分類で表す決定（main/spec/decisions/s.hozo の決定）の構文に対する、
 // 診断の一致・ホバーの見出し（main/spec/lsp.hozo の Requirement.Hover）・定義へジャンプ・ドキュメントのシンボル。
-// コーパスは main/tests/corpus/state（README.md）。
+// コーパスは cli/tests/corpus/state（README.md）。
 func testStateClassification(t *testing.T) {
-	root, err := filepath.Abs(filepath.Join("..", "..", "tests", "corpus", "state"))
+	root, err := filepath.Abs(filepath.Join("..", "..", "..", "cli", "tests", "corpus", "state"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -649,7 +649,7 @@ func testStateClassification(t *testing.T) {
 	p := loadCorpus(t, root)
 	diffKeys(t, checkKeys(p), lspKeys(t, p, enc, byURI))
 	if len(p.Diags) != 0 {
-		t.Fatalf("tests/corpus/state に診断がある: %d", len(p.Diags))
+		t.Fatalf("cli/tests/corpus/state に診断がある: %d", len(p.Diags))
 	}
 
 	path := filepath.Join(root, "shop.hozo")

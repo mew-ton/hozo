@@ -12,7 +12,7 @@ import (
 // TestCorpusDesign はコーパス design（CONTRIBUTING.md「コーパス」）を、語彙のプラグインの語彙と一緒に解析し、error が出ないことを確かめる。
 // warning は許し、表示する（README.md の想定は error も warning もなし）。
 func TestCorpusDesign(t *testing.T) {
-	dir := filepath.Join("..", "..", "tests", "corpus", "design")
+	dir := filepath.Join("..", "..", "..", "cli", "tests", "corpus", "design")
 	p := loadDir(t, dir)
 	fs, files := parseProject(t, p, true)
 	res := Analyze(fs, files)

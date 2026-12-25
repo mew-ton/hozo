@@ -8,11 +8,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// callsCorpus は main/tests/corpus/calls（その README.md に見出し → 構文の対応がある）。
-const callsCorpus = "corpus/calls"
+// callsCorpus は cli/tests/corpus/calls（その README.md に見出し → 構文の対応がある）。
+const callsCorpus = "../../cli/tests/corpus/calls"
 
 // TestCallsCorpusIR は、calls コーパスの宣言が IR に載る形を確かめる。期待は、文書から手で書いた JSON で、宣言の JSON のうち、名指しした項目だけを、項目の順によらず比べる
-// （位置 span は、比べない）。サブテストの名前は main/tests/corpus/calls/README.md の「見出し → 構文」の表の見出し。
+// （位置 span は、比べない）。サブテストの名前は cli/tests/corpus/calls/README.md の「見出し → 構文」の表の見出し。
 func TestCallsCorpusIR(t *testing.T) {
 	p := loadClean(t, callsCorpus)
 	data, err := ir.Marshal(p.Sema.Program)

@@ -1,7 +1,7 @@
 .PHONY: build plugins generate vet test tidy
 # 依存順の Go モジュール（ルートはモジュールにしない）
 PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/rust plugins/valid plugins/db plugins/http plugins/cli plugins/go-valid plugins/go-sqlite plugins/go-http plugins/go-cli plugins/go-design plugins/rust-valid plugins/rust-design plugins/rust-cli
-MODULES := $(PLUGIN_MODULES) main tests tools/selfgen
+MODULES := $(PLUGIN_MODULES) main cli/tests/corpus/view/plugins/view-dump tests tools/selfgen
 # Rust クレート（サンプルは TestSamples で実行）
 CRATES := plugins/rust/runtime .
 # WASM ビルド対象のプラグイン
