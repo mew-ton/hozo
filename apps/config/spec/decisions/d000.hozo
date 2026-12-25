@@ -355,10 +355,13 @@ namespace hozo.decisions.config {
      * - ルートの外を指す相対パス（`../shared/plugins`）は、書ける。
      *
      * @adr.context `hozo.toml` は、リポジトリに入れて、共有するファイル。絶対パスは、書いた人の計算機でだけ通る。
-     * @adr.consequence 計算機ごとに違う場所のプラグインは、環境変数 `HOZO_PLUGIN_PATH` で探す。
+     * @adr.consequence その場所のプラグインは、入っていないものになる。`vocabularies` か、単位の `transpilers` が、その
+     *   プラグインの名前を指していれば、その診断（`CFG_REQ20`、`CFG_REQ7`）も出る。決定 CONFIG_ADR3 の、op `load` が返す
+     *   診断の原因に、一つ足す。
      * @adr.alternative 絶対パスを読む: 共有できない設定が、誤りなく通る
      * @adr.alternative 絶対パスの場所を、黙って探さない: プラグインが見つからない診断だけが出て、原因が伝わらない
      */
+    @adr.amends(Decision000.CONFIG_ADR3)
     @adr.proposed
     CONFIG_ADR13;
   }
