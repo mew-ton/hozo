@@ -799,7 +799,7 @@ func settledType(e exprType) ir.Type {
 // lowerVal は val 宣言（WIRE_REQ2 / WIRE_REQ4 / TYPE_REQ7 / TYPE_REQ16 / TYPE_REQ23）。
 func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	name := s.Name.Name
-	b := &binding{name: name, typ: unknownType(), span: s.Name.Span, stmt: s.Span, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: name, Span: s.Name.Span}}
+	b := &binding{name: name, typ: unknownType(), span: s.Name.Span, stmt: s.Whole, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: name, Span: s.Name.Span}}
 	if s.Type != nil {
 		b.typed = true
 		if t, ok := a.lowerType(s.Type, w.sc); ok {

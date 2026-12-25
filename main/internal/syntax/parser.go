@@ -2078,6 +2078,7 @@ func (p *parser) parseVal() []ast.Stmt {
 			}
 			p.end()
 			s.Span = p.spanFrom(start)
+			s.Whole = s.Span
 			return []ast.Stmt{s}
 		}
 		s.Span = p.spanFrom(nameStart)
@@ -2087,6 +2088,10 @@ func (p *parser) parseVal() []ast.Stmt {
 		}
 	}
 	p.end()
+	whole := p.spanFrom(start)
+	for _, s := range out {
+		s.(*ast.ValStmt).Whole = whole
+	}
 	return out
 }
 
