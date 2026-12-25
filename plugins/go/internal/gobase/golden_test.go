@@ -302,7 +302,8 @@ func noModule(t *testing.T) {
 	}
 }
 
-// judgedMatch は plugins/go/spec/go.hozo の Requirement.GO_REQ25: 例外の本体の match の分類が、述語で決まる分類なら、断る。
+// judgedMatch は plugins/go/spec/go.hozo の Requirement.GO_REQ25: 例外の本体の match の分類が、述語で決まる分類なら、断る
+// （入力は、同じ分類の match が二つ。診断は、例外と分類の組に一つ）。
 // 型で決まる分類のままなら、出力する。
 func judgedMatch(t *testing.T) {
 	view := loadViews(t, "go25")[0]

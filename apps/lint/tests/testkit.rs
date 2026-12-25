@@ -1058,11 +1058,18 @@ case!(
         "  exception Judged(note: string, items: string[]): Body {\n",
         "    val many = match (items by list) { Empty => 0; HasItems => 1; };\n",
         "    val size = match (note by Kind) { A => many; else => 1; };\n",
+        "    match (items by list) {\n",
+        "      Empty => { val inner = match (note by Kind) { A => 2; else => 3; }; };\n",
+        "      HasItems => { for (val item of items) { val deep = match (item by Kind) { A => 4; else => 5; }; } };\n",
+        "    }\n",
         "    return { size: size };\n",
         "  }\n",
         "}\n",
     ),
-    &[("WIRE_REQ21", "match (note by Kind)")],
+    &[
+        ("WIRE_REQ21", "match (note by Kind) { A => many"),
+        ("WIRE_REQ21", "match (note by Kind) { A => 2"),
+    ],
     |program| { body: Lint.exception_body(&program, &exception(&program, "a.Judged")).expect("exceptionBody") }
 );
 

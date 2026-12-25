@@ -1,4 +1,4 @@
-// WIRE_REQ21（main/spec/check.hozo「例外ペイロードと本体」）: 例外の本体の match に、述語で決まる分類は使えない（判定は、人が書く関数の呼び出し）
+// WIRE_REQ21（main/spec/check.hozo「`throw` と例外ペイロード・本体」）: 例外の本体の match に、述語で決まる分類は使えない（判定は、人が書く関数の呼び出し）
 namespace a {
   model Body { size: int; }
   classify Kind of string { A; Other; }
