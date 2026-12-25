@@ -8,7 +8,7 @@ import (
 )
 
 // TestValDiagnosticPositions は、名前を宣言する所についての診断（WIRE_REQ4、WIRE_REQ8、WIRE_REQ12）の位置が、
-// 名前ではなく、宣言した所（val の文、for の文、catch の節）の頭であること。
+// 宣言した所（val の文、for の文、catch の節）の頭であること。名前を並べた val は、どの名前も、その文の頭。
 func TestValDiagnosticPositions(t *testing.T) {
 	const src = `namespace a {
   exception Busy;
@@ -17,6 +17,10 @@ func TestValDiagnosticPositions(t *testing.T) {
     val unused = lookup();
     val empty: string;
     val x = lookup();
+    val first, second: string;
+    first = lookup();
+    val kept, xs: string;
+    kept = lookup();
     for (val x of xs) {
       lookup();
     }
@@ -33,6 +37,10 @@ func TestValDiagnosticPositions(t *testing.T) {
 		{"WIRE_REQ8", "val unused"},
 		{"WIRE_REQ12", "val empty"},
 		{"WIRE_REQ4", "val x = "},
+		{"WIRE_REQ12", "val first,"},
+		{"WIRE_REQ8", "val first,"},
+		{"WIRE_REQ4", "val kept, "},
+		{"WIRE_REQ8", "val kept, "},
 		{"WIRE_REQ4", "for (val x"},
 		{"WIRE_REQ4", "catch (x)"},
 	}
