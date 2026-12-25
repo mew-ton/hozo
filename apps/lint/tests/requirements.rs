@@ -1086,7 +1086,7 @@ impl Requirements for Cases {
             },
         );
         t.case(
-            "例外の本体: `return`、名前、`val` の判定と、WIRE_REQ17。`val` の数と、入れ子は、見ない。集める文、`disjoint`、`for`、`try`、`throw` の文は、誤り一つで、その中は、見ない",
+            "例外の本体: `return`、名前、`val` の判定と、WIRE_REQ17、WIRE_REQ21。`val` の数と、入れ子は、見ない。集める文、`disjoint`、`for`、`try`、`throw` の文は、誤り一つで、その中は、見ない",
             || {
                 assert_wired(
                     "namespace a {\n  model Body { note: string; size: int; }\n  classify C of string { A; B; }\n  fn lookup(): string;\n  exception Plain(note: string);\n  exception NoReturn(note: string): Body {\n    val x = note;\n  }\n  exception Early(note: string): Body {\n    return { note: note, size: 1 };\n    val note = \"a\";\n    val unused = \"b\";\n    val late: string;\n    val seen = late;\n    val kept = seen;\n    val twice = \"c\";\n    twice = \"d\";\n  }\n  exception Forbidden(note: string, items: string[]): Body {\n    val text = match (note by C) { A => lookup(); B => \"x\"; };\n    val gathered = \"g\";\n    val all: string[];\n    all collect gathered;\n    for (val item of items) {\n      val item = lookup();\n      return { note: item, size: 1 };\n    }\n    disjoint {\n      lookup();\n      lookup();\n    }\n    try {\n      lookup();\n    } catch (e) {\n      lookup();\n    }\n    match (note by C) {\n      A => throw Plain(note);\n      B => { return { note: note, size: 2 }; };\n    }\n    match (note by C) {\n      A => { throw Plain(note); };\n      B => { lookup(); };\n    }\n    return { note: text, size: 3 };\n  }\n}\n",
@@ -1114,6 +1114,9 @@ impl Requirements for Cases {
                         ("WIRE_REQ17", "throw Plain(note);\n"),
                         ("WIRE_REQ17", "throw Plain(note); "),
                         ("WIRE_REQ17", "lookup(); }"),
+                        ("WIRE_REQ21", "match (note by C) { A => lookup"),
+                        ("WIRE_REQ21", "match (note by C) {\n      A => throw"),
+                        ("WIRE_REQ21", "match (note by C) {\n      A => {"),
                     ],
                 );
             },

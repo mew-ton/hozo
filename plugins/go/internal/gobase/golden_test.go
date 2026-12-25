@@ -205,7 +205,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 
 // TestErrorCodes は、go が返す、仕様を断るエラーコードが、仕様（plugins/go/spec/go.hozo）の、デコレータ error の付いた例外が指す
 // 要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを
-// 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures。入力のディレクトリを持たない GO_REQ22 は、noModule）。
+// 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures。入力のディレクトリを持たない GO_REQ22 は、noModule。View を手で変える GO_REQ25 は、judgedMatch）。
 // go の例外は、どれも、失敗にする重さ。go では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 // 生成器の不具合のコード GO-INTERNAL（codeInternal）は、仕様の誤りではないので、仕様に例外を持たず、ここでは見ない（TestInternal）。
 func TestErrorCodes(t *testing.T) {
@@ -226,7 +226,7 @@ func TestErrorCodes(t *testing.T) {
 	if len(want) == 0 {
 		t.Fatal("仕様に、デコレータ error の付いた例外がない")
 	}
-	got := map[string]string{codeNoModule: "noModule"}
+	got := map[string]string{codeNoModule: "noModule", codeJudgedMatch: "judgedMatch"}
 	for _, fx := range diagnosticFixtures {
 		got[fx.code] = fx.name
 	}
@@ -299,6 +299,31 @@ func noModule(t *testing.T) {
 		if !strings.Contains(diags[0].Message, "[options.go]") || !strings.Contains(diags[0].Message, "module") {
 			t.Errorf("%s: メッセージが、[options.go] の module を示さない: %s", name, diags[0].Message)
 		}
+	}
+}
+
+// judgedMatch は plugins/go/spec/go.hozo の Requirement.GO_REQ25: 例外の本体の match の分類が、述語で決まる分類なら、断る。
+// 型で決まる分類のままなら、出力する。
+func judgedMatch(t *testing.T) {
+	view := loadViews(t, "go25")[0]
+	if files, diags := emitViews(t, newRoot(t), []*ir.View{view}); len(files) == 0 || len(diags) != 0 {
+		t.Fatalf("型で決まる分類: files=%d 診断 = %+v, want 診断なしの出力", len(files), diags)
+	}
+	for i := range view.Program.Namespaces {
+		decls := view.Program.Namespaces[i].Decls
+		for j, d := range decls {
+			if c, ok := d.(ir.Classify); ok && c.Name == "a.Given" {
+				c.DecidedBy = ir.DecidedPredicate
+				decls[j] = c
+			}
+		}
+	}
+	files, diags := emitViews(t, newRoot(t), []*ir.View{view})
+	if len(files) != 0 || len(diags) != 1 || diags[0].Code != codeJudgedMatch || ir.Val(diags[0].At) != "a.Broken" {
+		t.Fatalf("述語で決まる分類: files=%d 診断 = %+v, want %s が一つ（位置は a.Broken）", len(files), diags, codeJudgedMatch)
+	}
+	if !strings.Contains(diags[0].Message, "a.Broken") || !strings.Contains(diags[0].Message, "a.Given") {
+		t.Errorf("メッセージが、例外と分類を示さない: %s", diags[0].Message)
 	}
 }
 

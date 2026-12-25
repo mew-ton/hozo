@@ -187,7 +187,7 @@ func (requirements) GO_REQ15(t *testing.T) {
 	t.Run("readsNothing", readsNothing)
 }
 
-// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）。GO_REQ22 は、設定を手で変えた View（noModule）
+// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）。GO_REQ22 は、設定を手で変えた View（noModule）、GO_REQ25 は、分類を手で変えた View（judgedMatch）
 
 func (requirements) GO_REQ16(t *testing.T) { rejects(t, "go2", codeCollision) }
 func (requirements) GO_REQ17(t *testing.T) { rejects(t, "go3", codeImportCycle) }
@@ -201,6 +201,7 @@ func (requirements) GO_REQ21(t *testing.T) { rejects(t, "go7", codeSeamOnBody) }
 func (requirements) GO_REQ22(t *testing.T) { noModule(t) }
 func (requirements) GO_REQ23(t *testing.T) { rejects(t, "go9", codeLiteralType) }
 func (requirements) GO_REQ24(t *testing.T) { rejects(t, "go24", codeNoGoName) }
+func (requirements) GO_REQ25(t *testing.T) { judgedMatch(t) }
 
 // TestEveryFixtureIsRequired は、入力（goldenFixtures）が、どれも、要求のケースを一つ持つこと: req のない入力は、どの要求からも
 // 走らない。
