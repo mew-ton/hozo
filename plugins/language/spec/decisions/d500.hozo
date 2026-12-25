@@ -417,7 +417,7 @@ namespace hozo.decisions.language {
      *   export fn g(m: M?);
      * }
      * namespace c {
-     *   classify Kind of string { A; Other; }
+     *   export classify Kind of string { A; Other; }
      * }
      * ```
      *
@@ -429,7 +429,6 @@ namespace hozo.decisions.language {
      *   要る（`CFG_REQ15`）。トランスパイラが、別の名前空間から import してよいのも、同じ宣言。使う宣言を数えるには、型と、配線の
      *   本体を歩く。
      * @adr.consequence 設定と突き合わせる側と、トランスパイラは、IR を歩かずに、`uses` を読む。数え方は、一か所にある。
-     *   IR の版が上がる。
      * @adr.alternative 設定と突き合わせる側が、IR を歩いて数える: トランスパイラの import と、数え方が、二か所に分かれる
      * @adr.alternative 名前空間ごとに、まとめて持つ: op は、単位の対象のファイルにあるものだけを数えるので、宣言ごとに持たないと、
      *   単位ごとに、選べない

@@ -290,7 +290,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
@@ -346,7 +346,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
@@ -368,7 +368,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
@@ -402,7 +402,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** 状態の型。配線が名前で参照したときの値の型（main/spec/types.hozo「形の書き方」） */
     type: Type;
@@ -424,7 +424,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
@@ -463,7 +463,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない */
     implicit: boolean;
@@ -540,7 +540,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない */
     implicit: boolean;
@@ -568,7 +568,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
@@ -774,7 +774,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）。最初に出た順で、同じ宣言は、一度だけ */
+    /** 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」） */
     uses: Use[];
     /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
