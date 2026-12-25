@@ -158,10 +158,7 @@ impl generated::Leaves for Config {
     }
 
     fn unreadable_message(&self, file: &SourceFile) -> Result<String, Error> {
-        Ok(format!(
-            "プラグインのマニフェストを読めない: {}（TOML として読めないか、知らない鍵があるか、値の型が違うか、`name`、`wasm`、`[[transpiler]]`、`[read]` の決まりに合わない）",
-            file.path
-        ))
+        Ok(format!("プラグインのマニフェストを読めない: {}", file.path))
     }
 
     fn commanded_message(&self, file: &SourceFile) -> Result<String, Error> {

@@ -44,9 +44,9 @@ const READ: &[(&str, Kind)] = &[("namespaces", Kind::Texts)];
 const IMPORT: &[(&str, Kind)] = &[("formats", Kind::Texts)];
 const COVERAGE: &[(&str, Kind)] = &[("enabled", Kind::Flag)];
 
-/// なくした鍵: ルートの `command`。
+/// なくした鍵: ルートの `command`（MAN_REQ5）。
 const COMMAND: &str = "command";
-/// なくした鍵: `[[transpiler]]` の `requires_vocabulary`。
+/// なくした鍵: `[[transpiler]]` の `requires_vocabulary`（MAN_REQ6）。
 const REQUIRES_VOCABULARY: &str = "requires_vocabulary";
 
 fn fits(value: &Value, kind: Kind) -> bool {
@@ -61,11 +61,11 @@ fn fits(value: &Value, kind: Kind) -> bool {
     }
 }
 
-/// どの鍵も `known` にあり、値の型が合うか。`gone` は、数えない。
-fn shaped(table: &Table, known: &[(&str, Kind)], gone: &str) -> bool {
+/// どの鍵も `known` にあり、値の型が合うか。
+fn shaped(table: &Table, known: &[(&str, Kind)]) -> bool {
     table.iter().all(|(key, value)| {
         let kind = known.iter().find(|(name, _)| name == key);
-        key == gone || kind.is_some_and(|(_, kind)| fits(value, *kind))
+        kind.is_some_and(|(_, kind)| fits(value, *kind))
     })
 }
 
@@ -93,7 +93,7 @@ fn distinct(items: &[String]) -> bool {
 }
 
 fn transpiler(table: &Table) -> Option<Transpiler> {
-    if !shaped(table, TRANSPILER, REQUIRES_VOCABULARY) {
+    if !shaped(table, TRANSPILER) {
         return None;
     }
     let name = text(table, "name")?.to_string();
@@ -125,7 +125,7 @@ fn launched(root: &Table) -> bool {
 
 fn sections(root: &Table) -> bool {
     let part = |key: &str, known: &[(&str, Kind)]| match root.get(key).and_then(Value::as_table) {
-        Some(table) => shaped(table, known, ""),
+        Some(table) => shaped(table, known),
         None => true,
     };
     let read = match root.get("read").and_then(Value::as_table) {
@@ -140,7 +140,7 @@ fn sections(root: &Table) -> bool {
 
 pub(crate) fn manifest(file: &SourceFile) -> Option<Manifest> {
     let root: Table = file.content.parse().ok()?;
-    if !shaped(&root, ROOT, COMMAND) || !sections(&root) {
+    if !shaped(&root, ROOT) || !sections(&root) {
         return None;
     }
     let wasm = match root.get("wasm").and_then(Value::as_str) {
