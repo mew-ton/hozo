@@ -13,6 +13,7 @@ pub struct LeavesFake {
     pub scoped_paths: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<String>), Vec<String>>,
     pub declared_in: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<hozo_config::generated::Declared>>,
     pub owners: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_config::generated::Abroad>>,
+    pub with_vocabulary: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::Scoped>, Vec<hozo_config::generated::VocabularyFile>), Vec<hozo_config::generated::Scoped>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -48,6 +49,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn owners(&self, calls: &dyn crate::generated::OwnersCalls, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
         self.fake.owners.call("LeavesFake.owners", (<Vec<hozo_config::generated::VocabularyFile>>::clone(chosen), <Vec<hozo_config::generated::Declared>>::clone(declared), <Option<String>>::clone(plugin_path)), Some(&|| self.real.owners(calls, chosen, declared, plugin_path)))
+    }
+
+    fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
+        self.fake.with_vocabulary.call("LeavesFake.with_vocabulary", (<Vec<hozo_config::generated::Scoped>>::clone(scoped), <Vec<hozo_config::generated::VocabularyFile>>::clone(chosen)), Some(&|| self.real.with_vocabulary(scoped, chosen)))
     }
 }
 

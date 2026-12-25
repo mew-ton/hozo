@@ -60,12 +60,14 @@ pub trait Requirements {
     ///   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
     /// 指している設計: hozo.cli.specFiles、hozo.cli.opened、hozo.cli.reached、hozo.cli.checked、hozo.cli.verified
     fn cli_req14(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req15 は、要求 hozo.cli.Requirement.CLI_REQ15: 使える単位の出力が使う宣言の、置き場を、`hozo.config.housed` で確かめる（配線 `unitMistakes`。決定 CLI_ADR17）。
+    /// cli_req15 は、要求 hozo.cli.Requirement.CLI_REQ15: 使える単位の出力が使う宣言の、置き場を、`hozo.config.housed` で確かめる（配線 `homeMistakes`。決定 CLI_ADR17）。
     ///
-    /// - 渡す宣言は、IR の宣言のうち、読む側の仕様と、語彙のもの（葉 `declaredIn`）。
+    /// - 渡す宣言は、IR の宣言のすべて（葉 `declaredIn`）。
+    /// - 渡す、単位の対象のファイルは、`in` の glob に合う仕様のファイルと、読む語彙のファイルのすべて（葉 `withVocabulary`）:
+    ///   読む側の単位は、`in` に依らず、語彙の名前空間を出力できる。
     /// - 渡す、読む側の設定の外にある置き場は、語彙の持ち主の置き場（葉 `owners`）。
     /// - 別のプロジェクトの置き場は、渡さない: 別のプロジェクトの宣言の置き場は、確かめない。未決: #732
-    /// 指している設計: hozo.cli.declaredIn、hozo.cli.owners、hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
+    /// 指している設計: hozo.cli.declaredIn、hozo.cli.owners、hozo.cli.withVocabulary、hozo.cli.homeMistakes、hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
     fn cli_req15(&self, t: &mut hozo_runtime::testing::Suite);
 }
 

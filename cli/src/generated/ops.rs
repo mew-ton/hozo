@@ -73,8 +73,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.cli.scopedPaths"))
     }
 
-    /// declared_in は IR の宣言のうち、読む側の仕様と、語彙のもの（`project` を持たない宣言）を、`hozo.config.Declared` にしたもの。IR の順で、
-    /// どの種類の宣言も。
+    /// declared_in は IR の宣言を、`hozo.config.Declared` にしたもの。IR の順で、どの種類の宣言も。
     ///
     /// - `Declared.file` は、宣言の位置（`span`）のファイル。`Declared.uses` は、宣言の `uses`（`uses` を持たない種類は、空）。
     fn declared_in(&self, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
@@ -84,7 +83,7 @@ pub trait Leaves {
     /// owners は語彙の持ち主の置き場。並びは、`chosen` に最初に出たプラグインの順で、置き場のない持ち主は、返さない。
     ///
     /// - 語彙の持ち主は、読む語彙のファイルを配るプラグインのうち、マニフェストのあるディレクトリに、`hozo.toml` を持つもの
-    ///   （read `configAt`）。作業ディレクトリにマニフェストのあるプラグインは、持ち主にしない。
+    ///   （read `configAt`）。
     /// - 持ち主の単位は、持ち主の `hozo.toml` を、`hozo.config.load` と `hozo.config.units` で確かめたもの。プラグインを探す
     ///   ディレクトリは、持ち主の `plugin_dirs`（持ち主のディレクトリからの相対パス）、その後ろに、`pluginPath` のディレクトリ。
     /// - `hozo.config.load` か `hozo.config.units` が、診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
@@ -99,6 +98,15 @@ pub trait Leaves {
     /// Reads: hozo.cli.files
     fn owners(&self, calls: &dyn OwnersCalls, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.owners"))
+    }
+
+    /// with_vocabulary は単位ごとに、対象のファイルの後ろに、読む語彙のファイルのパス（`VocabularyFile.path`）を、`chosen` の順に足したもの
+    ///
+    /// 引数:
+    ///   - scoped: 使える単位ごとの、仕様のファイルのうち、対象のもの
+    ///   - chosen: 読む語彙のファイル
+    fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.withVocabulary"))
     }
 }
 
@@ -325,8 +333,7 @@ impl Impl {
         self.leaves.scoped_paths(files, patterns)
     }
 
-    /// declared_in は IR の宣言のうち、読む側の仕様と、語彙のもの（`project` を持たない宣言）を、`hozo.config.Declared` にしたもの。IR の順で、
-    /// どの種類の宣言も。
+    /// declared_in は IR の宣言を、`hozo.config.Declared` にしたもの。IR の順で、どの種類の宣言も。
     ///
     /// - `Declared.file` は、宣言の位置（`span`）のファイル。`Declared.uses` は、宣言の `uses`（`uses` を持たない種類は、空）。
     pub(crate) fn declared_in(&self, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
@@ -336,7 +343,7 @@ impl Impl {
     /// owners は語彙の持ち主の置き場。並びは、`chosen` に最初に出たプラグインの順で、置き場のない持ち主は、返さない。
     ///
     /// - 語彙の持ち主は、読む語彙のファイルを配るプラグインのうち、マニフェストのあるディレクトリに、`hozo.toml` を持つもの
-    ///   （read `configAt`）。作業ディレクトリにマニフェストのあるプラグインは、持ち主にしない。
+    ///   （read `configAt`）。
     /// - 持ち主の単位は、持ち主の `hozo.toml` を、`hozo.config.load` と `hozo.config.units` で確かめたもの。プラグインを探す
     ///   ディレクトリは、持ち主の `plugin_dirs`（持ち主のディレクトリからの相対パス）、その後ろに、`pluginPath` のディレクトリ。
     /// - `hozo.config.load` か `hozo.config.units` が、診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
@@ -351,6 +358,15 @@ impl Impl {
     /// Reads: hozo.cli.files
     pub(crate) fn owners(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
         self.leaves.owners(self, chosen, declared, plugin_path)
+    }
+
+    /// with_vocabulary は単位ごとに、対象のファイルの後ろに、読む語彙のファイルのパス（`VocabularyFile.path`）を、`chosen` の順に足したもの
+    ///
+    /// 引数:
+    ///   - scoped: 使える単位ごとの、仕様のファイルのうち、対象のもの
+    ///   - chosen: 読む語彙のファイル
+    pub(crate) fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
+        self.leaves.with_vocabulary(scoped, chosen)
     }
 }
 

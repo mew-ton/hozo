@@ -86,14 +86,22 @@ impl Impl {
         return self.hozo_config.aimed(&loaded, &scoped, &names);
     }
 
-    /// unit_mistakes は使える単位を、IR に照らした診断: 配線 `aimMistakes` の診断、置き場の診断（`hozo.config.housed`）の順
+    /// home_mistakes は置き場の診断: 宣言と、語彙のファイルを足した対象と、語彙の持ち主の置き場を、`hozo.config.housed` に渡す
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn home_mistakes(&self, program: &hozo_ir::generated::Program, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let declared: Vec<hozo_config::generated::Declared> = self.declared_in(&program)?;
+        let abroad: Vec<hozo_config::generated::Abroad> = self.owners(&selected.files, &declared, &selected.plugin_path)?;
+        let files: Vec<hozo_config::generated::Scoped> = self.with_vocabulary(&scoped, &selected.files)?;
+        return self.hozo_config.housed(&loaded, &files, &declared, &abroad);
+    }
+
+    /// unit_mistakes は使える単位を、IR に照らした診断: 配線 `aimMistakes` の診断、配線 `homeMistakes` の診断の順
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn unit_mistakes(&self, program: &hozo_ir::generated::Program, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let aims: Vec<hozo_common::generated::Diagnostic> = self.aim_mistakes(&loaded, &scoped, &program)?;
-        let declared: Vec<hozo_config::generated::Declared> = self.declared_in(&program)?;
-        let abroad: Vec<hozo_config::generated::Abroad> = self.owners(&selected.files, &declared, &selected.plugin_path)?;
-        let homeless: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.housed(&loaded, &scoped, &declared, &abroad)?;
+        let homeless: Vec<hozo_common::generated::Diagnostic> = self.home_mistakes(&program, &loaded, &scoped, &selected)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&aims), <Vec<hozo_common::generated::Diagnostic>>::clone(&homeless)].iter() {
             for mistake in part.iter() {

@@ -1,12 +1,13 @@
 {
   "tests": [
-    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 123, "end": 130}},
-    {"name": "hozo.cli.searchDirs/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 133, "end": 140}},
-    {"name": "hozo.cli.merged/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 143, "end": 150}},
-    {"name": "hozo.cli.reached/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 153, "end": 160}},
-    {"name": "hozo.cli.scopedPaths/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 163, "end": 170}},
-    {"name": "hozo.cli.declaredIn/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 173, "end": 180}},
-    {"name": "hozo.cli.owners/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 183, "end": 190}},
+    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 138, "end": 145}},
+    {"name": "hozo.cli.searchDirs/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 148, "end": 155}},
+    {"name": "hozo.cli.merged/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 158, "end": 165}},
+    {"name": "hozo.cli.reached/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 168, "end": 175}},
+    {"name": "hozo.cli.scopedPaths/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 178, "end": 185}},
+    {"name": "hozo.cli.declaredIn/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 188, "end": 195}},
+    {"name": "hozo.cli.owners/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 198, "end": 205}},
+    {"name": "hozo.cli.withVocabulary/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 208, "end": 215}},
     {"name": "hozo.cli.Verdict/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 21, "end": 25}},
     {"name": "hozo.cli.Verdict/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 28, "end": 32}},
     {"name": "hozo.cli.Verdict/Passed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 35, "end": 39}}
