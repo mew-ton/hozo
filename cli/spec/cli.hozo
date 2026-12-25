@@ -73,6 +73,15 @@ namespace hozo.cli {
      *   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
      */
     CLI_REQ14;
+
+    /**
+     * 使える単位の出力が使う宣言の、置き場を、`hozo.config.housed` で確かめる（配線 `unitMistakes`。決定 CLI_ADR17）。
+     *
+     * - 渡す宣言は、IR の宣言のうち、読む側の仕様と、語彙のもの（葉 `declaredIn`）。
+     * - 渡す、読む側の設定の外にある置き場は、語彙の持ち主の置き場（葉 `owners`）。
+     * - 別のプロジェクトの置き場は、渡さない: 別のプロジェクトの宣言の置き場は、確かめない。未決: #732
+     */
+    CLI_REQ15;
   }
 
   /** 設定に誤りがある */
@@ -114,6 +123,13 @@ namespace hozo.cli {
 
   /** 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #732 */
   read fn configFile(): hozo.common.SourceFile? reads files;
+
+  /**
+   * ディレクトリ `dir` の `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、read `configFile` と同じ
+   *
+   * @param dir 作業ディレクトリからの相対パスか、絶対パス
+   */
+  read fn configAt(dir: string): hozo.common.SourceFile? reads files;
 
   /**
    * ディレクトリ `root` の下のファイルのうち、glob のどれかに合い、`excluded` のディレクトリの下にないもの。パスの辞書順
@@ -259,6 +275,8 @@ namespace hozo.cli {
     interpreted: string[];
     /** 語彙を選ぶときの診断と、単位の診断 */
     diagnostics: hozo.common.Diagnostic[];
+    /** 環境変数 `HOZO_PLUGIN_PATH` の値: 語彙の持ち主の単位を確かめるときも、同じ値で、プラグインを探す */
+    pluginPath: string?;
   }
 
   /**
@@ -277,7 +295,13 @@ namespace hozo.cli {
         mistakes collect mistake;
       }
     }
-    return { files: chosen.files, targets: checked.targets, interpreted: checked.interpreted, diagnostics: mistakes };
+    return {
+      files: chosen.files,
+      targets: checked.targets,
+      interpreted: checked.interpreted,
+      diagnostics: mistakes,
+      pluginPath: pluginPath
+    };
   }
 
   /** 配線 `opened` が返すもの */
@@ -353,6 +377,59 @@ namespace hozo.cli {
     return hozo.config.aimed(loaded, scoped, names);
   }
 
+  /**
+   * IR の宣言のうち、読む側の仕様と、語彙のもの（`project` を持たない宣言）を、`hozo.config.Declared` にしたもの。IR の順で、
+   * どの種類の宣言も。
+   *
+   * - `Declared.file` は、宣言の位置（`span`）のファイル。`Declared.uses` は、宣言の `uses`（`uses` を持たない種類は、空）。
+   */
+  @prd.satisfies(Requirement.CLI_REQ15)
+  fn declaredIn(program: language.ir.Program): hozo.config.Declared[];
+
+  /**
+   * 語彙の持ち主の置き場。並びは、`chosen` に最初に出たプラグインの順で、置き場のない持ち主は、返さない。
+   *
+   * - 語彙の持ち主は、読む語彙のファイルを配るプラグインのうち、マニフェストのあるディレクトリに、`hozo.toml` を持つもの
+   *   （read `configAt`）。作業ディレクトリにマニフェストのあるプラグインは、持ち主にしない。
+   * - 持ち主の単位は、持ち主の `hozo.toml` を、`hozo.config.load` と `hozo.config.units` で確かめたもの。プラグインを探す
+   *   ディレクトリは、持ち主の `plugin_dirs`（持ち主のディレクトリからの相対パス）、その後ろに、`pluginPath` のディレクトリ。
+   * - `hozo.config.load` か `hozo.config.units` が、診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
+   * - 持ち主の単位の対象のファイルは、どの単位も、そのプラグインの、読む語彙のファイル（`VocabularyFile.path`）: `in` は、見ない。
+   * - 置き場は、`hozo.config.homes` が決める。`Abroad.project` と `Abroad.dir` は、ない。
+   *
+   * @param chosen 読む語彙のファイル
+   * @param declared 葉 `declaredIn` の宣言
+   * @param pluginPath 環境変数 `HOZO_PLUGIN_PATH` の値
+   */
+  @prd.satisfies(Requirement.CLI_REQ15)
+  fn owners(
+    chosen: hozo.config.VocabularyFile[],
+    declared: hozo.config.Declared[],
+    pluginPath: string?
+  ): hozo.config.Abroad[]
+    calls configAt, manifestFiles, hozo.config.load, hozo.config.units, hozo.config.homes;
+
+  /** 使える単位を、IR に照らした診断: 配線 `aimMistakes` の診断、置き場の診断（`hozo.config.housed`）の順 */
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ15)
+  fn unitMistakes(
+    program: language.ir.Program,
+    loaded: hozo.config.Loaded,
+    scoped: hozo.config.Scoped[],
+    selected: Selection
+  ): hozo.common.Diagnostic[] {
+    val aims = aimMistakes(loaded, scoped, program);
+    val declared = declaredIn(program);
+    val abroad = owners(selected.files, declared, selected.pluginPath);
+    val homeless = hozo.config.housed(loaded, scoped, declared, abroad);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [aims, homeless]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
   /** リンターに渡す、出力の単位 */
   @prd.satisfies(Requirement.CLI_REQ11)
   fn emittingOf(
@@ -372,7 +449,7 @@ namespace hozo.cli {
   }
 
   /**
-   * IR を、設定の単位と、リンターで確かめる。返すのは、`hozo.config.aimed` の診断と、リンターの診断
+   * IR を、設定の単位と、リンターで確かめる。返すのは、配線 `unitMistakes` の診断と、リンターの診断
    *
    * @param program 解析が返した IR
    * @param sources 仕様のファイル
@@ -380,7 +457,7 @@ namespace hozo.cli {
    * @param loaded 読んだ設定
    * @param selected 使える単位と、設定が解釈するデコレータ
    */
-  @prd.satisfies(Requirement.CLI_REQ11)
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ15)
   fn confirmed(
     program: language.ir.Program,
     sources: hozo.common.SourceFile[],
@@ -389,7 +466,7 @@ namespace hozo.cli {
     selected: Selection
   ): hozo.common.Diagnostic[] {
     val scoped = scopes(selected.targets, sources);
-    val aims = aimMistakes(loaded, scoped, program);
+    val aims = unitMistakes(program, loaded, scoped, selected);
     val emitting = emittingOf(scoped, vocabulary, selected.interpreted);
     val linted = hozo.lint.lint(program, loaded.limits, loaded.settings, emitting);
     val found: hozo.common.Diagnostic[];
@@ -485,7 +562,7 @@ namespace hozo.cli {
 
   /** 仕様を検査する */
   @cli.command("build")
-  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ12, Requirement.CLI_REQ13)
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ12, Requirement.CLI_REQ13, Requirement.CLI_REQ15)
   export fn build(input: BuildInput): CheckResult
     throws ConfigInvalid, CheckFailed
   {

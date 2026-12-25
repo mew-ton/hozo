@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR16。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR17。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR16。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR17。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -286,5 +286,25 @@ namespace hozo.decisions.hozoc {
     @adr.amends(Decision000.CLI_ADR7, Decision000.CLI_ADR11)
     @adr.proposed
     CLI_ADR16;
+
+    /**
+     * 型の置き場の規則（`CFG_REQ15`）に要る、語彙の持ち主の置き場は、`hozoc` が、持ち主の `hozo.toml` と、マニフェストを読んで、
+     * 作る（葉 `hozo.cli.owners`）。
+     *
+     * - 語彙の持ち主は、読む語彙のファイルを配るプラグインのうち、マニフェストのあるディレクトリに、`hozo.toml` を持つもの。
+     * - 持ち主から読むのは、設定と、その単位に要るマニフェストだけ。持ち主の仕様と、持ち主の `projects` は、読まない。
+     * - 持ち主の単位が出力するのは、そのプラグインの語彙が宣言する名前空間だけ: 単位の対象のファイルを、語彙のファイルにする。
+     * - 設定に誤りのある持ち主は、置き場にせず、その診断も、出さない。
+     * - 別のプロジェクトの置き場は、まだ、渡さない: 別のプロジェクトの宣言の置き場は、確かめない。未決: #732
+     *
+     * @adr.context 設定のツールは、ファイルを読まず、読む側の設定の外にある置き場を、受け取る（決定 CONFIG_ADR9）。語彙の型の
+     *   置き場は、語彙の持ち主のプロジェクト（決定 LANG_ADR506）。
+     * @adr.consequence 語彙の型を使う仕様は、読む側に、語彙の名前空間の単位がなくても、持ち主が、同じベースで出力していれば、
+     *   通る。持ち主の `projects` が、読む側を指していても、輪にならない。
+     * @adr.alternative 持ち主を、別のプロジェクトと同じに、仕様まで読む: 持ち主の `projects` が、読む側を指すと、輪になる
+     * @adr.alternative 設定に誤りのある持ち主の診断を、読む側に出す: 読む側の利用者が、直せない診断が出る
+     */
+    @adr.proposed
+    CLI_ADR17;
   }
 }
