@@ -130,10 +130,10 @@ make generate && git diff --exit-code
 (cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"
 ```
 
-言語の主張の証明（Lean。版は `plugins/language/proofs/lean-toolchain`。CI では確かめていないので、証明を変えたら手元で実行する）:
+言語の主張の証明（Lean。版は `plugins/language/proofs/lean-toolchain`。`Hozo/Model/` が定義、`Hozo/Claims/` が命題、`Hozo/Proofs/` が証明）:
 
 ```bash
-(cd plugins/language/proofs && lean Disjoint.lean)
+(cd plugins/language/proofs && lake build --wfail)
 ```
 
 よく使う絞り込みコマンド:
@@ -173,6 +173,7 @@ make generate && git diff --exit-code
 ### CI（`.github/workflows/ci.yml`）
 
 - **`go` ジョブ**: 各 Go モジュールに `GOWORK=off` で `make build` / `make vet` / `make test` を実行、Rust クレートに対し `cargo fmt --check`・`cargo clippy --locked --all-targets -- -D warnings`・`RUSTFLAGS="-D warnings" cargo test --locked`・`apps/*` と `plugins/language/rust` の `wasm32-unknown-unknown` ビルドを実行、最後に `make generate && git diff --exit-code` で生成物一致を確認します。
+- **`lean` ジョブ**: `plugins/language/proofs/` を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
 - **`secretlint` ジョブ**: `tools/secretlint/` 固定設定で全ファイルを検査します。
 - `hozoc tests --coverage` の CI 組み込みは Rust 版 `hozoc` 完成後に有効化します（作業: #742）。
 
