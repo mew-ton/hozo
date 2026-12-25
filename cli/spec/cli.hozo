@@ -277,7 +277,7 @@ namespace hozo.cli {
     interpreted: string[];
     /** 語彙を選ぶときの診断と、単位の診断 */
     diagnostics: hozo.common.Diagnostic[];
-    /** 環境変数 `HOZO_PLUGIN_PATH` の値: 語彙の持ち主の単位を確かめるときも、同じ値で、プラグインを探す */
+    /** 環境変数 `HOZO_PLUGIN_PATH` の値 */
     pluginPath: string?;
   }
 
@@ -394,7 +394,7 @@ namespace hozo.cli {
    *   （read `configAt`）。
    * - 持ち主の単位は、持ち主の `hozo.toml` を、`hozo.config.load` と `hozo.config.units` で確かめたもの。プラグインを探す
    *   ディレクトリは、持ち主の `plugin_dirs`（持ち主のディレクトリからの相対パス）、その後ろに、`pluginPath` のディレクトリ。
-   * - `hozo.config.load` か `hozo.config.units` が、診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
+   * - `hozo.config.load` か `hozo.config.units` が、error の診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
    * - 持ち主の単位の対象のファイルは、どの単位も、そのプラグインの、読む語彙のファイル（`VocabularyFile.path`）: `in` は、見ない。
    * - 置き場は、`hozo.config.homes` が決める。`Abroad.project` と `Abroad.dir` は、ない。
    *
@@ -477,7 +477,7 @@ namespace hozo.cli {
    * @param sources 仕様のファイル
    * @param vocabulary 語彙のファイル
    * @param loaded 読んだ設定
-   * @param selected 使える単位と、設定が解釈するデコレータ
+   * @param selected 配線 `selection` が返したもの
    */
   @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ15)
   fn confirmed(
@@ -488,11 +488,11 @@ namespace hozo.cli {
     selected: Selection
   ): hozo.common.Diagnostic[] {
     val scoped = scopes(selected.targets, sources);
-    val aims = unitMistakes(program, loaded, scoped, selected);
+    val units = unitMistakes(program, loaded, scoped, selected);
     val emitting = emittingOf(scoped, vocabulary, selected.interpreted);
     val linted = hozo.lint.lint(program, loaded.limits, loaded.settings, emitting);
     val found: hozo.common.Diagnostic[];
-    for (val part of [aims, linted]) {
+    for (val part of [units, linted]) {
       for (val mistake of part) {
         found collect mistake;
       }
@@ -509,7 +509,7 @@ namespace hozo.cli {
    * @param loaded 読んだ設定
    * @param reach 設定の `projects` を、たどった結果
    * @param others 解析に渡す、別のプロジェクト
-   * @param selected 使える単位と、設定が解釈するデコレータ
+   * @param selected 配線 `selection` が返したもの
    */
   @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ14)
   fn checked(
@@ -542,7 +542,7 @@ namespace hozo.cli {
    * @param sources 仕様のファイル
    * @param vocabulary 語彙のファイル
    * @param loaded 読んだ設定
-   * @param selected 使える単位と、設定が解釈するデコレータ
+   * @param selected 配線 `selection` が返したもの
    */
   @prd.satisfies(Requirement.CLI_REQ14)
   fn verified(
