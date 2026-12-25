@@ -20008,6 +20008,13 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "match に使う分類も、状態を対象にするものは、数えない",
+            || {
+                let own = "namespace a {\n  fn g();\n  fn f() {\n    match (by c.Phase) { Idle => g(); Busy => none; };\n  }\n}\nnamespace c {\n  state s: list<string>;\n  classify Phase of s { Idle; Busy; }\n}\n";
+                assert_eq!(uses_of(&ir(own), "a.f"), used(&[]));
+            },
+        );
+        t.case(
             "並び: 引数、戻り値、例外、呼ぶ op の型、match の分類の順。呼ぶ op は、本体に書いた順で、ブロックのアームは、中の文の順。同じ宣言は、一度だけ",
             || {
                 let own = "namespace a {\n  fn f(n: b.N, x: string): string {\n    val kept = c.keep(x);\n    val all;\n    all = c.wide(kept);\n    match (x by c.Kind) {\n      A => { c.two(x); };\n      else => c.one(x);\n    }\n    return x;\n  }\n  fn gather(xs: string[]): string[] {\n    val out;\n    for (val each of xs) {\n      out collect c.wide(each);\n    }\n    return out;\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export model Extra { id: string; }\n  export model Wide { id: string; }\n  export fn keep(x: string, e: Extra?): string;\n  export fn one(x: string, m: b.M?);\n  export fn two(x: string, n: b.N?, m: b.M?): throws b.Gone;\n  export fn wide(x: string, w: Wide?): string;\n}\n";

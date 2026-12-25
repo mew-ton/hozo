@@ -7,7 +7,6 @@
 //!   （`examples::plugin_roots`）。
 //! - 表示した診断を、例の注釈と、「ファイル、行、重さ、エラーコード」の組の並びで、件数も含めて比べる。
 //! - 終了コードが、表示した診断から決まる値（CLI_REQ12）と同じことも、確かめる。
-//! - まだ通らない例の一覧は、`PENDING`。
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -25,14 +24,6 @@ use examples::{
 
 /// プラグインのマニフェストの名前。
 const MANIFEST: &str = "hozo-plugin.toml";
-
-/// まだ通らない例（`Sample.label`）: 注釈のうち、別のプロジェクトの単位を見る規則 `CFG_REQ15` の診断だけが、出ない。
-const PENDING: &[&str] = &[
-    "CFG_REQ15/ng_1",
-    "CFG_REQ15/ng_2",
-    "CFG_REQ15/ng_3",
-    "CFG_REQ15/ng_4",
-];
 
 /// 例一つ。
 struct Sample {
@@ -382,9 +373,6 @@ fn examples_are_well_formed() {
 fn examples_match_annotations() {
     let mut failures = Vec::new();
     for sample in samples() {
-        if PENDING.contains(&sample.label.as_str()) {
-            continue;
-        }
         let result = run(&sample);
         if !result.none() {
             failures.push(format!("{}\n{}", sample.label, result.report()));
@@ -396,29 +384,4 @@ fn examples_match_annotations() {
         failures.len(),
         failures.join("\n")
     );
-}
-
-/// `PENDING` の例は、どれも、あって、違う所は、設定の規則の診断が、出ないことだけ。
-#[test]
-fn pending_examples_lack_only_config_diagnostics() {
-    let all = samples();
-    for pending in PENDING {
-        let sample = all.iter().find(|sample| sample.label == *pending);
-        let sample = sample.unwrap_or_else(|| panic!("{pending}: no such example"));
-        let result = run(sample);
-        assert!(
-            !result.missing.is_empty(),
-            "{pending}: passes; take it out of PENDING\n{}",
-            result.report()
-        );
-        let config_only = result
-            .missing
-            .iter()
-            .all(|found| found.3.starts_with("CFG_REQ"));
-        assert!(
-            config_only && result.unexpected.is_empty(),
-            "{pending}\n{}",
-            result.report()
-        );
-    }
 }
