@@ -25,17 +25,23 @@ namespace a {
     Own: any exception as Mine;
     Other: any exception as else;
   }
+  fn keep(x: string);
   fn thrown(x: string) {
     try {
       match (x by Kind) {
         A => throw c.Refused(x);
         else => none;
       };
+      c.risky(x);
     } catch (e) {
       match (e by Failure) {
-        Own => none;
+        Typed, Known => none;
         else => none;
       };
+    }
+    match (x by c.Size) {
+      Small => none;
+      else => none;
     }
   }
   fn last(x: string) {
@@ -45,16 +51,27 @@ namespace a {
       throw c.Refused(x);
     }
   }
+  fn again(x: string) {
+    try {
+      c.risky(x);
+    } catch (e) {
+      throw e;
+    }
+  }
   fn caught(x: string) {
     try {
       c.risky(x);
     } catch (e) {
       match (e by Failure) {
         Typed => none;
-        Known => none;
+        Own => none;
         else => none;
       };
     }
+  }
+  fn typed(x: string) {
+    val m: b.M = { id: x };
+    keep(m.id);
   }
   fn leaf(m: b.M): b.N throws b.Gone;
   fn mixed(x: string) {
@@ -90,8 +107,8 @@ namespace c {
 }
 `
 
-// TestUses は、宣言の Uses: 別の名前空間の宣言を、最初に出た順で、一度ずつ。配線は、呼ぶ op と throw を、本体に書いた順に数え、
-// その後に、match の分類と、アームが受けるケースの例外を数える。
+// TestUses は、宣言の Uses: 別の名前空間の宣言を、最初に出た順で、一度ずつ。配線は、本体の文から数える分（呼ぶ op、val の型、throw）を、
+// 本体に書いた順に数え、その後に、match から数える分（分類と、アームが受けるケースの例外）を数える。
 func TestUses(t *testing.T) {
 	p, ds := compileText(t, usesSpec)
 	wantCodes(t, ds, "WIRE_REQ18") // a.thrown: try の中の match
@@ -104,7 +121,9 @@ func TestUses(t *testing.T) {
 		"a.leaf":   {"b.M", "b.N", "b.Gone"},
 		"a.mixed":  {"b.N", "b.M", "c.Size"},
 		"a.nested": {"c.Extra", "b.M"},
-		"a.thrown": {"c.Refused", "b.M", "b.Gone", "b.E"},
+		"a.thrown": {"c.Refused", "b.M", "b.N", "b.Gone", "b.E", "c.Size"},
+		"a.again":  {"b.Gone", "b.N"},
+		"a.typed":  {"b.M"},
 		"a.last":   {"c.Refused", "b.N", "b.M"},
 		"a.caught": {"b.N", "b.E", "b.Gone"},
 		"c.one":    {"b.M"},
