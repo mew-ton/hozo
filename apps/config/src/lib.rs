@@ -58,6 +58,7 @@ impl generated::Leaves for Config {
         let imports = key("imports").unwrap_or_default();
         let projects = key("projects").unwrap_or_default();
         let plugin_dirs = key("plugin_dirs").unwrap_or_default();
+        let plugin_dirs = plugin_dirs.iter().map(|dir| folded(dir)).collect();
         let vocabularies = key("vocabularies").unwrap_or_default();
         let mut limit = |name: &str, default: i64| -> i64 {
             let Some(value) = hozo.and_then(|hozo| hozo.get(name)) else {
@@ -293,10 +294,13 @@ impl generated::Leaves for Config {
         Ok(plugin
             .vocabulary
             .iter()
-            .map(|relative| VocabularyFile {
-                location: format!("{}/{relative}", plugin.dir),
-                path: format!("hozo:plugin/{}/{relative}", plugin.plugin),
-                manifest: manifest_path(plugin),
+            .map(|relative| {
+                let relative = folded(relative);
+                VocabularyFile {
+                    location: format!("{}/{relative}", plugin.dir),
+                    path: format!("hozo:plugin/{}/{relative}", plugin.plugin),
+                    manifest: manifest_path(plugin),
+                }
             })
             .collect())
     }
@@ -642,6 +646,27 @@ impl generated::PathsCases for Config {
     }
 }
 
+/// パスの綴りを畳む: 空の要素と `.` を落とし、`<名前>/..` を消す。頭の `..` と、絶対パスの頭の `/` は残す（CONFIG_REQ5）。
+fn folded(path: &str) -> String {
+    let rooted = path.starts_with('/');
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." if parts.last().is_some_and(|last| *last != "..") => {
+                parts.pop();
+            }
+            ".." if rooted => {}
+            _ => parts.push(part),
+        }
+    }
+    match (rooted, parts.is_empty()) {
+        (true, _) => format!("/{}", parts.join("/")),
+        (false, true) => ".".to_string(),
+        (false, false) => parts.join("/"),
+    }
+}
+
 /// パスがマニフェストのディレクトリ配下から外れるか。
 fn strays(path: &str) -> bool {
     if path.is_empty() || path.starts_with('/') {
@@ -650,7 +675,7 @@ fn strays(path: &str) -> bool {
     let mut depth = 0usize;
     for part in path.split('/') {
         match part {
-            "." => {}
+            "" | "." => {}
             ".." => match depth.checked_sub(1) {
                 Some(up) => depth = up,
                 None => return true,

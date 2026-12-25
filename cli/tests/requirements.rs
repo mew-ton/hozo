@@ -1016,6 +1016,69 @@ impl Requirements for Cli {
             },
         );
 
+        for written in [
+            "./plugins",
+            "plugins/",
+            "sub/../plugins",
+            "./sub/.././plugins//",
+        ] {
+            t.case(
+                &format!("plugin_dirs の、同じ場所を指す書き方は、どれも、同じ: {written}。その下は、仕様のファイルから除き、プラグインは、入っている"),
+                || {
+                    let p = Project::new();
+                    p.file(
+                        "hozo.toml",
+                        &format!("[hozo]\nplugin_dirs = [\"{written}\"]\nvocabularies = [\"http\"]\n"),
+                    )
+                    .file("a.hozo", "")
+                    .manifest("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/http/spec/v.hozo", "v");
+                    let got = p.build(vec![]);
+                    got.assert_parsed_paths(&["a.hozo"]);
+                    got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "v")]);
+                    got.assert_passed("0 errors, 0 warnings\n");
+                },
+            );
+        }
+
+        t.case(
+            "頭が .. の plugin_dirs も、畳んだ綴りで比べる: imports の glob に合っても、その下は、仕様のファイルから除く",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nimports = [\"../ext/**/*.hozo\"]\nplugin_dirs = [\"./../ext/plugins/\"]\nvocabularies = [\"http\"]\n",
+                )
+                .file("a.hozo", "")
+                .file("../ext/b.hozo", "")
+                .manifest("../ext/plugins/http/hozo-plugin.toml", SUPPLYING)
+                .file("../ext/plugins/http/spec/v.hozo", "v");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["../ext/b.hozo", "a.hozo"]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "v")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "マニフェストの vocabulary の、畳めるパスは、畳んだ場所を読み、畳んだパスで出す",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\n",
+                )
+                .manifest(
+                    "plugins/http/hozo-plugin.toml",
+                    "vocabulary = [\"missing/../spec/./v.hozo\"]\n",
+                )
+                .file("plugins/http/spec/v.hozo", "v");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "v")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
         t.case(
             "同じ名前のプラグインが、二つのディレクトリにあれば、plugin_dirs の順で、最初のもの",
             || {

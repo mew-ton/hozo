@@ -109,7 +109,7 @@ pub struct Loaded {
     pub imports: Vec<String>,
     /// 別のプロジェクトのディレクトリ（`[hozo].projects`。プロジェクトのルートからの相対パス）
     pub projects: Vec<String>,
-    /// プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス）
+    /// プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス）。綴りは、畳んだもの（Requirement.CONFIG_REQ5）
     pub plugin_dirs: Vec<String>,
     /// 語彙を読むプラグインの名前（`[hozo].vocabularies`）
     pub vocabularies: Vec<String>,
@@ -337,7 +337,7 @@ pub struct Manifest {
     pub protocol: Option<String>,
     /// マニフェストのあるディレクトリ。綴りは、マニフェストのファイルのパスのとおり（プロジェクトのルートからの相対パスか、絶対パス）
     pub dir: String,
-    /// 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順
+    /// 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順で、綴りは、書いたとおり（畳むのは、葉 `filesOf`）
     pub vocabulary: Vec<String>,
     /// 提供するトランスパイラ（`[[transpiler]]`）。書いた順
     pub transpilers: Vec<Transpiler>,

@@ -41,11 +41,14 @@ namespace hozo.config {
     CONFIG_REQ4;
 
     /**
-     * `[hozo].plugin_dirs` と `[hozo].vocabularies` は、文字列の配列で、書いた並びが、そのまま、`Loaded.pluginDirs` と
+     * `[hozo].plugin_dirs` と `[hozo].vocabularies` は、文字列の配列で、書いた順に、`Loaded.pluginDirs` と
      * `Loaded.vocabularies` になる。鍵がなければ、空。文字列の配列でなければ、拒否する: 鍵ごとに、診断を一つ返し、値は、空。
      *
      * - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
      * - 設定のファイルがないときと、TOML として読めないときも、空。
+     * - `plugin_dirs` の要素は、パスの綴りを畳む（決定 CONFIG_ADR12）: `/` で分けた要素のうち、空のものと `.` を落とし、
+     *   `<名前>/..` を消す。頭の `..` と、絶対パスの頭の `/` は、残す。要素が残らなければ、`.`。`./plugins/`、
+     *   `sub/../plugins` は、どちらも `plugins`。
      */
     CONFIG_REQ5;
 
@@ -68,7 +71,11 @@ namespace hozo.config {
      */
     CONFIG_REQ7;
 
-    /** 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの */
+    /**
+     * 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの。
+     * ファイルの、マニフェストからの相対パスは、綴りを畳む（畳み方は、`Requirement.CONFIG_REQ5`）: `sub/../spec/a.hozo` は、
+     * `spec/a.hozo`。
+     */
     CONFIG_REQ8;
 
     /**
@@ -346,7 +353,7 @@ namespace hozo.config {
     imports: string[];
     /** 別のプロジェクトのディレクトリ（`[hozo].projects`。プロジェクトのルートからの相対パス） */
     projects: string[];
-    /** プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス） */
+    /** プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス）。綴りは、畳んだもの（Requirement.CONFIG_REQ5） */
     pluginDirs: string[];
     /** 語彙を読むプラグインの名前（`[hozo].vocabularies`） */
     vocabularies: string[];
@@ -411,7 +418,7 @@ namespace hozo.config {
     protocol: string?;
     /** マニフェストのあるディレクトリ。綴りは、マニフェストのファイルのパスのとおり（プロジェクトのルートからの相対パスか、絶対パス） */
     dir: string;
-    /** 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順 */
+    /** 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順で、綴りは、書いたとおり（畳むのは、葉 `filesOf`） */
     vocabulary: string[];
     /** 提供するトランスパイラ（`[[transpiler]]`）。書いた順 */
     transpilers: Transpiler[];
@@ -504,7 +511,7 @@ namespace hozo.config {
     /** どのパスも、上に出ない。ディレクトリそのもの（`.`）や、その下のディレクトリを指すパスも、ここ */
     Confined;
     /**
-     * どれかのパスが、空の文字列か、`/` で始まるか、`/` で区切った要素を、前からたどる（`.` は、そのまま、
+     * どれかのパスが、空の文字列か、`/` で始まるか、`/` で区切った要素を、前からたどる（`.` と、空の要素は、そのまま、
      * `..` は、一つ上）と、途中で、マニフェストのディレクトリより上に出る（`../p/v.hozo` は、出る。`sub/../v.hozo` は、出ない）
      */
     Straying;
@@ -782,7 +789,7 @@ namespace hozo.config {
     diagnostics: hozo.common.Diagnostic[];
   }
 
-  /** プラグイン一つが配る語彙のファイル。書いた順 */
+  /** プラグイン一つが配る語彙のファイル。書いた順。相対パスは、`location` でも `path` でも、畳んだ綴り（Requirement.CONFIG_REQ8） */
   fn filesOf(plugin: Manifest): VocabularyFile[];
 
   /** 語彙のファイルを、パス（`VocabularyFile.path`）の辞書順に並べる */
@@ -1075,7 +1082,7 @@ namespace hozo.config {
    *
    * @param loaded 読んだ設定
    * @param manifests `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、
-   *   `pluginDirs` に書いたとおり）
+   *   `Loaded.pluginDirs` の綴りのまま）
    */
   @prd.satisfies(
     Requirement.CONFIG_REQ7,
