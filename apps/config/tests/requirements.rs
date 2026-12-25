@@ -809,22 +809,48 @@ impl Requirements for Config {
             let got = protocols(&loaded(&["http"], &[]), &manifests, "0.7");
             assert_diagnostics(&got, &[("MAN_REQ1", "plugins/http/hozo-plugin.toml")]);
         });
-        t.case("単位のトランスパイラを提供するプラグインと、その requires のプラグインも、確かめる。同じプラグインは、一度", || {
-            let manifests = [
-                speaking("go", Some("0.6"), GO),
-                speaking("go-http", Some("0.5"), GO_HTTP),
-                speaking("http", None, VOCABULARY),
-            ];
-            let got = protocols(&loaded(&["http"], &["go", "go-http"]), &manifests, "0.7");
-            assert_diagnostics(
-                &got,
-                &[
-                    ("MAN_REQ1", "plugins/go-http/hozo-plugin.toml"),
-                    ("MAN_REQ1", "plugins/go/hozo-plugin.toml"),
-                    ("MAN_REQ1", "plugins/http/hozo-plugin.toml"),
-                ],
-            );
-        });
+        t.case(
+            "単位のトランスパイラを提供するプラグインと、その requires のプラグインも、確かめる",
+            || {
+                let manifests = [
+                    speaking("go", Some("0.6"), GO),
+                    speaking("go-http", Some("0.5"), GO_HTTP),
+                    speaking("http", None, VOCABULARY),
+                ];
+                let got = protocols(&loaded(&[], &["go", "go-http"]), &manifests, "0.7");
+                assert_diagnostics(
+                    &got,
+                    &[
+                        ("MAN_REQ1", "plugins/go-http/hozo-plugin.toml"),
+                        ("MAN_REQ1", "plugins/go/hozo-plugin.toml"),
+                        ("MAN_REQ1", "plugins/http/hozo-plugin.toml"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "requires でだけ届くプラグインは、単位に書かなければ、確かめない",
+            || {
+                let manifests = [
+                    speaking("go", Some("0.7"), GO),
+                    speaking("go-http", Some("0.7"), GO_HTTP),
+                    speaking("http", None, VOCABULARY),
+                ];
+                assert_eq!(protocols(&loaded(&[], &["go"]), &manifests, "0.7"), vec![]);
+            },
+        );
+        t.case(
+            "vocabularies にも、requires にもあるプラグインの診断は、一つ",
+            || {
+                let manifests = [
+                    speaking("go", Some("0.7"), GO),
+                    speaking("go-http", Some("0.7"), GO_HTTP),
+                    speaking("http", None, VOCABULARY),
+                ];
+                let got = protocols(&loaded(&["http"], &["go", "go-http"]), &manifests, "0.7");
+                assert_diagnostics(&got, &[("MAN_REQ1", "plugins/http/hozo-plugin.toml")]);
+            },
+        );
         t.case(
             "入っているだけのプラグインの protocol は、診断にしない",
             || {

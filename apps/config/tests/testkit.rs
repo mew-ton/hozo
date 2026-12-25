@@ -406,6 +406,12 @@ impl MismatchedMessageCases for Cases {
     }
 }
 
+#[test]
+fn mismatched_message_without_protocol() {
+    let got = Config.mismatched_message(&versioned("bare", None), &"0.7".to_string());
+    assert!(value(&got).contains("`bare`") && value(&got).contains("`0.7`"));
+}
+
 impl ManifestPathCases for Cases {
     fn ok(&self) -> ManifestPathCase {
         ManifestPathCase {
@@ -2434,6 +2440,18 @@ fn manifests() {
             assert_eq!(*value(&got), Some(want));
         },
     );
+    s.case(
+        "読んだ protocol は、鍵の値。鍵がなければ、ない",
+        || {
+            let got = Config.manifest(&written("x", "protocol = \"0.7\"\n"));
+            assert_eq!(
+                value(&got).as_ref().unwrap().protocol.as_deref(),
+                Some("0.7")
+            );
+            let got = Config.manifest(&written("x", ""));
+            assert_eq!(value(&got).as_ref().unwrap().protocol, None);
+        },
+    );
     s.finish();
 }
 
@@ -2475,22 +2493,28 @@ fn versions() {
         assert!(off(None, "1.2"));
     });
     s.case(
+        "版は、数として比べる。64 ビットに収まらない数は、版の綴りでない",
+        || {
+            assert!(!off(Some("0.07"), "0.7"));
+            assert!(!off(Some("00.7"), "0.7"));
+            assert!(off(Some("0.70"), "0.7"));
+            assert!(!off(
+                Some("0.18446744073709551615"),
+                "0.18446744073709551615"
+            ));
+            assert!(off(
+                Some("0.18446744073709551616"),
+                "0.18446744073709551616"
+            ));
+            assert!(off(Some("１.２"), "1.2"));
+            assert!(off(Some("1.2 "), "1.2"));
+        },
+    );
+    s.case(
         "版の綴りでない version には、どれも合わない",
         || {
             assert!(off(Some("1.2"), "1"));
             assert!(off(Some("x"), "x"));
-        },
-    );
-    s.case(
-        "読んだ protocol は、鍵の値。鍵がなければ、ない",
-        || {
-            let got = Config.manifest(&written("x", "protocol = \"0.7\"\n"));
-            assert_eq!(
-                value(&got).as_ref().unwrap().protocol.as_deref(),
-                Some("0.7")
-            );
-            let got = Config.manifest(&written("x", ""));
-            assert_eq!(value(&got).as_ref().unwrap().protocol, None);
         },
     );
     s.finish();

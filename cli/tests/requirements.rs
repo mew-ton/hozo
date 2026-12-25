@@ -29,6 +29,8 @@ struct Project {
     root: PathBuf,
     /// 環境変数 `HOZO_PLUGIN_PATH` の値。
     plugin_path: RefCell<Option<String>>,
+    /// 解析のにせものが返す IR の版。なければ、`ir_version()`。
+    version: RefCell<Option<String>>,
 }
 
 impl Project {
@@ -44,6 +46,7 @@ impl Project {
             top,
             root,
             plugin_path: RefCell::new(None),
+            version: RefCell::new(None),
         }
     }
 
@@ -157,8 +160,12 @@ impl Project {
         linted: Vec<Diagnostic>,
     ) -> Outcome {
         let analyzer = Rc::new(HozoAnalyzerOpsFake::default());
+        let version = self.version.borrow().clone();
         analyzer.analyze.returns(Analysis {
-            program: analyzed_program(),
+            program: Program {
+                version: version.unwrap_or_else(ir_version),
+                ..analyzed_program()
+            },
             diagnostics: parsed,
             unreadable,
         });
@@ -2505,6 +2512,22 @@ impl Requirements for Cli {
                 assert_eq!(spoken(""), (1, 2));
             },
         );
+        t.case("渡す版は、解析が返した IR の版", || {
+            let built = |protocol: &str| {
+                let p = Project::new();
+                *p.version.borrow_mut() = Some("9.9".to_string());
+                p.file("hozo.toml", &reading(&["http"]))
+                    .manifest_speaking(
+                        "plugins/http/hozo-plugin.toml",
+                        &format!("protocol = \"{protocol}\"\n"),
+                        SUPPLYING,
+                    )
+                    .file("plugins/http/spec/v.hozo", "namespace http {}\n");
+                p.build(vec![]).stderr.matches("error[MAN_REQ1]").count()
+            };
+            assert_eq!(built("9.9"), 0);
+            assert_eq!(built(&ir_version()), 1);
+        });
         t.case("渡すマニフェストは、配線 selection が読んだもの: HOZO_PLUGIN_PATH のプラグインも、確かめる", || {
             let p = Project::new();
             p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")
