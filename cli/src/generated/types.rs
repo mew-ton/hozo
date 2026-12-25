@@ -279,6 +279,8 @@ pub struct Selection {
     pub interpreted: Vec<String>,
     /// 語彙を選ぶときの診断と、単位の診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 環境変数 `HOZO_PLUGIN_PATH` の値
+    pub plugin_path: Option<String>,
 }
 
 impl hozo_runtime::Json for Selection {
@@ -288,6 +290,7 @@ impl hozo_runtime::Json for Selection {
         hozo_runtime::json::write_field(&mut m, "targets", &self.targets)?;
         hozo_runtime::json::write_field(&mut m, "interpreted", &self.interpreted)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_optional(&mut m, "pluginPath", &self.plugin_path)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -304,12 +307,14 @@ impl hozo_runtime::json::Object for Selection {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "files" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "targets" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "interpreted" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "diagnostics" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "pluginPath" => f4 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -318,6 +323,7 @@ impl hozo_runtime::json::Object for Selection {
             targets: hozo_runtime::json::required(f1, "targets")?,
             interpreted: hozo_runtime::json::required(f2, "interpreted")?,
             diagnostics: hozo_runtime::json::required(f3, "diagnostics")?,
+            plugin_path: f4,
         })
     }
 }
@@ -330,6 +336,7 @@ pub struct SelectionDraft {
     pub targets: Vec<hozo_config::generated::Target>,
     pub interpreted: Vec<String>,
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub plugin_path: Option<String>,
 }
 
 impl Selection {
@@ -340,6 +347,7 @@ impl Selection {
             targets: draft.targets,
             interpreted: draft.interpreted,
             diagnostics: draft.diagnostics,
+            plugin_path: draft.plugin_path,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

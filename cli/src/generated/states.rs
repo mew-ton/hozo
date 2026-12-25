@@ -12,6 +12,8 @@ pub trait FilesState {
     fn get(&self) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// config_file は問い合わせ（read hozo.cli.configFile）: 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #732
     fn config_file(&self) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    /// config_at は問い合わせ（read hozo.cli.configAt）: ディレクトリ `dir` の `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、read `configFile` と同じ
+    fn config_at(&self, dir: &String) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// source_files は問い合わせ（read hozo.cli.sourceFiles）: ディレクトリ `root` の下のファイルのうち、glob のどれかに合い、`excluded` のディレクトリの下にないもの。パスの辞書順
     ///
     /// 返すファイルのパスは、作業ディレクトリからの相対パス: `root` と、`root` からのパスを、つないで畳んだもの。

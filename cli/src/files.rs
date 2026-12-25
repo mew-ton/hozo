@@ -192,6 +192,17 @@ impl FilesState for Files {
         }
     }
 
+    /// ディレクトリ `dir` の `hozo.toml`（通常ファイルのみ）。
+    fn config_at(&self, dir: &String) -> Result<Option<SourceFile>, Error> {
+        let path = format!("{dir}/{CONFIG}");
+        match fs::symlink_metadata(self.root.join(&path)) {
+            Ok(meta) if meta.is_file() => self.read(path).map(Some).map_err(Error::other),
+            Ok(_) => Ok(None),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(Error::other(e)),
+        }
+    }
+
     /// glob に一致し `excluded` 配下にない通常ファイルを辞書順・重複なしで返す。
     fn source_files(
         &self,

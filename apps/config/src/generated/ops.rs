@@ -83,7 +83,7 @@ pub trait Ops {
     /// 引数:
     ///   - loaded: 読んだ設定
     ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
-    ///   - declared: 読む側の仕様と、語彙の宣言（`Declared`）
+    ///   - declared: IR の宣言（`Declared`）
     ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
     fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }

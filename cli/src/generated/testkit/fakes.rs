@@ -11,6 +11,9 @@ pub struct LeavesFake {
     pub merged: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::SourceFile>>,
     pub reached: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded,), hozo_config::generated::Reach>,
     pub scoped_paths: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<String>), Vec<String>>,
+    pub declared_in: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<hozo_config::generated::Declared>>,
+    pub owners: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_config::generated::Abroad>>,
+    pub with_vocabulary: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::Scoped>, Vec<hozo_config::generated::VocabularyFile>), Vec<hozo_config::generated::Scoped>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -39,6 +42,18 @@ impl crate::generated::Leaves for WithLeavesFake {
     fn scoped_paths(&self, files: &Vec<hozo_common::generated::SourceFile>, patterns: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
         self.fake.scoped_paths.call("LeavesFake.scoped_paths", (<Vec<hozo_common::generated::SourceFile>>::clone(files), <Vec<String>>::clone(patterns)), Some(&|| self.real.scoped_paths(files, patterns)))
     }
+
+    fn declared_in(&self, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
+        self.fake.declared_in.call("LeavesFake.declared_in", (<hozo_ir::generated::Program>::clone(program),), Some(&|| self.real.declared_in(program)))
+    }
+
+    fn owners(&self, calls: &dyn crate::generated::OwnersCalls, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
+        self.fake.owners.call("LeavesFake.owners", (<Vec<hozo_config::generated::VocabularyFile>>::clone(chosen), <Vec<hozo_config::generated::Declared>>::clone(declared), <Option<String>>::clone(plugin_path)), Some(&|| self.real.owners(calls, chosen, declared, plugin_path)))
+    }
+
+    fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
+        self.fake.with_vocabulary.call("LeavesFake.with_vocabulary", (<Vec<hozo_config::generated::Scoped>>::clone(scoped), <Vec<hozo_config::generated::VocabularyFile>>::clone(chosen)), Some(&|| self.real.with_vocabulary(scoped, chosen)))
+    }
 }
 
 /// FilesStateFake は、状態 hozo.cli.files の単位（crate::generated::FilesState）のにせもの。メソッドごとに、フィールド一つ。
@@ -48,6 +63,7 @@ pub struct FilesStateFake {
     pub is_empty: hozo_runtime::testing::Fake<(), bool>,
     pub get: hozo_runtime::testing::Fake<(), Vec<hozo_common::generated::SourceFile>>,
     pub config_file: hozo_runtime::testing::Fake<(), Option<hozo_common::generated::SourceFile>>,
+    pub config_at: hozo_runtime::testing::Fake<(String,), Option<hozo_common::generated::SourceFile>>,
     pub source_files: hozo_runtime::testing::Fake<(String, Vec<String>, Vec<String>), Vec<hozo_common::generated::SourceFile>>,
     pub imported_files: hozo_runtime::testing::Fake<(String, Vec<String>, Vec<String>), Vec<hozo_config::generated::Imported>>,
     pub project_at: hozo_runtime::testing::Fake<(String, String), crate::generated::Located>,
@@ -66,6 +82,10 @@ impl crate::generated::FilesState for FilesStateFake {
 
     fn config_file(&self) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         self.config_file.call("FilesStateFake.config_file", (), None)
+    }
+
+    fn config_at(&self, dir: &String) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.config_at.call("FilesStateFake.config_at", (<String>::clone(dir),), None)
     }
 
     fn source_files(&self, root: &String, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
@@ -157,6 +177,8 @@ pub struct HozoConfigOpsFake {
     pub vocabulary: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Selected>,
     pub units: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Units>,
     pub aimed: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_config::generated::Scoped>, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
+    pub homes: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::Scoped>, Vec<hozo_config::generated::Declared>), Vec<hozo_config::generated::Home>>,
+    pub housed: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_config::generated::Scoped>, Vec<hozo_config::generated::Declared>, Vec<hozo_config::generated::Abroad>), Vec<hozo_common::generated::Diagnostic>>,
 }
 
 impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
@@ -190,6 +212,14 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
 
     fn aimed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.aimed.call("HozoConfigOpsFake.aimed", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_config::generated::Scoped>>::clone(scoped), <Vec<String>>::clone(namespaces)), None)
+    }
+
+    fn homes(&self, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error> {
+        self.homes.call("HozoConfigOpsFake.homes", (<Vec<hozo_config::generated::Scoped>>::clone(scoped), <Vec<hozo_config::generated::Declared>>::clone(declared)), None)
+    }
+
+    fn housed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>, abroad: &Vec<hozo_config::generated::Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.housed.call("HozoConfigOpsFake.housed", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_config::generated::Scoped>>::clone(scoped), <Vec<hozo_config::generated::Declared>>::clone(declared), <Vec<hozo_config::generated::Abroad>>::clone(abroad)), None)
     }
 }
 

@@ -3,16 +3,28 @@
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
 use hozo_common::generated::{Diagnostic, SourceFile};
-use hozo_config::generated::{Imported, Loaded, Opened, Reach};
+use hozo_config::generated::{
+    Abroad, Declared, Imported, Loaded, Opened, Reach, Scoped, VocabularyFile,
+};
+use hozo_ir::generated::Program;
 use hozo_runtime::Error;
 
-use crate::generated::{Located, ReachedCalls};
-use crate::{diagnostics, files, generated};
+use crate::generated::{Located, OwnersCalls, ReachedCalls};
+use crate::{diagnostics, files, generated, homes};
 
 /// 読む側のプロジェクトのディレクトリ（作業ディレクトリ）の綴り。
 const OWN: &str = ".";
 
 pub(crate) struct Pure;
+
+/// `HOZO_PLUGIN_PATH` の値 `plugin_path` のディレクトリ。空の要素は、数えない。
+pub(crate) fn path_dirs(plugin_path: &Option<String>) -> Vec<String> {
+    let Some(path) = plugin_path else {
+        return Vec::new();
+    };
+    let dirs = std::env::split_paths(path).filter(|dir| !dir.as_os_str().is_empty());
+    dirs.map(|dir| dir.to_string_lossy().into_owned()).collect()
+}
 
 impl generated::Leaves for Pure {
     fn in_order(
@@ -35,11 +47,35 @@ impl generated::Leaves for Pure {
             return Ok(Vec::new());
         }
         let mut dirs = loaded.plugin_dirs.clone();
-        if let Some(path) = plugin_path {
-            let extra = std::env::split_paths(path).filter(|dir| !dir.as_os_str().is_empty());
-            dirs.extend(extra.map(|dir| dir.to_string_lossy().into_owned()));
-        }
+        dirs.extend(path_dirs(plugin_path));
         Ok(dirs)
+    }
+
+    fn declared_in(&self, program: &Program) -> Result<Vec<Declared>, Error> {
+        Ok(homes::declared_in(program))
+    }
+
+    fn with_vocabulary(
+        &self,
+        scoped: &Vec<Scoped>,
+        chosen: &Vec<VocabularyFile>,
+    ) -> Result<Vec<Scoped>, Error> {
+        let mut widened = scoped.clone();
+        for unit in &mut widened {
+            unit.files
+                .extend(chosen.iter().map(|file| file.path.clone()));
+        }
+        Ok(widened)
+    }
+
+    fn owners(
+        &self,
+        calls: &dyn OwnersCalls,
+        chosen: &Vec<VocabularyFile>,
+        declared: &Vec<Declared>,
+        plugin_path: &Option<String>,
+    ) -> Result<Vec<Abroad>, Error> {
+        homes::owners(calls, chosen, declared, plugin_path)
     }
 
     /// `patterns` が空なら全部。読めない glob は、どのファイルにも合わない（CLI_REQ11）。
