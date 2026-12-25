@@ -676,7 +676,7 @@ impl Requirements for Config {
             },
         );
         t.case(
-            "plugin_dirs の要素は、綴りを畳む: 空の要素と . を落とし、<名前>/.. を消す。頭の .. と / は残す",
+            "plugin_dirs の要素は、綴りを畳む: 空の要素と . を落とし、<名前>/.. を消す。頭の .. は残す",
             || {
                 let dirs = "\"./plugins/\", \"sub/../plugins\", \"a//b/./c\", \"../shared/x/..\", \"../../up\", \"./\", \"a/..\", \"a/../..\"";
                 assert_keys(
@@ -702,7 +702,7 @@ impl Requirements for Config {
             "plugin_dirs の / で始まる要素は、要素ごとに、診断を一つ返し、pluginDirs に入れない。ほかの要素と鍵は、そのまま",
             || {
                 let got = load(
-                    "[hozo]\nplugin_dirs = [\"a\", \"/abs/p\", \"../b\", \"/\", \"//c/..\"]\nvocabularies = [\"http\"]\n",
+                    "[hozo]\nplugin_dirs = [\"./a/\", \"/abs/p\", \"../b\", \"/\", \"//c/..\"]\nvocabularies = [\"http\"]\n",
                 );
                 assert_diagnostics(
                     &got.diagnostics,

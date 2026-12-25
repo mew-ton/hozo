@@ -480,8 +480,8 @@ func TestProjectOptionsDiagnostics(t *testing.T) {
 // plugin_dirs の絶対パスの要素は、探す場所に入れない。ほかの要素は、書いた順のまま。
 func TestLoadDropsAbsolutePluginDirs(t *testing.T) {
 	cfg, diags := Load(write(t, "[hozo]\nplugin_dirs = [\"a\", \"/abs/p\", \"../b\", \"/\"]\n"))
-	if len(diags) != 2 {
-		t.Fatalf("diags = %v, want 2", diags)
+	if len(diags) != 2 || !strings.Contains(diags[0].Message, `"/abs/p"`) || !strings.Contains(diags[1].Message, `"/"`) {
+		t.Fatalf("diags = %v, want one for \"/abs/p\" and one for \"/\"", diags)
 	}
 	if want := []string{"a", "../b"}; !reflect.DeepEqual(cfg.Hozo.PluginDirs, want) {
 		t.Errorf("PluginDirs = %v, want %v", cfg.Hozo.PluginDirs, want)
