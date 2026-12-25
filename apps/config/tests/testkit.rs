@@ -161,6 +161,7 @@ fn plugin(name: &str, vocabulary: &[&str], transpilers: Vec<Transpiler>) -> Mani
     Manifest {
         plugin: name.to_string(),
         name: name.to_string(),
+        protocol: None,
         dir: format!("plugins/{name}"),
         vocabulary: strings(vocabulary),
         transpilers,
@@ -309,6 +310,7 @@ impl ManifestCases for Cases {
                     Some(Manifest {
                         plugin: "go-http".to_string(),
                         name: "other".to_string(),
+                        protocol: None,
                         dir: "vendor/hozo/go-http".to_string(),
                         vocabulary: strings(&["spec/b.hozo", "spec/a.hozo"]),
                         transpilers: vec![
@@ -364,6 +366,52 @@ impl MisnamedMessageCases for Cases {
             plugin: misnamed,
             then: then(|got: &Got<String>| {
                 assert!(value(got).contains("`http`") && value(got).contains("`web`"));
+            }),
+        }
+    }
+}
+
+/// `protocol` が `protocol` のプラグイン `name`。
+fn versioned(name: &str, protocol: Option<&str>) -> Manifest {
+    let mut spoken = plugin(name, &[], vec![]);
+    spoken.protocol = protocol.map(str::to_string);
+    spoken
+}
+
+impl MismatchedCases for Cases {
+    fn ok(&self) -> MismatchedCase {
+        MismatchedCase {
+            plugins: vec![
+                versioned("old", Some("0.6")),
+                versioned("same", Some("0.7")),
+                versioned("none", None),
+            ],
+            version: "0.7".to_string(),
+            then: then(|got: &Got<Vec<Manifest>>| {
+                assert_eq!(names(value(got)), vec!["old", "none"]);
+            }),
+        }
+    }
+}
+
+impl MismatchedMessageCases for Cases {
+    fn ok(&self) -> MismatchedMessageCase {
+        MismatchedMessageCase {
+            plugin: versioned("old", Some("0.6")),
+            version: "0.7".to_string(),
+            then: then(|got: &Got<String>| {
+                assert!(value(got).contains("`0.6`") && value(got).contains("`0.7`"));
+            }),
+        }
+    }
+}
+
+impl ManifestPathCases for Cases {
+    fn ok(&self) -> ManifestPathCase {
+        ManifestPathCase {
+            plugin: plugin("web", &[], vec![]),
+            then: then(|got: &Got<String>| {
+                assert_eq!(value(got), "plugins/web/hozo-plugin.toml");
             }),
         }
     }
@@ -683,6 +731,7 @@ impl FilesOfCases for Cases {
             plugin: Manifest {
                 plugin: "design".to_string(),
                 name: "design".to_string(),
+                protocol: None,
                 dir: "vendor/hozo/design".to_string(),
                 vocabulary: strings(&["spec/prd.hozo", "spec/adr.hozo"]),
                 transpilers: vec![],
@@ -1308,6 +1357,15 @@ impl LeafCases for Cases {
         self
     }
     fn straying_message(&self) -> &dyn StrayingMessageCases {
+        self
+    }
+    fn mismatched(&self) -> &dyn MismatchedCases {
+        self
+    }
+    fn mismatched_message(&self) -> &dyn MismatchedMessageCases {
+        self
+    }
+    fn manifest_path(&self) -> &dyn ManifestPathCases {
         self
     }
     fn commanded_message(&self) -> &dyn CommandedMessageCases {
@@ -2134,6 +2192,7 @@ fn vocabulary_paths() {
             let deep = |vocabulary: &[&str]| Manifest {
                 plugin: "p".to_string(),
                 name: "p".to_string(),
+                protocol: None,
                 dir: "vendor/hozo/p".to_string(),
                 vocabulary: strings(vocabulary),
                 transpilers: vec![transpiler("../t", &["../r", "/r", ""])],
@@ -2367,11 +2426,71 @@ fn manifests() {
             let want = Manifest {
                 plugin: "web".to_string(),
                 name: "http".to_string(),
+                protocol: None,
                 dir: "plugins/web".to_string(),
                 vocabulary: strings(&["spec/http.hozo"]),
                 transpilers: vec![],
             };
             assert_eq!(*value(&got), Some(want));
+        },
+    );
+    s.finish();
+}
+
+/// 葉 `mismatched`: 版が合うか。
+#[test]
+fn versions() {
+    let mut s = Suite::new();
+    let off = |protocol: Option<&str>, version: &str| {
+        let got = Config.mismatched(&vec![versioned("p", protocol)], &version.to_string());
+        !value(&got).is_empty()
+    };
+    s.case(
+        "大きい版が 0 なら、小さい版が同じものだけが、合う",
+        || {
+            assert!(!off(Some("0.7"), "0.7"));
+            assert!(off(Some("0.6"), "0.7"));
+            assert!(off(Some("0.8"), "0.7"));
+            assert!(off(Some("1.7"), "0.7"));
+        },
+    );
+    s.case(
+        "大きい版が 1 以上なら、大きい版が同じで、小さい版が以下のものが、合う",
+        || {
+            assert!(!off(Some("2.3"), "2.3"));
+            assert!(!off(Some("2.0"), "2.3"));
+            assert!(off(Some("2.4"), "2.3"));
+            assert!(off(Some("1.3"), "2.3"));
+            assert!(off(Some("3.0"), "2.3"));
+            assert!(!off(Some("2.9"), "2.10"));
+            assert!(off(Some("2.10"), "2.9"));
+        },
+    );
+    s.case("版の綴りでない protocol は、合わない", || {
+        for protocol in [
+            "", "1", "1.", ".1", "1.2.3", "v1.2", "1.x", "+1.2", "1.-2", " 1.2",
+        ] {
+            assert!(off(Some(protocol), "1.2"), "{protocol:?}");
+        }
+        assert!(off(None, "1.2"));
+    });
+    s.case(
+        "版の綴りでない version には、どれも合わない",
+        || {
+            assert!(off(Some("1.2"), "1"));
+            assert!(off(Some("x"), "x"));
+        },
+    );
+    s.case(
+        "読んだ protocol は、鍵の値。鍵がなければ、ない",
+        || {
+            let got = Config.manifest(&written("x", "protocol = \"0.7\"\n"));
+            assert_eq!(
+                value(&got).as_ref().unwrap().protocol.as_deref(),
+                Some("0.7")
+            );
+            let got = Config.manifest(&written("x", ""));
+            assert_eq!(value(&got).as_ref().unwrap().protocol, None);
         },
     );
     s.finish();
