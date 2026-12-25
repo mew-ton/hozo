@@ -52,11 +52,15 @@ pub struct LeavesFake {
     pub uninstalled_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
     pub bases_message: hozo_runtime::testing::Fake<(crate::generated::Resolved,), String>,
     pub shared_seam_message: hozo_runtime::testing::Fake<(crate::generated::Resolved, String), String>,
+    pub sole_base: hozo_runtime::testing::Fake<(crate::generated::Resolved,), Option<String>>,
     pub unsupported_by: hozo_runtime::testing::Fake<(crate::generated::Resolved,), Vec<String>>,
     pub interpreted_by: hozo_runtime::testing::Fake<(Vec<crate::generated::Resolved>,), Vec<String>>,
     pub unmatched_scope_message: hozo_runtime::testing::Fake<(crate::generated::Scoped,), String>,
     pub absent_namespaces: hozo_runtime::testing::Fake<(Vec<crate::generated::Scoped>, Vec<String>), Vec<String>>,
     pub absent_namespace_message: hozo_runtime::testing::Fake<(String,), String>,
+    pub homes: hozo_runtime::testing::Fake<(Vec<crate::generated::Scoped>, Vec<crate::generated::Declared>), Vec<crate::generated::Home>>,
+    pub homeless: hozo_runtime::testing::Fake<(Vec<crate::generated::Scoped>, Vec<crate::generated::Declared>, Vec<crate::generated::Home>, Vec<crate::generated::Abroad>), Vec<crate::generated::Homeless>>,
+    pub homeless_message: hozo_runtime::testing::Fake<(crate::generated::Homeless,), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -250,6 +254,10 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.shared_seam_message.call("LeavesFake.shared_seam_message", (<crate::generated::Resolved>::clone(found), <String>::clone(seam)), Some(&|| self.real.shared_seam_message(found, seam)))
     }
 
+    fn sole_base(&self, found: &crate::generated::Resolved) -> Result<Option<String>, hozo_runtime::Error> {
+        self.fake.sole_base.call("LeavesFake.sole_base", (<crate::generated::Resolved>::clone(found),), Some(&|| self.real.sole_base(found)))
+    }
+
     fn unsupported_by(&self, found: &crate::generated::Resolved) -> Result<Vec<String>, hozo_runtime::Error> {
         self.fake.unsupported_by.call("LeavesFake.unsupported_by", (<crate::generated::Resolved>::clone(found),), Some(&|| self.real.unsupported_by(found)))
     }
@@ -268,6 +276,18 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn absent_namespace_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
         self.fake.absent_namespace_message.call("LeavesFake.absent_namespace_message", (<String>::clone(name),), Some(&|| self.real.absent_namespace_message(name)))
+    }
+
+    fn homes(&self, scoped: &Vec<crate::generated::Scoped>, declared: &Vec<crate::generated::Declared>) -> Result<Vec<crate::generated::Home>, hozo_runtime::Error> {
+        self.fake.homes.call("LeavesFake.homes", (<Vec<crate::generated::Scoped>>::clone(scoped), <Vec<crate::generated::Declared>>::clone(declared)), Some(&|| self.real.homes(scoped, declared)))
+    }
+
+    fn homeless(&self, scoped: &Vec<crate::generated::Scoped>, declared: &Vec<crate::generated::Declared>, own: &Vec<crate::generated::Home>, abroad: &Vec<crate::generated::Abroad>) -> Result<Vec<crate::generated::Homeless>, hozo_runtime::Error> {
+        self.fake.homeless.call("LeavesFake.homeless", (<Vec<crate::generated::Scoped>>::clone(scoped), <Vec<crate::generated::Declared>>::clone(declared), <Vec<crate::generated::Home>>::clone(own), <Vec<crate::generated::Abroad>>::clone(abroad)), Some(&|| self.real.homeless(scoped, declared, own, abroad)))
+    }
+
+    fn homeless_message(&self, found: &crate::generated::Homeless) -> Result<String, hozo_runtime::Error> {
+        self.fake.homeless_message.call("LeavesFake.homeless_message", (<crate::generated::Homeless>::clone(found),), Some(&|| self.real.homeless_message(found)))
     }
 }
 

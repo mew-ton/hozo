@@ -8,12 +8,13 @@ use hozo_runtime::Error;
 
 #[rustfmt::skip]
 pub mod generated;
+mod homes;
 mod projects;
 mod units;
 
 use generated::{
-    Blocked, Imported, Loaded, Manifest, Other, Overlap, Reach, Resolved, Ring, Scoped, Transpiler,
-    Unit, VocabularyFile,
+    Abroad, Blocked, Declared, Home, Homeless, Imported, Loaded, Manifest, Other, Overlap, Reach,
+    Resolved, Ring, Scoped, Transpiler, Unit, VocabularyFile,
 };
 use hozo_lint::generated::{Level, Limits, Setting};
 
@@ -431,6 +432,28 @@ impl generated::Leaves for Config {
 
     fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, Error> {
         Ok(units::shared_seam_message(found, seam))
+    }
+
+    fn sole_base(&self, found: &Resolved) -> Result<Option<String>, Error> {
+        Ok(homes::sole_base(found))
+    }
+
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, Error> {
+        Ok(homes::homes(scoped, declared))
+    }
+
+    fn homeless(
+        &self,
+        scoped: &Vec<Scoped>,
+        declared: &Vec<Declared>,
+        own: &Vec<Home>,
+        abroad: &Vec<Abroad>,
+    ) -> Result<Vec<Homeless>, Error> {
+        Ok(homes::homeless(scoped, declared, own, abroad))
+    }
+
+    fn homeless_message(&self, found: &Homeless) -> Result<String, Error> {
+        Ok(homes::homeless_message(found))
     }
 
     fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, Error> {

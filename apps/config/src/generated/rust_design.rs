@@ -206,6 +206,15 @@ pub trait Requirements {
     /// - 同じ `namespace` の単位が、二つ以上あっても、診断は、一つ。並びは、単位の順。
     /// 指している設計: hozo.config.absentNamespaceMistakes、hozo.config.aimed
     fn config_req31(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req32 は、要求 hozo.config.Requirement.CONFIG_REQ32: 使える単位の出力が使う、別の名前空間か、別のプロジェクトの宣言には、その名前空間を、同じベースで出力する単位（置き場）が
+    /// ある。なければ（葉 `homeless`）、単位と、足りない名前空間の組ごとに、診断（`CFG_REQ15`）を一つ返す。診断のファイルは、
+    /// 設定のファイル（`Loaded.file`）。
+    ///
+    /// - 仕様の宣言（`Declared`）と、読む側の設定の外にある置き場（`Abroad`）は、呼ぶ側が渡す。
+    /// - ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない。
+    /// - op `units` は、使える単位ごとに、ちょうど一つに決まったベース（`Target.base`）を返す。
+    /// 指している設計: hozo.config.targets、hozo.config.outcome、hozo.config.units、hozo.config.homes、hozo.config.housed
+    fn config_req32(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -360,6 +369,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ31", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req31(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ32", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req32(&mut t);
         t.finish();
     });
     s.finish();

@@ -761,14 +761,16 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
-    /// targets は使える単位ごとの、対応しないデコレータ。単位の順
+    /// targets は使える単位ごとの、対応しないデコレータと、ベース。単位の順
     pub(crate) fn targets(&self, each: &Vec<Resolved>) -> Result<Vec<Target>, hozo_runtime::Error> {
         let mut aimed: Vec<Target> = Vec::new();
         for found in each.iter() {
             let unsupported: Vec<String> = self.unsupported_by(&found)?;
+            let base: Option<String> = self.sole_base(&found)?;
             aimed.push(Target {
                 unit: <Unit>::clone(&found.unit),
                 unsupported: <Vec<String>>::clone(&unsupported),
+                base: <Option<String>>::clone(&base),
             });
         }
         return Ok(<Vec<Target>>::clone(&aimed));
@@ -865,6 +867,30 @@ impl Impl {
             for mistake in part.iter() {
                 mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
+    /// housed は使える単位の出力が使う宣言の、置き場を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - declared: 読む側の仕様と、語彙の宣言（`Declared`）
+    ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
+    pub fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let own: Vec<Home> = self.homes(&scoped, &declared)?;
+        let lost: Vec<Homeless> = self.homeless(&scoped, &declared, &own, &abroad)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for found in lost.iter() {
+            let text: String = self.homeless_message(&found)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("CFG_REQ15"),
+                message: <String>::clone(&text),
+                file: <Option<String>>::clone(&loaded.file),
+                range: None,
+            });
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }

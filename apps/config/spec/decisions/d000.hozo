@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR8）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR9）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR8 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR9 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -250,5 +250,25 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR7)
     @adr.proposed
     CONFIG_ADR8;
+
+    /**
+     * 型の置き場の規則（`CFG_REQ15`）は、設定のツールが持つ: op `hozo.config.housed`。
+     *
+     * - 仕様から要るものは、呼ぶ側が渡す: 宣言ごとの、名前空間、ファイル、op か、`uses` の写し（`hozo.config.Declared`）。
+     *   設定のツールは、IR を読まない。
+     * - 読む側の設定の外にある置き場（語彙の持ち主の単位、別のプロジェクトの単位）も、呼ぶ側が渡す（`hozo.config.Abroad`）。
+     *   呼ぶ側は、op `hozo.config.homes` で、作る。
+     * - op `hozo.config.units` は、使える単位ごとに、ちょうど一つに決まったベースを返す（`hozo.config.Target.base`）。
+     *
+     * @adr.context 決定 CONFIG_ADR8 は、`CFG_REQ15` の持ち主を、決めていなかった。この規則の診断は、位置を持たず、設定の
+     *   ファイルを指す。出力が使う宣言は、IR が、宣言ごとに持つ（決定 LANG_ADR513）。
+     * @adr.consequence 語彙の持ち主の設定と、別のプロジェクトの設定を読んで、単位を確かめるのは、呼ぶ側。
+     * @adr.alternative リンターが持つ: リンターの誤りに、位置のないものができる（決定 CONFIG_ADR8 が、採らなかった形）
+     * @adr.alternative 設定のツールが、語彙の持ち主の設定と、別のプロジェクトの設定を、自分で読む: 設定のツールが、ファイルを
+     *   読むことになる（決定 CONFIG_ADR8 は、読まないと決めている）
+     */
+    @adr.amends(Decision000.CONFIG_ADR8)
+    @adr.proposed
+    CONFIG_ADR9;
   }
 }
