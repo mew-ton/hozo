@@ -544,6 +544,21 @@ impl Requirements for Config {
             },
         );
         t.case(
+            "/ で始まる glob は、glob ごとに、診断 CFG_REQ3 で、sources に入れない。残りが空でも、既定の値にしない",
+            || {
+                let got = load("[hozo]\nsources = [\"a/*.hozo\", \"/abs/*.hozo\", \"b.hozo\", \"//c\"]\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+                assert_eq!(got.sources, strings(&["a/*.hozo", "b.hozo"]));
+                for written in ["\"/abs/*.hozo\"", "\"//c\""] {
+                    let named = |d: &Diagnostic| d.message.contains(written) && d.message.contains("sources");
+                    assert_eq!(got.diagnostics.iter().filter(|d| named(d)).count(), 1, "{written}: {got:?}");
+                }
+                let got = load("[hozo]\nsources = [\"/abs/*.hozo\"]\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                assert_eq!(got.sources, strings(&[]));
+            },
+        );
+        t.case(
             "同じ文字列を二度書いても、書いた並びのまま",
             || {
                 assert_accepted(
@@ -1980,6 +1995,26 @@ impl Requirements for Config {
 
     fn config_req13(&self, t: &mut Suite) {
         t.case(
+            "/ で始まる glob は、glob ごとに、診断 CFG_REQ3 で、imports に入れない",
+            || {
+                let got = load(
+                    "[hozo]\nimports = [\"../s/*.hozo\", \"/abs/*.hozo\", \"/\", \"b.hozo\"]\n",
+                );
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+                assert_eq!(got.imports, strings(&["../s/*.hozo", "b.hozo"]));
+                for written in ["\"/abs/*.hozo\"", "\"/\""] {
+                    let named = |d: &Diagnostic| {
+                        d.message.contains(written) && d.message.contains("imports")
+                    };
+                    assert_eq!(
+                        got.diagnostics.iter().filter(|d| named(d)).count(),
+                        1,
+                        "{written}: {got:?}"
+                    );
+                }
+            },
+        );
+        t.case(
             "書いた並びが、そのまま imports になる",
             || {
                 let got = load(
@@ -2634,6 +2669,17 @@ impl Requirements for Config {
                 ] {
                     assert_eq!(read(content, 1), vec![], "content: {content:?}");
                 }
+            },
+        );
+        t.case(
+            "in の / で始まる glob は、glob ごとに、診断 CFG_REQ3。その単位は、入れない。ほかの単位は、入れる",
+            || {
+                let good = "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/2\"\nin = [\"spec/*.hozo\"]\n";
+                let bad = "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/1\"\nin = [\"spec/*.hozo\", \"/abs/*.hozo\", \"/b\"]\n";
+                let units = read(&format!("{bad}\n{good}"), 2);
+                let indexes: Vec<i64> = units.iter().map(|unit| unit.index).collect();
+                assert_eq!(indexes, vec![2]);
+                assert_eq!(units[0].scope, strings(&["spec/*.hozo"]));
             },
         );
         t.case(
