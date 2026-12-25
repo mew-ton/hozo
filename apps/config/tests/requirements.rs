@@ -658,7 +658,7 @@ impl Requirements for Config {
     }
     fn config_req5(&self, t: &mut Suite) {
         t.case(
-            "書いた並びが、そのまま pluginDirs と vocabularies になる",
+            "書いた順に、pluginDirs と vocabularies になる",
             || {
                 assert_keys(
                     "[hozo]\nplugin_dirs = [\"z\", \"vendor/plugins\", \"a\"]\nvocabularies = [\"http\", \"design\", \"db\"]\n",
@@ -685,6 +685,16 @@ impl Requirements for Config {
                         &["plugins", "plugins", "a/b/c", "../shared", "../../up", "/abs/p", ".", ".", "..", "/x"],
                         &["./http"],
                     ),
+                );
+            },
+        );
+        t.case(
+            "plugin_dirs の、畳むと要素が残らない綴りと、.. だけの綴り",
+            || {
+                let dirs = "\"\", \"/\", \"//\", \"/..\", \"..\", \"./..\", \"a/../../b\"";
+                assert_keys(
+                    &format!("[hozo]\nplugin_dirs = [{dirs}]\n"),
+                    (&[".", "/", "/", "/", "..", "..", "../b"], &[]),
                 );
             },
         );

@@ -2342,6 +2342,8 @@ fn vocabulary_paths() {
                 "../../outside.hozo",
                 "../p/vocabulary/v.hozo",
                 "sub/../../v.hozo",
+                "a//../../v.hozo",
+                "a/b//../../../v.hozo",
                 "./../v.hozo",
             ] {
                 assert_eq!(paths_of(&[path]), Paths::Straying, "path: {path:?}");

@@ -1042,6 +1042,25 @@ impl Requirements for Cli {
         }
 
         t.case(
+            "頭が .. の plugin_dirs も、畳んだ綴りで比べる: imports の glob に合っても、その下は、仕様のファイルから除く",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nimports = [\"../ext/**/*.hozo\"]\nplugin_dirs = [\"./../ext/plugins/\"]\nvocabularies = [\"http\"]\n",
+                )
+                .file("a.hozo", "")
+                .file("../ext/b.hozo", "")
+                .manifest("../ext/plugins/http/hozo-plugin.toml", SUPPLYING)
+                .file("../ext/plugins/http/spec/v.hozo", "v");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["../ext/b.hozo", "a.hozo"]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "v")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
             "マニフェストの vocabulary の、畳めるパスは、畳んだ場所を読み、畳んだパスで出す",
             || {
                 let p = Project::new();
