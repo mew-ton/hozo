@@ -19952,6 +19952,25 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "配線は、val の型、throw が名指す例外と、その引数の型、例外の分類で分ける match の、アームが受けるケースの例外も、数える",
+            || {
+                let own = "namespace a {\n  exception Local;\n  classify Kind of string { Bad; Fine; }\n  classify Failure of any exception {\n    Known: any exception as b.Gone;\n    Typed: any exception as b.E;\n    Mine: any exception as Local;\n    Other: any exception as else;\n  }\n  fn keep(x: string);\n  fn thrown(x: string) {\n    try {\n      match (x by Kind) {\n        Bad => throw c.Refused(x);\n        else => none;\n      };\n      c.risky(x);\n    } catch (e) {\n      match (e by Failure) {\n        Typed, Known => none;\n        else => none;\n      };\n    }\n    match (x by c.Size) {\n      Small => none;\n      else => none;\n    }\n  }\n  fn last(x: string) {\n    try {\n      c.risky(x);\n    } catch (e) {\n      throw c.Refused(x);\n    }\n  }\n  fn again(x: string) {\n    try {\n      c.risky(x);\n    } catch (e) {\n      throw e;\n    }\n  }\n  fn caught(x: string) {\n    try {\n      c.risky(x);\n    } catch (e) {\n      match (e by Failure) {\n        Typed => none;\n        Mine => none;\n        else => none;\n      };\n    }\n  }\n  fn typed(x: string) {\n    val m: b.M = { id: x };\n    keep(m.id);\n  }\n}\nnamespace c {\n  export classify Size of string { Small; Large; }\n  export exception Refused(id: string, m: b.M?);\n  export fn risky(x: string, n: b.N?): throws b.Gone;\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                let found = |op: &str| uses_of(&program, op);
+                // 本体の文から（throw、呼ぶ op）、その後に、match から（一つのアームの中は、分類の宣言の順）
+                assert_eq!(
+                    found("a.thrown"),
+                    used(&[("c.Refused", "c"), ("b.M", "b"), ("b.N", "b"), ("b.Gone", "b"), ("b.E", "b"), ("c.Size", "c")])
+                );
+                assert_eq!(found("a.last"), used(&[("c.Refused", "c"), ("b.N", "b"), ("b.M", "b")]));
+                // 受けた例外の投げ直しは、例外を名指さない
+                assert_eq!(found("a.again"), used(&[("b.Gone", "b"), ("b.N", "b")]));
+                // アームを書いた順。else のアームは、残りのケースを受ける
+                assert_eq!(found("a.caught"), used(&[("b.N", "b"), ("b.E", "b"), ("b.Gone", "b")]));
+                assert_eq!(found("a.typed"), used(&[("b.M", "b")]));
+            },
+        );
+        t.case(
             "for、try、catch の中の呼び出しと、値を返す match のブロックのアームの中の match も、数える",
             || {
                 let own = "namespace a {\n  fn f(xs: string[], x: string): string {\n    for (val each of xs) {\n      c.take(each);\n    }\n    try {\n      c.risky();\n    } catch (e) {\n      c.log(x);\n    }\n    return match (x by c.Kind) {\n      A => {\n        val y = match (x by c.Size) {\n          Small => c.small();\n          else => x;\n        };\n        return y;\n      };\n      else => x;\n    };\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export classify Size of string { Small; Large; }\n  export fn take(x: string): b.M?;\n  export fn risky(): throws b.Gone;\n  export fn log(x: string, n: b.N?);\n  export fn small(): string;\n}\n";
@@ -20018,7 +20037,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "並び: 引数、戻り値、例外、呼ぶ op の型、match の分類の順。呼ぶ op は、本体に書いた順で、ブロックのアームは、中の文の順。同じ宣言は、一度だけ",
+            "並び: 引数、戻り値、例外、本体の文から数える分、match から数える分の順。呼ぶ op は、本体に書いた順で、ブロックのアームは、中の文の順。同じ宣言は、一度だけ",
             || {
                 let own = "namespace a {\n  fn f(n: b.N, x: string): string {\n    val kept = c.keep(x);\n    val all;\n    all = c.wide(kept);\n    match (x by c.Kind) {\n      A => { c.two(x); };\n      else => c.one(x);\n    }\n    return x;\n  }\n  fn gather(xs: string[]): string[] {\n    val out;\n    for (val each of xs) {\n      out collect c.wide(each);\n    }\n    return out;\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export model Extra { id: string; }\n  export model Wide { id: string; }\n  export fn keep(x: string, e: Extra?): string;\n  export fn one(x: string, m: b.M?);\n  export fn two(x: string, n: b.N?, m: b.M?): throws b.Gone;\n  export fn wide(x: string, w: Wide?): string;\n}\n";
                 let program = clean_ir(&format!("{own}{TYPES}"));

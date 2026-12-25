@@ -18,6 +18,61 @@ namespace a {
     return { id: id };
   }
   classify Kind of string { A; Other; }
+  exception Mine;
+  classify Failure of any exception {
+    Known: any exception as b.Gone;
+    Typed: any exception as b.E;
+    Own: any exception as Mine;
+    Other: any exception as else;
+  }
+  fn keep(x: string);
+  fn thrown(x: string) {
+    try {
+      match (x by Kind) {
+        A => throw c.Refused(x);
+        else => none;
+      };
+      c.risky(x);
+    } catch (e) {
+      match (e by Failure) {
+        Typed, Known => none;
+        else => none;
+      };
+    }
+    match (x by c.Size) {
+      Small => none;
+      else => none;
+    }
+  }
+  fn last(x: string) {
+    try {
+      c.risky(x);
+    } catch (e) {
+      throw c.Refused(x);
+    }
+  }
+  fn again(x: string) {
+    try {
+      c.risky(x);
+    } catch (e) {
+      throw e;
+    }
+  }
+  fn caught(x: string) {
+    try {
+      c.risky(x);
+    } catch (e) {
+      match (e by Failure) {
+        Typed => none;
+        Own => none;
+        else => none;
+      };
+    }
+  }
+  fn typed(x: string) {
+    val m: b.M = { id: x };
+    keep(m.id);
+  }
   fn leaf(m: b.M): b.N throws b.Gone;
   fn mixed(x: string) {
     match (x by c.Size) {
@@ -39,6 +94,7 @@ namespace b {
   export model M { id: string; }
   export model N { id: string; }
   export exception Gone;
+  export exception E(n: N);
 }
 namespace c {
   export classify Size of string { Small; Large; }
@@ -46,14 +102,16 @@ namespace c {
   export fn one(x: string, m: b.M?);
   export fn two(x: string, n: b.N?);
   export fn three(x: string, e: Extra?);
+  export exception Refused(id: string, m: b.M?);
+  export fn risky(x: string, n: b.N?): throws b.Gone;
 }
 `
 
-// TestUses は、宣言の Uses: 別の名前空間の宣言を、最初に出た順で、一度ずつ。配線は、呼ぶ op を、本体に書いた順に数え、
-// その後に、match の分類を数える。
+// TestUses は、宣言の Uses: 別の名前空間の宣言を、最初に出た順で、一度ずつ。配線は、本体の文から数える分（呼ぶ op、val の型、throw）を、
+// 本体に書いた順に数え、その後に、match から数える分（分類と、アームが受けるケースの例外）を数える。
 func TestUses(t *testing.T) {
 	p, ds := compileText(t, usesSpec)
-	wantCodes(t, ds)
+	wantCodes(t, ds, "WIRE_REQ18") // a.thrown: try の中の match
 	ix := newIndex(p)
 	for name, want := range map[string][]string{
 		"a.Box":    {"b.N", "b.M"},
@@ -63,6 +121,11 @@ func TestUses(t *testing.T) {
 		"a.leaf":   {"b.M", "b.N", "b.Gone"},
 		"a.mixed":  {"b.N", "b.M", "c.Size"},
 		"a.nested": {"c.Extra", "b.M"},
+		"a.thrown": {"c.Refused", "b.M", "b.N", "b.Gone", "b.E", "c.Size"},
+		"a.again":  {"b.Gone", "b.N"},
+		"a.typed":  {"b.M"},
+		"a.last":   {"c.Refused", "b.N", "b.M"},
+		"a.caught": {"b.N", "b.E", "b.Gone"},
 		"c.one":    {"b.M"},
 	} {
 		got := []string{}

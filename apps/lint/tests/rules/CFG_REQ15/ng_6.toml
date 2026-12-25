@@ -1,0 +1,9 @@
+# a の op f は、受けた例外を分ける match のアームで、b.Gone を使うが、b を出力する go の単位がない → CFG_REQ15
+# ERROR: CFG_REQ15
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"

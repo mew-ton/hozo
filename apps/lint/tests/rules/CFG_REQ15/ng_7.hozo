@@ -1,0 +1,18 @@
+// CFG_REQ15: 同じ op の中で受ける throw の例外も、出力が使う宣言（既定の設定: 単位は a だけ）
+namespace a {
+  classify Kind of string { Bad; Fine; }
+  fn keep(x: string);
+  fn f(x: string) {                    // WARN: WIRE_REQ18
+    try {
+      match (x by Kind) {
+        Bad => throw b.Gone(x);
+        else => none;
+      };
+    } catch (e) {
+      keep(x);
+    }
+  }
+}
+namespace b {
+  export exception Gone(id: string);
+}

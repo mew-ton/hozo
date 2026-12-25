@@ -298,7 +298,9 @@ func TestCfg22(t *testing.T) {
 		return namespace("types", *model(T), *exc("types.E"), ir.Classify{Name: "types.K", Span: sp("types.K"),
 			Subject: ir.TypeSubject{Type: ir.String()}, DecidedBy: ir.DecidedPredicate, Cases: []ir.ClassifyCase{{Name: "A"}}},
 			ir.Classify{Name: "types.ByType", Span: sp("types.ByType"),
-				Subject: ir.TypeSubject{Type: ir.Optional(ir.String())}, DecidedBy: ir.DecidedType, Cases: []ir.ClassifyCase{{Name: "A"}}})
+				Subject: ir.TypeSubject{Type: ir.Optional(ir.String())}, DecidedBy: ir.DecidedType, Cases: []ir.ClassifyCase{{Name: "A"}}},
+			ir.Classify{Name: "types.ByState", Span: sp("types.ByState"),
+				Subject: ir.StatesSubject{States: []string{"types.s"}}, DecidedBy: ir.DecidedPredicate, Cases: []ir.ClassifyCase{{Name: "A"}}})
 	}
 	// on は、絞り込んだ型 string on <分類>.A
 	on := func(classify string) ir.Type {
@@ -352,6 +354,9 @@ func TestCfg22(t *testing.T) {
 		{"述語で決まる、別の名前空間の分類", []ir.Decl{*wire("server.w", nil, []ir.OpParam{param("v", ir.String())},
 			ir.MatchStmt{Match: ir.Match{Subject: ir.ValueSubject{Atom: nameAtom("v")}, Classify: "types.K",
 				Arms: []ir.MatchArm{{Cases: []string{"A"}, Body: ir.NoneBody{}}}}})}, true},
+		{"状態を対象にする分類は数えない", []ir.Decl{*wire("server.w", nil, nil,
+			ir.MatchStmt{Match: ir.Match{Subject: ir.ClassifyOwnedSubject{}, Classify: "types.ByState",
+				Arms: []ir.MatchArm{{Cases: []string{"A"}, Body: ir.NoneBody{}}}}})}, false},
 		// 6: N の効果の引数の、絞り込みの分類
 		{"効果の引数を絞り込む、述語で決まる、別の名前空間の分類", []ir.Decl{effectOf(on("types.K"))}, true},
 		{"効果の引数を絞り込む、型で決まる分類は数えない", []ir.Decl{effectOf(on("types.ByType"))}, false},
