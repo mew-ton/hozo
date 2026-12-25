@@ -406,6 +406,51 @@ impl MismatchedMessageCases for Cases {
     }
 }
 
+/// 読めないマニフェストのメッセージは、最初に当たった決まりの、鍵か表を名指す。
+#[test]
+fn unreadable_message_names_the_reason() {
+    let wasm = "name = \"p\"\nwasm = \"p.wasm\"\n";
+    let transpiler = |rest: &str| format!("{wasm}[[transpiler]]\n{rest}");
+    let cases = [
+        ("vocabulary = [\n", "TOML"),
+        ("name = \"p\"\nnmae = \"x\"\n", "`nmae`"),
+        ("name = 1\n", "`name`"),
+        ("vocabulary = []\n", "`name`"),
+        ("name = \"\"\n", "`name`"),
+        ("name = \"p\"\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n", "`wasm`"),
+        ("name = \"p\"\nwasm = \"../p.wasm\"\n", "`wasm`"),
+        (&transpiler("name = \"t\"\nlang = \"go\"\n"), "`lang`"),
+        (&transpiler("language = \"go\"\n"), "`name`"),
+        (&transpiler("name = \"t\"\n"), "`language`"),
+        (&transpiler("name = \"t\"\nlanguage = \"go\"\nrequires = [\"t\"]\n"), "`requires`"),
+        (&transpiler("name = \"t\"\nlanguage = \"go\"\nseams = [\"a.x\", \"a.x\"]\n"), "`seams`"),
+        (&transpiler("name = \"t\"\nlanguage = \"go\"\ninterprets = [\"\"]\n"), "`interprets`"),
+        (
+            &transpiler("name = \"t\"\nlanguage = \"go\"\nseams = [\"a.x\"]\ninterprets = [\"a.x\"]\n"),
+            "`a.x`",
+        ),
+        (
+            &transpiler("name = \"t\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n"),
+            "`t`",
+        ),
+        (&format!("{wasm}[read]\nnamespaces = []\n"), "`namespaces`"),
+        (&format!("{wasm}[read]\nnamespace = [\"a\"]\n"), "`namespace`"),
+        (&format!("{wasm}[import]\nformat = [\"x\"]\n"), "`format`"),
+        (&format!("{wasm}[coverage]\nenable = true\n"), "`enable`"),
+    ];
+    for (content, word) in cases {
+        let file = source("plugins/p/hozo-plugin.toml", content);
+        assert_eq!(Config.manifest(&file).expect("manifest"), None, "{content}");
+        let got = Config.unreadable_message(&file);
+        let text = value(&got);
+        assert!(
+            text.contains("plugins/p/hozo-plugin.toml"),
+            "{content}: {text}"
+        );
+        assert!(text.contains(word), "{content}: want {word} in: {text}");
+    }
+}
+
 #[test]
 fn mismatched_message_without_protocol() {
     let got = Config.mismatched_message(&versioned("bare", None), &"0.7".to_string());
