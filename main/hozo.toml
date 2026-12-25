@@ -3,7 +3,7 @@ sources      = ["spec/**/*.hozo"]   # 仕様は spec/ の下だけ（tests/ と�
 plugin_dirs  = ["../plugins"]
 projects     = ["..", "../plugins/design", "../plugins/language"]
 # go-design を使わない単位や未実装語彙（browser・fs）の宣言を読む
-vocabularies = ["browser", "design", "fs", "language"]
+vocabularies = ["browser", "design", "fs", "l10n", "language"]
 
 [options.go]
 module = "github.com/mew-ton/hozo/main"
