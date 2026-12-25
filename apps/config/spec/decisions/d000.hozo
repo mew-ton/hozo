@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR9）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR10）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR9 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR10 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -270,5 +270,33 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR8)
     @adr.proposed
     CONFIG_ADR9;
+
+    /**
+     * マニフェストの中身（`hozo-plugin.toml`）は、設定のツールが確かめる: 知らない鍵、値の型、鍵 `name`、`wasm`、
+     * `[[transpiler]]`、`[read]` の決まりと、なくした鍵（`command`、`requires_vocabulary`）
+     * （`hozo.config.Requirement.CONFIG_REQ33`）。
+     *
+     * - プラグインの名前は、マニフェストのあるディレクトリの名前のまま。鍵 `name` が、それと違うマニフェストは、診断
+     *   （`MAN_REQ2`）にして、プラグインに数えない。
+     * - マニフェスト一つに、診断は一つ: `hozo.config.Requirement.CONFIG_REQ33` の表で、最初に当たる行のもの。
+     *
+     * @adr.context マニフェストを読むのは、設定のツールだけで、誤りのあるマニフェストのプラグインを、入っていないものとして
+     *   扱うのも、設定のツール。
+     * @adr.consequence 鍵の書き違いや、`wasm` のないマニフェストは、プラグインを動かす前に、診断になる。次の文は、効かなくなる。
+     *
+     *   - 決定 CONFIG_ADR3 の「マニフェストの鍵 `name` とは、比べない」「マニフェストの、ほかの鍵は、読まず、確かめない」と、
+     *     設定のツールが診断にしない中身のうち、`MAN_REQ2` と `MAN_REQ3` の行。
+     *   - 決定 CONFIG_ADR3 の「`MAN_REQ3` と `CFG_REQ20` の、二つの診断になる」: 一つ目は、`MAN_REQ2`、`MAN_REQ5`、`MAN_REQ6` の
+     *     こともある。
+     *   - 決定 CONFIG_ADR7 の「マニフェストの中身の検査（`MAN_REQ1`、`MAN_REQ2`）の持ち主は、決めていない」のうち、`MAN_REQ2`。
+     *
+     *   `protocol` は、型だけを確かめる。版が `hozoc` と合うか（`MAN_REQ1`）の持ち主は、決めていない。
+     * @adr.alternative プラグインを動かすツールが確かめる: 使わないプラグインのマニフェストの誤りが、診断にならない。プラグインを
+     *   入っていないものとして扱うかを、二つのツールが決めることになる
+     * @adr.alternative 誤りごとに、診断を一つ返す: 読めないマニフェストから、どこまでを読めたとするかを、決めることになる
+     */
+    @adr.amends(Decision000.CONFIG_ADR3, Decision000.CONFIG_ADR7)
+    @adr.proposed
+    CONFIG_ADR10;
   }
 }

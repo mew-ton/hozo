@@ -42,6 +42,45 @@ pub struct ManifestCase {
     pub then: Option<Box<dyn Fn(&Result<Option<crate::generated::Manifest>, hozo_runtime::Error>)>>,
 }
 
+/// CommandedMessageCases は、op hozo.config.commandedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait CommandedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> CommandedMessageCase;
+}
+
+/// CommandedMessageCase は、op hozo.config.commandedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct CommandedMessageCase {
+    pub file: hozo_common::generated::SourceFile,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// OutdatedMessageCases は、op hozo.config.outdatedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OutdatedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OutdatedMessageCase;
+}
+
+/// OutdatedMessageCase は、op hozo.config.outdatedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OutdatedMessageCase {
+    pub file: hozo_common::generated::SourceFile,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// MisnamedMessageCases は、op hozo.config.misnamedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait MisnamedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> MisnamedMessageCase;
+}
+
+/// MisnamedMessageCase は、op hozo.config.misnamedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct MisnamedMessageCase {
+    pub plugin: crate::generated::Manifest,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// UnreadableMessageCases は、op hozo.config.unreadableMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait UnreadableMessageCases {
     /// ok は、正常に終わるケース。
@@ -747,6 +786,9 @@ pub trait LeafCases {
     fn load(&self) -> &dyn LoadCases;
     fn nearest(&self) -> &dyn NearestCases;
     fn manifest(&self) -> &dyn ManifestCases;
+    fn commanded_message(&self) -> &dyn CommandedMessageCases;
+    fn outdated_message(&self) -> &dyn OutdatedMessageCases;
+    fn misnamed_message(&self) -> &dyn MisnamedMessageCases;
     fn unreadable_message(&self) -> &dyn UnreadableMessageCases;
     fn straying_message(&self) -> &dyn StrayingMessageCases;
     fn used(&self) -> &dyn UsedCases;
@@ -828,6 +870,36 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.manifest/OK", || {
         let k = c.manifest().ok();
         let got = leaves.manifest(&k.file);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.commandedMessage/OK", || {
+        let k = c.commanded_message().ok();
+        let got = leaves.commanded_message(&k.file);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.outdatedMessage/OK", || {
+        let k = c.outdated_message().ok();
+        let got = leaves.outdated_message(&k.file);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.misnamedMessage/OK", || {
+        let k = c.misnamed_message().ok();
+        let got = leaves.misnamed_message(&k.plugin);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

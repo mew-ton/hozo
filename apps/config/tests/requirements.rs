@@ -311,7 +311,17 @@ fn loaded(vocabularies: &[&str], transpilers: &[&str]) -> Loaded {
 }
 
 /// マニフェストのファイル: ディレクトリ `dir`（`plugins/http` など）の `hozo-plugin.toml`。
+/// 中身は、鍵 `name`（ディレクトリの名前）と `wasm` の後ろに、`content`。
 fn manifest_in(dir: &str, content: &str) -> SourceFile {
+    let name = dir.rsplit('/').next().unwrap();
+    bare_manifest(
+        dir,
+        &format!("name = \"{name}\"\nwasm = \"plugin.wasm\"\n{content}"),
+    )
+}
+
+/// マニフェストのファイル: ディレクトリ `dir` の `hozo-plugin.toml`。中身は、`content` だけ。
+fn bare_manifest(dir: &str, content: &str) -> SourceFile {
     SourceFile {
         path: format!("{dir}/hozo-plugin.toml"),
         content: content.to_string(),
@@ -347,7 +357,7 @@ fn plugins() -> Vec<SourceFile> {
     vec![
         manifest(
             "http",
-            "name = \"http\"\nvocabulary = [\"spec/http.hozo\"]\n",
+            "vocabulary = [\"spec/http.hozo\"]\n",
         ),
         manifest("valid", "vocabulary = [\"spec/valid.hozo\"]\n"),
         manifest(
@@ -356,15 +366,15 @@ fn plugins() -> Vec<SourceFile> {
         ),
         manifest(
             "go",
-            "vocabulary = [\"spec/go.hozo\"]\n[[transpiler]]\nname = \"go\"\nrequires = []\n",
+            "vocabulary = [\"spec/go.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = []\n",
         ),
         manifest(
             "go-http",
-            "[[transpiler]]\nname = \"go-http\"\nrequires = [\"go\", \"go-valid\", \"http\"]\n",
+            "[[transpiler]]\nname = \"go-http\"\nlanguage = \"go\"\nrequires = [\"go\", \"go-valid\", \"http\"]\n",
         ),
         manifest(
             "go-valid",
-            "[[transpiler]]\nname = \"go-valid\"\nrequires = [\"go\", \"valid\"]\n",
+            "[[transpiler]]\nname = \"go-valid\"\nlanguage = \"go\"\nrequires = [\"go\", \"valid\"]\n",
         ),
     ]
 }
@@ -763,6 +773,205 @@ impl Requirements for Config {
         );
     }
 
+    fn config_req33(&self, t: &mut Suite) {
+        /// マニフェスト `plugins/p/hozo-plugin.toml`（中身は `content` だけ）一つの、診断のコードと、プラグインに数えたか。
+        fn judged(content: &str) -> (Vec<String>, bool) {
+            let got = vocabulary(&loaded(&["p"], &[]), &[bare_manifest("plugins/p", content)]);
+            let manifest = Some("plugins/p/hozo-plugin.toml");
+            let about = got
+                .diagnostics
+                .iter()
+                .filter(|each| each.file.as_deref() == manifest);
+            (
+                about.map(|each| each.code.clone()).collect(),
+                !got.files.is_empty(),
+            )
+        }
+        /// 読める、いちばん多くの鍵を持つマニフェスト。
+        const FULL: &str = "name = \"p\"\nwasm = \"bin/plugin.wasm\"\nprotocol = \"0.1\"\nvocabulary = [\"v.hozo\"]\ncontracts = [\"c\"]\n\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = [\"base\"]\nseams = [\"a.s\"]\ninterprets = [\"a.i\"]\nunsupported = [\"a.u\"]\n\n[transpiler.language_options]\nfills = [\"anything\"]\nany = { deep = 1 }\n\n[read]\nnamespaces = [\"a\"]\n\n[import]\nformats = [\"openapi\"]\n\n[coverage]\nenabled = true\n";
+        let unreadable = |content: &str| {
+            assert_eq!(
+                judged(content),
+                (vec!["MAN_REQ3".to_string()], false),
+                "{content}"
+            );
+        };
+        t.case(
+            "知っている鍵だけのマニフェストは、診断にせず、プラグインに数える",
+            || {
+                assert_eq!(judged(FULL), (vec![], true));
+                assert_eq!(
+                    judged("name = \"p\"\nvocabulary = [\"v.hozo\"]\n"),
+                    (vec![], true)
+                );
+            },
+        );
+        t.case("知らない鍵のあるマニフェストは、読めない: ルート、[[transpiler]]、[read]、[import]、[coverage]", || {
+            for (at, with) in [
+                ("name = \"p\"\n", "name = \"p\"\nnosuch = 1\n"),
+                ("language = \"go\"\n", "language = \"go\"\nnosuch = 1\n"),
+                ("namespaces = [\"a\"]\n", "namespaces = [\"a\"]\nnosuch = 1\n"),
+                ("formats = [\"openapi\"]\n", "formats = [\"openapi\"]\nnosuch = 1\n"),
+                ("enabled = true\n", "enabled = true\nnosuch = 1\n"),
+            ] {
+                assert_eq!(FULL.matches(at).count(), 1, "{at}");
+                unreadable(&FULL.replace(at, with));
+            }
+        });
+        t.case("値の型が違うマニフェストは、読めない", || {
+            for (at, with) in [
+                ("name = \"p\"\n", "name = 1\n"),
+                ("wasm = \"bin/plugin.wasm\"\n", "wasm = [\"bin/plugin.wasm\"]\n"),
+                ("protocol = \"0.1\"\n", "protocol = 0.1\n"),
+                ("vocabulary = [\"v.hozo\"]\n", "vocabulary = \"v.hozo\"\n"),
+                ("contracts = [\"c\"]\n", "contracts = [1]\n"),
+                ("language = \"go\"\n", "language = 1\n"),
+                ("requires = [\"base\"]\n", "requires = \"base\"\n"),
+                ("seams = [\"a.s\"]\n", "seams = [1]\n"),
+                ("interprets = [\"a.i\"]\n", "interprets = \"a.i\"\n"),
+                ("unsupported = [\"a.u\"]\n", "unsupported = \"a.u\"\n"),
+                ("namespaces = [\"a\"]\n", "namespaces = \"a\"\n"),
+                ("formats = [\"openapi\"]\n", "formats = \"openapi\"\n"),
+                ("enabled = true\n", "enabled = \"yes\"\n"),
+            ] {
+                assert_eq!(FULL.matches(at).count(), 1, "{at}");
+                unreadable(&FULL.replace(at, with));
+            }
+            unreadable("name = \"p\"\ntranspiler = \"go\"\n");
+            unreadable("name = \"p\"\nread = \"a\"\n");
+            unreadable("name = \"p\"\nimport = [\"openapi\"]\n");
+            unreadable("name = \"p\"\ncoverage = true\n");
+            unreadable("name = \"p\"\nwasm = \"w\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nlanguage_options = \"x\"\n");
+        });
+        t.case(
+            "name が、ないか、空のマニフェストは、読めない",
+            || {
+                unreadable("vocabulary = [\"v.hozo\"]\n");
+                unreadable("name = \"\"\nvocabulary = [\"v.hozo\"]\n");
+            },
+        );
+        t.case("動かす口（[[transpiler]]、[read]、空でない [import] の formats）があるのに、wasm がなければ、読めない", || {
+            unreadable("name = \"p\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n");
+            unreadable("name = \"p\"\n[read]\nnamespaces = [\"a\"]\n");
+            unreadable("name = \"p\"\n[import]\nformats = [\"openapi\"]\n");
+            assert_eq!(judged("name = \"p\"\nvocabulary = [\"v.hozo\"]\n[import]\nformats = []\n[coverage]\nenabled = true\n"), (vec![], true));
+        });
+        t.case(
+            "wasm が、空か、マニフェストのディレクトリの中を指す相対パスでなければ、読めない",
+            || {
+                for wasm in [
+                    "",
+                    "/abs/plugin.wasm",
+                    "../plugin.wasm",
+                    "a/../../plugin.wasm",
+                ] {
+                    unreadable(&format!(
+                        "name = \"p\"\nwasm = \"{wasm}\"\nvocabulary = [\"v.hozo\"]\n"
+                    ));
+                }
+                assert_eq!(
+                    judged(
+                        "name = \"p\"\nwasm = \"a/../plugin.wasm\"\nvocabulary = [\"v.hozo\"]\n"
+                    ),
+                    (vec![], true)
+                );
+            },
+        );
+        t.case("[[transpiler]] に、name か language がないか、空なら、読めない。同じ name が二つあっても、読めない", || {
+            let with = |body: &str| format!("name = \"p\"\nwasm = \"w\"\n[[transpiler]]\n{body}");
+            unreadable(&with("language = \"go\"\n"));
+            unreadable(&with("name = \"\"\nlanguage = \"go\"\n"));
+            unreadable(&with("name = \"go\"\n"));
+            unreadable(&with("name = \"go\"\nlanguage = \"\"\n"));
+            unreadable(&with("name = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"ts\"\n"));
+        });
+        t.case("requires に、空の文字列か、自分の名前か、同じ名前が二度あれば、読めない", || {
+            let with = |requires: &str| format!("name = \"p\"\nwasm = \"w\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = {requires}\n");
+            unreadable(&with("[\"\"]"));
+            unreadable(&with("[\"base\", \"go\"]"));
+            unreadable(&with("[\"base\", \"other\", \"base\"]"));
+            assert_eq!(judged(&with("[\"base\", \"other\"]")).0, Vec::<String>::new());
+        });
+        t.case("seams か interprets に、空の文字列か、同じ FQN が二度あれば、読めない。両方にある FQN も、読めない", || {
+            let with = |lists: &str| format!("name = \"p\"\nwasm = \"w\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n{lists}");
+            unreadable(&with("seams = [\"\"]\n"));
+            unreadable(&with("seams = [\"a.s\", \"a.s\"]\n"));
+            unreadable(&with("interprets = [\"\"]\n"));
+            unreadable(&with("interprets = [\"a.i\", \"a.i\"]\n"));
+            unreadable(&with("seams = [\"a.s\", \"a.x\"]\ninterprets = [\"a.i\", \"a.x\"]\n"));
+            assert_eq!(judged(&with("seams = [\"a.s\"]\ninterprets = [\"a.i\"]\nunsupported = [\"a.s\", \"a.s\", \"\"]\n")).0, Vec::<String>::new());
+        });
+        t.case(
+            "[read] の namespaces が、ないか、空か、空の文字列か、同じ名前を二度持てば、読めない",
+            || {
+                let with = |body: &str| format!("name = \"p\"\nwasm = \"w\"\n[read]\n{body}");
+                unreadable(&with(""));
+                unreadable(&with("namespaces = []\n"));
+                unreadable(&with("namespaces = [\"\"]\n"));
+                unreadable(&with("namespaces = [\"a\", \"a\"]\n"));
+            },
+        );
+        t.case("鍵 command のあるマニフェストは、診断 MAN_REQ5。ほかの誤りがあっても、これ一つ", || {
+            let coded = |code: &str| (vec![code.to_string()], false);
+            assert_eq!(judged(&format!("command = [\"old\"]\n{FULL}")), coded("MAN_REQ5"));
+            assert_eq!(judged("command = \"old\"\nnosuch = 1\n[[transpiler]]\nrequires_vocabulary = [\"http\"]\n"), coded("MAN_REQ5"));
+        });
+        t.case("[[transpiler]] に requires_vocabulary のあるマニフェストは、診断 MAN_REQ6。読めない中身でも、これ一つ", || {
+            let coded = |code: &str| (vec![code.to_string()], false);
+            assert_eq!(judged(&FULL.replace("requires = [\"base\"]\n", "requires_vocabulary = [\"http\"]\n")), coded("MAN_REQ6"));
+            assert_eq!(judged("nosuch = 1\n[[transpiler]]\nname = \"a\"\n[[transpiler]]\nrequires_vocabulary = 1\n"), coded("MAN_REQ6"));
+        });
+        t.case("なくした鍵も、置き場が違えば、知らない鍵: [[transpiler]] の command と、ルートの requires_vocabulary", || {
+            unreadable("name = \"p\"\nwasm = \"w\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\ncommand = 1\n");
+            unreadable("name = \"p\"\nrequires_vocabulary = []\n");
+        });
+        t.case(
+            "空の transpiler と、formats のない [import] は、wasm を求めない",
+            || {
+                assert_eq!(
+                    judged("name = \"p\"\nvocabulary = [\"v.hozo\"]\ntranspiler = []\n[import]\n"),
+                    (vec![], true)
+                );
+            },
+        );
+        t.case(
+            "TOML として読めないマニフェストは、なくした鍵の綴りがあっても、MAN_REQ3",
+            || {
+                unreadable("command = [\"old\"\n");
+            },
+        );
+        t.case(
+            "語彙のパスが、ディレクトリの上に出るマニフェストは、name が違っても、MAN_REQ3 一つ",
+            || {
+                assert_eq!(
+                    judged("name = \"other\"\nvocabulary = [\"../v.hozo\"]\n"),
+                    (vec!["MAN_REQ3".to_string()], false)
+                );
+            },
+        );
+        t.case("鍵 name が、ディレクトリの名前と違うマニフェストは、診断 MAN_REQ2 で、プラグインに数えない", || {
+            assert_eq!(judged("name = \"other\"\nvocabulary = [\"v.hozo\"]\n"), (vec!["MAN_REQ2".to_string()], false));
+            assert_eq!(judged("name = \"P\"\nvocabulary = [\"v.hozo\"]\n"), (vec!["MAN_REQ2".to_string()], false));
+        });
+        t.case(
+            "診断は、重さが error で、位置を持たない",
+            || {
+                for content in [
+                    "command = 1\n",
+                    "[[transpiler]]\nrequires_vocabulary = 1\n",
+                    "nosuch = 1\n",
+                    "name = \"other\"\n",
+                ] {
+                    let got = vocabulary(&loaded(&[], &[]), &[bare_manifest("plugins/p", content)]);
+                    assert_eq!(got.diagnostics.len(), 1, "{content}");
+                    assert_eq!(got.diagnostics[0].severity, Severity::Error);
+                    assert_eq!(got.diagnostics[0].range, None);
+                    assert!(!got.diagnostics[0].message.is_empty());
+                }
+            },
+        );
+    }
+
     fn config_req7(&self, t: &mut Suite) {
         t.case(
             "読めないマニフェストは、診断 MAN_REQ3 一つ。ファイルは、そのマニフェスト",
@@ -788,7 +997,7 @@ impl Requirements for Config {
                     &loaded(&[], &[]),
                     &[manifest(
                         "twice",
-                        "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = \"go\"\n",
+                        "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
                     )],
                 );
                 assert_diagnostics(
@@ -838,7 +1047,7 @@ impl Requirements for Config {
                     &loaded(&[], &["go"]),
                     &[manifest(
                         "go",
-                        "vocabulary = [\"spec/go.hozo\"]\n[[transpiler]]\nname = \"go\"\nrequires = [\n",
+                        "vocabulary = [\"spec/go.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = [\n",
                     )],
                 );
                 assert_diagnostics(
@@ -857,7 +1066,7 @@ impl Requirements for Config {
                         manifest("typed", "vocabulary = \"spec/x.hozo\"\n"),
                         manifest(
                             "go",
-                            "vocabulary = [\"spec/go.hozo\"]\n[[transpiler]]\nname = \"go\"\nrequires = \"http\"\n",
+                            "vocabulary = [\"spec/go.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = \"http\"\n",
                         ),
                         manifest("nameless", "[[transpiler]]\nlanguage = \"go\"\n"),
                         manifest("http", "vocabulary = [\"spec/http.hozo\"]\n"),
@@ -876,17 +1085,14 @@ impl Requirements for Config {
             },
         );
         t.case(
-            "読む鍵のないマニフェストと、ほかの鍵の型が違うマニフェストは、読める",
+            "語彙もトランスパイラもないマニフェストは、読める",
             || {
                 let got = vocabulary(
                     &loaded(&["http"], &["go"]),
                     &[
                         manifest("empty", ""),
-                        manifest("go", "[[transpiler]]\nname = \"go\"\n"),
-                        manifest(
-                            "http",
-                            "name = 5\nprotocol = [1]\nvocabulary = [\"spec/http.hozo\"]\n",
-                        ),
+                        manifest("go", "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n"),
+                        manifest("http", "vocabulary = [\"spec/http.hozo\"]\n"),
                     ],
                 );
                 assert_eq!(got.diagnostics, vec![]);
@@ -906,7 +1112,7 @@ impl Requirements for Config {
                         &loaded(&[], &["web"]),
                         &[manifest(
                             "web",
-                            &format!("vocabulary = [\"spec/web.hozo\", \"{path}\"]\n[[transpiler]]\nname = \"web\"\n"),
+                            &format!("vocabulary = [\"spec/web.hozo\", \"{path}\"]\n[[transpiler]]\nname = \"web\"\nlanguage = \"go\"\n"),
                         )],
                     );
                     assert_diagnostics(
@@ -961,7 +1167,7 @@ impl Requirements for Config {
                     &[
                         manifest(
                             "go",
-                            "vocabulary = [\"../x.hozo\"]\n[[transpiler]]\nname = \"go\"\nrequires = [\"http\"]\n",
+                            "vocabulary = [\"../x.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = [\"http\"]\n",
                         ),
                         manifest("http", "vocabulary = [\"spec/http.hozo\"]\n"),
                     ],
@@ -983,7 +1189,7 @@ impl Requirements for Config {
                             "web",
                             "vocabulary = [\"sub/../spec/a.hozo\", \"./spec/b.hozo\"]\n",
                         ),
-                        manifest("quiet", "[[transpiler]]\nname = \"q\"\n"),
+                        manifest("quiet", "[[transpiler]]\nname = \"q\"\nlanguage = \"go\"\n"),
                     ],
                 );
                 // quiet は、語彙を配らない（vocabulary が空）: 断るのは、CFG_REQ20 で、MAN_REQ3 では、ない。
@@ -1050,12 +1256,9 @@ impl Requirements for Config {
             },
         );
         t.case(
-            "プラグインの名前は、ディレクトリの名前: マニフェストの鍵 name とは、比べない",
+            "プラグインの名前は、ディレクトリの名前",
             || {
-                let manifests = [manifest(
-                    "web",
-                    "name = \"http\"\nvocabulary = [\"spec/http.hozo\"]\n",
-                )];
+                let manifests = [manifest("web", "vocabulary = [\"spec/http.hozo\"]\n")];
                 assert_selected(
                     &loaded(&["web"], &[]),
                     &manifests,
@@ -2603,7 +2806,12 @@ impl Requirements for Config {
     }
 
     fn config_req23(&self, t: &mut Suite) {
-        let dup = |plugin: &str| manifest(plugin, "[[transpiler]]\nname = \"dup\"\n");
+        let dup = |plugin: &str| {
+            manifest(
+                plugin,
+                "[[transpiler]]\nname = \"dup\"\nlanguage = \"go\"\n",
+            )
+        };
         t.case(
             "どのプラグインも提供しない名前は、単位と名前の組ごとに、診断 CFG_REQ7",
             || {
@@ -2646,7 +2854,10 @@ impl Requirements for Config {
         t.case(
             "読めないマニフェストのプラグインは、入っていない",
             || {
-                let broken = manifest("std", "[[transpiler]]\nname = \"go\"\nrequires = 5\n");
+                let broken = manifest(
+                    "std",
+                    "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = 5\n",
+                );
                 assert_units(
                     &with_units(vec![unit(1, &["go"])]),
                     &[broken],
@@ -2659,7 +2870,7 @@ impl Requirements for Config {
                 plugin_dirs: strings(&["near", "far"]),
                 ..with_units(vec![unit(1, &["go"])])
             };
-            let go = "[[transpiler]]\nname = \"go\"\n";
+            let go = "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n";
             assert_units(&loaded, &[manifest_in("far/std", go), manifest_in("near/std", go)], &[]);
         });
     }
@@ -2763,10 +2974,10 @@ impl Requirements for Config {
         t.case(
             "プラグインが、自分と同じ名前のトランスパイラを提供するのは、診断にしない",
             || {
-                let go = manifest("go", "[[transpiler]]\nname = \"go\"\n");
+                let go = manifest("go", "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n");
                 let rider = manifest(
                     "rider",
-                    "[[transpiler]]\nname = \"go-r\"\nrequires = [\"go\"]\n",
+                    "[[transpiler]]\nname = \"go-r\"\nlanguage = \"go\"\nrequires = [\"go\"]\n",
                 );
                 assert_units(
                     &with_units(vec![unit(1, &["go", "go-r"])]),
@@ -2779,7 +2990,7 @@ impl Requirements for Config {
 
     fn config_req26(&self, t: &mut Suite) {
         let looped = || {
-            manifest("loop", "[[transpiler]]\nname = \"loop-a\"\nrequires = [\"loop-b\"]\n[[transpiler]]\nname = \"loop-b\"\nrequires = [\"loop-a\"]\n")
+            manifest("loop", "[[transpiler]]\nname = \"loop-a\"\nlanguage = \"go\"\nrequires = [\"loop-b\"]\n[[transpiler]]\nname = \"loop-b\"\nlanguage = \"go\"\nrequires = [\"loop-a\"]\n")
         };
         t.case(
             "ベースが、二つ以上の単位は、単位ごとに、診断 CFG_REQ13 一つ",
@@ -2829,7 +3040,7 @@ impl Requirements for Config {
         );
         t.case("ベースが決まらない単位には、返さない: 提供されない名前、二つ以上が提供する名前、入っていない requires", || {
             assert_units(&with_units(vec![unit(1, &["go", "go-b", "nope"])]), &[standard()], &["CFG_REQ7"]);
-            let dup = |plugin: &str| manifest(plugin, "[[transpiler]]\nname = \"dup\"\n");
+            let dup = |plugin: &str| manifest(plugin, "[[transpiler]]\nname = \"dup\"\nlanguage = \"go\"\n");
             assert_units(&with_units(vec![unit(1, &["loop-a", "loop-b", "dup"])]), &[looped(), dup("one"), dup("two")], &["CFG_REQ8"]);
             let needy = manifest("needy", "[[transpiler]]\nname = \"needy\"\nlanguage = \"go\"\nrequires = [\"go\", \"absent\"]\n");
             assert_units(&with_units(vec![unit(1, &["go", "go-b", "needy"])]), &[standard(), needy], &["CFG_REQ18"]);
@@ -2901,7 +3112,7 @@ impl Requirements for Config {
         let declaring = || {
             manifest(
                 "decl",
-                "[[transpiler]]\nname = \"base\"\nseams = [\"a.seam\"]\ninterprets = [\"a.read\", \"a.both\"]\nunsupported = [\"a.old\", \"a.gone\"]\n[[transpiler]]\nname = \"rider\"\nrequires = [\"base\"]\nseams = [\"a.both\"]\ninterprets = [\"a.more\"]\nunsupported = [\"a.gone\", \"a.worn\"]\n[[transpiler]]\nname = \"alone\"\ninterprets = [\"a.alone\"]\nunsupported = [\"a.never\"]\n",
+                "[[transpiler]]\nname = \"base\"\nlanguage = \"go\"\nseams = [\"a.seam\"]\ninterprets = [\"a.read\", \"a.both\"]\nunsupported = [\"a.old\", \"a.gone\"]\n[[transpiler]]\nname = \"rider\"\nlanguage = \"go\"\nrequires = [\"base\"]\nseams = [\"a.both\"]\ninterprets = [\"a.more\"]\nunsupported = [\"a.gone\", \"a.worn\"]\n[[transpiler]]\nname = \"alone\"\nlanguage = \"go\"\ninterprets = [\"a.alone\"]\nunsupported = [\"a.never\"]\n",
             )
         };
         let unsupported = |checked: &Units| -> Vec<Vec<String>> {
@@ -2943,7 +3154,7 @@ impl Requirements for Config {
         );
         t.case("提供するプラグインが、ちょうど一つでない名前のトランスパイラのものは、入らない", || {
             let twin = |plugin: &str| {
-                manifest(plugin, "[[transpiler]]\nname = \"twin\"\ninterprets = [\"a.twin\"]\nunsupported = [\"a.twin\"]\n")
+                manifest(plugin, "[[transpiler]]\nname = \"twin\"\nlanguage = \"go\"\ninterprets = [\"a.twin\"]\nunsupported = [\"a.twin\"]\n")
             };
             let got = units(&with_units(vec![unit(1, &["base", "twin", "nope"])]), &[declaring(), twin("one"), twin("two")]);
             assert_eq!(got.interpreted, strings(&["a.read", "a.both", "a.seam"]));

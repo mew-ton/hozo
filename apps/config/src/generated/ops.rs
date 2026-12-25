@@ -113,16 +113,53 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.nearest"))
     }
 
-    /// manifest はマニフェストを読む。読めなければ、ない。
+    /// manifest はマニフェストを読む。読めなければ、ない。知っている鍵と、その値の型は、次の表のもの。配列の鍵がなければ、空。
     ///
-    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
-    ///   `seams`、`interprets`、`unsupported` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
-    ///   なければ、読めない。
-    /// - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
-    /// - `vocabulary`、`transpiler`、`requires`、`seams`、`interprets`、`unsupported` がなければ、空。`language` がなければ、空の文字列。
-    /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
+    /// | 置き場 | 鍵 | 型 |
+    /// |---|---|---|
+    /// | ルート | `name`、`wasm`、`protocol` | 文字列 |
+    /// | ルート | `vocabulary`、`contracts` | 文字列の配列 |
+    /// | ルート | `transpiler` | テーブルの配列 |
+    /// | ルート | `read`、`import`、`coverage` | テーブル |
+    /// | `[[transpiler]]` | `name`、`language` | 文字列 |
+    /// | `[[transpiler]]` | `requires`、`seams`、`interprets`、`unsupported` | 文字列の配列 |
+    /// | `[[transpiler]]` | `language_options` | テーブル（中の鍵は、確かめない） |
+    /// | `[read]` | `namespaces` | 文字列の配列 |
+    /// | `[import]` | `formats` | 文字列の配列 |
+    /// | `[coverage]` | `enabled` | 真偽値 |
+    ///
+    /// 読めないのは、次のどれかに当たる中身。
+    ///
+    /// - TOML として読めない。
+    /// - 表にない鍵がある。
+    /// - 値の型が、表と違う。
+    /// - `name` が、ないか、空。
+    /// - `[[transpiler]]`（一つ以上）、`[read]`、空でない `[import]` の `formats` のどれかがあるのに、`wasm` がない。
+    /// - `wasm` が、空か、マニフェストのディレクトリの上に出るパス（分類 `Paths` の `Straying` と同じ決まり）。
+    /// - `[[transpiler]]` に、`name` か `language` がないか、空。
+    /// - 同じ `name` の `[[transpiler]]` が、二つ以上ある。
+    /// - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
+    /// - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。
+    /// - 同じ FQN が、`seams` と `interprets` の両方にある。
+    /// - `[read]` に、`namespaces` がないか、空。
+    /// - `namespaces` に、空の文字列か、同じ名前が二度ある。
     fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.manifest"))
+    }
+
+    /// commanded_message は鍵 `command` のあるマニフェストのメッセージ。文は、この op の実装が決める
+    fn commanded_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.commandedMessage"))
+    }
+
+    /// outdated_message は鍵 `requires_vocabulary` のあるマニフェストのメッセージ。文は、この op の実装が決める
+    fn outdated_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.outdatedMessage"))
+    }
+
+    /// misnamed_message は鍵 `name` が、ディレクトリの名前と違うマニフェストのメッセージ。文は、この op の実装が決める
+    fn misnamed_message(&self, plugin: &Manifest) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.misnamedMessage"))
     }
 
     /// unreadable_message は読めないマニフェストのメッセージ。文は、この op の実装が決める
@@ -456,6 +493,8 @@ pub struct Impl {
     pub(super) paths: std::rc::Rc<dyn PathsCases>,
     pub(super) placed: std::rc::Rc<dyn PlacedCases>,
     pub(super) shape: std::rc::Rc<dyn ShapeCases>,
+    pub(super) titled: std::rc::Rc<dyn TitledCases>,
+    pub(super) written: std::rc::Rc<dyn WrittenCases>,
 }
 
 impl Impl {
@@ -470,6 +509,8 @@ impl Impl {
         paths: std::rc::Rc<dyn PathsCases>,
         placed: std::rc::Rc<dyn PlacedCases>,
         shape: std::rc::Rc<dyn ShapeCases>,
+        titled: std::rc::Rc<dyn TitledCases>,
+        written: std::rc::Rc<dyn WrittenCases>,
     ) -> Impl {
         Impl {
             leaves,
@@ -481,6 +522,8 @@ impl Impl {
             paths,
             placed,
             shape,
+            titled,
+            written,
         }
     }
 
@@ -501,16 +544,53 @@ impl Impl {
         self.leaves.nearest(dirs, manifests)
     }
 
-    /// manifest はマニフェストを読む。読めなければ、ない。
+    /// manifest はマニフェストを読む。読めなければ、ない。知っている鍵と、その値の型は、次の表のもの。配列の鍵がなければ、空。
     ///
-    /// - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires`、
-    ///   `seams`、`interprets`、`unsupported` は、文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` と `language` は、文字列で、`name` が
-    ///   なければ、読めない。
-    /// - 同じ `name` の `[[transpiler]]` が、二つ以上あるマニフェストも、読めない。
-    /// - `vocabulary`、`transpiler`、`requires`、`seams`、`interprets`、`unsupported` がなければ、空。`language` がなければ、空の文字列。
-    /// - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
+    /// | 置き場 | 鍵 | 型 |
+    /// |---|---|---|
+    /// | ルート | `name`、`wasm`、`protocol` | 文字列 |
+    /// | ルート | `vocabulary`、`contracts` | 文字列の配列 |
+    /// | ルート | `transpiler` | テーブルの配列 |
+    /// | ルート | `read`、`import`、`coverage` | テーブル |
+    /// | `[[transpiler]]` | `name`、`language` | 文字列 |
+    /// | `[[transpiler]]` | `requires`、`seams`、`interprets`、`unsupported` | 文字列の配列 |
+    /// | `[[transpiler]]` | `language_options` | テーブル（中の鍵は、確かめない） |
+    /// | `[read]` | `namespaces` | 文字列の配列 |
+    /// | `[import]` | `formats` | 文字列の配列 |
+    /// | `[coverage]` | `enabled` | 真偽値 |
+    ///
+    /// 読めないのは、次のどれかに当たる中身。
+    ///
+    /// - TOML として読めない。
+    /// - 表にない鍵がある。
+    /// - 値の型が、表と違う。
+    /// - `name` が、ないか、空。
+    /// - `[[transpiler]]`（一つ以上）、`[read]`、空でない `[import]` の `formats` のどれかがあるのに、`wasm` がない。
+    /// - `wasm` が、空か、マニフェストのディレクトリの上に出るパス（分類 `Paths` の `Straying` と同じ決まり）。
+    /// - `[[transpiler]]` に、`name` か `language` がないか、空。
+    /// - 同じ `name` の `[[transpiler]]` が、二つ以上ある。
+    /// - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
+    /// - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。
+    /// - 同じ FQN が、`seams` と `interprets` の両方にある。
+    /// - `[read]` に、`namespaces` がないか、空。
+    /// - `namespaces` に、空の文字列か、同じ名前が二度ある。
     pub(crate) fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
         self.leaves.manifest(file)
+    }
+
+    /// commanded_message は鍵 `command` のあるマニフェストのメッセージ。文は、この op の実装が決める
+    pub(crate) fn commanded_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        self.leaves.commanded_message(file)
+    }
+
+    /// outdated_message は鍵 `requires_vocabulary` のあるマニフェストのメッセージ。文は、この op の実装が決める
+    pub(crate) fn outdated_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        self.leaves.outdated_message(file)
+    }
+
+    /// misnamed_message は鍵 `name` が、ディレクトリの名前と違うマニフェストのメッセージ。文は、この op の実装が決める
+    pub(crate) fn misnamed_message(&self, plugin: &Manifest) -> Result<String, hozo_runtime::Error> {
+        self.leaves.misnamed_message(plugin)
     }
 
     /// unreadable_message は読めないマニフェストのメッセージ。文は、この op の実装が決める

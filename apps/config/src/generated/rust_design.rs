@@ -29,10 +29,9 @@ pub trait Requirements {
     /// - 設定のファイルがないときと、TOML として読めないときも、空。
     /// 指している設計: hozo.config.load
     fn config_req5(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）と、語彙の
-    /// パスが、プラグインのディレクトリの上に出るマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
-    /// （`MAN_REQ3`）にして、プラグインに数えない。
-    /// 指している設計: hozo.config.rejected、hozo.config.confined、hozo.config.installedOne、hozo.config.installed、hozo.config.vocabulary
+    /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの: 葉 `nearest` が選んだマニフェストのうち、
+    /// `Requirement.CONFIG_REQ33` が診断にしないもの。
+    /// 指している設計: hozo.config.rejected、hozo.config.confined、hozo.config.parsedOne、hozo.config.installed、hozo.config.vocabulary
     fn config_req7(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req8 は、要求 hozo.config.Requirement.CONFIG_REQ8: 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの
     /// 指している設計: hozo.config.supplied、hozo.config.selected、hozo.config.vocabulary、hozo.config.chosenFiles
@@ -215,6 +214,18 @@ pub trait Requirements {
     /// - op `units` は、使える単位ごとに、ちょうど一つに決まったベース（`Target.base`）を返す。
     /// 指している設計: hozo.config.targets、hozo.config.outcome、hozo.config.units、hozo.config.homes、hozo.config.housed
     fn config_req32(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req33 は、要求 hozo.config.Requirement.CONFIG_REQ33: マニフェストの中身を確かめ、次のどれかに当たるマニフェストは、診断にして、プラグインに数えない（決定 CONFIG_ADR10）。
+    /// マニフェスト一つに、診断は一つで、表の上の行が先。診断のファイルは、そのマニフェスト。
+    ///
+    /// | 中身 | 判定 | 診断 |
+    /// |---|---|---|
+    /// | なくした鍵 `command` がある | 分類 `Written` の `Commanded` | `MAN_REQ5` |
+    /// | `[[transpiler]]` に、なくした鍵 `requires_vocabulary` がある | 分類 `Written` の `Outdated` | `MAN_REQ6` |
+    /// | 読めない | 葉 `manifest` が、ないと返す | `MAN_REQ3` |
+    /// | 語彙のパスが、ディレクトリの上に出る | 分類 `Paths` の `Straying` | `MAN_REQ3` |
+    /// | 鍵 `name` が、ディレクトリの名前と違う | 分類 `Titled` の `Misnamed` | `MAN_REQ2` |
+    /// 指している設計: hozo.config.rejected、hozo.config.titled、hozo.config.confined、hozo.config.installedOne、hozo.config.parsedOne
+    fn config_req33(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -374,6 +385,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ32", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req32(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ33", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req33(&mut t);
         t.finish();
     });
     s.finish();

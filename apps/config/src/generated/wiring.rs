@@ -5,13 +5,13 @@
 use super::*;
 
 impl Impl {
-    /// rejected はマニフェスト一つを、拒否する: プラグインに数えず、診断（`MAN_REQ3`。ファイルは、そのマニフェスト）にする
-    pub(crate) fn rejected(&self, file: &hozo_common::generated::SourceFile, text: &String) -> Result<Installed, hozo_runtime::Error> {
+    /// rejected はマニフェスト一つを、拒否する: プラグインに数えず、コード `code` の診断（ファイルは、そのマニフェスト）にする
+    pub(crate) fn rejected(&self, file: &hozo_common::generated::SourceFile, code: &String, text: &String) -> Result<Installed, hozo_runtime::Error> {
         return Ok(Installed {
             plugins: Vec::new(),
             diagnostics: vec![hozo_common::generated::Diagnostic {
                 severity: hozo_common::generated::Severity::Error,
-                code: String::from("MAN_REQ3"),
+                code: <String>::clone(&code),
                 message: <String>::clone(&text),
                 file: Some(<String>::clone(&file.path)),
                 range: None,
@@ -19,29 +19,70 @@ impl Impl {
         });
     }
 
-    /// confined は読めたマニフェスト一つ: 語彙のパスが、ディレクトリの上に出なければ、プラグインに数え、出れば、拒否する
+    /// titled は語彙のパスが、ディレクトリの上に出ないマニフェスト一つ: 鍵 `name` が、ディレクトリの名前と同じなら、プラグインに数え、違えば、拒否する
+    pub(crate) fn titled(&self, file: &hozo_common::generated::SourceFile, plugin: &Manifest) -> Result<Installed, hozo_runtime::Error> {
+        let one: Installed;
+        // match (plugin by hozo.config.Titled)
+        match super::classify_titled(&*self.titled, &plugin)? {
+            // Matching
+            Titled::Matching => {
+                one = Installed {
+                    plugins: vec![<Manifest>::clone(&plugin)],
+                    diagnostics: Vec::new(),
+                };
+            }
+            // Misnamed
+            Titled::Misnamed => {
+                let text: String = self.misnamed_message(&plugin)?;
+                one = self.rejected(&file, &String::from("MAN_REQ2"), &text)?;
+            }
+        }
+        return Ok(<Installed>::clone(&one));
+    }
+
+    /// confined は読めたマニフェスト一つ: 語彙のパスが、ディレクトリの上に出れば、拒否する
     pub(crate) fn confined(&self, file: &hozo_common::generated::SourceFile, plugin: &Manifest) -> Result<Installed, hozo_runtime::Error> {
         let one: Installed;
         // match (plugin by hozo.config.Paths)
         match super::classify_paths(&*self.paths, &plugin)? {
             // Confined
             Paths::Confined => {
-                one = Installed {
-                    plugins: vec![<Manifest>::clone(&plugin)],
-                    diagnostics: Vec::new(),
-                };
+                one = self.titled(&file, &plugin)?;
             }
             // Straying
             Paths::Straying => {
                 let text: String = self.straying_message(&plugin)?;
-                one = self.rejected(&file, &text)?;
+                one = self.rejected(&file, &String::from("MAN_REQ3"), &text)?;
             }
         }
         return Ok(<Installed>::clone(&one));
     }
 
-    /// installed_one はマニフェスト一つ: 読めなければ、拒否する
+    /// installed_one はマニフェスト一つ: なくした鍵があれば、拒否する
     pub(crate) fn installed_one(&self, file: &hozo_common::generated::SourceFile) -> Result<Installed, hozo_runtime::Error> {
+        let one: Installed;
+        // match (file by hozo.config.Written)
+        match super::classify_written(&*self.written, &file)? {
+            // Commanded
+            Written::Commanded => {
+                let text: String = self.commanded_message(&file)?;
+                one = self.rejected(&file, &String::from("MAN_REQ5"), &text)?;
+            }
+            // Outdated
+            Written::Outdated => {
+                let text: String = self.outdated_message(&file)?;
+                one = self.rejected(&file, &String::from("MAN_REQ6"), &text)?;
+            }
+            // Current
+            Written::Current => {
+                one = self.parsed_one(&file)?;
+            }
+        }
+        return Ok(<Installed>::clone(&one));
+    }
+
+    /// parsed_one はなくした鍵のないマニフェスト一つ: 読めなければ、拒否する
+    pub(crate) fn parsed_one(&self, file: &hozo_common::generated::SourceFile) -> Result<Installed, hozo_runtime::Error> {
         let parsed: Option<Manifest> = self.manifest(&file)?;
         let one: Installed;
         // match (parsed by nullable)
@@ -53,7 +94,7 @@ impl Impl {
             // None
             None => {
                 let text: String = self.unreadable_message(&file)?;
-                one = self.rejected(&file, &text)?;
+                one = self.rejected(&file, &String::from("MAN_REQ3"), &text)?;
             }
         }
         return Ok(<Installed>::clone(&one));
