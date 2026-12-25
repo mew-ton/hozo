@@ -3,7 +3,7 @@
 sources      = ["spec/test-conventions.hozo", "spec/ir-spec.hozo", "spec/plugin-requirements.hozo", "spec/plugin-protocol.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
 projects     = ["../..", "../design"]
-vocabularies = ["design", "language"]
+vocabularies = ["design", "l10n", "language"]
 
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/language"

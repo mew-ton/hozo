@@ -3,4 +3,4 @@
 sources      = ["spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
 projects     = ["../.."]
-vocabularies = ["design"]
+vocabularies = ["design", "l10n"]

@@ -2,7 +2,7 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../plugins"]
-vocabularies = ["cli", "design", "language"]
+vocabularies = ["cli", "design", "l10n", "language"]
 projects     = ["..", "../apps/common", "../apps/config", "../apps/analyzer", "../apps/lint"]
 
 [[emit]]
