@@ -921,6 +921,19 @@ impl Requirements for Config {
             assert_eq!(judged(&FULL.replace("requires = [\"base\"]\n", "requires_vocabulary = [\"http\"]\n")), coded("MAN_REQ6"));
             assert_eq!(judged("nosuch = 1\n[[transpiler]]\nname = \"a\"\n[[transpiler]]\nrequires_vocabulary = 1\n"), coded("MAN_REQ6"));
         });
+        t.case("なくした鍵も、置き場が違えば、知らない鍵: [[transpiler]] の command と、ルートの requires_vocabulary", || {
+            unreadable("name = \"p\"\nwasm = \"w\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\ncommand = 1\n");
+            unreadable("name = \"p\"\nrequires_vocabulary = []\n");
+        });
+        t.case(
+            "空の transpiler と、formats のない [import] は、wasm を求めない",
+            || {
+                assert_eq!(
+                    judged("name = \"p\"\nvocabulary = [\"v.hozo\"]\ntranspiler = []\n[import]\n"),
+                    (vec![], true)
+                );
+            },
+        );
         t.case(
             "TOML として読めないマニフェストは、なくした鍵の綴りがあっても、MAN_REQ3",
             || {

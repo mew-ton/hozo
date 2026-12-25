@@ -2297,6 +2297,18 @@ fn manifests() {
             assert_eq!(*value(&got), None, "content: {content:?}");
         }
     });
+    s.case(
+        "なくした鍵も、表にない鍵: あれば、ない",
+        || {
+            for content in [
+                "command = [\"old\"]\n",
+                "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires_vocabulary = []\n",
+            ] {
+                let got = Config.manifest(&written("x", content));
+                assert_eq!(*value(&got), None, "content: {content:?}");
+            }
+        },
+    );
     s.case("[[transpiler]] に name がなければ、ない", || {
         for content in [
             "[[transpiler]]\nlanguage = \"go\"\n",
