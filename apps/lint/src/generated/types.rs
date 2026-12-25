@@ -1370,6 +1370,8 @@ pub struct Body {
     pub calls: Vec<CallSite>,
     /// アームの本体に、じかに書いた `throw` の位置
     pub arm_throws: Vec<hozo_ir::generated::Span>,
+    /// 述語で決まる分類の `match` の位置（書いた順）
+    pub judged_matches: Vec<hozo_ir::generated::Span>,
     /// 入れ子の点数: `for` は 1、`disjoint for`、`disjoint`、`try`、`match` は 2 で、中の点数のいちばん大きいものを足す。`catch` は、
     /// `try` と同じ深さ。受けた例外の `match` だけを持つ `catch` は、その `match` を数えない
     pub nesting: i64,
@@ -1392,6 +1394,7 @@ impl hozo_runtime::Json for Body {
         hozo_runtime::json::write_field(&mut m, "earlyReads", &self.early_reads)?;
         hozo_runtime::json::write_field(&mut m, "calls", &self.calls)?;
         hozo_runtime::json::write_field(&mut m, "armThrows", &self.arm_throws)?;
+        hozo_runtime::json::write_field(&mut m, "judgedMatches", &self.judged_matches)?;
         hozo_runtime::json::write_field(&mut m, "nesting", &self.nesting)?;
         hozo_runtime::json::write_field(&mut m, "deepest", &self.deepest)?;
         hozo_runtime::json::end_object(m)
@@ -1420,6 +1423,7 @@ impl hozo_runtime::json::Object for Body {
         let mut f11 = None;
         let mut f12 = None;
         let mut f13 = None;
+        let mut f14 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "unit" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -1434,8 +1438,9 @@ impl hozo_runtime::json::Object for Body {
                 "earlyReads" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "calls" => f10 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "armThrows" => f11 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "nesting" => f12 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "deepest" => f13 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "judgedMatches" => f12 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "nesting" => f13 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "deepest" => f14 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1452,8 +1457,9 @@ impl hozo_runtime::json::Object for Body {
             early_reads: hozo_runtime::json::required(f9, "earlyReads")?,
             calls: hozo_runtime::json::required(f10, "calls")?,
             arm_throws: hozo_runtime::json::required(f11, "armThrows")?,
-            nesting: hozo_runtime::json::required(f12, "nesting")?,
-            deepest: hozo_runtime::json::required(f13, "deepest")?,
+            judged_matches: hozo_runtime::json::required(f12, "judgedMatches")?,
+            nesting: hozo_runtime::json::required(f13, "nesting")?,
+            deepest: hozo_runtime::json::required(f14, "deepest")?,
         })
     }
 }
@@ -1474,6 +1480,7 @@ pub struct BodyDraft {
     pub early_reads: Vec<EarlyRead>,
     pub calls: Vec<CallSite>,
     pub arm_throws: Vec<hozo_ir::generated::Span>,
+    pub judged_matches: Vec<hozo_ir::generated::Span>,
     pub nesting: i64,
     pub deepest: Vec<String>,
 }
@@ -1494,6 +1501,7 @@ impl Body {
             early_reads: draft.early_reads,
             calls: draft.calls,
             arm_throws: draft.arm_throws,
+            judged_matches: draft.judged_matches,
             nesting: draft.nesting,
             deepest: draft.deepest,
         };

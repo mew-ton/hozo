@@ -281,6 +281,10 @@ impl generated::Leaves for Lint {
         Ok(wired::exception_statements(body))
     }
 
+    fn valid_exception_matches(&self, body: &Body) -> Result<Vec<LintError>, Error> {
+        Ok(wired::exception_matches(body))
+    }
+
     fn valid_nesting(&self, body: &Body, limits: &Limits) -> Result<Vec<LintError>, Error> {
         Ok(wired::deep_nesting(body, limits))
     }
@@ -527,6 +531,9 @@ impl generated::RuleCases for Lint {
     }
     fn wire_req20(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::WireReq20)
+    }
+    fn wire_req21(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::WireReq21)
     }
     fn ns_req5(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::NsReq5)

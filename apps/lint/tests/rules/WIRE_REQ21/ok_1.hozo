@@ -1,0 +1,22 @@
+// WIRE_REQ21（main/spec/check.hozo「`throw` と例外ペイロード・本体」）: 型で決まる分類の match は、例外の本体に書ける。op の本体の match は、見ない
+namespace a {
+  model Body { size: int; }
+  classify Kind of string { A; Other; }
+  classify Given of string? {
+    Some: string? as string;
+    Nothing: string? as else;
+  }
+  exception Broken(note: string?): Body {
+    val size = match (note by Given) {
+      Some => 1;
+      else => 0;
+    };
+    return { size: size };
+  }
+  fn sized(note: string): int {
+    return match (note by Kind) {
+      A => 0;
+      else => 1;
+    };
+  }
+}

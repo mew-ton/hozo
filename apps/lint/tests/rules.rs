@@ -87,6 +87,7 @@ passing! {
     wire_req17 => "WIRE_REQ17",
     wire_req18 => "WIRE_REQ18",
     wire_req20 => "WIRE_REQ20",
+    wire_req21 => "WIRE_REQ21",
     ns_req5 => "NS_REQ5",
     state_req6 => "STATE_REQ6",
     match_req9 => "MATCH_REQ9",

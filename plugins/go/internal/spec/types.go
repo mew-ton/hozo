@@ -76,3 +76,13 @@ func (NameWithoutGoName) Error() string         { return "hozo.gobase.NameWithou
 func (NameWithoutGoName) HozoException() string { return "hozo.gobase.NameWithoutGoName" }
 
 var _ runtime.Exception = NameWithoutGoName{}
+
+// JudgedMatchInExceptionBody: メッセージに、例外と、分類を示す。位置は、その例外。例外と分類の組ごとに一つ
+type JudgedMatchInExceptionBody struct{}
+
+func (JudgedMatchInExceptionBody) Error() string { return "hozo.gobase.JudgedMatchInExceptionBody" }
+func (JudgedMatchInExceptionBody) HozoException() string {
+	return "hozo.gobase.JudgedMatchInExceptionBody"
+}
+
+var _ runtime.Exception = JudgedMatchInExceptionBody{}

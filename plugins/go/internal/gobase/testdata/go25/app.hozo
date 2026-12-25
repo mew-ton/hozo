@@ -1,0 +1,20 @@
+// GO_REQ25（plugins/go/spec/go.hozo の Requirement.GO_REQ25）: 例外の本体の match。分類は、型で決まる分類（テストが、IR の上で、
+// 述語で決まる分類に変えて、拒否を確かめる）。
+namespace a {
+  model Body { size: int; again: int; }
+  classify Given of string? {
+    Some: string? as string;
+    Nothing: string? as else;
+  }
+  exception Broken(note: string?): Body {
+    val size = match (note by Given) {
+      Some => 1;
+      else => 0;
+    };
+    val again = match (note by Given) {
+      Some => 2;
+      else => 0;
+    };
+    return { size: size, again: again };
+  }
+}

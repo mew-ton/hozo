@@ -1485,7 +1485,7 @@ func standardClass(name string) *matchClass {
 	return &matchClass{name: name, cases: ir.StandardCases(name)}
 }
 
-// evalMatch は match を下ろす（MATCH_REQ2 / MATCH_REQ4 / MATCH_REQ6〜8）。
+// evalMatch は match を下ろす（MATCH_REQ2 / MATCH_REQ4 / MATCH_REQ6〜8 / WIRE_REQ21）。
 func (a *analyzer) evalMatch(w *wiring, m *ast.Match, ret *returnContext, value bool) (exprType, ir.Match) {
 	if m.Subject != nil {
 		if e := a.caughtOf(w, m.Subject); e != nil {
@@ -1504,6 +1504,9 @@ func (a *analyzer) evalMatch(w *wiring, m *ast.Match, ret *returnContext, value 
 		if c != nil {
 			class = classOf(c)
 			out.Classify = c.Name
+			if w.job.exc != nil && c.DecidedBy == ir.DecidedPredicate {
+				a.errorf("WIRE_REQ21", m.Span, "例外 %s の本体の match に、述語で決まる分類は使えない（判定は、人が書く関数の呼び出し。型で決まる分類を使うか、投げる側で分ける）", w.job.sym.fqn)
+			}
 		}
 		out.Subject, subject = a.matchSubject(w, m, c)
 	}

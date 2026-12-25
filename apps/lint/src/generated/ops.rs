@@ -321,6 +321,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExternCalls"))
     }
 
+    /// valid_exception_matches は例外の本体の、述語で決まる分類の `match` を探す
+    fn valid_exception_matches(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.validExceptionMatches"))
+    }
+
     /// valid_exported_calls は呼び出しのうち、相手が、別の名前空間の、`export` のない op のものを探す
     fn valid_exported_calls(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExportedCalls"))
@@ -343,9 +348,9 @@ pub trait Leaves {
 
     /// wired は段: op、例外、`decorator fn` ごとに、本体の材料を求めて、文、名前、呼び出しを確かめる。
     ///
-    /// - op: どの判定も呼ぶ（`validExceptionBody` を除く）。
+    /// - op: どの判定も呼ぶ（`validExceptionBody`、`validExceptionMatches` を除く）。
     /// - 例外: `validReturns`、`validValNames`、`validValsRead`、`validAssignedReads`、`validAssignTargets`、`validEmptyVals`、
-    ///   `validReturnBlocks`、`validExceptionBody`。
+    ///   `validReturnBlocks`、`validExceptionBody`、`validExceptionMatches`。
     /// - 本体を持つ `decorator fn`: op の判定のうち、`validValCount`、`validAcyclic`、`validExternCalls` を除くもの。
     fn wired(&self, calls: &dyn WiredCalls, program: &hozo_ir::generated::Program, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.wired"))
@@ -549,6 +554,8 @@ pub trait WiredCalls {
     fn valid_collect_targets(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exception_body は op hozo.lint.validExceptionBody を呼ぶ。
     fn valid_exception_body(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    /// valid_exception_matches は op hozo.lint.validExceptionMatches を呼ぶ。
+    fn valid_exception_matches(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_nesting は op hozo.lint.validNesting を呼ぶ。
     fn valid_nesting(&self, body: &Body, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_extern_calls は op hozo.lint.validExternCalls を呼ぶ。
@@ -904,6 +911,11 @@ impl Impl {
         self.leaves.valid_extern_calls(body)
     }
 
+    /// valid_exception_matches は例外の本体の、述語で決まる分類の `match` を探す
+    pub(crate) fn valid_exception_matches(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_exception_matches(body)
+    }
+
     /// valid_exported_calls は呼び出しのうち、相手が、別の名前空間の、`export` のない op のものを探す
     pub(crate) fn valid_exported_calls(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exported_calls(body)
@@ -926,9 +938,9 @@ impl Impl {
 
     /// wired は段: op、例外、`decorator fn` ごとに、本体の材料を求めて、文、名前、呼び出しを確かめる。
     ///
-    /// - op: どの判定も呼ぶ（`validExceptionBody` を除く）。
+    /// - op: どの判定も呼ぶ（`validExceptionBody`、`validExceptionMatches` を除く）。
     /// - 例外: `validReturns`、`validValNames`、`validValsRead`、`validAssignedReads`、`validAssignTargets`、`validEmptyVals`、
-    ///   `validReturnBlocks`、`validExceptionBody`。
+    ///   `validReturnBlocks`、`validExceptionBody`、`validExceptionMatches`。
     /// - 本体を持つ `decorator fn`: op の判定のうち、`validValCount`、`validAcyclic`、`validExternCalls` を除くもの。
     pub(crate) fn wired(&self, program: &hozo_ir::generated::Program, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.wired(self, program, limits)
@@ -1229,6 +1241,10 @@ impl WiredCalls for Impl {
 
     fn valid_exception_body(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_exception_body(body)
+    }
+
+    fn valid_exception_matches(&self, body: &Body) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_exception_matches(body)
     }
 
     fn valid_nesting(&self, body: &Body, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {

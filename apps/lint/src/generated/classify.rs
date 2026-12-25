@@ -51,6 +51,7 @@ pub enum Rule {
     WireReq17,
     WireReq18,
     WireReq20,
+    WireReq21,
     NsReq5,
     StateReq6,
     MatchReq9,
@@ -109,6 +110,7 @@ impl Rule {
             Rule::WireReq17 => "WIRE_REQ17",
             Rule::WireReq18 => "WIRE_REQ18",
             Rule::WireReq20 => "WIRE_REQ20",
+            Rule::WireReq21 => "WIRE_REQ21",
             Rule::NsReq5 => "NS_REQ5",
             Rule::StateReq6 => "STATE_REQ6",
             Rule::MatchReq9 => "MATCH_REQ9",
@@ -301,6 +303,10 @@ pub trait RuleCases {
     fn wire_req20(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ20"))
     }
+    /// wire_req21 はケース WIRE_REQ21 の述語。
+    fn wire_req21(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ21"))
+    }
     /// ns_req5 はケース NS_REQ5 の述語。
     fn ns_req5(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NS_REQ5"))
@@ -384,6 +390,7 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("WIRE_REQ17", Rule::WireReq17, c.wire_req17(v)),
             ("WIRE_REQ18", Rule::WireReq18, c.wire_req18(v)),
             ("WIRE_REQ20", Rule::WireReq20, c.wire_req20(v)),
+            ("WIRE_REQ21", Rule::WireReq21, c.wire_req21(v)),
             ("NS_REQ5", Rule::NsReq5, c.ns_req5(v)),
             ("STATE_REQ6", Rule::StateReq6, c.state_req6(v)),
             ("MATCH_REQ9", Rule::MatchReq9, c.match_req9(v)),

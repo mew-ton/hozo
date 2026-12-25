@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use hozo_ir::generated::{
-    ArmBody, Atom, Call, Callee, Decorator, EffectRef, Exception, Expr, Match, MatchSubject, Op,
-    Program, Span, Statement, ThrowBody, TryStmt, Type,
+    ArmBody, Atom, Call, Callee, DecidedBy, Decl, Decorator, EffectRef, Exception, Expr, Match,
+    MatchSubject, Op, Program, Span, Statement, ThrowBody, TryStmt, Type,
 };
 
 use crate::find;
@@ -125,6 +125,7 @@ impl<'a> Walk<'a> {
                 early_reads: Vec::new(),
                 calls: Vec::new(),
                 arm_throws: Vec::new(),
+                judged_matches: Vec::new(),
                 nesting: 0,
                 deepest: Vec::new(),
             },
@@ -516,6 +517,13 @@ impl<'a> Walk<'a> {
 
     /// アームは、どれも、`match` の前の代入から始める。合流の後は、返るアームが、どれも値を入れた名前だけが、代入の済んだ名前。
     fn match_(&mut self, match_: &Match, blocks: BlockKind) {
+        let judged = matches!(
+            find::decl(self.program, &match_.classify),
+            Some(Decl::Classify(classify)) if classify.decided_by == DecidedBy::Predicate
+        );
+        if judged {
+            self.body.judged_matches.push(match_.span.clone());
+        }
         if let MatchSubject::Value(subject) = &match_.subject {
             self.atom(&subject.atom);
         }

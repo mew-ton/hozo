@@ -247,6 +247,8 @@ fn answering() -> (Rc<LeavesFake>, Impl) {
         .returns(vec![answer("WIRE_REQ14", "validCollectTargets")]);
     told.valid_exception_body
         .returns(vec![answer("WIRE_REQ17", "validExceptionBody")]);
+    told.valid_exception_matches
+        .returns(vec![answer("WIRE_REQ21", "validExceptionMatches")]);
     told.valid_nesting
         .returns(vec![answer("WIRE_REQ18", "validNesting")]);
     told.valid_extern_calls
@@ -1047,6 +1049,31 @@ case!(
 );
 
 case!(
+    ValidExceptionMatchesCases,
+    ValidExceptionMatchesCase,
+    concat!(
+        "namespace a {\n",
+        "  model Body { size: int; }\n",
+        "  classify Kind of string { A; Other; }\n",
+        "  exception Judged(note: string, items: string[]): Body {\n",
+        "    val many = match (items by list) { Empty => 0; HasItems => 1; };\n",
+        "    val size = match (note by Kind) { A => many; else => 1; };\n",
+        "    match (items by list) {\n",
+        "      Empty => { val inner = match (note by Kind) { A => 2; else => 3; }; };\n",
+        "      HasItems => { for (val item of items) { val deep = match (item by Kind) { A => 4; else => 5; }; } };\n",
+        "    }\n",
+        "    return { size: size };\n",
+        "  }\n",
+        "}\n",
+    ),
+    &[
+        ("WIRE_REQ21", "match (note by Kind) { A => many"),
+        ("WIRE_REQ21", "match (note by Kind) { A => 2"),
+    ],
+    |program| { body: Lint.exception_body(&program, &exception(&program, "a.Judged")).expect("exceptionBody") }
+);
+
+case!(
     ValidNestingCases,
     ValidNestingCase,
     concat!(
@@ -1532,6 +1559,7 @@ const WIRED_EXCEPTION: &[&str] = &[
     "validEmptyVals",
     "validReturnBlocks",
     "validExceptionBody",
+    "validExceptionMatches",
 ];
 
 /// 段 `wired` の、本体を持つ `decorator fn` 一つの判定。
@@ -2051,6 +2079,9 @@ impl LeafCases for Cases {
     fn valid_exception_body(&self) -> &dyn ValidExceptionBodyCases {
         self
     }
+    fn valid_exception_matches(&self) -> &dyn ValidExceptionMatchesCases {
+        self
+    }
     fn valid_nesting(&self) -> &dyn ValidNestingCases {
         self
     }
@@ -2235,6 +2266,9 @@ impl RuleExamples for Cases {
     }
     fn wire_req20(&self) -> LintError {
         error_of("WIRE_REQ20")
+    }
+    fn wire_req21(&self) -> LintError {
+        error_of("WIRE_REQ21")
     }
     fn ns_req5(&self) -> LintError {
         error_of("NS_REQ5")
