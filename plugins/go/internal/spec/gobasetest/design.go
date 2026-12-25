@@ -2000,6 +2000,12 @@ type Requirements interface {
 	// **`val`、`for`、`catch` の変数の名前が、`_` だけ**（単位の対象の配線と、単位の対象の op に付けた、本体のあるデコレータの本体。決定 GO_ADR10）。Go の `_` は、値を束ねない名前で、後ろの文から読めない。`_1`、`__` は、Go の名前なので、そのまま出す（Requirement.GO_REQ3（名前）の「局所の名前」）。
 	// 指している設計: hozo.gobase.NameWithoutGoName
 	GO_REQ24(t *testing.T)
+	// GO_REQ25 は、要求 hozo.gobase.Requirement.GO_REQ25: 例外の本体の `match` の分類は、型で決まる分類。
+	//
+	// 述語で決まる分類の `match` を、本体に持つ例外は、拒否する: 例外を作る関数 `New<例外>` と `new<例外>` は、`ctx` も、述語の実装も
+	// 受け取らない（Requirement.GO_REQ4（型）の「exception」）ので、判定関数 `Classify<C>` を呼べない。見るのは、単位が出力する例外。
+	// 指している設計: hozo.gobase.JudgedMatchInExceptionBody
+	GO_REQ25(t *testing.T)
 	// JSON は、要求 language.contracts.Base.JSON: 値の JSON。
 	//
 	// | 型 | JSON |
@@ -2521,6 +2527,9 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.gobase.Requirement.GO_REQ24", func(t *testing.T) {
 		c.GO_REQ24(t)
+	})
+	t.Run("hozo.gobase.Requirement.GO_REQ25", func(t *testing.T) {
+		c.GO_REQ25(t)
 	})
 	t.Run("language.contracts.Base.JSON", func(t *testing.T) {
 		c.JSON(t)

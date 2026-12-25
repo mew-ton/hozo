@@ -777,6 +777,19 @@ pub struct ValidExternCallsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidExceptionMatchesCases は、op hozo.lint.validExceptionMatches の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidExceptionMatchesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidExceptionMatchesCase;
+}
+
+/// ValidExceptionMatchesCase は、op hozo.lint.validExceptionMatches の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidExceptionMatchesCase {
+    pub body: crate::generated::Body,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
+}
+
 /// ValidExportedCallsCases は、op hozo.lint.validExportedCalls の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidExportedCallsCases {
     /// ok は、正常に終わるケース。
@@ -1072,6 +1085,7 @@ pub trait LeafCases {
     fn valid_exception_body(&self) -> &dyn ValidExceptionBodyCases;
     fn valid_nesting(&self) -> &dyn ValidNestingCases;
     fn valid_extern_calls(&self) -> &dyn ValidExternCallsCases;
+    fn valid_exception_matches(&self) -> &dyn ValidExceptionMatchesCases;
     fn valid_exported_calls(&self) -> &dyn ValidExportedCallsCases;
     fn valid_own_calls(&self) -> &dyn ValidOwnCallsCases;
     fn valid_operations(&self) -> &dyn ValidOperationsCases;
@@ -1668,6 +1682,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validExternCalls/OK", || {
         let k = c.valid_extern_calls().ok();
         let got = leaves.valid_extern_calls(&k.body);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.validExceptionMatches/OK", || {
+        let k = c.valid_exception_matches().ok();
+        let got = leaves.valid_exception_matches(&k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

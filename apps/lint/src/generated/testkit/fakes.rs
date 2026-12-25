@@ -64,6 +64,7 @@ pub struct LeavesFake {
     pub valid_exception_body: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
     pub valid_nesting: hozo_runtime::testing::Fake<(crate::generated::Body, crate::generated::Limits), Vec<crate::generated::LintError>>,
     pub valid_extern_calls: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
+    pub valid_exception_matches: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
     pub valid_exported_calls: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
     pub valid_own_calls: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
     pub valid_operations: hozo_runtime::testing::Fake<(crate::generated::Body,), Vec<crate::generated::LintError>>,
@@ -320,6 +321,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_extern_calls(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_extern_calls.call("LeavesFake.valid_extern_calls", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_extern_calls(body)))
+    }
+
+    fn valid_exception_matches(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_exception_matches.call("LeavesFake.valid_exception_matches", (<crate::generated::Body>::clone(body),), Some(&|| self.real.valid_exception_matches(body)))
     }
 
     fn valid_exported_calls(&self, body: &crate::generated::Body) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
