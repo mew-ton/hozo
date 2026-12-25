@@ -1,10 +1,12 @@
 {
   "tests": [
-    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 92, "end": 99}},
-    {"name": "hozo.cli.searchDirs/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 102, "end": 109}},
-    {"name": "hozo.cli.merged/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 112, "end": 119}},
-    {"name": "hozo.cli.reached/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 122, "end": 129}},
-    {"name": "hozo.cli.scopedPaths/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 132, "end": 139}},
+    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 123, "end": 130}},
+    {"name": "hozo.cli.searchDirs/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 133, "end": 140}},
+    {"name": "hozo.cli.merged/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 143, "end": 150}},
+    {"name": "hozo.cli.reached/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 153, "end": 160}},
+    {"name": "hozo.cli.scopedPaths/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 163, "end": 170}},
+    {"name": "hozo.cli.declaredIn/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 173, "end": 180}},
+    {"name": "hozo.cli.owners/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 183, "end": 190}},
     {"name": "hozo.cli.Verdict/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 21, "end": 25}},
     {"name": "hozo.cli.Verdict/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 28, "end": 32}},
     {"name": "hozo.cli.Verdict/Passed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 35, "end": 39}}

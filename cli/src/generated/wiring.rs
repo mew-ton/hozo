@@ -43,6 +43,7 @@ impl Impl {
             targets: <Vec<hozo_config::generated::Target>>::clone(&checked.targets),
             interpreted: <Vec<String>>::clone(&checked.interpreted),
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
+            plugin_path: <Option<String>>::clone(&plugin_path),
         });
     }
 
@@ -85,6 +86,23 @@ impl Impl {
         return self.hozo_config.aimed(&loaded, &scoped, &names);
     }
 
+    /// unit_mistakes は使える単位を、IR に照らした診断: 配線 `aimMistakes` の診断、置き場の診断（`hozo.config.housed`）の順
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn unit_mistakes(&self, program: &hozo_ir::generated::Program, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let aims: Vec<hozo_common::generated::Diagnostic> = self.aim_mistakes(&loaded, &scoped, &program)?;
+        let declared: Vec<hozo_config::generated::Declared> = self.declared_in(&program)?;
+        let abroad: Vec<hozo_config::generated::Abroad> = self.owners(&selected.files, &declared, &selected.plugin_path)?;
+        let homeless: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.housed(&loaded, &scoped, &declared, &abroad)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&aims), <Vec<hozo_common::generated::Diagnostic>>::clone(&homeless)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
     /// emitting_of はリンターに渡す、出力の単位
     pub(crate) fn emitting_of(&self, scoped: &Vec<hozo_config::generated::Scoped>, vocabulary: &Vec<hozo_common::generated::SourceFile>, interpreted: &Vec<String>) -> Result<hozo_lint::generated::Emitting, hozo_runtime::Error> {
         let mut targets: Vec<hozo_lint::generated::Target> = Vec::new();
@@ -106,7 +124,7 @@ impl Impl {
         });
     }
 
-    /// confirmed は IR を、設定の単位と、リンターで確かめる。返すのは、`hozo.config.aimed` の診断と、リンターの診断
+    /// confirmed は IR を、設定の単位と、リンターで確かめる。返すのは、配線 `unitMistakes` の診断と、リンターの診断
     ///
     /// 引数:
     ///   - program: 解析が返した IR
@@ -114,9 +132,11 @@ impl Impl {
     ///   - vocabulary: 語彙のファイル
     ///   - loaded: 読んだ設定
     ///   - selected: 使える単位と、設定が解釈するデコレータ
+    ///
+    /// Reads: hozo.cli.files
     pub(crate) fn confirmed(&self, program: &hozo_ir::generated::Program, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let scoped: Vec<hozo_config::generated::Scoped> = self.scopes(&selected.targets, &sources)?;
-        let aims: Vec<hozo_common::generated::Diagnostic> = self.aim_mistakes(&loaded, &scoped, &program)?;
+        let aims: Vec<hozo_common::generated::Diagnostic> = self.unit_mistakes(&program, &loaded, &scoped, &selected)?;
         let emitting: hozo_lint::generated::Emitting = self.emitting_of(&scoped, &vocabulary, &selected.interpreted)?;
         let linted: Vec<hozo_common::generated::Diagnostic> = self.hozo_lint.lint(&program, &loaded.limits, &loaded.settings, &emitting)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
@@ -138,6 +158,8 @@ impl Impl {
     ///   - reach: 設定の `projects` を、たどった結果
     ///   - others: 解析に渡す、別のプロジェクト
     ///   - selected: 使える単位と、設定が解釈するデコレータ
+    ///
+    /// Reads: hozo.cli.files
     pub(crate) fn checked(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, others: &Vec<hozo_config::generated::Other>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut projects: Vec<hozo_analyzer::generated::ProjectFiles> = Vec::new();
         for other in others.iter() {

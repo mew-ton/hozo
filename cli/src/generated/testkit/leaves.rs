@@ -74,6 +74,35 @@ pub struct ScopedPathsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
 }
 
+/// DeclaredInCases は、op hozo.cli.declaredIn の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DeclaredInCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DeclaredInCase;
+}
+
+/// DeclaredInCase は、op hozo.cli.declaredIn の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DeclaredInCase {
+    pub program: hozo_ir::generated::Program,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error>)>>,
+}
+
+/// OwnersCases は、op hozo.cli.owners の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OwnersCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OwnersCase;
+}
+
+/// OwnersCase は、op hozo.cli.owners の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OwnersCase {
+    pub calls: Box<dyn crate::generated::OwnersCalls>,
+    pub chosen: Vec<hozo_config::generated::VocabularyFile>,
+    pub declared: Vec<hozo_config::generated::Declared>,
+    pub plugin_path: Option<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -82,6 +111,8 @@ pub trait LeafCases {
     fn merged(&self) -> &dyn MergedCases;
     fn reached(&self) -> &dyn ReachedCases;
     fn scoped_paths(&self) -> &dyn ScopedPathsCases;
+    fn declared_in(&self) -> &dyn DeclaredInCases;
+    fn owners(&self) -> &dyn OwnersCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -131,6 +162,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.scopedPaths/OK", || {
         let k = c.scoped_paths().ok();
         let got = leaves.scoped_paths(&k.files, &k.patterns);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.declaredIn/OK", || {
+        let k = c.declared_in().ok();
+        let got = leaves.declared_in(&k.program);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.owners/OK", || {
+        let k = c.owners().ok();
+        let got = leaves.owners(&*k.calls, &k.chosen, &k.declared, &k.plugin_path);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -72,6 +72,34 @@ pub trait Leaves {
     fn scoped_paths(&self, files: &Vec<hozo_common::generated::SourceFile>, patterns: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.scopedPaths"))
     }
+
+    /// declared_in は IR の宣言のうち、読む側の仕様と、語彙のもの（`project` を持たない宣言）を、`hozo.config.Declared` にしたもの。IR の順で、
+    /// どの種類の宣言も。
+    ///
+    /// - `Declared.file` は、宣言の位置（`span`）のファイル。`Declared.uses` は、宣言の `uses`（`uses` を持たない種類は、空）。
+    fn declared_in(&self, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.declaredIn"))
+    }
+
+    /// owners は語彙の持ち主の置き場。並びは、`chosen` に最初に出たプラグインの順で、置き場のない持ち主は、返さない。
+    ///
+    /// - 語彙の持ち主は、読む語彙のファイルを配るプラグインのうち、マニフェストのあるディレクトリに、`hozo.toml` を持つもの
+    ///   （read `configAt`）。作業ディレクトリにマニフェストのあるプラグインは、持ち主にしない。
+    /// - 持ち主の単位は、持ち主の `hozo.toml` を、`hozo.config.load` と `hozo.config.units` で確かめたもの。プラグインを探す
+    ///   ディレクトリは、持ち主の `plugin_dirs`（持ち主のディレクトリからの相対パス）、その後ろに、`pluginPath` のディレクトリ。
+    /// - `hozo.config.load` か `hozo.config.units` が、診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
+    /// - 持ち主の単位の対象のファイルは、どの単位も、そのプラグインの、読む語彙のファイル（`VocabularyFile.path`）: `in` は、見ない。
+    /// - 置き場は、`hozo.config.homes` が決める。`Abroad.project` と `Abroad.dir` は、ない。
+    ///
+    /// 引数:
+    ///   - chosen: 読む語彙のファイル
+    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    ///
+    /// Reads: hozo.cli.files
+    fn owners(&self, calls: &dyn OwnersCalls, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.owners"))
+    }
 }
 
 /// ReachedCalls は、op hozo.cli.reached の calls に書いた相手。Leaves::reached の中身が呼べるのは、これだけ。Impl が実装する。
@@ -80,6 +108,20 @@ pub trait ReachedCalls {
     fn project_at(&self, from: &String, written: &String) -> Result<Located, hozo_runtime::Error>;
     /// opened は op hozo.cli.opened を呼ぶ。
     fn opened(&self, dir: &String, file: &hozo_common::generated::SourceFile) -> Result<Opening, hozo_runtime::Error>;
+}
+
+/// OwnersCalls は、op hozo.cli.owners の calls に書いた相手。Leaves::owners の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait OwnersCalls {
+    /// config_at は read hozo.cli.configAt を呼ぶ。
+    fn config_at(&self, dir: &String) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    /// manifest_files は read hozo.cli.manifestFiles を呼ぶ。
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    /// load は op hozo.config.load を呼ぶ。
+    fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error>;
+    /// units は op hozo.config.units を呼ぶ。
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error>;
+    /// homes は op hozo.config.homes を呼ぶ。
+    fn homes(&self, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error>;
 }
 
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
@@ -151,6 +193,37 @@ pub trait HozoConfigOps {
     ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
     ///   - namespaces: 仕様にある名前空間の名前
     fn aimed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, namespaces: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// homes は op hozo.config.homes: 使える単位の置き場: ベースの決まった単位（`Target.base` がある）ごとの、出力する名前空間と、そのベース。単位の順、
+    /// `declared` に最初に出た名前空間の順で、同じ組は、一度だけ。
+    ///
+    /// 単位が、名前空間を出力するのは、次のどれも成り立つとき。
+    ///
+    /// - 名前空間が、グローバルでない。
+    /// - 単位の `namespace` が、その名前空間か、祖先のうち、`scoped` のどれかの単位（ベースの決まらない単位も）が `namespace` に
+    ///   書いた、最も深いもの。同じ `namespace` の単位は、どれも。
+    /// - 単位の対象のファイル（`Scoped.files`）に、その名前空間の宣言がある。
+    ///
+    /// 単位が、名前空間を出力するのは、次のどれも成り立つとき。
+    ///
+    /// - 名前空間が、グローバルでない。
+    /// - 単位の `namespace` が、その名前空間か、祖先のうち、`scoped` のどれかの単位（ベースの決まらない単位も）が `namespace` に
+    ///   書いた、最も深いもの。同じ `namespace` の単位は、どれも。
+    /// - 単位の対象のファイル（`Scoped.files`）に、その名前空間の宣言がある。
+    ///
+    /// 引数:
+    ///   - scoped: 設定一つの、使える単位と、対象のファイル。対象のファイルを選ぶのは、呼ぶ側
+    ///   - declared: その設定の単位が、対象にしうる宣言（`Declared`）
+    fn homes(&self, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error>;
+
+    /// housed は op hozo.config.housed: 使える単位の出力が使う宣言の、置き場を確かめる。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - declared: 読む側の仕様と、語彙の宣言（`Declared`）
+    ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
+    fn housed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>, abroad: &Vec<hozo_config::generated::Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// HozoLintOps は名前空間 hozo.lint の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_lint に渡す。
@@ -251,6 +324,34 @@ impl Impl {
     pub(crate) fn scoped_paths(&self, files: &Vec<hozo_common::generated::SourceFile>, patterns: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
         self.leaves.scoped_paths(files, patterns)
     }
+
+    /// declared_in は IR の宣言のうち、読む側の仕様と、語彙のもの（`project` を持たない宣言）を、`hozo.config.Declared` にしたもの。IR の順で、
+    /// どの種類の宣言も。
+    ///
+    /// - `Declared.file` は、宣言の位置（`span`）のファイル。`Declared.uses` は、宣言の `uses`（`uses` を持たない種類は、空）。
+    pub(crate) fn declared_in(&self, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
+        self.leaves.declared_in(program)
+    }
+
+    /// owners は語彙の持ち主の置き場。並びは、`chosen` に最初に出たプラグインの順で、置き場のない持ち主は、返さない。
+    ///
+    /// - 語彙の持ち主は、読む語彙のファイルを配るプラグインのうち、マニフェストのあるディレクトリに、`hozo.toml` を持つもの
+    ///   （read `configAt`）。作業ディレクトリにマニフェストのあるプラグインは、持ち主にしない。
+    /// - 持ち主の単位は、持ち主の `hozo.toml` を、`hozo.config.load` と `hozo.config.units` で確かめたもの。プラグインを探す
+    ///   ディレクトリは、持ち主の `plugin_dirs`（持ち主のディレクトリからの相対パス）、その後ろに、`pluginPath` のディレクトリ。
+    /// - `hozo.config.load` か `hozo.config.units` が、診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
+    /// - 持ち主の単位の対象のファイルは、どの単位も、そのプラグインの、読む語彙のファイル（`VocabularyFile.path`）: `in` は、見ない。
+    /// - 置き場は、`hozo.config.homes` が決める。`Abroad.project` と `Abroad.dir` は、ない。
+    ///
+    /// 引数:
+    ///   - chosen: 読む語彙のファイル
+    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn owners(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
+        self.leaves.owners(self, chosen, declared, plugin_path)
+    }
 }
 
 impl Ops for Impl {
@@ -266,5 +367,27 @@ impl ReachedCalls for Impl {
 
     fn opened(&self, dir: &String, file: &hozo_common::generated::SourceFile) -> Result<Opening, hozo_runtime::Error> {
         self.opened(dir, file)
+    }
+}
+
+impl OwnersCalls for Impl {
+    fn config_at(&self, dir: &String) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.files.config_at(dir)
+    }
+
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.files.manifest_files(dirs)
+    }
+
+    fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error> {
+        self.hozo_config.load(file)
+    }
+
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
+        self.hozo_config.units(loaded, manifests)
+    }
+
+    fn homes(&self, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error> {
+        self.hozo_config.homes(scoped, declared)
     }
 }

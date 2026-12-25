@@ -27,7 +27,7 @@ pub trait Requirements {
     /// - リンターに渡す出力の単位は、使える単位ごとの、`namespace`、選んだファイル、対応しないデコレータと、語彙のファイルのパス、
     ///   設定が解釈するデコレータ（配線 `emittingOf`）。
     /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
-    /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.build
+    /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
     ///
@@ -60,6 +60,13 @@ pub trait Requirements {
     ///   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
     /// 指している設計: hozo.cli.specFiles、hozo.cli.opened、hozo.cli.reached、hozo.cli.checked、hozo.cli.verified
     fn cli_req14(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req15 は、要求 hozo.cli.Requirement.CLI_REQ15: 使える単位の出力が使う宣言の、置き場を、`hozo.config.housed` で確かめる（配線 `unitMistakes`。決定 CLI_ADR17）。
+    ///
+    /// - 渡す宣言は、IR の宣言のうち、読む側の仕様と、語彙のもの（葉 `declaredIn`）。
+    /// - 渡す、読む側の設定の外にある置き場は、語彙の持ち主の置き場（葉 `owners`）。
+    /// - 別のプロジェクトの置き場は、渡さない: 別のプロジェクトの宣言の置き場は、確かめない。未決: #732
+    /// 指している設計: hozo.cli.declaredIn、hozo.cli.owners、hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
+    fn cli_req15(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -84,6 +91,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ14", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req14(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ15", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req15(&mut t);
         t.finish();
     });
     s.finish();
