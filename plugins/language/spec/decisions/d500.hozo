@@ -399,5 +399,42 @@ namespace hozo.decisions.language {
      */
     @adr.proposed
     LANG_ADR512;
+
+    /**
+     * IR の宣言は、出力が使う、別の名前空間か、別のプロジェクトの宣言を、導出した値（`uses`）として持つ。
+     *
+     * ```hozo
+     * namespace a {
+     *   fn f(x: string) {
+     *     match (x by c.Kind) {
+     *       A => b.g();
+     *       else => none;
+     *     };
+     *   }
+     * }
+     * namespace b {
+     *   export model M { id: string; }
+     *   export fn g(m: M?);
+     * }
+     * namespace c {
+     *   classify Kind of string { A; Other; }
+     * }
+     * ```
+     *
+     * - op `a.f` の `uses` は、`b.M`（呼ぶ op `b.g` の引数の型）と、`c.Kind`（`match` に使う、述語で決まる分類）。
+     * - 数え方は、`plugins/language/spec/ir-spec.hozo`「出力が使う宣言」。
+     * - `uses` を持つのは、`model`、`scalar`、`union`、`exception`、`state`、`read`、`effect`、分類、op。
+     *
+     * @adr.context 出力の単位（設定の `[[emit]]`）が、別の名前空間の宣言を使うときは、その名前空間を、同じ基底で出力する単位が
+     *   要る（`CFG_REQ15`）。トランスパイラが、別の名前空間から import してよいのも、同じ宣言。使う宣言を数えるには、型と、配線の
+     *   本体を歩く。
+     * @adr.consequence 設定と突き合わせる側と、トランスパイラは、IR を歩かずに、`uses` を読む。数え方は、一か所にある。
+     *   IR の版が上がる。
+     * @adr.alternative 設定と突き合わせる側が、IR を歩いて数える: トランスパイラの import と、数え方が、二か所に分かれる
+     * @adr.alternative 名前空間ごとに、まとめて持つ: op は、単位の対象のファイルにあるものだけを数えるので、宣言ごとに持たないと、
+     *   単位ごとに、選べない
+     */
+    @adr.proposed
+    LANG_ADR513;
   }
 }
