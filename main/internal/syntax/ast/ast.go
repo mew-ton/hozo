@@ -925,7 +925,9 @@ type Stmt interface {
 
 // ValStmt は 1 変数分の val 宣言。"val a, b;" のような複数宣言は名前ごとの ValStmt に分割する。
 type ValStmt struct {
-	Span  source.Span
+	Span source.Span
+	// Whole は、val の文の全体（val から ; まで）。名前を並べた宣言では、どの名前も同じ。
+	Whole source.Span
 	Name  Ident
 	Type  Type
 	Value Expr
