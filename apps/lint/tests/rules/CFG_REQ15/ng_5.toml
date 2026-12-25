@@ -1,4 +1,4 @@
-# a の例外 Refused は、形に b.Reason を使うが、b を出力する go の単位がない → CFG_REQ15
+# a の例外 Refused は、例外ペイロードに b.Reason を使うが、b を出力する go の単位がない → CFG_REQ15
 # ERROR: CFG_REQ15
 [hozo]
 plugin_dirs = ["plugins"]

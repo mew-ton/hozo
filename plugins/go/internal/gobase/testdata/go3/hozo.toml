@@ -17,3 +17,14 @@ out         = "gen/b"
 namespace   = "c"
 transpilers = ["go"]
 out         = "gen/c"
+
+# 輪が、例外ペイロードを通る出力
+[[emit]]
+namespace   = "d"
+transpilers = ["go"]
+out         = "gen/d"
+
+[[emit]]
+namespace   = "e"
+transpilers = ["go"]
+out         = "gen/e"
