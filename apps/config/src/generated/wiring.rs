@@ -398,7 +398,7 @@ impl Impl {
     ///
     /// 引数:
     ///   - loaded: 読んだ設定
-    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `pluginDirs` に書いたとおり）
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `Loaded.pluginDirs` の綴りのまま）
     pub fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error> {
         let found: Installed = self.installed(&loaded.plugin_dirs, &manifests)?;
         let chosen: Chosen = self.listed(&loaded, &found.plugins)?;

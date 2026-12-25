@@ -22,7 +22,7 @@ pub trait Requirements {
     /// （`Requirement.CONFIG_REQ1`）。
     /// 指している設計: hozo.config.load
     fn config_req4(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req5 は、要求 hozo.config.Requirement.CONFIG_REQ5: `[hozo].plugin_dirs` と `[hozo].vocabularies` は、文字列の配列で、書いた並びが、そのまま、`Loaded.pluginDirs` と
+    /// config_req5 は、要求 hozo.config.Requirement.CONFIG_REQ5: `[hozo].plugin_dirs` と `[hozo].vocabularies` は、文字列の配列で、書いた順に、`Loaded.pluginDirs` と
     /// `Loaded.vocabularies` になる。鍵がなければ、空。文字列の配列でなければ、拒否する: 鍵ごとに、診断を一つ返し、値は、空。
     ///
     /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
@@ -36,7 +36,9 @@ pub trait Requirements {
     /// `Requirement.CONFIG_REQ33` が診断にしないもの。
     /// 指している設計: hozo.config.rejected、hozo.config.confined、hozo.config.parsedOne、hozo.config.installed、hozo.config.vocabulary
     fn config_req7(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req8 は、要求 hozo.config.Requirement.CONFIG_REQ8: 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの
+    /// config_req8 は、要求 hozo.config.Requirement.CONFIG_REQ8: 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの。
+    /// ファイルの、マニフェストからの相対パスは、綴りを畳む（畳み方は、`Requirement.CONFIG_REQ5`）: `sub/../spec/a.hozo` は、
+    /// `spec/a.hozo`。
     /// 指している設計: hozo.config.supplied、hozo.config.selected、hozo.config.vocabulary、hozo.config.chosenFiles
     fn config_req8(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req9 は、要求 hozo.config.Requirement.CONFIG_REQ9: `vocabularies` の名前のうち、語彙を読めないもの（分類 `Named` の `Absent` と `Silent`）は、名前ごとに、診断（`CFG_REQ20`）に
