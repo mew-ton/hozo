@@ -9,7 +9,7 @@ pub(crate) fn sole_base(found: &Resolved) -> Option<String> {
     }
 }
 
-/// 名前空間 `namespace` か、その祖先のうち、どれかの単位が `namespace` に書いた、最も深いもの。
+/// `namespace` か、その祖先のうち、`scoped` のどれかの単位の `namespace` と同じ、最も深いもの。
 fn covering<'s>(scoped: &[Scoped], namespace: &'s str) -> Option<&'s str> {
     let mut name = namespace;
     while !name.is_empty() {
@@ -58,7 +58,7 @@ pub(crate) fn homeless(
     own: &[Home],
     abroad: &[Abroad],
 ) -> Vec<Homeless> {
-    let housed = |homes: &[Home], namespace: &str, base: &str| {
+    let has = |homes: &[Home], namespace: &str, base: &str| {
         let mut all = homes.iter();
         all.any(|home| home.namespace == namespace && home.base == base)
     };
@@ -74,10 +74,11 @@ pub(crate) fn homeless(
             });
             for used in counted.flat_map(|each| &each.uses) {
                 let places = || abroad.iter().filter(|each| each.project == used.project);
-                let found = used.project.is_none() && housed(own, &used.namespace, base)
-                    || places().any(|each| housed(&each.homes, &used.namespace, base));
+                let found = used.project.is_none() && has(own, &used.namespace, base)
+                    || places().any(|each| has(&each.homes, &used.namespace, base));
+                let unknown = used.project.is_some() && places().next().is_none();
                 let key = (used.project, used.namespace.as_str());
-                if found || reported.contains(&key) {
+                if found || unknown || reported.contains(&key) {
                     continue;
                 }
                 reported.push(key);
@@ -85,7 +86,9 @@ pub(crate) fn homeless(
                     unit: unit.target.unit.clone(),
                     base: base.clone(),
                     used: used.clone(),
-                    dir: places().find_map(|each| each.dir.clone()),
+                    dir: used
+                        .project
+                        .and_then(|_| places().find_map(|each| each.dir.clone())),
                 });
             }
         }
