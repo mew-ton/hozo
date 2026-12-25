@@ -409,6 +409,7 @@ func TestCfg22Units(t *testing.T) {
 		namespace("shop.types", *model("shop.types.T")),
 		namespace("lib", *model("lib.L")),
 	)
+	Compute(p)
 	files := []string{"server.hozo", "shop.hozo", "lib.hozo"}
 	unit := Unit{Language: "go", Base: "go", Files: files}
 	// server の単位は server と server.admin を出力し、どちらも shop.types を使う: shop.types について一つ、lib について一つ

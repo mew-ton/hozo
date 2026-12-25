@@ -1,4 +1,4 @@
 # テストの fixture: 語彙 owned を配り、同じディレクトリの hozo.toml（語彙の持ち主のプロジェクト）が、owned を基底 go で出力する
 name       = "owned"
-protocol   = "0.42"
+protocol   = "0.43"
 vocabulary = ["o.hozo"]
