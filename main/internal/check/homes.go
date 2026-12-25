@@ -2,6 +2,7 @@ package check
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/mew-ton/hozo/main/internal/config"
 	"github.com/mew-ton/hozo/main/internal/diag"
@@ -301,18 +302,38 @@ func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
 			if callee := ix.op(c.CalledOp()); callee != nil {
 				signature(callee)
 			}
+		}, func(t *ir.ThrowBody) {
+			// 受けた例外の投げ直しは、例外を名指さない
+			decl(t.Exception)
+			if thrown, ok := ir.As[ir.Exception](ix.decls[t.Exception]); ok {
+				params(thrown.Params)
+			}
 		})
 		eachMatch(x.Body, func(m *ir.Match) {
-			if cl, ok := ir.As[ir.Classify](ix.decls[m.Classify]); ok && cl.DecidedBy == ir.DecidedPredicate {
+			cl, ok := ir.As[ir.Classify](ix.decls[m.Classify])
+			if !ok {
+				return
+			}
+			if cl.DecidedBy == ir.DecidedPredicate {
 				decl(cl.Name)
+			}
+			for _, arm := range m.Arms {
+				for _, cs := range cl.Cases {
+					if !slices.Contains(arm.Cases, cs.Name) {
+						continue
+					}
+					for _, e := range cs.Exceptions {
+						decl(e)
+					}
+				}
 			}
 		})
 	}
 	return out
 }
 
-// eachCall は配線の本体が呼ぶ op を、書いた順に渡す。match は、アームを書いた順に、ブロックのアームは、中の文の順に辿る。
-func eachCall(w *ir.Wiring, fn func(c *ir.Call)) {
+// eachCall は配線の本体が呼ぶ op を fn に、throw を thrown に、書いた順に渡す。match は、アームを書いた順に、ブロックのアームは、中の文の順に辿る。
+func eachCall(w *ir.Wiring, fn func(c *ir.Call), thrown func(t *ir.ThrowBody)) {
 	var stmts func(list []ir.Statement)
 	var expr func(e ir.Expr)
 	expr = func(e ir.Expr) {
@@ -324,6 +345,8 @@ func eachCall(w *ir.Wiring, fn func(c *ir.Call)) {
 				switch body := x.Match.Arms[j].Body.(type) {
 				case ir.CallExpr:
 					fn(&body.Call)
+				case ir.ThrowBody:
+					thrown(&body)
 				case ir.BlockBody:
 					stmts(body.Statements)
 					if body.Value != nil {
@@ -345,6 +368,8 @@ func eachCall(w *ir.Wiring, fn func(c *ir.Call)) {
 			case ir.TryStmt:
 				stmts(s.Body)
 				stmts(s.Catch.Body)
+			case ir.ThrowStmt:
+				thrown(&s.Throw)
 			default:
 				if e, _, ok := stmtExpr(st); ok {
 					expr(e)

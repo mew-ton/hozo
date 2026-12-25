@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 
 use hozo_ir::generated::{
-    ArmBody, Call, Callee, Classify, ClassifySubject, DecidedBy, Decl, Expr, Match, Op, OpParam,
-    Statement, Type, Use,
+    ArmBody, Call, Callee, Classify, ClassifySubject, DecidedBy, Decl, Exception, Expr, Match, Op,
+    OpParam, Statement, ThrowBody, Type, Use,
 };
 
 /// 名前が指す宣言。同じ名前の宣言が、二つ以上あれば、最初のもの。
@@ -71,6 +71,22 @@ impl<'d> Known<'d> {
     fn op(&self, name: &str) -> Option<&'d Op> {
         match self.first.get(name) {
             Some((_, Decl::Op(op))) => Some(op),
+            _ => None,
+        }
+    }
+
+    fn exception(&self, name: &str) -> Option<&'d Exception> {
+        match self.first.get(name) {
+            Some((_, Decl::Exception(exception))) => Some(exception),
+            _ => None,
+        }
+    }
+
+    /// 例外を対象にする分類。
+    fn failures(&self, name: &str) -> Option<&'d Classify> {
+        match self.first.get(name) {
+            Some((_, Decl::Classify(classify))) => Some(classify)
+                .filter(|classify| matches!(classify.subject, ClassifySubject::Exception(_))),
             _ => None,
         }
     }
@@ -144,6 +160,14 @@ impl Found<'_, '_> {
         }
     }
 
+    /// 受けた例外の投げ直しは、例外を名指さない。
+    fn throw(&mut self, throw: &ThrowBody) {
+        self.decl(&throw.exception);
+        if let Some(exception) = self.known.exception(&throw.exception) {
+            self.params(&exception.params);
+        }
+    }
+
     fn match_(&mut self, match_: &Match) {
         for arm in &match_.arms {
             match &arm.body {
@@ -154,7 +178,8 @@ impl Found<'_, '_> {
                         self.expr(value);
                     }
                 }
-                ArmBody::Atom(_) | ArmBody::None(_) | ArmBody::Throw(_) => {}
+                ArmBody::Throw(thrown) => self.throw(thrown),
+                ArmBody::Atom(_) | ArmBody::None(_) => {}
             }
         }
     }
@@ -190,18 +215,32 @@ impl Found<'_, '_> {
                     self.statements(&tried.body);
                     self.statements(&tried.catch.body);
                 }
-                Statement::Throw(_) => {}
+                Statement::Throw(thrown) => self.throw(&thrown.throw),
             }
         }
     }
 
-    /// 本体の `match` に使う、述語で決まる分類。
+    /// 本体の `match` に使う、述語で決まる分類と、例外の分類のアームが受けるケースの例外。
     fn classifies(&mut self, statements: &[Statement]) {
         let mut found = Vec::new();
         matches(statements, &mut found);
         for match_ in found {
             if let Some(classify) = self.known.predicate(&match_.classify) {
                 self.decl(&classify.name);
+            }
+            let Some(failures) = self.known.failures(&match_.classify) else {
+                continue;
+            };
+            for arm in &match_.arms {
+                for case in failures
+                    .cases
+                    .iter()
+                    .filter(|case| arm.cases.contains(&case.name))
+                {
+                    for exception in case.exceptions.iter().flatten() {
+                        self.decl(exception);
+                    }
+                }
             }
         }
     }
