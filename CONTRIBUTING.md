@@ -18,7 +18,7 @@
 | `Cargo.toml`、`cli/`、`apps/<ツール>/` | 作り直し中の Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`・`lint`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
 | `main/` | 現行 Go 版本体 `hozoc-old`（`cmd/hozoc-old/`・`internal/`・`hozotest/`・`spec/`・`tests/`） |
 | `plugins/<名前>/` | 語彙・言語ベース・アドオンプラグイン（Go 実装は WASM ビルド対象、`spec/` に仕様・語彙・ADR、`internal/spec/` に要求テストの枠） |
-| `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`） |
+| `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`）と、言語の主張の Lean の証明（`proofs/`） |
 | `plugins/go/runtime/` | 生成 Go コードが依存する独立 Go モジュール（標準ライブラリのみ依存） |
 | `plugins/rust/runtime/` | 生成 Rust コードが依存する独立クレート `hozo-runtime` |
 | `web/ide/` | Web IDE フロントエンドの設計（`spec/*.hozo`・`spec/methods/*.hozo`・`spec/decisions/`） |
@@ -128,6 +128,12 @@ make generate && git diff --exit-code
 
 # SecretLint
 (cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"
+```
+
+言語の主張の証明（Lean。版は `plugins/language/proofs/lean-toolchain`。CI では確かめていないので、証明を変えたら手元で実行する）:
+
+```bash
+(cd plugins/language/proofs && lean Disjoint.lean)
 ```
 
 よく使う絞り込みコマンド:
