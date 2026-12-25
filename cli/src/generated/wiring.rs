@@ -44,6 +44,7 @@ impl Impl {
             interpreted: <Vec<String>>::clone(&checked.interpreted),
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
             plugin_path: <Option<String>>::clone(&plugin_path),
+            manifests: <Vec<hozo_common::generated::SourceFile>>::clone(&manifests),
         });
     }
 
@@ -96,14 +97,15 @@ impl Impl {
         return self.hozo_config.housed(&loaded, &files, &declared, &abroad);
     }
 
-    /// unit_mistakes は使える単位を、IR に照らした診断: 配線 `aimMistakes` の診断、配線 `homeMistakes` の診断の順
+    /// unit_mistakes は設定とマニフェストを、IR に照らした診断: 配線 `aimMistakes` の診断、配線 `homeMistakes` の診断、`hozo.config.protocols` の診断の順
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn unit_mistakes(&self, program: &hozo_ir::generated::Program, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let aims: Vec<hozo_common::generated::Diagnostic> = self.aim_mistakes(&loaded, &scoped, &program)?;
         let homeless: Vec<hozo_common::generated::Diagnostic> = self.home_mistakes(&program, &loaded, &scoped, &selected)?;
+        let spoken: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.protocols(&loaded, &selected.manifests, &program.version)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&aims), <Vec<hozo_common::generated::Diagnostic>>::clone(&homeless)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&aims), <Vec<hozo_common::generated::Diagnostic>>::clone(&homeless), <Vec<hozo_common::generated::Diagnostic>>::clone(&spoken)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
@@ -132,7 +134,7 @@ impl Impl {
         });
     }
 
-    /// confirmed は IR を、設定の単位と、リンターで確かめる。返すのは、配線 `unitMistakes` の診断と、リンターの診断
+    /// confirmed は IR を、設定の単位と、マニフェストと、リンターで確かめる。返すのは、配線 `unitMistakes` の診断と、リンターの診断
     ///
     /// 引数:
     ///   - program: 解析が返した IR

@@ -208,6 +208,38 @@ impl Impl {
         return self.once(&all);
     }
 
+    /// reading は設定と、マニフェストから決まる、語彙を読むプラグイン
+    pub(crate) fn reading(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        let found: Installed = self.installed(&loaded.plugin_dirs, &manifests)?;
+        let chosen: Chosen = self.listed(&loaded, &found.plugins)?;
+        let names: Vec<String> = self.unit_transpilers(&loaded)?;
+        return self.readers(&names, &found.plugins, &chosen.plugins);
+    }
+
+    /// protocols は語彙を読むプラグインの `protocol` を、IR の版に照らした診断
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: プラグインのマニフェストのファイル
+    ///   - version: IR の版（`language.ir.Program.version`）
+    pub fn protocols(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let using: Vec<Manifest> = self.reading(&loaded, &manifests)?;
+        let off: Vec<Manifest> = self.mismatched(&using, &version)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for each in off.iter() {
+            let text: String = self.mismatched_message(&each, &version)?;
+            let path: String = self.manifest_path(&each)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("MAN_REQ1"),
+                message: <String>::clone(&text),
+                file: Some(<String>::clone(&path)),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
+    }
+
     /// supplied はプラグインが配る語彙のファイルを、並べる
     pub(crate) fn supplied(&self, plugins: &Vec<Manifest>) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
         let mut files: Vec<VocabularyFile> = Vec::new();

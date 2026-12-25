@@ -151,6 +151,14 @@ pub trait HozoConfigOps {
     ///   - file: 設定のファイル。なければ、ない
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error>;
 
+    /// protocols は op hozo.config.protocols: 語彙を読むプラグインの `protocol` を、IR の版に照らした診断
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: プラグインのマニフェストのファイル
+    ///   - version: IR の版（`language.ir.Program.version`）
+    fn protocols(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
     /// missing は op hozo.config.missing: 選んだ語彙のファイルのうち、読めなかったものを、診断にする。
     ///
     /// 引数:

@@ -214,6 +214,47 @@ pub struct OnceCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Manifest>, hozo_runtime::Error>)>>,
 }
 
+/// MismatchedCases は、op hozo.config.mismatched の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait MismatchedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> MismatchedCase;
+}
+
+/// MismatchedCase は、op hozo.config.mismatched の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct MismatchedCase {
+    pub plugins: Vec<crate::generated::Manifest>,
+    pub version: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Manifest>, hozo_runtime::Error>)>>,
+}
+
+/// MismatchedMessageCases は、op hozo.config.mismatchedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait MismatchedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> MismatchedMessageCase;
+}
+
+/// MismatchedMessageCase は、op hozo.config.mismatchedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct MismatchedMessageCase {
+    pub plugin: crate::generated::Manifest,
+    pub version: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// ManifestPathCases は、op hozo.config.manifestPath の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ManifestPathCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ManifestPathCase;
+}
+
+/// ManifestPathCase は、op hozo.config.manifestPath の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ManifestPathCase {
+    pub plugin: crate::generated::Manifest,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// FilesOfCases は、op hozo.config.filesOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait FilesOfCases {
     /// ok は、正常に終わるケース。
@@ -799,6 +840,9 @@ pub trait LeafCases {
     fn repeated(&self) -> &dyn RepeatedCases;
     fn distinct(&self) -> &dyn DistinctCases;
     fn once(&self) -> &dyn OnceCases;
+    fn mismatched(&self) -> &dyn MismatchedCases;
+    fn mismatched_message(&self) -> &dyn MismatchedMessageCases;
+    fn manifest_path(&self) -> &dyn ManifestPathCases;
     fn files_of(&self) -> &dyn FilesOfCases;
     fn in_path_order(&self) -> &dyn InPathOrderCases;
     fn unread(&self) -> &dyn UnreadCases;
@@ -1000,6 +1044,36 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.once/OK", || {
         let k = c.once().ok();
         let got = leaves.once(&k.plugins);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.mismatched/OK", || {
+        let k = c.mismatched().ok();
+        let got = leaves.mismatched(&k.plugins, &k.version);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.mismatchedMessage/OK", || {
+        let k = c.mismatched_message().ok();
+        let got = leaves.mismatched_message(&k.plugin, &k.version);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.manifestPath/OK", || {
+        let k = c.manifest_path().ok();
+        let got = leaves.manifest_path(&k.plugin);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
