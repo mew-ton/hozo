@@ -19952,6 +19952,25 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "配線は、throw が名指す例外と、その引数の型、例外の分類で分ける match の、アームが受けるケースの例外も、数える。else のアームは、残りのケースを受ける",
+            || {
+                let own = "namespace a {\n  exception Local;\n  classify Kind of string { Bad; Fine; }\n  classify Failure of any exception {\n    Known: any exception as b.Gone;\n    Typed: any exception as b.E;\n    Mine: any exception as Local;\n    Other: any exception as else;\n  }\n  fn thrown(x: string) {\n    try {\n      match (x by Kind) {\n        Bad => throw c.Refused(x);\n        else => none;\n      };\n    } catch (e) {\n      match (e by Failure) {\n        Mine => none;\n        else => none;\n      };\n    }\n  }\n  fn last(x: string) {\n    try {\n      c.risky(x);\n    } catch (e) {\n      throw c.Refused(x);\n    }\n  }\n  fn caught(x: string) {\n    try {\n      c.risky(x);\n    } catch (e) {\n      match (e by Failure) {\n        Typed => none;\n        Known => none;\n        else => none;\n      };\n    }\n  }\n}\nnamespace c {\n  export exception Refused(id: string, m: b.M?);\n  export fn risky(x: string, n: b.N?): throws b.Gone;\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(
+                    uses_of(&program, "a.thrown"),
+                    used(&[("c.Refused", "c"), ("b.M", "b"), ("b.Gone", "b"), ("b.E", "b")])
+                );
+                assert_eq!(
+                    uses_of(&program, "a.last"),
+                    used(&[("c.Refused", "c"), ("b.N", "b"), ("b.M", "b")])
+                );
+                assert_eq!(
+                    uses_of(&program, "a.caught"),
+                    used(&[("b.N", "b"), ("b.E", "b"), ("b.Gone", "b")])
+                );
+            },
+        );
+        t.case(
             "for、try、catch の中の呼び出しと、値を返す match のブロックのアームの中の match も、数える",
             || {
                 let own = "namespace a {\n  fn f(xs: string[], x: string): string {\n    for (val each of xs) {\n      c.take(each);\n    }\n    try {\n      c.risky();\n    } catch (e) {\n      c.log(x);\n    }\n    return match (x by c.Kind) {\n      A => {\n        val y = match (x by c.Size) {\n          Small => c.small();\n          else => x;\n        };\n        return y;\n      };\n      else => x;\n    };\n  }\n}\nnamespace c {\n  export classify Kind of string { A; Other; }\n  export classify Size of string { Small; Large; }\n  export fn take(x: string): b.M?;\n  export fn risky(): throws b.Gone;\n  export fn log(x: string, n: b.N?);\n  export fn small(): string;\n}\n";
