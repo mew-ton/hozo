@@ -182,6 +182,30 @@ impl generated::Leaves for Config {
         ))
     }
 
+    fn mismatched(
+        &self,
+        plugins: &Vec<Manifest>,
+        version: &String,
+    ) -> Result<Vec<Manifest>, Error> {
+        let off = |plugin: &&Manifest| !manifest::accepts(version, plugin.protocol.as_deref());
+        Ok(plugins.iter().filter(off).cloned().collect())
+    }
+
+    fn mismatched_message(&self, plugin: &Manifest, version: &String) -> Result<String, Error> {
+        let written = match &plugin.protocol {
+            Some(protocol) => format!("`{protocol}`"),
+            None => "ない".to_string(),
+        };
+        Ok(format!(
+            "プラグイン `{}` の `protocol` は、{written}。hozoc の `{version}` と合わない",
+            plugin.plugin
+        ))
+    }
+
+    fn manifest_path(&self, plugin: &Manifest) -> Result<String, Error> {
+        Ok(manifest_path(plugin))
+    }
+
     fn used(
         &self,
         transpilers: &Vec<String>,
@@ -268,7 +292,7 @@ impl generated::Leaves for Config {
             .map(|relative| VocabularyFile {
                 location: format!("{}/{relative}", plugin.dir),
                 path: format!("hozo:plugin/{}/{relative}", plugin.plugin),
-                manifest: format!("{}/{MANIFEST}", plugin.dir),
+                manifest: manifest_path(plugin),
             })
             .collect())
     }
@@ -651,6 +675,10 @@ pub fn ops() -> generated::Impl {
 }
 
 const MANIFEST: &str = "hozo-plugin.toml";
+
+fn manifest_path(plugin: &Manifest) -> String {
+    format!("{}/{MANIFEST}", plugin.dir)
+}
 
 const ROOT_KEYS: [&str; 4] = ["hozo", "lint", "options", "emit"];
 

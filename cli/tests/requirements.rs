@@ -29,6 +29,8 @@ struct Project {
     root: PathBuf,
     /// 環境変数 `HOZO_PLUGIN_PATH` の値。
     plugin_path: RefCell<Option<String>>,
+    /// 解析のにせものが返す IR の版。なければ、`ir_version()`。
+    version: RefCell<Option<String>>,
 }
 
 impl Project {
@@ -44,6 +46,7 @@ impl Project {
             top,
             root,
             plugin_path: RefCell::new(None),
+            version: RefCell::new(None),
         }
     }
 
@@ -66,13 +69,19 @@ impl Project {
         self
     }
 
-    /// 相対パス `path`（`<ディレクトリ>/hozo-plugin.toml`）に、マニフェストを置く: 鍵 `name`（ディレクトリの名前）と `wasm` の後ろに、`content`。
+    /// 相対パス `path`（`<ディレクトリ>/hozo-plugin.toml`）に、マニフェストを置く: 鍵 `name`（ディレクトリの名前）、`wasm`、
+    /// `protocol`（解析が返す IR の版）の後ろに、`content`。
     fn manifest(&self, path: &str, content: &str) -> &Project {
+        self.manifest_speaking(path, &format!("protocol = \"{}\"\n", ir_version()), content)
+    }
+
+    /// 相対パス `path` に、マニフェストを置く: 鍵 `name`（ディレクトリの名前）、`wasm`、行 `protocol` の後ろに、`content`。
+    fn manifest_speaking(&self, path: &str, protocol: &str, content: &str) -> &Project {
         let name = Path::new(path).parent().and_then(Path::file_name).unwrap();
         let name = name.to_str().unwrap();
         self.file(
             path,
-            &format!("name = \"{name}\"\nwasm = \"plugin.wasm\"\n{content}"),
+            &format!("name = \"{name}\"\nwasm = \"plugin.wasm\"\n{protocol}{content}"),
         )
     }
 
@@ -151,8 +160,12 @@ impl Project {
         linted: Vec<Diagnostic>,
     ) -> Outcome {
         let analyzer = Rc::new(HozoAnalyzerOpsFake::default());
+        let version = self.version.borrow().clone();
         analyzer.analyze.returns(Analysis {
-            program: analyzed_program(),
+            program: Program {
+                version: version.unwrap_or_else(ir_version),
+                ..analyzed_program()
+            },
             diagnostics: parsed,
             unreadable,
         });
@@ -307,10 +320,16 @@ impl Outcome {
     }
 }
 
-/// 解析のにせものが返す IR。リンターが受け取った IR が、これであることが分かるように、版を、ほかにない値にする。
+/// 解析が返す IR の版。
+fn ir_version() -> String {
+    let analyzed = hozo_analyzer::ops().analyze(&vec![], &vec![], &vec![]);
+    analyzed.unwrap().program.version
+}
+
+/// 解析のにせものが返す IR。版は、解析が返すもの。
 fn analyzed_program() -> Program {
     Program {
-        version: "the analyzed program".to_string(),
+        version: ir_version(),
         namespaces: vec![
             Namespace {
                 name: "a".to_string(),
@@ -2458,6 +2477,67 @@ impl Requirements for Cli {
                 assert_eq!(lines[3], "3 errors, 0 warnings", "{got:?}");
             },
         );
+    }
+
+    fn cli_req16(&self, t: &mut Suite) {
+        /// 語彙 `http` を読む設定で、プラグイン `http` の `protocol` の行が `protocol` のときの、`MAN_REQ1` の診断の数と、終了コード。
+        fn spoken(protocol: &str) -> (usize, i32) {
+            let p = Project::new();
+            p.file("hozo.toml", &reading(&["http"]))
+                .manifest_speaking("plugins/http/hozo-plugin.toml", protocol, SUPPLYING)
+                .file("plugins/http/spec/v.hozo", "namespace http {}\n");
+            let out = p.build(vec![]);
+            let line = "plugins/http/hozo-plugin.toml: error[MAN_REQ1]: ";
+            (
+                out.stderr
+                    .lines()
+                    .filter(|each| each.starts_with(line))
+                    .count(),
+                out.code,
+            )
+        }
+        t.case(
+            "protocol が、解析が返した IR の版と同じなら、診断にしない",
+            || {
+                assert_eq!(
+                    spoken(&format!("protocol = \"{}\"\n", ir_version())),
+                    (0, 0)
+                );
+            },
+        );
+        t.case(
+            "protocol が、IR の版と違うか、なければ、診断 MAN_REQ1 で、終了コード 2",
+            || {
+                assert_eq!(spoken("protocol = \"0.0\"\n"), (1, 2));
+                assert_eq!(spoken(""), (1, 2));
+            },
+        );
+        t.case("渡す版は、解析が返した IR の版", || {
+            let built = |protocol: &str| {
+                let p = Project::new();
+                *p.version.borrow_mut() = Some("9.9".to_string());
+                p.file("hozo.toml", &reading(&["http"]))
+                    .manifest_speaking(
+                        "plugins/http/hozo-plugin.toml",
+                        &format!("protocol = \"{protocol}\"\n"),
+                        SUPPLYING,
+                    )
+                    .file("plugins/http/spec/v.hozo", "namespace http {}\n");
+                p.build(vec![]).stderr.matches("error[MAN_REQ1]").count()
+            };
+            assert_eq!(built("9.9"), 0);
+            assert_eq!(built(&ir_version()), 1);
+        });
+        t.case("渡すマニフェストは、配線 selection が読んだもの: HOZO_PLUGIN_PATH のプラグインも、確かめる", || {
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")
+                .manifest_speaking("../env/http/hozo-plugin.toml", "protocol = \"0.0\"\n", SUPPLYING)
+                .file("../env/http/spec/v.hozo", "namespace http {}\n");
+            p.plugin_path("../env");
+            let out = p.build(vec![]);
+            assert_eq!(out.code, 2, "{out:?}");
+            assert_eq!(out.stderr.matches("error[MAN_REQ1]").count(), 1, "{out:?}");
+        });
     }
 
     fn cli_req15(&self, t: &mut Suite) {

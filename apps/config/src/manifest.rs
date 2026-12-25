@@ -1,4 +1,4 @@
-//! プラグインのマニフェスト（`hozo-plugin.toml`）を読む（CONFIG_REQ7、CONFIG_REQ33）。
+//! プラグインのマニフェスト（`hozo-plugin.toml`）を読む（CONFIG_REQ7、CONFIG_REQ33、CONFIG_REQ34）。
 
 use std::collections::HashSet;
 
@@ -157,6 +157,10 @@ pub(crate) fn manifest(file: &SourceFile) -> Option<Manifest> {
     Some(Manifest {
         plugin: name_of(dir).to_string(),
         name: text(&root, "name")?.to_string(),
+        protocol: root
+            .get("protocol")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         dir: dir.to_string(),
         vocabulary: texts(&root, "vocabulary"),
         transpilers,
@@ -177,4 +181,25 @@ pub(crate) fn outdated(file: &SourceFile) -> bool {
         each.iter()
             .any(|table| table.contains_key(REQUIRES_VOCABULARY))
     })
+}
+
+/// 版の綴り `<大きい版>.<小さい版>` を、数にする。
+fn version(spelled: &str) -> Option<(u64, u64)> {
+    let (major, minor) = spelled.split_once('.')?;
+    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    if !digits(major) || !digits(minor) {
+        return None;
+    }
+    Some((major.parse().ok()?, minor.parse().ok()?))
+}
+
+/// プラグインの版 `protocol` が、`host` と合うか（MAN_REQ1）。
+pub(crate) fn accepts(host: &str, protocol: Option<&str>) -> bool {
+    let (Some(host), Some(plugin)) = (version(host), protocol.and_then(version)) else {
+        return false;
+    };
+    match host.0 {
+        0 => plugin == host,
+        _ => plugin.0 == host.0 && plugin.1 <= host.1,
+    }
 }

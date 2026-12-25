@@ -326,13 +326,15 @@ impl Transpiler {
     }
 }
 
-/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name`
+/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name`、`protocol`
 #[derive(Debug, Clone, PartialEq)]
 pub struct Manifest {
     /// プラグインの名前: マニフェストのあるディレクトリの名前
     pub plugin: String,
     /// マニフェストの鍵 `name`
     pub name: String,
+    /// マニフェストの鍵 `protocol`。鍵がなければ、ない
+    pub protocol: Option<String>,
     /// マニフェストのあるディレクトリ。綴りは、マニフェストのファイルのパスのとおり（プロジェクトのルートからの相対パスか、絶対パス）
     pub dir: String,
     /// 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順
@@ -346,6 +348,7 @@ impl hozo_runtime::Json for Manifest {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "plugin", &self.plugin)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_optional(&mut m, "protocol", &self.protocol)?;
         hozo_runtime::json::write_field(&mut m, "dir", &self.dir)?;
         hozo_runtime::json::write_field(&mut m, "vocabulary", &self.vocabulary)?;
         hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
@@ -366,22 +369,25 @@ impl hozo_runtime::json::Object for Manifest {
         let mut f2 = None;
         let mut f3 = None;
         let mut f4 = None;
+        let mut f5 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "plugin" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "dir" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "vocabulary" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "transpilers" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "protocol" => f2 = hozo_runtime::json::read_field(&mut a)?,
+                "dir" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "vocabulary" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "transpilers" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             plugin: hozo_runtime::json::required(f0, "plugin")?,
             name: hozo_runtime::json::required(f1, "name")?,
-            dir: hozo_runtime::json::required(f2, "dir")?,
-            vocabulary: hozo_runtime::json::required(f3, "vocabulary")?,
-            transpilers: hozo_runtime::json::required(f4, "transpilers")?,
+            protocol: f2,
+            dir: hozo_runtime::json::required(f3, "dir")?,
+            vocabulary: hozo_runtime::json::required(f4, "vocabulary")?,
+            transpilers: hozo_runtime::json::required(f5, "transpilers")?,
         })
     }
 }
@@ -392,6 +398,7 @@ impl hozo_runtime::Validate for Manifest {}
 pub struct ManifestDraft {
     pub plugin: String,
     pub name: String,
+    pub protocol: Option<String>,
     pub dir: String,
     pub vocabulary: Vec<String>,
     pub transpilers: Vec<Transpiler>,
@@ -403,6 +410,7 @@ impl Manifest {
         let value = Manifest {
             plugin: draft.plugin,
             name: draft.name,
+            protocol: draft.protocol,
             dir: draft.dir,
             vocabulary: draft.vocabulary,
             transpilers: draft.transpilers,
@@ -539,7 +547,7 @@ pub struct VocabularyFile {
     pub location: String,
     /// 診断と IR に出すパス: `hozo:plugin/<プラグインの名前>/<マニフェストからの相対パス>`
     pub path: String,
-    /// このファイルを挙げたマニフェストのパス（`SourceFile.path`）
+    /// このファイルを挙げたマニフェストのパス（葉 `manifestPath`）
     pub manifest: String,
 }
 

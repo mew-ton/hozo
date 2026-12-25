@@ -170,6 +170,7 @@ impl crate::generated::HozoAnalyzerOps for HozoAnalyzerOpsFake {
 #[derive(Default)]
 pub struct HozoConfigOpsFake {
     pub load: hozo_runtime::testing::Fake<(Option<hozo_common::generated::SourceFile>,), hozo_config::generated::Loaded>,
+    pub protocols: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>, String), Vec<hozo_common::generated::Diagnostic>>,
     pub missing: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::Diagnostic>>,
     pub barren: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::Diagnostic>>,
     pub misread: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
@@ -184,6 +185,10 @@ pub struct HozoConfigOpsFake {
 impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error> {
         self.load.call("HozoConfigOpsFake.load", (<Option<hozo_common::generated::SourceFile>>::clone(file),), None)
+    }
+
+    fn protocols(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.protocols.call("HozoConfigOpsFake.protocols", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_common::generated::SourceFile>>::clone(manifests), <String>::clone(version)), None)
     }
 
     fn missing(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {

@@ -69,6 +69,10 @@ pub trait Requirements {
     /// - 別のプロジェクトの置き場は、渡さない: 別のプロジェクトの宣言の置き場は、確かめない。未決: #732
     /// 指している設計: hozo.cli.declaredIn、hozo.cli.owners、hozo.cli.withVocabulary、hozo.cli.homeMistakes、hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
     fn cli_req15(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req16 は、要求 hozo.cli.Requirement.CLI_REQ16: 語彙を読むプラグインの `protocol` を、`hozo.config.protocols` で確かめる（配線 `unitMistakes`）: 渡すマニフェストは、配線
+    /// `selection` が読んだもので、渡す版は、解析が返した IR の版。
+    /// 指している設計: hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
+    fn cli_req16(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -98,6 +102,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ15", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req15(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ16", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req16(&mut t);
         t.finish();
     });
     s.finish();

@@ -125,6 +125,15 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         hozo_config::generated::Impl::housed(self, loaded, scoped, declared, abroad)
     }
 
+    fn protocols(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        manifests: &Vec<SourceFile>,
+        version: &String,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::protocols(self, loaded, manifests, version)
+    }
+
     fn others(
         &self,
         loaded: &hozo_config::generated::Loaded,

@@ -12,6 +12,14 @@ pub trait Ops {
     ///   - file: 設定のファイル。なければ、ない
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<Loaded, hozo_runtime::Error>;
 
+    /// protocols は語彙を読むプラグインの `protocol` を、IR の版に照らした診断
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    ///   - version: IR の版（`language.ir.Program.version`）
+    fn protocols(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
     /// missing は選んだ語彙のファイルのうち、読めなかったものを、診断にする。
     ///
     /// 引数:
@@ -210,6 +218,31 @@ pub trait Leaves {
     /// once は同じプラグインを、一度だけにする。残すのは、最初のもの
     fn once(&self, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.once"))
+    }
+
+    /// mismatched は `plugins` のうち、`protocol` が、`version` と合わないもの。並びは、`plugins` の順。
+    ///
+    /// - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけで、符号のない 64 ビットの整数に収まる）。
+    /// - 版は、数として比べる: `0.07` は、`0.7` と同じ。
+    /// - 合うのは、どちらも版の綴りで、大きい版が同じで、小さい版が、次のとおりのもの。
+    ///   - 大きい版が `0`: 小さい版が、同じ。
+    ///   - 大きい版が `1` 以上: `protocol` の小さい版が、`version` の小さい版以下。
+    /// - `protocol` のないプラグインは、合わない。
+    ///
+    /// 引数:
+    ///   - version: IR の版（`language.ir.Program.version`）
+    fn mismatched(&self, plugins: &Vec<Manifest>, version: &String) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.mismatched"))
+    }
+
+    /// mismatched_message は版の合わないプラグインのメッセージ。プラグインの `protocol`（あれば）と、`version` を含む。文は、この op の実装が決める
+    fn mismatched_message(&self, plugin: &Manifest, version: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.mismatchedMessage"))
+    }
+
+    /// manifest_path はマニフェストのパス: `<Manifest.dir>/hozo-plugin.toml`
+    fn manifest_path(&self, plugin: &Manifest) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.manifestPath"))
     }
 
     /// files_of はプラグイン一つが配る語彙のファイル。書いた順
@@ -643,6 +676,31 @@ impl Impl {
         self.leaves.once(plugins)
     }
 
+    /// mismatched は `plugins` のうち、`protocol` が、`version` と合わないもの。並びは、`plugins` の順。
+    ///
+    /// - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけで、符号のない 64 ビットの整数に収まる）。
+    /// - 版は、数として比べる: `0.07` は、`0.7` と同じ。
+    /// - 合うのは、どちらも版の綴りで、大きい版が同じで、小さい版が、次のとおりのもの。
+    ///   - 大きい版が `0`: 小さい版が、同じ。
+    ///   - 大きい版が `1` 以上: `protocol` の小さい版が、`version` の小さい版以下。
+    /// - `protocol` のないプラグインは、合わない。
+    ///
+    /// 引数:
+    ///   - version: IR の版（`language.ir.Program.version`）
+    pub(crate) fn mismatched(&self, plugins: &Vec<Manifest>, version: &String) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        self.leaves.mismatched(plugins, version)
+    }
+
+    /// mismatched_message は版の合わないプラグインのメッセージ。プラグインの `protocol`（あれば）と、`version` を含む。文は、この op の実装が決める
+    pub(crate) fn mismatched_message(&self, plugin: &Manifest, version: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.mismatched_message(plugin, version)
+    }
+
+    /// manifest_path はマニフェストのパス: `<Manifest.dir>/hozo-plugin.toml`
+    pub(crate) fn manifest_path(&self, plugin: &Manifest) -> Result<String, hozo_runtime::Error> {
+        self.leaves.manifest_path(plugin)
+    }
+
     /// files_of はプラグイン一つが配る語彙のファイル。書いた順
     pub(crate) fn files_of(&self, plugin: &Manifest) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
         self.leaves.files_of(plugin)
@@ -903,6 +961,10 @@ impl Impl {
 impl Ops for Impl {
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<Loaded, hozo_runtime::Error> {
         Impl::load(self, file)
+    }
+
+    fn protocols(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::protocols(self, loaded, manifests, version)
     }
 
     fn missing(&self, chosen: &Vec<VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {

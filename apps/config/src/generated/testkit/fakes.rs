@@ -22,6 +22,9 @@ pub struct LeavesFake {
     pub repeated: hozo_runtime::testing::Fake<(Vec<String>,), Vec<String>>,
     pub distinct: hozo_runtime::testing::Fake<(Vec<String>,), Vec<String>>,
     pub once: hozo_runtime::testing::Fake<(Vec<crate::generated::Manifest>,), Vec<crate::generated::Manifest>>,
+    pub mismatched: hozo_runtime::testing::Fake<(Vec<crate::generated::Manifest>, String), Vec<crate::generated::Manifest>>,
+    pub mismatched_message: hozo_runtime::testing::Fake<(crate::generated::Manifest, String), String>,
+    pub manifest_path: hozo_runtime::testing::Fake<(crate::generated::Manifest,), String>,
     pub files_of: hozo_runtime::testing::Fake<(crate::generated::Manifest,), Vec<crate::generated::VocabularyFile>>,
     pub in_path_order: hozo_runtime::testing::Fake<(Vec<crate::generated::VocabularyFile>,), Vec<crate::generated::VocabularyFile>>,
     pub unread: hozo_runtime::testing::Fake<(Vec<crate::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<crate::generated::VocabularyFile>>,
@@ -135,6 +138,18 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn once(&self, plugins: &Vec<crate::generated::Manifest>) -> Result<Vec<crate::generated::Manifest>, hozo_runtime::Error> {
         self.fake.once.call("LeavesFake.once", (<Vec<crate::generated::Manifest>>::clone(plugins),), Some(&|| self.real.once(plugins)))
+    }
+
+    fn mismatched(&self, plugins: &Vec<crate::generated::Manifest>, version: &String) -> Result<Vec<crate::generated::Manifest>, hozo_runtime::Error> {
+        self.fake.mismatched.call("LeavesFake.mismatched", (<Vec<crate::generated::Manifest>>::clone(plugins), <String>::clone(version)), Some(&|| self.real.mismatched(plugins, version)))
+    }
+
+    fn mismatched_message(&self, plugin: &crate::generated::Manifest, version: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.mismatched_message.call("LeavesFake.mismatched_message", (<crate::generated::Manifest>::clone(plugin), <String>::clone(version)), Some(&|| self.real.mismatched_message(plugin, version)))
+    }
+
+    fn manifest_path(&self, plugin: &crate::generated::Manifest) -> Result<String, hozo_runtime::Error> {
+        self.fake.manifest_path.call("LeavesFake.manifest_path", (<crate::generated::Manifest>::clone(plugin),), Some(&|| self.real.manifest_path(plugin)))
     }
 
     fn files_of(&self, plugin: &crate::generated::Manifest) -> Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error> {
