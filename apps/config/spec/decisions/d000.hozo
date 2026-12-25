@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR12）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR13）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR12 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR13 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -346,5 +346,23 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR3)
     @adr.proposed
     CONFIG_ADR12;
+
+    /**
+     * 設定の `plugin_dirs` に書けるのは、プロジェクトのルートからの相対パスだけ。絶対パス（`/` で始まる要素）は、拒否する
+     * （`hozo.config.Requirement.CONFIG_REQ5`）。
+     *
+     * - `plugin_dirs = ["/home/me/ext"]` は、診断（`CFG_REQ3`）。その場所は、探さない。
+     * - ルートの外を指す相対パス（`../shared/plugins`）は、書ける。
+     *
+     * @adr.context `hozo.toml` は、リポジトリに入れて、共有するファイル。絶対パスは、書いた人の計算機でだけ通る。
+     * @adr.consequence その場所のプラグインは、入っていないものになる。`vocabularies` か、単位の `transpilers` が、その
+     *   プラグインの名前を指していれば、その診断（`CFG_REQ20`、`CFG_REQ7`）も出る。決定 CONFIG_ADR3 の、op `load` が返す
+     *   診断の原因に、一つ足す。
+     * @adr.alternative 絶対パスを読む: 共有できない設定が、誤りなく通る
+     * @adr.alternative 絶対パスの場所を、黙って探さない: プラグインが見つからない診断だけが出て、原因が伝わらない
+     */
+    @adr.amends(Decision000.CONFIG_ADR3)
+    @adr.proposed
+    CONFIG_ADR13;
   }
 }

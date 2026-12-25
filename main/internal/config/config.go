@@ -313,7 +313,7 @@ func (l *loader) loadHozo(t map[string]any) {
 			}
 		case "plugin_dirs":
 			if v, ok := l.stringList("hozo."+key, value); ok {
-				l.cfg.Hozo.PluginDirs = v
+				l.cfg.Hozo.PluginDirs = l.relativeDirs(v)
 			}
 		case "projects":
 			if v, ok := l.stringList("hozo."+key, value); ok {
@@ -554,6 +554,20 @@ func quoteList(list []string) string {
 		quoted[i] = fmt.Sprintf("%q", s)
 	}
 	return "[" + strings.Join(quoted, ", ") + "]"
+}
+
+// relativeDirs は plugin_dirs のうち、絶対パスでない要素を返す。絶対パスの要素は CFG_REQ3 で報告する:
+// 絶対パスは書いた人の計算機でだけ通り、共有する hozo.toml に書けない。
+func (l *loader) relativeDirs(dirs []string) []string {
+	kept := []string{}
+	for _, d := range dirs {
+		if strings.HasPrefix(d, "/") {
+			l.errorf("CFG_REQ3", "hozo.plugin_dirs の %q が、絶対パス（プロジェクトのルートからの相対パスで書く）", d)
+			continue
+		}
+		kept = append(kept, d)
+	}
+	return kept
 }
 
 // badOut は単位の out が出力先にできない理由を返す（CFG_REQ3）: 絶対パス、ルートの外へ出るパス、

@@ -1,0 +1,4 @@
+# plugin_dirs の要素が、絶対パス → CFG_REQ3（その場所は、探さない）
+# ERROR: CFG_REQ3
+[hozo]
+plugin_dirs = ["/abs/plugins"]
