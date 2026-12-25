@@ -27,6 +27,7 @@ type binding struct {
 	name    string
 	typ     exprType
 	span    source.Span
+	stmt    source.Span // 名前を宣言した所: val の文、for の文、catch の節（WIRE_REQ4 / WIRE_REQ8 / WIRE_REQ12 の位置）
 	isParam bool
 	used    bool
 	target  Target
@@ -333,7 +334,7 @@ func (a *analyzer) lowerBlock(w *wiring, stmts []ast.Stmt) []ir.Statement {
 	w.scope.frames = w.scope.frames[:len(w.scope.frames)-1]
 	for _, b := range frame {
 		if b.empty && !b.filled {
-			a.errorf("WIRE_REQ12", b.span, "空で宣言した val %s に、値を入れる文も、集める文も、ない", b.name)
+			a.errorf("WIRE_REQ12", b.stmt, "空で宣言した val %s に、値を入れる文も、集める文も、ない", b.name)
 		}
 		a.finishCollect(b)
 	}
@@ -409,7 +410,7 @@ func hasReturn(stmts []ast.Stmt) bool {
 func (a *analyzer) checkWIRE8(ws *wiringScope) {
 	for _, b := range ws.order {
 		if !b.used && (!b.empty || b.filled) {
-			a.warnf("WIRE_REQ8", b.span, "val %s は使われていない", b.name)
+			a.warnf("WIRE_REQ8", b.stmt, "val %s は使われていない", b.name)
 		}
 	}
 }
@@ -501,7 +502,7 @@ func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 	f.inCatch, f.catchDepth = true, w.depth
 	// 受けた例外名は catch ブロック内だけで見えるよう外側に一時枠を積む
 	w.scope.frames = append(w.scope.frames, map[string]*binding{})
-	e := &binding{name: s.Name.Name, typ: unknownType(), span: s.Name.Span, caught: true, used: true, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: s.Name.Name, Span: s.Name.Span}}
+	e := &binding{name: s.Name.Name, typ: unknownType(), span: s.Name.Span, stmt: s.CatchSpan, caught: true, used: true, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: s.Name.Name, Span: s.Name.Span}}
 	a.declareVal(w, e, "catch が受けた例外の名前")
 	out.Catch = ir.Catch{Name: s.Name.Name, Span: a.irSpan(s.CatchSpan)}
 	switch {
@@ -655,7 +656,7 @@ func (a *analyzer) declareVal(w *wiring, b *binding, what string) bool {
 		case prev.caught:
 			kind = "受けた例外"
 		}
-		a.errorf("WIRE_REQ4", b.span, "%s は既に%sの名前（見えている名前と同じ名前は、%sに使えない）", b.name, kind, what).Related = []diag.Related{related(prev.span, "最初の定義")}
+		a.errorf("WIRE_REQ4", b.stmt, "%s は既に%sの名前（見えている名前と同じ名前は、%sに使えない）", b.name, kind, what).Related = []diag.Related{related(prev.span, "最初の定義")}
 		return false
 	}
 	// 大文字・小文字と _ のみの違い（RES_REQ12）。最も先に宣言された相手を選ぶ
@@ -798,7 +799,7 @@ func settledType(e exprType) ir.Type {
 // lowerVal は val 宣言（WIRE_REQ2 / WIRE_REQ4 / TYPE_REQ7 / TYPE_REQ16 / TYPE_REQ23）。
 func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	name := s.Name.Name
-	b := &binding{name: name, typ: unknownType(), span: s.Name.Span, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: name, Span: s.Name.Span}}
+	b := &binding{name: name, typ: unknownType(), span: s.Name.Span, stmt: s.Span, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: name, Span: s.Name.Span}}
 	if s.Type != nil {
 		b.typed = true
 		if t, ok := a.lowerType(s.Type, w.sc); ok {
@@ -1057,7 +1058,7 @@ func (a *analyzer) lowerFor(w *wiring, s *ast.ForStmt) (ir.Statement, bool) {
 	w.depth++
 	// ループ変数はブロック内だけで見えるよう外側に一時枠を積む
 	w.scope.frames = append(w.scope.frames, map[string]*binding{})
-	v := &binding{name: s.Var.Name, typ: elem, span: s.Var.Span, isLoopVar: true, used: true, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: s.Var.Name, Span: s.Var.Span}}
+	v := &binding{name: s.Var.Name, typ: elem, span: s.Var.Span, stmt: s.Span, isLoopVar: true, used: true, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: s.Var.Name, Span: s.Var.Span}}
 	a.declareVal(w, v, "for の変数")
 	v.used = false
 	var body []ir.Statement
