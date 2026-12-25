@@ -17,6 +17,11 @@ const CONFIGURABLE: &[(Rule, &str, Level)] = &[
     (Rule::WireReq6, "val-count", Level::Warning),
     (Rule::WireReq8, "unused-val", Level::Warning),
     (Rule::WireReq18, "nesting", Level::Warning),
+    (
+        Rule::WireReq21,
+        "predicate-match-in-exception",
+        Level::Error,
+    ),
     (Rule::CfgReq2, "unsupported-decorator", Level::Warning),
     (Rule::CfgReq19, "uninterpreted-decorator", Level::Warning),
 ];

@@ -193,6 +193,24 @@ func (e *emitter) genShapedException(f *fileGen, x *ir.Exception) {
 	f.printf("func %s(%s) (%s, error) {\n%s}\n\n", inner, strings.Join(params, ", "), shapeGo, b.buf.String())
 }
 
+// checkExceptionBodies は GO_REQ25（例外の本体の match の分類が、述語で決まる分類）を検査する。
+// 例外を作る関数は、ctx も、述語の実装も受け取らないので、判定関数を呼べない。
+func (e *emitter) checkExceptionBodies() {
+	for _, d := range e.ns.Decls {
+		x, ok := d.(ir.Exception)
+		if !ok || x.Body == nil {
+			continue
+		}
+		ir.WalkStatements(x.Body.Statements, func(st ir.Statement) {
+			eachMatchIn(st, func(m *ir.Match) {
+				if c, ok := ir.As[ir.Classify](e.lookup(m.Classify)); ok && c.DecidedBy == ir.DecidedPredicate {
+					e.errorf(codeJudgedMatch, x.Name, "exception %s の本体の match に、述語で決まる分類 %s は使えない（例外を作る関数は、判定関数を呼べない。型で決まる分類を使うか、投げる側で分ける）", x.Name, c.Name)
+				}
+			})
+		})
+	}
+}
+
 // genJSONTables は union / リテラル付き model / 日時 scalar を runtime へ登録する init を生成する（GO_REQ5）。
 func (e *emitter) genJSONTables(f *fileGen) {
 	var b strings.Builder

@@ -49,6 +49,7 @@ pub(crate) fn wired(
                 errors.extend(calls.valid_empty_vals(&body)?);
                 errors.extend(calls.valid_return_blocks(&body)?);
                 errors.extend(calls.valid_exception_body(&body)?);
+                errors.extend(calls.valid_exception_matches(&body)?);
             }
             Decl::Decorator(unit) if unit.body.is_some() => {
                 let body = calls.decorator_body(program, unit)?;
@@ -350,6 +351,20 @@ pub(crate) fn exception_statements(body: &Body) -> Vec<LintError> {
     }
     errors.sort_by_key(|error| (error.at.start.line, error.at.start.col));
     errors
+}
+
+/// WIRE_REQ21
+pub(crate) fn exception_matches(body: &Body) -> Vec<LintError> {
+    body.judged_matches
+        .iter()
+        .map(|span| {
+            let message = format!(
+                "{} の本体の match に、述語で決まる分類は使えない（判定は、人が書く関数の呼び出し。型で決まる分類を使うか、投げる側で分ける）",
+                unit(body)
+            );
+            error(Rule::WireReq21, span, message)
+        })
+        .collect()
 }
 
 /// WIRE_REQ18
