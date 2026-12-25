@@ -139,16 +139,16 @@ impl Impl {
     ///   - sources: 仕様のファイル
     ///   - vocabulary: 語彙のファイル
     ///   - loaded: 読んだ設定
-    ///   - selected: 使える単位と、設定が解釈するデコレータ
+    ///   - selected: 配線 `selection` が返したもの
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn confirmed(&self, program: &hozo_ir::generated::Program, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let scoped: Vec<hozo_config::generated::Scoped> = self.scopes(&selected.targets, &sources)?;
-        let aims: Vec<hozo_common::generated::Diagnostic> = self.unit_mistakes(&program, &loaded, &scoped, &selected)?;
+        let units: Vec<hozo_common::generated::Diagnostic> = self.unit_mistakes(&program, &loaded, &scoped, &selected)?;
         let emitting: hozo_lint::generated::Emitting = self.emitting_of(&scoped, &vocabulary, &selected.interpreted)?;
         let linted: Vec<hozo_common::generated::Diagnostic> = self.hozo_lint.lint(&program, &loaded.limits, &loaded.settings, &emitting)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&aims), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&units), <Vec<hozo_common::generated::Diagnostic>>::clone(&linted)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
@@ -165,7 +165,7 @@ impl Impl {
     ///   - loaded: 読んだ設定
     ///   - reach: 設定の `projects` を、たどった結果
     ///   - others: 解析に渡す、別のプロジェクト
-    ///   - selected: 使える単位と、設定が解釈するデコレータ
+    ///   - selected: 配線 `selection` が返したもの
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn checked(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, others: &Vec<hozo_config::generated::Other>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
@@ -195,7 +195,7 @@ impl Impl {
     ///   - sources: 仕様のファイル
     ///   - vocabulary: 語彙のファイル
     ///   - loaded: 読んだ設定
-    ///   - selected: 使える単位と、設定が解釈するデコレータ
+    ///   - selected: 配線 `selection` が返したもの
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn verified(&self, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {

@@ -86,7 +86,7 @@ pub trait Leaves {
     ///   （read `configAt`）。
     /// - 持ち主の単位は、持ち主の `hozo.toml` を、`hozo.config.load` と `hozo.config.units` で確かめたもの。プラグインを探す
     ///   ディレクトリは、持ち主の `plugin_dirs`（持ち主のディレクトリからの相対パス）、その後ろに、`pluginPath` のディレクトリ。
-    /// - `hozo.config.load` か `hozo.config.units` が、診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
+    /// - `hozo.config.load` か `hozo.config.units` が、error の診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
     /// - 持ち主の単位の対象のファイルは、どの単位も、そのプラグインの、読む語彙のファイル（`VocabularyFile.path`）: `in` は、見ない。
     /// - 置き場は、`hozo.config.homes` が決める。`Abroad.project` と `Abroad.dir` は、ない。
     ///
@@ -229,7 +229,7 @@ pub trait HozoConfigOps {
     /// 引数:
     ///   - loaded: 読んだ設定
     ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
-    ///   - declared: 読む側の仕様と、語彙の宣言（`Declared`）
+    ///   - declared: IR の宣言（`Declared`）
     ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
     fn housed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>, abroad: &Vec<hozo_config::generated::Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
@@ -346,7 +346,7 @@ impl Impl {
     ///   （read `configAt`）。
     /// - 持ち主の単位は、持ち主の `hozo.toml` を、`hozo.config.load` と `hozo.config.units` で確かめたもの。プラグインを探す
     ///   ディレクトリは、持ち主の `plugin_dirs`（持ち主のディレクトリからの相対パス）、その後ろに、`pluginPath` のディレクトリ。
-    /// - `hozo.config.load` か `hozo.config.units` が、診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
+    /// - `hozo.config.load` か `hozo.config.units` が、error の診断を返した持ち主は、置き場にしない。持ち主の設定の診断は、出さない。
     /// - 持ち主の単位の対象のファイルは、どの単位も、そのプラグインの、読む語彙のファイル（`VocabularyFile.path`）: `in` は、見ない。
     /// - 置き場は、`hozo.config.homes` が決める。`Abroad.project` と `Abroad.dir` は、ない。
     ///

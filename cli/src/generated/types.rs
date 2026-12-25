@@ -279,7 +279,7 @@ pub struct Selection {
     pub interpreted: Vec<String>,
     /// 語彙を選ぶときの診断と、単位の診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
-    /// 環境変数 `HOZO_PLUGIN_PATH` の値: 語彙の持ち主の単位を確かめるときも、同じ値で、プラグインを探す
+    /// 環境変数 `HOZO_PLUGIN_PATH` の値
     pub plugin_path: Option<String>,
 }
 
