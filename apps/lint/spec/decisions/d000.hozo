@@ -1,9 +1,9 @@
-// 作り直す hozoc の、リンター（apps/lint）の決定の記録（LINT_ADR1〜LINT_ADR5）。名前空間 hozo.decisions.lint。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、リンター（apps/lint）の決定の記録（LINT_ADR1〜LINT_ADR7）。名前空間 hozo.decisions.lint。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.lint {
-  /** 作り直す hozoc の、リンター（apps/lint）の決定。LINT_ADR1〜LINT_ADR5 */
+  /** 作り直す hozoc の、リンター（apps/lint）の決定。LINT_ADR1〜LINT_ADR7 */
   export classify Decision000 of never {
     /**
      * リンターの op `hozo.lint.lint` は、IR（`language.ir.Program`）と、配線の本体の上限（`hozo.lint.Limits`）と、規則の重さの設定
@@ -210,7 +210,8 @@ namespace hozo.decisions.lint {
      *
      * @adr.context リンターは、IR だけを受け取り（決定 LINT_ADR1）、IR は、`val` の文、`for` の文、`catch` の節の位置を持つが、
      *   名前の位置は、持たない。
-     * @adr.consequence IR は、変わらない。診断の行は、名前を指すときと同じで、範囲が、文か節の全体になる。
+     * @adr.consequence IR は、変わらない。診断の頭は、文か節の頭（`val`、`for`、`catch` の字句）で、範囲は、その文か節の全体
+     *   （`for` と `catch` は、ブロックの終わりまで）。名前を並べた `val a, b;` は、どの名前の誤りも、その文を指す。
      * @adr.alternative IR に、名前の位置を足す: IR の形と版が変わり、IR を作る側と、読むプラグインが、すべて、追うことになる
      */
     @adr.proposed
