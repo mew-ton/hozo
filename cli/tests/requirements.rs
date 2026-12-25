@@ -2452,7 +2452,7 @@ impl Requirements for Cli {
     fn cli_req15(&self, t: &mut Suite) {
         /// トランスパイラ `go` と `go-b`（どちらも、ベース）を提供するプラグインのマニフェスト。
         const BASES: &str = "[[transpiler]]\nname = \"go\"\n\n[[transpiler]]\nname = \"go-b\"\n";
-        /// 単位が一つの設定: `namespace` が `namespace`、トランスパイラが `go`。
+        /// `head` の後ろに、`units` の（`namespace`、トランスパイラ）ごとの単位を並べた設定。
         fn config(head: &str, units: &[(&str, &str)]) -> String {
             let mut text = format!("[hozo]\nplugin_dirs = [\"plugins\"]\n{head}");
             for (index, (namespace, transpiler)) in units.iter().enumerate() {
@@ -2535,6 +2535,20 @@ impl Requirements for Cli {
             },
         );
         t.case(
+            "op でない宣言の使う宣言は、単位の対象のファイルになくても、確かめる",
+            || {
+                let p = Project::new();
+                let units = "\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\nin = [\"spec/a.hozo\"]\n";
+                p.file("plugins/std/hozo-plugin.toml", BASES)
+                    .file("spec/a.hozo", "namespace a {\n  export model Own { id: string; }\n}\n")
+                    .file("spec/more.hozo", "namespace a {\n  export model Box { m: b.M; }\n}\nnamespace b {\n  export model M { id: string; }\n}\n")
+                    .file("hozo.toml", &format!("[hozo]\nplugin_dirs = [\"plugins\"]\n{units}"));
+                let got = p.build_whole();
+                assert_eq!(got.stderr.matches("error[CFG_REQ15]").count(), 1, "{got:?}");
+                assert_eq!(got.stderr.lines().count(), 2, "{got:?}");
+            },
+        );
+        t.case(
             "語彙の型は、語彙の持ち主（プラグインのディレクトリの hozo.toml）が、同じベースで出力していれば、読む側に単位がなくてよい",
             || {
                 let p = Project::new();
@@ -2570,8 +2584,9 @@ impl Requirements for Cli {
                     owned(&p, Some(&owner));
                     p.file("hozo.toml", &config("vocabularies = [\"owned\"]\n", &[("a", "go")]));
                     let got = p.build_whole();
-                    assert_eq!(got.stderr.matches("error[").count(), 1, "{got:?}");
-                    assert_eq!(got.stderr.matches("error[CFG_REQ15]").count(), 1, "{got:?}");
+                    assert_eq!(got.code, 2, "{got:?}");
+                    assert_eq!(got.stderr.lines().count(), 2, "{got:?}");
+                    assert!(got.stderr.starts_with("hozo.toml: error[CFG_REQ15]"), "{got:?}");
                 }
             },
         );
@@ -2587,11 +2602,28 @@ impl Requirements for Cli {
                 let got = p.build_whole();
                 assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
                 let q = Project::new();
-                owned(&q, Some(&OWNER.replace("plugin_dirs = [\"..\"]", "plugin_dirs = []")));
-                q.file("hozo.toml", &config("vocabularies = [\"owned\"]\n", &[("a", "go")]));
-                q.plugin_path(&q.outside("root/plugins"));
+                q.dir("plugins")
+                    .file("../env/std/hozo-plugin.toml", BASES)
+                    .file("../env/owned/hozo-plugin.toml", "vocabulary = [\"o.hozo\"]\n")
+                    .file("../env/owned/o.hozo", "namespace owned {\n  export model Thing { id: string; }\n}\n")
+                    .file("../env/owned/hozo.toml", &OWNER.replace("plugin_dirs = [\"..\"]", "plugin_dirs = []"))
+                    .file("spec/a.hozo", "namespace a {\n  export fn f(id: string): owned.Thing;\n}\n")
+                    .file("hozo.toml", &config("vocabularies = [\"owned\"]\n", &[("a", "go")]));
+                q.plugin_path(&q.outside("env"));
                 let got = q.build_whole();
                 assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
+            },
+        );
+        t.case(
+            "同じ名前のプラグインは、持ち主の plugin_dirs のものを、HOZO_PLUGIN_PATH のものより先に選ぶ",
+            || {
+                let p = Project::new();
+                owned(&p, Some(&OWNER.replace("plugin_dirs = [\"..\"]", "plugin_dirs = [\"plugins\"]")));
+                p.file("plugins/owned/plugins/std/hozo-plugin.toml", "[[transpiler]]\nname = \"go-b\"\n")
+                    .file("hozo.toml", &config("vocabularies = [\"owned\"]\n", &[("a", "go")]));
+                p.plugin_path("plugins");
+                let got = p.build_whole();
+                assert_eq!(got.stderr.matches("error[CFG_REQ15]").count(), 1, "{got:?}");
             },
         );
         t.case(
