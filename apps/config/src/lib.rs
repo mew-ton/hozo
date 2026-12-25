@@ -9,12 +9,13 @@ use hozo_runtime::Error;
 #[rustfmt::skip]
 pub mod generated;
 mod homes;
+mod manifest;
 mod projects;
 mod units;
 
 use generated::{
     Abroad, Blocked, Declared, Home, Homeless, Imported, Loaded, Manifest, Other, Overlap, Reach,
-    Resolved, Ring, Scoped, Transpiler, Unit, VocabularyFile,
+    Resolved, Ring, Scoped, Unit, VocabularyFile,
 };
 use hozo_lint::generated::{Level, Limits, Setting};
 
@@ -153,13 +154,34 @@ impl generated::Leaves for Config {
     }
 
     fn manifest(&self, file: &SourceFile) -> Result<Option<Manifest>, Error> {
-        Ok(manifest(file))
+        Ok(manifest::manifest(file))
     }
 
     fn unreadable_message(&self, file: &SourceFile) -> Result<String, Error> {
         Ok(format!(
-            "プラグインのマニフェストを読めない: {}（TOML として読めないか、`vocabulary`、`transpiler` の値の型が違う）",
+            "プラグインのマニフェストを読めない: {}（TOML として読めないか、知らない鍵があるか、値の型が違うか、`name`、`wasm`、`[[transpiler]]`、`[read]` の決まりに合わない）",
             file.path
+        ))
+    }
+
+    fn commanded_message(&self, file: &SourceFile) -> Result<String, Error> {
+        Ok(format!(
+            "プラグインのマニフェスト {} の `command`（子プロセスで起動するコマンド）は、なくなった。プラグインを WASM にビルドして、`wasm` に、そのパスを書く",
+            file.path
+        ))
+    }
+
+    fn outdated_message(&self, file: &SourceFile) -> Result<String, Error> {
+        Ok(format!(
+            "プラグインのマニフェスト {} の `[[transpiler]]` の `requires_vocabulary` は、なくなった。依存するプラグインの名前も、`requires` に書く",
+            file.path
+        ))
+    }
+
+    fn misnamed_message(&self, plugin: &Manifest) -> Result<String, Error> {
+        Ok(format!(
+            "プラグインのマニフェストの `name` の `{}` が、ディレクトリの名前 `{}` と違う",
+            plugin.name, plugin.plugin
         ))
     }
 
@@ -565,6 +587,27 @@ impl generated::NamedCases for Config {
     }
 }
 
+impl generated::WrittenCases for Config {
+    fn commanded(&self, v: &SourceFile) -> Result<bool, Error> {
+        Ok(manifest::commanded(v))
+    }
+    fn outdated(&self, v: &SourceFile) -> Result<bool, Error> {
+        Ok(!manifest::commanded(v) && manifest::outdated(v))
+    }
+    fn current(&self, v: &SourceFile) -> Result<bool, Error> {
+        Ok(!manifest::commanded(v) && !manifest::outdated(v))
+    }
+}
+
+impl generated::TitledCases for Config {
+    fn matching(&self, v: &Manifest) -> Result<bool, Error> {
+        Ok(v.name == v.plugin)
+    }
+    fn misnamed(&self, v: &Manifest) -> Result<bool, Error> {
+        Ok(v.name != v.plugin)
+    }
+}
+
 impl generated::PathsCases for Config {
     fn confined(&self, v: &Manifest) -> Result<bool, Error> {
         Ok(!v.vocabulary.iter().any(|path| strays(path)))
@@ -596,6 +639,8 @@ fn strays(path: &str) -> bool {
 pub fn ops() -> generated::Impl {
     let config = Rc::new(Config);
     generated::Impl::new(
+        config.clone(),
+        config.clone(),
         config.clone(),
         config.clone(),
         config.clone(),
@@ -681,50 +726,4 @@ fn parent(path: &str) -> &str {
 
 fn name_of(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
-}
-
-/// マニフェストから `vocabulary` と `[[transpiler]]` を読む（型不一致なら `None`）。
-fn manifest(file: &SourceFile) -> Option<Manifest> {
-    let root: toml::Table = file.content.parse().ok()?;
-    let listed = |table: &toml::Table, key: &str| match table.get(key) {
-        Some(value) => strings(value),
-        None => Some(Vec::new()),
-    };
-    let transpilers = match root.get("transpiler") {
-        None => Vec::new(),
-        Some(value) => value
-            .as_array()?
-            .iter()
-            .map(|each| {
-                let table = each.as_table()?;
-                let language = match table.get("language") {
-                    Some(value) => value.as_str()?.to_string(),
-                    None => String::new(),
-                };
-                Some(Transpiler {
-                    name: table.get("name")?.as_str()?.to_string(),
-                    requires: listed(table, "requires")?,
-                    language,
-                    seams: listed(table, "seams")?,
-                    interprets: listed(table, "interprets")?,
-                    unsupported: listed(table, "unsupported")?,
-                })
-            })
-            .collect::<Option<Vec<Transpiler>>>()?,
-    };
-    let doubled = |at: usize| {
-        transpilers[..at]
-            .iter()
-            .any(|each| each.name == transpilers[at].name)
-    };
-    if (1..transpilers.len()).any(doubled) {
-        return None;
-    }
-    let dir = parent(&file.path);
-    Some(Manifest {
-        plugin: name_of(dir).to_string(),
-        dir: dir.to_string(),
-        vocabulary: listed(&root, "vocabulary")?,
-        transpilers,
-    })
 }
