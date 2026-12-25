@@ -11,6 +11,9 @@ const usesSpec = `
 namespace a {
   model Box { n: b.N[]; own: Own; m: b.M?; again: b.N; }
   model Own { id: string; }
+  exception Shaped(n: b.N): b.M {
+    return { id: "x" };
+  }
   classify Kind of string { A; Other; }
   fn leaf(m: b.M): b.N throws b.Gone;
   fn mixed(x: string) {
@@ -52,6 +55,7 @@ func TestUses(t *testing.T) {
 	for name, want := range map[string][]string{
 		"a.Box":    {"b.N", "b.M"},
 		"a.Own":    {},
+		"a.Shaped": {"b.N", "b.M"},
 		"a.leaf":   {"b.M", "b.N", "b.Gone"},
 		"a.mixed":  {"b.N", "b.M", "c.Size"},
 		"a.nested": {"c.Extra", "b.M"},
