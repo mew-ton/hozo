@@ -1,5 +1,5 @@
 // GO_REQ17（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」）: a の出力は b の型を、b の出力は a の型を import する。
-// 輪に入る出力ごとに出る。c は a を import するだけで、輪に入らない。
+// 輪に入る出力ごとに出る。c は a を import するだけで、輪に入らない。d と e の輪は、例外ペイロードを通る。
 
 namespace a {
   model Left { right: b.Right?; }
@@ -12,4 +12,15 @@ namespace b {
 
 namespace c {
   model Uses { plain: a.Plain; }
+}
+
+namespace d {
+  model Detail { id: string; }
+  exception Refused(id: string): e.Reason {
+    return { detail: { id: id } };
+  }
+}
+
+namespace e {
+  model Reason { detail: d.Detail; }
 }

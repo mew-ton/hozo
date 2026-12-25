@@ -265,6 +265,9 @@ func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
 		}
 	case ir.Exception:
 		params(x.Params)
+		if x.Shape != nil {
+			decl(*x.Shape)
+		}
 	case ir.State:
 		typ(x.Type)
 	case ir.Read:

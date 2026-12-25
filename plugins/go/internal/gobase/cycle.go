@@ -71,6 +71,9 @@ func (e *emitter) uses(nsName string, inUnit func(*ir.Op) bool, typesOnly bool) 
 			for _, p := range x.Params {
 				typ(p.Type)
 			}
+			if x.Shape != nil {
+				typ(ir.Ref(*x.Shape))
+			}
 		case ir.Classify:
 			typ(x.SubjectType())
 			for _, cs := range x.Cases {

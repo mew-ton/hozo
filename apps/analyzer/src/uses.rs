@@ -227,7 +227,12 @@ impl Found<'_, '_> {
                     self.type_(&arm.type_);
                 }
             }
-            Decl::Exception(exception) => self.params(&exception.params),
+            Decl::Exception(exception) => {
+                self.params(&exception.params);
+                if let Some(shape) = &exception.shape {
+                    self.decl(shape);
+                }
+            }
             Decl::State(state) => self.type_(&state.type_),
             Decl::Read(read) => {
                 self.params(&read.params);

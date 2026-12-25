@@ -19891,15 +19891,18 @@ impl Requirements for Analyzer {
     fn analyzer_req103(&self, t: &mut Suite) {
         const TYPES: &str = "namespace b {\n  export model M { id: string; }\n  export model N { id: string; }\n  export exception E(m: N);\n  export exception Gone;\n}\n";
         t.case(
-            "型の宣言は、型が指す、別の名前空間の宣言を数える: 並びと、ない値の型は、中を辿る。最初に出た順で、一度だけ。同じ名前空間の宣言は、数えない",
+            "型の宣言は、型が指す、別の名前空間の宣言を数える: 例外は、例外ペイロードの model も。並びと、ない値の型は、中を辿る。最初に出た順で、一度だけ。同じ名前空間の宣言は、数えない",
             || {
-                let own = "namespace a {\n  model Own { id: string; }\n  model Box { n: b.N[]; own: Own; m: b.M?; again: b.N; text: string; }\n  model Table { [key: string]: b.M; }\n  union Either { Left: b.M; Right: Own; }\n  exception Failed(m: b.M, n: b.N);\n  state items: list<b.N>;\n  read fn all(m: b.M): b.N[] reads items;\n  classify Sized of b.M { Small; Large; }\n}\n";
+                let own = "namespace a {\n  model Own { id: string; }\n  model Box { n: b.N[]; own: Own; m: b.M?; again: b.N; text: string; }\n  model Table { [key: string]: b.M; }\n  union Either { Left: b.M; Right: Own; }\n  exception Failed(m: b.M, n: b.N);\n  exception Shaped(n: b.N): b.M {\n    return { id: \"x\" };\n  }\n  exception Local(id: string): Own {\n    return { id: id };\n  }\n  exception Twice(m: b.M): b.M {\n    return { id: \"x\" };\n  }\n  state items: list<b.N>;\n  read fn all(m: b.M): b.N[] reads items;\n  classify Sized of b.M { Small; Large; }\n}\n";
                 let program = clean_ir(&format!("{own}{TYPES}"));
                 let both = used(&[("b.N", "b"), ("b.M", "b")]);
                 assert_eq!(uses_of(&program, "a.Box"), both);
                 assert_eq!(uses_of(&program, "a.Table"), used(&[("b.M", "b")]));
                 assert_eq!(uses_of(&program, "a.Either"), used(&[("b.M", "b")]));
                 assert_eq!(uses_of(&program, "a.Failed"), used(&[("b.M", "b"), ("b.N", "b")]));
+                assert_eq!(uses_of(&program, "a.Shaped"), used(&[("b.N", "b"), ("b.M", "b")]));
+                assert_eq!(uses_of(&program, "a.Local"), used(&[]));
+                assert_eq!(uses_of(&program, "a.Twice"), used(&[("b.M", "b")]));
                 assert_eq!(uses_of(&program, "a.items"), used(&[("b.N", "b")]));
                 assert_eq!(uses_of(&program, "a.all"), used(&[("b.M", "b"), ("b.N", "b")]));
                 assert_eq!(uses_of(&program, "a.Sized"), used(&[("b.M", "b")]));

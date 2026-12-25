@@ -120,7 +120,7 @@ namespace hozo.language {
      *
      * @spec.rule 宣言 D の `uses` は、D の出力が、型や、判定の関数として使う宣言のうち、D と名前空間の違う宣言と、別のプロジェクトから読んだ宣言。最初に出た順で、同じ宣言は、一度だけ
      * @spec.rule 型から数えるのは、型が指す宣言（`ref`）。`array`、`optional`、絞り込み型（`case`）は、中の型を辿る。指した宣言の中は、辿らない
-     * @spec.rule `model` は、フィールドの型と、インデックスのキーと値の型。`scalar` は、元の型。`union` は、アームの型。`exception` は、引数の型
+     * @spec.rule `model` は、フィールドの型と、インデックスのキーと値の型。`scalar` は、元の型。`union` は、アームの型。`exception` は、引数の型と、例外ペイロードの model（`Exception.shape`）
      * @spec.rule `state` は、型。`read` は、引数の型と、戻り値の型。`effect` は、引数の型と、投げる例外（`Effect.throws`）。分類は、対象の型と、ケースの `as` の型
      * @spec.rule op は、引数の型、戻り値の型、デコレータを合わせた後の例外（`Op.signature.exceptions`）。配線は、さらに、呼ぶ op の引数の型と戻り値の型、`match` に使う、述語で決まる分類（状態を対象にする分類を除く: 別の名前空間の配線が読むのは、誤り `RES_REQ5`）
      * @spec.rule `effect` の引数の型と、本体のない op の戻り値の型は、型そのものが絞り込み型（`T on C.K`）のとき、述語で決まる分類 `C`（状態を対象にする分類を除く）も、数える
