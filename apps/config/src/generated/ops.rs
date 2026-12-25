@@ -66,13 +66,16 @@ pub trait Ops {
     /// homes は使える単位の置き場: ベースの決まった単位（`Target.base` がある）ごとの、出力する名前空間と、そのベース。単位の順、
     /// `declared` に最初に出た名前空間の順で、同じ組は、一度だけ。
     ///
-    /// - 単位が出力する名前空間は、グローバルでない名前空間のうち、その名前空間か、最も近い祖先を `namespace` に書いた単位の
-    ///   一つで、単位の対象のファイル（`Scoped.files`）に、宣言を持つもの。最も近い祖先は、`scoped` のどれかの単位が
-    ///   `namespace` に書いた祖先のうち、最も深いもの。
+    /// 単位が、名前空間を出力するのは、次のどれも成り立つとき。
+    ///
+    /// - 名前空間が、グローバルでない。
+    /// - 単位の `namespace` が、その名前空間か、祖先のうち、`scoped` のどれかの単位（ベースの決まらない単位も）が `namespace` に
+    ///   書いた、最も深いもの。同じ `namespace` の単位は、どれも。
+    /// - 単位の対象のファイル（`Scoped.files`）に、その名前空間の宣言がある。
     ///
     /// 引数:
-    ///   - scoped: 設定一つの、使える単位と、対象のファイル
-    ///   - declared: その設定の単位の対象になりうる宣言
+    ///   - scoped: 設定一つの、使える単位と、対象のファイル。対象のファイルを選ぶのは、呼ぶ側
+    ///   - declared: その設定の単位が、対象にしうる宣言（`Declared`）
     fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error>;
 
     /// housed は使える単位の出力が使う宣言の、置き場を確かめる。
@@ -80,7 +83,7 @@ pub trait Ops {
     /// 引数:
     ///   - loaded: 読んだ設定
     ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
-    ///   - declared: 読む側の仕様と、語彙の宣言
+    ///   - declared: 読む側の仕様と、語彙の宣言（`Declared`）
     ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
     fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
@@ -406,13 +409,16 @@ pub trait Leaves {
     /// homes は使える単位の置き場: ベースの決まった単位（`Target.base` がある）ごとの、出力する名前空間と、そのベース。単位の順、
     /// `declared` に最初に出た名前空間の順で、同じ組は、一度だけ。
     ///
-    /// - 単位が出力する名前空間は、グローバルでない名前空間のうち、その名前空間か、最も近い祖先を `namespace` に書いた単位の
-    ///   一つで、単位の対象のファイル（`Scoped.files`）に、宣言を持つもの。最も近い祖先は、`scoped` のどれかの単位が
-    ///   `namespace` に書いた祖先のうち、最も深いもの。
+    /// 単位が、名前空間を出力するのは、次のどれも成り立つとき。
+    ///
+    /// - 名前空間が、グローバルでない。
+    /// - 単位の `namespace` が、その名前空間か、祖先のうち、`scoped` のどれかの単位（ベースの決まらない単位も）が `namespace` に
+    ///   書いた、最も深いもの。同じ `namespace` の単位は、どれも。
+    /// - 単位の対象のファイル（`Scoped.files`）に、その名前空間の宣言がある。
     ///
     /// 引数:
-    ///   - scoped: 設定一つの、使える単位と、対象のファイル
-    ///   - declared: その設定の単位の対象になりうる宣言
+    ///   - scoped: 設定一つの、使える単位と、対象のファイル。対象のファイルを選ぶのは、呼ぶ側
+    ///   - declared: その設定の単位が、対象にしうる宣言（`Declared`）
     fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.homes"))
     }
@@ -423,7 +429,8 @@ pub trait Leaves {
     /// - 確かめるのは、ベースの決まった単位の、出力する名前空間（op `homes` と同じ決め方）の宣言の `uses`。op は、単位の対象の
     ///   ファイルにあるものだけ。
     /// - 読む側の宣言（`Used.project` がない）の置き場は、`own` と、語彙の持ち主の置き場（`Abroad.project` がない）。
-    /// - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。
+    /// - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。そのプロジェクトの
+    ///   `Abroad` がなければ、その宣言は、確かめない。
     ///
     /// 引数:
     ///   - own: 読む側の置き場（op `homes`）
@@ -797,7 +804,8 @@ impl Impl {
     /// - 確かめるのは、ベースの決まった単位の、出力する名前空間（op `homes` と同じ決め方）の宣言の `uses`。op は、単位の対象の
     ///   ファイルにあるものだけ。
     /// - 読む側の宣言（`Used.project` がない）の置き場は、`own` と、語彙の持ち主の置き場（`Abroad.project` がない）。
-    /// - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。
+    /// - 別のプロジェクトの宣言の置き場は、そのプロジェクトの置き場（`Abroad.project` が、同じ添字）。そのプロジェクトの
+    ///   `Abroad` がなければ、その宣言は、確かめない。
     ///
     /// 引数:
     ///   - own: 読む側の置き場（op `homes`）

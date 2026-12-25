@@ -210,11 +210,10 @@ pub trait Requirements {
     /// ある。なければ（葉 `homeless`）、単位と、足りない名前空間の組ごとに、診断（`CFG_REQ15`）を一つ返す。診断のファイルは、
     /// 設定のファイル（`Loaded.file`）。
     ///
-    /// - 仕様の宣言（名前空間、ファイル、op か、IR の `uses`）と、読む側の設定の外にある置き場（`Abroad`）は、呼ぶ側が渡す。
-    /// - ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない。op `units` は、使える単位ごとに、ちょうど一つに決まったベース
-    ///   （`Target.base`）を返す。
-    /// - 語彙の持ち主と、別のプロジェクトの置き場は、呼ぶ側が、その設定の単位と宣言を、op `homes` に渡して作る。
-    /// 指している設計: hozo.config.targets、hozo.config.homes、hozo.config.housed
+    /// - 仕様の宣言（`Declared`）と、読む側の設定の外にある置き場（`Abroad`）は、呼ぶ側が渡す。
+    /// - ベースが、ちょうど一つに決まらない単位は、確かめず、置き場にもならない。
+    /// - op `units` は、使える単位ごとに、ちょうど一つに決まったベース（`Target.base`）を返す。
+    /// 指している設計: hozo.config.targets、hozo.config.outcome、hozo.config.units、hozo.config.homes、hozo.config.housed
     fn config_req32(&self, t: &mut hozo_runtime::testing::Suite);
 }
 

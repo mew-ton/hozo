@@ -1299,13 +1299,13 @@ impl Resolved {
     }
 }
 
-/// Target は使える単位一つと、その単位が対応しないデコレータ
+/// Target は使える単位一つと、その単位が対応しないデコレータと、ベース
 #[derive(Debug, Clone, PartialEq)]
 pub struct Target {
     pub unit: Unit,
     /// 単位のトランスパイラが、マニフェストの `unsupported` に書いたデコレータの FQN
     pub unsupported: Vec<String>,
-    /// 単位のベース。ちょうど一つに決まるとき（`Based.Single`）だけ、ある
+    /// 単位のベース（葉 `soleBase`）
     pub base: Option<String>,
 }
 
@@ -1569,7 +1569,9 @@ impl Used {
     }
 }
 
-/// Declared は仕様の宣言一つの、置き場を確かめるのに要る部分
+/// Declared は仕様の宣言一つの、置き場を確かめるのに要る部分。
+///
+/// - 呼ぶ側は、IR の名前空間の宣言を、どの種類も、IR の順で渡す。`uses` を持たない種類の宣言は、`uses` が空。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Declared {
     /// 宣言の名前空間。グローバルの名前空間は、空の文字列
@@ -1707,7 +1709,9 @@ impl Home {
     }
 }
 
-/// Abroad は読む側の設定の外にある置き場: 語彙の持ち主のものか、別のプロジェクトのもの
+/// Abroad は読む側の設定の外にある置き場: 語彙の持ち主のものか、別のプロジェクトのもの。
+///
+/// - 呼ぶ側は、別のプロジェクトごとに、一つ渡す: 置き場がなければ、`homes` が空。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Abroad {
     /// 別のプロジェクトの置き場なら、そのプロジェクトの添字。語彙の持ち主の置き場なら、ない
