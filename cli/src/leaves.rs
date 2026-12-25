@@ -15,8 +15,6 @@ use crate::{diagnostics, files, generated, homes};
 /// 読む側のプロジェクトのディレクトリ（作業ディレクトリ）の綴り。
 const OWN: &str = ".";
 
-pub(crate) struct Pure;
-
 /// `HOZO_PLUGIN_PATH` の値 `plugin_path` のディレクトリ。空の要素は、数えない。
 pub(crate) fn path_dirs(plugin_path: &Option<String>) -> Vec<String> {
     let Some(path) = plugin_path else {
@@ -26,7 +24,7 @@ pub(crate) fn path_dirs(plugin_path: &Option<String>) -> Vec<String> {
     dirs.map(|dir| dir.to_string_lossy().into_owned()).collect()
 }
 
-impl generated::Leaves for Pure {
+impl generated::Leaves for crate::Cli {
     fn in_order(
         &self,
         config: &Vec<Diagnostic>,
@@ -81,10 +79,10 @@ impl generated::Leaves for Pure {
     /// `patterns` が空なら全部。読めない glob は、どのファイルにも合わない（CLI_REQ11）。
     fn scoped_paths(
         &self,
-        sources: &Vec<SourceFile>,
+        files: &Vec<SourceFile>,
         patterns: &Vec<String>,
     ) -> Result<Vec<String>, Error> {
-        let paths = sources.iter().map(|file| &file.path);
+        let paths = files.iter().map(|file| &file.path);
         if patterns.is_empty() {
             return Ok(paths.cloned().collect());
         }

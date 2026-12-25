@@ -14,6 +14,9 @@ mod leaves;
 pub mod generated;
 mod text;
 
+/// 葉と、分類の述語の実装。
+pub struct Cli;
+
 /// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は `env` からだけ読む）。
 pub fn run(
     cwd: &Path,
@@ -25,9 +28,9 @@ pub fn run(
     stderr: &mut dyn Write,
 ) -> i32 {
     let ops = generated::Impl::new(
-        Rc::new(leaves::Pure),
+        Rc::new(Cli),
         Rc::new(files::Files::new(cwd)),
-        Rc::new(diagnostics::ByErrors),
+        Rc::new(Cli),
         analyzer,
         Rc::new(hozo_config::ops()),
         linter,

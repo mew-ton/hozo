@@ -361,6 +361,7 @@ namespace hozo.cli {
    * @param files 仕様のファイル
    * @param patterns 作業ディレクトリからの glob の並び
    */
+  @prd.satisfies(Requirement.CLI_REQ11)
   fn scopedPaths(files: hozo.common.SourceFile[], patterns: string[]): string[];
 
   /** 使える単位ごとに、仕様のファイルのうち、`in` の glob に合うものを選ぶ */
