@@ -71,7 +71,7 @@ pub trait Requirements {
     fn cli_req15(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req16 は、要求 hozo.cli.Requirement.CLI_REQ16: 語彙を読むプラグインの `protocol` を、`hozo.config.protocols` で確かめる（配線 `unitMistakes`）: 渡すマニフェストは、配線
     /// `selection` が読んだもので、渡す版は、解析が返した IR の版。
-    /// 指している設計: hozo.cli.unitMistakes
+    /// 指している設計: hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
     fn cli_req16(&self, t: &mut hozo_runtime::testing::Suite);
 }
 

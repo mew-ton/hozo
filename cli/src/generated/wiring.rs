@@ -158,7 +158,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// checked は解析し、返った IR を、設定の単位と、リンターで確かめる（配線 `confirmed`）。返すのは、解析の診断と、解析が、読めないと返した
+    /// checked は解析し、返った IR を、配線 `confirmed` で確かめる。返すのは、解析の診断と、解析が、読めないと返した
     /// プロジェクトの診断と、配線 `confirmed` の診断
     ///
     /// 引数:

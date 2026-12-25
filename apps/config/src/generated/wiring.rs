@@ -220,7 +220,7 @@ impl Impl {
     ///
     /// 引数:
     ///   - loaded: 読んだ設定
-    ///   - manifests: プラグインのマニフェストのファイル
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
     ///   - version: IR の版（`language.ir.Program.version`）
     pub fn protocols(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let using: Vec<Manifest> = self.reading(&loaded, &manifests)?;

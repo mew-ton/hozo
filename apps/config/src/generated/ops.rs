@@ -16,7 +16,7 @@ pub trait Ops {
     ///
     /// 引数:
     ///   - loaded: 読んだ設定
-    ///   - manifests: プラグインのマニフェストのファイル
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
     ///   - version: IR の版（`language.ir.Program.version`）
     fn protocols(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
@@ -222,7 +222,8 @@ pub trait Leaves {
 
     /// mismatched は `plugins` のうち、`protocol` が、`version` と合わないもの。並びは、`plugins` の順。
     ///
-    /// - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけ）。
+    /// - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけで、符号のない 64 ビットの整数に収まる）。
+    /// - 版は、数として比べる: `0.07` は、`0.7` と同じ。
     /// - 合うのは、どちらも版の綴りで、大きい版が同じで、小さい版が、次のとおりのもの。
     ///   - 大きい版が `0`: 小さい版が、同じ。
     ///   - 大きい版が `1` 以上: `protocol` の小さい版が、`version` の小さい版以下。
@@ -234,7 +235,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.mismatched"))
     }
 
-    /// mismatched_message は版の合わないプラグインのメッセージ。プラグインの `protocol` と、`version` を含む。文は、この op の実装が決める
+    /// mismatched_message は版の合わないプラグインのメッセージ。プラグインの `protocol`（あれば）と、`version` を含む。文は、この op の実装が決める
     fn mismatched_message(&self, plugin: &Manifest, version: &String) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.mismatchedMessage"))
     }
@@ -677,7 +678,8 @@ impl Impl {
 
     /// mismatched は `plugins` のうち、`protocol` が、`version` と合わないもの。並びは、`plugins` の順。
     ///
-    /// - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけ）。
+    /// - 版の綴りは、`<大きい版>.<小さい版>`（どちらも、10 進の数字だけで、符号のない 64 ビットの整数に収まる）。
+    /// - 版は、数として比べる: `0.07` は、`0.7` と同じ。
     /// - 合うのは、どちらも版の綴りで、大きい版が同じで、小さい版が、次のとおりのもの。
     ///   - 大きい版が `0`: 小さい版が、同じ。
     ///   - 大きい版が `1` 以上: `protocol` の小さい版が、`version` の小さい版以下。
@@ -689,7 +691,7 @@ impl Impl {
         self.leaves.mismatched(plugins, version)
     }
 
-    /// mismatched_message は版の合わないプラグインのメッセージ。プラグインの `protocol` と、`version` を含む。文は、この op の実装が決める
+    /// mismatched_message は版の合わないプラグインのメッセージ。プラグインの `protocol`（あれば）と、`version` を含む。文は、この op の実装が決める
     pub(crate) fn mismatched_message(&self, plugin: &Manifest, version: &String) -> Result<String, hozo_runtime::Error> {
         self.leaves.mismatched_message(plugin, version)
     }

@@ -226,9 +226,12 @@ pub trait Requirements {
     /// | 鍵 `name` が、ディレクトリの名前と違う | 分類 `Titled` の `Misnamed` | `MAN_REQ2` |
     /// 指している設計: hozo.config.rejected、hozo.config.titled、hozo.config.confined、hozo.config.installedOne、hozo.config.parsedOne
     fn config_req33(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req34 は、要求 hozo.config.Requirement.CONFIG_REQ34: 語彙を読むプラグイン（配線 `readers`）のうち、マニフェストの `protocol` が、IR の版と合わないもの（葉 `mismatched`）は、
-    /// 一つごとに、診断（`MAN_REQ1`。ファイルは、そのマニフェスト）にする（配線 `protocols`。決定 CONFIG_ADR11）。そのプラグインは、
-    /// 入っているものとして扱う。
+    /// config_req34 は、要求 hozo.config.Requirement.CONFIG_REQ34: op `protocols` は、マニフェストの `protocol` が、IR の版と合わないプラグイン（葉 `mismatched`）を、一つごとに、診断
+    /// （`MAN_REQ1`）にする（決定 CONFIG_ADR11）。
+    ///
+    /// - 確かめるのは、語彙を読むプラグイン（配線 `readers`。語彙を配らない、使うプラグインも含む）。
+    /// - 診断のファイルは、そのマニフェスト（葉 `manifestPath`）。
+    /// - 版の合わないプラグインも、入っているものとして扱う。
     /// 指している設計: hozo.config.reading、hozo.config.protocols
     fn config_req34(&self, t: &mut hozo_runtime::testing::Suite);
 }

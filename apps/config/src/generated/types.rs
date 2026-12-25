@@ -326,7 +326,7 @@ impl Transpiler {
     }
 }
 
-/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name`
+/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name`、`protocol`
 #[derive(Debug, Clone, PartialEq)]
 pub struct Manifest {
     /// プラグインの名前: マニフェストのあるディレクトリの名前
@@ -547,7 +547,7 @@ pub struct VocabularyFile {
     pub location: String,
     /// 診断と IR に出すパス: `hozo:plugin/<プラグインの名前>/<マニフェストからの相対パス>`
     pub path: String,
-    /// このファイルを挙げたマニフェストのパス（`SourceFile.path`）
+    /// このファイルを挙げたマニフェストのパス（葉 `manifestPath`）
     pub manifest: String,
 }
 
