@@ -72,40 +72,39 @@ fn projects_have_no_errors() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// `PROJECTS` が、リポジトリの `hozo.toml` のうち、テストの入力（`testdata`、`tests/rules`、コーパス）でないものと、同じであること。
+/// `PROJECTS` が、リポジトリの `hozo.toml` のあるディレクトリのうち、テストの入力（`testdata` の下、規則の例、コーパス）と、
+/// `.` で始まるディレクトリの下でないものと、同じであること。
 #[test]
-fn projects_are_all_listed() {
-    fn walk(dir: &Path, found: &mut Vec<PathBuf>) {
-        let skipped = [
-            "target",
-            "node_modules",
-            "testdata",
-            "corpus",
-            "rules",
-            ".git",
-        ];
+fn every_project_is_listed() {
+    /// テストの入力を置く、リポジトリのルートからのディレクトリ。
+    const INPUTS: &[&str] = &["apps/lint/tests/rules", "cli/tests/corpus"];
+    fn walk(root: &Path, dir: &Path, found: &mut Vec<String>) {
         for entry in std::fs::read_dir(dir).unwrap().flatten() {
             let path = entry.path();
             let name = entry.file_name();
-            if path.is_dir() && !skipped.contains(&name.to_str().unwrap_or_default()) {
-                walk(&path, found);
+            let name = name.to_str().unwrap_or_default();
+            let relative = path
+                .strip_prefix(root)
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .to_string();
+            let skipped = ["target", "node_modules", "testdata"].contains(&name)
+                || name.starts_with('.')
+                || INPUTS.contains(&relative.as_str());
+            if entry.file_type().unwrap().is_dir() {
+                if !skipped {
+                    walk(root, &path, found);
+                }
             } else if name == "hozo.toml" {
-                found.push(dir.to_path_buf());
+                let project = dir.strip_prefix(root).unwrap().to_str().unwrap();
+                found.push(if project.is_empty() { "." } else { project }.to_string());
             }
         }
     }
     let root = repository().canonicalize().unwrap();
     let mut found = Vec::new();
-    walk(&root, &mut found);
-    let mut found: Vec<String> = found
-        .iter()
-        .map(
-            |dir| match dir.strip_prefix(&root).unwrap().to_str().unwrap() {
-                "" => ".".to_string(),
-                relative => relative.to_string(),
-            },
-        )
-        .collect();
+    walk(&root, &root, &mut found);
     found.sort();
     let mut listed: Vec<String> = PROJECTS.iter().map(ToString::to_string).collect();
     listed.sort();
