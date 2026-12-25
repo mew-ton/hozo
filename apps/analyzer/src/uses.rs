@@ -75,12 +75,13 @@ impl<'d> Known<'d> {
         }
     }
 
-    /// 述語で決まる分類。
+    /// 述語で決まる分類。状態を対象にする分類は、ない（ANALYZER_REQ103）。
     fn predicate(&self, name: &str) -> Option<&'d Classify> {
         match self.first.get(name) {
-            Some((_, Decl::Classify(classify))) => {
-                Some(classify).filter(|classify| classify.decided_by == DecidedBy::Predicate)
-            }
+            Some((_, Decl::Classify(classify))) => Some(classify).filter(|classify| {
+                classify.decided_by == DecidedBy::Predicate
+                    && !matches!(classify.subject, ClassifySubject::States(_))
+            }),
             _ => None,
         }
     }
@@ -126,13 +127,10 @@ impl Found<'_, '_> {
         }
     }
 
-    /// 絞り込み型の、述語で決まる分類。状態を対象にする分類は、数えない。
+    /// 絞り込み型の、述語で決まる分類。
     fn narrowing(&mut self, type_: &Type) {
         let Type::Case(case) = type_ else { return };
-        let Some(classify) = self.known.predicate(&case.classify) else {
-            return;
-        };
-        if !matches!(classify.subject, ClassifySubject::States(_)) {
+        if let Some(classify) = self.known.predicate(&case.classify) {
             self.decl(&classify.name);
         }
     }

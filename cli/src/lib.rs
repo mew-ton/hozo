@@ -8,6 +8,7 @@ use hozo_common::generated::{Diagnostic, SourceFile};
 
 mod diagnostics;
 mod files;
+mod homes;
 mod leaves;
 #[rustfmt::skip]
 pub mod generated;
@@ -104,6 +105,24 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         namespaces: &Vec<String>,
     ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
         hozo_config::generated::Impl::aimed(self, loaded, scoped, namespaces)
+    }
+
+    fn homes(
+        &self,
+        scoped: &Vec<hozo_config::generated::Scoped>,
+        declared: &Vec<hozo_config::generated::Declared>,
+    ) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::homes(self, scoped, declared)
+    }
+
+    fn housed(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        scoped: &Vec<hozo_config::generated::Scoped>,
+        declared: &Vec<hozo_config::generated::Declared>,
+        abroad: &Vec<hozo_config::generated::Abroad>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::housed(self, loaded, scoped, declared, abroad)
     }
 
     fn others(
