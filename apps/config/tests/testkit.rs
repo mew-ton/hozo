@@ -1505,15 +1505,26 @@ fn unit_targets() {
     s.case(
         "soleBase: ベースが、一つもないか、二つ以上か、決まらない単位には、ない",
         || {
-            let with = |bases: &[&str], unprovided: &[&str]| {
+            let with = |bases: &[&str], change: &dyn Fn(&mut Resolved)| {
                 let mut found = material(unit(1, &["go"]), vec![]);
                 found.bases = strings(bases);
-                found.unprovided = strings(unprovided);
+                change(&mut found);
                 case(Config.sole_base(&found))
             };
-            assert_eq!(with(&[], &[]), None);
-            assert_eq!(with(&["go", "ts"], &[]), None);
-            assert_eq!(with(&["go"], &["nowhere"]), None);
+            assert_eq!(with(&[], &|_| {}), None);
+            assert_eq!(with(&["go", "ts"], &|_| {}), None);
+            assert_eq!(
+                with(&["go"], &|found| found.unprovided = strings(&["nowhere"])),
+                None
+            );
+            assert_eq!(
+                with(&["go"], &|found| found.contested = strings(&["twice"])),
+                None
+            );
+            assert_eq!(
+                with(&["go"], &|found| found.uninstalled = strings(&["gone"])),
+                None
+            );
         },
     );
     s.case(

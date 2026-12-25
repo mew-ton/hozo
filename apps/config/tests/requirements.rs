@@ -3077,13 +3077,18 @@ impl Requirements for Config {
                 assert_eq!(housed(&exact, &all, &[]), Vec::<String>::new());
                 let other = [user.clone(), housing(2, "b", "rust", &[A, B])];
                 assert_eq!(housed(&other, &all, &[]).len(), 1);
-                // より近い祖先の単位があれば、遠い祖先の単位は、その名前空間を出力しない
-                let far = [
-                    user,
-                    housing(2, "b", "go", &[A, B]),
-                    housing(3, "b.c", "rust", &[A, B]),
-                ];
-                assert_eq!(housed(&far, &all, &[]).len(), 1);
+            },
+        );
+        t.case(
+            "より近い祖先を namespace に書いた単位があれば、遠い祖先の単位は、その名前空間を出力しない。近い単位のベースが、決まらなくても",
+            || {
+                let all = [declared("a", A, &["b.c.M"]), declared("b.c", B, &[])];
+                let user = housing(1, "a", "go", &[A, B]);
+                let far = housing(2, "b", "go", &[A, B]);
+                let near = [user.clone(), far.clone(), housing(3, "b.c", "rust", &[A, B])];
+                assert_eq!(housed(&near, &all, &[]).len(), 1);
+                let unsettled = [user, far, scoped(scoping(3, "b.c", &[]), &[A, B])];
+                assert_eq!(housed(&unsettled, &all, &[]).len(), 1);
             },
         );
         t.case(
@@ -3206,9 +3211,10 @@ impl Requirements for Config {
         t.case(
             "op homes は、ベースの決まった単位が出力する名前空間と、そのベース。単位の順で、同じ組は、一度だけ",
             || {
-                let all = [declared("a", A, &[]), declared("b.c", B, &[]), declared("a", B, &[]), declared("", A, &[])];
+                let all = [declared("b.z", A, &[]), declared("a", A, &[]), declared("b.c", B, &[]), declared("b.d.e", B, &[]), declared("a", B, &[]), declared("", A, &[])];
                 let units = vec![
                     housing(1, "b", "go", &[A, B]),
+                    housing(1, "b.d", "go", &[A, B]),
                     housing(2, "a", "go", &[A]),
                     housing(3, "a", "go", &[B]),
                     housing(4, "a", "rust", &[B]),
@@ -3217,7 +3223,39 @@ impl Requirements for Config {
                 let got = hozo_config::ops().homes(&units, &all.to_vec());
                 let got = got.unwrap_or_else(|err| panic!("want no error, got {err}"));
                 let pairs: Vec<(&str, &str)> = got.iter().map(|home| (home.namespace.as_str(), home.base.as_str())).collect();
-                assert_eq!(pairs, vec![("b.c", "go"), ("a", "go"), ("a", "rust")]);
+                assert_eq!(pairs, vec![("b.z", "go"), ("b.c", "go"), ("b.d.e", "go"), ("a", "go"), ("a", "rust")]);
+            },
+        );
+        t.case(
+            "別のプロジェクトの宣言の診断は、単位と、プロジェクトと、名前空間の組ごとに、一つ。op の数え方は、読む側の宣言と同じ",
+            || {
+                let mut user = declared("a", A, &["b.M", "b.N", "b.M", "c.O"]);
+                for (used, project) in user.uses.iter_mut().zip([0, 0, 1, 0]) {
+                    used.project = Some(project);
+                }
+                let places = [abroad(Some(0), Some("../zero"), &[]), abroad(Some(1), Some("../one"), &[])];
+                let units = [housing(1, "a", "go", &[A])];
+                let got = housed(&units, &[user.clone()], &places);
+                assert_eq!(got.len(), 3, "{got:?}");
+                assert!(got[0].contains("../zero") && got[0].contains("b.M"), "{got:?}");
+                assert!(got[1].contains("../one") && got[1].contains("b.M"), "{got:?}");
+                assert!(got[2].contains("../zero") && got[2].contains("c.O"), "{got:?}");
+                let elsewhere = Declared { file: B.to_string(), ..as_op(user) };
+                let all = [declared("a", A, &[]), elsewhere];
+                assert_eq!(housed(&units, &all, &places), Vec::<String>::new());
+            },
+        );
+        t.case(
+            "プロジェクトの Abroad がなければ、そのプロジェクトの宣言は、確かめない。語彙の持ち主の Abroad の dir は、メッセージに使わない",
+            || {
+                let units = [housing(1, "a", "go", &[A])];
+                let foreign = from_project(declared("a", A, &["b.M"]), 2);
+                let other = abroad(Some(0), Some("../zero"), &[]);
+                assert_eq!(housed(&units, &[foreign], &[other]), Vec::<String>::new());
+                let owner = abroad(None, Some("plugins/http"), &[]);
+                let got = housed(&units, &[declared("a", A, &["b.M"])], &[owner]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert!(!got[0].contains("plugins/http"), "{got:?}");
             },
         );
         t.case(
