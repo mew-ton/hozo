@@ -675,7 +675,7 @@ fn strays(path: &str) -> bool {
     let mut depth = 0usize;
     for part in path.split('/') {
         match part {
-            "." => {}
+            "" | "." => {}
             ".." => match depth.checked_sub(1) {
                 Some(up) => depth = up,
                 None => return true,
