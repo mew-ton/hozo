@@ -57,9 +57,16 @@ impl generated::Leaves for Config {
         let sources = key("sources").unwrap_or_else(default_sources);
         let imports = key("imports").unwrap_or_default();
         let projects = key("projects").unwrap_or_default();
-        let plugin_dirs = key("plugin_dirs").unwrap_or_default();
-        let plugin_dirs = plugin_dirs.iter().map(|dir| folded(dir)).collect();
+        let written = key("plugin_dirs").unwrap_or_default();
         let vocabularies = key("vocabularies").unwrap_or_default();
+        let mut plugin_dirs = Vec::new();
+        for dir in &written {
+            if dir.starts_with('/') {
+                reject(format!("`hozo.plugin_dirs` の {dir:?} が、絶対パス"));
+            } else {
+                plugin_dirs.push(folded(dir));
+            }
+        }
         let mut limit = |name: &str, default: i64| -> i64 {
             let Some(value) = hozo.and_then(|hozo| hozo.get(name)) else {
                 return default;
@@ -646,9 +653,8 @@ impl generated::PathsCases for Config {
     }
 }
 
-/// パスの綴りを畳む: 空の要素と `.` を落とし、`<名前>/..` を消す。頭の `..` と、絶対パスの頭の `/` は残す（CONFIG_REQ5）。
+/// 相対パスの綴りを畳む: 空の要素と `.` を落とし、`<名前>/..` を消す。頭の `..` は残す（CONFIG_REQ5）。
 fn folded(path: &str) -> String {
-    let rooted = path.starts_with('/');
     let mut parts: Vec<&str> = Vec::new();
     for part in path.split('/') {
         match part {
@@ -656,14 +662,13 @@ fn folded(path: &str) -> String {
             ".." if parts.last().is_some_and(|last| *last != "..") => {
                 parts.pop();
             }
-            ".." if rooted => {}
             _ => parts.push(part),
         }
     }
-    match (rooted, parts.is_empty()) {
-        (true, _) => format!("/{}", parts.join("/")),
-        (false, true) => ".".to_string(),
-        (false, false) => parts.join("/"),
+    if parts.is_empty() {
+        ".".to_string()
+    } else {
+        parts.join("/")
     }
 }
 
