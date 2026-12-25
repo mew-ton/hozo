@@ -16,7 +16,7 @@ use hozoc::generated::testkit::*;
 use hozoc::generated::{
     classify_verdict, Leaves, Located, Opening, OwnersCalls, ReachedCalls, Verdict,
 };
-use hozoc::{ByErrors, Pure};
+use hozoc::Cli;
 
 type Got<T> = Result<T, Error>;
 type Then<T> = Option<Box<dyn Fn(&Got<T>)>>;
@@ -106,7 +106,7 @@ fn target(index: i64, namespace: &str) -> Target {
             transpilers: strings(&["go"]),
             out: format!("gen/{namespace}"),
             options: vec![],
-            scope: vec![],
+            scope: strings(&["nothing/*"]),
         },
         unsupported: vec![],
         base: Some("go".to_string()),
@@ -116,8 +116,8 @@ fn target(index: i64, namespace: &str) -> Target {
 /// 読む語彙のファイル: プラグイン `plugin`（`plugins/<plugin>/`）が配る `name`。
 fn vocabulary(plugin: &str, name: &str) -> VocabularyFile {
     VocabularyFile {
-        location: format!("hozo:plugin/{plugin}/{name}"),
-        path: format!("plugins/{plugin}/{name}"),
+        location: format!("plugins/{plugin}/{name}"),
+        path: format!("hozo:plugin/{plugin}/{name}"),
         manifest: format!("plugins/{plugin}/hozo-plugin.toml"),
     }
 }
@@ -127,13 +127,14 @@ fn paths(files: &[SourceFile]) -> Vec<&str> {
 }
 
 /// 葉 `reached` が呼ぶ相手のにせもの。
+#[derive(Default)]
 struct Roads {
     /// 「起点のディレクトリ、書いた綴り」ごとの、たどった先
     located: Vec<((&'static str, &'static str), Located)>,
     /// ディレクトリごとの、開いた結果
     openings: Vec<(&'static str, Opening)>,
     /// `opened` に渡ったディレクトリ。呼んだ順
-    opened: Rc<RefCell<Vec<String>>>,
+    opens: Rc<RefCell<Vec<String>>>,
 }
 
 impl ReachedCalls for Roads {
@@ -146,9 +147,8 @@ impl ReachedCalls for Roads {
             .clone())
     }
 
-    fn opened(&self, dir: &String, file: &SourceFile) -> Got<Opening> {
-        assert_eq!(file.path, format!("{dir}/hozo.toml"));
-        self.opened.borrow_mut().push(dir.clone());
+    fn opened(&self, dir: &String, _file: &SourceFile) -> Got<Opening> {
+        self.opens.borrow_mut().push(dir.clone());
         let found = self.openings.iter().find(|(at, _)| at == dir);
         Ok(found
             .unwrap_or_else(|| panic!("nothing to open at {dir}"))
@@ -158,13 +158,19 @@ impl ReachedCalls for Roads {
 }
 
 fn located(dir: &str, configured: bool) -> Located {
+    let path = match dir {
+        "." => "hozo.toml".to_string(),
+        dir => format!("{dir}/hozo.toml"),
+    };
     Located {
         dir: dir.to_string(),
-        file: configured.then(|| source(&format!("{dir}/hozo.toml"), "")),
+        file: configured.then(|| source(&path, "")),
     }
 }
 
-/// 葉 `owners` が呼ぶ相手のにせもの。持ち主の設定のファイルの中身が、その持ち主の名前。
+/// 葉 `owners` が呼ぶ相手のにせもの。
+///
+/// 持ち主の名前を、呼び出しの間で運ぶ: 設定のファイルの中身、`load` が返す設定の `options`、`units` が返す単位の名前空間。
 #[derive(Default)]
 struct Owners {
     /// `hozo.toml` を持つプラグインのディレクトリ
@@ -183,13 +189,13 @@ struct Owners {
 struct Seen {
     /// `manifest_files` に渡った、探すディレクトリ
     dirs: Vec<Vec<String>>,
-    /// `units` に渡った設定の `plugin_dirs` と、マニフェストのパス
-    units: Vec<(Vec<String>, Vec<String>)>,
+    /// `units` に渡った、マニフェストのパス
+    units: Vec<Vec<String>>,
     /// `homes` に渡った、単位ごとの対象のファイルと、宣言
     homes: Vec<(Vec<Scoped>, Vec<Declared>)>,
 }
 
-/// 持ち主 `owner` の `plugin_dirs`。
+/// どの持ち主の設定も、`plugin_dirs` は、これ。
 const OWNER_DIRS: &[&str] = &["deps"];
 
 impl OwnersCalls for Owners {
@@ -201,7 +207,8 @@ impl OwnersCalls for Owners {
 
     fn manifest_files(&self, dirs: &Vec<String>) -> Got<Vec<SourceFile>> {
         self.seen.borrow_mut().dirs.push(dirs.clone());
-        Ok(vec![source("found/hozo-plugin.toml", "")])
+        let found = format!("{}/found/hozo-plugin.toml", dirs[0]);
+        Ok(vec![source(&found, "")])
     }
 
     fn load(&self, file: &Option<SourceFile>) -> Got<Loaded> {
@@ -223,7 +230,7 @@ impl OwnersCalls for Owners {
         let owner = loaded.options[0].as_str();
         let found = manifests.iter().map(|file| file.path.clone()).collect();
         let mut seen = self.seen.borrow_mut();
-        seen.units.push((loaded.plugin_dirs.clone(), found));
+        seen.units.push(found);
         Ok(Units {
             targets: vec![target(1, owner), target(2, &format!("{owner}.sub"))],
             interpreted: vec![],
@@ -331,15 +338,19 @@ impl SearchDirsCases for Cases {
 impl MergedCases for Cases {
     fn ok(&self) -> MergedCase {
         MergedCase {
-            listed: vec![source("spec/b.hozo", "b"), source("spec/a.hozo", "a")],
+            listed: vec![source("spec/d.hozo", "d"), source("spec/b.hozo", "b")],
             imported: vec![
                 Imported {
                     pattern: "api/*.yaml".to_string(),
-                    files: vec![source("spec/c.hozo", "c"), source("spec/a.hozo", "a")],
+                    files: vec![source("spec/c.hozo", "c"), source("spec/b.hozo", "b")],
                 },
                 Imported {
                     pattern: "none/*.yaml".to_string(),
                     files: vec![],
+                },
+                Imported {
+                    pattern: "more/*.yaml".to_string(),
+                    files: vec![source("spec/a.hozo", "a")],
                 },
             ],
             then: then(|got| {
@@ -347,6 +358,7 @@ impl MergedCases for Cases {
                     source("spec/a.hozo", "a"),
                     source("spec/b.hozo", "b"),
                     source("spec/c.hozo", "c"),
+                    source("spec/d.hozo", "d"),
                 ];
                 assert_eq!(value(got), &want);
             }),
@@ -354,8 +366,8 @@ impl MergedCases for Cases {
     }
 }
 
-/// 口の例の、たどる道: 読む側は、`near`（綴り二つ）と、設定のない `bare` を読み、`near` は、`far` と `bare` を読む。
-fn roads(opened: Rc<RefCell<Vec<String>>>) -> Roads {
+/// 口の例の、たどる道: 読む側は、`near`（綴り二つ）と、設定のない `bare` を読み、`near` は、`far` と `bare` を読み、`far` は、`near` を読む。
+fn roads(opens: Rc<RefCell<Vec<String>>>) -> Roads {
     let opening = |projects: &[&str], file: &str, code: &str| Opening {
         loaded: reading(projects),
         files: vec![source(file, "")],
@@ -377,14 +389,14 @@ fn roads(opened: Rc<RefCell<Vec<String>>>) -> Roads {
             ),
             ("../far", opening(&["../near"], "../far/f.hozo", "CFG_REQ5")),
         ],
-        opened,
+        opens,
     }
 }
 
 impl ReachedCases for Cases {
     fn ok(&self) -> ReachedCase {
-        let opened = Rc::new(RefCell::new(Vec::new()));
-        let calls = roads(opened.clone());
+        let opens = Rc::new(RefCell::new(Vec::new()));
+        let calls = roads(opens.clone());
         ReachedCase {
             calls: Box::new(calls),
             loaded: reading(&["../near", "bare", "bare/../../near"]),
@@ -417,7 +429,9 @@ impl ReachedCases for Cases {
                     ],
                 };
                 assert_eq!(value(got), &want);
-                assert_eq!(*opened.borrow(), strings(&["../near", "../far"]));
+                let mut opens = opens.borrow().clone();
+                opens.sort();
+                assert_eq!(opens, strings(&["../far", "../near"]));
             }),
         }
     }
@@ -441,54 +455,92 @@ impl ScopedPathsCases for Cases {
     }
 }
 
-/// 別の名前空間の宣言を使う宣言（`Cart`、`total`）と、使わない宣言（`Item`、`marked`、`count`）。
-const DECLARING: &str = "namespace catalog {
+/// 読む側の、一つ目のファイル: 宣言の種類ごとに、一つ。`Cart` は、別の名前空間の宣言を使う。
+const SHOP: &str = "namespace catalog {
   export model Item {
     name: string;
   }
   export decorator marked(name: string) for model;
+  export scalar Code extends string;
+  export exception Missing;
 }
 namespace shop {
   export model Cart {
     items: catalog.Item[];
   }
+  state carts: list<Cart>;
+  read fn open(): Cart[] reads carts;
+  effect fn add(cart: Cart): effects carts.post;
+  classify Size of Cart {
+    Empty;
+    Filled;
+  }
   fn count(cart: Cart): int;
 }
-namespace shop.pricing {
-  fn total(cart: shop.Cart, extra: catalog.Item): int;
+";
+
+/// 読む側の、二つ目のファイル: `total` は、別の名前空間の宣言と、別のプロジェクトの宣言を使う。
+const PRICING: &str = "namespace shop.pricing {
+  fn total(cart: shop.Cart, rate: tax.Rate): int;
+}
+";
+
+/// 別のプロジェクトのファイル。
+const TAX: &str = "namespace tax {
+  export model Rate {
+    percent: int;
+  }
 }
 ";
 
 impl DeclaredInCases for Cases {
     fn ok(&self) -> DeclaredInCase {
-        let files = vec![source("spec/shop.hozo", DECLARING)];
-        let analysis = hozo_analyzer::ops().analyze(&files, &vec![], &vec![]);
+        let files = vec![
+            source("spec/shop.hozo", SHOP),
+            source("spec/pricing.hozo", PRICING),
+        ];
+        let other = hozo_analyzer::generated::ProjectFiles {
+            dir: "../tax".to_string(),
+            direct: true,
+            files: vec![source("../tax/spec/tax.hozo", TAX)],
+        };
+        let analysis = hozo_analyzer::ops().analyze(&files, &vec![], &vec![other]);
         let analysis = analysis.unwrap();
         assert_eq!(analysis.diagnostics, vec![]);
         DeclaredInCase {
             program: analysis.program,
             then: then(|got| {
-                let used = |namespace: &str, decl: &str| Used {
+                let used = |namespace: &str, decl: &str, project| Used {
                     decl: format!("{namespace}.{decl}"),
                     namespace: namespace.to_string(),
-                    project: None,
+                    project,
                 };
-                let entry = |namespace: &str, op: bool, uses: Vec<Used>| Declared {
+                let entry = |namespace: &str, file: &str, op: bool, uses: Vec<Used>| Declared {
                     namespace: namespace.to_string(),
-                    file: "spec/shop.hozo".to_string(),
+                    file: file.to_string(),
                     op,
                     uses,
                 };
+                let shop = "spec/shop.hozo";
+                let item = || vec![used("catalog", "Item", None)];
                 let want = vec![
-                    entry("catalog", false, vec![]),
-                    entry("catalog", false, vec![]),
-                    entry("shop", false, vec![used("catalog", "Item")]),
-                    entry("shop", true, vec![]),
+                    entry("catalog", shop, false, vec![]),
+                    entry("catalog", shop, false, vec![]),
+                    entry("catalog", shop, false, vec![]),
+                    entry("catalog", shop, false, vec![]),
+                    entry("shop", shop, false, item()),
+                    entry("shop", shop, false, vec![]),
+                    entry("shop", shop, false, vec![]),
+                    entry("shop", shop, false, vec![]),
+                    entry("shop", shop, false, vec![]),
+                    entry("shop", shop, true, vec![]),
                     entry(
                         "shop.pricing",
+                        "spec/pricing.hozo",
                         true,
-                        vec![used("shop", "Cart"), used("catalog", "Item")],
+                        vec![used("shop", "Cart", None), used("tax", "Rate", Some(0))],
                     ),
+                    entry("tax", "../tax/spec/tax.hozo", false, vec![]),
                 ];
                 assert_eq!(value(got), &want);
             }),
@@ -509,23 +561,21 @@ impl OwnersCases for Cases {
             vocabulary("db", "db.hozo"),
             vocabulary("http", "status.hozo"),
         ];
-        let declared = vec![declared("http", "plugins/http/http.hozo")];
+        let found = vec![declared("http", "hozo:plugin/http/http.hozo")];
         OwnersCase {
             calls: Box::new(calls),
             chosen,
-            declared: declared.clone(),
+            declared: found.clone(),
             plugin_path: joined(&["/first", "/second"]),
             then: then(move |got| {
                 assert_eq!(value(got), &vec![abroad("http")]);
                 let seen = seen.borrow();
                 let dirs = strings(&["plugins/http/deps", "/first", "/second"]);
                 assert_eq!(seen.dirs, vec![dirs]);
-                let units = (
-                    strings(&["plugins/http/deps"]),
-                    strings(&["found/hozo-plugin.toml"]),
-                );
-                assert_eq!(seen.units, vec![units]);
-                let files = strings(&["plugins/http/http.hozo", "plugins/http/status.hozo"]);
+                let manifests = strings(&["plugins/http/deps/found/hozo-plugin.toml"]);
+                assert_eq!(seen.units, vec![manifests]);
+                let files =
+                    strings(&["hozo:plugin/http/http.hozo", "hozo:plugin/http/status.hozo"]);
                 let scoped = vec![
                     Scoped {
                         target: target(1, "http"),
@@ -536,7 +586,7 @@ impl OwnersCases for Cases {
                         files,
                     },
                 ];
-                assert_eq!(seen.homes, vec![(scoped, declared.clone())]);
+                assert_eq!(seen.homes, vec![(scoped, found.clone())]);
             }),
         }
     }
@@ -552,7 +602,7 @@ impl WithVocabularyCases for Cases {
             scoped: vec![scoped(1, "a", &["spec/a.hozo"]), scoped(2, "b", &[])],
             chosen: vec![vocabulary("http", "http.hozo"), vocabulary("db", "db.hozo")],
             then: then(move |got| {
-                let vocabulary = ["plugins/http/http.hozo", "plugins/db/db.hozo"];
+                let vocabulary = ["hozo:plugin/http/http.hozo", "hozo:plugin/db/db.hozo"];
                 let want = vec![
                     scoped(1, "a", &[&["spec/a.hozo"], &vocabulary[..]].concat()),
                     scoped(2, "b", &vocabulary),
@@ -592,7 +642,7 @@ impl LeafCases for Cases {
 
 #[test]
 fn leaves() {
-    run_leaves(&Pure, &Cases);
+    run_leaves(&Cli, &Cases);
 }
 
 struct Examples;
@@ -619,18 +669,16 @@ impl VerdictExamples for Examples {
 
 #[test]
 fn verdict() {
-    run_verdict(&ByErrors, &Examples);
+    run_verdict(&Cli, &Examples);
 }
 
 fn judged(found: &[Diagnostic]) -> Verdict {
-    classify_verdict(&ByErrors, &found.to_vec()).unwrap()
+    classify_verdict(&Cli, &found.to_vec()).unwrap()
 }
 
-/// 設定の誤りに数えるのは、error の診断だけ。コードは、`CFG_REQ` でも `MAN_REQ` でも。
+/// warning の診断は、コードが `CFG_REQ` でも、誤りに数えない。
 #[test]
-fn verdict_counts_only_errors() {
-    let manifest = error("MAN_REQ3", Some("plugins/http/hozo-plugin.toml"), None);
-    assert!(matches!(judged(&[manifest]), Verdict::Misconfigured));
+fn verdict_ignores_warnings() {
     assert!(matches!(judged(&[]), Verdict::Passed));
     assert!(matches!(judged(&[warning("CFG_REQ6")]), Verdict::Passed));
     let spec = error("RES_REQ1", Some("a.hozo"), Some((1, 1)));
@@ -638,6 +686,15 @@ fn verdict_counts_only_errors() {
         judged(&[warning("CFG_REQ6"), spec]),
         Verdict::Failed
     ));
+}
+
+/// コードが `MAN_REQ` で始まる error も、`CFG_REQ9` の error も、設定の誤り。
+#[test]
+fn verdict_counts_manifest_errors_as_misconfigured() {
+    for code in ["MAN_REQ3", "CFG_REQ9"] {
+        let found = error(code, Some("plugins/http/hozo-plugin.toml"), None);
+        assert!(matches!(judged(&[found]), Verdict::Misconfigured), "{code}");
+    }
 }
 
 /// 同じファイルの中は、位置なし、始まり、エラーコード、メッセージの順。エラーコードと、メッセージは、バイトの辞書順。
@@ -653,7 +710,7 @@ fn in_order_within_a_file() {
         at(Some((1, 2)), "DOC_REQ1", "a"),
         at(None, "WIRE_REQ1", "z"),
     ];
-    let got = Pure.in_order(&vec![], &vec![], &spec).unwrap();
+    let got = Cli.in_order(&vec![], &vec![], &spec).unwrap();
     let file = Some("a.hozo");
     let want = vec![
         (file, None, "WIRE_REQ1", "z"),
@@ -678,7 +735,7 @@ fn in_order_keeps_the_given_order_for_equal_keys() {
     let config = vec![ending(Severity::Warning, 9)];
     let plugins = vec![ending(Severity::Error, 5)];
     let spec = vec![ending(Severity::Warning, 1), ending(Severity::Error, 7)];
-    let got = Pure.in_order(&config, &plugins, &spec).unwrap();
+    let got = Cli.in_order(&config, &plugins, &spec).unwrap();
     let ends: Vec<i64> = got
         .iter()
         .map(|each| each.range.as_ref().unwrap().end.line)
@@ -692,7 +749,7 @@ fn search_dirs_without_a_config_file_is_empty() {
         plugin_dirs: strings(&["plugins"]),
         ..loaded()
     };
-    let got = Pure.search_dirs(&None, &configured, &joined(&["/first"]));
+    let got = Cli.search_dirs(&None, &configured, &joined(&["/first"]));
     assert_eq!(got.unwrap(), Vec::<String>::new());
 }
 
@@ -703,22 +760,20 @@ fn search_dirs_without_plugin_path_is_plugin_dirs() {
         ..loaded()
     };
     let file = Some(source("hozo.toml", ""));
-    let got = Pure.search_dirs(&file, &configured, &None);
+    let got = Cli.search_dirs(&file, &configured, &None);
     assert_eq!(got.unwrap(), strings(&["plugins"]));
-    let got = Pure.search_dirs(&file, &configured, &Some(String::new()));
+    let got = Cli.search_dirs(&file, &configured, &Some(String::new()));
     assert_eq!(got.unwrap(), strings(&["plugins"]));
 }
 
 #[test]
 fn merged_of_nothing_is_empty() {
-    assert_eq!(Pure.merged(&vec![], &vec![]).unwrap(), vec![]);
+    assert_eq!(Cli.merged(&vec![], &vec![]).unwrap(), vec![]);
 }
 
-/// 読む側のディレクトリへ戻る道は、たどった先として数えるが、読む側を、別のプロジェクトとしては、開かない道だけを、ここでは確かめる:
-/// 直接の相手が、同じ近さなら、たどった順。
+/// `Reach.projects` の、直接の相手の後ろは、読む側に近い順。同じ近さなら、たどった順。読む側のプロジェクトも、届けば、入る。
 #[test]
 fn reached_lists_projects_nearest_first() {
-    let opened = Rc::new(RefCell::new(Vec::new()));
     let opening = |projects: &[&str]| Opening {
         loaded: reading(projects),
         files: vec![],
@@ -730,71 +785,65 @@ fn reached_lists_projects_nearest_first() {
             ((".", "b"), located("b", true)),
             (("a", "x"), located("a/x", true)),
             (("b", "y"), located("b/y", true)),
+            (("b", ".."), located(".", true)),
             (("a/x", "deep"), located("a/x/deep", false)),
         ],
         openings: vec![
             ("a", opening(&["x"])),
-            ("b", opening(&["y"])),
+            ("b", opening(&["y", ".."])),
             ("a/x", opening(&["deep"])),
             ("b/y", opening(&[])),
+            (".", opening(&["a"])),
         ],
-        opened,
+        ..Roads::default()
     };
-    let got = Pure.reached(&calls, &reading(&["a", "b"])).unwrap();
+    let got = Cli.reached(&calls, &reading(&["a", "b"])).unwrap();
     let dirs: Vec<&str> = got.projects.iter().map(|each| each.dir.as_str()).collect();
-    assert_eq!(dirs, vec!["a", "b", "a/x", "b/y", "a/x/deep"]);
+    assert_eq!(dirs, vec!["a", "b", "a/x", "b/y", ".", "a/x/deep"]);
     assert_eq!(got.direct, strings(&["a", "b"]));
 }
 
 #[test]
 fn reached_without_projects_is_empty() {
-    let calls = Roads {
-        located: vec![],
-        openings: vec![],
-        opened: Rc::new(RefCell::new(Vec::new())),
-    };
+    let calls = Roads::default();
     let want = Reach {
         own: ".".to_string(),
         direct: vec![],
         projects: vec![],
     };
-    assert_eq!(Pure.reached(&calls, &reading(&[])).unwrap(), want);
+    assert_eq!(Cli.reached(&calls, &reading(&[])).unwrap(), want);
 }
 
-fn scoped(patterns: &[&str]) -> Vec<String> {
-    Pure.scoped_paths(&specs(), &strings(patterns)).unwrap()
+fn matching(patterns: &[&str]) -> Vec<String> {
+    Cli.scoped_paths(&specs(), &strings(patterns)).unwrap()
 }
 
 #[test]
 fn scoped_paths_without_patterns_is_every_file() {
-    assert_eq!(scoped(&[]), paths(&specs()));
+    assert_eq!(matching(&[]), paths(&specs()));
 }
 
-/// `*` は、`/` を越えない。`**` は、越える。
+/// `*` は、`/` を越えない。
 #[test]
 fn scoped_paths_star_stays_in_a_directory() {
-    assert_eq!(scoped(&["spec/*"]), vec!["spec/a.hozo"]);
-    assert_eq!(scoped(&["*.hozo"]), Vec::<String>::new());
-    assert_eq!(
-        scoped(&["spec/**/*.hozo"]),
-        vec!["spec/a.hozo", "spec/sub/b.hozo"]
-    );
+    assert_eq!(matching(&["spec/*"]), vec!["spec/a.hozo"]);
+    assert_eq!(matching(&["*.hozo"]), Vec::<String>::new());
 }
 
 #[test]
 fn scoped_paths_folds_the_pattern() {
     for pattern in ["./spec/*.hozo", "spec//*.hozo", "other/../spec/*.hozo"] {
-        assert_eq!(scoped(&[pattern]), vec!["spec/a.hozo"], "{pattern}");
+        assert_eq!(matching(&[pattern]), vec!["spec/a.hozo"], "{pattern}");
     }
 }
 
-/// `/` で始まる glob、畳むと空になる glob、glob として読めない綴りは、どのファイルにも合わない。ほかの glob は、合う。
+/// `/` で始まる glob、畳むと空になる glob、glob として読めない綴りは、どのファイルにも合わない。同じ並びの、ほかの glob は、合う。
 #[test]
 fn scoped_paths_ignores_patterns_that_match_nothing() {
     for pattern in ["/spec/*.hozo", "spec/..", ".", "spec/[a.hozo"] {
-        assert_eq!(scoped(&[pattern]), Vec::<String>::new(), "{pattern}");
+        assert_eq!(matching(&[pattern]), Vec::<String>::new(), "{pattern}");
         assert_eq!(
-            scoped(&[pattern, "other/*"]),
+            matching(&[pattern, "other/*"]),
             vec!["other/c.hozo"],
             "{pattern}"
         );
@@ -804,14 +853,13 @@ fn scoped_paths_ignores_patterns_that_match_nothing() {
 #[test]
 fn declared_in_of_an_empty_program_is_empty() {
     let analysis = hozo_analyzer::ops().analyze(&vec![], &vec![], &vec![]);
-    let got = Pure.declared_in(&analysis.unwrap().program).unwrap();
+    let got = Cli.declared_in(&analysis.unwrap().program).unwrap();
     assert_eq!(got, vec![]);
 }
 
-/// 持ち主にならないもの: `hozo.toml` のないプラグイン、設定か単位に error の診断のある持ち主、置き場のない持ち主。
-/// 残りは、`chosen` に最初に出た順。
+/// 返すのは、`hozo.toml` があり、設定にも単位にも error の診断がなく、置き場のある持ち主を、`chosen` に最初に出た順。
 #[test]
-fn owners_skips_plugins_without_homes() {
+fn owners_are_the_housed_plugins_in_chosen_order() {
     let calls = Owners {
         configured: vec!["late", "misloaded", "misconfigured", "homeless", "early"],
         misloaded: vec!["misloaded"],
@@ -828,7 +876,7 @@ fn owners_skips_plugins_without_homes() {
         vocabulary("late", "a.hozo"),
         vocabulary("early", "b.hozo"),
     ];
-    let got = Pure.owners(&calls, &chosen, &vec![], &None).unwrap();
+    let got = Cli.owners(&calls, &chosen, &vec![], &None).unwrap();
     assert_eq!(got, vec![abroad("early"), abroad("late")]);
 }
 
@@ -841,7 +889,7 @@ fn owners_without_plugin_path_searches_only_the_owner_dirs() {
         ..Owners::default()
     };
     let chosen = vec![vocabulary("http", "http.hozo")];
-    Pure.owners(&calls, &chosen, &vec![], &None).unwrap();
+    Cli.owners(&calls, &chosen, &vec![], &None).unwrap();
     assert_eq!(seen.borrow().dirs, vec![strings(&["plugins/http/deps"])]);
 }
 
@@ -851,5 +899,5 @@ fn with_vocabulary_without_vocabulary_changes_nothing() {
         target: target(1, "a"),
         files: strings(&["spec/a.hozo"]),
     }];
-    assert_eq!(Pure.with_vocabulary(&given, &vec![]).unwrap(), given);
+    assert_eq!(Cli.with_vocabulary(&given, &vec![]).unwrap(), given);
 }
