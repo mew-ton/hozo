@@ -2881,6 +2881,27 @@ namespace hozo.analyzer {
      * 配線が呼ぶ op は、呼び出しの名前が指す op。
      */
     ANALYZER_REQ103;
+
+    /**
+     * 絞り込んだ型から、自分に戻る宣言は、宣言ごとに、診断にする: 重要度は error、コードは `TYPE_REQ25`、位置は、宣言の名前。
+     *
+     * - 宣言は、`Requirement.ANALYZER_REQ39` の model と union。その場で書いた model は、それを書いた union として数える。
+     * - 当たる宣言は、`fields`、`index` の `value`、`arms` のどれかの型が、`CaseType` を通って model か union を指し、そこから
+     *   宣言を辿って、自分に着くもの。
+     * - 型が指す宣言は、`OptionalType`、`ArrayType`、`CaseType` の中の `RefType` が指す宣言。代わり（`language.IRSpec.Missing`）を
+     *   含む型は、どの宣言も指さない。
+     * - 診断の並びは、宣言の順（`Requirement.ANALYZER_REQ39`）で、`Requirement.ANALYZER_REQ39` の診断の後ろ。
+     */
+    ANALYZER_REQ104;
+
+    /**
+     * 型で決まる分類（`Requirement.ANALYZER_REQ43` の `decidedBy` が `type`）の `as T` のうち、前に書いたケースの `as T` と、共通の
+     * 値があるものは、診断にする: 重要度は error、コードは `CLS_REQ12`、位置は、`T` の型の式の、最初の字句。
+     *
+     * - 共通の値があるのは、一方の `by` だけが `presence` のとき。
+     * - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ90` の診断の後ろ。
+     */
+    ANALYZER_REQ105;
   }
 
   // ---- 外に見せる値 ----
@@ -2970,6 +2991,8 @@ namespace hozo.analyzer {
     TYPE_REQ12;
     /** `Requirement.ANALYZER_REQ39` */
     TYPE_REQ18;
+    /** `Requirement.ANALYZER_REQ104` */
+    TYPE_REQ25;
     /** `Requirement.ANALYZER_REQ54` */
     TYPE_REQ17;
     /** `Requirement.ANALYZER_REQ42` */
@@ -2990,6 +3013,8 @@ namespace hozo.analyzer {
     CLS_REQ8;
     /** `Requirement.ANALYZER_REQ51` */
     CLS_REQ11;
+    /** `Requirement.ANALYZER_REQ105` */
+    CLS_REQ12;
     /** `Requirement.ANALYZER_REQ90` */
     CLS_REQ10;
     /** `Requirement.ANALYZER_REQ35` */
@@ -3502,13 +3527,20 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ39)
   fn validFiniteDecls(names: Names): list<ParseError on Rule.TYPE_REQ18>;
 
-  /** 値を、有限に作れない宣言の診断 */
-  @prd.satisfies(Requirement.ANALYZER_REQ39)
+  /** 絞り込んだ型から、自分に戻る宣言を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ104)
+  fn validNarrowedCycles(names: Names): list<ParseError on Rule.TYPE_REQ25>;
+
+  /** 自分に戻る宣言の誤りの診断: 値を有限に作れないもの、絞り込んだ型から戻るものの順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ39, Requirement.ANALYZER_REQ104)
   fn finitenessDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val loops = validFiniteDecls(names);
+    val narrowed = validNarrowedCycles(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val error of loops) {
-      diagnostics collect diagnostic(error);
+    for (val part of [loops, narrowed]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
     }
     return diagnostics;
   }
@@ -3607,22 +3639,30 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ90)
   fn validExceptionCases(names: Names): list<ParseError on Rule.CLS_REQ10>;
 
-  /** classify のケースの誤りの診断: `as` の前、`as` の後ろの型、フォールバックケースと `as none`、`any exception as …` の順 */
+  /** 型で決まる分類の、前に書いたケースと、共通の値があるケースを探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ105)
+  fn validDisjointCases(names: Names): list<ParseError on Rule.CLS_REQ12>;
+
+  /**
+   * classify のケースの誤りの診断: `as` の前、`as` の後ろの型、フォールバックケースと `as none`、`any exception as …`、共通の値の順
+   */
   @prd.satisfies(
     Requirement.ANALYZER_REQ46,
     Requirement.ANALYZER_REQ47,
     Requirement.ANALYZER_REQ48,
     Requirement.ANALYZER_REQ50,
     Requirement.ANALYZER_REQ51,
-    Requirement.ANALYZER_REQ90
+    Requirement.ANALYZER_REQ90,
+    Requirement.ANALYZER_REQ105
   )
   fn caseDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val subjects = validCaseSubjects(names);
     val types = validCaseTypes(names);
     val remainders = validRemainderCases(names);
     val exceptions = validExceptionCases(names);
+    val overlaps = validDisjointCases(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [subjects, types, remainders, exceptions]) {
+    for (val part of [subjects, types, remainders, exceptions, overlaps]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }

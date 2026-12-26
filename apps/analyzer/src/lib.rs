@@ -268,6 +268,10 @@ impl generated::Leaves for Analyzer {
         Ok(classifies::valid_exception_cases(names))
     }
 
+    fn valid_disjoint_cases(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(classifies::valid_disjoint_cases(names))
+    }
+
     fn valid_decorator_decls(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(decorators::valid_decorator_decls(names))
     }
@@ -310,6 +314,10 @@ impl generated::Leaves for Analyzer {
 
     fn valid_finite_decls(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(finite::valid_finite_decls(names))
+    }
+
+    fn valid_narrowed_cycles(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(finite::valid_narrowed_cycles(names))
     }
 
     fn valid_union_members(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
@@ -472,6 +480,9 @@ impl generated::RuleCases for Analyzer {
     fn type_req18(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq18)
     }
+    fn type_req25(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq25)
+    }
     fn type_req1(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq1)
     }
@@ -592,6 +603,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn cls_req11(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq11)
+    }
+    fn cls_req12(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq12)
     }
     fn type_req17(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq17)

@@ -22,9 +22,8 @@ type finiteEdge struct {
 	to   *finiteNode
 }
 
-// checkFiniteTypes は TYPE_REQ18（必須フィールド・union アーム経由で自己循環し有限値を作れない型）を検査する。
-// 不動点計算で有限値を持てる型を確定し、残った強連結成分ごとに先頭の宣言で 1 件だけ報告する。
-func (a *analyzer) checkFiniteTypes() {
+// finiteNodes は model（合成 model を含む）とアームを持つ union を、FQN の表と宣言順の並びで返す。
+func (a *analyzer) finiteNodes() (map[string]*finiteNode, []*finiteNode) {
 	nodes := map[string]*finiteNode{}
 	bodySpan := map[*ir.Model]source.Span{}
 	for _, j := range a.bodies {
@@ -65,7 +64,13 @@ func (a *analyzer) checkFiniteTypes() {
 		}
 		return x.fqn < y.fqn
 	})
+	return nodes, order
+}
 
+// checkFiniteTypes は TYPE_REQ18（必須フィールド・union アーム経由で自己循環し有限値を作れない型）を検査する。
+// 不動点計算で有限値を持てる型を確定し、残った強連結成分ごとに先頭の宣言で 1 件だけ報告する。
+func (a *analyzer) checkFiniteTypes() {
+	nodes, order := a.finiteNodes()
 	target := func(t ir.Type) *finiteNode {
 		for {
 			switch tt := t.(type) {
@@ -164,6 +169,69 @@ func (a *analyzer) checkFiniteTypes() {
 		a.errorf("TYPE_REQ18", start.span,
 			"%s %s は、値を、有限に作れない（%s と辿って、自分に戻る）。輪の上のフィールドを、省略できる型（T?）か、並び（T[]）にするか、union に、戻らないアームを足す",
 			finiteKind(start), start.fqn, strings.Join(steps, " → ")).Related = rel
+	}
+}
+
+// checkNarrowedCycles は TYPE_REQ25（絞り込んだ型から自分に戻る宣言）を検査する。
+// TYPE_REQ18 と違い、T? と T[] とインデックスの値も辿る。
+func (a *analyzer) checkNarrowedCycles() {
+	nodes, order := a.finiteNodes()
+	target := func(t ir.Type) (to *finiteNode, narrowed bool) {
+		for {
+			switch tt := t.(type) {
+			case ir.CaseType:
+				t, narrowed = tt.Of, true
+			case ir.OptionalType:
+				t = tt.Of
+			case ir.ArrayType:
+				t = tt.Of
+			case ir.RefType:
+				return nodes[tt.Target], narrowed
+			default:
+				return nil, false
+			}
+		}
+	}
+	links := func(n *finiteNode, narrowedOnly bool) (out []finiteEdge) {
+		add := func(name string, t ir.Type) {
+			if to, narrowed := target(t); to != nil && (narrowed || !narrowedOnly) {
+				out = append(out, finiteEdge{step: n.fqn + "." + name, to: to})
+			}
+		}
+		if n.model != nil {
+			for _, f := range n.model.Fields {
+				add(f.Name, f.Type)
+			}
+			if x := n.model.Index; x != nil {
+				add("["+x.Name+"]", x.Value)
+			}
+			return out
+		}
+		for _, arm := range n.union.Arms {
+			add(arm.Name, arm.Type)
+		}
+		return out
+	}
+	all := func(n *finiteNode) []finiteEdge { return links(n, false) }
+
+	reported := map[*finiteNode]bool{}
+	for _, n := range order {
+		for _, e := range links(n, true) {
+			if e.to != n && !finiteReach(e.to, all)[n] {
+				continue
+			}
+			at := n
+			if n.model != nil && n.model.SynthesizedFrom != nil {
+				at = nodes[*n.model.SynthesizedFrom]
+			}
+			if at != nil && !reported[at] {
+				reported[at] = true
+				a.errorf("TYPE_REQ25", at.span,
+					"%s %s は、%s の絞り込んだ型（T on C.K）から辿って、自分に戻る。輪の中には、絞り込んだ型を書けない。絞り込む前の型で持ち、絞り込みは op の引数に書く",
+					finiteKind(at), at.fqn, e.step)
+			}
+			break
+		}
 	}
 }
 

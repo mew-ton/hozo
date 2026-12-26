@@ -14,7 +14,7 @@ namespace a {
 
   // scalar を挟んでも、絞り込んでも、戻る先は同じ
   classify Kind of G { Odd: G as G; Even: G as G; }
-  model F { g: G on Kind.Odd; }        // ERROR: TYPE_REQ18
+  model F { g: G on Kind.Odd; }        // ERROR: TYPE_REQ18 // ERROR: TYPE_REQ25
   model G { f: F; }
 }
 namespace b {

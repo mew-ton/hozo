@@ -228,6 +228,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validFiniteDecls"))
     }
 
+    /// valid_narrowed_cycles は絞り込んだ型から、自分に戻る宣言を探す
+    fn valid_narrowed_cycles(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validNarrowedCycles"))
+    }
+
     /// built は IR を組む
     fn built(&self, calls: &dyn BuiltCalls, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.built"))
@@ -271,6 +276,11 @@ pub trait Leaves {
     /// valid_exception_cases は例外の分類の、`any exception as …` の数が合わないケースと、前に書いた名前と同じ例外を指す名前と、ほかの分類の `any exception as …` を探す
     fn valid_exception_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validExceptionCases"))
+    }
+
+    /// valid_disjoint_cases は型で決まる分類の、前に書いたケースと、共通の値があるケースを探す
+    fn valid_disjoint_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validDisjointCases"))
     }
 
     /// valid_narrowed_types は絞り込んだ型のうち、ケースが、一つの classify の、重ならないケースでないものと、絞り込む前の型が、classify の対象の型の部分集合でないものを探す
@@ -634,6 +644,11 @@ impl Impl {
         self.leaves.valid_finite_decls(names)
     }
 
+    /// valid_narrowed_cycles は絞り込んだ型から、自分に戻る宣言を探す
+    pub(crate) fn valid_narrowed_cycles(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_narrowed_cycles(names)
+    }
+
     /// built は IR を組む
     pub(crate) fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         self.leaves.built(self, names)
@@ -677,6 +692,11 @@ impl Impl {
     /// valid_exception_cases は例外の分類の、`any exception as …` の数が合わないケースと、前に書いた名前と同じ例外を指す名前と、ほかの分類の `any exception as …` を探す
     pub(crate) fn valid_exception_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_exception_cases(names)
+    }
+
+    /// valid_disjoint_cases は型で決まる分類の、前に書いたケースと、共通の値があるケースを探す
+    pub(crate) fn valid_disjoint_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_disjoint_cases(names)
     }
 
     /// valid_narrowed_types は絞り込んだ型のうち、ケースが、一つの classify の、重ならないケースでないものと、絞り込む前の型が、classify の対象の型の部分集合でないものを探す

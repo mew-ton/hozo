@@ -165,12 +165,15 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// finiteness_diagnostics は値を、有限に作れない宣言の診断
+    /// finiteness_diagnostics は自分に戻る宣言の誤りの診断: 値を有限に作れないもの、絞り込んだ型から戻るものの順
     pub(crate) fn finiteness_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let loops: Vec<ParseError> = self.valid_finite_decls(&names)?;
+        let narrowed: Vec<ParseError> = self.valid_narrowed_cycles(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for error in loops.iter() {
-            diagnostics.push(self.diagnostic(&error)?);
+        for part in vec![<Vec<ParseError>>::clone(&loops), <Vec<ParseError>>::clone(&narrowed)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
@@ -201,14 +204,15 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// case_diagnostics は classify のケースの誤りの診断: `as` の前、`as` の後ろの型、フォールバックケースと `as none`、`any exception as …` の順
+    /// case_diagnostics は classify のケースの誤りの診断: `as` の前、`as` の後ろの型、フォールバックケースと `as none`、`any exception as …`、共通の値の順
     pub(crate) fn case_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let subjects: Vec<ParseError> = self.valid_case_subjects(&names)?;
         let types: Vec<ParseError> = self.valid_case_types(&names)?;
         let remainders: Vec<ParseError> = self.valid_remainder_cases(&names)?;
         let exceptions: Vec<ParseError> = self.valid_exception_cases(&names)?;
+        let overlaps: Vec<ParseError> = self.valid_disjoint_cases(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<ParseError>>::clone(&subjects), <Vec<ParseError>>::clone(&types), <Vec<ParseError>>::clone(&remainders), <Vec<ParseError>>::clone(&exceptions)].iter() {
+        for part in vec![<Vec<ParseError>>::clone(&subjects), <Vec<ParseError>>::clone(&types), <Vec<ParseError>>::clone(&remainders), <Vec<ParseError>>::clone(&exceptions), <Vec<ParseError>>::clone(&overlaps)].iter() {
             for error in part.iter() {
                 diagnostics.push(self.diagnostic(&error)?);
             }
