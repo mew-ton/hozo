@@ -31,9 +31,11 @@ var (
 
 	pluginProjects = []string{"cli", "db", "go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid", "http", "rust", "rust-cli", "rust-design", "rust-valid", "valid"}
 	languageDirs   = []string{filepath.Join("plugins", "language", "go", "ir"), filepath.Join("plugins", "language", "go", "plugin")}
-	languageUsers  = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli", mainDir}
+	// languageRust は Go のコンパイル検証の対象外で、生成されたことだけを確かめて反映する。
+	languageRust  = []string{filepath.Join("plugins", "language", "rust", "src", "generated"), filepath.Join("plugins", "language", "rust", "src", "plugin")}
+	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli", mainDir}
 	// rustProjects は依存される側が先になる順序。
-	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), filepath.Join("apps", "lint"), "cli"}
+	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), filepath.Join("apps", "lint"), filepath.Join("apps", "plugin-host"), "cli"}
 )
 
 // user は生成物を差し替えた想定でビルド検証する対象モジュールとパッケージ。
@@ -44,11 +46,17 @@ type user struct {
 
 // project は生成対象のプロジェクト定義。
 type project struct {
-	root  string
-	dirs  []string
+	root string
+	dirs []string
+	// plain は dirs と同じく反映するが、Go のコンパイル検証はしない出力先。
+	plain []string
 	specs []string
 	users []user
 	work  string
+}
+
+func (p project) places() []string {
+	return append(append([]string{}, p.dirs...), p.plain...)
 }
 
 func main() {
@@ -103,7 +111,7 @@ func run(repo string, stdout, stderr io.Writer) error {
 		root := filepath.Join("plugins", name)
 		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "internal", "spec")}, specs: []string{filepath.Join(root, "spec")}, users: []user{{root, []string{"./..."}}}})
 	}
-	language := project{root: filepath.Join("plugins", "language"), dirs: languageDirs, specs: []string{"spec", filepath.Join("plugins", "design", "spec"), filepath.Join("plugins", "language", "spec")}}
+	language := project{root: filepath.Join("plugins", "language"), dirs: languageDirs, plain: languageRust, specs: []string{"spec", filepath.Join("plugins", "design", "spec"), filepath.Join("plugins", "language", "spec")}}
 	for _, dir := range languageUsers {
 		language.users = append(language.users, user{dir, []string{"./..."}})
 	}
@@ -119,7 +127,7 @@ func run(repo string, stdout, stderr io.Writer) error {
 	for i := range sets {
 		set := &sets[i]
 		set.work = filepath.Join(tmp, "work-"+strings.ReplaceAll(filepath.ToSlash(set.root), "/", "-"))
-		if err := mirror(repo, set.work, ".", set.dirs, set.specs); err != nil {
+		if err := mirror(repo, set.work, ".", set.places(), set.specs); err != nil {
 			return fmt.Errorf("一時ディレクトリに写せない: %w", err)
 		}
 		if err := commandEnv(filepath.Join(set.work, set.root), env, io.Discard, stderr, hozoc, "build"); err != nil {
@@ -138,10 +146,13 @@ func run(repo string, stdout, stderr io.Writer) error {
 
 	for _, set := range sets {
 		if len(set.users) == 0 {
-			if err := generated(set); err != nil {
+			if err := generated(set, set.dirs); err != nil {
 				return err
 			}
 			continue
+		}
+		if err := generated(set, set.plain); err != nil {
+			return err
 		}
 		if err := verify(repo, set, tmp, stderr); err != nil {
 			keep = true
@@ -150,7 +161,7 @@ func run(repo string, stdout, stderr io.Writer) error {
 	}
 
 	for _, set := range sets {
-		for _, dir := range set.dirs {
+		for _, dir := range set.places() {
 			changed, err := replace(filepath.Join(repo, dir), filepath.Join(set.work, dir), dir)
 			for _, c := range changed {
 				fmt.Fprintln(stdout, strings.Replace(c, ": ", ": "+filepath.ToSlash(dir)+"/", 1))
@@ -259,8 +270,8 @@ func isolatedEnv(repo, home string) ([]string, error) {
 	return append(env, "HOME="+home, "USERPROFILE="+home, "HOZO_PLUGIN_PATH=", "HOZO_CONFIG=", "GOWORK=off"), nil
 }
 
-func generated(set project) error {
-	for _, rel := range set.dirs {
+func generated(set project, dirs []string) error {
+	for _, rel := range dirs {
 		files, err := outputs(filepath.Join(set.work, rel), rel)
 		if err != nil {
 			return err

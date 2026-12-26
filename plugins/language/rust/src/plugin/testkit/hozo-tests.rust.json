@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "language.plugin.readVocabulary/OK", "file": "rust/src/plugin/testkit/leaves.rs", "lines": {"start": 71, "end": 78}},
+    {"name": "language.plugin.emit/OK", "file": "rust/src/plugin/testkit/leaves.rs", "lines": {"start": 81, "end": 88}},
+    {"name": "language.plugin.coverage/OK", "file": "rust/src/plugin/testkit/leaves.rs", "lines": {"start": 91, "end": 98}},
+    {"name": "language.plugin.import/OK", "file": "rust/src/plugin/testkit/leaves.rs", "lines": {"start": 101, "end": 108}}
+  ]
+}
