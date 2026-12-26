@@ -1,6 +1,6 @@
 //! 設定（`hozo.toml`・プラグインマニフェスト）の読み込み。
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
@@ -10,13 +10,15 @@ use hozo_runtime::Error;
 pub mod generated;
 mod homes;
 mod manifest;
+mod outputs;
 mod projects;
 mod units;
 
 use generated::{
-    Abroad, Blocked, Declared, Home, Homeless, Imported, Loaded, Manifest, Other, Overlap, Reach,
-    Resolved, Ring, Scoped, Unit, VocabularyFile,
+    Abroad, Blocked, Declared, Home, Homeless, Imported, Launchable, Loaded, Manifest, Other,
+    Overlap, Reach, Resolved, Ring, Scoped, Unit, VocabularyFile,
 };
+use hozo_ir::generated::{NamespaceConfigs, TranspilerOptions};
 use hozo_lint::generated::{Level, Limits, Setting};
 
 pub struct Config;
@@ -421,7 +423,11 @@ impl generated::Leaves for Config {
         Ok(units::stray_options(unit))
     }
 
-    fn idle_options(&self, options: &Vec<String>, units: &Vec<Unit>) -> Result<Vec<String>, Error> {
+    fn idle_options(
+        &self,
+        options: &TranspilerOptions,
+        units: &Vec<Unit>,
+    ) -> Result<Vec<String>, Error> {
         Ok(units::idle_options(options, units))
     }
 
@@ -498,6 +504,20 @@ impl generated::Leaves for Config {
 
     fn sole_base(&self, found: &Resolved) -> Result<Option<String>, Error> {
         Ok(homes::sole_base(found))
+    }
+
+    fn settled(
+        &self,
+        loaded: &Loaded,
+        each: &Vec<Resolved>,
+        scoped: &Vec<Scoped>,
+        declared: &Vec<Declared>,
+    ) -> Result<NamespaceConfigs, Error> {
+        Ok(outputs::settled(loaded, each, scoped, declared))
+    }
+
+    fn launchable(&self, plugins: &Vec<Manifest>) -> Result<Vec<Launchable>, Error> {
+        Ok(outputs::launchable(plugins))
     }
 
     fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, Error> {
@@ -766,7 +786,7 @@ fn defaults(file: Option<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
         plugin_dirs: vec![],
         vocabularies: vec![],
         units: vec![],
-        options: vec![],
+        options: TranspilerOptions(BTreeMap::new()),
         limits: DEFAULT_LIMITS,
         settings: vec![],
         diagnostics,

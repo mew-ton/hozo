@@ -15,8 +15,8 @@ pub struct Unit {
     pub transpilers: Vec<String>,
     /// 出力先のディレクトリ（`out`）。書いたとおりの綴り。鍵がなければ、空の文字列
     pub out: String,
-    /// `[emit.options.<名前>]` の `<名前>`。バイトの辞書順
-    pub options: Vec<String>,
+    /// `[emit.options.<名前>]` の `<名前>` から、書いたとおりの値
+    pub options: hozo_ir::generated::TranspilerOptions,
     /// 対象のファイルを絞る glob（`in`）。書いた順。鍵がなければ、空
     pub scope: Vec<String>,
     /// 読むときに拒否した鍵の名前（値の型が違う鍵、知らない鍵、絶対パスの glob のある `in`）。バイトの辞書順。なければ、空
@@ -84,7 +84,7 @@ pub struct UnitDraft {
     pub namespace: String,
     pub transpilers: Vec<String>,
     pub out: String,
-    pub options: Vec<String>,
+    pub options: hozo_ir::generated::TranspilerOptions,
     pub scope: Vec<String>,
     pub rejected: Vec<String>,
 }
@@ -123,8 +123,8 @@ pub struct Loaded {
     pub vocabularies: Vec<String>,
     /// 単位（`[[emit]]`）。書いた順
     pub units: Vec<Unit>,
-    /// `[options.<名前>]` の `<名前>`。バイトの辞書順
-    pub options: Vec<String>,
+    /// `[options.<名前>]` の `<名前>` から、書いたとおりの値
+    pub options: hozo_ir::generated::TranspilerOptions,
     /// 配線の本体の上限（`[hozo].max_bindings`、`[hozo].max_nesting`）
     pub limits: hozo_lint::generated::Limits,
     /// 規則の重要度の設定（`[lint]`）
@@ -213,7 +213,7 @@ pub struct LoadedDraft {
     pub plugin_dirs: Vec<String>,
     pub vocabularies: Vec<String>,
     pub units: Vec<Unit>,
-    pub options: Vec<String>,
+    pub options: hozo_ir::generated::TranspilerOptions,
     pub limits: hozo_lint::generated::Limits,
     pub settings: Vec<hozo_lint::generated::Setting>,
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
@@ -255,6 +255,8 @@ pub struct Transpiler {
     pub interprets: Vec<String>,
     /// 対応しないデコレータの FQN（`unsupported`）。書いた順
     pub unsupported: Vec<String>,
+    /// 言語のオプション（`language_options`）。鍵がなければ、ない
+    pub language_options: Option<hozo_ir::generated::Options>,
 }
 
 impl hozo_runtime::Json for Transpiler {
@@ -266,6 +268,7 @@ impl hozo_runtime::Json for Transpiler {
         hozo_runtime::json::write_field(&mut m, "seams", &self.seams)?;
         hozo_runtime::json::write_field(&mut m, "interprets", &self.interprets)?;
         hozo_runtime::json::write_field(&mut m, "unsupported", &self.unsupported)?;
+        hozo_runtime::json::write_optional(&mut m, "languageOptions", &self.language_options)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -284,6 +287,7 @@ impl hozo_runtime::json::Object for Transpiler {
         let mut f3 = None;
         let mut f4 = None;
         let mut f5 = None;
+        let mut f6 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -292,6 +296,7 @@ impl hozo_runtime::json::Object for Transpiler {
                 "seams" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "interprets" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "unsupported" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "languageOptions" => f6 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -302,6 +307,7 @@ impl hozo_runtime::json::Object for Transpiler {
             seams: hozo_runtime::json::required(f3, "seams")?,
             interprets: hozo_runtime::json::required(f4, "interprets")?,
             unsupported: hozo_runtime::json::required(f5, "unsupported")?,
+            language_options: f6,
         })
     }
 }
@@ -316,6 +322,7 @@ pub struct TranspilerDraft {
     pub seams: Vec<String>,
     pub interprets: Vec<String>,
     pub unsupported: Vec<String>,
+    pub language_options: Option<hozo_ir::generated::Options>,
 }
 
 impl Transpiler {
@@ -328,13 +335,14 @@ impl Transpiler {
             seams: draft.seams,
             interprets: draft.interprets,
             unsupported: draft.unsupported,
+            language_options: draft.language_options,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
     }
 }
 
-/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name`、`protocol`
+/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのと、プラグインを起動するのに読む所と、鍵 `name`、`protocol`
 #[derive(Debug, Clone, PartialEq)]
 pub struct Manifest {
     /// プラグインの名前: マニフェストのあるディレクトリの名前
@@ -349,6 +357,10 @@ pub struct Manifest {
     pub vocabulary: Vec<String>,
     /// 提供するトランスパイラ（`[[transpiler]]`）。書いた順
     pub transpilers: Vec<Transpiler>,
+    /// 本体の WASM のファイル（`wasm`）。マニフェストのディレクトリからの相対パスで、綴りは、書いたとおり。鍵がなければ、ない
+    pub wasm: Option<String>,
+    /// `[read]` の `namespaces`。書いた順。`[read]` がなければ、空
+    pub reads: Vec<String>,
 }
 
 impl hozo_runtime::Json for Manifest {
@@ -360,6 +372,8 @@ impl hozo_runtime::Json for Manifest {
         hozo_runtime::json::write_field(&mut m, "dir", &self.dir)?;
         hozo_runtime::json::write_field(&mut m, "vocabulary", &self.vocabulary)?;
         hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
+        hozo_runtime::json::write_optional(&mut m, "wasm", &self.wasm)?;
+        hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -378,6 +392,8 @@ impl hozo_runtime::json::Object for Manifest {
         let mut f3 = None;
         let mut f4 = None;
         let mut f5 = None;
+        let mut f6 = None;
+        let mut f7 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "plugin" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -386,6 +402,8 @@ impl hozo_runtime::json::Object for Manifest {
                 "dir" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "vocabulary" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "transpilers" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "wasm" => f6 = hozo_runtime::json::read_field(&mut a)?,
+                "reads" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -396,6 +414,8 @@ impl hozo_runtime::json::Object for Manifest {
             dir: hozo_runtime::json::required(f3, "dir")?,
             vocabulary: hozo_runtime::json::required(f4, "vocabulary")?,
             transpilers: hozo_runtime::json::required(f5, "transpilers")?,
+            wasm: f6,
+            reads: hozo_runtime::json::required(f7, "reads")?,
         })
     }
 }
@@ -410,6 +430,8 @@ pub struct ManifestDraft {
     pub dir: String,
     pub vocabulary: Vec<String>,
     pub transpilers: Vec<Transpiler>,
+    pub wasm: Option<String>,
+    pub reads: Vec<String>,
 }
 
 impl Manifest {
@@ -422,6 +444,8 @@ impl Manifest {
             dir: draft.dir,
             vocabulary: draft.vocabulary,
             transpilers: draft.transpilers,
+            wasm: draft.wasm,
+            reads: draft.reads,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1876,6 +1900,152 @@ impl Homeless {
             base: draft.base,
             used: draft.used,
             dir: draft.dir,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Launchable は起動できるプラグイン一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Launchable {
+    /// プラグインの名前（`Manifest.plugin`）
+    pub name: String,
+    /// マニフェストのファイルのパス（葉 `manifestPath`）
+    pub manifest: String,
+    /// 本体の WASM のファイルのパス: `Manifest.dir` と、畳んだ `Manifest.wasm`（`Requirement.CONFIG_REQ5` と同じ決まり）を、`/` でつないだもの
+    pub wasm: String,
+    /// `Manifest.reads`
+    pub namespaces: Vec<String>,
+    /// 提供するトランスパイラの名前。マニフェストに書いた順
+    pub transpilers: Vec<String>,
+}
+
+impl hozo_runtime::Json for Launchable {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "manifest", &self.manifest)?;
+        hozo_runtime::json::write_field(&mut m, "wasm", &self.wasm)?;
+        hozo_runtime::json::write_field(&mut m, "namespaces", &self.namespaces)?;
+        hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Launchable {
+    const NAME: &'static str = "hozo.config.Launchable";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "manifest" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "wasm" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "namespaces" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "transpilers" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            manifest: hozo_runtime::json::required(f1, "manifest")?,
+            wasm: hozo_runtime::json::required(f2, "wasm")?,
+            namespaces: hozo_runtime::json::required(f3, "namespaces")?,
+            transpilers: hozo_runtime::json::required(f4, "transpilers")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Launchable {}
+
+/// Launchable の下書き。値を入れてから、Launchable::build で仕上げる。
+pub struct LaunchableDraft {
+    pub name: String,
+    pub manifest: String,
+    pub wasm: String,
+    pub namespaces: Vec<String>,
+    pub transpilers: Vec<String>,
+}
+
+impl Launchable {
+    /// 下書きから Launchable を仕上げる。
+    pub fn build(draft: LaunchableDraft) -> Result<Launchable, hozo_runtime::ValidationError> {
+        let value = Launchable {
+            name: draft.name,
+            manifest: draft.manifest,
+            wasm: draft.wasm,
+            namespaces: draft.namespaces,
+            transpilers: draft.transpilers,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Outputs は op `outputs` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Outputs {
+    pub namespaces: hozo_ir::generated::NamespaceConfigs,
+    pub plugins: Vec<Launchable>,
+}
+
+impl hozo_runtime::Json for Outputs {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "namespaces", &self.namespaces)?;
+        hozo_runtime::json::write_field(&mut m, "plugins", &self.plugins)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Outputs {
+    const NAME: &'static str = "hozo.config.Outputs";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "namespaces" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "plugins" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            namespaces: hozo_runtime::json::required(f0, "namespaces")?,
+            plugins: hozo_runtime::json::required(f1, "plugins")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Outputs {}
+
+/// Outputs の下書き。値を入れてから、Outputs::build で仕上げる。
+pub struct OutputsDraft {
+    pub namespaces: hozo_ir::generated::NamespaceConfigs,
+    pub plugins: Vec<Launchable>,
+}
+
+impl Outputs {
+    /// 下書きから Outputs を仕上げる。
+    pub fn build(draft: OutputsDraft) -> Result<Outputs, hozo_runtime::ValidationError> {
+        let value = Outputs {
+            namespaces: draft.namespaces,
+            plugins: draft.plugins,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

@@ -22,7 +22,11 @@ fn covering<'s>(scoped: &[Scoped], namespace: &'s str) -> Option<&'s str> {
 }
 
 /// 単位 `unit` が出力する名前空間。`declared` に最初に出た順で、一度ずつ。
-fn outputs<'d>(scoped: &[Scoped], unit: &Scoped, declared: &'d [Declared]) -> Vec<&'d str> {
+pub(crate) fn outputs<'d>(
+    scoped: &[Scoped],
+    unit: &Scoped,
+    declared: &'d [Declared],
+) -> Vec<&'d str> {
     let mut names: Vec<&str> = Vec::new();
     for each in declared {
         let covered = covering(scoped, &each.namespace) == Some(&unit.target.unit.namespace);

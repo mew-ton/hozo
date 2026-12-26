@@ -94,6 +94,15 @@ pub trait Ops {
     ///   - declared: IR の宣言（`Declared`）
     ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
     fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// outputs は出力ごとの設定と、起動できるプラグインを返す。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - declared: IR の宣言（`Declared`）
+    fn outputs(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Outputs, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -149,6 +158,7 @@ pub trait Leaves {
     /// - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
     /// - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。
     /// - 同じ FQN が、`seams` と `interprets` の両方にある。
+    /// - `language_options` に、JSON に写せない値（日時と、`inf`、`nan`）がある。
     /// - `[read]` に、`namespaces` がないか、空。
     /// - `namespaces` に、空の文字列か、同じ名前が二度ある。
     fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
@@ -358,13 +368,13 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.transpilerNames"))
     }
 
-    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順。`transpilers` を拒否した単位は、空
+    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、バイトの辞書順。`transpilers` を拒否した単位は、空
     fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.strayOptions"))
     }
 
-    /// idle_options は `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順
-    fn idle_options(&self, options: &Vec<String>, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+    /// idle_options は `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、バイトの辞書順
+    fn idle_options(&self, options: &hozo_ir::generated::TranspilerOptions, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.idleOptions"))
     }
 
@@ -513,6 +523,16 @@ pub trait Leaves {
     fn homeless_message(&self, found: &Homeless) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.homelessMessage"))
     }
+
+    /// settled は出力ごとの設定（`Requirement.CONFIG_REQ35`）。`each` と `scoped` の単位は、`Unit.index` で対にする。対のない単位は、出力にしない
+    fn settled(&self, loaded: &Loaded, each: &Vec<Resolved>, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<hozo_ir::generated::NamespaceConfigs, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.settled"))
+    }
+
+    /// launchable は `plugins` のうち、`wasm` のあるもの。並びは、`plugins` の順
+    fn launchable(&self, plugins: &Vec<Manifest>) -> Result<Vec<Launchable>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.launchable"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -605,6 +625,7 @@ impl Impl {
     /// - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
     /// - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。
     /// - 同じ FQN が、`seams` と `interprets` の両方にある。
+    /// - `language_options` に、JSON に写せない値（日時と、`inf`、`nan`）がある。
     /// - `[read]` に、`namespaces` がないか、空。
     /// - `namespaces` に、空の文字列か、同じ名前が二度ある。
     pub(crate) fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
@@ -814,13 +835,13 @@ impl Impl {
         self.leaves.transpiler_names(units)
     }
 
-    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順。`transpilers` を拒否した単位は、空
+    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、バイトの辞書順。`transpilers` を拒否した単位は、空
     pub(crate) fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, hozo_runtime::Error> {
         self.leaves.stray_options(unit)
     }
 
-    /// idle_options は `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順
-    pub(crate) fn idle_options(&self, options: &Vec<String>, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+    /// idle_options は `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、バイトの辞書順
+    pub(crate) fn idle_options(&self, options: &hozo_ir::generated::TranspilerOptions, units: &Vec<Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
         self.leaves.idle_options(options, units)
     }
 
@@ -956,6 +977,16 @@ impl Impl {
     pub(crate) fn homeless_message(&self, found: &Homeless) -> Result<String, hozo_runtime::Error> {
         self.leaves.homeless_message(found)
     }
+
+    /// settled は出力ごとの設定（`Requirement.CONFIG_REQ35`）。`each` と `scoped` の単位は、`Unit.index` で対にする。対のない単位は、出力にしない
+    pub(crate) fn settled(&self, loaded: &Loaded, each: &Vec<Resolved>, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<hozo_ir::generated::NamespaceConfigs, hozo_runtime::Error> {
+        self.leaves.settled(loaded, each, scoped, declared)
+    }
+
+    /// launchable は `plugins` のうち、`wasm` のあるもの。並びは、`plugins` の順
+    pub(crate) fn launchable(&self, plugins: &Vec<Manifest>) -> Result<Vec<Launchable>, hozo_runtime::Error> {
+        self.leaves.launchable(plugins)
+    }
 }
 
 impl Ops for Impl {
@@ -1001,5 +1032,9 @@ impl Ops for Impl {
 
     fn housed(&self, loaded: &Loaded, scoped: &Vec<Scoped>, declared: &Vec<Declared>, abroad: &Vec<Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::housed(self, loaded, scoped, declared, abroad)
+    }
+
+    fn outputs(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Outputs, hozo_runtime::Error> {
+        Impl::outputs(self, loaded, manifests, scoped, declared)
     }
 }

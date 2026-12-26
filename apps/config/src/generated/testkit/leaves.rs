@@ -503,7 +503,7 @@ pub trait IdleOptionsCases {
 
 /// IdleOptionsCase は、op hozo.config.idleOptions の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct IdleOptionsCase {
-    pub options: Vec<String>,
+    pub options: hozo_ir::generated::TranspilerOptions,
     pub units: Vec<crate::generated::Unit>,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
@@ -821,6 +821,35 @@ pub struct HomelessMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// SettledCases は、op hozo.config.settled の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SettledCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SettledCase;
+}
+
+/// SettledCase は、op hozo.config.settled の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SettledCase {
+    pub loaded: crate::generated::Loaded,
+    pub each: Vec<crate::generated::Resolved>,
+    pub scoped: Vec<crate::generated::Scoped>,
+    pub declared: Vec<crate::generated::Declared>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<hozo_ir::generated::NamespaceConfigs, hozo_runtime::Error>)>>,
+}
+
+/// LaunchableCases は、op hozo.config.launchable の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait LaunchableCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> LaunchableCase;
+}
+
+/// LaunchableCase は、op hozo.config.launchable の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct LaunchableCase {
+    pub plugins: Vec<crate::generated::Manifest>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Launchable>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -885,6 +914,8 @@ pub trait LeafCases {
     fn homes(&self) -> &dyn HomesCases;
     fn homeless(&self) -> &dyn HomelessCases;
     fn homeless_message(&self) -> &dyn HomelessMessageCases;
+    fn settled(&self) -> &dyn SettledCases;
+    fn launchable(&self) -> &dyn LaunchableCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1494,6 +1525,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.homelessMessage/OK", || {
         let k = c.homeless_message().ok();
         let got = leaves.homeless_message(&k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.settled/OK", || {
+        let k = c.settled().ok();
+        let got = leaves.settled(&k.loaded, &k.each, &k.scoped, &k.declared);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.launchable/OK", || {
+        let k = c.launchable().ok();
+        let got = leaves.launchable(&k.plugins);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -13,11 +13,13 @@
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 use hozo_config::generated::rust_design::{run_requirements, Requirements};
 use hozo_config::generated::{
-    Abroad, Declared, Home, Imported, Loaded, Opened, Other, Others, Reach, Scoped, Selected,
-    Target, Unit, Units, Used, VocabularyFile,
+    Abroad, Declared, Home, Imported, Launchable, Loaded, Opened, Other, Others, Reach, Scoped,
+    Selected, Target, Unit, Units, Used, VocabularyFile,
 };
+use hozo_ir::generated::{NamespaceConfig, Options, TranspilerOptions};
 use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
+use serde_json::json;
 
 /// 受け取ったファイルのパス。診断のファイルが、決まった名前（`hozo.toml`）でなく、受け取ったパスであることが分かる値にする。
 const PATH: &str = "conf/project.toml";
@@ -58,6 +60,27 @@ fn assert_settings(content: &str, want: &[Setting]) {
     let got = load(content);
     assert_eq!(got.settings, want, "content: {content:?}");
     assert_eq!(got.diagnostics, vec![], "content: {content:?}");
+}
+
+/// オプション: 名前ごとに、値。
+fn valued(each: &[(&str, serde_json::Value)]) -> TranspilerOptions {
+    let table = |value: &serde_json::Value| {
+        Options(value.as_object().unwrap().clone().into_iter().collect())
+    };
+    let each = each.iter();
+    TranspilerOptions(
+        each.map(|(name, value)| (name.to_string(), table(value)))
+            .collect(),
+    )
+}
+
+/// オプション: 名前ごとに、空のテーブル。
+fn tables(names: &[&str]) -> TranspilerOptions {
+    let each = names.iter();
+    TranspilerOptions(
+        each.map(|name| (name.to_string(), Options(Default::default())))
+            .collect(),
+    )
 }
 
 fn strings(values: &[&str]) -> Vec<String> {
@@ -132,7 +155,7 @@ fn unit(index: i64, transpilers: &[&str]) -> Unit {
         namespace: "a".to_string(),
         transpilers: strings(transpilers),
         out: format!("gen/{index}"),
-        options: vec![],
+        options: tables(&[]),
         scope: vec![],
         rejected: vec![],
     }
@@ -145,7 +168,7 @@ fn bare(index: i64) -> Unit {
         namespace: String::new(),
         transpilers: vec![],
         out: String::new(),
-        options: vec![],
+        options: tables(&[]),
         scope: vec![],
         rejected: vec![],
     }
@@ -317,7 +340,7 @@ fn loaded(vocabularies: &[&str], transpilers: &[&str]) -> Loaded {
         } else {
             vec![unit(1, transpilers)]
         },
-        options: vec![],
+        options: tables(&[]),
         limits: default_limits(),
         settings: vec![],
         diagnostics: vec![],
@@ -520,7 +543,7 @@ impl Requirements for Config {
                         plugin_dirs: vec![],
                         vocabularies: vec![],
                         units: vec![],
-                        options: vec![],
+                        options: tables(&[]),
                         limits: default_limits(),
                         settings: vec![],
                         diagnostics: vec![],
@@ -1027,6 +1050,11 @@ impl Requirements for Config {
             unreadable("name = \"p\"\ncoverage = true\n");
             unreadable("name = \"p\"\nwasm = \"w\"\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nlanguage_options = \"x\"\n");
         });
+        t.case("language_options に、JSON に写せない値（日時、inf、nan）があるマニフェストは、読めない", || {
+            for value in ["1979-05-27", "inf", "[{ deep = nan }]"] {
+                unreadable(&FULL.replace("fills = [\"anything\"]", &format!("fills = {value}")));
+            }
+        });
         t.case(
             "name が、ないか、空のマニフェストは、読めない",
             || {
@@ -1467,7 +1495,7 @@ impl Requirements for Config {
                     plugin_dirs: vec![],
                     vocabularies: vec![],
                     units: vec![],
-                    options: vec![],
+                    options: tables(&[]),
                     limits: default_limits(),
                     settings: vec![],
                     diagnostics: vec![],
@@ -2633,7 +2661,7 @@ impl Requirements for Config {
                         namespace: "b".to_string(),
                         transpilers: strings(&["rust", "go"]),
                         out: "./gen/b/".to_string(),
-                        options: strings(&["alpha", "zeta"]),
+                        options: valued(&[("alpha", json!({"x": 1})), ("zeta", json!({}))]),
                         scope: strings(&["spec/*.hozo"]),
                         rejected: vec![],
                     },
@@ -2642,7 +2670,7 @@ impl Requirements for Config {
                         namespace: "a".to_string(),
                         transpilers: strings(&["go"]),
                         out: "gen/a".to_string(),
-                        options: vec![],
+                        options: tables(&[]),
                         scope: vec![],
                         rejected: vec![],
                     },
@@ -2747,11 +2775,13 @@ impl Requirements for Config {
                 );
             },
         );
-        t.case("options の中に、日時の値があれば、値の型が違う: 入れ子のテーブルと、配列の中も", || {
+        t.case("options の中に、JSON に写せない値（日時、inf、nan）があれば、値の型が違う: 入れ子のテーブルと、配列の中も", || {
             for content in [
                 "[[emit]]\n[emit.options.go]\nwhen = 1979-05-27\n",
                 "[[emit]]\n[emit.options.go]\nnested = { at = 1979-05-27T07:32:00Z }\n",
                 "[[emit]]\n[emit.options.go]\nlist = [1, [07:32:00]]\n",
+                "[[emit]]\n[emit.options.go]\nx = -inf\n",
+                "[[emit]]\n[emit.options.go]\nx = { y = nan }\n",
                 "[[emit]]\n[emit.options.go]\nwhen = 1979-05-27\n[emit.options.rust]\nwhen = 1979-05-27\n",
             ] {
                 assert_eq!(rejected(content, 1), vec![strings(&["options"])], "content: {content:?}");
@@ -2790,31 +2820,35 @@ impl Requirements for Config {
     }
 
     fn config_req19(&self, t: &mut Suite) {
-        let read = |content: &str, codes: usize| -> Vec<String> {
+        let read = |content: &str, codes: usize| -> TranspilerOptions {
             let got = load(content);
             let want = vec![("CFG_REQ3", PATH); codes];
             assert_diagnostics(&got.diagnostics, &want);
             got.options
         };
-        t.case("鍵が、バイトの辞書順に並ぶ", || {
+        t.case("鍵と、その値が、options になる", || {
             assert_eq!(
                 read("[options.rust]\ncrate = \"c\"\n[options.go]\n[options.Zed]\nlist = [1, \"a\"]\n", 0),
-                strings(&["Zed", "go", "rust"])
+                valued(&[
+                    ("Zed", json!({"list": [1, "a"]})),
+                    ("go", json!({})),
+                    ("rust", json!({"crate": "c"})),
+                ])
             );
         });
         t.case(
             "options がなければ、空。設定のファイルがないときと、TOML として読めないときも",
             || {
-                assert_eq!(read("", 0), strings(&[]));
-                assert_eq!(load_file(None).options, strings(&[]));
-                assert_eq!(read("[options.go]\n[hozo\n", 1), strings(&[]));
+                assert_eq!(read("", 0), tables(&[]));
+                assert_eq!(load_file(None).options, tables(&[]));
+                assert_eq!(read("[options.go]\n[hozo\n", 1), tables(&[]));
             },
         );
         t.case(
             "options がテーブルでなければ、診断 CFG_REQ3 一つで、空",
             || {
-                assert_eq!(read("options = 1\n", 1), strings(&[]));
-                assert_eq!(read("options = [\"go\"]\n", 1), strings(&[]));
+                assert_eq!(read("options = 1\n", 1), tables(&[]));
+                assert_eq!(read("options = [\"go\"]\n", 1), tables(&[]));
             },
         );
         t.case(
@@ -2825,14 +2859,14 @@ impl Requirements for Config {
                         "[options]\ngo = 1\nrust = { crate = \"c\" }\nts = \"x\"\n",
                         2
                     ),
-                    strings(&["rust"])
+                    valued(&[("rust", json!({"crate": "c"}))])
                 );
             },
         );
-        t.case("値の中に、日時がある鍵は、鍵ごとに、診断 CFG_REQ3。その鍵は、入れない", || {
+        t.case("値の中に、JSON に写せない値（日時、inf、nan）がある鍵は、鍵ごとに、診断 CFG_REQ3。その鍵は、入れない", || {
             assert_eq!(
-                read("[options.go]\nwhen = 1979-05-27\n[options.rust]\ndeep = { list = [{ at = 1979-05-27 }] }\n[options.ts]\nx = 1\n", 2),
-                strings(&["ts"])
+                read("[options.go]\nwhen = 1979-05-27\n[options.rust]\ndeep = { list = [{ at = 1979-05-27 }] }\n[options.ts]\nx = 1\n[options.a]\nx = inf\n[options.b]\nx = [nan]\n", 4),
+                valued(&[("ts", json!({"x": 1}))])
             );
         });
     }
@@ -2970,7 +3004,7 @@ impl Requirements for Config {
     fn config_req21(&self, t: &mut Suite) {
         let std = || [standard()];
         let optioned = |index: i64, transpilers: &[&str], options: &[&str]| Unit {
-            options: strings(options),
+            options: tables(options),
             ..unit(index, transpilers)
         };
         t.case(
@@ -3025,7 +3059,7 @@ impl Requirements for Config {
             "どの単位の transpilers にもない [options.<名前>] は、名前ごとに、診断 CFG_REQ17",
             || {
                 let loaded = Loaded {
-                    options: strings(&["go", "go-x", "ts"]),
+                    options: tables(&["go", "go-x", "ts"]),
                     ..with_units(vec![unit(1, &["go"]), unit(2, &["go-b"])])
                 };
                 assert_units(&loaded, &std(), &["CFG_REQ17"; 2]);
@@ -3035,7 +3069,7 @@ impl Requirements for Config {
             "どれかの単位の transpilers にあれば、診断はない",
             || {
                 let loaded = Loaded {
-                    options: strings(&["go", "go-x"]),
+                    options: tables(&["go", "go-x"]),
                     ..with_units(vec![unit(1, &["go"]), unit(2, &["go", "go-x"])])
                 };
                 assert_units(&loaded, &std(), &[]);
@@ -3047,7 +3081,7 @@ impl Requirements for Config {
                 ..unit(1, &["go"])
             };
             let loaded = Loaded {
-                options: strings(&["go"]),
+                options: tables(&["go"]),
                 ..with_units(vec![lacking])
             };
             assert_units(&loaded, &std(), &["CFG_REQ17", "CFG_REQ5"]);
@@ -3056,7 +3090,7 @@ impl Requirements for Config {
             "単位がなければ、[options.<名前>] は、どれも、診断 CFG_REQ17",
             || {
                 let loaded = Loaded {
-                    options: strings(&["go"]),
+                    options: tables(&["go"]),
                     ..with_units(vec![])
                 };
                 assert_units(&loaded, &std(), &["CFG_REQ17"]);
@@ -3575,6 +3609,162 @@ impl Requirements for Config {
                 assert_eq!(got.len(), 2, "{got:?}");
                 assert!(got[0].contains("lost.deep"), "{got:?}");
                 assert!(got[1].contains("gone"), "{got:?}");
+            },
+        );
+    }
+
+    fn config_req35(&self, t: &mut Suite) {
+        const A: &str = "a.hozo";
+        const B: &str = "b.hozo";
+        let outputs =
+            |loaded: &Loaded, manifests: &[SourceFile], scoped: &[Scoped], all: &[Declared]| {
+                let ops = hozo_config::ops();
+                let got = ops.outputs(loaded, &manifests.to_vec(), &scoped.to_vec(), &all.to_vec());
+                got.unwrap_or_else(|err| panic!("want no error, got {err}"))
+            };
+        let settled = |scoped: &[Scoped], all: &[Declared]| {
+            let each = scoped.iter();
+            let loaded = with_units(each.map(|each| each.target.unit.clone()).collect());
+            outputs(&loaded, &[standard()], scoped, all).namespaces.0
+        };
+        let indexes = |configs: &[NamespaceConfig]| -> Vec<i64> {
+            configs.iter().map(|config| config.index).collect()
+        };
+        t.case(
+            "出力は、ベースの決まった単位と、その単位が出力する名前空間の組。名前空間ごとに、単位の順",
+            || {
+                let all = [declared("b.c", B, &[]), declared("a", A, &[]), declared("b", A, &[])];
+                let units = [
+                    housing(1, "b", "go", &[A, B]),
+                    housing(2, "a", "go", &[A]),
+                    housing(3, "b", "go", &[B]),
+                    scoped(scoping(4, "a", &[]), &[A]),
+                    housing(5, "a", "go", &[B]),
+                ];
+                let got = settled(&units, &all);
+                let names: Vec<&str> = got.keys().map(String::as_str).collect();
+                assert_eq!(names, ["a", "b", "b.c"]);
+                assert_eq!(indexes(&got["a"]), [2]);
+                assert_eq!(indexes(&got["b"]), [1]);
+                assert_eq!(indexes(&got["b.c"]), [1, 3]);
+            },
+        );
+        t.case(
+            "設定は、単位の番号、ベースの language、ベース、書いたとおりの out と transpilers",
+            || {
+                let unit = Unit {
+                    namespace: "a".to_string(),
+                    out: "./gen//a/".to_string(),
+                    ..unit(7, &["go-x", "ts"])
+                };
+                let mut output = scoped(unit, &[A]);
+                output.target.base = Some("ts".to_string());
+                let got = settled(&[output], &[declared("a", A, &[])]);
+                let config = &got["a"][0];
+                assert_eq!(config.index, 7);
+                assert_eq!(config.language, "ts");
+                assert_eq!(config.base, "ts");
+                assert_eq!(config.out, "./gen//a/");
+                assert_eq!(config.transpilers, strings(&["go-x", "ts"]));
+            },
+        );
+        t.case(
+            "dir は、畳んだ out に、単位の namespace の先を、/ でつないだもの。単位の namespace なら、out",
+            || {
+                let dirs = |out: &str| -> Vec<String> {
+                    let unit = Unit {
+                        namespace: "a.b".to_string(),
+                        out: out.to_string(),
+                        ..unit(1, &["go"])
+                    };
+                    let mut output = scoped(unit, &[A]);
+                    output.target.base = Some("go".to_string());
+                    let all = [declared("a.b", A, &[]), declared("a.b.c.d", A, &[]), declared("a.bc", A, &[])];
+                    let got = settled(&[output], &all);
+                    assert_eq!(got.len(), 2, "{got:?}");
+                    vec![got["a.b"][0].dir.clone(), got["a.b.c.d"][0].dir.clone()]
+                };
+                assert_eq!(dirs("./gen//x/../a/"), strings(&["gen/a", "gen/a/c/d"]));
+            },
+        );
+        t.case(
+            "options は、単位のトランスパイラごとに、[options] の値に、単位の値を、鍵ごとに上書きしたもの。どちらにもない名前の鍵は、ない",
+            || {
+                let unit = Unit {
+                    namespace: "a".to_string(),
+                    options: valued(&[
+                        ("go", json!({"b": {"y": 2}, "c": 3})),
+                        ("go-x", json!({"only": true})),
+                    ]),
+                    ..unit(1, &["go", "go-x", "go-y"])
+                };
+                let mut output = scoped(unit.clone(), &[A]);
+                output.target.base = Some("go".to_string());
+                let loaded = Loaded {
+                    options: valued(&[
+                        ("go", json!({"a": 1, "b": {"x": 1}})),
+                        ("ts", json!({"other": 1})),
+                    ]),
+                    ..with_units(vec![unit])
+                };
+                let got = outputs(&loaded, &[standard()], &[output], &[declared("a", A, &[])]);
+                assert_eq!(
+                    got.namespaces.0["a"][0].options,
+                    valued(&[
+                        ("go", json!({"a": 1, "b": {"y": 2}, "c": 3})),
+                        ("go-x", json!({"only": true})),
+                    ])
+                );
+            },
+        );
+        t.case(
+            "seams は、単位のトランスパイラの seams の FQN から、その名前。languageOptions は、language_options を書いたトランスパイラだけ",
+            || {
+                let plugin = manifest(
+                    "std",
+                    "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[transpiler.language_options]\nfills = [\"x\"]\n[[transpiler]]\nname = \"go-x\"\nlanguage = \"go\"\nrequires = [\"go\"]\nseams = [\"a.s\", \"a.t\"]\n[[transpiler]]\nname = \"go-z\"\nlanguage = \"go\"\nrequires = [\"go\"]\nseams = [\"a.u\"]\n",
+                );
+                let unit = Unit {
+                    namespace: "a".to_string(),
+                    ..unit(1, &["go", "go-x"])
+                };
+                let mut output = scoped(unit.clone(), &[A]);
+                output.target.base = Some("go".to_string());
+                let loaded = with_units(vec![unit]);
+                let got = outputs(&loaded, &[plugin], &[output], &[declared("a", A, &[])]);
+                let config = &got.namespaces.0["a"][0];
+                let seams: Vec<(&str, &str)> = config.seams.0.iter().map(|(fqn, name)| (fqn.as_str(), name.as_str())).collect();
+                assert_eq!(seams, [("a.s", "go-x"), ("a.t", "go-x")]);
+                assert_eq!(config.language_options, valued(&[("go", json!({"fills": ["x"]}))]));
+            },
+        );
+        t.case(
+            "起動できるプラグインは、語彙を読むプラグインのうち、wasm のあるもの。並びは、同じ",
+            || {
+                let manifests = [
+                    bare_manifest("plugins/http", "name = \"http\"\nwasm = \"./bin/../http.wasm\"\nvocabulary = [\"spec/http.hozo\"]\n[read]\nnamespaces = [\"http\", \"web\"]\n"),
+                    bare_manifest("plugins/valid", "name = \"valid\"\nvocabulary = [\"spec/valid.hozo\"]\n"),
+                    manifest("idle", "[[transpiler]]\nname = \"ts\"\nlanguage = \"ts\"\n"),
+                    manifest("go", "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"go-x\"\nlanguage = \"go\"\nrequires = [\"go\"]\n"),
+                ];
+                let loaded = loaded(&["valid", "http"], &["go"]);
+                let chosen = vocabulary(&loaded, &manifests);
+                assert_eq!(chosen.diagnostics, vec![]);
+                let got = outputs(&loaded, &manifests, &[], &[]).plugins;
+                let launch = |name: &str, wasm: &str, namespaces: &[&str], transpilers: &[&str]| Launchable {
+                    name: name.to_string(),
+                    manifest: format!("plugins/{name}/hozo-plugin.toml"),
+                    wasm: wasm.to_string(),
+                    namespaces: strings(namespaces),
+                    transpilers: strings(transpilers),
+                };
+                assert_eq!(
+                    got,
+                    vec![
+                        launch("go", "plugins/go/plugin.wasm", &[], &["go", "go-x"]),
+                        launch("http", "plugins/http/http.wasm", &["http", "web"], &[]),
+                    ]
+                );
             },
         );
     }

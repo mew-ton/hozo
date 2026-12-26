@@ -126,18 +126,19 @@ pub trait Requirements {
     ///   鍵ごとの値も、テーブル。
     /// - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返す。
     /// - `in` の、`/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返す。
-    /// - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
+    /// - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、JSON に写せない値（日時と、`inf`、`nan`）があれば、値の型が違う。
+    /// - `options` の鍵（トランスパイラの名前）と、その値が、`Unit.options` になる。
     /// - 拒否した鍵のある単位も、`units` に入れる（決定 CONFIG_ADR14）: 拒否した鍵の名前は、`Unit.rejected`。その鍵の値は、
     ///   鍵がないときと同じ（空）。
     /// - `Unit.index` は、1 からの番号。
     /// - 設定のファイルがないときと、TOML として読めないときは、空。
     /// 指している設計: hozo.config.load
     fn config_req18(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req19 は、要求 hozo.config.Requirement.CONFIG_REQ19: `[options]` は、テーブルで、鍵（トランスパイラの名前）ごとの値も、テーブル。鍵が、バイトの辞書順に、`Loaded.options` になる。
+    /// config_req19 は、要求 hozo.config.Requirement.CONFIG_REQ19: `[options]` は、テーブルで、鍵（トランスパイラの名前）ごとの値も、テーブル。鍵と、その値が、`Loaded.options` になる。
     ///
     /// - `options` がなければ、空。設定のファイルがないときと、TOML として読めないときも、空。
     /// - `options` がテーブルでなければ、拒否する: 診断（`CFG_REQ3`）を一つ返し、`Loaded.options` は、空。
-    /// - 値がテーブルでない鍵と、値の中（入れ子のテーブルと、配列の中も）に、日時の値がある鍵は、拒否する: 鍵ごとに、診断
+    /// - 値がテーブルでない鍵と、値の中（入れ子のテーブルと、配列の中も）に、JSON に写せない値のある鍵は、拒否する: 鍵ごとに、診断
     ///   （`CFG_REQ3`）を一つ返し、その鍵は、`Loaded.options` に入れない。
     /// 指している設計: hozo.config.load
     fn config_req19(&self, t: &mut hozo_runtime::testing::Suite);
@@ -250,6 +251,21 @@ pub trait Requirements {
     /// - 版の合わないプラグインも、入っているものとして扱う。
     /// 指している設計: hozo.config.reading、hozo.config.protocols
     fn config_req34(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req35 は、要求 hozo.config.Requirement.CONFIG_REQ35: op `outputs` は、出力（単位と名前空間の組）ごとの設定と、起動できるプラグインを返す（決定 CONFIG_ADR15）。
+    ///
+    /// - 出力は、ベースの決まった単位（`Target.base` がある）と、その単位が出力する名前空間（op `homes` と同じ決め方）の組。
+    /// - `Outputs.namespaces` の、名前空間ごとの並びは、単位の順。`NamespaceConfig` の `index`、`base`、`out`、`transpilers` は、
+    ///   `language.ir.NamespaceConfig` のフィールドの説明のとおり。
+    /// - `NamespaceConfig.language` は、ベースの `language`。`dir` は、単位の `out` に、名前空間の名前から、単位の `namespace` と
+    ///   続く `.` を除いた残りを、`.` を `/` に替えて、`/` でつないだもの。名前空間が、単位の `namespace` なら、`out`。`out` は、畳む
+    ///   （`Requirement.CONFIG_REQ5` と同じ決まり）。
+    /// - `NamespaceConfig.options` は、単位のトランスパイラごとに、`Loaded.options` の値に、`Unit.options` の値を、鍵ごとに
+    ///   上書きしたもの。どちらにも名前のないトランスパイラの鍵は、ない。
+    /// - `NamespaceConfig.seams` は、単位のトランスパイラ（`Resolved.certain`）の `seams` の FQN から、そのトランスパイラの名前。
+    ///   `languageOptions` は、`language_options` を書いたトランスパイラの名前から、その値。
+    /// - 起動できるプラグインは、語彙を読むプラグイン（配線 `reading`）のうち、`wasm` のあるもの。並びは、同じ。
+    /// 指している設計: hozo.config.outputs
+    fn config_req35(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -419,6 +435,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ34", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req34(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ35", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req35(&mut t);
         t.finish();
     });
     s.finish();

@@ -1,6 +1,8 @@
 //! 単位（`[[emit]]`）とオプション（`[options]`）の読み込みと判定。
 
 use crate::generated::{Manifest, Overlap, Resolved, Scoped, Transpiler, Unit};
+use hozo_ir::generated::{Options, TranspilerOptions};
+use std::collections::BTreeMap;
 
 /// `[[emit]]` を読む（CONFIG_REQ18）。受理できない所は `reject` にメッセージを渡す。
 pub(crate) fn read(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<Unit> {
@@ -28,7 +30,7 @@ fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Unit
         namespace: String::new(),
         transpilers: vec![],
         out: String::new(),
-        options: vec![],
+        options: TranspilerOptions(BTreeMap::new()),
         scope: vec![],
         rejected: vec![],
     };
@@ -52,7 +54,7 @@ fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Unit
                     found.rejected.push(key.clone());
                 }
             }),
-            "options" => option_names(value).map(|read| found.options = read),
+            "options" => unit_options(value).map(|read| found.options = read),
             _ => {
                 reject(format!(
                     "{index} 番目の `[[emit]]` の `{key}` は、知らない鍵"
@@ -79,48 +81,64 @@ fn text(value: &toml::Value) -> Option<String> {
     value.as_str().map(str::to_string)
 }
 
-/// 単位の `options` の名前。テーブルのテーブルでないか、日時を含めば `None`。
-fn option_names(value: &toml::Value) -> Option<Vec<String>> {
+/// 単位の `options`。テーブルのテーブルでないか、JSON に写せない値を含めば `None`。
+fn unit_options(value: &toml::Value) -> Option<TranspilerOptions> {
     let table = value.as_table()?;
     let each = table.iter();
-    each.map(|(name, options)| option_table(options).then(|| name.clone()))
-        .collect()
+    let read = each.map(|(name, options)| Some((name.clone(), option_table(options)?)));
+    read.collect::<Option<_>>().map(TranspilerOptions)
 }
 
-fn option_table(value: &toml::Value) -> bool {
-    value.is_table() && !dated(value)
+/// オプションのテーブル一つ。テーブルでないか、JSON に写せない値を含めば `None`。
+fn option_table(value: &toml::Value) -> Option<Options> {
+    let each = value.as_table()?.iter();
+    let read = each.map(|(key, value)| Some((key.clone(), json(value)?)));
+    read.collect::<Option<_>>().map(Options)
 }
 
-fn dated(value: &toml::Value) -> bool {
-    match value {
-        toml::Value::Datetime(_) => true,
-        toml::Value::Array(items) => items.iter().any(dated),
-        toml::Value::Table(table) => table.values().any(dated),
-        _ => false,
-    }
+/// JSON に写した値。日時と、`inf`、`nan` は `None`。
+pub(crate) fn json(value: &toml::Value) -> Option<serde_json::Value> {
+    use serde_json::Value;
+    Some(match value {
+        toml::Value::String(text) => Value::String(text.clone()),
+        toml::Value::Integer(number) => Value::from(*number),
+        toml::Value::Float(number) => Value::Number(serde_json::Number::from_f64(*number)?),
+        toml::Value::Boolean(flag) => Value::Bool(*flag),
+        toml::Value::Datetime(_) => return None,
+        toml::Value::Array(items) => Value::Array(items.iter().map(json).collect::<Option<_>>()?),
+        toml::Value::Table(table) => {
+            let each = table.iter();
+            let read = each.map(|(key, value)| Some((key.clone(), json(value)?)));
+            Value::Object(read.collect::<Option<_>>()?)
+        }
+    })
 }
 
-/// `[options]` の名前を読む（CONFIG_REQ19）。
-pub(crate) fn read_options(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<String> {
+/// `[options]` を読む（CONFIG_REQ19）。
+pub(crate) fn read_options(
+    root: &toml::Table,
+    reject: &mut dyn FnMut(String),
+) -> TranspilerOptions {
+    let mut read = BTreeMap::new();
     let table = match root.get("options") {
-        None => return vec![],
+        None => return TranspilerOptions(read),
         Some(toml::Value::Table(table)) => table,
         Some(_) => {
             reject("`options` が、テーブルでない".to_string());
-            return vec![];
+            return TranspilerOptions(read);
         }
     };
-    let mut names = Vec::new();
     for (name, value) in table {
-        if option_table(value) {
-            names.push(name.clone());
-        } else {
-            reject(format!(
-                "`options.{name}` が、テーブルでないか、日時の値を含む"
-            ));
+        match option_table(value) {
+            Some(options) => {
+                read.insert(name.clone(), options);
+            }
+            None => reject(format!(
+                "`options.{name}` が、テーブルでないか、JSON に写せない値を含む"
+            )),
         }
     }
-    names
+    TranspilerOptions(read)
 }
 
 /// `out` を要素でたどった先。ルートより上に出れば `None`。
@@ -176,12 +194,12 @@ pub(crate) fn stray_options(unit: &Unit) -> Vec<String> {
         return vec![];
     }
     let stray = |name: &&String| !unit.transpilers.contains(name);
-    unit.options.iter().filter(stray).cloned().collect()
+    unit.options.0.keys().filter(stray).cloned().collect()
 }
 
-pub(crate) fn idle_options(options: &[String], units: &[Unit]) -> Vec<String> {
+pub(crate) fn idle_options(options: &TranspilerOptions, units: &[Unit]) -> Vec<String> {
     let idle = |name: &&String| !units.iter().any(|unit| unit.transpilers.contains(name));
-    options.iter().filter(idle).cloned().collect()
+    options.0.keys().filter(idle).cloned().collect()
 }
 
 pub(crate) fn overlaps(units: &[Unit]) -> Vec<Overlap> {
