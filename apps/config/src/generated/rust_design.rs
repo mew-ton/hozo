@@ -266,6 +266,13 @@ pub trait Requirements {
     /// - 起動できるプラグインは、語彙を読むプラグイン（配線 `reading`）のうち、`wasm` のあるもの。並びは、同じ。
     /// 指している設計: hozo.config.outputs
     fn config_req35(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req36 は、要求 hozo.config.Requirement.CONFIG_REQ36: op `contracts` は、契約の名前空間を返す: 語彙を読むプラグイン（配線 `reading`）の、マニフェストの `contracts` に書いた
+    /// 名前を、プラグインの順、書いた順に。
+    ///
+    /// - 契約の名前空間と、その下の名前空間は、どの単位の対象にもならない（`main/spec/config.hozo` の `UnitTargetsAndIn`）:
+    ///   呼ぶ側が、その宣言を、渡さない（model `Declared`）。
+    /// 指している設計: hozo.config.contracts
+    fn config_req36(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -440,6 +447,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ35", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req35(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ36", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req36(&mut t);
         t.finish();
     });
     s.finish();

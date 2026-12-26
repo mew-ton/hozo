@@ -48,9 +48,19 @@ fn project_of(decl: &Decl) -> Option<i64> {
     }
 }
 
-pub(crate) fn declared_in(program: &Program) -> Vec<Declared> {
+pub(crate) fn declared_in(program: &Program, contracts: &[String]) -> Vec<Declared> {
+    let within = |name: &str, contract: &String| {
+        let rest = name.strip_prefix(contract.as_str());
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+    };
     let mut found = Vec::new();
     for space in &program.namespaces {
+        if contracts
+            .iter()
+            .any(|contract| within(&space.name, contract))
+        {
+            continue;
+        }
         for decl in &space.decls {
             let (span, uses, op) = parts(decl);
             let uses = uses.iter().map(|used| Used {

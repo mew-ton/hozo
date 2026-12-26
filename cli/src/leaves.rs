@@ -54,8 +54,12 @@ impl generated::Leaves for crate::Cli {
         Ok(dirs)
     }
 
-    fn declared_in(&self, program: &Program) -> Result<Vec<Declared>, Error> {
-        Ok(homes::declared_in(program))
+    fn declared_in(
+        &self,
+        program: &Program,
+        contracts: &Vec<String>,
+    ) -> Result<Vec<Declared>, Error> {
+        Ok(homes::declared_in(program, contracts))
     }
 
     fn with_vocabulary(

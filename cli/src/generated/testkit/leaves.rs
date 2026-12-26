@@ -83,6 +83,7 @@ pub trait DeclaredInCases {
 /// DeclaredInCase は、op hozo.cli.declaredIn の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct DeclaredInCase {
     pub program: hozo_ir::generated::Program,
+    pub contracts: Vec<String>,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error>)>>,
 }
@@ -252,7 +253,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.cli.declaredIn/OK", || {
         let k = c.declared_in().ok();
-        let got = leaves.declared_in(&k.program);
+        let got = leaves.declared_in(&k.program, &k.contracts);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -10308,7 +10308,7 @@ impl RefValue {
     }
 }
 
-/// RefsValue は `A | B` の引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み
+/// RefsValue は `A | B` の引数と、名前だけのユニオンを指す名前一つの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み
 #[derive(Debug, Clone, PartialEq)]
 pub struct RefsValue {
     // kind は、いつも "refs"（Rust のフィールドは、ない）

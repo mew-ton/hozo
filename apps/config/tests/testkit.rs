@@ -192,6 +192,7 @@ fn plugin(name: &str, vocabulary: &[&str], transpilers: Vec<Transpiler>) -> Mani
         transpilers,
         wasm: None,
         reads: vec![],
+        contracts: vec![],
     }
 }
 
@@ -368,6 +369,7 @@ impl ManifestCases for Cases {
                         ],
                         wasm: Some("bin/../plugin.wasm".to_string()),
                         reads: strings(&["http", "a"]),
+                        contracts: vec![],
                     })
                 );
             }),
@@ -611,6 +613,7 @@ fn files_of_folds_the_relative_path() {
         transpilers: vec![],
         wasm: None,
         reads: vec![],
+        contracts: vec![],
     };
     let got = Config.files_of(&plugin);
     assert_eq!(
@@ -967,6 +970,7 @@ impl FilesOfCases for Cases {
                 transpilers: vec![],
                 wasm: None,
                 reads: vec![],
+                contracts: vec![],
             },
             then: then(|got: &Got<Vec<VocabularyFile>>| {
                 assert_eq!(
@@ -2554,6 +2558,7 @@ fn vocabulary_paths() {
                 transpilers: vec![transpiler("../t", &["../r", "/r", ""])],
                 wasm: None,
                 reads: vec![],
+                contracts: vec![],
             };
             let kind = |m: &Manifest| match classify_paths(&Config, m) {
                 Ok(kind) => kind,
@@ -2764,6 +2769,7 @@ fn manifests() {
         ));
         let want = Manifest {
             reads: strings(&["http"]),
+            contracts: strings(&["http.contracts"]),
             ..running(http())
         };
         assert_eq!(*value(&got), Some(want));
@@ -2794,6 +2800,7 @@ fn manifests() {
                 transpilers: vec![],
                 wasm: None,
                 reads: vec![],
+                contracts: vec![],
             };
             assert_eq!(*value(&got), Some(want));
         },

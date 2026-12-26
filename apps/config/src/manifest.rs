@@ -246,6 +246,7 @@ pub(crate) fn read(file: &SourceFile) -> Result<Manifest, Reason> {
             .get("read")
             .and_then(Value::as_table)
             .map_or(Vec::new(), |table| texts(table, "namespaces")),
+        contracts: texts(&root, "contracts"),
     })
 }
 

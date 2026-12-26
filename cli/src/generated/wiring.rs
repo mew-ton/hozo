@@ -87,11 +87,17 @@ impl Impl {
         return self.hozo_config.aimed(&loaded, &scoped, &names);
     }
 
+    /// targetable は単位が、対象にしうる宣言
+    pub(crate) fn targetable(&self, program: &hozo_ir::generated::Program, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
+        let contracts: Vec<String> = self.hozo_config.contracts(&loaded, &selected.manifests)?;
+        return self.declared_in(&program, &contracts);
+    }
+
     /// home_mistakes は置き場の診断: 宣言と、語彙のファイルを足した対象と、語彙の持ち主の置き場を、`hozo.config.housed` に渡す
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn home_mistakes(&self, program: &hozo_ir::generated::Program, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let declared: Vec<hozo_config::generated::Declared> = self.declared_in(&program)?;
+        let declared: Vec<hozo_config::generated::Declared> = self.targetable(&program, &loaded, &selected)?;
         let abroad: Vec<hozo_config::generated::Abroad> = self.owners(&selected.files, &declared, &selected.plugin_path)?;
         let files: Vec<hozo_config::generated::Scoped> = self.with_vocabulary(&scoped, &selected.files)?;
         return self.hozo_config.housed(&loaded, &files, &declared, &abroad);
@@ -260,7 +266,7 @@ impl Impl {
     pub(crate) fn planned(&self, examined: &Analyzed, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Plan, hozo_runtime::Error> {
         let bare: Vec<hozo_config::generated::Scoped> = self.scopes(&selected.targets, &examined.sources)?;
         let scoped: Vec<hozo_config::generated::Scoped> = self.with_vocabulary(&bare, &selected.files)?;
-        let declared: Vec<hozo_config::generated::Declared> = self.declared_in(&examined.program)?;
+        let declared: Vec<hozo_config::generated::Declared> = self.targetable(&examined.program, &loaded, &selected)?;
         let settled: hozo_config::generated::Outputs = self.hozo_config.outputs(&loaded, &selected.manifests, &scoped, &declared)?;
         let views: Vec<hozo_ir::generated::OutputView> = self.output_views(&examined.program, &settled.namespaces, &scoped)?;
         return Ok(Plan {
@@ -284,8 +290,8 @@ impl Impl {
     /// spec_of はプラグインに渡す、仕様の、出力に依らない部分
     ///
     /// Reads: hozo.cli.files
-    pub(crate) fn spec_of(&self, examined: &Analyzed, plan: &Plan, selected: &Selection) -> Result<hozo_ir::generated::Spec, hozo_runtime::Error> {
-        let declared: Vec<hozo_config::generated::Declared> = self.declared_in(&examined.program)?;
+    pub(crate) fn spec_of(&self, examined: &Analyzed, plan: &Plan, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<hozo_ir::generated::Spec, hozo_runtime::Error> {
+        let declared: Vec<hozo_config::generated::Declared> = self.targetable(&examined.program, &loaded, &selected)?;
         let owners: Vec<hozo_ir::generated::VocabularyOwner> = self.owner_configs(&selected.files, &declared, &selected.plugin_path)?;
         let projects: Vec<hozo_ir::generated::Project> = self.project_configs(&examined.program, &examined.reach, &declared, &selected.plugin_path)?;
         let program: hozo_ir::generated::Program = hozo_ir::generated::Program {
@@ -351,7 +357,7 @@ impl Impl {
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     pub(crate) fn asked(&self, checks: &Vec<hozo_common::generated::Diagnostic>, examined: &Analyzed, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Transpiled, hozo_runtime::Error> {
         let plan: Plan = self.planned(&examined, &loaded, &selected)?;
-        let spec: hozo_ir::generated::Spec = self.spec_of(&examined, &plan, &selected)?;
+        let spec: hozo_ir::generated::Spec = self.spec_of(&examined, &plan, &loaded, &selected)?;
         let outcome: hozo_plugin_host::generated::Outcome = self.sent(&examined, &spec, &plan)?;
         let collected: hozo_transpile::generated::Collected = self.gathered(&plan.views, &outcome)?;
         let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&checks, &outcome.diagnostics, &collected.diagnostics)?;

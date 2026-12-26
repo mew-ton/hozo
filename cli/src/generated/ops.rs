@@ -72,7 +72,11 @@ pub trait Leaves {
     /// declared_in は IR の宣言を、`hozo.config.Declared` にしたもの。IR の順で、どの種類の宣言も。
     ///
     /// - `Declared.file` は、宣言の位置（`span`）のファイル。`Declared.uses` は、宣言の `uses`（`uses` を持たない種類は、空）。
-    fn declared_in(&self, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
+    /// - 名前空間が、`contracts` のどれかか、その下のものは、入れない。
+    ///
+    /// 引数:
+    ///   - contracts: 契約の名前空間
+    fn declared_in(&self, program: &hozo_ir::generated::Program, contracts: &Vec<String>) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.declaredIn"))
     }
 
@@ -88,7 +92,7 @@ pub trait Leaves {
     ///
     /// 引数:
     ///   - chosen: 読む語彙のファイル
-    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - declared: 配線 `targetable` の宣言
     ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
     ///
     /// Reads: hozo.cli.files
@@ -120,7 +124,7 @@ pub trait Leaves {
     ///
     /// 引数:
     ///   - chosen: 読む語彙のファイル
-    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - declared: 配線 `targetable` の宣言
     ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
     ///
     /// Reads: hozo.cli.files
@@ -132,7 +136,7 @@ pub trait Leaves {
     ///
     /// 引数:
     ///   - reach: 設定の `projects` を、たどった結果
-    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - declared: 配線 `targetable` の宣言
     ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
     ///
     /// Reads: hozo.cli.files
@@ -220,6 +224,13 @@ pub trait HozoConfigOps {
     ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
     ///   - version: IR の版（`language.ir.Program.version`）
     fn protocols(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// contracts は op hozo.config.contracts: 契約の名前空間
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    fn contracts(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<String>, hozo_runtime::Error>;
 
     /// missing は op hozo.config.missing: 選んだ語彙のファイルのうち、読めなかったものを、診断にする。
     ///
@@ -452,8 +463,12 @@ impl Impl {
     /// declared_in は IR の宣言を、`hozo.config.Declared` にしたもの。IR の順で、どの種類の宣言も。
     ///
     /// - `Declared.file` は、宣言の位置（`span`）のファイル。`Declared.uses` は、宣言の `uses`（`uses` を持たない種類は、空）。
-    pub(crate) fn declared_in(&self, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
-        self.leaves.declared_in(program)
+    /// - 名前空間が、`contracts` のどれかか、その下のものは、入れない。
+    ///
+    /// 引数:
+    ///   - contracts: 契約の名前空間
+    pub(crate) fn declared_in(&self, program: &hozo_ir::generated::Program, contracts: &Vec<String>) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
+        self.leaves.declared_in(program, contracts)
     }
 
     /// owners は語彙の持ち主の置き場。並びは、`chosen` に最初に出たプラグインの順で、置き場のない持ち主は、返さない。
@@ -468,7 +483,7 @@ impl Impl {
     ///
     /// 引数:
     ///   - chosen: 読む語彙のファイル
-    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - declared: 配線 `targetable` の宣言
     ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
     ///
     /// Reads: hozo.cli.files
@@ -500,7 +515,7 @@ impl Impl {
     ///
     /// 引数:
     ///   - chosen: 読む語彙のファイル
-    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - declared: 配線 `targetable` の宣言
     ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
     ///
     /// Reads: hozo.cli.files
@@ -512,7 +527,7 @@ impl Impl {
     ///
     /// 引数:
     ///   - reach: 設定の `projects` を、たどった結果
-    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - declared: 配線 `targetable` の宣言
     ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
     ///
     /// Reads: hozo.cli.files

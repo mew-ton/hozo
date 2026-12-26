@@ -137,6 +137,7 @@ type Written = (Option<String>, ArgValue);
 /// 引数の表。`params` と `rest` は、宣言の引数の名前。
 fn args(written: Vec<Written>, params: &[String], rest: Option<&String>) -> Vec<Arg> {
     let mut found: Vec<Arg> = Vec::new();
+    let mut gathered = false;
     for (at, (name, value)) in written.into_iter().enumerate() {
         let param = match (name, params.get(at), rest) {
             (Some(name), ..) => name,
@@ -144,6 +145,7 @@ fn args(written: Vec<Written>, params: &[String], rest: Option<&String>) -> Vec<
             (None, None, Some(rest)) => {
                 // 位置の引数は、名前を書いた引数より前に並ぶので、まとめる先は、末尾
                 if at == params.len() {
+                    gathered = true;
                     found.push(Arg {
                         param: rest.clone(),
                         value: ArgValue::List(ListValue { items: Vec::new() }),
@@ -157,6 +159,12 @@ fn args(written: Vec<Written>, params: &[String], rest: Option<&String>) -> Vec<
             (None, None, None) => continue,
         };
         found.push(Arg { param, value });
+    }
+    if let Some(rest) = rest.filter(|_| !gathered) {
+        found.push(Arg {
+            param: rest.clone(),
+            value: ArgValue::List(ListValue { items: Vec::new() }),
+        });
     }
     found
 }
@@ -176,6 +184,14 @@ fn is_literal(token: &Token) -> bool {
 impl Site<'_> {
     fn pointed(&self, name: &Token) -> Option<&Entry> {
         target(self.names, name, self.namespace, Place::Unjudged)
+    }
+
+    /// 名前 `name` が、宣言の引数の名前でなく、名前だけの union を指すか。
+    fn is_set(&self, name: &Token) -> bool {
+        let own = self.own.iter().any(|own| own == &name.text);
+        !own && self
+            .pointed(name)
+            .is_some_and(|entry| entry.sort == Some(Sort::Names))
     }
 
     /// 値に書いた名前 `name` の、値。
@@ -238,7 +254,7 @@ impl Site<'_> {
                 [term] if is_literal(term) => ArgValue::Literal(LiteralValue {
                     literal: literal(term),
                 }),
-                [term] => self.reference(term),
+                [term] if !self.is_set(term) => self.reference(term),
                 terms => {
                     let members = member_targets(self.names);
                     let opened = |entry: &Entry| -> Vec<String> {
