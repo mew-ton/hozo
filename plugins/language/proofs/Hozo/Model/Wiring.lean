@@ -7,7 +7,8 @@
 - 名前は番号で、同じ名前に二度入れられる（言語では `WIRE_REQ4` と `WIRE_REQ11` が拒否する）。
 - `throw` を、どの文の位置にも書ける（言語では `match` のアームと `catch` の末尾だけ）。
 - 別の op は、呼び出しの場所に本体を展開した形で持つ。循環する呼び出しを `WIRE_REQ7` が拒否するので、展開は必ず終わる。
-- デコレータと、`disjoint` を含まない。
+- デコレータは、`Hozo/Model/Decorators.lean` で別に扱う。
+- `disjoint` は、`Hozo/Model/Disjoint.lean` で別に扱う。
 -/
 namespace Hozo.Wiring
 
@@ -115,6 +116,34 @@ def eval : Stmt D → Env D → Store D → Except (D.Exc × D.Val) (Env D) × S
     | (.error e, σ') => (.error e, σ')
     | (.ok ρ', σ') => (.ok (ρ.set x (ρ' ret)), σ')
 
+/-- `for` の回が起こした効果 -/
+def loopEffects {β ε σ α ω : Type} (step : α → σ → Except ε β × σ) (one : α → σ → List ω) : List α → σ → List ω
+  | [], _ => []
+  | a :: l, s => one a s ++
+    match step a s with
+    | (.error _, _) => []
+    | (.ok _, s') => loopEffects step one l s'
+
+/-- 文を動かしたときに起きた効果。起きた順 -/
+def effects : Stmt D → Env D → Store D → List D.Eff
+  | .skip, _, _ | .leaf .., _, _ | .read .., _, _ | .throw .., _, _ => []
+  | .seq a b, ρ, σ => effects a ρ σ ++
+    match eval a ρ σ with
+    | (.error _, _) => []
+    | (.ok ρ', σ') => effects b ρ' σ'
+  | .eff f args, ρ, σ =>
+    match D.eff f (args.map ρ) (σ (D.writes f)) with
+    | .error _ => []
+    | .ok _ => [f]
+  | .branch c x arms, ρ, σ => effects (arms (D.classify c (ρ x))) ρ σ
+  | .each x xs y _ body, ρ, σ =>
+    loopEffects (fun v σ => pick y (eval body (ρ.set x v) σ)) (fun v σ => effects body (ρ.set x v) σ) (D.elems (ρ xs)) σ
+  | .tryc body x handler, ρ, σ => effects body ρ σ ++
+    match eval body ρ σ with
+    | (.ok _, _) => []
+    | (.error (e, v), σ') => effects (handler e) (ρ.set x v) σ'
+  | .invoke _ _ args body _, ρ, σ => effects body (fun i => (args.map ρ).getD i D.unit) σ
+
 /-! ## 検査器が、本体から計算するもの -/
 
 /-- 投げうる例外 -/
@@ -138,6 +167,49 @@ def Uses : Stmt D → D.Eff → Prop
   | .each _ _ _ _ body, f => Uses body f
   | .tryc body _ handler, f => Uses body f ∨ ∃ e, Uses (handler e) f
   | .invoke _ _ _ body _, f => Uses body f
+
+/-- 読みうる状態 -/
+def Reads : Stmt D → D.State → Prop
+  | .skip, _ | .leaf .., _ | .throw .., _ | .eff .., _ => False
+  | .seq a b, t => Reads a t ∨ Reads b t
+  | .read _ r, t => D.reads r = t
+  | .branch _ _ arms, t => ∃ k, Reads (arms k) t
+  | .each _ _ _ _ body, t => Reads body t
+  | .tryc body _ handler, t => Reads body t ∨ ∃ e, Reads (handler e) t
+  | .invoke _ _ _ body _, t => Reads body t
+
+/-- 例外 `e` で終わるとき、効果 `f` が起きていることがある。`prevents` は、この否定 -/
+def MayBefore : Stmt D → D.Exc → D.Eff → Prop
+  | .skip, _, _ | .leaf .., _, _ | .read .., _, _ | .throw .., _, _ | .eff .., _, _ => False
+  | .seq a b, e, f => MayBefore a e f ∨ (Uses a f ∧ Throws b e) ∨ MayBefore b e f
+  | .branch _ _ arms, e, f => ∃ k, MayBefore (arms k) e f
+  | .each _ _ _ _ body, e, f => Uses body f ∧ Throws body e
+  | .tryc body _ handler, e, f =>
+    ∃ e', Throws body e' ∧ ((MayBefore body e' f ∧ Throws (handler e') e) ∨ MayBefore (handler e') e f)
+  | .invoke _ _ _ body _, e, f => MayBefore body e f
+
+mutual
+/-- 正常に終わるとき、効果 `f` が必ず起きている（`succ` の `kept`）。`match` は、**どのアームでも**起きるときだけ数える -/
+def Done : Stmt D → D.Eff → Prop
+  | .skip, _ | .leaf .., _ | .read .., _ | .throw .., _ | .each .., _ => False
+  | .seq a b, f => Done a f ∨ Done b f
+  | .eff f' _, f => f' = f
+  | .branch _ _ arms, f => ∀ k, Done (arms k) f
+  | .tryc body _ handler, f => Done body f ∧ ∀ e, Throws body e → Done (handler e) f ∨ MustBefore body e f
+  | .invoke _ _ _ body _, f => Done body f
+
+/-- 例外 `e` で終わるとき、効果 `f` が必ず起きている（`keeps`）。`e` で終わらない文では、真 -/
+def MustBefore : Stmt D → D.Exc → D.Eff → Prop
+  | .skip, _, _ | .read .., _, _ => True
+  | .leaf _ l _, e, _ => ¬ D.leafThrows l e
+  | .eff f' _, e, _ => ¬ D.effThrows f' e
+  | .throw e' _, e, _ => e' ≠ e
+  | .seq a b, e, f => MustBefore a e f ∧ (Done a f ∨ MustBefore b e f)
+  | .branch _ _ arms, e, f => ∀ k, MustBefore (arms k) e f
+  | .each _ _ _ _ body, e, f => MustBefore body e f
+  | .tryc body _ handler, e, f => ∀ e', Throws body e' → MustBefore body e' f ∨ MustBefore (handler e') e f
+  | .invoke _ _ _ body _, e, f => MustBefore body e f
+end
 
 /-- 名前空間 `n` の本体が、自分の状態の `read` と効果だけを呼ぶ（`NS_REQ5`） -/
 def OwnOnly : D.Ns → Stmt D → Prop

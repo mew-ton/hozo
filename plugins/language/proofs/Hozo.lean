@@ -1,6 +1,9 @@
+import Hozo.Proofs.Classify
+import Hozo.Proofs.Decorators
 import Hozo.Proofs.Disjoint
-import Hozo.Proofs.Wiring
 import Hozo.Proofs.Express
+import Hozo.Proofs.Types
+import Hozo.Proofs.Wiring
 
 /-!
 Hozo の言語の主張の、命題と証明。
