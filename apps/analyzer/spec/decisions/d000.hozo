@@ -1054,17 +1054,17 @@ namespace hozo.decisions.analyzer {
     ANALYZER_ADR38;
 
     /**
-     * 出力（単位と名前空間の組）ごとの `language.ir.OutputView` は、`apps/analyzer` の op が返す。op `analyze` と同じファイルに加えて、
+     * 出力（単位と名前空間の組）ごとの `language.ir.OutputView` は、`apps/analyzer` の op が返す。IR（`language.ir.Program`）と、
      * すべての出力の設定（`language.ir.NamespaceConfigs`）と、出力ごとの `viewer`、`config`、`files` を受け取る。
      *
      * @adr.context `OutputView` の `ops`、`synthesized`、`entries` は、仕様から計算する: 決まりは、`main/spec/check.hozo` の
      *   `hozo.check.CheckSpec.SignatureCalculation`、`BindAndRequiredInputs`、`EntryCases`。IR 生成は、同じ `SignatureCalculation` で
-     *   `Op.signature` を、宣言の木から求める（決定 ANALYZER_ADR16）。`entries` は、ほかの名前空間を出力する単位の数にも依る
-     *   （`EntryCases`）。
+     *   `Op.signature` を、同じ `BindAndRequiredInputs` で `Call.bound` を、IR の宣言から求める。`entries` は、ほかの名前空間を
+     *   出力する単位の数にも依る（`EntryCases`）。
      * @adr.consequence 署名を求める手続きは、`apps/analyzer` だけが持つ。`apps/analyzer` は、設定を、`language.ir` の型で受け取り、
-     *   `apps/config` には依らない。`hozoc build` は、ファイルを、二度、解析する: 出力は、IR の宣言から決まる（決定 CONFIG_ADR15）。
+     *   `apps/config` には依らない。
      * @adr.alternative `apps/transpile` が、IR から計算する: 署名を求める手続きを、二つのツールが持つ
-     * @adr.alternative op `analyze` が、出力も受け取り、一度で返す: 出力を決めるのに、IR の宣言が要る
+     * @adr.alternative op `analyze` が、出力も受け取り、一度で返す: 出力を決めるのに、IR の宣言が要る（決定 CONFIG_ADR15）
      */
     @adr.accepted
     ANALYZER_ADR39;
