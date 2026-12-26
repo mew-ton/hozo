@@ -35,7 +35,14 @@ fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Opti
             "namespace" => text(value).map(|read| found.namespace = read),
             "out" => text(value).map(|read| found.out = read),
             "transpilers" => crate::strings(value).map(|read| found.transpilers = read),
-            "in" => crate::strings(value).map(|read| found.scope = read),
+            "in" => crate::strings(value).map(|read| {
+                for glob in read.iter().filter(|glob| crate::is_absolute(glob)) {
+                    let place = format!("{index} 番目の `[[emit]]` の `in`");
+                    reject(crate::absolute_message(&place, glob));
+                    readable = false;
+                }
+                found.scope = read;
+            }),
             "options" => option_names(value).map(|read| found.options = read),
             _ => {
                 reject(format!(

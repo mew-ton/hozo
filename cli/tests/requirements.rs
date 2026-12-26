@@ -769,7 +769,7 @@ impl Requirements for Cli {
         );
 
         t.case(
-            "in の glob: / で始まるものと、畳むと空になるものと、glob として読めないものは、どのファイルにも合わない。./ と、a/.. は、畳む。imports の、作業ディレクトリの外のファイルにも、合う",
+            "in の glob: 畳むと空になるものと、glob として読めないものは、どのファイルにも合わない。./ と、a/.. は、畳む。imports の、作業ディレクトリの外のファイルにも、合う",
             || {
                 let p = Project::new();
                 let config = |globs: &str| {
@@ -784,7 +784,7 @@ impl Requirements for Cli {
                     let got = p.build(vec![]);
                     got.linted[0].3.targets[0].files.clone()
                 };
-                assert_eq!(files("\"/a.hozo\", \"[\", \".\", \"a/..\""), Vec::<String>::new());
+                assert_eq!(files("\"[\", \".\", \"a/..\""), Vec::<String>::new());
                 assert_eq!(files("\"./api/../a.hozo\""), ["a.hozo"]);
                 assert_eq!(files("\"../shared/*.hozo\", \"api/**\""), ["../shared/s.hozo", "api/b.hozo"]);
                 assert_eq!(files("\"*\""), ["a.hozo"]);
@@ -1057,6 +1057,28 @@ impl Requirements for Cli {
                 got.assert_parsed_paths(&["../ext/b.hozo", "a.hozo"]);
                 got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "v")]);
                 got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "plugin_dirs の絶対パスは、hozo.toml の診断で、終わり方は、設定の誤り。その場所のプラグインは、入っていない",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "")
+                    .manifest("../ext/http/hozo-plugin.toml", SUPPLYING)
+                    .file("../ext/http/spec/v.hozo", "v");
+                let config = format!(
+                    "[hozo]\nplugin_dirs = [\"{}\"]\nvocabularies = [\"http\"]\n",
+                    p.outside("ext")
+                );
+                assert!(config.contains("[\"/"), "{config}");
+                p.file("hozo.toml", &config);
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[]);
+                got.assert_misconfigured(
+                    &["hozo.toml: error[CFG_REQ20]: ", "hozo.toml: error[CFG_REQ3]: "],
+                    "2 errors, 0 warnings",
+                );
             },
         );
 
@@ -1738,7 +1760,7 @@ impl Requirements for Cli {
         );
 
         t.case(
-            "/ で始まる glob と、畳むと空になる glob は、どのファイルにも合わない",
+            "imports の、畳むと空になる glob は、どのファイルにも合わない。/ で始まる glob は、設定の診断（CFG_REQ3）で、照らさない",
             || {
                 let p = Project::new();
                 let absolute = p.root.join("a.hozo");
@@ -1757,7 +1779,7 @@ impl Requirements for Cli {
                     &[
                         "hozo.toml: error[CFG_REQ24]: ",
                         "hozo.toml: error[CFG_REQ24]: ",
-                        "hozo.toml: error[CFG_REQ24]: ",
+                        "hozo.toml: error[CFG_REQ3]: ",
                     ],
                     "3 errors, 0 warnings",
                 );

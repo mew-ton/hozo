@@ -309,11 +309,11 @@ func (l *loader) loadHozo(t map[string]any) {
 		switch key {
 		case "sources":
 			if v, ok := l.stringList("hozo."+key, value); ok {
-				l.cfg.Hozo.Sources = v
+				l.cfg.Hozo.Sources, _ = l.relative("hozo."+key, v)
 			}
 		case "plugin_dirs":
 			if v, ok := l.stringList("hozo."+key, value); ok {
-				l.cfg.Hozo.PluginDirs = v
+				l.cfg.Hozo.PluginDirs, _ = l.relative("hozo."+key, v)
 			}
 		case "projects":
 			if v, ok := l.stringList("hozo."+key, value); ok {
@@ -321,7 +321,7 @@ func (l *loader) loadHozo(t map[string]any) {
 			}
 		case "imports":
 			if v, ok := l.stringList("hozo."+key, value); ok {
-				l.cfg.Hozo.Imports = v
+				l.cfg.Hozo.Imports, _ = l.relative("hozo."+key, v)
 			}
 		case "vocabularies":
 			if v, ok := l.stringList("hozo."+key, value); ok {
@@ -363,7 +363,7 @@ func (l *loader) loadHozo(t map[string]any) {
 	}
 }
 
-// loadUnit は index 番目（1 始まり）の [[emit]]。知らないキー、値の型違い、
+// loadUnit は index 番目（1 始まり）の [[emit]]。知らないキー、値の型違い、絶対パスの in、
 // ルートの下でない out、options の形は CFG_REQ3、namespace / transpilers / out のどれかがない、または空なら CFG_REQ5。
 // どちらかがあれば、その単位は Units に入れない。options の名前が transpilers になければ CFG_REQ14（単位は使う）。
 func (l *loader) loadUnit(index int, t map[string]any) {
@@ -379,7 +379,9 @@ func (l *loader) loadUnit(index int, t map[string]any) {
 				ok = false
 				continue
 			}
-			u.In = v
+			if u.In, good = l.relative(where+" の in", v); !good {
+				ok = false
+			}
 		case "namespace", "out":
 			s, good := value.(string)
 			if !good {
@@ -554,6 +556,20 @@ func quoteList(list []string) string {
 		quoted[i] = fmt.Sprintf("%q", s)
 	}
 	return "[" + strings.Join(quoted, ", ") + "]"
+}
+
+// relative は鍵 where の要素のうち、絶対パスでないものと、絶対パスが一つもなかったかを返す。絶対パスの要素は
+// CFG_REQ3 で報告する: 絶対パスは書いた人の計算機でだけ通り、共有する hozo.toml に書けない。
+func (l *loader) relative(where string, written []string) ([]string, bool) {
+	kept := []string{}
+	for _, w := range written {
+		if strings.HasPrefix(w, "/") {
+			l.errorf("CFG_REQ3", "%s の %q が、絶対パス（プロジェクトのルートからの相対パスで書く）", where, w)
+			continue
+		}
+		kept = append(kept, w)
+	}
+	return kept, len(kept) == len(written)
 }
 
 // badOut は単位の out が出力先にできない理由を返す（CFG_REQ3）: 絶対パス、ルートの外へ出るパス、

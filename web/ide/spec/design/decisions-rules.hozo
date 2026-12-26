@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 2b（Modeled）：DMN 決定表（書き戻し／起案適用可否判定・ハーネスレベル判定・ノード見た目オーバーレイ判定）（決定 WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR24・WEBIDE_ADR25）。
+// Web IDE の DMN 決定表（書き戻し／起案適用可否判定・ハーネスレベル判定・ノード見た目オーバーレイ判定）（決定 WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR24・WEBIDE_ADR25）。
 
 /** `SpecOp[]` の書き戻し・起案適用可否を決める DMN 決定表 */
 namespace hozo.ide.core.patch {

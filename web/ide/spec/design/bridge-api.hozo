@@ -1,4 +1,4 @@
-// Web IDE 自身の Phase 3（Wired）：ローカルブリッジ（`hozoc ide`）の HTTP／WebSocket 薄いファイル境界契約とブラウザ個人設定（`@browser.localStorage`）（決定 WEBIDE_ADR24・WEBIDE_ADR26）。
+// Web IDE ローカルブリッジ（`hozoc ide`）の HTTP／WebSocket 薄いファイル境界契約とブラウザ個人設定（`@browser.localStorage`）（決定 WEBIDE_ADR24・WEBIDE_ADR26）。
 // ローカルブリッジは解析状態や保留中 `Proposal` をプロセスメモリへ持たず、ファイル集合の読み取り・ハッシュ検証付き原子的バッチ書込・ファイル監視イベント配信だけに徹する。
 
 /** ローカルブリッジ（`hozoc ide`）通信契約とブラウザ個人設定 */

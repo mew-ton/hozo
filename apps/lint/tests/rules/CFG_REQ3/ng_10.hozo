@@ -1,0 +1,4 @@
+// CFG_REQ3: 設定の plugin_dirs の要素が、絶対パス（ng_10.toml）
+namespace a {
+  model M { x: string; }
+}

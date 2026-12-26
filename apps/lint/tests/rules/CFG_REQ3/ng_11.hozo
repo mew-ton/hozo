@@ -1,0 +1,4 @@
+// CFG_REQ3: 設定の sources、imports、単位の in の要素が、絶対パス（ng_11.toml）
+namespace a {
+  model M { x: string; }
+}

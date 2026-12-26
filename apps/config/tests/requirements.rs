@@ -544,6 +544,21 @@ impl Requirements for Config {
             },
         );
         t.case(
+            "/ で始まる glob は、glob ごとに、診断 CFG_REQ3 で、sources に入れない。残りが空でも、既定の値にしない",
+            || {
+                let got = load("[hozo]\nsources = [\"a/*.hozo\", \"/abs/*.hozo\", \"b.hozo\", \"//c\"]\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+                assert_eq!(got.sources, strings(&["a/*.hozo", "b.hozo"]));
+                for written in ["\"/abs/*.hozo\"", "\"//c\""] {
+                    let named = |d: &Diagnostic| d.message.contains(written) && d.message.contains("sources");
+                    assert_eq!(got.diagnostics.iter().filter(|d| named(d)).count(), 1, "{written}: {got:?}");
+                }
+                let got = load("[hozo]\nsources = [\"/abs/*.hozo\"]\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                assert_eq!(got.sources, strings(&[]));
+            },
+        );
+        t.case(
             "同じ文字列を二度書いても、書いた並びのまま",
             || {
                 assert_accepted(
@@ -676,13 +691,13 @@ impl Requirements for Config {
             },
         );
         t.case(
-            "plugin_dirs の要素は、綴りを畳む: 空の要素と . を落とし、<名前>/.. を消す。頭の .. と / は残す",
+            "plugin_dirs の要素は、綴りを畳む: 空の要素と . を落とし、<名前>/.. を消す。頭の .. は残す",
             || {
-                let dirs = "\"./plugins/\", \"sub/../plugins\", \"a//b/./c\", \"../shared/x/..\", \"../../up\", \"/abs/./p/\", \"./\", \"a/..\", \"a/../..\", \"/../x\"";
+                let dirs = "\"./plugins/\", \"sub/../plugins\", \"a//b/./c\", \"../shared/x/..\", \"../../up\", \"./\", \"a/..\", \"a/../..\"";
                 assert_keys(
                     &format!("[hozo]\nplugin_dirs = [{dirs}]\nvocabularies = [\"./http\"]\n"),
                     (
-                        &["plugins", "plugins", "a/b/c", "../shared", "../../up", "/abs/p", ".", ".", "..", "/x"],
+                        &["plugins", "plugins", "a/b/c", "../shared", "../../up", ".", ".", ".."],
                         &["./http"],
                     ),
                 );
@@ -691,11 +706,29 @@ impl Requirements for Config {
         t.case(
             "plugin_dirs の、畳むと要素が残らない綴りと、.. だけの綴り",
             || {
-                let dirs = "\"\", \"/\", \"//\", \"/..\", \"..\", \"./..\", \"a/../../b\"";
+                let dirs = "\"\", \"..\", \"./..\", \"a/../../b\"";
                 assert_keys(
                     &format!("[hozo]\nplugin_dirs = [{dirs}]\n"),
-                    (&[".", "/", "/", "/", "..", "..", "../b"], &[]),
+                    (&[".", "..", "..", "../b"], &[]),
                 );
+            },
+        );
+        t.case(
+            "plugin_dirs の / で始まる要素は、要素ごとに、診断を一つ返し、pluginDirs に入れない。ほかの要素と鍵は、そのまま",
+            || {
+                let got = load(
+                    "[hozo]\nplugin_dirs = [\"./a/\", \"/abs/p\", \"../b\", \"/\", \"//c/..\"]\nvocabularies = [\"http\"]\n",
+                );
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH), ("CFG_REQ3", PATH)],
+                );
+                assert_eq!(got.plugin_dirs, strings(&["a", "../b"]));
+                assert_eq!(got.vocabularies, strings(&["http"]));
+                for written in ["\"/abs/p\"", "\"/\"", "\"//c/..\""] {
+                    let named = |d: &Diagnostic| d.message.contains(written);
+                    assert_eq!(got.diagnostics.iter().filter(|d| named(d)).count(), 1, "{written}: {got:?}");
+                }
             },
         );
         t.case("鍵がなければ、空", || {
@@ -1962,6 +1995,26 @@ impl Requirements for Config {
 
     fn config_req13(&self, t: &mut Suite) {
         t.case(
+            "/ で始まる glob は、glob ごとに、診断 CFG_REQ3 で、imports に入れない",
+            || {
+                let got = load(
+                    "[hozo]\nimports = [\"../s/*.hozo\", \"/abs/*.hozo\", \"/\", \"b.hozo\"]\n",
+                );
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+                assert_eq!(got.imports, strings(&["../s/*.hozo", "b.hozo"]));
+                for written in ["\"/abs/*.hozo\"", "\"/\""] {
+                    let named = |d: &Diagnostic| {
+                        d.message.contains(written) && d.message.contains("imports")
+                    };
+                    assert_eq!(
+                        got.diagnostics.iter().filter(|d| named(d)).count(),
+                        1,
+                        "{written}: {got:?}"
+                    );
+                }
+            },
+        );
+        t.case(
             "書いた並びが、そのまま imports になる",
             || {
                 let got = load(
@@ -2616,6 +2669,24 @@ impl Requirements for Config {
                 ] {
                     assert_eq!(read(content, 1), vec![], "content: {content:?}");
                 }
+            },
+        );
+        t.case(
+            "in の / で始まる glob は、glob ごとに、診断 CFG_REQ3。その単位は、入れない。ほかの単位は、入れる",
+            || {
+                let good = "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/2\"\nin = [\"spec/*.hozo\"]\n";
+                let bad = "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/1\"\nin = [\"spec/*.hozo\", \"/abs/*.hozo\", \"/b\"]\n";
+                let units = read(&format!("{bad}\n{good}"), 2);
+                let indexes: Vec<i64> = units.iter().map(|unit| unit.index).collect();
+                assert_eq!(indexes, vec![2]);
+                assert_eq!(units[0].scope, strings(&["spec/*.hozo"]));
+                let got = load(&format!("{good}\n{bad}"));
+                for written in ["\"/abs/*.hozo\"", "\"/b\""] {
+                    let named = |d: &Diagnostic| d.message.contains(written) && d.message.contains("2 番目");
+                    assert_eq!(got.diagnostics.iter().filter(|d| named(d)).count(), 1, "{written}: {got:?}");
+                }
+                // 文字列の配列でない in は、型の診断だけ
+                assert_eq!(read("[[emit]]\nin = [\"/abs/*.hozo\", 1]\n", 1), vec![]);
             },
         );
         t.case(
