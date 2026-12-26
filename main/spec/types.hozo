@@ -34,7 +34,7 @@ namespace hozo.types {
     /**
      * 型の互換規則（S の値を T の位置へ渡せる条件。番号 1〜16 は他仕様・コード参照のため再利用しない）。
      *
-     * @spec.rule 規則 1〜6: (1) S と T が等しい。(2) `T = optional(T')` かつ S→T'。(3) S が `none` 型かつ T が `optional`。(4) `S = case(C, cases, of)` かつ `T = of`（絞り込み破棄）。(5) `S = case(C, s, of)`・`T = case(C, t, of)` かつ `s ⊆ t`。(6) `S = array(S')`・`T = array(T')` かつ S'→T'。（7・8 は欠番）
+     * @spec.rule 規則 1〜6: (1) S と T が等しい。(2) `T = optional(T')` かつ S→T'。(3) S が `none` 型かつ T が `optional`。(4) `S = case(C, cases, of)` かつ of→T（絞り込み破棄）。(5) `S = case(C, s, of)`・`T = case(C, t, of)` かつ `s ⊆ t`。(6) `S = array(S')`・`T = array(T')` かつ S'→T'。（7・8 は欠番）
      * @spec.rule 規則 9〜13: (9) S がレコードリテラル・T が `model`（または `optional(model)`）で当てはまる（全フィールド存在 `TYPE_REQ5`・必須または `bind` 充足 `BIND_REQ4`・重複なし `TYPE_REQ6`）。(10) S がリテラル型・T が対応核型（`int`→`float` 含む）。(11) S が `scalar` かつ `S.base`→T。(12) `S = optional(S')`・`T = optional(T')` かつ S'→T'。(13) S が整数リテラル型・T が同値の小数リテラル型
      * @spec.rule 規則 14（union に入れる）: T（または `optional(T)` 内）が `union(arms)` で、S が宣言順でちょうど 1 つのアーム型に規則 1〜13 で渡せる（2 つ以上は `TYPE_REQ19`、0 個は位置別診断、規則 14 は再帰せず `array`/`optional` 要素へも広げない、IR の `arm` へ記録）。型固定位置全般で適用し、型推論・絞り込み検査では使わない
      * @spec.rule 規則 15（unknown に入れる）: `T = unknown` かつ S が `optional`・レコードリテラル・`ambient` 型・`ambient` 要素の並びのいずれでもない。規則 16（並びリテラル）: S が並びリテラル・T が `array(T')`（またはその `optional`）で全要素が T' へ渡せる（規則 1〜15）
