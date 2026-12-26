@@ -1,7 +1,11 @@
 # 構文・型システム・`hozo.toml` リファレンス
 
-現行 Hozo 言語の正確な文法・型規則・プロジェクト設定のまとめ。
-廃止記法と現行記法の違いは [best-and-bad-patterns.md](./best-and-bad-patterns.md) も参照。
+## 目次
+- [1. 字句・コメント・識別子](#1-字句コメント識別子)
+- [2. 名前空間と `export`](#2-名前空間と-export)
+- [3. 型システム](#3-型システム)
+- [4. 関数・`read`・`effect`・`exception`・`decorator`・`bind`](#4-関数readeffectexceptiondecoratorbind)
+- [5. `hozo.toml` 設定リファレンス](#5-hozotoml-設定リファレンス)
 
 ---
 
