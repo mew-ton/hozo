@@ -1,9 +1,7 @@
 /**
  * プラグインの実行: プラグインに要求を渡し、終わり方と応答の形を確かめ、応答の `errors` と `warnings` を診断にする。
  *
- * - 要求、応答、終了コードの約束のオーナーは、`plugins/language/spec/plugin-protocol.hozo` の `hozo.language.PluginProtocol`。
- * - マニフェストを読むのは、設定のツール（`apps/config`）。
- * - 応答のファイルの置き場（`PLG_REQ1`、`PLG_REQ2`、`CFG_REQ1`）と、テストの対応表（`PLG_REQ3`）は、確かめずに返す（決定 PLUGINHOST_ADR1）。
+ * 要求、応答、終了コードの約束のオーナーは、`plugins/language/spec/plugin-protocol.hozo` の `hozo.language.PluginProtocol`。
  */
 namespace hozo.plugin_host {
   /** 要求: プラグインの実行が、満たし続けること */
@@ -77,7 +75,6 @@ namespace hozo.plugin_host {
 
   /** 起動できるプラグイン一つ */
   export model Plugin {
-    /** プラグインの名前 */
     name: string;
     /** マニフェストのファイルのパス。診断のファイルに使う */
     manifest: string;
@@ -89,17 +86,13 @@ namespace hozo.plugin_host {
 
   /** リクエスト `emit` 一つ */
   export model Order {
-    /** 送る相手 */
     plugin: Plugin;
-    /** 送る要求 */
     request: language.plugin.EmitRequest;
   }
 
   /** リクエスト `emit` 一つへの応答 */
   export model Answer {
-    /** 送ったリクエスト */
     order: Order;
-    /** 応答 */
     response: language.plugin.EmitResponse;
   }
 
@@ -139,7 +132,6 @@ namespace hozo.plugin_host {
    * `Plugin.wasm` が、普通のファイルを指さなければ（ファイルがない、`wasm = "."` のようにディレクトリを指す）、動かせなかった
    * 結果を返す。
    *
-   * @param plugin 動かすプラグイン
    * @param input 標準入力に渡す、要求の JSON
    */
   @adr.decided(hozo.decisions.plugin_host.Decision000.PLUGINHOST_ADR2)

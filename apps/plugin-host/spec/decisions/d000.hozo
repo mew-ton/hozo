@@ -30,7 +30,6 @@ namespace hozo.decisions.plugin_host {
     /**
      * WASM を動かす所は、状態 `hozo.plugin_host.bodies` の `read` `run` とし、その実装（状態の単位）は、`apps/plugin-host` を使う側が渡す。
      *
-     * - `run` が受け取るのは、プラグインと、標準入力の文字列。返すのは、終了コードと標準出力。
      * - WASM のファイルを読む、機械語のキャッシュ、標準エラーを写すことは、実装が持つ。
      *
      * @adr.context ツールのクレートは、単体で `wasm32-unknown-unknown` にビルドでき、WASM の実行基盤を、呼び出し側から受け取る
