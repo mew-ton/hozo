@@ -17,14 +17,17 @@ use std::rc::Rc;
 
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
-    BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, ProjectFiles,
-    Reference, Scoped, ScopedCalls, Token, Tree, ValidAppliedValuesCalls, ValidCaseTypesCalls,
-    ValidCommentTagsCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls,
-    Viewed, Wired, WiredCalls,
+    BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, Output, ParseError,
+    ProjectFiles, Reference, Scoped, ScopedCalls, Token, Tree, ValidAppliedValuesCalls,
+    ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls,
+    ValidRelationsCalls, Viewed, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
-use hozo_ir::generated::{Decl, OptionalType, Program, RefType, Type};
+use hozo_ir::generated::{
+    Decl, Entry, NamespaceConfig, NamespaceConfigs, OptionalType, Program, RefType, Seams,
+    TranspilerOptions, Type,
+};
 use hozo_runtime::Error;
 
 /// 渡すファイルのパス。
@@ -852,6 +855,43 @@ impl ViewedCases for Cases {
     }
 }
 
+impl EntriesCases for Cases {
+    /// 入口の op の、葉の例外が、発生源になる。
+    fn ok(&self) -> EntriesCase {
+        let content = "namespace a {\n  exception E;\n  @entry decorator fn route();\n  @route\n  export fn run(): void throws E;\n}\n";
+        let file = SourceFile {
+            path: PATH.to_string(),
+            content: content.to_string(),
+        };
+        let analysis = ops().analyze(&vec![file], &vec![], &vec![]);
+        let config = NamespaceConfig {
+            index: 1,
+            language: "go".to_string(),
+            base: "t".to_string(),
+            out: "gen".to_string(),
+            dir: String::new(),
+            transpilers: vec!["t".to_string()],
+            options: TranspilerOptions(Default::default()),
+            seams: Seams(Default::default()),
+            language_options: TranspilerOptions(Default::default()),
+        };
+        EntriesCase {
+            program: analysis.expect("analyze").program,
+            namespaces: NamespaceConfigs([("a".to_string(), vec![config.clone()])].into()),
+            output: Output {
+                viewer: "a".to_string(),
+                config,
+                files: vec![PATH.to_string()],
+            },
+            then: then(|got: &Got<Vec<Entry>>| {
+                let entries = value(got);
+                assert_eq!(entries.len(), 1);
+                assert_eq!(entries[0].sources[0].label, "a.run");
+            }),
+        }
+    }
+}
+
 impl SubsetCases for Cases {
     /// 省略できない型は、その型を中に持つ、省略できる型の部分集合。
     fn ok(&self) -> SubsetCase {
@@ -1370,6 +1410,9 @@ impl LeafCases for Cases {
         self
     }
     fn viewed(&self) -> &dyn ViewedCases {
+        self
+    }
+    fn entries(&self) -> &dyn EntriesCases {
         self
     }
     fn subset(&self) -> &dyn SubsetCases {

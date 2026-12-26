@@ -434,6 +434,24 @@ impl Impl {
         });
     }
 
+    /// view は出力の、名前空間から見た IR。
+    ///
+    /// 引数:
+    ///   - program: op `analyze` の返した IR
+    ///   - namespaces: すべての出力の設定
+    pub fn view(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &Output) -> Result<hozo_ir::generated::OutputView, hozo_runtime::Error> {
+        let seen: Viewed = self.viewed(&program, &output.viewer)?;
+        let found: Vec<hozo_ir::generated::Entry> = self.entries(&program, &namespaces, &output)?;
+        return Ok(hozo_ir::generated::OutputView {
+            viewer: <String>::clone(&output.viewer),
+            config: <hozo_ir::generated::NamespaceConfig>::clone(&output.config),
+            files: <Vec<String>>::clone(&output.files),
+            synthesized: <Vec<hozo_ir::generated::Decl>>::clone(&seen.synthesized),
+            entries: <Vec<hozo_ir::generated::Entry>>::clone(&found),
+            ops: <hozo_ir::generated::ViewedSignatures>::clone(&seen.ops),
+        });
+    }
+
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、配線 `allDiagnostics`。
     ///
     /// 引数:

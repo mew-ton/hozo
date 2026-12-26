@@ -13,6 +13,20 @@ pub trait Ops {
     ///   - viewer: 見る側の名前空間の FQN
     fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<Viewed, hozo_runtime::Error>;
 
+    /// entries は出力の、入口の op ごとの、求めるケース。
+    ///
+    /// 引数:
+    ///   - program: op `analyze` の返した IR
+    ///   - namespaces: すべての出力の設定
+    fn entries(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &Output) -> Result<Vec<hozo_ir::generated::Entry>, hozo_runtime::Error>;
+
+    /// view は出力の、名前空間から見た IR。
+    ///
+    /// 引数:
+    ///   - program: op `analyze` の返した IR
+    ///   - namespaces: すべての出力の設定
+    fn view(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &Output) -> Result<hozo_ir::generated::OutputView, hozo_runtime::Error>;
+
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、配線 `allDiagnostics`。
     ///
     /// 引数:
@@ -393,6 +407,15 @@ pub trait Leaves {
     ///   - viewer: 見る側の名前空間の FQN
     fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<Viewed, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.viewed"))
+    }
+
+    /// entries は出力の、入口の op ごとの、求めるケース。
+    ///
+    /// 引数:
+    ///   - program: op `analyze` の返した IR
+    ///   - namespaces: すべての出力の設定
+    fn entries(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &Output) -> Result<Vec<hozo_ir::generated::Entry>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.entries"))
     }
 }
 
@@ -814,11 +837,23 @@ impl Impl {
     pub fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<Viewed, hozo_runtime::Error> {
         self.leaves.viewed(program, viewer)
     }
+
+    pub fn entries(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &Output) -> Result<Vec<hozo_ir::generated::Entry>, hozo_runtime::Error> {
+        self.leaves.entries(program, namespaces, output)
+    }
 }
 
 impl Ops for Impl {
     fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<Viewed, hozo_runtime::Error> {
         Impl::viewed(self, program, viewer)
+    }
+
+    fn entries(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &Output) -> Result<Vec<hozo_ir::generated::Entry>, hozo_runtime::Error> {
+        Impl::entries(self, program, namespaces, output)
+    }
+
+    fn view(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &Output) -> Result<hozo_ir::generated::OutputView, hozo_runtime::Error> {
+        Impl::view(self, program, namespaces, output)
     }
 
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {

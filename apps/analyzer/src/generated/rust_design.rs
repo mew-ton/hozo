@@ -2697,6 +2697,114 @@ pub trait Requirements {
     /// `Viewed.synthesized` は、合成した model。IR の op の順、引数の順で、親の model が、中の model の前。
     /// 指している設計: hozo.analyzer.viewed
     fn analyzer_req106(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req107 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ107: op `entries` は、出力 `output` の、入口の op ごとの、求めるケース（`language.ir.Entry`）を返す。
+    ///
+    /// 入口は、`output.viewer` の名前空間の op のうち、`span.file` が `output.files` にあり、`entry` が真のデコレータを
+    /// `decorators` に持つもの。IR の順。`Entry.op` は、その名前。`normal` は、`returns` が `NeverType` でないとき、真。
+    /// 名前の指す宣言は、その名前の、最初の宣言。
+    ///
+    /// 入口 `R` から、流れを辿り、発生源（`language.ir.EntrySource`）を集める。辿る場所は、出力 `u`（最初は、`output`。
+    /// `via` は、空）と、そこへ届く条件を持つ。条件は、差し替えに言うこと（`steps`）か、届かない理由（`why`）。理由のある
+    /// 条件に、何を足しても、その理由のまま。発生源の `label` と `name` は、ことわらなければ、その宣言の名前。
+    ///
+    /// op `O` の呼び出しを辿る。`O` の名前空間 `m` が、`u` の名前空間でないとき、通す出力は、`namespaces` の `m` の設定のうち、
+    /// `index` が `u.config.index` のもの。なければ、`base` が `u.config.base` のものが、一つだけなら、それ。上の行が、先:
+    ///
+    /// | `O` | すること |
+    /// |---|---|
+    /// | `m` が、`u` の名前空間 | `u` のまま、`O` の中を辿る |
+    /// | 通す出力がなく、`base` の等しい設定が、二つ以上 | `Entry.blocked` を、`名前空間 <m> を出力する、基底 <u.config.base> の単位が、二つ以上ある` にする（最初の一つ）。辿らない |
+    /// | 通す出力がないか、`O` が、入口 | 境界の発生源と、`O.signature.exceptions` ごとの `external`（`label` と `name` は、`O` の名前。言うことは、op `O` が、その例外を投げる）を足す。辿らない |
+    /// | ほか | 境界の発生源を足し、`u` を、通す出力に変えて（`via` に `m` を足す。対象のファイルは、`index` が `output.config.index` なら、`output.files`。ほかは、すべて）、`O` の中を辿る |
+    ///
+    /// 境界の発生源は、`O` のデコレータごと、その `outerThrows` の例外（`$param:` で始まるものを除く）ごとの `boundary`
+    /// （`label` は、`<O>@<デコレータ>`。言うことは、op `O` が、その例外を投げる）。
+    ///
+    /// `O` の中。`O` が、`u` の対象（`span.file` が、`u` の対象のファイルにある）なら、まず、`O` のデコレータ（同じ名前は、最初だけ）を、
+    /// 順に辿る。本体があれば、本体の文を辿り、包んだ関数の呼び出しで、次の
+    /// デコレータ（なければ、`O` の残り）へ進む。なければ、`throws` の例外（`$param:` で始まるものを除く）ごとに、`decorator`
+    /// （`label` は、`<O>@<デコレータ>`。言うことは、`O` のそのデコレータが、その例外を投げる）を足して、次へ進む。
+    /// `O` の残り。上の行が、先:
+    ///
+    /// | `O` | すること |
+    /// |---|---|
+    /// | `u` の対象で、本体がある | 本体の文を辿る。辿っている途中の `O` なら、辿らない |
+    /// | 本体がなく、`returns` が `NeverType` | `throws` の例外ごとに、`never`（言うことは、ない） |
+    /// | ほか | 例外（本体がなければ、`throws` の例外。あれば、`signature.exceptions`）のうち、本体のないデコレータが足していないものごとに、`leaf`（言うことは、葉 `O` が、その例外を投げる） |
+    ///
+    /// 文を辿る。`for` の中は、理由 `繰り返し（for）の中にある`。`disjoint` は、アームを順に。文の式が、呼び出しなら、
+    /// op は、上のとおり。名前のある効果は、その `throws` ごとに、`effect`（言うことは、その効果が、その例外を投げる）。
+    /// `match` は、次のとおりで、アームの本体が、呼び出しでも `throw` でもなければ、辿らない。
+    ///
+    /// 受けた例外でない `match` のアーム。上の行が、先:
+    ///
+    /// | 本体 | すること |
+    /// |---|---|
+    /// | 受けた例外 `e` の `throw e` | その `try` の中の発生源を、理由 `例外を受けた後の道の、match のアームにある` で足す |
+    /// | `throw` | `arm`（`name` は、辿っている op、`cases` は、アームのケース、`label` は、`<op>[@<デコレータ>].<ケースを + でつないだもの>`）を、アームに入る条件で足す |
+    /// | 呼び出し | 辿る。`throw` でないアームが、二つ以上なら、アームに入る条件で |
+    ///
+    /// アームに入る条件。「ない」のケースは、組み込みの分類なら、その最初のケース、ほかは、分類の `absent`。上の行が、先:
+    ///
+    /// | アーム | 条件 |
+    /// |---|---|
+    /// | ケースが、ない | 理由 `アームが、ケースを受けない` |
+    /// | 分類が、組み込みでなく、見つからない | 理由 `分類 <分類> が、見つからない` |
+    /// | ケースが、「ない」のケース一つで、対象が、値 | 対象の値を「ない」にする条件 |
+    /// | 分類が、組み込みか、`decidedBy` が `predicate` でない | 理由 `値で決まり、入るのに、値が要るアーム（<ケースを 、 でつないだもの>）` |
+    /// | ケースが、`absent` だけ | 理由 `値がないことで決まるアーム` |
+    /// | ほか | 分類が、`absent` でない最初のケース、と言う（`verb` は `is`） |
+    ///
+    /// 値を「ない」にする条件は、値の発生源を辿って決める。辿った回数が、16 を越えたら、理由 `値の出どころを、辿りきれない`。上の行が、先:
+    ///
+    /// | 値 | 条件 |
+    /// |---|---|
+    /// | `path` のある `StateAtom` | 理由 `状態 <state> の値の一部で決まる` |
+    /// | `StateAtom` | その状態が、ない、と言う |
+    /// | `path` が、二つ以上の `NameAtom` | 理由 `値の一部（<path を . でつないだもの>）で決まる` |
+    /// | 辿っているデコレータの引数 | 理由 `デコレータの引数（<名前>）で決まる` |
+    /// | 辿っている op の引数（デコレータの本体の中を除く）で、op が、`R` | 理由 `入口の入力（<名前>）で決まる` |
+    /// | 辿っている op の引数（同じ）で、呼び出しに、その引数がある | 呼んだ側で、その引数の値を「ない」にする条件 |
+    /// | 辿っている op の引数（同じ） | 理由 `引数 <名前> の値を、辿れない` |
+    /// | 辿っている本体の中で、その名前の `val`、代入、`collect` が、式のある `val` 一つだけ | その式を「ない」にする条件 |
+    /// | ほかの `NameAtom` | 理由 `値 <名前> の出どころが、一つに決まらない` |
+    /// | ほか | 理由 `値の出どころを、辿れない` |
+    ///
+    /// 式を「ない」にする条件。値の式は、上の表。read の呼び出しは、`returns` が `OptionalType` か `ArrayType` なら、その read が、
+    /// ない、と言い、ほかは、理由 `read <read> が、「ない」を返せない`。op `P` の呼び出しは、次の表。ほかの式は、理由
+    /// `値の出どころを、辿れない`。通す出力は、上と同じ。上の行が、先:
+    ///
+    /// | `P` | 条件 |
+    /// |---|---|
+    /// | `returns` が、`OptionalType` でも `ArrayType` でもない | 理由 `op <P> が、「ない」を返せない` |
+    /// | 別の名前空間で、`base` の等しい設定が、二つ以上 | 理由 `op <P> の名前空間を出力する単位が、二つ以上ある` |
+    /// | 別の名前空間で、通す出力がないか、`P` が、入口 | op `P` が、ない、と言う |
+    /// | 対象で、本体がある | 本体の `return` が、一つだけなら、その式を「ない」にする条件。ほかは、理由 `op <P> の戻り値の出どころが、一つに決まらない` |
+    /// | ほか | 葉 `P` が、ない、と言う |
+    ///
+    /// `try`。ブロックの中の発生源は、足さずに、持っておく。`catch` の中へ届く条件は、持っている発生源のうち、理由のない最初の
+    /// ものの条件。なければ、理由 `例外を受けた後の道にあり、そこへ入らせる出どころを、差し替えで、起こせない`。
+    ///
+    /// - `throw` の文（`catch` の外のものも）。`throw e` は、持っている発生源を、そのまま足す。ほかは、`arm`（`catch` は、真。
+    ///   `label` は、`<op>[@<デコレータ>].catch[.<ケースを + でつないだもの>]`）を足す。
+    /// - 受けた例外の `match` のアームは、分類が、そのケースに当てる例外の発生源だけを見る。`throw e` は、それを足す。`throw` は、
+    ///   `arm` を、呼び出しは、その先を、その発生源から決めた `catch` の条件で。`throw` でないアームは、その発生源を、受ける道
+    ///   （`Entry.caught`）にする。
+    /// - 受けた例外の `match` がなく、`Catch.never` が偽なら、持っている発生源は、どれも、受ける道。
+    ///
+    /// 発生源を足すとき、例外が、`R` から、そこまでに辿った op のどれかの `signature.exceptions` になければ、足さない。`label` と例外の
+    /// 等しい発生源が、もうあれば、足さない。ただし、あるものに理由があり、足すものにないなら、置き換える。
+    ///
+    /// `Entry.sources` は、`R.signature.exceptions` の順に、その例外の発生源を、足した順に。発生源のない例外は、`unknown`
+    /// （理由 `出どころが、流れの中に、見つからない`）一つ。`Entry.caught` は、受ける道を、足した順に（`label` と例外の等しいものは、
+    /// 最初だけ）。`sources` に、`label` と例外の等しいものがある、理由のない受ける道は、理由
+    /// `同じ出どころが、受ける文の外でも、呼ばれる` にする。`blocked` が空でなければ、どちらも、空。
+    /// 指している設計: hozo.analyzer.entries
+    fn analyzer_req107(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req108 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ108: op `view` は、出力 `output` の `language.ir.OutputView` を返す。`viewer`、`config`、`files` は、`output` のもの。
+    /// `ops` と `synthesized` は、op `viewed` の、`entries` は、op `entries` の返したもの。
+    /// 指している設計: hozo.analyzer.view
+    fn analyzer_req108(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3201,6 +3309,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ106", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req106(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ107", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req107(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ108", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req108(&mut t);
         t.finish();
     });
     s.finish();

@@ -69,6 +69,7 @@ pub struct LeavesFake {
     pub kept: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::Diagnostic>, crate::generated::Names), Vec<hozo_common::generated::Diagnostic>>,
     pub unreadable: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::Diagnostic>, crate::generated::Names), Vec<String>>,
     pub viewed: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, String), crate::generated::Viewed>,
+    pub entries: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::NamespaceConfigs, crate::generated::Output), Vec<hozo_ir::generated::Entry>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -328,6 +329,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<crate::generated::Viewed, hozo_runtime::Error> {
         self.fake.viewed.call("LeavesFake.viewed", (<hozo_ir::generated::Program>::clone(program), <String>::clone(viewer)), Some(&|| self.real.viewed(program, viewer)))
+    }
+
+    fn entries(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &crate::generated::Output) -> Result<Vec<hozo_ir::generated::Entry>, hozo_runtime::Error> {
+        self.fake.entries.call("LeavesFake.entries", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::NamespaceConfigs>::clone(namespaces), <crate::generated::Output>::clone(output)), Some(&|| self.real.entries(program, namespaces, output)))
     }
 }
 

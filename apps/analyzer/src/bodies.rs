@@ -93,7 +93,7 @@ pub(crate) fn seen(decls: &[(usize, &str, Decl)]) -> HashMap<String, Seen> {
     firsts
 }
 
-fn standard_cases(classify: &str) -> Option<[&'static str; 2]> {
+pub(crate) fn standard_cases(classify: &str) -> Option<[&'static str; 2]> {
     match classify {
         "list" => Some(["Empty", "HasItems"]),
         "nullable" => Some(["None", "Some"]),

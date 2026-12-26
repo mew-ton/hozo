@@ -839,6 +839,21 @@ pub struct ViewedCase {
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Viewed, hozo_runtime::Error>)>>,
 }
 
+/// EntriesCases は、op hozo.analyzer.entries の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait EntriesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> EntriesCase;
+}
+
+/// EntriesCase は、op hozo.analyzer.entries の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct EntriesCase {
+    pub program: hozo_ir::generated::Program,
+    pub namespaces: hozo_ir::generated::NamespaceConfigs,
+    pub output: crate::generated::Output,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_ir::generated::Entry>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -905,6 +920,7 @@ pub trait LeafCases {
     fn kept(&self) -> &dyn KeptCases;
     fn unreadable(&self) -> &dyn UnreadableCases;
     fn viewed(&self) -> &dyn ViewedCases;
+    fn entries(&self) -> &dyn EntriesCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1534,6 +1550,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.viewed/OK", || {
         let k = c.viewed().ok();
         let got = leaves.viewed(&k.program, &k.viewer);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.entries/OK", || {
+        let k = c.entries().ok();
+        let got = leaves.entries(&k.program, &k.namespaces, &k.output);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
