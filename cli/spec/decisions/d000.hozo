@@ -371,7 +371,7 @@ namespace hozo.decisions.hozoc {
      * @adr.alternative ケースを増やさず、`Passed` の先で `--no-emit` を見て分ける: 振る舞いの違いが、分類に現れない
      */
     @adr.amends(Decision000.CLI_ADR8)
-    @adr.proposed
+    @adr.accepted
     CLI_ADR20;
   }
 }

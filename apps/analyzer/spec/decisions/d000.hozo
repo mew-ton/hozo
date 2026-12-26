@@ -1066,7 +1066,7 @@ namespace hozo.decisions.analyzer {
      * @adr.alternative `apps/transpile` が、IR から計算する: 署名を求める手続きを、二つのツールが持つ
      * @adr.alternative op `analyze` が、出力も受け取り、一度で返す: 出力を決めるのに、IR の宣言が要る
      */
-    @adr.proposed
+    @adr.accepted
     ANALYZER_ADR39;
   }
 }
