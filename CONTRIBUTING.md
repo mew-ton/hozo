@@ -53,6 +53,7 @@
 | `apps/analyzer` | `hozo-analyzer` | 字句・構文解析・名前解決・IR 生成 |
 | `apps/lint` | `hozo-lint` | IR の規則の検査（リンター） |
 | `apps/plugin-host` | `hozo-plugin-host` | プラグインの実行: 要求の送り先、終わり方と応答の形の検査、応答の診断化（WASM は動かさない） |
+| `apps/transpile` | `hozo-transpile` | トランスパイル: リクエスト `emit` の組み立て、応答のファイルの置き場と重なりの検査 |
 
 - `apps/*` と `plugins/language/rust` のクレートは単体で `wasm32-unknown-unknown` へビルドできる状態を保ちます（`make build` で検証）。
 - `target/` はコミットしません。サンプルの `Cargo.toml` は `TestSamples` で検証します。
@@ -242,7 +243,7 @@ make generate && git diff --exit-code
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
 | `web-ide` | Web IDE フロントエンド設計 | `web/ide/spec/decisions/` |
 | `hozoc` | 作り直す Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
-| `common`、`config`、`analyzer`、`lint`、`plugin-host` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
+| `common`、`config`、`analyzer`、`lint`、`plugin-host`、`transpile` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
 
 - 複数領域にまたがる決定は、決まりの本体がある側（言語＋出力なら `language`、語彙＋アドオンなら語彙側）に置きます。
 - オーナーを移すときは、移動先に次の番号で同じ本文・状態・タグのケースを足し（承認し直さない）、元のケースは抜け殻を残さず削除して全参照を新しい名前に書き換えます。
@@ -270,7 +271,7 @@ make generate && git diff --exit-code
 | `common` | `COMMON` | `config` | `CONFIG` |
 | `lint` | `LINT` | `ui` | `UI` |
 | `fs` | `FS` | `l10n` | `L10N` |
-| `plugin-host` | `PLUGINHOST` | | |
+| `plugin-host` | `PLUGINHOST` | `transpile` | `TRANSPILE` |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 

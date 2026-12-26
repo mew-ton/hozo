@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "hozo.transpile.Requirement.TRANSPILE_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 53, "end": 55}},
+    {"name": "hozo.transpile.Requirement.TRANSPILE_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 58, "end": 60}},
+    {"name": "hozo.transpile.Requirement.TRANSPILE_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 63, "end": 65}}
+  ]
+}
