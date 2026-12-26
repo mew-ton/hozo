@@ -16,11 +16,13 @@ pub(crate) fn read(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<Un
     };
     let numbered = (1i64..).zip(tables);
     numbered
-        .filter_map(|(index, table)| unit(index, table, reject))
+        .map(|(index, table)| unit(index, table, reject))
         .collect()
 }
 
-fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Option<Unit> {
+/// 拒否した鍵は、値を既定のままにして、名前を `rejected` に入れる（一度の実行で、単位の誤りをすべて返すため）。
+/// `rejected` の並びは、テーブルが鍵を返す順（バイトの辞書順）。
+fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Unit {
     let mut found = Unit {
         index,
         namespace: String::new(),
@@ -28,27 +30,34 @@ fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Opti
         out: String::new(),
         options: vec![],
         scope: vec![],
+        rejected: vec![],
     };
-    let mut readable = true;
     for (key, value) in table {
         let typed = match key.as_str() {
             "namespace" => text(value).map(|read| found.namespace = read),
             "out" => text(value).map(|read| found.out = read),
             "transpilers" => crate::strings(value).map(|read| found.transpilers = read),
             "in" => crate::strings(value).map(|read| {
-                for glob in read.iter().filter(|glob| crate::is_absolute(glob)) {
+                let absolute: Vec<&String> = read
+                    .iter()
+                    .filter(|glob| crate::is_absolute(glob))
+                    .collect();
+                for glob in &absolute {
                     let place = format!("{index} 番目の `[[emit]]` の `in`");
                     reject(crate::absolute_message(&place, glob));
-                    readable = false;
                 }
-                found.scope = read;
+                if absolute.is_empty() {
+                    found.scope = read;
+                } else {
+                    found.rejected.push(key.clone());
+                }
             }),
             "options" => option_names(value).map(|read| found.options = read),
             _ => {
                 reject(format!(
                     "{index} 番目の `[[emit]]` の `{key}` は、知らない鍵"
                 ));
-                readable = false;
+                found.rejected.push(key.clone());
                 continue;
             }
         };
@@ -56,10 +65,14 @@ fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Opti
             reject(format!(
                 "{index} 番目の `[[emit]]` の `{key}` の、値の型が違う"
             ));
-            readable = false;
+            found.rejected.push(key.clone());
         }
     }
-    readable.then_some(found)
+    found
+}
+
+fn refused(unit: &Unit, key: &str) -> bool {
+    unit.rejected.iter().any(|each| each == key)
 }
 
 fn text(value: &toml::Value) -> Option<String> {
@@ -126,10 +139,13 @@ fn walked(out: &str) -> Option<Vec<&str>> {
 }
 
 pub(crate) fn lacking(unit: &Unit) -> bool {
-    unit.namespace.is_empty()
-        || unit.out.is_empty()
-        || unit.transpilers.is_empty()
-        || unit.transpilers.iter().any(String::is_empty)
+    let missing = |key: &str, empty: bool| empty && !refused(unit, key);
+    missing("namespace", unit.namespace.is_empty())
+        || missing("out", unit.out.is_empty())
+        || missing(
+            "transpilers",
+            unit.transpilers.is_empty() || unit.transpilers.iter().any(String::is_empty),
+        )
 }
 
 pub(crate) fn outside(unit: &Unit) -> bool {
@@ -145,7 +161,7 @@ fn doubles(unit: &Unit) -> bool {
 }
 
 pub(crate) fn sound(unit: &Unit) -> bool {
-    !lacking(unit) && !outside(unit) && !doubles(unit)
+    unit.rejected.is_empty() && !lacking(unit) && !outside(unit) && !doubles(unit)
 }
 
 pub(crate) fn label(unit: &Unit) -> String {
@@ -156,6 +172,9 @@ pub(crate) fn label(unit: &Unit) -> String {
 }
 
 pub(crate) fn stray_options(unit: &Unit) -> Vec<String> {
+    if refused(unit, "transpilers") {
+        return vec![];
+    }
     let stray = |name: &&String| !unit.transpilers.contains(name);
     unit.options.iter().filter(stray).cloned().collect()
 }

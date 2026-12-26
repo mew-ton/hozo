@@ -134,6 +134,20 @@ fn unit(index: i64, transpilers: &[&str]) -> Unit {
         out: format!("gen/{index}"),
         options: vec![],
         scope: vec![],
+        rejected: vec![],
+    }
+}
+
+/// 鍵のない単位: `index` 番目。
+fn bare(index: i64) -> Unit {
+    Unit {
+        index,
+        namespace: String::new(),
+        transpilers: vec![],
+        out: String::new(),
+        options: vec![],
+        scope: vec![],
+        rejected: vec![],
     }
 }
 
@@ -2603,7 +2617,13 @@ impl Requirements for Config {
             assert_diagnostics(&got.diagnostics, &want);
             got.units
         };
-        t.case("読めた単位が、書いた順に並ぶ", || {
+        let rejected = |content: &str, codes: usize| -> Vec<Vec<String>> {
+            read(content, codes)
+                .into_iter()
+                .map(|unit| unit.rejected)
+                .collect()
+        };
+        t.case("単位が、書いた順に並ぶ", || {
             let content = "[[emit]]\nnamespace = \"b\"\ntranspilers = [\"rust\", \"go\"]\nout = \"./gen/b/\"\nin = [\"spec/*.hozo\"]\n[emit.options.zeta]\n[emit.options.alpha]\nx = 1\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/a\"\n";
             assert_eq!(
                 read(content, 0),
@@ -2615,6 +2635,7 @@ impl Requirements for Config {
                         out: "./gen/b/".to_string(),
                         options: strings(&["alpha", "zeta"]),
                         scope: strings(&["spec/*.hozo"]),
+                        rejected: vec![],
                     },
                     Unit {
                         index: 2,
@@ -2623,22 +2644,15 @@ impl Requirements for Config {
                         out: "gen/a".to_string(),
                         options: vec![],
                         scope: vec![],
+                        rejected: vec![],
                     },
                 ]
             );
         });
         t.case(
-            "鍵のない単位は、読める: 文字列は、空の文字列、並びは、空",
+            "鍵のない単位は、文字列は、空の文字列、並びは、空",
             || {
-                let bare = Unit {
-                    index: 1,
-                    namespace: String::new(),
-                    transpilers: vec![],
-                    out: String::new(),
-                    options: vec![],
-                    scope: vec![],
-                };
-                assert_eq!(read("[[emit]]\n", 0), vec![bare]);
+                assert_eq!(read("[[emit]]\n", 0), vec![bare(1)]);
             },
         );
         t.case("emit がなければ、空", || {
@@ -2672,55 +2686,64 @@ impl Requirements for Config {
             },
         );
         t.case(
-            "in の / で始まる glob は、glob ごとに、診断 CFG_REQ3。その単位は、入れない。ほかの単位は、入れる",
+            "in の / で始まる glob は、glob ごとに、診断 CFG_REQ3。その単位の rejected は、in が一つで、scope は、空",
             || {
                 let good = "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/2\"\nin = [\"spec/*.hozo\"]\n";
                 let bad = "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/1\"\nin = [\"spec/*.hozo\", \"/abs/*.hozo\", \"/b\"]\n";
                 let units = read(&format!("{bad}\n{good}"), 2);
-                let indexes: Vec<i64> = units.iter().map(|unit| unit.index).collect();
-                assert_eq!(indexes, vec![2]);
-                assert_eq!(units[0].scope, strings(&["spec/*.hozo"]));
+                let read_in: Vec<(Vec<String>, Vec<String>)> =
+                    units.into_iter().map(|unit| (unit.rejected, unit.scope)).collect();
+                assert_eq!(
+                    read_in,
+                    vec![(strings(&["in"]), vec![]), (vec![], strings(&["spec/*.hozo"]))]
+                );
                 let got = load(&format!("{good}\n{bad}"));
                 for written in ["\"/abs/*.hozo\"", "\"/b\""] {
                     let named = |d: &Diagnostic| d.message.contains(written) && d.message.contains("2 番目");
                     assert_eq!(got.diagnostics.iter().filter(|d| named(d)).count(), 1, "{written}: {got:?}");
                 }
                 // 文字列の配列でない in は、型の診断だけ
-                assert_eq!(read("[[emit]]\nin = [\"/abs/*.hozo\", 1]\n", 1), vec![]);
+                assert_eq!(rejected("[[emit]]\nin = [\"/abs/*.hozo\", 1]\n", 1), vec![strings(&["in"])]);
             },
         );
         t.case(
-            "値の型が違う鍵は、鍵ごとに、診断 CFG_REQ3。その単位は、入れない",
+            "値の型が違う鍵は、鍵ごとに、診断 CFG_REQ3。鍵の名前が、rejected に入り、値は、鍵がないときと同じ",
             || {
-                for content in [
-                    "[[emit]]\nnamespace = [3]\n",
-                    "[[emit]]\nout = 1\n",
-                    "[[emit]]\ntranspilers = 5\n",
-                    "[[emit]]\ntranspilers = \"go\"\n",
-                    "[[emit]]\ntranspilers = [\"a\", 1]\n",
-                    "[[emit]]\nin = \"spec/*.hozo\"\n",
-                    "[[emit]]\nin = [1]\n",
-                    "[[emit]]\noptions = 1\n",
-                    "[[emit]]\n[emit.options]\ngo = 1\n",
+                for (content, key) in [
+                    ("[[emit]]\nnamespace = [3]\n", "namespace"),
+                    ("[[emit]]\nout = 1\n", "out"),
+                    ("[[emit]]\ntranspilers = 5\n", "transpilers"),
+                    ("[[emit]]\ntranspilers = \"go\"\n", "transpilers"),
+                    ("[[emit]]\ntranspilers = [\"a\", 1]\n", "transpilers"),
+                    ("[[emit]]\nin = \"spec/*.hozo\"\n", "in"),
+                    ("[[emit]]\nin = [1]\n", "in"),
+                    ("[[emit]]\noptions = 1\n", "options"),
+                    ("[[emit]]\n[emit.options]\ngo = 1\n[emit.options.rust]\n", "options"),
                 ] {
-                    assert_eq!(read(content, 1), vec![], "content: {content:?}");
+                    let want = Unit { rejected: strings(&[key]), ..bare(1) };
+                    assert_eq!(read(content, 1), vec![want], "content: {content:?}");
                 }
                 assert_eq!(
-                    read("[[emit]]\nnamespace = 1\nout = 2\ntranspilers = 3\n", 3),
-                    vec![]
+                    rejected("[[emit]]\ntranspilers = 3\nout = 2\nnamespace = 1\n", 3),
+                    vec![strings(&["namespace", "out", "transpilers"])]
                 );
             },
         );
         t.case(
-            "知らない鍵は、鍵ごとに、診断 CFG_REQ3。その単位は、入れない",
+            "知らない鍵は、鍵ごとに、診断 CFG_REQ3。鍵の名前が、rejected に入り、読めた鍵は、そのまま",
             || {
+                let named = Unit {
+                    namespace: "a".to_string(),
+                    rejected: strings(&["color"]),
+                    ..bare(1)
+                };
                 assert_eq!(
                     read("[[emit]]\nnamespace = \"a\"\ncolor = \"blue\"\n", 1),
-                    vec![]
+                    vec![named]
                 );
                 assert_eq!(
-                    read("[[emit]]\ncolor = \"blue\"\nsources = \"x\"\n", 2),
-                    vec![]
+                    rejected("[[emit]]\nsources = \"x\"\ncolor = \"blue\"\n", 2),
+                    vec![strings(&["color", "sources"])]
                 );
             },
         );
@@ -2731,13 +2754,14 @@ impl Requirements for Config {
                 "[[emit]]\n[emit.options.go]\nlist = [1, [07:32:00]]\n",
                 "[[emit]]\n[emit.options.go]\nwhen = 1979-05-27\n[emit.options.rust]\nwhen = 1979-05-27\n",
             ] {
-                assert_eq!(read(content, 1), vec![], "content: {content:?}");
+                assert_eq!(rejected(content, 1), vec![strings(&["options"])], "content: {content:?}");
             }
         });
-        t.case("読めない単位があっても、ほかの単位は、読む。番号は、読めない単位も数える", || {
+        t.case("拒否した鍵のある単位も、書いた順に並ぶ。番号は、1 から", || {
             let got = read("[[emit]]\nout = 1\n[[emit]]\nnamespace = \"b\"\n[[emit]]\ncolor = 1\n[[emit]]\nnamespace = \"d\"\n", 2);
-            let numbered: Vec<(i64, &str)> = got.iter().map(|unit| (unit.index, unit.namespace.as_str())).collect();
-            assert_eq!(numbered, vec![(2, "b"), (4, "d")]);
+            let numbered: Vec<(i64, &str, usize)> =
+                got.iter().map(|unit| (unit.index, unit.namespace.as_str(), unit.rejected.len())).collect();
+            assert_eq!(numbered, vec![(1, "", 1), (2, "b", 0), (3, "", 1), (4, "d", 0)]);
         });
         t.case("in は、書いた順に、scope になる。空の配列は、空", || {
             let got = read(
@@ -2861,6 +2885,76 @@ impl Requirements for Config {
             },
         );
         t.case(
+            "拒否した鍵のある単位は、使わない。読めた鍵の、欠けている所は、診断にする",
+            || {
+                let refused = |index: i64, keys: &[&str]| Unit {
+                    rejected: strings(keys),
+                    ..unit(index, &["go"])
+                };
+                let got = units(
+                    &with_units(vec![refused(1, &["color"]), unit(2, &["go"])]),
+                    &std(),
+                );
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(usable(&got), vec![unit(2, &["go"])]);
+                let flawed = vec![
+                    Unit {
+                        namespace: String::new(),
+                        ..refused(1, &["color"])
+                    },
+                    Unit {
+                        out: "../x".to_string(),
+                        transpilers: strings(&["go", "go"]),
+                        ..refused(2, &["in"])
+                    },
+                ];
+                assert_units(
+                    &with_units(flawed),
+                    &std(),
+                    &["CFG_REQ5", "CFG_REQ3", "CFG_REQ3"],
+                );
+            },
+        );
+        t.case(
+            "拒否した鍵は、欠けている鍵に数えない: ほかの鍵が欠けていれば、診断 CFG_REQ5",
+            || {
+                let refused = |keys: &[&str]| Unit {
+                    rejected: strings(keys),
+                    ..bare(1)
+                };
+                let whole = unit(1, &["go"]);
+                let silent = vec![
+                    Unit {
+                        namespace: whole.namespace.clone(),
+                        out: whole.out.clone(),
+                        ..refused(&["transpilers"])
+                    },
+                    Unit {
+                        transpilers: whole.transpilers.clone(),
+                        out: whole.out.clone(),
+                        ..refused(&["namespace"])
+                    },
+                    Unit {
+                        namespace: whole.namespace.clone(),
+                        transpilers: whole.transpilers.clone(),
+                        ..refused(&["out"])
+                    },
+                    refused(&["namespace", "out", "transpilers"]),
+                ];
+                let got = units(&with_units(silent), &std());
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(usable(&got), vec![]);
+                for keys in [
+                    &["transpilers"][..],
+                    &["namespace"],
+                    &["out"],
+                    &["namespace", "out"],
+                ] {
+                    assert_units(&with_units(vec![refused(keys)]), &std(), &["CFG_REQ5"]);
+                }
+            },
+        );
+        t.case(
             "使わない単位は、プラグインに照らさない",
             || {
                 // nope を提供するプラグインは、ない。使える単位なら、CFG_REQ7。
@@ -2886,6 +2980,20 @@ impl Requirements for Config {
                 let got = units(&with_units(vec![stray.clone()]), &std());
                 assert_diagnostics(&got.diagnostics, &[("CFG_REQ14", PATH)]);
                 assert_eq!(usable(&got), vec![stray]);
+            },
+        );
+        t.case(
+            "transpilers を拒否した単位は、CFG_REQ14 にしない。ほかの鍵を拒否した単位は、する",
+            || {
+                let refused = |key: &str, transpilers: &[&str]| Unit {
+                    rejected: strings(&[key]),
+                    ..optioned(1, transpilers, &["go", "go-x"])
+                };
+                let got = units(&with_units(vec![refused("transpilers", &[])]), &std());
+                assert_eq!(got.diagnostics, vec![]);
+                let got = units(&with_units(vec![refused("color", &["go"])]), &std());
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ14", PATH)]);
+                assert_eq!(usable(&got), vec![]);
             },
         );
         t.case(

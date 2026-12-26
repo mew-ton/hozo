@@ -107,6 +107,7 @@ fn target(index: i64, namespace: &str) -> Target {
             out: format!("gen/{namespace}"),
             options: vec![],
             scope: strings(&["nothing/*"]),
+            rejected: vec![],
         },
         unsupported: vec![],
         base: Some("go".to_string()),

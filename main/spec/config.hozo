@@ -61,7 +61,7 @@ namespace hozo.config {
     /**
      * 単位オプションとプロジェクト全体オプション。
      *
-     * @spec.rule 単位オプション `[emit.options.<名前>]` の `<名前>` はその単位の `transpilers` に含まれること（違反 `CFG_REQ14`）。プロジェクト全体オプション `[options.<名前>]` の `<名前>` はいずれかの単位の `transpilers` に含まれること（単位なし設定での記述も含め違反 `CFG_REQ17`）
+     * @spec.rule 単位オプション `[emit.options.<名前>]` の `<名前>` はその単位の `transpilers` に含まれること（違反 `CFG_REQ14`）。`transpilers` か `options` が `CFG_REQ3` になった単位では、`CFG_REQ14` を出さない。プロジェクト全体オプション `[options.<名前>]` の `<名前>` はいずれかの単位の `transpilers` に含まれること（単位なし設定での記述も含め違反 `CFG_REQ17`）
      * @spec.rule オプション値は JSON へそのまま写せる型（文字列・整数・小数・真偽値・配列・テーブル）のみとし、日時やテーブルでない `options` / `options.<名前>` は `CFG_REQ3`
      * @spec.rule `[options.<名前>]` はそのトランスパイラを含む全単位へ適用し、同一キーが `[emit.options.<名前>]` にある場合はキー単位で単位側を優先する（値がテーブルでも丸ごと置換）。統合結果を `View.config.options` へ渡し、キーと型の妥当性はトランスパイラ自身が `emit` の `errors` で検証する（未指定は空テーブル）
      */
