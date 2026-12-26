@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// Unit は単位（`[[emit]]`）一つ: `hozo.toml` に書いたとおり
+/// Unit は単位（`[[emit]]`）一つ: `hozo.toml` に書いたとおり。拒否した鍵（`rejected`）の値は、鍵がないときと同じ（`Requirement.CONFIG_REQ18`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Unit {
     /// 何番目の `[[emit]]` か。1 から数える

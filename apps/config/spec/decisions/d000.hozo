@@ -354,7 +354,7 @@ namespace hozo.decisions.config {
      * |---|---|---|
      * | `[hozo].sources`、`[hozo].imports` | 書いた一つごとに、診断（`CFG_REQ3`）。その glob は、使わない | `CONFIG_REQ2`、`CONFIG_REQ13` |
      * | `[hozo].plugin_dirs` | 書いた一つごとに、診断（`CFG_REQ3`）。その場所は、探さない | `CONFIG_REQ5` |
-     * | 単位の `in` | 書いた一つごとに、診断（`CFG_REQ3`）。その単位は、使わない | `CONFIG_REQ18` |
+     * | 単位の `in` | 書いた一つごとに、診断（`CFG_REQ3`）。その単位は、使わない | `CONFIG_REQ18`、`CONFIG_REQ20` |
      * | 単位の `out` | 単位ごとに、診断（`CFG_REQ3`）。その単位は、使わない | `CONFIG_REQ20` |
      * | `[hozo].projects` | 書いた一つごとに、読めないプロジェクトの診断（`CFG_REQ22`） | `CONFIG_REQ16` |
      *
@@ -392,13 +392,14 @@ namespace hozo.decisions.config {
      * - 拒否した鍵に照らす検査は、診断を出さない: `namespace = 1` は、型の違いの診断だけで、`namespace` がない診断は、
      *   出さない。`transpilers = "go"` の単位の `[emit.options.go]` も、診断にしない。
      *
-     * @adr.context 一度の実行で、一つの単位の誤りを、すべて直せるようにする。
+     * @adr.context op `units` が確かめられるのは、op `load` が返した単位だけ。拒否した鍵のある単位を返さなければ、その単位の
+     *   ほかの誤りは、診断にならず、一つ直すたびに、次の誤りが出る。
      * @adr.consequence op `load` は、拒否した鍵のある単位も返し、拒否した鍵の名前を、`Unit.rejected` に持たせる。使える単位
      *   （分類 `Shape` の `Sound`）は、拒否した鍵のないものだけ。
      * @adr.alternative 拒否した鍵のある単位は、ほかを確かめない: 一つ直すたびに、次の誤りが出る
      * @adr.alternative 拒否した鍵を、鍵がないものとして、検査する: 一つの書き誤りに、診断が二つ出る
      */
-    @adr.amends(Decision000.CONFIG_ADR3)
+    @adr.amends(Decision000.CONFIG_ADR7)
     @adr.proposed
     CONFIG_ADR14;
   }
