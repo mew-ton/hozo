@@ -59,4 +59,12 @@ pub trait FilesState {
     ///
     /// 未決: #732
     fn vocabulary_files(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    /// recorded は問い合わせ（read hozo.cli.recorded）: 置き場ごとの、記録 `<置き場>/.hozoc-outputs.json`。並びは、`dirs` の順
+    ///
+    /// 記録がない置き場と、記録が、文字列の JSON の配列でない置き場は、`paths` が、空。
+    fn recorded(&self, dirs: &Vec<String>) -> Result<Vec<Record>, hozo_runtime::Error>;
+    /// remove は命令（効果 hozo.cli.remove、effects hozo.cli.files.delete）: ファイルを消す。ないファイルは、何もしない
+    fn remove(&self, stale: &Vec<Stale>) -> Result<(), hozo_runtime::Error>;
+    /// write は命令（効果 hozo.cli.write、effects hozo.cli.files.put）: ファイルを書く
+    fn write(&self, written: &Vec<hozo_common::generated::SourceFile>) -> Result<(), hozo_runtime::Error>;
 }

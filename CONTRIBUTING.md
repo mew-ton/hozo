@@ -209,7 +209,7 @@ make generate && git diff --exit-code
   - Rust の IR 生成とリンター: `passing!` 一覧の規則ごとに、`apps/analyzer/tests/rules.rs` が `hozo.analyzer.parse` を、`apps/lint/tests/rules.rs` が、IR を渡したリンターのパスの葉を、直接検証します。一覧のコードの診断は、すべての規則の例で、注釈と比べます。
   - Rust の CLI: `cli/tests/rules.rs` が、すべての例を、例ごとの一時プロジェクトで `hozoc::run`（`build --no-emit`）に通し、表示した診断を、件数も含めて注釈と比べ、終了コードも確かめます。
 - **コーパスとゴールデン（`cli/tests/corpus/<名前>/`）**: `design`・`state`・`units`・`view`・`model`・`calls` の各コーパスで `check.txt` / `emit/` ゴールデンと生成 Go の `go vet`、および `hozoc build --no-emit` と LSP `publishDiagnostics` の一致を検証します。ゴールデン更新は`main` で `go test ./... -update` を実行し、差分を仕様に照らしてレビューします。
-  - Rust の CLI: `cli/tests/corpus.rs` が、各コーパスを作業ディレクトリにして実行ファイル `hozoc`（`build --no-emit`）を走らせ、標準出力を `check.txt` と比べます。リポジトリの `plugins/` は `HOZO_PLUGIN_PATH` で渡します。
+  - Rust の CLI: `cli/tests/corpus.rs` が、各コーパスを作業ディレクトリにして実行ファイル `hozoc`（`build --no-emit`）を走らせ、標準出力を `check.txt` と比べます。コーパスの写しで `build` も走らせ、書いたファイルの木を `emit/` と比べます。リポジトリの `plugins/` は `HOZO_PLUGIN_PATH` で渡します。
 - **リポジトリのプロジェクト（`cli/tests/projects.rs`）**: `hozo.toml` を持つプロジェクト（テストの入力を除く）ごとに、実行ファイル `hozoc`（`build --no-emit`）を走らせ、error の診断がないことを確かめます。プロジェクトを足したら、一覧 `PROJECTS` に足します。
 - **文書とコードの一致**:
   - 規則テスト網羅（`main/tests/rules_test.go`）

@@ -4,7 +4,51 @@
 
 use super::*;
 
-/// Verdict は診断の並びが決める、終わり方
+/// Checks は設定と仕様の診断の並びに、error があるか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Checks {
+    /// error がある
+    Broken,
+    /// error がない
+    Sound,
+}
+
+impl Checks {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Checks::Broken => "Broken",
+            Checks::Sound => "Sound",
+        }
+    }
+}
+
+/// ChecksCases は分類 hozo.cli.Checks のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait ChecksCases {
+    /// broken はケース Broken の述語。
+    fn broken(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Checks.Broken"))
+    }
+    /// sound はケース Sound の述語。
+    fn sound(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Checks.Sound"))
+    }
+}
+
+/// classify_checks は v を hozo.cli.Checks で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_checks(c: &dyn ChecksCases, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<Checks, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.cli.Checks",
+        [
+            ("Broken", Checks::Broken, c.broken(v)),
+            ("Sound", Checks::Sound, c.sound(v)),
+        ],
+    )
+}
+
+/// Verdict は終わり方
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
     /// 設定か、マニフェストに、誤りがある
@@ -13,8 +57,10 @@ pub enum Verdict {
     Failed,
     /// トランスパイラの返したファイルのパスが、重なった
     Conflicted,
-    /// 誤りがない
-    Passed,
+    /// 誤りがなく、検査だけ
+    Checked,
+    /// 誤りがなく、ファイルを書く
+    Emitted,
 }
 
 impl Verdict {
@@ -24,7 +70,8 @@ impl Verdict {
             Verdict::Misconfigured => "Misconfigured",
             Verdict::Failed => "Failed",
             Verdict::Conflicted => "Conflicted",
-            Verdict::Passed => "Passed",
+            Verdict::Checked => "Checked",
+            Verdict::Emitted => "Emitted",
         }
     }
 }
@@ -34,32 +81,37 @@ impl Verdict {
 #[allow(unused_variables)]
 pub trait VerdictCases {
     /// misconfigured はケース Misconfigured の述語。
-    fn misconfigured(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+    fn misconfigured(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Misconfigured"))
     }
     /// failed はケース Failed の述語。
-    fn failed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+    fn failed(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Failed"))
     }
     /// conflicted はケース Conflicted の述語。
-    fn conflicted(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+    fn conflicted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Conflicted"))
     }
-    /// passed はケース Passed の述語。
-    fn passed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Passed"))
+    /// checked はケース Checked の述語。
+    fn checked(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Checked"))
+    }
+    /// emitted はケース Emitted の述語。
+    fn emitted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Emitted"))
     }
 }
 
 /// classify_verdict は v を hozo.cli.Verdict で分類する。すべての述語を呼び、真になった数を数える。
-pub fn classify_verdict(c: &dyn VerdictCases, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<Verdict, hozo_runtime::Error> {
+pub fn classify_verdict(c: &dyn VerdictCases, v: &Ended) -> Result<Verdict, hozo_runtime::Error> {
     hozo_runtime::classify(
         "hozo.cli.Verdict",
         [
             ("Misconfigured", Verdict::Misconfigured, c.misconfigured(v)),
             ("Failed", Verdict::Failed, c.failed(v)),
             ("Conflicted", Verdict::Conflicted, c.conflicted(v)),
-            ("Passed", Verdict::Passed, c.passed(v)),
+            ("Checked", Verdict::Checked, c.checked(v)),
+            ("Emitted", Verdict::Emitted, c.emitted(v)),
         ],
     )
 }

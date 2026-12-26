@@ -6,11 +6,12 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// build は仕様を検査する
+    /// build は仕様を検査し、トランスパイラの返したファイルを書く
     ///
     /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.OutputConflict
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
-    fn build(&self, input: &BuildInput) -> Result<CheckResult, hozo_runtime::Error>;
+    /// Effects: hozo.cli.remove, hozo.cli.write
+    fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -142,6 +143,16 @@ pub trait Leaves {
     /// Reads: hozo.cli.files
     fn project_configs(&self, calls: &dyn ProjectConfigsCalls, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_ir::generated::Project>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.projectConfigs"))
+    }
+
+    /// output_dirs は `views` の出力の置き場。同じ置き場は、一つに
+    fn output_dirs(&self, views: &Vec<hozo_ir::generated::OutputView>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.outputDirs"))
+    }
+
+    /// changes は消すファイルと、書くファイルを決める
+    fn changes(&self, dirs: &Vec<String>, files: &Vec<hozo_transpile::generated::Written>, previous: &Vec<Record>) -> Result<Changes, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.changes"))
     }
 }
 
@@ -376,6 +387,7 @@ pub trait HozoTranspileOps {
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
     pub(super) files: std::rc::Rc<dyn FilesState>,
+    pub(super) checks: std::rc::Rc<dyn ChecksCases>,
     pub(super) verdict: std::rc::Rc<dyn VerdictCases>,
     pub(super) hozo_analyzer: std::rc::Rc<dyn HozoAnalyzerOps>,
     pub(super) hozo_config: std::rc::Rc<dyn HozoConfigOps>,
@@ -389,6 +401,7 @@ impl Impl {
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
         files: std::rc::Rc<dyn FilesState>,
+        checks: std::rc::Rc<dyn ChecksCases>,
         verdict: std::rc::Rc<dyn VerdictCases>,
         hozo_analyzer: std::rc::Rc<dyn HozoAnalyzerOps>,
         hozo_config: std::rc::Rc<dyn HozoConfigOps>,
@@ -399,6 +412,7 @@ impl Impl {
         Impl {
             leaves,
             files,
+            checks,
             verdict,
             hozo_analyzer,
             hozo_config,
@@ -534,10 +548,20 @@ impl Impl {
     pub(crate) fn project_configs(&self, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_ir::generated::Project>, hozo_runtime::Error> {
         self.leaves.project_configs(self, program, reach, declared, plugin_path)
     }
+
+    /// output_dirs は `views` の出力の置き場。同じ置き場は、一つに
+    pub(crate) fn output_dirs(&self, views: &Vec<hozo_ir::generated::OutputView>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.output_dirs(views)
+    }
+
+    /// changes は消すファイルと、書くファイルを決める
+    pub(crate) fn changes(&self, dirs: &Vec<String>, files: &Vec<hozo_transpile::generated::Written>, previous: &Vec<Record>) -> Result<Changes, hozo_runtime::Error> {
+        self.leaves.changes(dirs, files, previous)
+    }
 }
 
 impl Ops for Impl {
-    fn build(&self, input: &BuildInput) -> Result<CheckResult, hozo_runtime::Error> {
+    fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error> {
         Impl::build(self, input)
     }
 }

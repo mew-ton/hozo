@@ -17,6 +17,8 @@ hozo-transpile = { path = "../apps/transpile" }
 # 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../plugins/rust/runtime" }
 serde = "1"
+# 出力の置き場の記録の JSON
+serde_json = "1"
 # sources の glob 照合用
 glob = "0.3"
 # プラグインの WASM の実行基盤

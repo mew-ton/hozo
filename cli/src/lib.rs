@@ -7,6 +7,7 @@ use std::rc::Rc;
 use hozo_common::generated::{Diagnostic, SourceFile};
 
 mod diagnostics;
+mod emitting;
 mod files;
 mod homes;
 mod leaves;
@@ -39,6 +40,7 @@ pub fn run(
     let ops = generated::Impl::new(
         Rc::new(Cli),
         Rc::new(files::Files::new(cwd)),
+        Rc::new(Cli),
         Rc::new(Cli),
         tools.analyzer,
         Rc::new(hozo_config::ops()),

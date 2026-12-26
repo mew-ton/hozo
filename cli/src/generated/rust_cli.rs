@@ -3,15 +3,14 @@
 pub fn main(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, args: &[String], env: &dyn Fn(&str) -> Option<String>, stdout: &mut dyn std::io::Write, stderr: &mut dyn std::io::Write) -> i32 {
     let mut io = hozo_runtime::cli::Io::new(args, env, stdout, stderr);
     hozo_runtime::cli::main(ops, p, &mut io, &[
-        hozo_runtime::cli::Command { name: "build", summary: "仕様を検査する", run: run_build },
+        hozo_runtime::cli::Command { name: "build", summary: "仕様を検査し、トランスパイラの返したファイルを書く", run: run_build },
     ])
 }
 
 fn run_build(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
-    let mut line = hozo_runtime::cli::Line::new("build", "仕様を検査する");
-    let f0 = line.field("noEmit", "検査だけをして、出力しない。`--no-emit=false` は、未決: #732", "boolean");
+    let mut line = hozo_runtime::cli::Line::new("build", "仕様を検査し、トランスパイラの返したファイルを書く");
+    let f0 = line.field("noEmit", "検査だけをして、ファイルに触れない。`--no-emit=false` は、未決: #732", "boolean");
     line.flag(f0, "no-emit");
-    line.required(f0);
     let f1 = line.field("pluginPath", "プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける", "string");
     line.env(f1, "HOZO_PLUGIN_PATH");
     let mut read = match line.read(io) {

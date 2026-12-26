@@ -13,17 +13,17 @@ use hozo_config::generated::{
     Used, VocabularyFile,
 };
 use hozo_ir::generated::{
-    Namespace, NamespaceConfig, NamespaceConfigs, Options, Program, Project, Seams, Spec,
-    TranspilerOptions, VocabularyOwner,
+    Namespace, NamespaceConfig, NamespaceConfigs, Options, OutputView, Program, Project, Seams,
+    Spec, TranspilerOptions, VocabularyOwner,
 };
 use hozo_ir::plugin::EmitRequest;
 use hozo_plugin_host::generated::{Order, Plugin};
 use hozo_runtime::Error;
-use hozo_transpile::generated::Request;
+use hozo_transpile::generated::{Request, Written};
 use hozoc::generated::testkit::*;
 use hozoc::generated::{
-    classify_verdict, Leaves, Located, Opening, OwnerConfigsCalls, OwnersCalls,
-    ProjectConfigsCalls, ReachedCalls, Verdict,
+    classify_verdict, Changes, Ended, Leaves, Located, Opening, OwnerConfigsCalls, OwnersCalls,
+    ProjectConfigsCalls, ReachedCalls, Record, Verdict,
 };
 use hozoc::Cli;
 
@@ -1030,6 +1030,14 @@ impl LeafCases for Cases {
     fn scoped_paths(&self) -> &dyn ScopedPathsCases {
         self
     }
+    fn output_dirs(&self) -> &dyn OutputDirsCases {
+        self
+    }
+
+    fn changes(&self) -> &dyn ChangesCases {
+        self
+    }
+
     fn declared_in(&self) -> &dyn DeclaredInCases {
         self
     }
@@ -1041,6 +1049,109 @@ impl LeafCases for Cases {
     }
 }
 
+impl OutputDirsCases for Cases {
+    fn ok(&self) -> OutputDirsCase {
+        let view = |dir: &str| OutputView {
+            viewer: "a".to_string(),
+            config: NamespaceConfig {
+                dir: dir.to_string(),
+                ..config(1, "a")
+            },
+            files: vec![],
+            ops: hozo_ir::generated::ViewedSignatures(Default::default()),
+            synthesized: vec![],
+            entries: vec![],
+        };
+        OutputDirsCase {
+            views: vec![view("gen/b"), view("gen/a"), view("gen/b")],
+            then: then(|got| assert_eq!(value(got), &strings(&["gen/b", "gen/a"]))),
+        }
+    }
+}
+
+impl ChangesCases for Cases {
+    fn ok(&self) -> ChangesCase {
+        let file = |path: &str, dir: &str| Written {
+            path: path.to_string(),
+            content: format!("{path} の中身"),
+            dir: dir.to_string(),
+        };
+        let record = |dir: &str, paths: &[&str]| Record {
+            dir: dir.to_string(),
+            paths: strings(paths),
+        };
+        ChangesCase {
+            dirs: strings(&["gen/b", "gen/a", ".", "gen/none"]),
+            files: vec![
+                file("gen/b/z.go", "gen/b"),
+                file("gen/a/x.go", "gen/a"),
+                file("gen/b/in/y.go", "gen/b"),
+                file("top.go", "."),
+            ],
+            previous: vec![
+                record(
+                    "gen/b",
+                    &[
+                        "gen/b/z.go",
+                        "gen/b/old.go",
+                        "gen/a/x.go",
+                        "gen/bb/x.go",
+                        "gen/b",
+                        "../gen/b/out.go",
+                        "/gen/b/abs.go",
+                        "gen/b/old.go",
+                    ],
+                ),
+                record("gen/a", &["gen/b/old.go", "gen/a/in/old.go"]),
+                record(".", &["was.go", "../out.go", "/abs.go", ".."]),
+                record("gen/none", &[]),
+            ],
+            then: then(|got: &Got<Changes>| {
+                let got = value(got);
+                let stale: Vec<(&str, &str)> = got
+                    .stale
+                    .iter()
+                    .map(|one| (one.path.as_str(), one.dir.as_str()))
+                    .collect();
+                assert_eq!(
+                    stale,
+                    [
+                        ("gen/b/old.go", "gen/b"),
+                        ("gen/a/in/old.go", "gen/a"),
+                        ("was.go", "."),
+                        ("gen/none/.hozoc-outputs.json", "gen/none"),
+                    ]
+                );
+                assert_eq!(got.removed, ["gen/b/old.go", "gen/a/in/old.go", "was.go"]);
+                assert_eq!(
+                    got.written,
+                    ["gen/a/x.go", "gen/b/in/y.go", "gen/b/z.go", "top.go"]
+                );
+                let files: Vec<(&str, &str)> = got
+                    .files
+                    .iter()
+                    .map(|one| (one.path.as_str(), one.content.as_str()))
+                    .collect();
+                assert_eq!(
+                    files,
+                    [
+                        ("gen/a/x.go", "gen/a/x.go の中身"),
+                        ("gen/b/in/y.go", "gen/b/in/y.go の中身"),
+                        ("gen/b/z.go", "gen/b/z.go の中身"),
+                        ("top.go", "top.go の中身"),
+                        (
+                            "gen/b/.hozoc-outputs.json",
+                            "[\n  \"gen/b/in/y.go\",\n  \"gen/b/z.go\"\n]\n"
+                        ),
+                        ("gen/a/.hozoc-outputs.json", "[\n  \"gen/a/x.go\"\n]\n"),
+                        (".hozoc-outputs.json", "[\n  \"top.go\"\n]\n"),
+                    ]
+                );
+            }),
+        }
+    }
+}
+
 #[test]
 fn leaves() {
     run_leaves(&Cli, &Cases);
@@ -1048,32 +1159,64 @@ fn leaves() {
 
 struct Examples;
 
+fn ended(diagnostics: Vec<Diagnostic>, no_emit: bool) -> Ended {
+    Ended {
+        diagnostics,
+        no_emit,
+    }
+}
+
 impl VerdictExamples for Examples {
-    fn misconfigured(&self) -> Vec<Diagnostic> {
-        vec![
+    fn misconfigured(&self) -> Ended {
+        let found = vec![
             error("RES_REQ1", Some("a.hozo"), Some((1, 1))),
             error("CFG_REQ4", Some("hozo.toml"), None),
-        ]
+        ];
+        ended(found, false)
     }
 
-    fn failed(&self) -> Vec<Diagnostic> {
-        vec![
+    fn failed(&self) -> Ended {
+        let found = vec![
             warning("WIRE_REQ18"),
             error("RES_REQ1", Some("a.hozo"), Some((1, 1))),
-        ]
+        ];
+        ended(found, false)
     }
 
-    fn conflicted(&self) -> Vec<Diagnostic> {
-        vec![
+    fn conflicted(&self) -> Ended {
+        let found = vec![
             warning("WIRE_REQ18"),
             error("CFG_REQ1", Some("gen/a.go"), None),
             error("CFG_REQ1", Some("gen/b.go"), None),
+        ];
+        ended(found, false)
+    }
+
+    fn checked(&self) -> Ended {
+        ended(vec![warning("WIRE_REQ18")], true)
+    }
+
+    fn emitted(&self) -> Ended {
+        ended(vec![warning("WIRE_REQ18")], false)
+    }
+}
+
+impl ChecksExamples for Examples {
+    fn broken(&self) -> Vec<Diagnostic> {
+        vec![
+            warning("WIRE_REQ18"),
+            error("CFG_REQ1", Some("gen/a.go"), None),
         ]
     }
 
-    fn passed(&self) -> Vec<Diagnostic> {
+    fn sound(&self) -> Vec<Diagnostic> {
         vec![warning("WIRE_REQ18")]
     }
+}
+
+#[test]
+fn checks() {
+    run_checks(&Cli, &Examples);
 }
 
 /// `CFG_REQ1` は、ほかの error があれば、終わり方を決めない。
@@ -1093,7 +1236,23 @@ fn verdict_of_conflict_with_other_errors() {
         Verdict::Misconfigured
     ));
     let conflict = warning("CFG_REQ1");
-    assert!(matches!(judged(&[conflict]), Verdict::Passed));
+    assert!(matches!(judged(&[conflict]), Verdict::Checked));
+}
+
+/// error のある終わり方は、`--no-emit` に依らない。
+#[test]
+fn verdict_of_errors_ignores_no_emit() {
+    let examples: [fn(&Examples) -> Ended; 3] = [
+        Examples::misconfigured,
+        Examples::failed,
+        Examples::conflicted,
+    ];
+    for example in examples {
+        let found = example(&Examples).diagnostics;
+        let with = classify_verdict(&Cli, &ended(found.clone(), true)).unwrap();
+        let without = classify_verdict(&Cli, &ended(found, false)).unwrap();
+        assert_eq!(format!("{with:?}"), format!("{without:?}"));
+    }
 }
 
 #[test]
@@ -1102,14 +1261,14 @@ fn verdict() {
 }
 
 fn judged(found: &[Diagnostic]) -> Verdict {
-    classify_verdict(&Cli, &found.to_vec()).unwrap()
+    classify_verdict(&Cli, &ended(found.to_vec(), true)).unwrap()
 }
 
 /// warning の診断は、コードが `CFG_REQ` でも、誤りに数えない。
 #[test]
 fn verdict_ignores_warnings() {
-    assert!(matches!(judged(&[]), Verdict::Passed));
-    assert!(matches!(judged(&[warning("CFG_REQ6")]), Verdict::Passed));
+    assert!(matches!(judged(&[]), Verdict::Checked));
+    assert!(matches!(judged(&[warning("CFG_REQ6")]), Verdict::Checked));
     let spec = error("RES_REQ1", Some("a.hozo"), Some((1, 1)));
     assert!(matches!(
         judged(&[warning("CFG_REQ6"), spec]),

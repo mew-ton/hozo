@@ -364,59 +364,77 @@ impl Impl {
         return Ok(Transpiled {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics),
             files: <Vec<hozo_transpile::generated::Written>>::clone(&collected.files),
+            views: <Vec<hozo_ir::generated::OutputView>>::clone(&plan.views),
         });
     }
 
-    /// transpiled は設定と仕様の診断に、error がなければ、プラグインに頼む（配線 `asked`）
+    /// transpiled は解析して、設定と仕様の診断に、error がなければ、プラグインに頼む（配線 `asked`）
     ///
     /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
-    pub(crate) fn transpiled(&self, examined: &Analyzed, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Transpiled, hozo_runtime::Error> {
+    pub(crate) fn transpiled(&self, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Transpiled, hozo_runtime::Error> {
+        let examined: Analyzed = self.analyzed(&loaded, &selected)?;
         let checks: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &examined.diagnostics)?;
-        // match (checks by hozo.cli.Verdict)
-        return Ok(match super::classify_verdict(&*self.verdict, &checks)? {
-            // Misconfigured
-            Verdict::Misconfigured => Transpiled {
+        // match (checks by hozo.cli.Checks)
+        return Ok(match super::classify_checks(&*self.checks, &checks)? {
+            // Broken
+            Checks::Broken => Transpiled {
                 diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&checks),
                 files: Vec::new(),
+                views: Vec::new(),
             },
-            // Failed
-            Verdict::Failed => Transpiled {
-                diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&checks),
-                files: Vec::new(),
-            },
-            // Conflicted
-            Verdict::Conflicted => Transpiled {
-                diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&checks),
-                files: Vec::new(),
-            },
-            // Passed
-            Verdict::Passed => self.asked(&checks, &examined, &loaded, &selected)?,
+            // Sound
+            Checks::Sound => self.asked(&checks, &examined, &loaded, &selected)?,
         });
     }
 
-    /// build は仕様を検査する
+    /// emitted はファイルを書いて、結果にする
+    ///
+    /// Reads: hozo.cli.files
+    /// Effects: hozo.cli.remove, hozo.cli.write
+    pub(crate) fn emitted(&self, result: &Transpiled) -> Result<BuildResult, hozo_runtime::Error> {
+        let dirs: Vec<String> = self.output_dirs(&result.views)?;
+        let previous: Vec<Record> = self.files.recorded(&dirs)?;
+        let planned: Changes = self.changes(&dirs, &result.files, &previous)?;
+        self.files.remove(&planned.stale)?;
+        self.files.write(&planned.files)?;
+        return Ok(BuildResult {
+            warnings: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics),
+            written: <Vec<String>>::clone(&planned.written),
+            removed: <Vec<String>>::clone(&planned.removed),
+        });
+    }
+
+    /// build は仕様を検査し、トランスパイラの返したファイルを書く
     ///
     /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.OutputConflict
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
-    pub fn build(&self, input: &BuildInput) -> Result<CheckResult, hozo_runtime::Error> {
+    /// Effects: hozo.cli.remove, hozo.cli.write
+    pub fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error> {
         let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
         let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
         let selected: Selection = self.selection(&file, &loaded, &input.plugin_path)?;
-        let examined: Analyzed = self.analyzed(&loaded, &selected)?;
-        let result: Transpiled = self.transpiled(&examined, &loaded, &selected)?;
-        // match (result.diagnostics by hozo.cli.Verdict)
-        return Ok(match super::classify_verdict(&*self.verdict, &result.diagnostics)? {
+        let result: Transpiled = self.transpiled(&loaded, &selected)?;
+        let ended: Ended = Ended {
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics),
+            no_emit: <bool>::clone(&input.no_emit),
+        };
+        // match (ended by hozo.cli.Verdict)
+        return Ok(match super::classify_verdict(&*self.verdict, &ended)? {
             // Misconfigured
             Verdict::Misconfigured => return Err(ConfigInvalid { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
             // Failed
             Verdict::Failed => return Err(CheckFailed { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
             // Conflicted
             Verdict::Conflicted => return Err(OutputConflict { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
-            // Passed
-            Verdict::Passed => CheckResult {
+            // Checked
+            Verdict::Checked => BuildResult {
                 warnings: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics),
+                written: Vec::new(),
+                removed: Vec::new(),
             },
+            // Emitted
+            Verdict::Emitted => self.emitted(&result)?,
         });
     }
 }
