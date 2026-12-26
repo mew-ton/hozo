@@ -1,0 +1,4 @@
+// CFG_REQ5: 読むときに拒否した鍵のある単位も、読めた鍵は確かめる（ng_4.toml）
+namespace a {
+  model M { x: string; }
+}

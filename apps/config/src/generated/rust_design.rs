@@ -119,16 +119,17 @@ pub trait Requirements {
     /// - 単位（`[[emit]]`）の鍵は、`Requirement.CONFIG_REQ18`。`[lint]` の鍵は、確かめない（`Requirement.CONFIG_REQ12`）。
     /// 指している設計: hozo.config.load
     fn config_req17(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req18 は、要求 hozo.config.Requirement.CONFIG_REQ18: `[[emit]]` の一つごとが、単位。読めた単位が、書いた順に、`Loaded.units` になる。`emit` がなければ、空。
+    /// config_req18 は、要求 hozo.config.Requirement.CONFIG_REQ18: `[[emit]]` の一つごとが、単位。書いた順に、`Loaded.units` になる。`emit` がなければ、空。
     ///
     /// - `emit` が、テーブルの配列でなければ、拒否する: 診断（`CFG_REQ3`）を一つ返し、`units` は、空。
     /// - 単位に書ける鍵と、値の型: `namespace` と `out` は、文字列。`transpilers` と `in` は、文字列の配列。`options` は、テーブルで、
     ///   鍵ごとの値も、テーブル。
-    /// - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返し、その単位は、`units` に入れない。
-    /// - `in` の、`/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返し、
-    ///   その単位は、`units` に入れない。
+    /// - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返す。
+    /// - `in` の、`/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返す。
     /// - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
-    /// - `Unit.index` は、読めなかった `[[emit]]` も数えた、1 からの番号。
+    /// - 拒否した鍵のある単位も、`units` に入れる（決定 CONFIG_ADR14）: 拒否した鍵の名前は、`Unit.rejected`。その鍵の値は、
+    ///   鍵がないときと同じ（空）。
+    /// - `Unit.index` は、1 からの番号。
     /// - 設定のファイルがないときと、TOML として読めないときは、空。
     /// 指している設計: hozo.config.load
     fn config_req18(&self, t: &mut hozo_runtime::testing::Suite);
@@ -140,20 +141,21 @@ pub trait Requirements {
     ///   （`CFG_REQ3`）を一つ返し、その鍵は、`Loaded.options` に入れない。
     /// 指している設計: hozo.config.load
     fn config_req19(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req20 は、要求 hozo.config.Requirement.CONFIG_REQ20: 使える単位は、読めた単位（`Loaded.units`）のうち、分類 `Shape` が `Sound` のもの。ほかの単位は、使わず、欠けている所ごとに、
-    /// 診断にする。
+    /// config_req20 は、要求 hozo.config.Requirement.CONFIG_REQ20: 使える単位は、`Loaded.units` のうち、分類 `Shape` が `Sound` のもの。ほかの単位は、使わず、欠けている所ごとに、
+    /// 診断にする。拒否した鍵のある単位（`Unit.rejected` が空でない）も、使わず、読めた鍵の、欠けている所は、診断にする。
     ///
     /// | 欠けている所 | 診断 |
     /// |---|---|
-    /// | `namespace`、`transpilers`、`out` のどれかが、ないか、空（分類 `Filled` の `Lacking`） | 単位ごとに一つ。`CFG_REQ5` |
+    /// | `namespace`、`transpilers`、`out` のどれかが、ないか、空（分類 `Filled` の `Lacking`）。拒否した鍵は、数えない | 単位ごとに一つ。`CFG_REQ5` |
     /// | `out` が、ルートの下のディレクトリでない（分類 `Placed` の `Outside`） | 単位ごとに一つ。`CFG_REQ3` |
     /// | `transpilers` に、同じ名前を、二度書いている（葉 `repeated`） | 二度目から後の、書いた一つごと。`CFG_REQ3` |
     /// 指している設計: hozo.config.lackingMistakes、hozo.config.outsideMistakes、hozo.config.doubledMistakes、hozo.config.soundOne、hozo.config.sound、hozo.config.ownMistakes、hozo.config.eachOwnMistakes、hozo.config.settingMistakes、hozo.config.units
     fn config_req20(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req21 は、要求 hozo.config.Requirement.CONFIG_REQ21: オプションのテーブルの名前は、トランスパイラの名前。
     ///
-    /// - 読めた単位の `[emit.options.<名前>]` の `<名前>` が、その単位の `transpilers` になければ（葉 `strayOptions`）、単位と
-    ///   名前の組ごとに、診断（`CFG_REQ14`）にする。その単位は、使う。
+    /// - 単位の `[emit.options.<名前>]` の `<名前>` が、その単位の `transpilers` になければ（葉 `strayOptions`）、単位と
+    ///   名前の組ごとに、診断（`CFG_REQ14`）にする。この診断だけなら、その単位は、使う。`transpilers` を拒否した単位
+    ///   （`Unit.rejected`）は、どの名前も、診断にしない。
     /// - `[options.<名前>]` の `<名前>` が、使える単位の、どの `transpilers` にもなければ（葉 `idleOptions`）、名前ごとに、診断
     ///   （`CFG_REQ17`）にする。
     /// 指している設計: hozo.config.strayOptionMistakes、hozo.config.idleOptionMistakes、hozo.config.ownMistakes、hozo.config.eachOwnMistakes、hozo.config.settingMistakes、hozo.config.units

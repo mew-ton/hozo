@@ -554,7 +554,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
-    /// own_mistakes は読めた単位一つの、その単位だけで決まる診断: 欠けている鍵、`out` の置き場、二度書いた名前、`[emit.options.<名前>]` の名前
+    /// own_mistakes は単位一つの、その単位だけで決まる診断: 欠けている鍵、`out` の置き場、二度書いた名前、`[emit.options.<名前>]` の名前
     pub(crate) fn own_mistakes(&self, file: &Option<String>, unit: &Unit) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let lacks: Vec<hozo_common::generated::Diagnostic> = self.lacking_mistakes(&file, &unit)?;
         let places: Vec<hozo_common::generated::Diagnostic> = self.outside_mistakes(&file, &unit)?;
@@ -586,7 +586,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
-    /// each_own_mistakes は読めた単位のすべての、その単位だけで決まる診断。単位の順
+    /// each_own_mistakes は単位のすべての、その単位だけで決まる診断。単位の順
     pub(crate) fn each_own_mistakes(&self, loaded: &Loaded) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for unit in loaded.units.iter() {
@@ -598,7 +598,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
-    /// setting_mistakes は設定だけで決まる診断: 読めた単位の、その単位だけで決まるもの、`[options.<名前>]` の名前、使える単位の `out` の重なり
+    /// setting_mistakes は設定だけで決まる診断: 単位の、その単位だけで決まるもの、`[options.<名前>]` の名前、使える単位の `out` の重なり
     pub(crate) fn setting_mistakes(&self, loaded: &Loaded, kept: &Vec<Unit>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let own: Vec<hozo_common::generated::Diagnostic> = self.each_own_mistakes(&loaded)?;
         let idle: Vec<hozo_common::generated::Diagnostic> = self.idle_option_mistakes(&loaded, &kept)?;

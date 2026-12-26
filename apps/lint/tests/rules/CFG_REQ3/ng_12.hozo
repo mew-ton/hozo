@@ -1,0 +1,4 @@
+// CFG_REQ3: 拒否した鍵に照らす検査は、診断を出さない（ng_12.toml）
+namespace a {
+  model M { x: string; }
+}

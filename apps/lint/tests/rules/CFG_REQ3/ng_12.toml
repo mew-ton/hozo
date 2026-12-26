@@ -1,0 +1,25 @@
+# 拒否した鍵に照らす検査は、診断を出さない: 一つ目は、namespace の型の違いだけ（namespace がない CFG_REQ5 は、出ない）。
+# 二つ目は、transpilers の型の違いだけ、三つ目は、options.go の型の違いだけ（どちらも、CFG_REQ14 は、出ない）
+# ERROR: CFG_REQ3
+# ERROR: CFG_REQ3
+# ERROR: CFG_REQ3
+[[emit]]
+namespace   = 1
+transpilers = ["go"]
+out         = "gen/a"
+
+[[emit]]
+namespace   = "a"
+transpilers = "go"
+out         = "gen/b"
+[emit.options.go]
+x = 1
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/c"
+[emit.options]
+go = 1
+[emit.options.rust]
+x = 1

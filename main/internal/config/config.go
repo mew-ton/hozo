@@ -366,9 +366,11 @@ func (l *loader) loadHozo(t map[string]any) {
 // loadUnit は index 番目（1 始まり）の [[emit]]。知らないキー、値の型違い、絶対パスの in、
 // ルートの下でない out、options の形は CFG_REQ3、namespace / transpilers / out のどれかがない、または空なら CFG_REQ5。
 // どちらかがあれば、その単位は Units に入れない。options の名前が transpilers になければ CFG_REQ14（単位は使う）。
+// transpilers か options の型が違えば、CFG_REQ14 は出さない（一つの書き誤りに、診断を二つ出さないため）。
 func (l *loader) loadUnit(index int, t map[string]any) {
 	u := Unit{Index: index, Options: map[string]map[string]any{}}
 	ok := true
+	listed := true
 	where := fmt.Sprintf("%d 番目の [[emit]]", index)
 	for _, key := range sortedKeys(t) {
 		value := t[key]
@@ -402,6 +404,7 @@ func (l *loader) loadUnit(index int, t map[string]any) {
 			v, good := l.stringList(where+" の transpilers", value)
 			if !good {
 				ok = false
+				listed = false
 				continue
 			}
 			seen := map[string]bool{}
@@ -421,7 +424,7 @@ func (l *loader) loadUnit(index int, t map[string]any) {
 		}
 	}
 	if raw, written := t["options"]; written {
-		if !l.loadOptions(where, raw, &u) {
+		if !l.loadOptions(where, raw, &u, listed) {
 			ok = false
 		}
 	}
@@ -470,14 +473,16 @@ func (l *loader) loadUnit(index int, t map[string]any) {
 
 // loadOptions は単位の optionsを u.Options に読む。options がテーブルでない、
 // options.<名前> がテーブルでない、値が日時なら CFG_REQ3 で false（その単位は使わない）。<名前> が単位の transpilers になければ
-// CFG_REQ14（その名前のオプションは捨てるが、単位は使う）。
-func (l *loader) loadOptions(where string, raw any, u *Unit) bool {
+// CFG_REQ14（その名前のオプションは捨てるが、単位は使う）。CFG_REQ14 を出すのは、transpilers を読めていて（listed）、
+// options のどの名前も CFG_REQ3 でないときだけ。
+func (l *loader) loadOptions(where string, raw any, u *Unit, listed bool) bool {
 	table, isTable := raw.(map[string]any)
 	if !isTable {
 		l.errorf("CFG_REQ3", "%s の options はテーブルでなければならない（%s）", where, typeName(raw))
 		return false
 	}
 	ok := true
+	read := map[string]any{}
 	for _, name := range sortedKeys(table) {
 		opts, isTable := table[name].(map[string]any)
 		if !isTable {
@@ -491,11 +496,13 @@ func (l *loader) loadOptions(where string, raw any, u *Unit) bool {
 			ok = false
 			continue
 		}
-		listed := false
-		for _, t := range u.Transpilers {
-			listed = listed || t == name
-		}
-		if !listed {
+		read[name] = clean
+	}
+	if !ok || !listed {
+		return ok
+	}
+	for _, name := range sortedKeys(read) {
+		if !slices.Contains(u.Transpilers, name) {
 			// CFG_REQ14
 			label := where
 			if u.Namespace != "" {
@@ -504,7 +511,7 @@ func (l *loader) loadOptions(where string, raw any, u *Unit) bool {
 			l.errorf("CFG_REQ14", "%sの [emit.options.%s] の %s が、その単位の transpilers %s にない", label, name, name, quoteList(u.Transpilers))
 			continue
 		}
-		u.Options[name] = clean.(map[string]any)
+		u.Options[name] = read[name].(map[string]any)
 	}
 	return ok
 }
