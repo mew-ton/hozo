@@ -241,7 +241,7 @@ make generate && git diff --exit-code
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
 | `web-ide` | Web IDE フロントエンド設計 | `web/ide/spec/decisions/` |
 | `hozoc` | 作り直す Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
-| `common`、`config`、`analyzer`、`lint` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
+| `common`、`config`、`analyzer`、`lint`、`plugin-host` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
 
 - 複数領域にまたがる決定は、決まりの本体がある側（言語＋出力なら `language`、語彙＋アドオンなら語彙側）に置きます。
 - オーナーを移すときは、移動先に次の番号で同じ本文・状態・タグのケースを足し（承認し直さない）、元のケースは抜け殻を残さず削除して全参照を新しい名前に書き換えます。
@@ -269,6 +269,7 @@ make generate && git diff --exit-code
 | `common` | `COMMON` | `config` | `CONFIG` |
 | `lint` | `LINT` | `ui` | `UI` |
 | `fs` | `FS` | `l10n` | `L10N` |
+| `plugin-host` | `PLUGINHOST` | | |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 
