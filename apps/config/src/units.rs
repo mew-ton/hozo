@@ -67,7 +67,6 @@ fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Unit
             found.rejected.push(key.clone());
         }
     }
-    found.rejected.sort();
     found
 }
 
