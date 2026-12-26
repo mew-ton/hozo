@@ -1,0 +1,14 @@
+# 読むときに拒否した鍵のある単位も、読めた鍵は確かめる: 一つ目は、知らない鍵（CFG_REQ3）と、namespace がない（CFG_REQ5）。
+# 二つ目は、in の型の違い、ルートの外の out、二度書いた transpilers（CFG_REQ3 が三つ）
+# ERROR: CFG_REQ3, CFG_REQ5
+# ERROR: CFG_REQ3, CFG_REQ3, CFG_REQ3
+[[emit]]
+transpilers = ["go"]
+out         = "gen/a"
+color       = 1
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go", "go"]
+out         = "../x"
+in          = "a.hozo"
