@@ -1,0 +1,46 @@
+// 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定の記録（PLUGINHOST_ADR1〜PLUGINHOST_ADR2）。名前空間 hozo.decisions.plugin_host。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.plugin_host {
+  /** 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定。PLUGINHOST_ADR1〜PLUGINHOST_ADR2 */
+  export classify Decision000 of never {
+    /**
+     * `apps/plugin-host` は、プラグインとのやり取りだけを持ち、入口は op `hozo.plugin_host.ask` 一つにする。
+     *
+     * | 仕事 | 持つツール |
+     * |---|---|
+     * | `read` を送る相手を選ぶ、要求を送る順、終わり方と応答の形の検査、応答の `errors` と `warnings` を診断にする | `apps/plugin-host` |
+     * | マニフェストを読む | `apps/config` |
+     * | `emit` の要求（`View`）を組み立てる、応答のファイルの置き場と重なりとテストの対応表の検査 | `apps/transpile` |
+     *
+     * `ask` は、`emit` の要求を、`read` を送る前に受け取る。
+     *
+     * @adr.context 決定 REPO_ADR140 は、ツール `plugin-host` と `transpile` を分けるが、境を決めていない。応答のファイルの
+     *   置き場の検査には、単位の出力先が要る。`read` が error を返したら `emit` を送らない決まり（`hozo.language.PluginProtocol.VocabularyPlugin`）は、
+     *   二つのリクエストにまたがる。
+     * @adr.consequence プラグインの実行は、出力の単位を知らずに確かめられる。送る順の決まりが、一つの op で閉じる。`read` が error を
+     *   返す実行でも、`emit` の要求を組み立てる手間がかかる。
+     * @adr.alternative `read` と `emit` を、別の op にする: 送る順の決まりと、同じ診断をまとめる処理を、呼ぶ側ごとに書くことになる
+     * @adr.alternative 応答のファイルの検査も `apps/plugin-host` が持つ: 単位と出力先の決まりが、二つのツールに分かれる
+     */
+    @adr.accepted
+    PLUGINHOST_ADR1;
+
+    /**
+     * WASM を動かす所は、状態 `hozo.plugin_host.bodies` の `read` `run` とし、その実装（状態の単位）は、`apps/plugin-host` を使う側が渡す。
+     *
+     * - WASM のファイルを読む、機械語のキャッシュ、標準エラーを写すことは、実装が持つ。
+     *
+     * @adr.context ツールのクレートは、単体で `wasm32-unknown-unknown` にビルドでき、WASM の実行基盤を、呼び出し側から受け取る
+     *   （決定 REPO_ADR166）。コマンドラインとブラウザでは、使える実行基盤が違う。
+     * @adr.consequence クレートは、WASM の実行基盤に依らない。要求ごとのテストは、`run` をにせものに替えて、終わり方と標準出力を選べる。
+     *   サンドボックスの約束（`hozo.language.PluginProtocol.Execution`）を守ることは、実装ごとに、本物の WASM のプラグインで確かめる。
+     * @adr.alternative 実行基盤のクレートに、`apps/plugin-host` が依る: ブラウザ向けのビルドに、ブラウザの実行基盤と別の、WASM の実行基盤が入る
+     * @adr.alternative WASM の中身（バイト列）を、`run` の引数で渡す: 起動のたびに、数 MB のファイルを読んで渡すことになり、機械語の
+     *   キャッシュがあっても省けない
+     */
+    @adr.accepted
+    PLUGINHOST_ADR2;
+  }
+}

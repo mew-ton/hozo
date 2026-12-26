@@ -1,0 +1,342 @@
+/**
+ * プラグインの実行: プラグインに要求を渡し、終わり方と応答の形を確かめ、応答の `errors` と `warnings` を診断にする。
+ *
+ * 要求、応答、終了コードの約束のオーナーは、`plugins/language/spec/plugin-protocol.hozo` の `hozo.language.PluginProtocol`。
+ */
+namespace hozo.plugin_host {
+  /** 要求: プラグインの実行が、満たし続けること */
+  classify Requirement of never {
+    /**
+     * リクエスト `read` を送る相手は、`Plugin.namespaces` のどれかのデコレータが、仕様に一つ以上付いているプラグイン。
+     *
+     * - 見る所は、IR のすべての宣言と、model のフィールドと、分類のケース。
+     * - デコレータの名前空間は、適用の `decorator`（FQN）から、最後の名前を除いたもの。
+     * - 送る順は、プラグインの名前の辞書順で、相手一つに、一度だけ。
+     */
+    @adr.decided(hozo.decisions.plugin_host.Decision000.PLUGINHOST_ADR1)
+    PLUGINHOST_REQ1;
+
+    /**
+     * リクエスト `emit` は、`read` の診断に error がないときだけ、`Order` の並びの順に、一つずつ送る。
+     *
+     * `read` の診断に error があれば、`Outcome.answers` は空。
+     */
+    @adr.decided(hozo.decisions.plugin_host.Decision000.PLUGINHOST_ADR1)
+    PLUGINHOST_REQ2;
+
+    /**
+     * プラグインの終わり方（`Ended`）は、次のように扱う。
+     *
+     * | 終わり方 | 扱い |
+     * |---|---|
+     * | 終了コード 0 | 標準出力を、応答として読む（`Requirement.PLUGINHOST_REQ4`） |
+     * | 終了コード 2 で、標準出力が、`code` が `protocol` の断りの応答 | 診断 `MAN_REQ1` |
+     * | 終了コード 2 で、標準出力が、`code` が `unsupported` の断りの応答 | 診断 `MAN_REQ4` |
+     * | 終了コード 2 で、標準出力が、ほかのもの | 例外 `MalformedOutput` |
+     * | ほかの終了コードか、終了コードがない | 例外 `Crashed` |
+     *
+     * - 診断の重要度は error で、ファイルは、そのプラグインのマニフェスト。範囲は、持たない。
+     * - 診断になったプラグインの後ろの相手にも、続けて送る。例外なら、そこで終わる。
+     */
+    PLUGINHOST_REQ3;
+
+    /**
+     * 終了コード 0 の標準出力が、次のどれかに当たれば、例外 `MalformedOutput`。
+     *
+     * - UTF-8 でないか、JSON の値一つでない（値の後ろに、空白のほかのものがある）。
+     * - 応答の型（`language.plugin.ReadResponse`、`language.plugin.EmitResponse`）の、必須のフィールドがないか、`null` か、
+     *   型が違う。`warnings` と `errors` の `at`、`warnings` の `code`、`emit` の `errors` は、なくても、`null` でもよい。
+     * - `emit` の応答の `outputs` の長さが、要求の `outputs` の長さと違うか、`results` の長さが、その出力の `transpilers` の長さと違う。
+     *
+     * 型にないフィールドは、無視する。
+     */
+    PLUGINHOST_REQ4;
+
+    /**
+     * 応答の `errors` の要素は error の診断に、`warnings` の要素は warning の診断にする。
+     *
+     * - コードは、要素の `code`。`warnings` の `code` がないか、空なら、`PLG_REQ4` で、メッセージの先頭に、名前と `: ` を付ける。
+     *   名前は、`read` ならプラグインの名前、`emit` なら、その結果のトランスパイラの名前。
+     * - 位置は、要素の `at` で決まる。上の行が先:
+     *
+     *   | `at` | 診断の位置 |
+     *   |---|---|
+     *   | ないか、空 | 持たない |
+     *   | 宣言の FQN | その宣言の位置 |
+     *   | `<ファイル>:<行>:<列>`（行と列は 1 以上） | そのファイルの、その位置（始まりと終わりが同じ範囲）。`files` にないファイルなら、範囲は持たない |
+     *   | `files` にあるパス | そのファイル。範囲は持たない |
+     *   | ほか | 持たない |
+     *
+     * - 並びは、送った順で、一つの応答の中は、`errors`、`warnings` の順（`emit` は、結果ごとに、この順）。
+     * - 重要度、コード、位置、メッセージが、すべて同じ診断は、最初の一つだけ残す。
+     */
+    PLUGINHOST_REQ5;
+  }
+
+  /** 起動できるプラグイン一つ */
+  export model Plugin {
+    name: string;
+    /** マニフェストのファイルのパス。診断のファイルに使う */
+    manifest: string;
+    /** 本体の WASM のファイルのパス: マニフェストのディレクトリと、マニフェストの `wasm` を、つないだもの */
+    wasm: string;
+    /** マニフェストの `[read]` の `namespaces`。`[read]` がなければ、空 */
+    namespaces: string[];
+  }
+
+  /** リクエスト `emit` 一つ */
+  export model Order {
+    plugin: Plugin;
+    request: language.plugin.EmitRequest;
+  }
+
+  /** リクエスト `emit` 一つへの応答 */
+  export model Answer {
+    order: Order;
+    response: language.plugin.EmitResponse;
+  }
+
+  /** プラグインに頼んだ結果 */
+  export model Outcome {
+    /** `emit` の応答。並びは、送った順。断ったプラグイン（`Requirement.PLUGINHOST_REQ3`）のものは、ない */
+    answers: Answer[];
+    /** 診断（`Requirement.PLUGINHOST_REQ3`、`Requirement.PLUGINHOST_REQ5`） */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /** プラグインを動かせないか、プラグインが、0 と 2 のほかの終わり方をした */
+  export exception Crashed(plugin: string, reason: string);
+
+  /** プラグインの標準出力が、約束した形でない */
+  export exception MalformedOutput(plugin: string, reason: string);
+
+  // ---- 起動 ----
+
+  /** プラグインを一度動かした結果 */
+  export model Ended {
+    /** 終了コード。動かせなかったか、途中で止まったときは、ない */
+    code: int?;
+    /** 標準出力のすべて。UTF-8 でなければ、ない */
+    stdout: string?;
+    /** 終了コードがないときの、理由 */
+    failure: string?;
+  }
+
+  /** プラグインの本体（WASM）。パスは、`Plugin.wasm` */
+  @adr.decided(hozo.decisions.plugin_host.Decision000.PLUGINHOST_ADR2)
+  state bodies: list<string>;
+
+  /**
+   * プラグインを、サンドボックスの中で、一度動かす。サンドボックスの約束のオーナーは、`hozo.language.PluginProtocol.Execution`。
+   *
+   * `Plugin.wasm` が、普通のファイルを指さなければ（ファイルがない、`wasm = "."` のようにディレクトリを指す）、動かせなかった
+   * 結果を返す。
+   *
+   * @param input 標準入力に渡す、要求の JSON
+   */
+  @adr.decided(hozo.decisions.plugin_host.Decision000.PLUGINHOST_ADR2)
+  read fn run(plugin: Plugin, input: string): Ended reads bodies;
+
+  /** 終わり方の種類 */
+  classify Ending of Ended {
+    /** 終了コード 0 */
+    Answered;
+    /** 終了コード 2 */
+    Refused;
+    /** ほかの終了コードか、終了コードがない */
+    Broken;
+  }
+
+  /** `Broken` の理由: `Ended.failure` か、終了コードを含む文 */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ3)
+  fn breakage(ended: Ended): string;
+
+  /** 断りの応答を、診断にする */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ3)
+  fn refusal(plugin: Plugin, ended: Ended): hozo.common.Diagnostic throws MalformedOutput;
+
+  // ---- read ----
+
+  /** リクエスト `read` を送る相手。並びは、送る順 */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ1)
+  fn readers(program: language.ir.Program, plugins: Plugin[]): Plugin[];
+
+  /** リクエスト `read` の要求の JSON */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ1)
+  fn readRequest(spec: language.ir.Spec): string;
+
+  /** `read` の応答を読む */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ4)
+  fn readResponse(plugin: Plugin, ended: Ended): language.plugin.ReadResponse throws MalformedOutput;
+
+  /**
+   * `read` の応答の診断
+   *
+   * @param files 読んだファイルのパス。語彙のファイルも含む
+   */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ5)
+  fn readFindings(
+    plugin: Plugin,
+    response: language.plugin.ReadResponse,
+    program: language.ir.Program,
+    files: string[]
+  ): hozo.common.Diagnostic[];
+
+  /** 相手一つに `read` を送り、診断を返す */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ3)
+  fn consulted(
+    plugin: Plugin,
+    input: string,
+    program: language.ir.Program,
+    files: string[]
+  ): hozo.common.Diagnostic[]
+    throws Crashed, MalformedOutput
+  {
+    val ended = run(plugin, input);
+    val found: hozo.common.Diagnostic[];
+    match (ended by Ending) {
+      Answered => {
+        val response = readResponse(plugin, ended);
+        found = readFindings(plugin, response, program, files);
+      };
+      Refused => {
+        val refused = refusal(plugin, ended);
+        found = [refused];
+      };
+      Broken => {
+        val reason = breakage(ended);
+        throw Crashed(plugin.name, reason);
+      };
+    }
+    return found;
+  }
+
+  /** 送る相手のすべてに `read` を送り、診断を返す */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ1)
+  fn consultedAll(plugins: Plugin[], spec: language.ir.Spec, files: string[]): hozo.common.Diagnostic[]
+    throws Crashed, MalformedOutput
+  {
+    val chosen = readers(spec.program, plugins);
+    val input = readRequest(spec);
+    val found: hozo.common.Diagnostic[];
+    for (val plugin of chosen) {
+      val mistakes = consulted(plugin, input, spec.program, files);
+      for (val mistake of mistakes) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
+  // ---- emit ----
+
+  /** リクエスト `emit` の要求の JSON */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ2)
+  fn emitRequest(request: language.plugin.EmitRequest): string;
+
+  /** `emit` の応答を読む */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ4)
+  fn emitResponse(order: Order, ended: Ended): language.plugin.EmitResponse throws MalformedOutput;
+
+  /**
+   * `emit` の応答の診断
+   *
+   * @param files 読んだファイルのパス。語彙のファイルも含む
+   */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ5)
+  fn emitFindings(answer: Answer, files: string[]): hozo.common.Diagnostic[];
+
+  /** 終了コード 0 で終わった `emit` の、応答と診断 */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ3)
+  fn answered(order: Order, ended: Ended, files: string[]): Outcome
+    throws MalformedOutput
+  {
+    val response = emitResponse(order, ended);
+    val answer: Answer = { order: order, response: response };
+    val found = emitFindings(answer, files);
+    return { answers: [answer], diagnostics: found };
+  }
+
+  /** 相手一つに `emit` を送る */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ3)
+  fn emitted(order: Order, files: string[]): Outcome
+    throws Crashed, MalformedOutput
+  {
+    val input = emitRequest(order.request);
+    val ended = run(order.plugin, input);
+    val outcome: Outcome;
+    match (ended by Ending) {
+      Answered => {
+        outcome = answered(order, ended, files);
+      };
+      Refused => {
+        val refused = refusal(order.plugin, ended);
+        outcome = { answers: [], diagnostics: [refused] };
+      };
+      Broken => {
+        val reason = breakage(ended);
+        throw Crashed(order.plugin.name, reason);
+      };
+    }
+    return outcome;
+  }
+
+  /** `Order` のすべてを、並びの順に送る */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ2)
+  fn emittedAll(orders: Order[], files: string[]): Outcome
+    throws Crashed, MalformedOutput
+  {
+    val answers: Answer[];
+    val found: hozo.common.Diagnostic[];
+    for (val order of orders) {
+      val one = emitted(order, files);
+      for (val answer of one.answers) {
+        answers collect answer;
+      }
+      for (val mistake of one.diagnostics) {
+        found collect mistake;
+      }
+    }
+    return { answers: answers, diagnostics: found };
+  }
+
+  // ---- 全体 ----
+
+  /** `read` の診断に、error があるか */
+  classify Consultation of hozo.common.Diagnostic[] {
+    /** error がある */
+    Rejected;
+    /** error がない */
+    Accepted;
+  }
+
+  /** `earlier` の後ろに `later` をつなぎ、同じ診断を、最初の一つだけ残したもの */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ5)
+  fn distinct(earlier: hozo.common.Diagnostic[], later: hozo.common.Diagnostic[]): hozo.common.Diagnostic[];
+
+  /**
+   * プラグインに頼む: 語彙のプラグインに `read` を、トランスパイラのプラグインに `emit` を送る
+   *
+   * @param plugins 入っているプラグイン
+   * @param spec 仕様の、出力に依らない部分
+   * @param orders 送る `emit`
+   * @param files 読んだファイルのパス。語彙のファイルも含む
+   */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ2)
+  export fn ask(plugins: Plugin[], spec: language.ir.Spec, orders: Order[], files: string[]): Outcome
+    throws Crashed, MalformedOutput
+  {
+    val heard = consultedAll(plugins, spec, files);
+    val outcome: Outcome;
+    match (heard by Consultation) {
+      Rejected => {
+        outcome = { answers: [], diagnostics: [] };
+      };
+      Accepted => {
+        outcome = emittedAll(orders, files);
+      };
+    }
+    val found = distinct(heard, outcome.diagnostics);
+    return { answers: outcome.answers, diagnostics: found };
+  }
+}
