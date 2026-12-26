@@ -23,7 +23,6 @@ struct Binding {
     unassigned: bool,
     /// 分かれ道の、一部の道だけが、値を入れたか。
     partial: bool,
-    collected: bool,
     /// 宣言を囲む `for` の数。
     loops: usize,
 }
@@ -159,7 +158,6 @@ impl<'a> Walk<'a> {
             val,
             unassigned: empty,
             partial: false,
-            collected: false,
             loops: self.loops.len(),
         });
         let at = self.bindings.len() - 1;
@@ -395,9 +393,8 @@ impl<'a> Walk<'a> {
         for rivals in &mut self.rivals {
             rivals.collecting.insert(at);
         }
-        if !self.bindings[at].collected {
-            self.bindings[at].collected = true;
-            let outside = self.bindings[at].loops;
+        let outside = self.bindings[at].loops;
+        if !self.loops[outside].contains(&at) {
             self.loops[outside].push(at);
         }
     }

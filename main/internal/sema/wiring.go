@@ -2,6 +2,7 @@ package sema
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/mew-ton/hozo/main/internal/diag"
@@ -980,9 +981,8 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 		}
 		f.collectedBy[b][f.arm] = true
 	}
-	if !b.collected {
-		b.collected, b.filled = true, true
-		loop := w.loops[b.loops]
+	b.collected, b.filled = true, true
+	if loop := w.loops[b.loops]; !slices.Contains(loop.completes, b) {
 		loop.completes = append(loop.completes, b)
 	}
 	if !ok {

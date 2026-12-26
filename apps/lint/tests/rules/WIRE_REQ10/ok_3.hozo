@@ -1,0 +1,16 @@
+// WIRE_REQ10 に当たらない: どのアームも、自分の for で集めた val は、match を抜けたら読める
+namespace a {
+  model M { id: string; }
+  fn one(m: M): M;
+  fn two(m: M): M;
+  fn many(ms: M[]);
+  classify C of M { A; B; }
+  fn f(m: M, ms: M[]) {
+    val xs: M[];
+    match (m by C) {
+      A => { for (val i of ms) { xs collect one(i); } };
+      B => { for (val i of ms) { xs collect two(i); } };
+    }
+    many(xs);
+  }
+}
