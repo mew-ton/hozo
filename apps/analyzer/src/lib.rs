@@ -3,14 +3,14 @@
 use std::rc::Rc;
 
 use hozo_common::generated::{Diagnostic, SourceFile};
-use hozo_ir::generated::Program;
+use hozo_ir::generated::{Entry, NamespaceConfigs, Program};
 use hozo_runtime::Error;
 
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
-    BuiltCalls, HeadedCalls, Mistakes, ParseError, ProjectFiles, Reference, Rule, ScopedCalls,
-    ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls,
-    ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, WiredCalls,
+    BuiltCalls, HeadedCalls, Mistakes, Output, ParseError, ProjectFiles, Reference, Rule,
+    ScopedCalls, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
+    ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, WiredCalls,
 };
 use hozo_ir::generated::Type;
 
@@ -36,6 +36,7 @@ mod cursor;
 mod decorators;
 mod docs;
 mod effects;
+mod entries;
 mod exceptions;
 mod finite;
 mod grammar;
@@ -144,6 +145,15 @@ impl generated::Leaves for Analyzer {
 
     fn kept(&self, diagnostics: &Vec<Diagnostic>, names: &Names) -> Result<Vec<Diagnostic>, Error> {
         Ok(names::kept(diagnostics, names))
+    }
+
+    fn entries(
+        &self,
+        program: &Program,
+        namespaces: &NamespaceConfigs,
+        output: &Output,
+    ) -> Result<Vec<Entry>, Error> {
+        Ok(entries::entries(program, namespaces, output))
     }
 
     fn viewed(&self, program: &Program, viewer: &String) -> Result<Viewed, Error> {

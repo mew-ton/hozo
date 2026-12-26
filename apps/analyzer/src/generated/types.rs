@@ -597,6 +597,75 @@ impl Viewed {
     }
 }
 
+/// Output は出力一つ: 単位一つが出力する、名前空間一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Output {
+    /// 名前空間の FQN
+    pub viewer: String,
+    pub config: hozo_ir::generated::NamespaceConfig,
+    /// 単位の対象のファイル
+    pub files: Vec<String>,
+}
+
+impl hozo_runtime::Json for Output {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "viewer", &self.viewer)?;
+        hozo_runtime::json::write_field(&mut m, "config", &self.config)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Output {
+    const NAME: &'static str = "hozo.analyzer.Output";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "viewer" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "config" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "files" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            viewer: hozo_runtime::json::required(f0, "viewer")?,
+            config: hozo_runtime::json::required(f1, "config")?,
+            files: hozo_runtime::json::required(f2, "files")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Output {}
+
+/// Output の下書き。値を入れてから、Output::build で仕上げる。
+pub struct OutputDraft {
+    pub viewer: String,
+    pub config: hozo_ir::generated::NamespaceConfig,
+    pub files: Vec<String>,
+}
+
+impl Output {
+    /// 下書きから Output を仕上げる。
+    pub fn build(draft: OutputDraft) -> Result<Output, hozo_runtime::ValidationError> {
+        let value = Output {
+            viewer: draft.viewer,
+            config: draft.config,
+            files: draft.files,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Analysis は op `analyze` が返すもの
 #[derive(Debug, Clone, PartialEq)]
 pub struct Analysis {
