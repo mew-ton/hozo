@@ -175,16 +175,17 @@ namespace hozo.config {
     CONFIG_REQ17;
 
     /**
-     * `[[emit]]` の一つごとが、単位。読めた単位が、書いた順に、`Loaded.units` になる。`emit` がなければ、空。
+     * `[[emit]]` の一つごとが、単位。書いた順に、`Loaded.units` になる。`emit` がなければ、空。
      *
      * - `emit` が、テーブルの配列でなければ、拒否する: 診断（`CFG_REQ3`）を一つ返し、`units` は、空。
      * - 単位に書ける鍵と、値の型: `namespace` と `out` は、文字列。`transpilers` と `in` は、文字列の配列。`options` は、テーブルで、
      *   鍵ごとの値も、テーブル。
-     * - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返し、その単位は、`units` に入れない。
-     * - `in` の、`/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返し、
-     *   その単位は、`units` に入れない。
+     * - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返す。
+     * - `in` の、`/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返す。
      * - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
-     * - `Unit.index` は、読めなかった `[[emit]]` も数えた、1 からの番号。
+     * - 拒否した鍵のある単位も、`units` に入れる（決定 CONFIG_ADR14）: 拒否した鍵の名前は、`Unit.rejected`。その鍵の値は、
+     *   鍵がないときと同じ（空）。
+     * - `Unit.index` は、1 からの番号。
      * - 設定のファイルがないときと、TOML として読めないときは、空。
      */
     CONFIG_REQ18;
@@ -200,12 +201,12 @@ namespace hozo.config {
     CONFIG_REQ19;
 
     /**
-     * 使える単位は、読めた単位（`Loaded.units`）のうち、分類 `Shape` が `Sound` のもの。ほかの単位は、使わず、欠けている所ごとに、
-     * 診断にする。
+     * 使える単位は、`Loaded.units` のうち、分類 `Shape` が `Sound` のもの。ほかの単位は、使わず、欠けている所ごとに、
+     * 診断にする。拒否した鍵のある単位（`Unit.rejected` が空でない）も、使わず、読めた鍵の、欠けている所は、診断にする。
      *
      * | 欠けている所 | 診断 |
      * |---|---|
-     * | `namespace`、`transpilers`、`out` のどれかが、ないか、空（分類 `Filled` の `Lacking`） | 単位ごとに一つ。`CFG_REQ5` |
+     * | `namespace`、`transpilers`、`out` のどれかが、ないか、空（分類 `Filled` の `Lacking`）。拒否した鍵は、数えない | 単位ごとに一つ。`CFG_REQ5` |
      * | `out` が、ルートの下のディレクトリでない（分類 `Placed` の `Outside`） | 単位ごとに一つ。`CFG_REQ3` |
      * | `transpilers` に、同じ名前を、二度書いている（葉 `repeated`） | 二度目から後の、書いた一つごと。`CFG_REQ3` |
      */
@@ -214,8 +215,9 @@ namespace hozo.config {
     /**
      * オプションのテーブルの名前は、トランスパイラの名前。
      *
-     * - 読めた単位の `[emit.options.<名前>]` の `<名前>` が、その単位の `transpilers` になければ（葉 `strayOptions`）、単位と
-     *   名前の組ごとに、診断（`CFG_REQ14`）にする。その単位は、使う。
+     * - 単位の `[emit.options.<名前>]` の `<名前>` が、その単位の `transpilers` になければ（葉 `strayOptions`）、単位と
+     *   名前の組ごとに、診断（`CFG_REQ14`）にする。この診断だけなら、その単位は、使う。`transpilers` を拒否した単位
+     *   （`Unit.rejected`）は、どの名前も、診断にしない。
      * - `[options.<名前>]` の `<名前>` が、使える単位の、どの `transpilers` にもなければ（葉 `idleOptions`）、名前ごとに、診断
      *   （`CFG_REQ17`）にする。
      */
@@ -350,6 +352,8 @@ namespace hozo.config {
     options: string[];
     /** 対象のファイルを絞る glob（`in`）。書いた順。鍵がなければ、空 */
     scope: string[];
+    /** 読むときに拒否した鍵の名前（値の型が違う鍵、知らない鍵、絶対パスの glob のある `in`）。バイトの辞書順。なければ、空 */
+    rejected: string[];
   }
 
   /** 読んだ設定 */
@@ -366,7 +370,7 @@ namespace hozo.config {
     pluginDirs: string[];
     /** 語彙を読むプラグインの名前（`[hozo].vocabularies`） */
     vocabularies: string[];
-    /** 読めた単位（`[[emit]]`）。書いた順 */
+    /** 単位（`[[emit]]`）。書いた順 */
     units: Unit[];
     /** `[options.<名前>]` の `<名前>`。バイトの辞書順 */
     options: string[];
@@ -1112,9 +1116,12 @@ namespace hozo.config {
 
   /** 単位の `namespace`、`transpilers`、`out` が、どれも、書いてあるか */
   classify Filled of Unit {
-    /** どれも、空でない。`transpilers` の名前も、どれも、空の文字列でない */
+    /** どれも、空でないか、拒否した鍵（`Unit.rejected`）。`transpilers` の名前も、どれも、空の文字列でない */
     Complete;
-    /** `namespace` か `out` が、空の文字列か、`transpilers` が、空か、`transpilers` に、空の文字列の名前がある */
+    /**
+     * 拒否していない `namespace` か `out` が、空の文字列か、拒否していない `transpilers` が、空か、`transpilers` に、空の
+     * 文字列の名前がある
+     */
     Lacking;
   }
 
@@ -1131,7 +1138,7 @@ namespace hozo.config {
 
   /** 単位が、使えるか */
   classify Shape of Unit {
-    /** `Filled` が `Complete`、`Placed` が `Inside` で、`transpilers` に、同じ名前が、二度ない */
+    /** 拒否した鍵がなく（`Unit.rejected` が空）、`Filled` が `Complete`、`Placed` が `Inside` で、`transpilers` に、同じ名前が、二度ない */
     Sound;
     /** そのほか */
     Flawed;
@@ -1239,7 +1246,7 @@ namespace hozo.config {
     return selected(names, plugins, listed);
   }
 
-  /** 単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順 */
+  /** 単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順。`transpilers` を拒否した単位は、空 */
   fn strayOptions(unit: Unit): string[];
 
   /** `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順 */
@@ -1275,7 +1282,7 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 読めた単位一つの、その単位だけで決まる診断: 欠けている鍵、`out` の置き場、二度書いた名前、`[emit.options.<名前>]` の名前 */
+  /** 単位一つの、その単位だけで決まる診断: 欠けている鍵、`out` の置き場、二度書いた名前、`[emit.options.<名前>]` の名前 */
   @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21)
   fn ownMistakes(file: string?, unit: Unit): hozo.common.Diagnostic[] {
     val lacks = lackingMistakes(file, unit);
@@ -1322,7 +1329,7 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 読めた単位のすべての、その単位だけで決まる診断。単位の順 */
+  /** 単位のすべての、その単位だけで決まる診断。単位の順 */
   @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21)
   fn eachOwnMistakes(loaded: Loaded): hozo.common.Diagnostic[] {
     val mistakes: hozo.common.Diagnostic[];
@@ -1335,7 +1342,7 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 設定だけで決まる診断: 読めた単位の、その単位だけで決まるもの、`[options.<名前>]` の名前、使える単位の `out` の重なり */
+  /** 設定だけで決まる診断: 単位の、その単位だけで決まるもの、`[options.<名前>]` の名前、使える単位の `out` の重なり */
   @prd.satisfies(Requirement.CONFIG_REQ20, Requirement.CONFIG_REQ21, Requirement.CONFIG_REQ22)
   fn settingMistakes(loaded: Loaded, kept: Unit[]): hozo.common.Diagnostic[] {
     val own = eachOwnMistakes(loaded);
