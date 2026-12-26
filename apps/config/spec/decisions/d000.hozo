@@ -1,9 +1,9 @@
-// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR14）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1〜CONFIG_ADR15）。名前空間 hozo.decisions.config。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.config {
-  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR14 */
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1〜CONFIG_ADR15 */
   export classify Decision000 of never {
     /**
      * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
@@ -402,5 +402,25 @@ namespace hozo.decisions.config {
     @adr.amends(Decision000.CONFIG_ADR7)
     @adr.proposed
     CONFIG_ADR14;
+
+    /**
+     * 出力（単位と名前空間の組）ごとの設定（`language.ir.NamespaceConfigs`）と、起動できるプラグイン（`hozo.plugin_host.Plugin` の
+     * フィールドと同じもの）は、`apps/config` が返す。
+     *
+     * - 単位が名前空間を出力する決まりは、op `homes` のもの。ベースの決まった単位ごとに、数える。
+     * - `[options.<名前>]` と `[emit.options.<名前>]` の値を合わせるのも、`apps/config`（決まりは、`main/spec/config.hozo` の
+     *   `hozo.config.ConfigSpec.Options`）。
+     * - 起動できるプラグインを、`hozo.plugin_host.Plugin` に写すのは、呼ぶ側。
+     *
+     * @adr.context `language.ir.NamespaceConfig` のフィールドは、出力が決まれば、どれも、`hozo.toml` とマニフェストから決まる。`apps/config` は、
+     *   オプションの値、マニフェストの `language_options`、`wasm`、`[read]` を、読むが、返していない。決定 PLUGINHOST_ADR1 は、
+     *   `emit` の要求を組み立てるのを `apps/transpile` とするが、その中の、設定から決まる部分を、だれが決めるかは、決めていない。
+     * @adr.consequence `apps/config` が、`language.ir` の型に依り、`apps/plugin-host` には依らない。リクエスト `read` の要求は、
+     *   `apps/transpile` なしで組み立てられる。
+     * @adr.alternative `apps/config` は、書いたとおりの値を返し、`apps/transpile` が組み立てる: 単位が出力する名前空間の決まりが、
+     *   二つのツールに分かれる
+     */
+    @adr.proposed
+    CONFIG_ADR15;
   }
 }

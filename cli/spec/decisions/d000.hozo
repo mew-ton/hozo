@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR19。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR20。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR19。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR20。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -340,5 +340,24 @@ namespace hozo.decisions.hozoc {
      */
     @adr.proposed
     CLI_ADR19;
+
+    /**
+     * `hozoc build --no-emit` は、設定と仕様の診断に error がなければ、`hozo.plugin_host.ask` を呼び、返った診断を加える。
+     *
+     * - 要求の `spec` は、配線が組み立てる: `version` と `program` は、解析が返した IR のもの、`namespaces` は、`apps/config` が
+     *   返すもの（決定 CONFIG_ADR15）。
+     * - `emit` の要求（`orders`）は、空で渡す。
+     * - 例外 `hozo.plugin_host.Crashed` と `hozo.plugin_host.MalformedOutput` は、そのまま投げる: 終了コードは 70
+     *   （`cli.contracts.Run.Outcome`）。
+     *
+     * @adr.context プラグインを起動するのは、設定と仕様の検査に error がないときだけ（`hozo.language.PluginProtocol.VocabularyPlugin`）。
+     *   `--no-emit` も、`emit` を送る（`hozo.language.PluginProtocol.Execution`）が、その要求を組み立てる `apps/transpile` は、まだない。
+     * @adr.consequence 語彙のプラグインの検査が、`apps/transpile` より先に動く。`apps/transpile` ができるまで、`--no-emit` は、
+     *   トランスパイラの診断を出さない。解析が返す IR の `vocabularyOwners` と、`projects` の `namespaces` は、空のまま渡る。
+     * @adr.alternative `spec` を組み立てる op を、`apps/transpile` に置く: 語彙のプラグインの検査が、`apps/transpile` ができるまで
+     *   動かない
+     */
+    @adr.proposed
+    CLI_ADR20;
   }
 }
