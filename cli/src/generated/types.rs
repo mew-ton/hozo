@@ -1018,7 +1018,7 @@ impl Changes {
     }
 }
 
-/// EFFECT_REMOVE はファイルを消す。ないファイルは、何もしない
+/// EFFECT_REMOVE はファイルを消す。ないファイルは、何もしない。消して空になったディレクトリも、`Stale.dir` の下の範囲で、消す
 pub const EFFECT_REMOVE: hozo_runtime::Effect = hozo_runtime::Effect("hozo.cli.remove");
 
 /// EFFECT_WRITE はファイルを書く

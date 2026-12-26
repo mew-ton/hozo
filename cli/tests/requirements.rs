@@ -2114,7 +2114,7 @@ impl Requirements for Cli {
             ),
         ];
         for (name, diagnostics) in passed {
-            t.case(&format!("Passed（成功、0）: {name}"), || {
+            t.case(&format!("Checked（成功、0）: {name}"), || {
                 let got = Project::new().build(diagnostics.clone());
                 assert_eq!(got.code, 0, "{got:?}");
                 assert_eq!(got.stderr, "", "{got:?}");

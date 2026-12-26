@@ -2183,7 +2183,7 @@ pub struct ModelExtends {
     pub base: String,
     /// `override f: never;` でなくしたフィールドの名前（書かれた順）
     pub removed: Vec<String>,
-    /// `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いていれば、それ。なければ、元のフィールドの説明
+    /// `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いたもの（なければなし）
     pub overridden: Vec<String>,
 }
 

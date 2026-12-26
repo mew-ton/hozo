@@ -10351,9 +10351,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "ほかの `override` は、`span` を替え、型を書いていれば、`type` も、説明のコメントを付けていれば、`description` も替え、`overridden` に入れる。並びの場所は、元のまま",
+            "ほかの `override` は、`span` と `description` を替え（説明のコメントがなければ、ない）、型を書いていれば、`type` も替え、`overridden` に入れる。並びの場所は、元のまま",
             || {
-                let content = "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nscalar Email extends string;\nmodel B { id: string; email: string; name: string; }\nmodel D extends B {\n  /** 説明 */\n  override name: Email;\n  @tag() override id;\n}\n";
+                let content = "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\nscalar Email extends string;\nmodel B { /** 元 */ id: string; email: string; name: string; }\nmodel D extends B {\n  /** 説明 */\n  override name: Email;\n  @tag() override id;\n}\n";
                 let got = ir(content);
                 let found = models(&got, "")[1];
                 assert_eq!(
@@ -16113,7 +16113,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "元から写したフィールドは、元のフィールドのコメント。コメントを付けた `override` は、替える",
+            "元から写したフィールドは、元のフィールドのコメント。`override` したフィールドは、`override` に付けたコメント（なければ、ない）",
             || {
                 let got = clean_ir(concat!(
                     "decorator tag for op, field, param, case, model, scalar, union, state, exception, effect, read, classify, decorator;\n",
@@ -16131,7 +16131,7 @@ impl Requirements for Analyzer {
                     .collect();
                 assert_eq!(
                     fields,
-                    [("a", Some("替えた")), ("b", Some("元 b")), ("c", None), ("d", Some("足した"))]
+                    [("a", Some("替えた")), ("b", None), ("c", None), ("d", Some("足した"))]
                 );
             },
         );

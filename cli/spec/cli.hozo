@@ -16,7 +16,7 @@ namespace hozo.cli {
      * 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
      * （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
      * 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
-     * 並べたものを、結果にする。
+     * 並べたものが、設定と仕様の診断。
      *
      * - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
      *   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
@@ -134,7 +134,7 @@ namespace hozo.cli {
     /**
      * 分類 `Verdict` の `Emitted` は、トランスパイラの返したファイルを書き、前に書いて、今は書かないファイルを消す（配線
      * `emitted`）。出力の置き場（`language.ir.NamespaceConfig.dir`）ごとに、書いたファイルのパスを、記録
-     * `<置き場>/.hozoc-outputs.json` に残す。
+     * `<置き場>/.hozoc-outputs.json` に残す。パスは、どれも、作業ディレクトリからの相対パス。
      *
      * 1. 出力の置き場ごとに、前の記録を読む（read `recorded`）。
      * 2. 消すファイルと、書くファイルを決める（葉 `changes`）。
@@ -143,7 +143,8 @@ namespace hozo.cli {
      *    - 書くのは、トランスパイラの返したファイルと、記録。記録は、その置き場のファイルのパスを、辞書順に並べた、JSON の
      *      配列（字下げは空白二つ、最後に改行）。ファイルが一つもない置き場には、記録を作らず、前の記録を消す。
      * 3. 消す（効果 `remove`）。消して空になったディレクトリも、置き場の下の範囲で、消す。置き場そのものは、消さない。
-     * 4. 書く（効果 `write`）。ディレクトリは、作る。中身が同じファイルは、書き直さない。
+     * 4. 書く（効果 `write`）。トランスパイラの返したファイルを、パスの辞書順に、その後ろに、記録を、出力の順に。ディレクトリは、
+     *    作る。中身が同じファイルは、書き直さない。
      *
      * - 結果の `written` は、トランスパイラの返したファイルのパスの、辞書順（書き直さなかったものも、入る。記録は、入らない）。
      *   `removed` は、消したファイルのパスを、出力の順、記録の順に（記録は、入らない）。
@@ -940,7 +941,7 @@ namespace hozo.cli {
   @prd.satisfies(Requirement.CLI_REQ19)
   fn changes(dirs: string[], files: hozo.transpile.Written[], previous: Record[]): Changes;
 
-  /** ファイルを消す。ないファイルは、何もしない */
+  /** ファイルを消す。ないファイルは、何もしない。消して空になったディレクトリも、`Stale.dir` の下の範囲で、消す */
   effect fn remove(stale: Stale[]): effects files.delete;
 
   /** ファイルを書く */
