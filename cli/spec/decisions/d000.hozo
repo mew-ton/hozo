@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR17。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR18。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR17。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR18。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -303,5 +303,30 @@ namespace hozo.decisions.hozoc {
      */
     @adr.proposed
     CLI_ADR17;
+
+    /**
+     * コマンドラインは、プラグインの WASM を、クレート `wasmtime` で動かし、WASI preview 1 の口は、クレート `wasmtime-wasi` で渡す。
+     *
+     * - 機械語は、`hozo.language.PluginProtocol.Execution` のキャッシュの置き場の、WASM の中身ごとのディレクトリに、ファイルで保存する。
+     *   ファイルの名前に、`wasmtime` の版を入れる。
+     * - `wasmtime` が読めない機械語のファイル（版か、CPU が違う）は、コンパイルし直して、置き換える。
+     *
+     * @adr.context 標準のプラグインは、Go でビルドした、5〜8 MB の WASM で、一度の `hozoc build` が、いくつも起動する。サンプル
+     *   `shop-server` の要求を渡して、4 コアの Linux で一度ずつ測った時間は、次のとおり（二つの実行基盤の応答は、同じ）。
+     *
+     *   | プラグイン | `wasmtime` 52 のコンパイル（初回だけ） | `wasmtime` 52 の実行 | `wasmi` 2 の実行 |
+     *   |---|---|---|---|
+     *   | `go`（要求 471 KB） | 3.4 秒 | 0.46 秒 | 4.9 秒 |
+     *   | `http`（要求 277 KB） | 2.4 秒 | 0.13 秒 | 1.5 秒 |
+     *
+     *   保存した機械語の読み込みは、1 ミリ秒より短い。
+     * @adr.consequence WASM の中身が変わった後の、最初の実行は、プラグインごとに数秒かかる。機械語のファイルは、プラグイン一つで
+     *   12〜17 MB。依存するクレートが、百を超えて増え、`cli/` のビルドが長くなる。保存した機械語は、検証されずに動くので、
+     *   キャッシュの置き場に書ける人は、`hozoc` の権限でコードを動かせる。
+     * @adr.alternative インタプリタの `wasmi` で動かす: 依存は少なく、初回のコンパイルもないが、実行のたびに、約 10 倍の時間がかかる
+     * @adr.alternative WASI の口を、自分で書く: 依存は減るが、Go の処理系が使う口の意味を、自分で保つことになる
+     */
+    @adr.proposed
+    CLI_ADR18;
   }
 }

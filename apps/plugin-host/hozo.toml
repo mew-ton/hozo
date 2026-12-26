@@ -1,0 +1,6 @@
+# Rust 版 hozoc のプラグイン実行ツール
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../plugins"]
+vocabularies = ["design", "language"]
+projects     = ["../common"]
