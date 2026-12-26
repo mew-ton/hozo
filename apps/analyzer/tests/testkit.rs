@@ -20,7 +20,7 @@ use hozo_analyzer::generated::{
     BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, ProjectFiles,
     Reference, Scoped, ScopedCalls, Token, Tree, ValidAppliedValuesCalls, ValidCaseTypesCalls,
     ValidCommentTagsCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls,
-    Wired, WiredCalls,
+    Viewed, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
@@ -829,6 +829,29 @@ impl ValidCaseSubjectsCases for Cases {
     }
 }
 
+impl ViewedCases for Cases {
+    /// 別の名前空間から見ると、`outer throws` の例外が入り、その名前空間の `bind` が当たる引数が、除かれる。
+    fn ok(&self) -> ViewedCase {
+        let content = "namespace a {\n  exception E;\n  decorator fn d(): outer throws E;\n  export model Tok { v: string; }\n  @d\n  export fn run(t: Tok, n: string): void;\n}\nnamespace b {\n  state cur: single<a.Tok>;\n  bind cur to a.*;\n}\n";
+        let file = SourceFile {
+            path: PATH.to_string(),
+            content: content.to_string(),
+        };
+        let analysis = ops().analyze(&vec![file], &vec![], &vec![]);
+        ViewedCase {
+            program: analysis.expect("analyze").program,
+            viewer: "b".to_string(),
+            then: then(|got: &Got<Viewed>| {
+                let seen = &value(got).ops.0["a.run"];
+                assert_eq!(seen.exceptions, ["a.E"]);
+                assert_eq!(seen.bound.len(), 1);
+                assert_eq!(seen.params.len(), 1);
+                assert_eq!(seen.params[0].name, "n");
+            }),
+        }
+    }
+}
+
 impl SubsetCases for Cases {
     /// 省略できない型は、その型を中に持つ、省略できる型の部分集合。
     fn ok(&self) -> SubsetCase {
@@ -1344,6 +1367,9 @@ impl LeafCases for Cases {
         self
     }
     fn valid_case_subjects(&self) -> &dyn ValidCaseSubjectsCases {
+        self
+    }
+    fn viewed(&self) -> &dyn ViewedCases {
         self
     }
     fn subset(&self) -> &dyn SubsetCases {

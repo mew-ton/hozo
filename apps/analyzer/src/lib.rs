@@ -10,7 +10,7 @@ use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
     BuiltCalls, HeadedCalls, Mistakes, ParseError, ProjectFiles, Reference, Rule, ScopedCalls,
     ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls,
-    ValidPlacedValuesCalls, ValidRelationsCalls, WiredCalls,
+    ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, WiredCalls,
 };
 use hozo_ir::generated::Type;
 
@@ -60,6 +60,7 @@ mod tags;
 mod unions;
 mod uses;
 mod valid;
+mod viewed;
 mod wired;
 mod wiring;
 
@@ -143,6 +144,10 @@ impl generated::Leaves for Analyzer {
 
     fn kept(&self, diagnostics: &Vec<Diagnostic>, names: &Names) -> Result<Vec<Diagnostic>, Error> {
         Ok(names::kept(diagnostics, names))
+    }
+
+    fn viewed(&self, program: &Program, viewer: &String) -> Result<Viewed, Error> {
+        Ok(viewed::viewed(program, viewer))
     }
 
     fn unreadable(

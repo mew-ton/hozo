@@ -2666,6 +2666,37 @@ pub trait Requirements {
     /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ90` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validDisjointCases、hozo.analyzer.caseDiagnostics
     fn analyzer_req105(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req106 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ106: op `viewed` は、名前空間 `v` から見た、op の関数の型（`language.ir.ViewedSignature`）と、その引数が合成した model を返す
+    /// （決定 ANALYZER_ADR39）。
+    ///
+    /// `Viewed.ops` は、最初の宣言 `O` が op である名前ごとに、一つ。
+    ///
+    /// - `exceptions`、`effects`、`relations`、`successEffects` は、`Requirement.ANALYZER_REQ71` と `Requirement.ANALYZER_REQ73` を、
+    ///   `v` から見て求めたもの。`reads` と `pure` は、`O.signature` のもの。
+    /// - `bound` は、`Program.binds` の順に、`namespace` が `v` の `Bind` `b` ごとに、`b` が `O` に当たる位置
+    ///   （`Requirement.ANALYZER_REQ69`）を、その順に並べたもの。前に並べた位置と、同じ `path` の位置は、入らない。
+    /// - `params` は、`O.params` から、`bound` の位置を除いたもの。表の、上の行が、先:
+    ///
+    /// | 引数 `p`。`path` は、`p` の名前一つ | `params` |
+    /// |---|---|
+    /// | `path` が、`bound` にある | 入らない |
+    /// | ほか | `p`。`type` は、`path` と、`p.type` を、除いた型 |
+    ///
+    /// `path` と、型 `X` を、除いた型。`X'` は、`X`（`OptionalType` なら、その中の型）。上の行が、先:
+    ///
+    /// | `X'` | 除いた型 |
+    /// |---|---|
+    /// | model `M` を指す `RefType` で、`bound` に、`path` より長く、頭が `path` の位置がある | 合成した model を指す `RefType`。`X` が `OptionalType` なら、それを包む `OptionalType` |
+    /// | ほか | `X` |
+    ///
+    /// 合成した model は、`name` が、`v`、`.`、`O` の名前の最後の要素、`$`、`path` を `$` でつないだもの。`synthesizedFrom` は、
+    /// `O` の名前。`span` は、その引数か、フィールドの `span`。`fields` は、`M.fields` の順に、`path` にフィールドの名前を足した
+    /// 位置が、`bound` にないフィールド。その `type` は、足した `path` と、フィールドの `type` を、除いた型。ほかのフィールドは、
+    /// ない値か、空か、偽。
+    ///
+    /// `Viewed.synthesized` は、合成した model。IR の op の順、引数の順で、親の model が、中の model の前。
+    /// 指している設計: hozo.analyzer.viewed
+    fn analyzer_req106(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3165,6 +3196,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ105", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req105(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ106", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req106(&mut t);
         t.finish();
     });
     s.finish();
