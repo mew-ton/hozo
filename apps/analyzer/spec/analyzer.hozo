@@ -1331,8 +1331,10 @@ namespace hozo.analyzer {
      * | 位置の引数で、同じ位置の宣言の引数が、残りの引数（`rest`）でないもの | 一つ。`param` は、その宣言の引数の `name` |
      * | 位置の引数で、同じ位置か、それより前の宣言の引数が、残りの引数のもの | まとめて一つ。`param` は、残りの引数の `name`。`value` は、それぞれの値を、書いた順に並べた `ListValue` |
      * | 位置の引数で、同じ位置に、宣言の引数がないもの | 並べない |
+     * | 宣言の引数に、残りの引数があり、そこにまとめる位置の引数が、一つもない | 一つ。`param` は、残りの引数の `name`。`value` は、`items` が空の `ListValue` |
      *
-     * - 並びは、書いた順。位置の引数は、名前を書いた引数より前に並ぶ（`main/spec/grammar.hozo`）。
+     * - 並びは、書いた順。位置の引数は、名前を書いた引数より前に並ぶ（`main/spec/grammar.hozo`）。`items` が空の、残りの引数は、
+     *   末尾。
      * - 引数の数と名前が、宣言の引数に合わない適用の診断は、`Requirement.ANALYZER_REQ87`。
      *
      * 値の表（`language.ir.ArgValue`）:
@@ -1349,7 +1351,8 @@ namespace hozo.analyzer {
      * | 名前 | 値 |
      * |---|---|
      * | op、exception、effect、read と、その引数に付けた適用の、修飾しない名前で、その宣言の引数の名前 | `RefValue`。`target` は、`$param:名前` |
-     * | 宣言を指す名前 | `RefValue`。`target` は、その宣言の `name` |
+     * | 名前だけの union を指す名前 | `RefsValue`。`targets` は、値の表の、`\|` でつないだ項と同じ決まりで、その union を開いたもの |
+     * | ほかの宣言を指す名前 | `RefValue`。`target` は、その宣言の `name` |
      * | 最後の要素の前までが、アームを持つ union を指す名前（`Page.Ready`） | `VariantValue`。`union` は、その union の `name`。`arm` は、最後の要素（アームにあるかは、見ない） |
      * | 最後の要素の前までが、classify を指す名前（`Actor.Customer`） | `CaseValue`。`classify` は、その classify の `name`。`case` は、最後の要素（ケースにあるかは、見ない） |
      * | ほか | `RefValue`。`target` は、代わり `$missing:decl` |
@@ -1927,8 +1930,8 @@ namespace hozo.analyzer {
      *
      * 1. 運ぶもの: `carried.effects` の順に、その効果と、その効果の投げる例外を、足す。続けて、`carried.calls` の順に、その
      *    `callee` の例外と効果を、足す。循環の op は、相手が循環の op のものを、飛ばす。
-     * 2. `decorators` の適用を、書いた順に、一つずつ: 適用の運ぶ宣言（`Requirement.ANALYZER_REQ63`）`D` の、デコレータの表。
-     *    運ぶ宣言のない適用は、発生源にならない。
+     * 2. `decorators` の適用を、最後に書いたものから、前へ、一つずつ（`language.contracts.Base.DecoratorOrder`）: 適用の運ぶ宣言
+     *    （`Requirement.ANALYZER_REQ63`）`D` の、デコレータの表。運ぶ宣言のない適用は、発生源にならない。
      *
      * op の例外は、元の例外のうち、どの発生源の結果にもあるものを、元の順に。続けて、発生源の順に、その結果にあって、元の
      * 例外にないものを、結果の順に、足す。op の効果も、同じ。

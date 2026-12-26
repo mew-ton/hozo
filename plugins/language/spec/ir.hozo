@@ -1319,7 +1319,7 @@ namespace language.ir {
     /** 宣言の FQN、または op の引数名（"$param:名前"） */
     target: string;
   }
-  /** `A | B` の引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み */
+  /** `A | B` の引数と、名前だけのユニオンを指す名前一つの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み */
   export model RefsValue { kind: "refs"; targets: string[]; }
   /** `ProductPage.Ready` のようなバリアントの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "variant"） */
   export model VariantValue {

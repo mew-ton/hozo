@@ -240,6 +240,22 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
+    /// contracts は契約の名前空間
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    pub fn contracts(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<String>, hozo_runtime::Error> {
+        let using: Vec<Manifest> = self.reading(&loaded, &manifests)?;
+        let mut names: Vec<String> = Vec::new();
+        for each in using.iter() {
+            for name in each.contracts.iter() {
+                names.push(<String>::clone(&name));
+            }
+        }
+        return Ok(<Vec<String>>::clone(&names));
+    }
+
     /// supplied はプラグインが配る語彙のファイルを、並べる
     pub(crate) fn supplied(&self, plugins: &Vec<Manifest>) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
         let mut files: Vec<VocabularyFile> = Vec::new();

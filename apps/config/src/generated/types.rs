@@ -361,6 +361,8 @@ pub struct Manifest {
     pub wasm: Option<String>,
     /// `[read]` の `namespaces`。書いた順。`[read]` がなければ、空
     pub reads: Vec<String>,
+    /// 契約の名前空間（`contracts`）。書いた順
+    pub contracts: Vec<String>,
 }
 
 impl hozo_runtime::Json for Manifest {
@@ -374,6 +376,7 @@ impl hozo_runtime::Json for Manifest {
         hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
         hozo_runtime::json::write_optional(&mut m, "wasm", &self.wasm)?;
         hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
+        hozo_runtime::json::write_field(&mut m, "contracts", &self.contracts)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -394,6 +397,7 @@ impl hozo_runtime::json::Object for Manifest {
         let mut f5 = None;
         let mut f6 = None;
         let mut f7 = None;
+        let mut f8 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "plugin" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -404,6 +408,7 @@ impl hozo_runtime::json::Object for Manifest {
                 "transpilers" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "wasm" => f6 = hozo_runtime::json::read_field(&mut a)?,
                 "reads" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "contracts" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -416,6 +421,7 @@ impl hozo_runtime::json::Object for Manifest {
             transpilers: hozo_runtime::json::required(f5, "transpilers")?,
             wasm: f6,
             reads: hozo_runtime::json::required(f7, "reads")?,
+            contracts: hozo_runtime::json::required(f8, "contracts")?,
         })
     }
 }
@@ -432,6 +438,7 @@ pub struct ManifestDraft {
     pub transpilers: Vec<Transpiler>,
     pub wasm: Option<String>,
     pub reads: Vec<String>,
+    pub contracts: Vec<String>,
 }
 
 impl Manifest {
@@ -446,6 +453,7 @@ impl Manifest {
             transpilers: draft.transpilers,
             wasm: draft.wasm,
             reads: draft.reads,
+            contracts: draft.contracts,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1620,6 +1628,7 @@ impl Used {
 /// Declared は仕様の宣言一つの、置き場を確かめるのに要る部分。
 ///
 /// - 呼ぶ側は、IR の名前空間の宣言を、どの種類も、IR の順で渡す。`uses` を持たない種類の宣言は、`uses` が空。
+/// - 契約の名前空間（`Requirement.CONFIG_REQ36`）と、その下の名前空間の宣言は、渡さない。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Declared {
     /// 宣言の名前空間。グローバルの名前空間は、空の文字列

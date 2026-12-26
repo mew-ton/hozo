@@ -2751,6 +2751,20 @@ impl Requirements for Cli {
             p.build_whole()
         }
 
+        t.case("契約の名前空間は、出力にしない", || {
+            let p = emitting(&[("b", "gen/b"), ("a", "gen/a")]);
+            p.manifest(
+                "plugins/golang/hozo-plugin.toml",
+                &format!("contracts = [\"b\"]\n{GO}"),
+            );
+            let got = p.build_whole();
+            assert_eq!(got.asked.len(), 1, "{got:?}");
+            let (_, spec, orders, _) = &got.asked[0];
+            let names: Vec<&str> = spec.namespaces.0.keys().map(String::as_str).collect();
+            assert_eq!(names, ["a"]);
+            let viewers: Vec<&str> = outputs(&orders[0]).iter().map(|one| one.1).collect();
+            assert_eq!(viewers, ["a"]);
+        });
         t.case(
             "error がなければ、一度、頼む。渡すもの",
             || {
@@ -3061,6 +3075,17 @@ impl Requirements for Cli {
                 assert_eq!(got.stderr.matches("error[CFG_REQ15]").count(), 1, "{got:?}");
                 assert!(got.stderr.contains("hozo.toml: error[CFG_REQ15]: 1 番目の [[emit]]"), "{got:?}");
                 assert!(got.stderr.contains("b.M"), "{got:?}");
+            },
+        );
+        t.case(
+            "契約の名前空間の宣言は、どの単位の対象にもならない: その名前空間を出力する単位は、ない",
+            || {
+                let p = Project::new();
+                p.manifest("plugins/std/hozo-plugin.toml", &format!("contracts = [\"b\"]\n{BASES}"))
+                    .file("spec/a.hozo", USING)
+                    .file("hozo.toml", &config("", &[("a", "go"), ("b", "go")]));
+                let got = p.build_whole();
+                assert_eq!(got.stderr.matches("error[CFG_REQ15]").count(), 1, "{got:?}");
             },
         );
         t.case(

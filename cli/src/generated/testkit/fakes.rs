@@ -11,7 +11,7 @@ pub struct LeavesFake {
     pub merged: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::SourceFile>>,
     pub reached: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded,), hozo_config::generated::Reach>,
     pub scoped_paths: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<String>), Vec<String>>,
-    pub declared_in: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<hozo_config::generated::Declared>>,
+    pub declared_in: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, Vec<String>), Vec<hozo_config::generated::Declared>>,
     pub owners: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_config::generated::Abroad>>,
     pub with_vocabulary: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::Scoped>, Vec<hozo_config::generated::VocabularyFile>), Vec<hozo_config::generated::Scoped>>,
     pub outputs_of: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::NamespaceConfigs, Vec<hozo_config::generated::Scoped>), Vec<hozo_analyzer::generated::Output>>,
@@ -47,8 +47,8 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.scoped_paths.call("LeavesFake.scoped_paths", (<Vec<hozo_common::generated::SourceFile>>::clone(files), <Vec<String>>::clone(patterns)), Some(&|| self.real.scoped_paths(files, patterns)))
     }
 
-    fn declared_in(&self, program: &hozo_ir::generated::Program) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
-        self.fake.declared_in.call("LeavesFake.declared_in", (<hozo_ir::generated::Program>::clone(program),), Some(&|| self.real.declared_in(program)))
+    fn declared_in(&self, program: &hozo_ir::generated::Program, contracts: &Vec<String>) -> Result<Vec<hozo_config::generated::Declared>, hozo_runtime::Error> {
+        self.fake.declared_in.call("LeavesFake.declared_in", (<hozo_ir::generated::Program>::clone(program), <Vec<String>>::clone(contracts)), Some(&|| self.real.declared_in(program, contracts)))
     }
 
     fn owners(&self, calls: &dyn crate::generated::OwnersCalls, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
@@ -203,6 +203,7 @@ impl crate::generated::HozoAnalyzerOps for HozoAnalyzerOpsFake {
 pub struct HozoConfigOpsFake {
     pub load: hozo_runtime::testing::Fake<(Option<hozo_common::generated::SourceFile>,), hozo_config::generated::Loaded>,
     pub protocols: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>, String), Vec<hozo_common::generated::Diagnostic>>,
+    pub contracts: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), Vec<String>>,
     pub missing: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::Diagnostic>>,
     pub barren: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::Diagnostic>>,
     pub misread: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
@@ -222,6 +223,10 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
 
     fn protocols(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.protocols.call("HozoConfigOpsFake.protocols", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_common::generated::SourceFile>>::clone(manifests), <String>::clone(version)), None)
+    }
+
+    fn contracts(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.contracts.call("HozoConfigOpsFake.contracts", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_common::generated::SourceFile>>::clone(manifests)), None)
     }
 
     fn missing(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {

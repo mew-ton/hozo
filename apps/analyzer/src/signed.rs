@@ -996,7 +996,7 @@ impl<'a> Signing<'a> {
     fn op_outcome(&mut self, op: &Op, space: &str, outside: bool, cyclic: bool) -> Outcome {
         let own = self.own_outcome(op, space, cyclic).1;
         let mut results = vec![self.carried_outcome(op, space, cyclic, &own)];
-        for application in &op.decorators {
+        for application in op.decorators.iter().rev() {
             if let Some(carrier) = self.known.carrier(application, &DecoratorTarget::Op) {
                 let seen = (space, outside, cyclic);
                 results.push(self.applied_outcome(application, carrier, seen, &own));

@@ -14874,8 +14874,33 @@ impl Requirements for Analyzer {
                     ["d(first: \"x\", more: [1, 2, 3], named: 0)"]
                 );
                 assert_eq!(bound(applications(&got, "", "One")), ["d(first: \"x\", more: [1])"]);
-                assert_eq!(bound(applications(&got, "", "None")), ["d(first: \"x\")"]);
                 assert_eq!(bound(applications(&got, "", "All")), ["all(more: [1, 2])"]);
+            },
+        );
+        t.case(
+            "引数の表: 残りの引数にまとめる、位置の引数がなければ、`items` が空の `ListValue` を、末尾に",
+            || {
+                let content = "decorator d(first: string, ...more: int) for model;\n@d(\"x\")\nmodel None { }\n@d(first: \"x\")\nmodel Named { }\n@d\nmodel Bare { }\ndecorator plain(first: string) for model;\n@plain\nmodel Plain { }\n";
+                let got = ir(content);
+                assert_eq!(bound(applications(&got, "", "None")), ["d(first: \"x\", more: [])"]);
+                assert_eq!(bound(applications(&got, "", "Named")), ["d(first: \"x\", more: [])"]);
+                assert_eq!(bound(applications(&got, "", "Bare")), ["d(more: [])"]);
+                assert_eq!(bound(applications(&ir("decorator d(...more: int) for model;\n@d(more: 1)\nmodel M { }\n"), "", "M")), ["d(more: 1, more: [])"]);
+                assert_eq!(bound(applications(&got, "", "Plain")), ["plain()"]);
+            },
+        );
+        t.case(
+            "名前の表: 名前だけの union を指す名前は、その union を開いた `RefsValue`。宣言の引数の名前は、先",
+            || {
+                let content = "namespace a {\n  decorator d(...values: string) for model, op;\n  exception E1;\n  exception E2;\n  union Errors { E1; E2; Nope; }\n  union One { E1; }\n  union Empty { }\n  @d(Errors, One, Empty, [Errors])\n  model M { }\n  @d(Errors)\n  fn o(Errors: int): void;\n}\n";
+                let got = ir(content);
+                assert_eq!(
+                    bound(applications(&got, "a", "a.M")),
+                    [format!(
+                        "a.d(values: [refs a.E1 | a.E2 | {MISSING_DECL}, refs a.E1, refs , [refs a.E1 | a.E2 | {MISSING_DECL}]])"
+                    )]
+                );
+                assert_eq!(bound(applications(&got, "a", "a.o")), ["a.d(values: [ref $param:Errors])"]);
             },
         );
         t.case(
@@ -17563,10 +17588,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "並びの順: 元の例外と効果のうち、残るものを、元の順に。続けて、運ぶもの、書いた順の適用の順に、足したもの",
+            "並びの順: 元の例外と効果のうち、残るものを、元の順に。続けて、運ぶもの、最後に書いた適用から前への順に、足したもの",
             || {
                 let decls = "  decorator fn carries(): effects risky;\n  decorator fn adds4(): throws X4;\n  decorator fn adds5(): throws X5;\n  decorator fn swallow(): catches X1 ignores;\n  @adds5 @carries @swallow @adds4 fn ord(m: M): void throws X2, X1 effects add;";
-                assert_eq!(inside(decls, "a.ord"), pair("a.X2 a.X3 a.X5 a.X4", "a.add a.risky"));
+                assert_eq!(inside(decls, "a.ord"), pair("a.X2 a.X3 a.X4 a.X5", "a.add a.risky"));
             },
         );
         t.case(
@@ -20451,8 +20476,8 @@ impl Requirements for Analyzer {
                 of("wrapped"),
                 [
                     "app.Broken leaf app.work made [leaf app.work throws app.Broken]",
-                    "app.Shut arm app.wrapped@app.guarded.Closed made [classify app.Door is Closed]",
                     "app.Failed leaf app.note made [leaf app.note throws app.Failed]",
+                    "app.Shut arm app.wrapped@app.guarded.Closed made [classify app.Door is Closed]",
                 ]
             );
         });
@@ -20484,7 +20509,7 @@ impl Requirements for Analyzer {
             let text = |name: &str, decorator: &str| (name.to_string(), decorator.to_string());
             let (name, decorator, cases, catch) = field("app.add", 1);
             assert_eq!(((name, decorator), cases, catch), (text("app.add", ""), vec!["Big".to_string()], false));
-            let (name, decorator, cases, _) = field("app.wrapped", 1);
+            let (name, decorator, cases, _) = field("app.wrapped", 2);
             assert_eq!(((name, decorator), cases), (text("app.wrapped", "app.guarded"), vec!["Closed".to_string()]));
             let (name, decorator, _, _) = field("app.limitedEntry", 0);
             assert_eq!((name, decorator), text("app.limitedEntry", "app.limited"));

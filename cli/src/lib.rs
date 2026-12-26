@@ -205,6 +205,14 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         hozo_config::generated::Impl::misread(self, loaded, reach, faults)
     }
 
+    fn contracts(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        manifests: &Vec<SourceFile>,
+    ) -> Result<Vec<String>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::contracts(self, loaded, manifests)
+    }
+
     fn outputs(
         &self,
         loaded: &hozo_config::generated::Loaded,

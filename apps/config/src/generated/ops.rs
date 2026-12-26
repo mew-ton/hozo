@@ -20,6 +20,13 @@ pub trait Ops {
     ///   - version: IR の版（`language.ir.Program.version`）
     fn protocols(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
+    /// contracts は契約の名前空間
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    fn contracts(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<String>, hozo_runtime::Error>;
+
     /// missing は選んだ語彙のファイルのうち、読めなかったものを、診断にする。
     ///
     /// 引数:
@@ -996,6 +1003,10 @@ impl Ops for Impl {
 
     fn protocols(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, version: &String) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::protocols(self, loaded, manifests, version)
+    }
+
+    fn contracts(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Impl::contracts(self, loaded, manifests)
     }
 
     fn missing(&self, chosen: &Vec<VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {

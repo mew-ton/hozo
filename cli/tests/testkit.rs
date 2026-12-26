@@ -616,6 +616,7 @@ impl DeclaredInCases for Cases {
         assert_eq!(analysis.diagnostics, vec![]);
         DeclaredInCase {
             program: analysis.program,
+            contracts: vec![],
             then: then(|got| {
                 let used = |namespace: &str, decl: &str, project| Used {
                     decl: format!("{namespace}.{decl}"),
@@ -831,7 +832,7 @@ impl ProjectConfigsCases for Cases {
             direct: strings(&["../lib"]),
             projects: vec![opened("../lib", Some(configured)), opened("bare", None)],
         };
-        let found = Cli.declared_in(&analysis.program).unwrap();
+        let found = Cli.declared_in(&analysis.program, &vec![]).unwrap();
         ProjectConfigsCase {
             calls: Box::new(calls),
             program: analysis.program,
@@ -1281,8 +1282,23 @@ fn scoped_paths_ignores_patterns_that_match_nothing() {
 #[test]
 fn declared_in_of_an_empty_program_is_empty() {
     let analysis = hozo_analyzer::ops().analyze(&vec![], &vec![], &vec![]);
-    let got = Cli.declared_in(&analysis.unwrap().program).unwrap();
+    let got = Cli
+        .declared_in(&analysis.unwrap().program, &vec![])
+        .unwrap();
     assert_eq!(got, vec![]);
+}
+
+/// 契約の名前空間と、その下の名前空間の宣言は、入れない。名前が、契約の名前で始まるだけの名前空間は、入れる。
+#[test]
+fn declared_in_leaves_out_contract_namespaces() {
+    let text = "namespace a {\n  model M { x: int; }\n  namespace c {\n    model M { x: int; }\n    namespace d {\n      model M { x: int; }\n    }\n  }\n  namespace cx {\n    model M { x: int; }\n  }\n}\n";
+    let analysis = hozo_analyzer::ops().analyze(&vec![source("a.hozo", text)], &vec![], &vec![]);
+    let contracts = strings(&["b", "a.c"]);
+    let got = Cli
+        .declared_in(&analysis.unwrap().program, &contracts)
+        .unwrap();
+    let names: Vec<&str> = got.iter().map(|one| one.namespace.as_str()).collect();
+    assert_eq!(names, ["a", "a.cx"]);
 }
 
 /// 返すのは、`hozo.toml` があり、設定にも単位にも error の診断がなく、置き場のある持ち主を、`chosen` に最初に出た順。
