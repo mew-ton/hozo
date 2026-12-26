@@ -1950,6 +1950,7 @@ fn unit_shapes() {
                 unnamed(&["namespace"]),
                 unplaced(&["out"]),
                 refused(&["transpilers"], &[]),
+                refused(&["transpilers"], &["go", ""]),
                 refused(&["color"], &["go"]),
             ] {
                 assert_eq!(filled(&complete), Filled::Complete, "unit: {complete:?}");
