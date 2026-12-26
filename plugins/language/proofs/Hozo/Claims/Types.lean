@@ -68,7 +68,7 @@ def NarrowedFiniteBreaks : Prop :=
   Finite Γ (.model 0) ∧ (¬ ∃ v, Has Γ v (.model 0)) ∧ ¬ ∃ rm ru, Layered Γ rm ru
 
 /--
-輪の中に絞り込み型がなく、どの宣言も有限に作れると判定するなら、宣言に書いた型は、絞り込み型を含めて、どれも値がある。
+輪の中に絞り込み型がなく、どの宣言も有限に作れると判定するなら、宣言に書いた型（`FTy`）は、絞り込み型を含めて、どれも値がある。
 仮定の一つめは、分類が型で決まり、ケースの `as` の型が、対象の型の部分集合であること
 -/
 def LayeredFiniteSound : Prop :=
