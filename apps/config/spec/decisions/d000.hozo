@@ -420,7 +420,7 @@ namespace hozo.decisions.config {
      * @adr.alternative `apps/config` は、書いたとおりの値を返し、`apps/transpile` が組み立てる: 単位が出力する名前空間の決まりが、
      *   二つのツールに分かれる
      */
-    @adr.proposed
+    @adr.accepted
     CONFIG_ADR15;
   }
 }

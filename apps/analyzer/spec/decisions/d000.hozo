@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR37）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR39）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR37 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR39 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -1052,5 +1052,21 @@ namespace hozo.decisions.analyzer {
     @adr.amends(Decision000.ANALYZER_ADR10)
     @adr.proposed
     ANALYZER_ADR38;
+
+    /**
+     * 出力（単位と名前空間の組）ごとの `language.ir.OutputView` は、`apps/analyzer` の op が返す。op `analyze` と同じファイルに加えて、
+     * すべての出力の設定（`language.ir.NamespaceConfigs`）と、出力ごとの `viewer`、`config`、`files` を受け取る。
+     *
+     * @adr.context `OutputView` の `ops`、`synthesized`、`entries` は、仕様から計算する: 決まりは、`main/spec/check.hozo` の
+     *   `hozo.check.CheckSpec.SignatureCalculation`、`BindAndRequiredInputs`、`EntryCases`。IR 生成は、同じ `SignatureCalculation` で
+     *   `Op.signature` を、宣言の木から求める（決定 ANALYZER_ADR16）。`entries` は、ほかの名前空間を出力する単位の数にも依る
+     *   （`EntryCases`）。
+     * @adr.consequence 署名を求める手続きは、`apps/analyzer` だけが持つ。`apps/analyzer` は、設定を、`language.ir` の型で受け取り、
+     *   `apps/config` には依らない。`hozoc build` は、ファイルを、二度、解析する: 出力は、IR の宣言から決まる（決定 CONFIG_ADR15）。
+     * @adr.alternative `apps/transpile` が、IR から計算する: 署名を求める手続きを、二つのツールが持つ
+     * @adr.alternative op `analyze` が、出力も受け取り、一度で返す: 出力を決めるのに、IR の宣言が要る
+     */
+    @adr.accepted
+    ANALYZER_ADR39;
   }
 }
