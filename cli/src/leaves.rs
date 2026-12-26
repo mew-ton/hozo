@@ -2,14 +2,19 @@
 
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
+use hozo_analyzer::generated::Output;
 use hozo_common::generated::{Diagnostic, SourceFile};
 use hozo_config::generated::{
     Abroad, Declared, Imported, Loaded, Opened, Reach, Scoped, VocabularyFile,
 };
-use hozo_ir::generated::Program;
+use hozo_ir::generated::{NamespaceConfigs, Program, Project, VocabularyOwner};
+use hozo_plugin_host::generated::{Order, Plugin};
 use hozo_runtime::Error;
+use hozo_transpile::generated::Request;
 
-use crate::generated::{Located, OwnersCalls, ReachedCalls};
+use crate::generated::{
+    Located, OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls, ReachedCalls,
+};
 use crate::{diagnostics, files, generated, homes};
 
 /// 読む側のプロジェクトのディレクトリ（作業ディレクトリ）の綴り。
@@ -27,11 +32,11 @@ pub(crate) fn path_dirs(plugin_path: &Option<String>) -> Vec<String> {
 impl generated::Leaves for crate::Cli {
     fn in_order(
         &self,
-        config: &Vec<Diagnostic>,
-        plugins: &Vec<Diagnostic>,
-        spec: &Vec<Diagnostic>,
+        first: &Vec<Diagnostic>,
+        second: &Vec<Diagnostic>,
+        third: &Vec<Diagnostic>,
     ) -> Result<Vec<Diagnostic>, Error> {
-        Ok(diagnostics::in_order(config, plugins, spec))
+        Ok(diagnostics::in_order(first, second, third))
     }
 
     /// 設定のファイルがなければ、探さない。`plugin_path` の空の要素は、数えない（CLI_REQ11）。
@@ -64,6 +69,64 @@ impl generated::Leaves for crate::Cli {
                 .extend(chosen.iter().map(|file| file.path.clone()));
         }
         Ok(widened)
+    }
+
+    fn outputs_of(
+        &self,
+        program: &Program,
+        namespaces: &NamespaceConfigs,
+        scoped: &Vec<Scoped>,
+    ) -> Result<Vec<Output>, Error> {
+        let mut outputs = Vec::new();
+        for unit in scoped {
+            let index = unit.target.unit.index;
+            for namespace in &program.namespaces {
+                let configs = namespaces.0.get(&namespace.name);
+                let config = configs.and_then(|each| each.iter().find(|one| one.index == index));
+                if let Some(config) = config {
+                    outputs.push(Output {
+                        viewer: namespace.name.clone(),
+                        config: config.clone(),
+                        files: unit.files.clone(),
+                    });
+                }
+            }
+        }
+        Ok(outputs)
+    }
+
+    fn ordered(&self, requests: &Vec<Request>, hosts: &Vec<Plugin>) -> Result<Vec<Order>, Error> {
+        let mut orders = Vec::new();
+        for request in requests {
+            if let Some(host) = hosts.iter().find(|host| host.name == request.plugin) {
+                orders.push(Order {
+                    plugin: host.clone(),
+                    request: request.request.clone(),
+                });
+            }
+        }
+        Ok(orders)
+    }
+
+    fn owner_configs(
+        &self,
+        calls: &dyn OwnerConfigsCalls,
+        chosen: &Vec<VocabularyFile>,
+        declared: &Vec<Declared>,
+        plugin_path: &Option<String>,
+    ) -> Result<Vec<VocabularyOwner>, Error> {
+        homes::owner_configs(calls, chosen, declared, plugin_path)
+    }
+
+    fn project_configs(
+        &self,
+        calls: &dyn ProjectConfigsCalls,
+        program: &Program,
+        reach: &Reach,
+        declared: &Vec<Declared>,
+        plugin_path: &Option<String>,
+    ) -> Result<Vec<Project>, Error> {
+        homes::project_configs(calls, program, reach, declared, plugin_path)
     }
 
     fn owners(

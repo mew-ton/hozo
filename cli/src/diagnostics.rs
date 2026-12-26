@@ -4,13 +4,13 @@ use hozo_common::generated::{Diagnostic, Severity};
 
 use crate::generated;
 
-/// 設定・語彙・仕様の順に結合し、診断順序の鍵で安定ソートする。
+/// 渡した順に結合し、診断順序の鍵で安定ソートする。
 pub(crate) fn in_order(
-    config: &[Diagnostic],
-    plugins: &[Diagnostic],
-    spec: &[Diagnostic],
+    first: &[Diagnostic],
+    second: &[Diagnostic],
+    third: &[Diagnostic],
 ) -> Vec<Diagnostic> {
-    let mut all: Vec<Diagnostic> = config.iter().chain(plugins).chain(spec).cloned().collect();
+    let mut all: Vec<Diagnostic> = first.iter().chain(second).chain(third).cloned().collect();
     all.sort_by(|a, b| key(a).cmp(&key(b)));
     all
 }
@@ -44,7 +44,12 @@ impl generated::VerdictCases for crate::Cli {
     }
 
     fn failed(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
-        Ok(v.iter().any(is_error) && !has_config_error(v))
+        Ok(!has_config_error(v) && v.iter().any(|d| is_error(d) && !is_conflict(d)))
+    }
+
+    fn conflicted(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        let errors = || v.iter().filter(|d| is_error(d));
+        Ok(errors().next().is_some() && errors().all(is_conflict))
     }
 
     fn passed(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
@@ -56,8 +61,13 @@ pub(crate) fn is_error(d: &Diagnostic) -> bool {
     d.severity == Severity::Error
 }
 
-/// `CFG_REQ` または `MAN_REQ` の error 診断が含まれるか。
+fn is_conflict(d: &Diagnostic) -> bool {
+    d.code == "CFG_REQ1"
+}
+
+/// `CFG_REQ1` のほかの `CFG_REQ` か、`MAN_REQ` の error 診断が含まれるか。
 fn has_config_error(v: &[Diagnostic]) -> bool {
+    let config = |d: &Diagnostic| d.code.starts_with("CFG_REQ") || d.code.starts_with("MAN_REQ");
     v.iter()
-        .any(|d| is_error(d) && (d.code.starts_with("CFG_REQ") || d.code.starts_with("MAN_REQ")))
+        .any(|d| is_error(d) && config(d) && !is_conflict(d))
 }

@@ -17,6 +17,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 #[allow(dead_code)]
 mod examples;
 
+use hozo_plugin_host::generated::Outcome;
+use hozoc::generated::testkit::HozoPluginHostOpsFake;
+
 use examples::{
     annotation, annotations, names_in, plugin_roots, rules_dir, Found, Target, CONFIG, PLUGINS,
     VOCABULARY_PLUGINS,
@@ -226,10 +229,18 @@ fn run(sample: &Sample) -> Mismatch {
     let args = ["build".to_string(), "--no-emit".to_string()];
     let mut stdout: Vec<u8> = Vec::new();
     let mut stderr: Vec<u8> = Vec::new();
+    let host = Rc::new(HozoPluginHostOpsFake::default());
+    host.ask.returns(Outcome {
+        answers: vec![],
+        diagnostics: vec![],
+    });
     let exit = hozoc::run(
         &project.root,
-        Rc::new(hozo_analyzer::ops()),
-        Rc::new(hozo_lint::ops()),
+        hozoc::Tools {
+            analyzer: Rc::new(hozo_analyzer::ops()),
+            linter: Rc::new(hozo_lint::ops()),
+            host,
+        },
         &args,
         &|_| None,
         &mut stdout,

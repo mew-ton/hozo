@@ -1,10 +1,12 @@
 {
   "tests": [
-    {"name": "hozo.cli.Requirement.CLI_REQ11", "file": "src/generated/rust_design.rs", "lines": {"start": 83, "end": 85}},
-    {"name": "hozo.cli.Requirement.CLI_REQ12", "file": "src/generated/rust_design.rs", "lines": {"start": 88, "end": 90}},
-    {"name": "hozo.cli.Requirement.CLI_REQ13", "file": "src/generated/rust_design.rs", "lines": {"start": 93, "end": 95}},
-    {"name": "hozo.cli.Requirement.CLI_REQ14", "file": "src/generated/rust_design.rs", "lines": {"start": 98, "end": 100}},
-    {"name": "hozo.cli.Requirement.CLI_REQ15", "file": "src/generated/rust_design.rs", "lines": {"start": 103, "end": 105}},
-    {"name": "hozo.cli.Requirement.CLI_REQ16", "file": "src/generated/rust_design.rs", "lines": {"start": 108, "end": 110}}
+    {"name": "hozo.cli.Requirement.CLI_REQ11", "file": "src/generated/rust_design.rs", "lines": {"start": 114, "end": 116}},
+    {"name": "hozo.cli.Requirement.CLI_REQ12", "file": "src/generated/rust_design.rs", "lines": {"start": 119, "end": 121}},
+    {"name": "hozo.cli.Requirement.CLI_REQ13", "file": "src/generated/rust_design.rs", "lines": {"start": 124, "end": 126}},
+    {"name": "hozo.cli.Requirement.CLI_REQ14", "file": "src/generated/rust_design.rs", "lines": {"start": 129, "end": 131}},
+    {"name": "hozo.cli.Requirement.CLI_REQ15", "file": "src/generated/rust_design.rs", "lines": {"start": 134, "end": 136}},
+    {"name": "hozo.cli.Requirement.CLI_REQ16", "file": "src/generated/rust_design.rs", "lines": {"start": 139, "end": 141}},
+    {"name": "hozo.cli.Requirement.CLI_REQ17", "file": "src/generated/rust_design.rs", "lines": {"start": 144, "end": 146}},
+    {"name": "hozo.cli.Requirement.CLI_REQ18", "file": "src/generated/rust_design.rs", "lines": {"start": 149, "end": 151}}
   ]
 }

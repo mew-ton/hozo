@@ -29,22 +29,22 @@ pub trait Requirements {
     /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
     /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopedPaths、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
+    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2、3 の行を持つ。
     ///
     /// | 診断 | 分類 `Verdict` のケース | 終わり方 |
     /// |---|---|---|
     /// | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
-    /// | 上に当たらず、error の診断がある | `Failed` | 例外 `CheckFailed` |
+    /// | 上に当たらず、error の診断のうち、コードが `CFG_REQ1` でないものがある | `Failed` | 例外 `CheckFailed` |
+    /// | 上に当たらず、error の診断がある | `Conflicted` | 例外 `OutputConflict` |
     /// | error の診断がない | `Passed` | 成功 |
     ///
-    /// - 同じ表の、例外 `OutputConflict`（3）は、持たない: それを決める診断（`CFG_REQ1`）を返すツールが、ない。上の表は、この
-    ///   コードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+    /// - 一行目の `CFG_REQ` で始まるコードは、`CFG_REQ1` を含まない。
     /// - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
     /// 指している設計: hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
     ///
-    /// 出す先は、成功なら標準出力、例外 `ConfigInvalid` と `CheckFailed` なら標準エラー。
+    /// 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed`、`OutputConflict` なら標準エラー。
     /// 指している設計: hozo.cli.build
     fn cli_req13(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req14 は、要求 hozo.cli.Requirement.CLI_REQ14: 設定の `projects` を、たどって（葉 `reached`）、別のプロジェクトの仕様のファイルを、解析に渡す（決定 CLI_ADR15）。
@@ -73,6 +73,37 @@ pub trait Requirements {
     /// `selection` が読んだもので、渡す版は、解析が返した IR の版。
     /// 指している設計: hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
     fn cli_req16(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req17 は、要求 hozo.cli.Requirement.CLI_REQ17: 設定と仕様の診断（`Requirement.CLI_REQ11`）に error がなければ（分類 `Verdict` の `Passed`）、プラグインに頼み、返った
+    /// ファイルを確かめる（配線 `transpiled`。決定 CLI_ADR20）。error があれば、頼まない。
+    ///
+    /// - 出力ごとの設定と、起動できるプラグインは、`hozo.config.outputs` が決める。渡す、単位の対象のファイルは、葉
+    ///   `withVocabulary` のもの。
+    /// - 出力は、使える単位の順に、その単位の設定を持つ名前空間を、IR の順に（葉 `outputsOf`）。出力ごとの、名前空間から見た IR は、
+    ///   `hozo.analyzer.view`。
+    /// - 要求は、`hozo.transpile.requests` が組み立て、`hozo.plugin_host.ask` で送り、応答のファイルを、
+    ///   `hozo.transpile.collected` で確かめる。
+    /// - `hozo.plugin_host.ask` に渡す、読んだファイルのパスは、仕様のファイル、語彙のファイルの順。
+    /// - 結果の診断は、設定と仕様の診断、プラグインの診断、ファイルの重なりの診断を、葉 `inOrder` で並べたもの。
+    /// - `hozo.plugin_host.ask` と `hozo.transpile.collected` の例外は、そのまま投げる: 終了コードは 70
+    ///   （`cli.contracts.Run.Outcome`）で、標準エラーに、`hozoc: <例外の FQN>: <plugin>: <reason>` の一行を出す。
+    /// 指している設計: hozo.cli.inOrder、hozo.cli.outputsOf、hozo.cli.ordered、hozo.cli.outputViews、hozo.cli.planned、hozo.cli.readPaths、hozo.cli.specOf、hozo.cli.sent、hozo.cli.gathered、hozo.cli.asked、hozo.cli.transpiled、hozo.cli.build
+    fn cli_req17(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req18 は、要求 hozo.cli.Requirement.CLI_REQ18: プラグインに渡す IR（`language.ir.Spec.program`）は、解析が返した IR の、`vocabularyOwners` と、`projects` の
+    /// `namespaces` を、埋めたもの（配線 `specOf`。決定 CLI_ADR21）。
+    ///
+    /// - `vocabularyOwners` は、語彙の持ち主（`Requirement.CLI_REQ15` の、葉 `owners` と同じ決め方）ごとに、一つ（葉
+    ///   `ownerConfigs`）。並びは、プラグインの名前の辞書順。`dir` は、マニフェストのあるディレクトリ。`namespaces` は、持ち主の
+    ///   設定と単位を、`hozo.config.outputs` に渡した結果。`namespaces` が空の持ち主は、入れない。
+    /// - `projects` の `namespaces` は、そのプロジェクトの設定（`Opened.loaded`）と単位を、`hozo.config.outputs` に渡した結果
+    ///   （葉 `projectConfigs`）。設定のないプロジェクトは、空。単位は、`hozo.config.units` で確かめる。プラグインを探す
+    ///   ディレクトリは、そのプロジェクトの `plugin_dirs`（そのディレクトリからの相対パス）、その後ろに、`pluginPath` の
+    ///   ディレクトリ。単位の対象のファイルは、IR の宣言のうち、そのプロジェクトのもの（`project` が、その添字）の、位置の
+    ///   ファイルで、そのディレクトリからのパスが、単位の `in` の glob に合うもの（`in` が空なら、すべて。`in` があれば、その
+    ///   ディレクトリの下にないファイルは、合わない）。
+    /// - どちらの `namespaces` も、`out` と `dir` は、持ち主か、プロジェクトのディレクトリと、つないで畳む: 作業ディレクトリ
+    ///   からの相対パスになる。ディレクトリが絶対パスなら、絶対パスのまま。
+    /// 指している設計: hozo.cli.ownerConfigs、hozo.cli.projectConfigs、hozo.cli.specOf、hozo.cli.build
+    fn cli_req18(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -107,6 +138,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ16", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req16(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ17", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req17(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ18", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req18(&mut t);
         t.finish();
     });
     s.finish();

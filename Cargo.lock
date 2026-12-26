@@ -656,6 +656,7 @@ dependencies = [
  "hozo-lint",
  "hozo-plugin-host",
  "hozo-runtime",
+ "hozo-transpile",
  "serde",
  "sha2",
  "wasmtime",

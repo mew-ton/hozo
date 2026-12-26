@@ -10,9 +10,9 @@ pub trait InOrderCases {
 
 /// InOrderCase は、op hozo.cli.inOrder の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct InOrderCase {
-    pub config: Vec<hozo_common::generated::Diagnostic>,
-    pub plugins: Vec<hozo_common::generated::Diagnostic>,
-    pub spec: Vec<hozo_common::generated::Diagnostic>,
+    pub first: Vec<hozo_common::generated::Diagnostic>,
+    pub second: Vec<hozo_common::generated::Diagnostic>,
+    pub third: Vec<hozo_common::generated::Diagnostic>,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>)>>,
 }
@@ -117,6 +117,68 @@ pub struct WithVocabularyCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error>)>>,
 }
 
+/// OutputsOfCases は、op hozo.cli.outputsOf の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OutputsOfCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OutputsOfCase;
+}
+
+/// OutputsOfCase は、op hozo.cli.outputsOf の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OutputsOfCase {
+    pub program: hozo_ir::generated::Program,
+    pub namespaces: hozo_ir::generated::NamespaceConfigs,
+    pub scoped: Vec<hozo_config::generated::Scoped>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_analyzer::generated::Output>, hozo_runtime::Error>)>>,
+}
+
+/// OrderedCases は、op hozo.cli.ordered の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OrderedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OrderedCase;
+}
+
+/// OrderedCase は、op hozo.cli.ordered の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OrderedCase {
+    pub requests: Vec<hozo_transpile::generated::Request>,
+    pub hosts: Vec<hozo_plugin_host::generated::Plugin>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_plugin_host::generated::Order>, hozo_runtime::Error>)>>,
+}
+
+/// OwnerConfigsCases は、op hozo.cli.ownerConfigs の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OwnerConfigsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OwnerConfigsCase;
+}
+
+/// OwnerConfigsCase は、op hozo.cli.ownerConfigs の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OwnerConfigsCase {
+    pub calls: Box<dyn crate::generated::OwnerConfigsCalls>,
+    pub chosen: Vec<hozo_config::generated::VocabularyFile>,
+    pub declared: Vec<hozo_config::generated::Declared>,
+    pub plugin_path: Option<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_ir::generated::VocabularyOwner>, hozo_runtime::Error>)>>,
+}
+
+/// ProjectConfigsCases は、op hozo.cli.projectConfigs の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ProjectConfigsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ProjectConfigsCase;
+}
+
+/// ProjectConfigsCase は、op hozo.cli.projectConfigs の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ProjectConfigsCase {
+    pub calls: Box<dyn crate::generated::ProjectConfigsCalls>,
+    pub program: hozo_ir::generated::Program,
+    pub reach: hozo_config::generated::Reach,
+    pub declared: Vec<hozo_config::generated::Declared>,
+    pub plugin_path: Option<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_ir::generated::Project>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -128,6 +190,10 @@ pub trait LeafCases {
     fn declared_in(&self) -> &dyn DeclaredInCases;
     fn owners(&self) -> &dyn OwnersCases;
     fn with_vocabulary(&self) -> &dyn WithVocabularyCases;
+    fn outputs_of(&self) -> &dyn OutputsOfCases;
+    fn ordered(&self) -> &dyn OrderedCases;
+    fn owner_configs(&self) -> &dyn OwnerConfigsCases;
+    fn project_configs(&self) -> &dyn ProjectConfigsCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -136,7 +202,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("hozo.cli.inOrder/OK", || {
         let k = c.in_order().ok();
-        let got = leaves.in_order(&k.config, &k.plugins, &k.spec);
+        let got = leaves.in_order(&k.first, &k.second, &k.third);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -207,6 +273,46 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.withVocabulary/OK", || {
         let k = c.with_vocabulary().ok();
         let got = leaves.with_vocabulary(&k.scoped, &k.chosen);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.outputsOf/OK", || {
+        let k = c.outputs_of().ok();
+        let got = leaves.outputs_of(&k.program, &k.namespaces, &k.scoped);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.ordered/OK", || {
+        let k = c.ordered().ok();
+        let got = leaves.ordered(&k.requests, &k.hosts);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.ownerConfigs/OK", || {
+        let k = c.owner_configs().ok();
+        let got = leaves.owner_configs(&*k.calls, &k.chosen, &k.declared, &k.plugin_path);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.projectConfigs/OK", || {
+        let k = c.project_configs().ok();
+        let got = leaves.project_configs(&*k.calls, &k.program, &k.reach, &k.declared, &k.plugin_path);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

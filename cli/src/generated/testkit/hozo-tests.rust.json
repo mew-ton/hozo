@@ -1,15 +1,20 @@
 {
   "tests": [
-    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 138, "end": 145}},
-    {"name": "hozo.cli.searchDirs/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 148, "end": 155}},
-    {"name": "hozo.cli.merged/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 158, "end": 165}},
-    {"name": "hozo.cli.reached/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 168, "end": 175}},
-    {"name": "hozo.cli.scopedPaths/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 178, "end": 185}},
-    {"name": "hozo.cli.declaredIn/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 188, "end": 195}},
-    {"name": "hozo.cli.owners/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 198, "end": 205}},
-    {"name": "hozo.cli.withVocabulary/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 208, "end": 215}},
-    {"name": "hozo.cli.Verdict/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 21, "end": 25}},
-    {"name": "hozo.cli.Verdict/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 28, "end": 32}},
-    {"name": "hozo.cli.Verdict/Passed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 35, "end": 39}}
+    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 204, "end": 211}},
+    {"name": "hozo.cli.searchDirs/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 214, "end": 221}},
+    {"name": "hozo.cli.merged/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 224, "end": 231}},
+    {"name": "hozo.cli.reached/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 234, "end": 241}},
+    {"name": "hozo.cli.scopedPaths/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 244, "end": 251}},
+    {"name": "hozo.cli.declaredIn/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 254, "end": 261}},
+    {"name": "hozo.cli.owners/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 264, "end": 271}},
+    {"name": "hozo.cli.withVocabulary/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 274, "end": 281}},
+    {"name": "hozo.cli.outputsOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 284, "end": 291}},
+    {"name": "hozo.cli.ordered/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 294, "end": 301}},
+    {"name": "hozo.cli.ownerConfigs/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 304, "end": 311}},
+    {"name": "hozo.cli.projectConfigs/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 314, "end": 321}},
+    {"name": "hozo.cli.Verdict/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 23, "end": 27}},
+    {"name": "hozo.cli.Verdict/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 30, "end": 34}},
+    {"name": "hozo.cli.Verdict/Conflicted", "file": "src/generated/testkit/classify.rs", "lines": {"start": 37, "end": 41}},
+    {"name": "hozo.cli.Verdict/Passed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 44, "end": 48}}
   ]
 }

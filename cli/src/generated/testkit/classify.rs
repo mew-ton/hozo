@@ -9,6 +9,8 @@ pub trait VerdictExamples {
     fn misconfigured(&self) -> Vec<hozo_common::generated::Diagnostic>;
     /// failed は、ケース Failed に当たる値。
     fn failed(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    /// conflicted は、ケース Conflicted に当たる値。
+    fn conflicted(&self) -> Vec<hozo_common::generated::Diagnostic>;
     /// passed は、ケース Passed に当たる値。
     fn passed(&self) -> Vec<hozo_common::generated::Diagnostic>;
 }
@@ -29,6 +31,13 @@ pub fn run_verdict(cases: &dyn crate::generated::VerdictCases, x: &dyn VerdictEx
             Ok(crate::generated::Verdict::Failed) => {}
             Ok(kind) => panic!("want case Failed, got {}", kind.name()),
             Err(err) => panic!("want case Failed, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Verdict/Conflicted", || {
+        match crate::generated::classify_verdict(cases, &x.conflicted()) {
+            Ok(crate::generated::Verdict::Conflicted) => {}
+            Ok(kind) => panic!("want case Conflicted, got {}", kind.name()),
+            Err(err) => panic!("want case Conflicted, got error {}", err),
         }
     });
     s.case("hozo.cli.Verdict/Passed", || {

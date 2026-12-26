@@ -6,16 +6,24 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use hozo_analyzer::generated::{Output, ProjectFiles};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_config::generated::{
-    Abroad, Declared, Home, Imported, Loaded, Opened, Reach, Scoped, Target, Unit, Units, Used,
-    VocabularyFile,
+    Abroad, Declared, Home, Imported, Loaded, Opened, Outputs, Reach, Scoped, Target, Unit, Units,
+    Used, VocabularyFile,
 };
-use hozo_ir::generated::{Options, TranspilerOptions};
+use hozo_ir::generated::{
+    Namespace, NamespaceConfig, NamespaceConfigs, Options, Program, Project, Seams, Spec,
+    TranspilerOptions, VocabularyOwner,
+};
+use hozo_ir::plugin::EmitRequest;
+use hozo_plugin_host::generated::{Order, Plugin};
 use hozo_runtime::Error;
+use hozo_transpile::generated::Request;
 use hozoc::generated::testkit::*;
 use hozoc::generated::{
-    classify_verdict, Leaves, Located, Opening, OwnersCalls, ReachedCalls, Verdict,
+    classify_verdict, Leaves, Located, Opening, OwnerConfigsCalls, OwnersCalls,
+    ProjectConfigsCalls, ReachedCalls, Verdict,
 };
 use hozoc::Cli;
 
@@ -181,8 +189,10 @@ struct Owners {
     misloaded: Vec<&'static str>,
     /// `units` が error の診断を返す持ち主
     misconfigured: Vec<&'static str>,
-    /// `homes` が置き場を返さない持ち主
+    /// `homes` が置き場を返さず、`outputs` が設定を返さない持ち主
     homeless: Vec<&'static str>,
+    /// `units` が返す、一つ目の単位の `in`。二つ目の単位の `in` は、空
+    scope: Vec<&'static str>,
     seen: Rc<RefCell<Seen>>,
 }
 
@@ -195,14 +205,18 @@ struct Seen {
     units: Vec<Vec<String>>,
     /// `homes` に渡った、単位ごとの対象のファイルと、宣言
     homes: Vec<(Vec<Scoped>, Vec<Declared>)>,
+    /// `outputs` に渡った、設定の `plugin_dirs`、マニフェストのパス、単位ごとの対象のファイル、宣言
+    outputs: Vec<Configured>,
 }
+
+type Configured = (Vec<String>, Vec<String>, Vec<Scoped>, Vec<Declared>);
 
 /// どの持ち主の設定も、`plugin_dirs` は、これ。
 const OWNER_DIRS: &[&str] = &["deps"];
 
 impl OwnersCalls for Owners {
     fn config_at(&self, dir: &String) -> Got<Option<SourceFile>> {
-        let name = dir.strip_prefix("plugins/").unwrap();
+        let name = dir.rsplit('/').next().unwrap();
         let found = self.configured.contains(&name);
         Ok(found.then(|| source(&format!("{dir}/hozo.toml"), name)))
     }
@@ -233,8 +247,14 @@ impl OwnersCalls for Owners {
         let found = manifests.iter().map(|file| file.path.clone()).collect();
         let mut seen = self.seen.borrow_mut();
         seen.units.push(found);
+        let mut first = target(1, owner);
+        let mut second = target(2, &format!("{owner}.sub"));
+        if !self.scope.is_empty() {
+            first.unit.scope = strings(&self.scope);
+            second.unit.scope = vec![];
+        }
         Ok(Units {
-            targets: vec![target(1, owner), target(2, &format!("{owner}.sub"))],
+            targets: vec![first, second],
             interpreted: vec![],
             diagnostics: if self.misconfigured.contains(&owner) {
                 vec![error("CFG_REQ7", None, None)]
@@ -252,6 +272,91 @@ impl OwnersCalls for Owners {
             return Ok(vec![]);
         }
         Ok(vec![home(&owner)])
+    }
+}
+
+impl Owners {
+    /// `outputs` のにせもの: 単位ごとに、その `namespace` の設定一つ。
+    fn outputs(
+        &self,
+        loaded: &Loaded,
+        manifests: &[SourceFile],
+        scoped: &[Scoped],
+        declared: &[Declared],
+    ) -> Got<Outputs> {
+        let found = manifests.iter().map(|file| file.path.clone()).collect();
+        let mut seen = self.seen.borrow_mut();
+        let dirs = loaded.plugin_dirs.clone();
+        seen.outputs
+            .push((dirs, found, scoped.to_vec(), declared.to_vec()));
+        let owner = scoped[0].target.unit.namespace.as_str();
+        let each = scoped.iter().map(|one| {
+            let unit = &one.target.unit;
+            let clean = config(unit.index, &unit.namespace);
+            let unfolded = NamespaceConfig {
+                out: format!("./x/../{}", clean.out),
+                dir: clean.dir.replace('/', "//"),
+                ..clean
+            };
+            (unit.namespace.clone(), vec![unfolded])
+        });
+        let kept = each.filter(|_| !self.homeless.contains(&owner));
+        Ok(Outputs {
+            namespaces: NamespaceConfigs(kept.collect()),
+            plugins: vec![],
+        })
+    }
+}
+
+impl OwnerConfigsCalls for Owners {
+    fn config_at(&self, dir: &String) -> Got<Option<SourceFile>> {
+        OwnersCalls::config_at(self, dir)
+    }
+    fn manifest_files(&self, dirs: &Vec<String>) -> Got<Vec<SourceFile>> {
+        OwnersCalls::manifest_files(self, dirs)
+    }
+    fn load(&self, file: &Option<SourceFile>) -> Got<Loaded> {
+        OwnersCalls::load(self, file)
+    }
+    fn units(&self, loaded: &Loaded, manifests: &Vec<SourceFile>) -> Got<Units> {
+        OwnersCalls::units(self, loaded, manifests)
+    }
+    fn outputs(
+        &self,
+        loaded: &Loaded,
+        manifests: &Vec<SourceFile>,
+        scoped: &Vec<Scoped>,
+        declared: &Vec<Declared>,
+    ) -> Got<Outputs> {
+        Owners::outputs(self, loaded, manifests, scoped, declared)
+    }
+}
+
+impl ProjectConfigsCalls for Owners {
+    fn manifest_files(&self, dirs: &Vec<String>) -> Got<Vec<SourceFile>> {
+        OwnersCalls::manifest_files(self, dirs)
+    }
+    fn units(&self, loaded: &Loaded, manifests: &Vec<SourceFile>) -> Got<Units> {
+        OwnersCalls::units(self, loaded, manifests)
+    }
+    fn outputs(
+        &self,
+        loaded: &Loaded,
+        manifests: &Vec<SourceFile>,
+        scoped: &Vec<Scoped>,
+        declared: &Vec<Declared>,
+    ) -> Got<Outputs> {
+        Owners::outputs(self, loaded, manifests, scoped, declared)
+    }
+}
+
+/// 単位 `index` での、名前空間 `namespace` の設定の、`out` と `dir` を、`from` からのパスにしたもの。
+fn moved(index: i64, namespace: &str, from: &str) -> NamespaceConfig {
+    let config = config(index, namespace);
+    NamespaceConfig {
+        out: format!("{from}/{}", config.out),
+        dir: format!("{from}/{}", config.dir),
+        ..config
     }
 }
 
@@ -290,9 +395,9 @@ struct Cases;
 impl InOrderCases for Cases {
     fn ok(&self) -> InOrderCase {
         InOrderCase {
-            config: vec![error("CFG_REQ4", Some("hozo.toml"), None)],
-            plugins: vec![error("CFG_REQ20", None, None)],
-            spec: vec![
+            first: vec![error("CFG_REQ4", Some("hozo.toml"), None)],
+            second: vec![error("CFG_REQ20", None, None)],
+            third: vec![
                 error("RES_REQ1", Some("hozo:plugin/http/http.hozo"), Some((1, 1))),
                 error("RES_REQ1", Some("b.hozo"), Some((1, 1))),
                 error("RES_REQ1", Some("spec/z.hozo"), Some((1, 1))),
@@ -594,6 +699,183 @@ impl OwnersCases for Cases {
     }
 }
 
+impl OwnerConfigsCases for Cases {
+    fn ok(&self) -> OwnerConfigsCase {
+        let seen = Rc::new(RefCell::new(Seen::default()));
+        let calls = Owners {
+            configured: vec!["late", "misloaded", "misconfigured", "homeless", "early"],
+            misloaded: vec!["misloaded"],
+            misconfigured: vec!["misconfigured"],
+            homeless: vec!["homeless"],
+            seen: seen.clone(),
+            ..Owners::default()
+        };
+        let names = [
+            "late",
+            "bare",
+            "misloaded",
+            "misconfigured",
+            "homeless",
+            "early",
+        ];
+        let mut chosen: Vec<VocabularyFile> = names
+            .iter()
+            .map(|name| vocabulary(name, "v.hozo"))
+            .collect();
+        chosen.push(vocabulary("late", "more.hozo"));
+        let found = vec![declared("late", "hozo:plugin/late/v.hozo")];
+        OwnerConfigsCase {
+            calls: Box::new(calls),
+            chosen,
+            declared: found.clone(),
+            plugin_path: joined(&["/first"]),
+            then: then(move |got| {
+                let owner = |name: &str| VocabularyOwner {
+                    plugin: name.to_string(),
+                    dir: format!("plugins/{name}"),
+                    namespaces: NamespaceConfigs(
+                        [
+                            (
+                                name.to_string(),
+                                vec![moved(1, name, &format!("plugins/{name}"))],
+                            ),
+                            (
+                                format!("{name}.sub"),
+                                vec![moved(2, &format!("{name}.sub"), &format!("plugins/{name}"))],
+                            ),
+                        ]
+                        .into(),
+                    ),
+                };
+                assert_eq!(value(got), &vec![owner("early"), owner("late")]);
+                let seen = seen.borrow();
+                let asked: Vec<&str> = seen.outputs.iter().map(|each| each.0[0].as_str()).collect();
+                let dirs = [
+                    "plugins/late/deps",
+                    "plugins/homeless/deps",
+                    "plugins/early/deps",
+                ];
+                assert_eq!(asked, dirs);
+                let (_, manifests, scoped, declared) = &seen.outputs[0];
+                assert_eq!(
+                    manifests,
+                    &strings(&["plugins/late/deps/found/hozo-plugin.toml"])
+                );
+                assert_eq!(seen.dirs[0], strings(&["plugins/late/deps", "/first"]));
+                let files = strings(&["hozo:plugin/late/v.hozo", "hozo:plugin/late/more.hozo"]);
+                let want = vec![
+                    Scoped {
+                        target: target(1, "late"),
+                        files: files.clone(),
+                    },
+                    Scoped {
+                        target: target(2, "late.sub"),
+                        files,
+                    },
+                ];
+                assert_eq!((scoped, declared), (&want, &found));
+            }),
+        }
+    }
+}
+
+/// 別のプロジェクト `lib` のファイル二つ。
+const LIB: &str =
+    "namespace lib {\n  export model M {\n    x: int;\n  }\n  export model More {\n    x: int;\n  }\n}\n";
+const LIB_SUB: &str = "namespace lib.sub {\n  export model N {\n    x: int;\n  }\n}\n";
+
+impl ProjectConfigsCases for Cases {
+    fn ok(&self) -> ProjectConfigsCase {
+        let seen = Rc::new(RefCell::new(Seen::default()));
+        let calls = Owners {
+            scope: vec!["./spec/*.hozo", "../shared/*.hozo"],
+            seen: seen.clone(),
+            ..Owners::default()
+        };
+        let project = |dir: &str, direct, files: Vec<SourceFile>| ProjectFiles {
+            dir: dir.to_string(),
+            direct,
+            files,
+        };
+        let lib = vec![
+            source("../lib/spec/m.hozo", LIB),
+            source("../lib/other/n.hozo", LIB_SUB),
+            source(
+                "../shared/o.hozo",
+                "namespace lib.out {\n  export model O {\n    x: int;\n  }\n}\n",
+            ),
+        ];
+        let others = vec![
+            project("bare", false, vec![source("bare/t.hozo", TAX)]),
+            project("../lib", true, lib),
+        ];
+        let own = vec![source("spec/shop.hozo", SHOP)];
+        let analysis = hozo_analyzer::ops()
+            .analyze(&own, &vec![], &others)
+            .unwrap();
+        assert_eq!(analysis.diagnostics, vec![]);
+        let opened = |dir: &str, loaded: Option<Loaded>| Opened {
+            dir: dir.to_string(),
+            loaded,
+            reads: vec![],
+            files: vec![],
+            diagnostics: vec![],
+        };
+        let configured = Loaded {
+            plugin_dirs: strings(OWNER_DIRS),
+            options: TranspilerOptions([("lib".to_string(), Options(Default::default()))].into()),
+            ..loaded()
+        };
+        let reach = Reach {
+            own: ".".to_string(),
+            direct: strings(&["../lib"]),
+            projects: vec![opened("../lib", Some(configured)), opened("bare", None)],
+        };
+        let found = Cli.declared_in(&analysis.program).unwrap();
+        ProjectConfigsCase {
+            calls: Box::new(calls),
+            program: analysis.program,
+            reach,
+            declared: found.clone(),
+            plugin_path: joined(&["/first"]),
+            then: then(move |got| {
+                let configs = [
+                    ("lib".to_string(), vec![moved(1, "lib", "../lib")]),
+                    ("lib.sub".to_string(), vec![moved(2, "lib.sub", "../lib")]),
+                ];
+                let want = vec![
+                    Project {
+                        dir: "bare".to_string(),
+                        direct: false,
+                        namespaces: NamespaceConfigs(Default::default()),
+                    },
+                    Project {
+                        dir: "../lib".to_string(),
+                        direct: true,
+                        namespaces: NamespaceConfigs(configs.into()),
+                    },
+                ];
+                assert_eq!(value(got), &want);
+                let seen = seen.borrow();
+                assert_eq!(seen.dirs, vec![strings(&["../lib/deps", "/first"])]);
+                assert_eq!(seen.outputs.len(), 1);
+                let (dirs, manifests, scoped, declared) = &seen.outputs[0];
+                assert_eq!(dirs, &strings(&["../lib/deps"]));
+                assert_eq!(manifests, &strings(&["../lib/deps/found/hozo-plugin.toml"]));
+                let files: Vec<&[String]> = scoped.iter().map(|one| &one.files[..]).collect();
+                let narrowed = strings(&["../lib/spec/m.hozo"]);
+                let all = strings(&[
+                    "../lib/spec/m.hozo",
+                    "../lib/other/n.hozo",
+                    "../shared/o.hozo",
+                ]);
+                assert_eq!(files, [&narrowed[..], &all[..]]);
+                assert_eq!(declared, &found);
+            }),
+        }
+    }
+}
+
 impl WithVocabularyCases for Cases {
     fn ok(&self) -> WithVocabularyCase {
         let scoped = |index, namespace: &str, files: &[&str]| Scoped {
@@ -615,7 +897,123 @@ impl WithVocabularyCases for Cases {
     }
 }
 
+fn program(namespaces: &[&str]) -> Program {
+    let namespace = |name: &&str| Namespace {
+        name: name.to_string(),
+        description: None,
+        decls: vec![],
+    };
+    Program {
+        version: "9.9".to_string(),
+        namespaces: namespaces.iter().map(namespace).collect(),
+        binds: vec![],
+        projects: vec![],
+        vocabulary_owners: vec![],
+    }
+}
+
+/// 単位 `index` での、名前空間 `namespace` の設定。
+fn config(index: i64, namespace: &str) -> NamespaceConfig {
+    NamespaceConfig {
+        index,
+        language: "go".to_string(),
+        base: "go".to_string(),
+        out: "gen".to_string(),
+        dir: format!("gen/{index}/{namespace}"),
+        transpilers: strings(&["go"]),
+        options: TranspilerOptions(Default::default()),
+        seams: Seams(Default::default()),
+        language_options: TranspilerOptions(Default::default()),
+    }
+}
+
+impl OutputsOfCases for Cases {
+    fn ok(&self) -> OutputsOfCase {
+        let configs = |namespace: &str, units: &[i64]| {
+            let each = units.iter().map(|index| config(*index, namespace));
+            (namespace.to_string(), each.collect::<Vec<_>>())
+        };
+        let scoped = |index, files: &[&str]| Scoped {
+            target: target(index, "a"),
+            files: strings(files),
+        };
+        let settled = [
+            configs("a", &[1, 2]),
+            configs("a.x", &[1]),
+            configs("b", &[2]),
+            configs("c", &[3]),
+            configs("gone", &[1]),
+        ];
+        OutputsOfCase {
+            program: program(&["b", "a", "a.x", "c", "bare"]),
+            namespaces: NamespaceConfigs(settled.into_iter().collect()),
+            scoped: vec![scoped(2, &["two.hozo"]), scoped(1, &["one.hozo"])],
+            then: then(|got| {
+                let output = |viewer: &str, index, file: &str| Output {
+                    viewer: viewer.to_string(),
+                    config: config(index, viewer),
+                    files: strings(&[file]),
+                };
+                let want = vec![
+                    output("b", 2, "two.hozo"),
+                    output("a", 2, "two.hozo"),
+                    output("a", 1, "one.hozo"),
+                    output("a.x", 1, "one.hozo"),
+                ];
+                assert_eq!(value(got), &want);
+            }),
+        }
+    }
+}
+
+impl OrderedCases for Cases {
+    fn ok(&self) -> OrderedCase {
+        let host = |name: &str| Plugin {
+            name: name.to_string(),
+            manifest: format!("plugins/{name}/hozo-plugin.toml"),
+            wasm: format!("plugins/{name}/plugin.wasm"),
+            namespaces: strings(&[name]),
+        };
+        let request = |protocol: &str| EmitRequest {
+            protocol: protocol.to_string(),
+            spec: Spec {
+                version: "9.9".to_string(),
+                namespaces: NamespaceConfigs(Default::default()),
+                program: program(&[]),
+            },
+            outputs: vec![],
+        };
+        let asked = |plugin: &str, protocol: &str| Request {
+            plugin: plugin.to_string(),
+            request: request(protocol),
+        };
+        OrderedCase {
+            requests: vec![asked("late", "1"), asked("gone", "3"), asked("early", "2")],
+            hosts: vec![host("early"), host("idle"), host("late")],
+            then: then(move |got| {
+                let order = |plugin: &str, protocol: &str| Order {
+                    plugin: host(plugin),
+                    request: request(protocol),
+                };
+                assert_eq!(value(got), &vec![order("late", "1"), order("early", "2")]);
+            }),
+        }
+    }
+}
+
 impl LeafCases for Cases {
+    fn outputs_of(&self) -> &dyn OutputsOfCases {
+        self
+    }
+    fn owner_configs(&self) -> &dyn OwnerConfigsCases {
+        self
+    }
+    fn project_configs(&self) -> &dyn ProjectConfigsCases {
+        self
+    }
+    fn ordered(&self) -> &dyn OrderedCases {
+        self
+    }
     fn in_order(&self) -> &dyn InOrderCases {
         self
     }
@@ -664,9 +1062,37 @@ impl VerdictExamples for Examples {
         ]
     }
 
+    fn conflicted(&self) -> Vec<Diagnostic> {
+        vec![
+            warning("WIRE_REQ18"),
+            error("CFG_REQ1", Some("gen/a.go"), None),
+            error("CFG_REQ1", Some("gen/b.go"), None),
+        ]
+    }
+
     fn passed(&self) -> Vec<Diagnostic> {
         vec![warning("WIRE_REQ18")]
     }
+}
+
+/// `CFG_REQ1` は、ほかの error があれば、終わり方を決めない。
+#[test]
+fn verdict_of_conflict_with_other_errors() {
+    let conflict = error("CFG_REQ1", Some("gen/a.go"), None);
+    let spec = error("RES_REQ1", Some("a.hozo"), Some((1, 1)));
+    let config = error("CFG_REQ4", Some("hozo.toml"), None);
+    let manifest = error("MAN_REQ1", Some("p/hozo-plugin.toml"), None);
+    assert!(matches!(judged(&[conflict.clone(), spec]), Verdict::Failed));
+    assert!(matches!(
+        judged(&[conflict.clone(), config]),
+        Verdict::Misconfigured
+    ));
+    assert!(matches!(
+        judged(&[conflict.clone(), manifest]),
+        Verdict::Misconfigured
+    ));
+    let conflict = warning("CFG_REQ1");
+    assert!(matches!(judged(&[conflict]), Verdict::Passed));
 }
 
 #[test]
@@ -902,4 +1328,25 @@ fn with_vocabulary_without_vocabulary_changes_nothing() {
         files: strings(&["spec/a.hozo"]),
     }];
     assert_eq!(Cli.with_vocabulary(&given, &vec![]).unwrap(), given);
+}
+
+/// 絶対パスのディレクトリの持ち主の、`out` と `dir` は、絶対パスのまま。
+#[test]
+fn owner_configs_of_an_absolute_owner_stay_absolute() {
+    let calls = Owners {
+        configured: vec!["late"],
+        ..Owners::default()
+    };
+    let chosen = vec![VocabularyFile {
+        location: "/ext/late/v.hozo".to_string(),
+        path: "hozo:plugin/late/v.hozo".to_string(),
+        manifest: "/ext/late/hozo-plugin.toml".to_string(),
+    }];
+    let got = Cli.owner_configs(&calls, &chosen, &vec![], &None).unwrap();
+    assert_eq!(got[0].dir, "/ext/late");
+    let config = &got[0].namespaces.0["late"][0];
+    assert_eq!(
+        (config.out.as_str(), config.dir.as_str()),
+        ("/ext/late/gen", "/ext/late/gen/1/late")
+    );
 }

@@ -13,6 +13,7 @@ hozo-config = { path = "../apps/config" }
 hozo-ir = { path = "../plugins/language/rust" }
 hozo-lint = { path = "../apps/lint" }
 hozo-plugin-host = { path = "../apps/plugin-host" }
+hozo-transpile = { path = "../apps/transpile" }
 # 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../plugins/rust/runtime" }
 serde = "1"
