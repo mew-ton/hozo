@@ -1,0 +1,9 @@
+{
+  "tests": [
+    {"name": "hozo.plugin_host.Requirement.PLUGINHOST_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 69, "end": 71}},
+    {"name": "hozo.plugin_host.Requirement.PLUGINHOST_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 74, "end": 76}},
+    {"name": "hozo.plugin_host.Requirement.PLUGINHOST_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 79, "end": 81}},
+    {"name": "hozo.plugin_host.Requirement.PLUGINHOST_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 84, "end": 86}},
+    {"name": "hozo.plugin_host.Requirement.PLUGINHOST_REQ5", "file": "src/generated/rust_design.rs", "lines": {"start": 89, "end": 91}}
+  ]
+}

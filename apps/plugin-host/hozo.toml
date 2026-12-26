@@ -4,3 +4,14 @@ sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../../plugins"]
 vocabularies = ["design", "language"]
 projects     = ["../common"]
+
+[options.rust]
+crate = "hozo_plugin_host"
+
+[[emit]]
+namespace   = "hozo.plugin_host"
+transpilers = ["rust", "rust-design"]
+out         = "src/generated"
+
+[emit.options.rust-design]
+requirements = ["hozo.plugin_host.Requirement"]

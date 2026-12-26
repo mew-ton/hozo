@@ -30,3 +30,9 @@ out         = "go/plugin"
 namespace   = "language.ir"
 transpilers = ["rust"]
 out         = "rust/src/generated"
+
+# 4: プラグインプロトコル型・口の Rust 版（rust/src/plugin/）
+[[emit]]
+namespace   = "language.plugin"
+transpilers = ["rust"]
+out         = "rust/src/plugin"

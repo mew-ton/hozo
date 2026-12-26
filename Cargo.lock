@@ -81,6 +81,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hozo-plugin-host"
+version = "0.0.0"
+dependencies = [
+ "hozo-common",
+ "hozo-ir",
+ "hozo-runtime",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hozo-runtime"
 version = "0.0.0"
 dependencies = [

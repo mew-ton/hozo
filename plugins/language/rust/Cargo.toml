@@ -1,4 +1,4 @@
-# IR の型（language.ir）の Rust クレート
+# IR の型（language.ir）と、プラグインとのやり取りの型（language.plugin）の Rust クレート
 [package]
 name = "hozo-ir"
 version = "0.0.0"

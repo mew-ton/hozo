@@ -48,10 +48,11 @@
 | `plugins/rust/runtime` | `hozo-runtime` | 生成 Rust コード用ランタイム（`serde` / `serde_json` / `regex` 依存）。独立 `Cargo.toml` / `Cargo.lock` と空 `[workspace]` を持ち、ルート `Cargo.toml` の `exclude` に指定 |
 | `cli` | `hozoc` | 作り直し中の Rust 版 CLI（OS に触れるのはここだけ） |
 | `apps/common` | `hozo-common` | Rust 再構築ツール間の共有型 |
-| `plugins/language/rust` | `hozo-ir` | IR の型（`language.ir`）の Rust 版。語彙 `language` のオーナーのプロジェクト `plugins/language` が出力する |
+| `plugins/language/rust` | `hozo-ir` | IR の型（`language.ir`）と、プラグインとのやり取りの型（`language.plugin`）の Rust 版。語彙 `language` のオーナーのプロジェクト `plugins/language` が出力する |
 | `apps/config` | `hozo-config` | 設定読み込み（`hozo.toml`・マニフェスト・語彙選択） |
 | `apps/analyzer` | `hozo-analyzer` | 字句・構文解析・名前解決・IR 生成 |
 | `apps/lint` | `hozo-lint` | IR の規則の検査（リンター） |
+| `apps/plugin-host` | `hozo-plugin-host` | プラグインの実行: 要求の送り先、終わり方と応答の形の検査、応答の診断化（WASM は動かさない） |
 
 - `apps/*` と `plugins/language/rust` のクレートは単体で `wasm32-unknown-unknown` へビルドできる状態を保ちます（`make build` で検証）。
 - `target/` はコミットしません。サンプルの `Cargo.toml` は `TestSamples` で検証します。
@@ -155,7 +156,7 @@ make generate && git diff --exit-code
 
 | 元 | 生成物 | 道具 |
 |---|---|---|
-| `plugins/language/spec/{ir,plugin}.hozo` | `plugins/language/go/ir/{types,doc}.go`、`plugins/language/go/plugin/**`、`plugins/language/rust/src/generated/**`（Rust） | `tools/selfgen`（`make generate`） |
+| `plugins/language/spec/{ir,plugin}.hozo` | `plugins/language/go/ir/{types,doc}.go`、`plugins/language/go/plugin/**`、`plugins/language/rust/src/{generated,plugin}/**`（Rust） | `tools/selfgen`（`make generate`） |
 | `ir`・`plugin` の Go 型 | `plugins/language/schema/ir.schema.json` | `cd plugins/language && go generate ./schema/...` |
 | `main/spec/{cli,lsp}.hozo` | `main/internal/gen/hozo/{compiler,cli,lsp/server}/**` | `tools/selfgen`（`make generate`） |
 | 各 `plugins/<名前>/spec/*.hozo` | `plugins/<名前>/internal/spec/**` | `tools/selfgen`（`make generate`） |

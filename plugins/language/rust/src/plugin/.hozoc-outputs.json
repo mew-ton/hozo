@@ -1,0 +1,9 @@
+[
+  "rust/src/plugin/mod.rs",
+  "rust/src/plugin/ops.rs",
+  "rust/src/plugin/testkit/fakes.rs",
+  "rust/src/plugin/testkit/hozo-tests.rust.json",
+  "rust/src/plugin/testkit/leaves.rs",
+  "rust/src/plugin/testkit/mod.rs",
+  "rust/src/plugin/types.rs"
+]

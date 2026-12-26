@@ -19,11 +19,11 @@ var generatedDirs = []string{"main/internal/gen/hozo/compiler", "main/internal/g
 
 // languageMixed は、語彙のプラグイン language のプロジェクト（plugins/language/hozo.toml）の置き場のうち、生成物の隣に、手で書いた
 // ファイルも置いてあるもの（プロジェクトのルートからの相対パス）: IR の型の go/ir。そこでは、生成物は、置き場の一覧
-// （.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ。もう一つの置き場 go/plugin（やり取りの形）は、生成物だけ。
+// （.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ。ほかの置き場（go/plugin、rust/src/generated、rust/src/plugin）は、生成物だけ。
 const languageMixed = "go/ir"
 
-// TestGeneratedLanguageUpToDate は、コミットされた plugins/language/go/ir の生成物（types.go、doc.go）と、plugins/language/go/plugin/** が、
-// 仕様 plugins/language/spec/ から遅れていないこと（CONTRIBUTING.md「生成物の一致」）。組み立ては、TestGeneratedPluginSpecsUpToDate と同じ。
+// TestGeneratedLanguageUpToDate は、コミットされた plugins/language/go/ir の生成物（types.go、doc.go）と、plugins/language/go/plugin/** と、
+// plugins/language/rust/src/{generated,plugin}/** が、仕様 plugins/language/spec/ から遅れていないこと（CONTRIBUTING.md「生成物の一致」）。組み立ては、TestGeneratedPluginSpecsUpToDate と同じ。
 func TestGeneratedLanguageUpToDate(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go がない")
@@ -32,7 +32,7 @@ func TestGeneratedLanguageUpToDate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dirs := []string{"plugins/language/" + languageMixed, "plugins/language/go/plugin"}
+	dirs := []string{"plugins/language/" + languageMixed, "plugins/language/go/plugin", "plugins/language/rust/src/generated", "plugins/language/rust/src/plugin"}
 	root := t.TempDir()
 	if err := mirrorDir(repo, root, ".", dirs, []string{"spec", "plugins/design/spec", "plugins/language/spec"}); err != nil {
 		t.Skipf("一時ディレクトリに写せない: %v", err)
@@ -42,7 +42,7 @@ func TestGeneratedLanguageUpToDate(t *testing.T) {
 		t.Fatalf("plugins/language で hozoc build の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
 	compareMixed(t, repo, root, "plugins/language", languageMixed, "plugins/language/spec/ir.hozo")
-	compareGenerated(t, repo, root, dirs[1:], "plugins/language/spec/plugin.hozo")
+	compareGenerated(t, repo, root, dirs[1:], "plugins/language/spec/{ir,plugin}.hozo")
 }
 
 // TestGeneratedUpToDate は、コミットされた main/internal/gen/hozo/compiler/** と main/internal/gen/hozo/cli/**（main/spec/cli.hozo から）と、
@@ -121,7 +121,7 @@ func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
 
 // rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR177。tools/selfgen の rustProjects と同じ）。仕様は <ルート>/spec、
 // 置き場は <ルート>/src/generated。
-var rustProjects = []string{"apps/common", "apps/config", "apps/analyzer", "apps/lint", "cli"}
+var rustProjects = []string{"apps/common", "apps/config", "apps/analyzer", "apps/lint", "apps/plugin-host", "cli"}
 
 // TestGeneratedRustProjectsUpToDate は、作り直す hozoc のプロジェクトごとに、コミットされた <ルート>/src/generated/** が、その
 // プロジェクトの仕様 <ルート>/spec/ から遅れていないこと（CONTRIBUTING.md「生成物の一致」）。組み立ては、

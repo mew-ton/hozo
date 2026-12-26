@@ -1,4 +1,6 @@
-//! IR の型。プラグインとツールが受け取る、仕様の形。
+//! IR の型と、プラグインとのやり取りの型。
 
 #[rustfmt::skip]
 pub mod generated;
+#[rustfmt::skip]
+pub mod plugin;
