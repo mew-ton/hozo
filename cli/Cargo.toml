@@ -12,8 +12,18 @@ hozo-config = { path = "../apps/config" }
 # 生成コードが参照する IR の型
 hozo-ir = { path = "../plugins/language/rust" }
 hozo-lint = { path = "../apps/lint" }
+hozo-plugin-host = { path = "../apps/plugin-host" }
 # 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../plugins/rust/runtime" }
 serde = "1"
 # sources の glob 照合用
 glob = "0.3"
+# プラグインの WASM の実行基盤
+wasmtime = { version = "=52.0.1", default-features = false, features = ["cranelift", "runtime", "std", "parallel-compilation"] }
+wasmtime-wasi = { version = "=52.0.1", default-features = false, features = ["p1"] }
+# 機械語のキャッシュの鍵（WASM の中身の SHA-256）
+sha2 = "0.10"
+
+[dev-dependencies]
+# テストの WASM を、テキスト形式から作る
+wat = "1"
