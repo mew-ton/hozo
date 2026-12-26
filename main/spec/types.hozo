@@ -51,7 +51,7 @@ namespace hozo.types {
      * @spec.rule `override` で変えられる型 O→N（違反 `TYPE_REQ14`）: (1) 等しい、(2) 広げる（N が O をアームに持つ `union(arms)`）、(3) 差し替える（N が O を継承する model/`scalar`）、(4) `optional(O')`→`optional(N')`（2〜5 再帰）、(5) `array(O')`→`array(N')`（2〜5 再帰）。（6 は欠番）
      * @spec.rule インデックス model: キー型は `string` または元 `string` の `scalar`（違反 `TYPE_REQ11`）、値型は任意（`ambient` 除く）。フィールド・`for`・`by list`・継承不可（元指定 `TYPE_REQ10`、継承本体記述 `SYN_REQ3`）。空レコードリテラル `{}` のみ適合
      * @spec.rule 有限に作れない型（`TYPE_REQ18`）: 核型/`scalar`/`T?`/`T[]`/インデックス model は有限値可、model は全必須フィールド可なら可、`union(arms)` は 1 アーム可なら可、絞り込み型は元型可なら可とし最小不動点で判定（名前空間横断、SCC ごとに先頭宣言位置へ 1 回報告し最短経路を提示、輪外の連鎖宣言には重複報告しない）
-     * @spec.rule 輪の中の絞り込み型: `model` のフィールド（省略可能・インデックスの値型を含む）と `union(arms)` のアームの型をたどって自分に戻る輪の中に、絞り込み型（`T on C.K`。`T` へたどる）がある仕様は拒否する（名前空間横断。`T?`・`T[]` を通る輪も含む。診断は作業 #736）
+     * @spec.rule 輪の中の絞り込み型: `model` のフィールド（省略可能・インデックスの値型を含む）と `union(arms)` のアームの型をたどって自分に戻る輪の中に、絞り込み型（`T on C.K`。`T` へたどる）がある仕様は拒否する（名前空間横断。`T?`・`T[]` を通る輪も含む。違反 `TYPE_REQ25`、宣言ごとに 1 回）
      */
     @spec.follows(hozo.grammar.GrammarSpec.TypeDeclarations, hozo.language.IRSpec.Normalization)
     @adr.decided(hozo.decisions.language.Decision200.LANG_ADR259, hozo.decisions.language.Decision500.LANG_ADR515)

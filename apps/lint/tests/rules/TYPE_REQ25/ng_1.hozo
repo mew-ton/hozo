@@ -1,0 +1,31 @@
+// TYPE_REQ25（ANALYZER_REQ104）: 絞り込んだ型から、自分に戻る宣言。位置は、その宣言の名前
+namespace a {
+  // ? と [] を通っても、同じ
+  model M { next: M? on Present.Yes; }                        // ERROR: TYPE_REQ25
+  classify Present of M? { No: M? as none; Yes: M? as M; }
+  model Employee { boss: nullable<Employee on Role.Manager>; } // ERROR: TYPE_REQ25
+  classify Role of Employee { Manager; Staff; }
+  model Tree { children: list<Tree on Size.Small>; }          // ERROR: TYPE_REQ25
+  classify Size of Tree { Small; Large; }
+
+  // いくつの宣言を経ても、同じ。出るのは、絞り込んだ型を持つ宣言
+  model A { b: B?; }
+  model B { c: b.C; }
+
+  // インデックスの値、union のアーム、アームに、その場で書いた model
+  model Index { [name: string]: Index on Kind.Even; }         // ERROR: TYPE_REQ25
+  classify Kind of Index { Odd; Even; }
+  union Arm { One: Arm on Which.X; Two: string; }             // ERROR: TYPE_REQ25
+  classify Which of Arm { X; Y; }
+  union Inline { One: { back: Inline on Side.L; }; Two: string; } // ERROR: TYPE_REQ25
+  classify Side of Inline { L; R; }
+
+  // 受け継いだフィールドから戻るのは、受け継いだ model
+  model Base { next: nullable<Derived on Stage.Early>; }
+  model Derived extends Base { }                              // ERROR: TYPE_REQ25
+  classify Stage of Derived { Early; Late; }
+}
+namespace b {
+  model C { a: a.A on Letter.X; }                             // ERROR: TYPE_REQ25
+  classify Letter of a.A { X; Y; }
+}

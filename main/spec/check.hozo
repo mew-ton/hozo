@@ -39,7 +39,7 @@ namespace hozo.check {
      * @spec.rule 対象 5 種: 値分類（型 1 つ）、op 分類（戻り値あり・非 `never` op 1 つ、`CLS_REQ4`、`read`/効果対象は作業 #736）、状態分類（同名前空間ベース状態群）、対象なし分類（`of never`、`as` 不可 `CLS_REQ9`、空不可 `CLS_REQ2`、重複不可 `CLS_REQ1`、`decidedBy: "none"`、デコレータ位置のみ可で値/`match`/遷移位置は `RES_REQ4`/`MATCH_REQ7`/`STATE_REQ7`）、例外分類（`of any exception`、全ケース `any exception as ...` ちょうど 1 つ・例外重複不可 `CLS_REQ10`、`decidedBy: "type"`、`match (e by C)`/`catch (e by C)` 専用、`try` 全例外網羅検査 `MATCH_REQ9`）
      * @spec.rule 値分類・op 分類は任意名前空間から使用可、状態分類の `match (by C)` は宣言名前空間のみ（`RES_REQ5`）。全分類は閉じている。標準分類は `nullable`（`None`/`Some`）と `list`（`Empty`/`HasItems`）
      * @spec.rule ケースの型 `対象 as T`: 対象一致（`CLS_REQ5`）、絞り込み可能型（`CLS_REQ6`）、リテラル型 `T` は閉じた型（`boolean`/`union(arms)`）のみ（`CLS_REQ11`）
-     * @spec.rule ケース判定 `Classify.decidedBy`: (1) 対象 1 つ、(2) 全ケースが型決定の `as`（`as else`/`as none` 含む）を持つ、(3) 書いた型がケース間で全異なる、の 3 条件を満たせば `type`、それ以外は `predicate`（不在ケースのみ述語なし）。`type` の分類で、二つのケースの `as` に共通の値がある仕様（`boolean?` の `as true` と `as boolean` など）は拒否する（診断は作業 #736）
+     * @spec.rule ケース判定 `Classify.decidedBy`: (1) 対象 1 つ、(2) 全ケースが型決定の `as`（`as else`/`as none` 含む）を持つ、(3) 書いた型がケース間で全異なる、の 3 条件を満たせば `type`、それ以外は `predicate`（不在ケースのみ述語なし）。`type` の分類で、二つのケースの `as` に共通の値がある仕様（`boolean?` の `as true` と `as boolean` など）は拒否する（`CLS_REQ12`）
      * @spec.rule フォールバックケース `as else`（高々 1 つ `CLS_REQ1`、違反 `CLS_REQ7`）は残りが型で決まるとき（型決定分類、または `T?` で他全ケース `T? as T`）かつ残りが空でないときのみ可。不在ケース `as none`（高々 1 つ `CLS_REQ1`、`as else` 併記不可 `CLS_REQ7`、違反 `CLS_REQ8`）は値/op 分類で対象 `T?` かつ他全ケース `T? as T` のみ可（`Classify.absent` に記録）
      * @spec.rule `match` アーム: 全ケースを重複・漏れなくちょうど 1 アームで受ける（`MATCH_REQ2`、`else` が受けるケース 0 個は `MATCH_REQ8`、`SYN_REQ3` で読めなかったアームがある場合は不足の `MATCH_REQ2` を抑止）
      */

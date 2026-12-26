@@ -1,0 +1,27 @@
+// CLS_REQ12（ANALYZER_REQ105）: 型で決まる分類の、二つのケースの as に、共通の値がある。位置は、後に書いたケースの as の後ろの型
+namespace a {
+  state flag: nullable<boolean>;
+  fn find(): boolean?;
+  classify Wide of boolean? {
+    Yes: boolean? as true;
+    Any: boolean? as boolean;          // ERROR: CLS_REQ12
+  }
+  classify Narrow of boolean? {
+    Any: boolean? as boolean;
+    Yes: boolean? as true;             // ERROR: CLS_REQ12
+    No: boolean? as false;             // ERROR: CLS_REQ12
+  }
+  classify WithRest of boolean? {
+    No: boolean? as false;
+    Any: boolean? as boolean;          // ERROR: CLS_REQ12
+    Unset: boolean? as else;
+  }
+  classify OfOp of find {
+    Yes: find as true;
+    Any: find as boolean;              // ERROR: CLS_REQ12
+  }
+  classify OfState of flag {
+    Yes: flag as true;
+    Any: flag as boolean;              // ERROR: CLS_REQ12
+  }
+}

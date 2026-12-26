@@ -933,6 +933,9 @@ func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) buil
 		a.lowerNoneCase(s, c, &rest)
 		a.lowerElseCase(s, c, &rest)
 		c.DecidedBy = a.decidedBy(c)
+		if c.DecidedBy == ir.DecidedType {
+			a.checkDisjointCases(s, c, decorated)
+		}
 	}
 	// ケースの前のデコレータ。c.Cases はもう伸びないので要素を指せる
 	for i, cs := range decorated {
@@ -941,6 +944,32 @@ func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) buil
 		}
 	}
 	return c
+}
+
+// checkDisjointCases は CLS_REQ12（型で決まる分類の、前のケースと共通の値があるケース）を検査する。
+// 書いた型は互いに異なるので、共通の値があるのは「値がある」ケースと、値を細かく分けるケースの組だけ。written は c.Cases と同じ並び。
+func (a *analyzer) checkDisjointCases(s *symbol, c *ir.Classify, written []*ast.ClassifyCase) {
+	present, divided := "", ""
+	for i, cs := range written {
+		for _, as := range c.Cases[i].As {
+			other := ""
+			switch as.By {
+			case ir.NarrowPresence:
+				present, other = cs.Name.Name, divided
+			case ir.NarrowVariant, ir.NarrowLiteral:
+				divided, other = cs.Name.Name, present
+			}
+			if other == "" {
+				continue
+			}
+			for _, ct := range cs.As {
+				if ct != nil && ct.Type != nil {
+					a.errorf("CLS_REQ12", ct.Type.NodeSpan(), "classify %s のケース %s は、前に書いたケース %s と、共通の値を持つ（型で決まる分類では、どの値も、当たるケースは一つまで。残りの値を受けるなら as else と書く）", s.fqn, cs.Name.Name, other)
+					break
+				}
+			}
+		}
+	}
 }
 
 // lowerExceptionCase は例外の分類のケース（CLS_REQ10 / CLS_REQ1）。例外ユニオンは展開する。

@@ -1,0 +1,23 @@
+// CLS_REQ12（ANALYZER_REQ105）に当たらない: ケースどうしに、共通の値がない分類と、述語で決まる分類
+namespace a {
+  model M { id: string; }
+  classify Split of boolean? {
+    Yes: boolean? as true;
+    No: boolean? as false;
+    Unset: boolean? as else;
+  }
+  classify Present of boolean? {
+    Some: boolean? as boolean;
+    Gone: boolean? as none;
+  }
+  classify Rest of M? {
+    Some: M? as M;
+    Gone: M? as else;
+  }
+  // as のないケースがあるので、述語で決まる
+  classify ByPredicate of boolean? {
+    Yes: boolean? as true;
+    Any: boolean? as boolean;
+    Other;
+  }
+}
