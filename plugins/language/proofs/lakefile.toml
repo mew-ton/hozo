@@ -1,0 +1,5 @@
+name = "hozo-proofs"
+defaultTargets = ["Hozo"]
+
+[[lean_lib]]
+name = "Hozo"

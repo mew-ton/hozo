@@ -424,6 +424,19 @@ pub struct ValidFiniteDeclsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidNarrowedCyclesCases は、op hozo.analyzer.validNarrowedCycles の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidNarrowedCyclesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidNarrowedCyclesCase;
+}
+
+/// ValidNarrowedCyclesCase は、op hozo.analyzer.validNarrowedCycles の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidNarrowedCyclesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// BuiltCases は、op hozo.analyzer.built の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait BuiltCases {
     /// ok は、正常に終わるケース。
@@ -540,6 +553,19 @@ pub trait ValidExceptionCasesCases {
 
 /// ValidExceptionCasesCase は、op hozo.analyzer.validExceptionCases の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidExceptionCasesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidDisjointCasesCases は、op hozo.analyzer.validDisjointCases の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidDisjointCasesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidDisjointCasesCase;
+}
+
+/// ValidDisjointCasesCase は、op hozo.analyzer.validDisjointCases の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidDisjointCasesCase {
     pub names: crate::generated::Names,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
@@ -834,6 +860,7 @@ pub trait LeafCases {
     fn valid_override_types(&self) -> &dyn ValidOverrideTypesCases;
     fn valid_override_shapes(&self) -> &dyn ValidOverrideShapesCases;
     fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases;
+    fn valid_narrowed_cycles(&self) -> &dyn ValidNarrowedCyclesCases;
     fn built(&self) -> &dyn BuiltCases;
     fn valid_exception_shapes(&self) -> &dyn ValidExceptionShapesCases;
     fn valid_classify_subjects(&self) -> &dyn ValidClassifySubjectsCases;
@@ -843,6 +870,7 @@ pub trait LeafCases {
     fn valid_case_types(&self) -> &dyn ValidCaseTypesCases;
     fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases;
     fn valid_exception_cases(&self) -> &dyn ValidExceptionCasesCases;
+    fn valid_disjoint_cases(&self) -> &dyn ValidDisjointCasesCases;
     fn valid_narrowed_types(&self) -> &dyn ValidNarrowedTypesCases;
     fn valid_results(&self) -> &dyn ValidResultsCases;
     fn valid_transitions(&self) -> &dyn ValidTransitionsCases;
@@ -1188,6 +1216,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
+    s.case("hozo.analyzer.validNarrowedCycles/OK", || {
+        let k = c.valid_narrowed_cycles().ok();
+        let got = leaves.valid_narrowed_cycles(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
     s.case("hozo.analyzer.built/OK", || {
         let k = c.built().ok();
         let got = leaves.built(&*k.calls, &k.names);
@@ -1271,6 +1309,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validExceptionCases/OK", || {
         let k = c.valid_exception_cases().ok();
         let got = leaves.valid_exception_cases(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validDisjointCases/OK", || {
+        let k = c.valid_disjoint_cases().ok();
+        let got = leaves.valid_disjoint_cases(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

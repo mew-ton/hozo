@@ -1110,6 +1110,32 @@ impl ValidFiniteDeclsCases for Cases {
     }
 }
 
+impl ValidNarrowedCyclesCases for Cases {
+    /// 自分を絞り込んだ型を、フィールドに持つ model: その名前が、TYPE_REQ25。
+    fn ok(&self) -> ValidNarrowedCyclesCase {
+        ValidNarrowedCyclesCase {
+            names: names(
+                "classify K of A? { No: A? as none; Yes: A? as A; }\nmodel A { a: A? on K.Yes; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ25", PATH)), (2, "A"))),
+        }
+    }
+}
+
+impl ValidDisjointCasesCases for Cases {
+    /// 前に書いたケースと、共通の値があるケース: `as` の後ろの型が、CLS_REQ12。
+    fn ok(&self) -> ValidDisjointCasesCase {
+        ValidDisjointCasesCase {
+            names: names(
+                "classify C of boolean? { Yes: boolean? as true;\n  Any: boolean? as boolean; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "CLS_REQ12", PATH)), (2, "boolean"))),
+        }
+    }
+}
+
 impl ValidOverrideShapesCases for Cases {
     /// 何も変えない `override`: そのフィールドの名前が、TYPE_REQ15。
     fn ok(&self) -> ValidOverrideShapesCase {
@@ -1359,6 +1385,12 @@ impl LeafCases for Cases {
     fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases {
         self
     }
+    fn valid_narrowed_cycles(&self) -> &dyn ValidNarrowedCyclesCases {
+        self
+    }
+    fn valid_disjoint_cases(&self) -> &dyn ValidDisjointCasesCases {
+        self
+    }
     fn valid_override_shapes(&self) -> &dyn ValidOverrideShapesCases {
         self
     }
@@ -1435,6 +1467,9 @@ impl RuleExamples for Cases {
     }
     fn type_req18(&self) -> ParseError {
         error("TYPE_REQ18")
+    }
+    fn type_req25(&self) -> ParseError {
+        error("TYPE_REQ25")
     }
     fn type_req17(&self) -> ParseError {
         error("TYPE_REQ17")
@@ -1606,6 +1641,9 @@ impl RuleExamples for Cases {
     }
     fn cls_req11(&self) -> ParseError {
         error("CLS_REQ11")
+    }
+    fn cls_req12(&self) -> ParseError {
+        error("CLS_REQ12")
     }
     fn union_req1(&self) -> ParseError {
         error("UNION_REQ1")

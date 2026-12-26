@@ -2649,6 +2649,23 @@ pub trait Requirements {
     /// 配線が呼ぶ op は、呼び出しの名前が指す op。
     /// 指している設計: hozo.analyzer.built
     fn analyzer_req103(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req104 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ104: 絞り込んだ型から、自分に戻る宣言は、宣言ごとに、診断にする: 重要度は error、コードは `TYPE_REQ25`、位置は、宣言の名前。
+    ///
+    /// - 宣言は、`Requirement.ANALYZER_REQ39` の model と union。その場で書いた model は、それを書いた union として数える。
+    /// - 当たる宣言は、`fields`、`index` の `value`、`arms` のどれかの型が、`CaseType` を通って model か union を指し、そこから
+    ///   宣言を辿って、自分に着くもの。
+    /// - 型が指す宣言は、`OptionalType`、`ArrayType`、`CaseType` の中の `RefType` が指す宣言。代わり（`language.IRSpec.Missing`）を
+    ///   含む型は、どの宣言も指さない。
+    /// - 診断の並びは、宣言の順（`Requirement.ANALYZER_REQ39`）で、`Requirement.ANALYZER_REQ39` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validNarrowedCycles、hozo.analyzer.finitenessDiagnostics
+    fn analyzer_req104(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req105 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ105: 型で決まる分類（`Requirement.ANALYZER_REQ43` の `decidedBy` が `type`）の `as T` のうち、前に書いたケースの `as T` と、共通の
+    /// 値があるものは、診断にする: 重要度は error、コードは `CLS_REQ12`、位置は、`T` の型の式の、最初の字句。
+    ///
+    /// - 共通の値があるのは、一方の `by` だけが `presence` のとき。
+    /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ90` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validDisjointCases、hozo.analyzer.caseDiagnostics
+    fn analyzer_req105(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3138,6 +3155,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ103", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req103(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ104", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req104(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ105", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req105(&mut t);
         t.finish();
     });
     s.finish();

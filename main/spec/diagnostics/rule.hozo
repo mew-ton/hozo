@@ -897,6 +897,14 @@ namespace hozo.diagnostics {
     CLS_REQ11;
 
     /**
+     * 型で決まる分類の、どの値も、当たるケースは一つまで。
+     *
+     * 型で決まる分類の二つのケースの `as` に、共通の値がある仕様は、拒否する（`boolean?` の `as true` と `as boolean` など）。
+     */
+    @checkedBy(hozo.compiler.verify)
+    CLS_REQ12;
+
+    /**
      * `match` の対象は、値の分類・op の分類・標準の分類なら値一つ、状態の分類（`match (by C)`）なら書かない。
      *
      * 文法で閉じる。形と分類の照合は、`Rule.MATCH_REQ7`（`match` の形は、分類に合う）。
@@ -1408,6 +1416,15 @@ namespace hozo.diagnostics {
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ24;
+
+    /**
+     * 型をたどって自分に戻る輪の中に、絞り込んだ型（`T on C.K`）を書かない。
+     *
+     * model のフィールド（インデックスの値を含む）と、union のアームの型をたどって、自分に戻る輪の中に、絞り込んだ型がある仕様は、
+     * 拒否する。`T?` と `T[]` を通る輪も、同じ。
+     */
+    @checkedBy(hozo.compiler.verify)
+    TYPE_REQ25;
 
     /**
      * 整数リテラルは、64 ビット符号付きの範囲に収まり、`duration` のリテラルは、ナノ秒で同じ範囲に収まる。
@@ -2102,6 +2119,11 @@ namespace hozo.diagnostics {
   @error(Rule.CLS_REQ11)
   exception LiteralCaseTypeNotDividing;
 
+  /** 前に書いたケースと、共通の値があるケースごとに、一つ。位置は、`as` の後ろの型 */
+  @prd.satisfies(Rule.CLS_REQ12)
+  @error(Rule.CLS_REQ12)
+  exception CaseTypesOverlap;
+
   /**
    * 位置は、`by` の後ろの分類の名前。名前で並べたケースのうち、その分類のケースでないものと、二度並んだものを extra に、どのアームも並べていないケースを missing に入れ、メッセージに示す
    */
@@ -2359,6 +2381,13 @@ namespace hozo.diagnostics {
   @prd.satisfies(Rule.TYPE_REQ24)
   @error(Rule.TYPE_REQ24)
   exception AmbientTypeAtDataPosition;
+
+  /**
+   * 絞り込んだ型から自分に戻る宣言ごとに、一つ。位置は、その宣言の名前。union のアームに、その場で書いた model は、その union の名前
+   */
+  @prd.satisfies(Rule.TYPE_REQ25)
+  @error(Rule.TYPE_REQ25)
+  exception NarrowedTypeInCycle;
 
   /** 位置は、そのリテラル */
   @prd.satisfies(Rule.LIT_REQ1)

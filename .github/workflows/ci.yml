@@ -28,6 +28,17 @@ jobs:
       # IR スキーマおよび自己生成物の一致確認
       - run: make generate
       - run: git diff --exit-code
+  # 言語の主張の証明。未完の証明（sorry）は warning なので、--wfail で失敗にする
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Lean の版は lean-toolchain から elan が選ぶ
+      - run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build --wfail
+        working-directory: plugins/language/proofs
   # 全ファイルの SecretLint 検査
   secretlint:
     runs-on: ubuntu-latest

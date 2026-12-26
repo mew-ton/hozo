@@ -43,6 +43,8 @@ pub trait RuleExamples {
     fn type_req12(&self) -> crate::generated::ParseError;
     /// type_req18 は、ケース TYPE_REQ18 に当たる値。
     fn type_req18(&self) -> crate::generated::ParseError;
+    /// type_req25 は、ケース TYPE_REQ25 に当たる値。
+    fn type_req25(&self) -> crate::generated::ParseError;
     /// type_req17 は、ケース TYPE_REQ17 に当たる値。
     fn type_req17(&self) -> crate::generated::ParseError;
     /// type_req21 は、ケース TYPE_REQ21 に当たる値。
@@ -63,6 +65,8 @@ pub trait RuleExamples {
     fn cls_req8(&self) -> crate::generated::ParseError;
     /// cls_req11 は、ケース CLS_REQ11 に当たる値。
     fn cls_req11(&self) -> crate::generated::ParseError;
+    /// cls_req12 は、ケース CLS_REQ12 に当たる値。
+    fn cls_req12(&self) -> crate::generated::ParseError;
     /// cls_req10 は、ケース CLS_REQ10 に当たる値。
     fn cls_req10(&self) -> crate::generated::ParseError;
     /// union_req1 は、ケース UNION_REQ1 に当たる値。
@@ -300,6 +304,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case TYPE_REQ18, got error {}", err),
         }
     });
+    s.case("hozo.analyzer.Rule/TYPE_REQ25", || {
+        match crate::generated::classify_rule(cases, &x.type_req25()) {
+            Ok(crate::generated::Rule::TypeReq25) => {}
+            Ok(kind) => panic!("want case TYPE_REQ25, got {}", kind.name()),
+            Err(err) => panic!("want case TYPE_REQ25, got error {}", err),
+        }
+    });
     s.case("hozo.analyzer.Rule/TYPE_REQ17", || {
         match crate::generated::classify_rule(cases, &x.type_req17()) {
             Ok(crate::generated::Rule::TypeReq17) => {}
@@ -368,6 +379,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::ClsReq11) => {}
             Ok(kind) => panic!("want case CLS_REQ11, got {}", kind.name()),
             Err(err) => panic!("want case CLS_REQ11, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/CLS_REQ12", || {
+        match crate::generated::classify_rule(cases, &x.cls_req12()) {
+            Ok(crate::generated::Rule::ClsReq12) => {}
+            Ok(kind) => panic!("want case CLS_REQ12, got {}", kind.name()),
+            Err(err) => panic!("want case CLS_REQ12, got error {}", err),
         }
     });
     s.case("hozo.analyzer.Rule/CLS_REQ10", || {
