@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR18。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR19。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR18。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR19。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -328,5 +328,17 @@ namespace hozo.decisions.hozoc {
      */
     @adr.accepted
     CLI_ADR18;
+
+    /**
+     * WASI preview 1 の口のうち、`poll_oneoff` だけは、コマンドラインが書く: 待たずに、頼まれた出来事のすべてを、起きたものとして返す。
+     *
+     * @adr.context `hozo.language.PluginProtocol.Execution` は、プラグインの `sleep` を待たせない。クレート `wasmtime-wasi` 52 の
+     *   `poll_oneoff` は、時計の出来事を、本当に待ち、待たない設定を持たない。決定 CLI_ADR18 は、WASI の口を、`wasmtime-wasi` で渡す。
+     * @adr.consequence `poll_oneoff` の、頼みと出来事の並び（WASI preview 1 の `subscription` と `event`）を、コマンドラインが保つ。
+     *   プラグインが、標準入力の読み込みを待つと、読めるものがなくても、すぐ返る。
+     * @adr.alternative `wasmtime-wasi` の `poll_oneoff` を使う: プラグインの `sleep` が、本当に待つ
+     */
+    @adr.proposed
+    CLI_ADR19;
   }
 }
