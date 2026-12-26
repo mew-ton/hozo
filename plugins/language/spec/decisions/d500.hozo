@@ -489,5 +489,43 @@ namespace hozo.decisions.language {
      */
     @adr.proposed
     LANG_ADR514;
+
+    /**
+     * 分類は、排他: 一つの値が当たるケースは、多くて一つ
+     *
+     * 型で決まる分類（`Classify.decidedBy` が `type`）では、排他であることを、検査が保証する。ケースの `as` の型を、値の集合と
+     * 見て、二つのケースに共通の値がある仕様は、拒否する（誤り）。型が互いに違うことだけでは、足りない。
+     *
+     * 次の `Reply` は、書けない。`true` が、`Yes` にも `Answered` にも当たる。
+     *
+     * ```hozo
+     * classify Reply of boolean? {
+     *   Yes: boolean? as true;
+     *   Answered: boolean? as boolean;
+     * }
+     * ```
+     *
+     * `true` と、それ以外に分けるなら、`as else` で書く。
+     *
+     * ```hozo
+     * classify Reply of boolean? {
+     *   Yes: boolean? as true;
+     *   Other: boolean? as else;
+     * }
+     * ```
+     *
+     * - 型で決まる分類では、`T? as T` は、値がある所のすべてなので、値を細かく分ける `as`（`T? as true` など）と、一緒に書けない。
+     * - ケースを書いた順は、どのケースに当たるかに、関わらない。
+     * - 述語で決まる分類の排他は、検査では分からない。二つ以上の述語が真になった値は、これまでどおり、どのケースにも当たらない
+     *   値として、分類の誤りになる。
+     *
+     * @adr.context 型で決まる分類の条件は、ケースの `as` の型が、互いに違うことだった。型が違っても、値の集合が重なることがあり、
+     *   そのとき、`match` がどのアームに進むかが、決まらない。
+     * @adr.consequence 型で決まる分類の `match` は、どの値でも、進むアームが、多くて一つに決まる。
+     * @adr.alternative 先に書いたケースを優先する: ケースを並べ替えると、意味が変わる。`Answered` に `true` が当たらないなど、
+     *   ケースの名前と、当たる値も、食い違う
+     */
+    @adr.proposed
+    LANG_ADR515;
   }
 }
