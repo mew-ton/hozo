@@ -112,6 +112,7 @@ fn unit(index: i64, transpilers: &[&str]) -> Unit {
         out: format!("gen/{index}"),
         options: vec![],
         scope: vec![],
+        rejected: vec![],
     }
 }
 
@@ -256,6 +257,7 @@ impl LoadCases for Cases {
                             out: "gen/a".to_string(),
                             options: strings(&["go", "go-http"]),
                             scope: strings(&["spec/*.hozo"]),
+                            rejected: vec![],
                         }],
                         options: strings(&["go"]),
                         limits: Limits {
@@ -1930,6 +1932,39 @@ fn unit_shapes() {
         },
     );
     s.case(
+        "拒否した鍵は、空でも、Complete。拒否していない鍵が空なら、Lacking",
+        || {
+            let refused = |keys: &[&str], transpilers: &[&str]| Unit {
+                rejected: strings(keys),
+                ..unit(1, transpilers)
+            };
+            let unnamed = |keys: &[&str]| Unit {
+                namespace: String::new(),
+                ..refused(keys, &["go"])
+            };
+            let unplaced = |keys: &[&str]| Unit {
+                out: String::new(),
+                ..refused(keys, &["go"])
+            };
+            for complete in [
+                unnamed(&["namespace"]),
+                unplaced(&["out"]),
+                refused(&["transpilers"], &[]),
+                refused(&["color"], &["go"]),
+            ] {
+                assert_eq!(filled(&complete), Filled::Complete, "unit: {complete:?}");
+            }
+            for lacking in [
+                unnamed(&["out"]),
+                unplaced(&["namespace"]),
+                refused(&["namespace", "out"], &[]),
+                refused(&["color"], &["go", ""]),
+            ] {
+                assert_eq!(filled(&lacking), Filled::Lacking, "unit: {lacking:?}");
+            }
+        },
+    );
+    s.case(
         "ルートの下のディレクトリは、Inside: 途中で上に出ない .. と、.、余分な / があっても",
         || {
             for out in [
@@ -1986,6 +2021,16 @@ fn unit_shapes() {
             assert_eq!(shape(&placed("../gen")), Shape::Flawed);
             assert_eq!(shape(&placed(".")), Shape::Flawed);
             assert_eq!(shape(&unit(1, &["go", "go-x", "go"])), Shape::Flawed);
+        },
+    );
+    s.case(
+        "拒否した鍵があれば、ほかが正しくても、Flawed",
+        || {
+            let refused = Unit {
+                rejected: strings(&["color"]),
+                ..unit(1, &["go"])
+            };
+            assert_eq!(shape(&refused), Shape::Flawed);
         },
     );
     s.finish();
@@ -2045,6 +2090,17 @@ fn unit_leaves() {
                 case(Config.stray_options(&optioned(&["go", "go-x"], &["go-x", "go"]))),
                 strings(&[])
             );
+        },
+    );
+    s.case(
+        "strayOptions: transpilers を拒否した単位は、空。ほかの鍵を拒否した単位は、transpilers にない名前",
+        || {
+            let refused = |key: &str| Unit {
+                rejected: strings(&[key]),
+                ..optioned(&["go"], &["go", "rust"])
+            };
+            assert_eq!(case(Config.stray_options(&refused("transpilers"))), strings(&[]));
+            assert_eq!(case(Config.stray_options(&refused("color"))), strings(&["rust"]));
         },
     );
     s.case(
