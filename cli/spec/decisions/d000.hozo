@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR19。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR20。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR19。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR20。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -340,5 +340,38 @@ namespace hozo.decisions.hozoc {
      */
     @adr.proposed
     CLI_ADR19;
+
+    /**
+     * `hozoc build` は、設定と仕様の診断に error がなければ、プラグインに頼み、返ったファイルを、最後にまとめて書く。`--no-emit` は、
+     * 終わり方の分類のケースの一つで、その書き出しだけがない。
+     *
+     * ```
+     * val result = transpiled(...);   // 診断と、ファイルの一覧。--no-emit を、知らない
+     * match (result と --no-emit の組 by 終わり方) {
+     *   Misconfigured => 診断を出す;              // 設定か、マニフェストに、error がある
+     *   Failed        => 診断を出す;              // 仕様か、プラグインの診断に、error がある
+     *   Checked       => warning を出す;          // error がなく、--no-emit
+     *   Emitted       => ファイルを書き、warning を出す;   // error がなく、--no-emit でない
+     * }
+     * ```
+     *
+     * - `--no-emit` を見るのは、分類の述語だけ。いまの分類 `Verdict` の `Passed` が、`Checked` と `Emitted` に分かれる。
+     * - `transpiled` は、コマンドラインの配線。ツールの op を、順に呼ぶ: `apps/transpile` で要求を組み立て、`hozo.plugin_host.ask` で、
+     *   語彙のプラグインの検査（`read`）と、トランスパイラの出力（`emit`）を頼み、`apps/transpile` で応答のファイルを確かめる。
+     * - `hozo.plugin_host.ask` の例外（`Crashed`、`MalformedOutput`）は、そのまま投げる: 終了コードは 70
+     *   （`cli.contracts.Run.Outcome`）。
+     * - `--no-emit` を必須にする決まり（決定 CLI_ADR8）は、この配線を `build` につないだときに、なくす。
+     *
+     * @adr.context プラグインは、ファイルを書かず、応答で返す（`hozo.language.PluginProtocol.RequestsAndResponseShape`）。書くのは、
+     *   本体だけ（`hozo.language.PluginProtocol.Trust`）。`--no-emit` も、プラグインに同じことを頼む
+     *   （`hozo.language.PluginProtocol.Execution`）。ツールの op を呼ぶのは、コマンドライン（決定 REPO_ADR140）。
+     * @adr.consequence `--no-emit` の有無で、診断は変わらない。error のある実行は、ファイルを一つも書かない。
+     * @adr.alternative `read` だけを、先に `--no-emit` につなぐ: `emit` がそろうまで、`--no-emit` が、トランスパイラの診断を出さない
+     * @adr.alternative `--no-emit` のとき、ファイルの一覧を空にして返す: プラグインに頼む所が、フラグを知る
+     * @adr.alternative ケースを増やさず、`Passed` の先で `--no-emit` を見て分ける: 振る舞いの違いが、分類に現れない
+     */
+    @adr.amends(Decision000.CLI_ADR8)
+    @adr.proposed
+    CLI_ADR20;
   }
 }
