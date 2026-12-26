@@ -6,7 +6,7 @@ use hozo_common::generated::Diagnostic;
 use hozo_runtime::cli::{Failure, Presenter, Shown};
 
 use crate::diagnostics::is_error;
-use crate::generated::{CheckFailed, CheckResult, ConfigInvalid};
+use crate::generated::{CheckFailed, CheckResult, ConfigInvalid, OutputConflict};
 
 pub(crate) struct Text;
 
@@ -25,7 +25,7 @@ impl Presenter for Text {
         }
     }
 
-    /// 例外診断と件数行を出す（宣言外の誤りは `hozoc: <誤り>`）。
+    /// 例外診断と件数行を出す（プラグインのせいの例外は `hozoc: <例外>: <プラグイン>: <理由>`、宣言外の誤りは `hozoc: <誤り>`）。
     fn present_error(
         &self,
         w: &mut dyn Write,
@@ -37,9 +37,27 @@ impl Presenter for Text {
             report(w, &e.diagnostics)
         } else if let Some(e) = failure.error.downcast_ref::<CheckFailed>() {
             report(w, &e.diagnostics)
+        } else if let Some(e) = failure.error.downcast_ref::<OutputConflict>() {
+            report(w, &e.diagnostics)
+        } else if let Some((plugin, reason)) = blamed(failure) {
+            writeln!(w, "hozoc: {}: {plugin}: {reason}", failure.error)
         } else {
             writeln!(w, "hozoc: {}", failure.error)
         }
+    }
+}
+
+/// プラグインのせいの例外の、プラグインの名前と、理由。
+fn blamed<'a>(failure: &'a Failure<'_>) -> Option<(&'a str, &'a str)> {
+    let error = &failure.error;
+    if let Some(e) = error.downcast_ref::<hozo_plugin_host::generated::Crashed>() {
+        Some((&e.plugin, &e.reason))
+    } else if let Some(e) = error.downcast_ref::<hozo_plugin_host::generated::MalformedOutput>() {
+        Some((&e.plugin, &e.reason))
+    } else if let Some(e) = error.downcast_ref::<hozo_transpile::generated::MalformedOutput>() {
+        Some((&e.plugin, &e.reason))
+    } else {
+        None
     }
 }
 

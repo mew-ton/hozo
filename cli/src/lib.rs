@@ -20,11 +20,17 @@ pub use sandbox::{cache_dir, Sandbox};
 /// 葉と、分類の述語の実装。
 pub struct Cli;
 
+/// 差し替えられるツール: 解析、リンター、プラグインの実行。
+pub struct Tools {
+    pub analyzer: Rc<dyn generated::HozoAnalyzerOps>,
+    pub linter: Rc<dyn generated::HozoLintOps>,
+    pub host: Rc<dyn generated::HozoPluginHostOps>,
+}
+
 /// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は `env` からだけ読む）。
 pub fn run(
     cwd: &Path,
-    analyzer: Rc<dyn generated::HozoAnalyzerOps>,
-    linter: Rc<dyn generated::HozoLintOps>,
+    tools: Tools,
     args: &[String],
     env: &dyn Fn(&str) -> Option<String>,
     stdout: &mut dyn Write,
@@ -34,9 +40,11 @@ pub fn run(
         Rc::new(Cli),
         Rc::new(files::Files::new(cwd)),
         Rc::new(Cli),
-        analyzer,
+        tools.analyzer,
         Rc::new(hozo_config::ops()),
-        linter,
+        tools.linter,
+        tools.host,
+        Rc::new(hozo_transpile::ops()),
     );
     generated::rust_cli::main(&ops, &text::Text, args, env, stdout, stderr)
 }
@@ -49,6 +57,46 @@ impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {
         projects: &Vec<hozo_analyzer::generated::ProjectFiles>,
     ) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error> {
         hozo_analyzer::generated::Impl::analyze(self, files, vocabulary, projects)
+    }
+
+    fn view(
+        &self,
+        program: &hozo_ir::generated::Program,
+        namespaces: &hozo_ir::generated::NamespaceConfigs,
+        output: &hozo_analyzer::generated::Output,
+    ) -> Result<hozo_ir::generated::OutputView, hozo_runtime::Error> {
+        hozo_analyzer::generated::Impl::view(self, program, namespaces, output)
+    }
+}
+
+impl generated::HozoPluginHostOps for hozo_plugin_host::generated::Impl {
+    fn ask(
+        &self,
+        plugins: &Vec<hozo_plugin_host::generated::Plugin>,
+        spec: &hozo_ir::generated::Spec,
+        orders: &Vec<hozo_plugin_host::generated::Order>,
+        files: &Vec<String>,
+    ) -> Result<hozo_plugin_host::generated::Outcome, hozo_runtime::Error> {
+        hozo_plugin_host::generated::Impl::ask(self, plugins, spec, orders, files)
+    }
+}
+
+impl generated::HozoTranspileOps for hozo_transpile::generated::Impl {
+    fn requests(
+        &self,
+        spec: &hozo_ir::generated::Spec,
+        views: &Vec<hozo_ir::generated::OutputView>,
+        carriers: &Vec<hozo_transpile::generated::Carrier>,
+    ) -> Result<Vec<hozo_transpile::generated::Request>, hozo_runtime::Error> {
+        hozo_transpile::generated::Impl::requests(self, spec, views, carriers)
+    }
+
+    fn collected(
+        &self,
+        views: &Vec<hozo_ir::generated::OutputView>,
+        answers: &Vec<hozo_transpile::generated::Answer>,
+    ) -> Result<hozo_transpile::generated::Collected, hozo_runtime::Error> {
+        hozo_transpile::generated::Impl::collected(self, views, answers)
     }
 }
 
@@ -155,5 +203,15 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         faults: &Vec<String>,
     ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
         hozo_config::generated::Impl::misread(self, loaded, reach, faults)
+    }
+
+    fn outputs(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        manifests: &Vec<SourceFile>,
+        scoped: &Vec<hozo_config::generated::Scoped>,
+        declared: &Vec<hozo_config::generated::Declared>,
+    ) -> Result<hozo_config::generated::Outputs, hozo_runtime::Error> {
+        hozo_config::generated::Impl::outputs(self, loaded, manifests, scoped, declared)
     }
 }

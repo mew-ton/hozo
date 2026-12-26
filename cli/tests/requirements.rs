@@ -18,10 +18,45 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use hozo_analyzer::generated::{Analysis, ProjectFiles};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{Namespace, Program};
+use hozo_ir::generated::{NamespaceConfigs, OutputView, Spec};
+use hozo_ir::plugin::{EmitResponse, File, OutputResult, TranspilerResult};
 use hozo_lint::generated::{Emitting, Level, Limits, Setting, Target};
+use hozo_plugin_host::generated::{Answer, Crashed, MalformedOutput, Order, Plugin};
 use hozo_runtime::testing::Suite;
 use hozoc::generated::rust_design::{run_requirements, Requirements};
-use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake};
+use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake, HozoPluginHostOpsFake};
+use hozoc::generated::HozoAnalyzerOps;
+
+/// プラグインの実行（`hozo.plugin_host.ask`）に渡ったもの。
+type Sent = (Vec<Plugin>, Spec, Vec<Order>, Vec<String>);
+
+/// プラグインの実行（`hozo.plugin_host.ask`）が返すもの。
+type Asked = hozo_plugin_host::generated::Outcome;
+
+/// 解析のにせもの: `analyze` は、言われたものを返し、`view` は、ほんもの。
+struct Analyzer {
+    fake: HozoAnalyzerOpsFake,
+}
+
+impl HozoAnalyzerOps for Analyzer {
+    fn analyze(
+        &self,
+        files: &Vec<SourceFile>,
+        vocabulary: &Vec<SourceFile>,
+        projects: &Vec<ProjectFiles>,
+    ) -> Result<Analysis, hozo_runtime::Error> {
+        self.fake.analyze(files, vocabulary, projects)
+    }
+
+    fn view(
+        &self,
+        program: &Program,
+        namespaces: &NamespaceConfigs,
+        output: &hozo_analyzer::generated::Output,
+    ) -> Result<OutputView, hozo_runtime::Error> {
+        hozo_analyzer::ops().view(program, namespaces, output)
+    }
+}
 
 /// 一時のプロジェクト: 作業ディレクトリ `root` と、その親 `top`（作業ディレクトリの外に、ファイルを置くため）。捨てるときに、消す。
 struct Project {
@@ -31,6 +66,12 @@ struct Project {
     plugin_path: RefCell<Option<String>>,
     /// 解析のにせものが返す IR の版。なければ、`ir_version()`。
     version: RefCell<Option<String>>,
+    /// プラグインの実行のにせものが返すもの。
+    asked: RefCell<Asked>,
+    /// プラグインの実行のにせものが投げる例外。あれば、`asked` は、返さない。
+    crashed: RefCell<Option<Crashed>>,
+    /// プラグインの実行のにせものが投げる、応答の形の例外。
+    malformed: RefCell<Option<MalformedOutput>>,
 }
 
 impl Project {
@@ -47,7 +88,24 @@ impl Project {
             root,
             plugin_path: RefCell::new(None),
             version: RefCell::new(None),
+            asked: RefCell::new(no_answers()),
+            crashed: RefCell::new(None),
+            malformed: RefCell::new(None),
         }
+    }
+
+    /// プラグインの実行のにせもの。
+    fn host(&self) -> Rc<HozoPluginHostOpsFake> {
+        let host = Rc::new(HozoPluginHostOpsFake::default());
+        match (
+            self.crashed.borrow().clone(),
+            self.malformed.borrow().clone(),
+        ) {
+            (Some(crashed), _) => host.ask.throws(crashed),
+            (_, Some(malformed)) => host.ask.throws(malformed),
+            _ => host.ask.returns(self.asked.borrow().clone()),
+        }
+        host
     }
 
     /// 環境変数 `HOZO_PLUGIN_PATH` を、`value` にする。
@@ -111,10 +169,14 @@ impl Project {
         let args = ["build".to_string(), "--no-emit".to_string()];
         let mut stdout: Vec<u8> = Vec::new();
         let mut stderr: Vec<u8> = Vec::new();
+        let host = self.host();
         let code = hozoc::run(
             &self.root,
-            Rc::new(hozo_analyzer::ops()),
-            Rc::new(hozo_lint::ops()),
+            hozoc::Tools {
+                analyzer: Rc::new(hozo_analyzer::ops()),
+                linter: Rc::new(hozo_lint::ops()),
+                host: host.clone(),
+            },
             &args,
             &|name| match name {
                 "HOZO_PLUGIN_PATH" => self.plugin_path.borrow().clone(),
@@ -131,6 +193,7 @@ impl Project {
             vocabulary: vec![],
             projects: vec![],
             linted: vec![],
+            asked: host.ask.calls(),
         }
     }
 
@@ -159,9 +222,11 @@ impl Project {
         unreadable: Vec<String>,
         linted: Vec<Diagnostic>,
     ) -> Outcome {
-        let analyzer = Rc::new(HozoAnalyzerOpsFake::default());
+        let analyzer = Rc::new(Analyzer {
+            fake: HozoAnalyzerOpsFake::default(),
+        });
         let version = self.version.borrow().clone();
-        analyzer.analyze.returns(Analysis {
+        analyzer.fake.analyze.returns(Analysis {
             program: Program {
                 version: version.unwrap_or_else(ir_version),
                 ..analyzed_program()
@@ -174,10 +239,14 @@ impl Project {
         let args: Vec<String> = args.iter().map(ToString::to_string).collect();
         let mut stdout: Vec<u8> = Vec::new();
         let mut stderr: Vec<u8> = Vec::new();
+        let host = self.host();
         let code = hozoc::run(
             &self.root,
-            analyzer.clone(),
-            linter.clone(),
+            hozoc::Tools {
+                analyzer: analyzer.clone(),
+                linter: linter.clone(),
+                host: host.clone(),
+            },
             &args,
             &|name| match name {
                 "HOZO_PLUGIN_PATH" => self.plugin_path.borrow().clone(),
@@ -186,7 +255,7 @@ impl Project {
             &mut stdout,
             &mut stderr,
         );
-        let calls = analyzer.analyze.calls();
+        let calls = analyzer.fake.analyze.calls();
         Outcome {
             code,
             stdout: String::from_utf8(stdout).unwrap(),
@@ -198,6 +267,7 @@ impl Project {
                 .collect(),
             projects: calls.into_iter().map(|(_, _, projects)| projects).collect(),
             linted: linter.lint.calls(),
+            asked: host.ask.calls(),
         }
     }
 }
@@ -220,6 +290,64 @@ struct Outcome {
     vocabulary: Vec<Vec<SourceFile>>,
     projects: Vec<Vec<ProjectFiles>>,
     linted: Vec<(Program, Limits, Vec<Setting>, Emitting)>,
+    /// プラグインの実行が呼ばれるたびに受け取った、プラグイン、仕様、送る `emit`、読んだファイルのパス。
+    asked: Vec<Sent>,
+}
+
+/// 単位（名前空間と `out`）を並べた設定と、トランスパイラ `go` のプラグイン `golang` と、名前空間 `a`、`b` の仕様のファイル。
+fn emitting(units: &[(&str, &str)]) -> Project {
+    let unit = |(namespace, out): &(&str, &str)| {
+        format!(
+            "\n[[emit]]\nnamespace = \"{namespace}\"\ntranspilers = [\"go\"]\nout = \"{out}\"\n"
+        )
+    };
+    let units: Vec<String> = units.iter().map(unit).collect();
+    let p = Project::new();
+    p.file(
+        "hozo.toml",
+        &format!("[hozo]\nplugin_dirs = [\"plugins\"]\n{}", units.concat()),
+    )
+    .manifest("plugins/golang/hozo-plugin.toml", GO)
+    .file("plugins/golang/spec/v.hozo", "namespace go {}\n")
+    .file(
+        "a.hozo",
+        "namespace a {\n  /** m */\n  export model M { x: string; }\n}\n",
+    )
+    .file(
+        "b.hozo",
+        "namespace b {\n  /** m */\n  export model M { x: string; }\n}\n",
+    );
+    p
+}
+
+/// `order` への応答: 出力ごとに、トランスパイラ `go` が、`files`（`path` と `content`）を返した。
+fn answered(order: &Order, files: &[&[(&str, &str)]]) -> Answer {
+    let result = |files: &&[(&str, &str)]| OutputResult {
+        results: vec![TranspilerResult {
+            files: files
+                .iter()
+                .map(|(path, content)| File {
+                    path: path.to_string(),
+                    content: content.to_string(),
+                })
+                .collect(),
+            warnings: vec![],
+            errors: None,
+        }],
+    };
+    Answer {
+        order: order.clone(),
+        response: EmitResponse {
+            outputs: files.iter().map(result).collect(),
+        },
+    }
+}
+
+fn no_answers() -> Asked {
+    Asked {
+        answers: vec![],
+        diagnostics: vec![],
+    }
 }
 
 impl Outcome {
@@ -1953,6 +2081,10 @@ impl Requirements for Cli {
                 "MAN_REQ2 の error と、ほかの error",
                 vec![coded(Error, "MAN_REQ2"), coded(Error, "TYPE_REQ1")],
             ),
+            (
+                "CFG_REQ1 の error と、CFG_REQ10 の error",
+                vec![coded(Error, "CFG_REQ1"), coded(Error, "CFG_REQ10")],
+            ),
         ];
         let failed: &[(&str, Vec<Diagnostic>)] = &[
             ("SYN_REQ3 の error", vec![coded(Error, "SYN_REQ3")]),
@@ -1975,6 +2107,21 @@ impl Requirements for Cli {
             (
                 "コードが CFG_REQ で始まらない error（CFG-7）",
                 vec![coded(Error, "CFG-7")],
+            ),
+            (
+                "CFG_REQ1 の error と、ほかの error",
+                vec![coded(Error, "CFG_REQ1"), coded(Error, "SYN_REQ3")],
+            ),
+        ];
+        let conflicted: &[(&str, Vec<Diagnostic>)] = &[
+            ("CFG_REQ1 の error", vec![coded(Error, "CFG_REQ1")]),
+            (
+                "CFG_REQ1 の error 二つと、warning",
+                vec![
+                    coded(Error, "CFG_REQ1"),
+                    coded(Warning, "SYN_REQ3"),
+                    coded(Error, "CFG_REQ1"),
+                ],
             ),
         ];
         for (name, diagnostics) in passed {
@@ -2004,6 +2151,18 @@ impl Requirements for Cli {
                     assert_eq!(got.code, 1, "{got:?}");
                     assert_eq!(got.stdout, "", "{got:?}");
                     assert_ne!(got.stderr, "", "{got:?}");
+                },
+            );
+        }
+
+        for (name, diagnostics) in conflicted {
+            t.case(
+                &format!("Conflicted（例外 OutputConflict、3）: {name}"),
+                || {
+                    let got = Project::new().build(diagnostics.clone());
+                    assert_eq!(got.code, 3, "{got:?}");
+                    assert_eq!(got.stdout, "", "{got:?}");
+                    assert!(got.stderr.contains("error[CFG_REQ1]"), "{got:?}");
                 },
             );
         }
@@ -2562,6 +2721,239 @@ impl Requirements for Cli {
                 assert_eq!(lines[3], "3 errors, 0 warnings", "{got:?}");
             },
         );
+    }
+
+    fn cli_req17(&self, t: &mut Suite) {
+        use Severity::{Error, Warning};
+        const VOCABULARY: &str = "hozo:plugin/golang/spec/v.hozo";
+
+        /// 送った `emit` の、出力ごとの、トランスパイラ、名前空間、置き場、対象のファイル。
+        fn outputs(order: &Order) -> Vec<(Vec<String>, &str, &str, Vec<&str>)> {
+            let outputs = order.request.outputs.iter();
+            outputs
+                .map(|output| {
+                    let view = &output.view;
+                    let files = view.files.iter().map(String::as_str).collect();
+                    (
+                        output.transpilers.clone(),
+                        view.viewer.as_str(),
+                        view.config.dir.as_str(),
+                        files,
+                    )
+                })
+                .collect()
+        }
+        /// 一度走らせて、送った `emit` を取り、その応答を `files`（出力ごとの `path` と `content`）にして、もう一度走らせる。
+        fn rerun(p: &Project, files: &[&[(&str, &str)]]) -> Outcome {
+            let first = p.build_whole();
+            let order = &first.asked[0].2[0];
+            p.asked.borrow_mut().answers = vec![answered(order, files)];
+            p.build_whole()
+        }
+
+        t.case(
+            "error がなければ、一度、頼む。渡すもの",
+            || {
+                let got = emitting(&[("b", "gen/b"), ("a", "gen/a")]).build_whole();
+                got.assert_passed("0 errors, 0 warnings\n");
+                assert_eq!(got.asked.len(), 1, "{got:?}");
+                let (plugins, spec, orders, files) = &got.asked[0];
+                let golang = Plugin {
+                    name: "golang".to_string(),
+                    manifest: "plugins/golang/hozo-plugin.toml".to_string(),
+                    wasm: "plugins/golang/plugin.wasm".to_string(),
+                    namespaces: vec![],
+                };
+                assert_eq!(plugins, &vec![golang.clone()]);
+                assert_eq!(spec.version, ir_version());
+                let names: Vec<&str> = spec
+                    .program
+                    .namespaces
+                    .iter()
+                    .map(|n| n.name.as_str())
+                    .collect();
+                assert_eq!(names, ["", "a", "b", "go"]);
+                let dirs = |name: &str| -> Vec<(i64, &str)> {
+                    let configs = spec.namespaces.0[name].iter();
+                    configs
+                        .map(|config| (config.index, config.dir.as_str()))
+                        .collect()
+                };
+                assert_eq!(spec.namespaces.0.len(), 2);
+                assert_eq!(
+                    (dirs("a"), dirs("b")),
+                    (vec![(2, "gen/a")], vec![(1, "gen/b")])
+                );
+                assert_eq!(files, &["a.hozo", "b.hozo", VOCABULARY]);
+                assert_eq!(orders.len(), 1);
+                assert_eq!(orders[0].plugin, golang);
+                assert_eq!(orders[0].request.protocol, ir_version());
+                assert_eq!(&orders[0].request.spec, spec);
+                let read = vec!["a.hozo", "b.hozo", VOCABULARY];
+                let go = vec!["go".to_string()];
+                assert_eq!(
+                    outputs(&orders[0]),
+                    [
+                        (go.clone(), "b", "gen/b", read.clone()),
+                        (go, "a", "gen/a", read)
+                    ]
+                );
+            },
+        );
+        t.case("出力は、単位の順に、名前空間を、IR の順に。対象のファイルは、in に合うものと、語彙のファイル", || {
+            let p = emitting(&[]);
+            p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"b\"\ntranspilers = [\"go\"]\nout = \"gen/b\"\nin = [\"b.hozo\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen/a\"\n")
+                .file("a.hozo", "namespace a.x {\n  /** m */\n  export model M { x: string; }\n}\nnamespace a {\n  /** m */\n  export model M { x: string; }\n}\n");
+            let got = p.build_whole();
+            got.assert_passed("0 errors, 0 warnings\n");
+            let go = vec!["go".to_string()];
+            let read = vec!["a.hozo", "b.hozo", VOCABULARY];
+            assert_eq!(
+                outputs(&got.asked[0].2[0]),
+                [
+                    (go.clone(), "b", "gen/b", vec!["b.hozo", VOCABULARY]),
+                    (go.clone(), "a", "gen/a", read.clone()),
+                    (go, "a.x", "gen/a/x", read),
+                ]
+            );
+        });
+        t.case("error があれば、頼まない", || {
+            let asked = |parsed: Vec<Diagnostic>| {
+                let got = emitting(&[("a", "gen/a")]).build(parsed);
+                (got.code, got.asked.len())
+            };
+            assert_eq!(asked(vec![coded(Warning, "SYN_REQ3")]), (0, 1));
+            assert_eq!(asked(vec![coded(Error, "SYN_REQ3")]), (1, 0));
+            assert_eq!(asked(vec![coded(Error, "CFG_REQ1")]), (3, 0));
+            let p = emitting(&[("a", "gen/a")]);
+            p.file(
+                "hozo.toml",
+                "[hozo]\nplugin_dirs = [\"plugins\"]\nunknown = 1\n",
+            );
+            let got = p.build(vec![]);
+            assert_eq!((got.code, got.asked.len()), (2, 0), "{got:?}");
+        });
+        t.case(
+            "プラグインの診断は、設定と仕様の診断と合わせて、並べる",
+            || {
+                let p = emitting(&[("a", "gen/a")]);
+                p.asked.borrow_mut().diagnostics = vec![
+                    warning("PLG_REQ4", "go: 後", Some("b.hozo"), at(1, 1)),
+                    warning("GO_REQ1", "前", Some("a.hozo"), at(1, 1)),
+                ];
+                let got = p.build(vec![warning("DOC_REQ1", "中", Some("a.hozo"), at(2, 1))]);
+                got.assert_passed(
+                    "a.hozo:1:1: warning[GO_REQ1]: 前\n\
+                 a.hozo:2:1: warning[DOC_REQ1]: 中\n\
+                 b.hozo:1:1: warning[PLG_REQ4]: go: 後\n\
+                 0 errors, 3 warnings\n",
+                );
+                p.asked.borrow_mut().diagnostics =
+                    vec![error("GO_REQ1", "誤り", Some("a.hozo"), at(1, 1))];
+                let got = p.build(vec![]);
+                assert_eq!(
+                    (got.code, got.stderr.as_str()),
+                    (1, "a.hozo:1:1: error[GO_REQ1]: 誤り\n1 error, 0 warnings\n"),
+                    "{got:?}"
+                );
+            },
+        );
+        t.case(
+            "置き場の下のファイルは、通る。--no-emit は、書かない",
+            || {
+                let p = emitting(&[("a", "gen/a"), ("b", "gen/b")]);
+                let got = rerun(&p, &[&[("gen/a/x.go", "1")], &[("gen/b/x.go", "2")]]);
+                got.assert_passed("0 errors, 0 warnings\n");
+                assert!(!p.root.join("gen").exists());
+            },
+        );
+        t.case("二つのトランスパイラが、同じ path のファイルを返せば、診断 CFG_REQ1 で、終了コード 3", || {
+            let p = emitting(&[]);
+            p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\", \"go-more\"]\nout = \"gen/a\"\n")
+                .manifest("plugins/golang/hozo-plugin.toml", &format!("{GO}\n[[transpiler]]\nname = \"go-more\"\nlanguage = \"go\"\nrequires = [\"go\"]\n"));
+            let first = p.build_whole();
+            first.assert_passed("0 errors, 0 warnings\n");
+            let mut answer = answered(&first.asked[0].2[0], &[&[("gen/a/x.go", "1")]]);
+            let twice = answer.response.outputs[0].results[0].clone();
+            answer.response.outputs[0].results.push(twice);
+            p.asked.borrow_mut().answers = vec![answer];
+            let got = p.build_whole();
+            let want = "gen/a/x.go: error[CFG_REQ1]: gen/a/x.go に二つ以上の出どころが書こうとした: トランスパイラ go（1 番目の [[emit]] の名前空間 a）、トランスパイラ go-more（1 番目の [[emit]] の名前空間 a）\n1 error, 0 warnings\n";
+            assert_eq!((got.code, got.stdout.as_str(), got.stderr.as_str()), (3, "", want), "{got:?}");
+        });
+        t.case("例外は、そのまま投げる: 終了コード 70 で、標準エラーに、プラグインと理由", || {
+            let p = emitting(&[("a", "gen/a")]);
+            *p.crashed.borrow_mut() = Some(Crashed {
+                plugin: "golang".to_string(),
+                reason: "止まった".to_string(),
+            });
+            let got = p.build_whole();
+            let want = "hozoc: hozo.plugin_host.Crashed: golang: 止まった\n";
+            assert_eq!((got.code, got.stdout.as_str(), got.stderr.as_str()), (70, "", want));
+            let p = emitting(&[("a", "gen/a")]);
+            let q = emitting(&[("a", "gen/a")]);
+            *q.malformed.borrow_mut() = Some(MalformedOutput {
+                plugin: "golang".to_string(),
+                reason: "JSON でない".to_string(),
+            });
+            let got = q.build_whole();
+            let want = "hozoc: hozo.plugin_host.MalformedOutput: golang: JSON でない\n";
+            assert_eq!((got.code, got.stdout.as_str(), got.stderr.as_str()), (70, "", want));
+            let got = rerun(&p, &[&[("gen/b/x.go", "1")]]);
+            let want = "hozoc: hozo.transpile.MalformedOutput: golang: PLG_REQ1: files の path \"gen/b/x.go\" が、1 番目の [[emit]] の名前空間 a の出力先 gen/a の下にない\n";
+            assert_eq!((got.code, got.stdout.as_str(), got.stderr.as_str()), (70, "", want));
+        });
+    }
+
+    fn cli_req18(&self, t: &mut Suite) {
+        t.case("渡す IR の vocabularyOwners と、projects の namespaces を、埋める", || {
+            let unit = |namespace: &str, out: &str| {
+                format!("\n[[emit]]\nnamespace = \"{namespace}\"\ntranspilers = [\"go\"]\nout = \"{out}\"\n")
+            };
+            let p = emitting(&[("a", "gen/a")]);
+            p.file(
+                "hozo.toml",
+                &format!("[hozo]\nplugin_dirs = [\"plugins\"]\nprojects = [\"../lib\"]\n{}", unit("a", "gen/a")),
+            )
+            .file("plugins/golang/spec/v.hozo", "namespace go {\n  /** m */\n  export model V { x: string; }\n}\n")
+            .file(
+                "plugins/golang/hozo.toml",
+                &format!("[hozo]\nplugin_dirs = [\"..\"]\n{}", unit("go", "out")),
+            )
+            .file(
+                "../lib/hozo.toml",
+                &format!("[hozo]\nplugin_dirs = [\"../root/plugins\"]\n{}", unit("lib", "gen")),
+            )
+            .file("../lib/lib.hozo", "namespace lib {\n  /** m */\n  export model L { x: string; }\n}\nnamespace lib.sub {\n  /** m */\n  export model S { x: string; }\n}\n")
+            .file("a.hozo", "namespace a {\n  /** m */\n  export model M { x: lib.L; }\n}\n");
+            let got = p.build_whole();
+            got.assert_passed("0 errors, 0 warnings\n");
+            let program = &got.asked[0].1.program;
+            let dirs = |configs: &NamespaceConfigs| -> Vec<(String, i64, String, String)> {
+                let each = configs.0.iter().flat_map(|(name, list)| {
+                    list.iter().map(move |one| (name.clone(), one.index, one.out.clone(), one.dir.clone()))
+                });
+                each.collect()
+            };
+            let owners: Vec<_> = program.vocabulary_owners.iter().map(|owner| {
+                (owner.plugin.as_str(), owner.dir.as_str(), dirs(&owner.namespaces))
+            }).collect();
+            let s = ToString::to_string;
+            assert_eq!(
+                owners,
+                [("golang", "plugins/golang", vec![(s("go"), 1, s("plugins/golang/out"), s("plugins/golang/out"))])]
+            );
+            let projects: Vec<_> = program.projects.iter().map(|project| {
+                (project.dir.as_str(), project.direct, dirs(&project.namespaces))
+            }).collect();
+            assert_eq!(
+                projects,
+                [("../lib", true, vec![
+                    (s("lib"), 1, s("../lib/gen"), s("../lib/gen")),
+                    (s("lib.sub"), 1, s("../lib/gen"), s("../lib/gen/sub")),
+                ])]
+            );
+        });
     }
 
     fn cli_req16(&self, t: &mut Suite) {

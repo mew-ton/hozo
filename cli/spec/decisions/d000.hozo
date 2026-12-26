@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR20。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR21。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR20。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR21。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -373,5 +373,18 @@ namespace hozo.decisions.hozoc {
     @adr.amends(Decision000.CLI_ADR8)
     @adr.accepted
     CLI_ADR20;
+
+    /**
+     * プラグインに渡す IR の、語彙の持ち主と、別のプロジェクトの、単位の設定（`Program.vocabularyOwners`、`Project.namespaces`）は、
+     * `hozoc` が、相手の `hozo.toml` と、マニフェストを読んで、`hozo.config.outputs` で作る（葉 `hozo.cli.ownerConfigs`、
+     * `hozo.cli.projectConfigs`）。
+     *
+     * @adr.context 解析（`hozo.analyzer.analyze`）は、どちらも、空で返す。トランスパイラは、ほかの
+     *   プロジェクトの型を使うコードを出すのに、その出力先が要る。ファイルを読むのは、コマンドラインだけ（決定 REPO_ADR166）。
+     * @adr.consequence 語彙の持ち主から読むものと、設定に誤りのある持ち主の扱いは、語彙の持ち主の置き場（決定 CLI_ADR17）と同じ。
+     * @adr.alternative 解析が、設定を受け取って埋める: 解析が、設定のツールの仕事を持つ
+     */
+    @adr.proposed
+    CLI_ADR21;
   }
 }

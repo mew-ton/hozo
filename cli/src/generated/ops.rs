@@ -8,8 +8,8 @@ use super::*;
 pub trait Ops {
     /// build は仕様を検査する
     ///
-    /// Throws: hozo.cli.ConfigInvalid, hozo.cli.CheckFailed
-    /// Reads: hozo.cli.files
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.OutputConflict
+    /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     fn build(&self, input: &BuildInput) -> Result<CheckResult, hozo_runtime::Error>;
 }
 
@@ -17,13 +17,8 @@ pub trait Ops {
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// in_order は三つの診断の並びを合わせて、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
-    ///
-    /// 引数:
-    ///   - config: 設定の診断
-    ///   - plugins: 語彙を選ぶときの診断
-    ///   - spec: 配線 `analyzed` の診断
-    fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    /// in_order は三つの診断の並びを、この順につないで、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
+    fn in_order(&self, first: &Vec<hozo_common::generated::Diagnostic>, second: &Vec<hozo_common::generated::Diagnostic>, third: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.inOrder"))
     }
 
@@ -109,6 +104,41 @@ pub trait Leaves {
     fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.withVocabulary"))
     }
+
+    /// outputs_of は出力: `scoped` の順に、その単位（`Unit.index`）の設定を、`namespaces` に持つ名前空間を、`program.namespaces` の順に。
+    /// `Output.files` は、その単位の `Scoped.files`
+    fn outputs_of(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, scoped: &Vec<hozo_config::generated::Scoped>) -> Result<Vec<hozo_analyzer::generated::Output>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.outputsOf"))
+    }
+
+    /// ordered は要求ごとの、`Order`。`Order.plugin` は、`hosts` のうち、名前が `Request.plugin` のもの。並びは、`requests` の順。`hosts` に名前のない要求は、返さない
+    fn ordered(&self, requests: &Vec<hozo_transpile::generated::Request>, hosts: &Vec<hozo_plugin_host::generated::Plugin>) -> Result<Vec<hozo_plugin_host::generated::Order>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.ordered"))
+    }
+
+    /// owner_configs は語彙の持ち主ごとの、単位の設定（`Requirement.CLI_REQ18`）。
+    ///
+    /// 引数:
+    ///   - chosen: 読む語彙のファイル
+    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    ///
+    /// Reads: hozo.cli.files
+    fn owner_configs(&self, calls: &dyn OwnerConfigsCalls, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_ir::generated::VocabularyOwner>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.ownerConfigs"))
+    }
+
+    /// project_configs は `program.projects` の、`namespaces` を埋めたもの（`Requirement.CLI_REQ18`）。
+    ///
+    /// 引数:
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    ///
+    /// Reads: hozo.cli.files
+    fn project_configs(&self, calls: &dyn ProjectConfigsCalls, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_ir::generated::Project>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.projectConfigs"))
+    }
 }
 
 /// ReachedCalls は、op hozo.cli.reached の calls に書いた相手。Leaves::reached の中身が呼べるのは、これだけ。Impl が実装する。
@@ -133,8 +163,39 @@ pub trait OwnersCalls {
     fn homes(&self, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error>;
 }
 
+/// OwnerConfigsCalls は、op hozo.cli.ownerConfigs の calls に書いた相手。Leaves::owner_configs の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait OwnerConfigsCalls {
+    /// config_at は read hozo.cli.configAt を呼ぶ。
+    fn config_at(&self, dir: &String) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    /// manifest_files は read hozo.cli.manifestFiles を呼ぶ。
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    /// load は op hozo.config.load を呼ぶ。
+    fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error>;
+    /// units は op hozo.config.units を呼ぶ。
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error>;
+    /// outputs は op hozo.config.outputs を呼ぶ。
+    fn outputs(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<hozo_config::generated::Outputs, hozo_runtime::Error>;
+}
+
+/// ProjectConfigsCalls は、op hozo.cli.projectConfigs の calls に書いた相手。Leaves::project_configs の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ProjectConfigsCalls {
+    /// manifest_files は read hozo.cli.manifestFiles を呼ぶ。
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
+    /// units は op hozo.config.units を呼ぶ。
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error>;
+    /// outputs は op hozo.config.outputs を呼ぶ。
+    fn outputs(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<hozo_config::generated::Outputs, hozo_runtime::Error>;
+}
+
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
 pub trait HozoAnalyzerOps {
+    /// view は op hozo.analyzer.view: 出力の、名前空間から見た IR。
+    ///
+    /// 引数:
+    ///   - program: op `analyze` の返した IR
+    ///   - namespaces: すべての出力の設定
+    fn view(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, output: &hozo_analyzer::generated::Output) -> Result<hozo_ir::generated::OutputView, hozo_runtime::Error>;
+
     /// analyze は op hozo.analyzer.analyze: 仕様のファイルと、語彙のファイルを解析し、IR と、見つけた誤りの診断を返す。
     ///
     /// 引数:
@@ -241,6 +302,15 @@ pub trait HozoConfigOps {
     ///   - declared: IR の宣言（`Declared`）
     ///   - abroad: 語彙の持ち主と、別のプロジェクトの置き場
     fn housed(&self, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>, abroad: &Vec<hozo_config::generated::Abroad>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// outputs は op hozo.config.outputs: 出力ごとの設定と、起動できるプラグインを返す。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - declared: IR の宣言（`Declared`）
+    fn outputs(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<hozo_config::generated::Outputs, hozo_runtime::Error>;
 }
 
 /// HozoLintOps は名前空間 hozo.lint の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_lint に渡す。
@@ -256,6 +326,41 @@ pub trait HozoLintOps {
     fn lint(&self, program: &hozo_ir::generated::Program, limits: &hozo_lint::generated::Limits, settings: &Vec<hozo_lint::generated::Setting>, emitting: &hozo_lint::generated::Emitting) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
+/// HozoPluginHostOps は名前空間 hozo.plugin_host の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_plugin_host に渡す。
+pub trait HozoPluginHostOps {
+    /// ask は op hozo.plugin_host.ask: プラグインに頼む: 語彙のプラグインに `read` を、トランスパイラのプラグインに `emit` を送る
+    ///
+    /// 引数:
+    ///   - plugins: 入っているプラグイン
+    ///   - spec: 仕様の、出力に依らない部分
+    ///   - orders: 送る `emit`
+    ///   - files: 読んだファイルのパス。語彙のファイルも含む
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.plugin_host.bodies
+    fn ask(&self, plugins: &Vec<hozo_plugin_host::generated::Plugin>, spec: &hozo_ir::generated::Spec, orders: &Vec<hozo_plugin_host::generated::Order>, files: &Vec<String>) -> Result<hozo_plugin_host::generated::Outcome, hozo_runtime::Error>;
+}
+
+/// HozoTranspileOps は名前空間 hozo.transpile の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_transpile に渡す。
+pub trait HozoTranspileOps {
+    /// requests は op hozo.transpile.requests: プラグインごとの、リクエスト `emit`。
+    ///
+    /// 引数:
+    ///   - spec: 仕様の、出力に依らない部分
+    ///   - views: すべての出力
+    ///   - carriers: 起動できるプラグイン
+    fn requests(&self, spec: &hozo_ir::generated::Spec, views: &Vec<hozo_ir::generated::OutputView>, carriers: &Vec<hozo_transpile::generated::Carrier>) -> Result<Vec<hozo_transpile::generated::Request>, hozo_runtime::Error>;
+
+    /// collected は op hozo.transpile.collected: 応答のファイルを集めて、置き場と重なりを確かめる。
+    ///
+    /// 引数:
+    ///   - views: すべての出力
+    ///   - answers: リクエスト `emit` と、その応答
+    ///
+    /// Throws: hozo.transpile.MalformedOutput
+    fn collected(&self, views: &Vec<hozo_ir::generated::OutputView>, answers: &Vec<hozo_transpile::generated::Answer>) -> Result<hozo_transpile::generated::Collected, hozo_runtime::Error>;
+}
+
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
@@ -264,6 +369,8 @@ pub struct Impl {
     pub(super) hozo_analyzer: std::rc::Rc<dyn HozoAnalyzerOps>,
     pub(super) hozo_config: std::rc::Rc<dyn HozoConfigOps>,
     pub(super) hozo_lint: std::rc::Rc<dyn HozoLintOps>,
+    pub(super) hozo_plugin_host: std::rc::Rc<dyn HozoPluginHostOps>,
+    pub(super) hozo_transpile: std::rc::Rc<dyn HozoTranspileOps>,
 }
 
 impl Impl {
@@ -275,6 +382,8 @@ impl Impl {
         hozo_analyzer: std::rc::Rc<dyn HozoAnalyzerOps>,
         hozo_config: std::rc::Rc<dyn HozoConfigOps>,
         hozo_lint: std::rc::Rc<dyn HozoLintOps>,
+        hozo_plugin_host: std::rc::Rc<dyn HozoPluginHostOps>,
+        hozo_transpile: std::rc::Rc<dyn HozoTranspileOps>,
     ) -> Impl {
         Impl {
             leaves,
@@ -283,17 +392,14 @@ impl Impl {
             hozo_analyzer,
             hozo_config,
             hozo_lint,
+            hozo_plugin_host,
+            hozo_transpile,
         }
     }
 
-    /// in_order は三つの診断の並びを合わせて、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
-    ///
-    /// 引数:
-    ///   - config: 設定の診断
-    ///   - plugins: 語彙を選ぶときの診断
-    ///   - spec: 配線 `analyzed` の診断
-    pub(crate) fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        self.leaves.in_order(config, plugins, spec)
+    /// in_order は三つの診断の並びを、この順につないで、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
+    pub(crate) fn in_order(&self, first: &Vec<hozo_common::generated::Diagnostic>, second: &Vec<hozo_common::generated::Diagnostic>, third: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.leaves.in_order(first, second, third)
     }
 
     /// search_dirs はプラグインを探すディレクトリ: 設定の `plugin_dirs`、その後ろに、`pluginPath` を、OS の、パスの並びの区切りで分けたもの
@@ -378,6 +484,41 @@ impl Impl {
     pub(crate) fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
         self.leaves.with_vocabulary(scoped, chosen)
     }
+
+    /// outputs_of は出力: `scoped` の順に、その単位（`Unit.index`）の設定を、`namespaces` に持つ名前空間を、`program.namespaces` の順に。
+    /// `Output.files` は、その単位の `Scoped.files`
+    pub(crate) fn outputs_of(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, scoped: &Vec<hozo_config::generated::Scoped>) -> Result<Vec<hozo_analyzer::generated::Output>, hozo_runtime::Error> {
+        self.leaves.outputs_of(program, namespaces, scoped)
+    }
+
+    /// ordered は要求ごとの、`Order`。`Order.plugin` は、`hosts` のうち、名前が `Request.plugin` のもの。並びは、`requests` の順。`hosts` に名前のない要求は、返さない
+    pub(crate) fn ordered(&self, requests: &Vec<hozo_transpile::generated::Request>, hosts: &Vec<hozo_plugin_host::generated::Plugin>) -> Result<Vec<hozo_plugin_host::generated::Order>, hozo_runtime::Error> {
+        self.leaves.ordered(requests, hosts)
+    }
+
+    /// owner_configs は語彙の持ち主ごとの、単位の設定（`Requirement.CLI_REQ18`）。
+    ///
+    /// 引数:
+    ///   - chosen: 読む語彙のファイル
+    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn owner_configs(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_ir::generated::VocabularyOwner>, hozo_runtime::Error> {
+        self.leaves.owner_configs(self, chosen, declared, plugin_path)
+    }
+
+    /// project_configs は `program.projects` の、`namespaces` を埋めたもの（`Requirement.CLI_REQ18`）。
+    ///
+    /// 引数:
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - declared: 葉 `declaredIn` の宣言
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn project_configs(&self, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_ir::generated::Project>, hozo_runtime::Error> {
+        self.leaves.project_configs(self, program, reach, declared, plugin_path)
+    }
 }
 
 impl Ops for Impl {
@@ -415,5 +556,41 @@ impl OwnersCalls for Impl {
 
     fn homes(&self, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error> {
         self.hozo_config.homes(scoped, declared)
+    }
+}
+
+impl OwnerConfigsCalls for Impl {
+    fn config_at(&self, dir: &String) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.files.config_at(dir)
+    }
+
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.files.manifest_files(dirs)
+    }
+
+    fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error> {
+        self.hozo_config.load(file)
+    }
+
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
+        self.hozo_config.units(loaded, manifests)
+    }
+
+    fn outputs(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<hozo_config::generated::Outputs, hozo_runtime::Error> {
+        self.hozo_config.outputs(loaded, manifests, scoped, declared)
+    }
+}
+
+impl ProjectConfigsCalls for Impl {
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.files.manifest_files(dirs)
+    }
+
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
+        self.hozo_config.units(loaded, manifests)
+    }
+
+    fn outputs(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<hozo_config::generated::Outputs, hozo_runtime::Error> {
+        self.hozo_config.outputs(loaded, manifests, scoped, declared)
     }
 }

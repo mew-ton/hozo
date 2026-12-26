@@ -28,14 +28,39 @@ fn run_build(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
     match ops.build(&in_) {
         Ok(result) => io.present(p, "build", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "build", Some(&in_), &e, &[
+            hozo_runtime::cli::thrown::<hozo_plugin_host::generated::MalformedOutput>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<hozo_plugin_host::generated::Crashed>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<hozo_transpile::generated::MalformedOutput>(70, Carried::carry),
             hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, Carried::carry),
             hozo_runtime::cli::thrown::<super::CheckFailed>(1, Carried::carry),
+            hozo_runtime::cli::thrown::<super::OutputConflict>(3, Carried::carry),
         ]),
     }
 }
 
 trait Carried {
     fn carry(&self, v: &mut hozo_runtime::cli::Fields);
+}
+
+impl Carried for hozo_plugin_host::generated::MalformedOutput {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("plugin", &self.plugin);
+        v.field("reason", &self.reason);
+    }
+}
+
+impl Carried for hozo_plugin_host::generated::Crashed {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("plugin", &self.plugin);
+        v.field("reason", &self.reason);
+    }
+}
+
+impl Carried for hozo_transpile::generated::MalformedOutput {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("plugin", &self.plugin);
+        v.field("reason", &self.reason);
+    }
 }
 
 impl Carried for super::ConfigInvalid {
@@ -45,6 +70,12 @@ impl Carried for super::ConfigInvalid {
 }
 
 impl Carried for super::CheckFailed {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("diagnostics", &self.diagnostics);
+    }
+}
+
+impl Carried for super::OutputConflict {
     fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
         v.field("diagnostics", &self.diagnostics);
     }

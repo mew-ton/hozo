@@ -28,6 +28,18 @@ impl hozo_runtime::Exception for CheckFailed {
     }
 }
 
+/// OutputConflict: トランスパイラの返したファイルのパスが、重なった
+#[derive(Debug, Clone, PartialEq)]
+pub struct OutputConflict {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Exception for OutputConflict {
+    fn fqn(&self) -> &'static str {
+        "hozo.cli.OutputConflict"
+    }
+}
+
 /// BuildInput は build の入力
 #[derive(Debug, Clone, PartialEq)]
 pub struct BuildInput {
@@ -426,6 +438,292 @@ impl Opening {
             loaded: draft.loaded,
             files: draft.files,
             diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Examined は解析して、確かめた結果
+#[derive(Debug, Clone, PartialEq)]
+pub struct Examined {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 解析が返した IR
+    pub program: hozo_ir::generated::Program,
+    /// 設定の `projects` を、たどった結果
+    pub reach: hozo_config::generated::Reach,
+}
+
+impl hozo_runtime::Json for Examined {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "program", &self.program)?;
+        hozo_runtime::json::write_field(&mut m, "reach", &self.reach)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Examined {
+    const NAME: &'static str = "hozo.cli.Examined";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "program" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reach" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
+            program: hozo_runtime::json::required(f1, "program")?,
+            reach: hozo_runtime::json::required(f2, "reach")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Examined {}
+
+/// Examined の下書き。値を入れてから、Examined::build で仕上げる。
+pub struct ExaminedDraft {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub program: hozo_ir::generated::Program,
+    pub reach: hozo_config::generated::Reach,
+}
+
+impl Examined {
+    /// 下書きから Examined を仕上げる。
+    pub fn build(draft: ExaminedDraft) -> Result<Examined, hozo_runtime::ValidationError> {
+        let value = Examined {
+            diagnostics: draft.diagnostics,
+            program: draft.program,
+            reach: draft.reach,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Analyzed は配線 `analyzed` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Analyzed {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 解析が返した IR
+    pub program: hozo_ir::generated::Program,
+    /// 設定の `projects` を、たどった結果
+    pub reach: hozo_config::generated::Reach,
+    /// 仕様のファイル
+    pub sources: Vec<hozo_common::generated::SourceFile>,
+    /// 語彙のファイル
+    pub vocabulary: Vec<hozo_common::generated::SourceFile>,
+}
+
+impl hozo_runtime::Json for Analyzed {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "program", &self.program)?;
+        hozo_runtime::json::write_field(&mut m, "reach", &self.reach)?;
+        hozo_runtime::json::write_field(&mut m, "sources", &self.sources)?;
+        hozo_runtime::json::write_field(&mut m, "vocabulary", &self.vocabulary)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Analyzed {
+    const NAME: &'static str = "hozo.cli.Analyzed";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "program" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reach" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "sources" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "vocabulary" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
+            program: hozo_runtime::json::required(f1, "program")?,
+            reach: hozo_runtime::json::required(f2, "reach")?,
+            sources: hozo_runtime::json::required(f3, "sources")?,
+            vocabulary: hozo_runtime::json::required(f4, "vocabulary")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Analyzed {}
+
+/// Analyzed の下書き。値を入れてから、Analyzed::build で仕上げる。
+pub struct AnalyzedDraft {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub program: hozo_ir::generated::Program,
+    pub reach: hozo_config::generated::Reach,
+    pub sources: Vec<hozo_common::generated::SourceFile>,
+    pub vocabulary: Vec<hozo_common::generated::SourceFile>,
+}
+
+impl Analyzed {
+    /// 下書きから Analyzed を仕上げる。
+    pub fn build(draft: AnalyzedDraft) -> Result<Analyzed, hozo_runtime::ValidationError> {
+        let value = Analyzed {
+            diagnostics: draft.diagnostics,
+            program: draft.program,
+            reach: draft.reach,
+            sources: draft.sources,
+            vocabulary: draft.vocabulary,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Plan は配線 `planned` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plan {
+    /// 出力ごとの設定
+    pub namespaces: hozo_ir::generated::NamespaceConfigs,
+    /// 起動できるプラグイン
+    pub plugins: Vec<hozo_config::generated::Launchable>,
+    /// 出力ごとの、名前空間から見た IR
+    pub views: Vec<hozo_ir::generated::OutputView>,
+}
+
+impl hozo_runtime::Json for Plan {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "namespaces", &self.namespaces)?;
+        hozo_runtime::json::write_field(&mut m, "plugins", &self.plugins)?;
+        hozo_runtime::json::write_field(&mut m, "views", &self.views)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Plan {
+    const NAME: &'static str = "hozo.cli.Plan";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "namespaces" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "plugins" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "views" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            namespaces: hozo_runtime::json::required(f0, "namespaces")?,
+            plugins: hozo_runtime::json::required(f1, "plugins")?,
+            views: hozo_runtime::json::required(f2, "views")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Plan {}
+
+/// Plan の下書き。値を入れてから、Plan::build で仕上げる。
+pub struct PlanDraft {
+    pub namespaces: hozo_ir::generated::NamespaceConfigs,
+    pub plugins: Vec<hozo_config::generated::Launchable>,
+    pub views: Vec<hozo_ir::generated::OutputView>,
+}
+
+impl Plan {
+    /// 下書きから Plan を仕上げる。
+    pub fn build(draft: PlanDraft) -> Result<Plan, hozo_runtime::ValidationError> {
+        let value = Plan {
+            namespaces: draft.namespaces,
+            plugins: draft.plugins,
+            views: draft.views,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Transpiled は配線 `transpiled` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Transpiled {
+    /// 設定と仕様の診断、プラグインの診断、ファイルの重なりの診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// トランスパイラの返したファイル
+    pub files: Vec<hozo_transpile::generated::Written>,
+}
+
+impl hozo_runtime::Json for Transpiled {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Transpiled {
+    const NAME: &'static str = "hozo.cli.Transpiled";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "files" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
+            files: hozo_runtime::json::required(f1, "files")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Transpiled {}
+
+/// Transpiled の下書き。値を入れてから、Transpiled::build で仕上げる。
+pub struct TranspiledDraft {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub files: Vec<hozo_transpile::generated::Written>,
+}
+
+impl Transpiled {
+    /// 下書きから Transpiled を仕上げる。
+    pub fn build(draft: TranspiledDraft) -> Result<Transpiled, hozo_runtime::ValidationError> {
+        let value = Transpiled {
+            diagnostics: draft.diagnostics,
+            files: draft.files,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

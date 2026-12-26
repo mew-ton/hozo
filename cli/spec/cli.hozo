@@ -38,16 +38,16 @@ namespace hozo.cli {
     CLI_REQ11;
 
     /**
-     * 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
+     * 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2、3 の行を持つ。
      *
      * | 診断 | 分類 `Verdict` のケース | 終わり方 |
      * |---|---|---|
      * | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
-     * | 上に当たらず、error の診断がある | `Failed` | 例外 `CheckFailed` |
+     * | 上に当たらず、error の診断のうち、コードが `CFG_REQ1` でないものがある | `Failed` | 例外 `CheckFailed` |
+     * | 上に当たらず、error の診断がある | `Conflicted` | 例外 `OutputConflict` |
      * | error の診断がない | `Passed` | 成功 |
      *
-     * - 同じ表の、例外 `OutputConflict`（3）は、持たない: それを決める診断（`CFG_REQ1`）を返すツールが、ない。上の表は、この
-     *   コードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+     * - 一行目の `CFG_REQ` で始まるコードは、`CFG_REQ1` を含まない。
      * - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
      */
     CLI_REQ12;
@@ -55,7 +55,7 @@ namespace hozo.cli {
     /**
      * 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
      *
-     * 出す先は、成功なら標準出力、例外 `ConfigInvalid` と `CheckFailed` なら標準エラー。
+     * 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed`、`OutputConflict` なら標準エラー。
      */
     CLI_REQ13;
 
@@ -90,6 +90,41 @@ namespace hozo.cli {
      * `selection` が読んだもので、渡す版は、解析が返した IR の版。
      */
     CLI_REQ16;
+
+    /**
+     * 設定と仕様の診断（`Requirement.CLI_REQ11`）に error がなければ（分類 `Verdict` の `Passed`）、プラグインに頼み、返った
+     * ファイルを確かめる（配線 `transpiled`。決定 CLI_ADR20）。error があれば、頼まない。
+     *
+     * - 出力ごとの設定と、起動できるプラグインは、`hozo.config.outputs` が決める。渡す、単位の対象のファイルは、葉
+     *   `withVocabulary` のもの。
+     * - 出力は、使える単位の順に、その単位の設定を持つ名前空間を、IR の順に（葉 `outputsOf`）。出力ごとの、名前空間から見た IR は、
+     *   `hozo.analyzer.view`。
+     * - 要求は、`hozo.transpile.requests` が組み立て、`hozo.plugin_host.ask` で送り、応答のファイルを、
+     *   `hozo.transpile.collected` で確かめる。
+     * - `hozo.plugin_host.ask` に渡す、読んだファイルのパスは、仕様のファイル、語彙のファイルの順。
+     * - 結果の診断は、設定と仕様の診断、プラグインの診断、ファイルの重なりの診断を、葉 `inOrder` で並べたもの。
+     * - `hozo.plugin_host.ask` と `hozo.transpile.collected` の例外は、そのまま投げる: 終了コードは 70
+     *   （`cli.contracts.Run.Outcome`）で、標準エラーに、`hozoc: <例外の FQN>: <plugin>: <reason>` の一行を出す。
+     */
+    CLI_REQ17;
+
+    /**
+     * プラグインに渡す IR（`language.ir.Spec.program`）は、解析が返した IR の、`vocabularyOwners` と、`projects` の
+     * `namespaces` を、埋めたもの（配線 `specOf`。決定 CLI_ADR21）。
+     *
+     * - `vocabularyOwners` は、語彙の持ち主（`Requirement.CLI_REQ15` の、葉 `owners` と同じ決め方）ごとに、一つ（葉
+     *   `ownerConfigs`）。並びは、プラグインの名前の辞書順。`dir` は、マニフェストのあるディレクトリ。`namespaces` は、持ち主の
+     *   設定と単位を、`hozo.config.outputs` に渡した結果。`namespaces` が空の持ち主は、入れない。
+     * - `projects` の `namespaces` は、そのプロジェクトの設定（`Opened.loaded`）と単位を、`hozo.config.outputs` に渡した結果
+     *   （葉 `projectConfigs`）。設定のないプロジェクトは、空。単位は、`hozo.config.units` で確かめる。プラグインを探す
+     *   ディレクトリは、そのプロジェクトの `plugin_dirs`（そのディレクトリからの相対パス）、その後ろに、`pluginPath` の
+     *   ディレクトリ。単位の対象のファイルは、IR の宣言のうち、そのプロジェクトのもの（`project` が、その添字）の、位置の
+     *   ファイルで、そのディレクトリからのパスが、単位の `in` の glob に合うもの（`in` が空なら、すべて。`in` があれば、その
+     *   ディレクトリの下にないファイルは、合わない）。
+     * - どちらの `namespaces` も、`out` と `dir` は、持ち主か、プロジェクトのディレクトリと、つないで畳む: 作業ディレクトリ
+     *   からの相対パスになる。ディレクトリが絶対パスなら、絶対パスのまま。
+     */
+    CLI_REQ18;
   }
 
   /** 設定に誤りがある */
@@ -99,6 +134,10 @@ namespace hozo.cli {
   /** 仕様に誤りがある */
   @cli.exitCode(1)
   export exception CheckFailed(diagnostics: hozo.common.Diagnostic[]);
+
+  /** トランスパイラの返したファイルのパスが、重なった */
+  @cli.exitCode(3)
+  export exception OutputConflict(diagnostics: hozo.common.Diagnostic[]);
 
   /** build の入力 */
   export model BuildInput {
@@ -120,6 +159,8 @@ namespace hozo.cli {
     Misconfigured;
     /** 仕様に、誤りがある */
     Failed;
+    /** トランスパイラの返したファイルのパスが、重なった */
+    Conflicted;
     /** 誤りがない */
     Passed;
   }
@@ -221,17 +262,13 @@ namespace hozo.cli {
   read fn vocabularyFiles(chosen: hozo.config.VocabularyFile[]): hozo.common.SourceFile[] reads files;
 
   /**
-   * 三つの診断の並びを合わせて、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
-   *
-   * @param config 設定の診断
-   * @param plugins 語彙を選ぶときの診断
-   * @param spec 配線 `analyzed` の診断
+   * 三つの診断の並びを、この順につないで、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
    */
-  @prd.satisfies(Requirement.CLI_REQ11)
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ17)
   fn inOrder(
-    config: hozo.common.Diagnostic[],
-    plugins: hozo.common.Diagnostic[],
-    spec: hozo.common.Diagnostic[]
+    first: hozo.common.Diagnostic[],
+    second: hozo.common.Diagnostic[],
+    third: hozo.common.Diagnostic[]
   ): hozo.common.Diagnostic[];
 
   /**
@@ -513,6 +550,28 @@ namespace hozo.cli {
     return found;
   }
 
+  /** 解析して、確かめた結果 */
+  model Examined {
+    diagnostics: hozo.common.Diagnostic[];
+    /** 解析が返した IR */
+    program: language.ir.Program;
+    /** 設定の `projects` を、たどった結果 */
+    reach: hozo.config.Reach;
+  }
+
+  /** 配線 `analyzed` が返すもの */
+  model Analyzed {
+    diagnostics: hozo.common.Diagnostic[];
+    /** 解析が返した IR */
+    program: language.ir.Program;
+    /** 設定の `projects` を、たどった結果 */
+    reach: hozo.config.Reach;
+    /** 仕様のファイル */
+    sources: hozo.common.SourceFile[];
+    /** 語彙のファイル */
+    vocabulary: hozo.common.SourceFile[];
+  }
+
   /**
    * 解析し、返った IR を、配線 `confirmed` で確かめる。返すのは、解析の診断と、解析が、読めないと返した
    * プロジェクトの診断と、配線 `confirmed` の診断
@@ -532,7 +591,7 @@ namespace hozo.cli {
     reach: hozo.config.Reach,
     others: hozo.config.Other[],
     selected: Selection
-  ): hozo.common.Diagnostic[] {
+  ): Examined {
     val projects: hozo.analyzer.ProjectFiles[];
     for (val other of others) {
       projects collect { dir: other.dir, direct: other.direct, files: other.files };
@@ -546,7 +605,7 @@ namespace hozo.cli {
         found collect mistake;
       }
     }
-    return found;
+    return { diagnostics: found, program: analysis.program, reach: reach };
   }
 
   /**
@@ -563,17 +622,17 @@ namespace hozo.cli {
     vocabulary: hozo.common.SourceFile[],
     loaded: hozo.config.Loaded,
     selected: Selection
-  ): hozo.common.Diagnostic[] {
+  ): Examined {
     val reach = reached(loaded);
     val others = hozo.config.others(loaded, reach);
     val checks = checked(sources, vocabulary, loaded, reach, others.projects, selected);
     val found: hozo.common.Diagnostic[];
-    for (val part of [others.diagnostics, checks]) {
+    for (val part of [others.diagnostics, checks.diagnostics]) {
       for (val mistake of part) {
         found collect mistake;
       }
     }
-    return found;
+    return { diagnostics: found, program: checks.program, reach: checks.reach };
   }
 
   /**
@@ -581,18 +640,199 @@ namespace hozo.cli {
    * ファイルの診断、配線 `verified` の診断
    */
   @prd.satisfies(Requirement.CLI_REQ11)
-  fn analyzed(loaded: hozo.config.Loaded, selected: Selection): hozo.common.Diagnostic[] {
+  fn analyzed(loaded: hozo.config.Loaded, selected: Selection): Analyzed {
     val spec = specFiles(".", loaded);
     val vocabulary = vocabularyFiles(selected.files);
     val lost = hozo.config.missing(selected.files, vocabulary);
     val checks = verified(spec.files, vocabulary, loaded, selected);
     val found: hozo.common.Diagnostic[];
-    for (val part of [spec.diagnostics, lost, checks]) {
+    for (val part of [spec.diagnostics, lost, checks.diagnostics]) {
       for (val mistake of part) {
         found collect mistake;
       }
     }
-    return found;
+    return { diagnostics: found, program: checks.program, reach: checks.reach, sources: spec.files, vocabulary: vocabulary };
+  }
+
+  // ---- プラグインに頼む ----
+
+  /** 配線 `planned` が返すもの */
+  model Plan {
+    /** 出力ごとの設定 */
+    namespaces: language.ir.NamespaceConfigs;
+    /** 起動できるプラグイン */
+    plugins: hozo.config.Launchable[];
+    /** 出力ごとの、名前空間から見た IR */
+    views: language.ir.OutputView[];
+  }
+
+  /** 配線 `transpiled` が返すもの */
+  model Transpiled {
+    /** 設定と仕様の診断、プラグインの診断、ファイルの重なりの診断 */
+    diagnostics: hozo.common.Diagnostic[];
+    /** トランスパイラの返したファイル */
+    files: hozo.transpile.Written[];
+  }
+
+  /**
+   * 出力: `scoped` の順に、その単位（`Unit.index`）の設定を、`namespaces` に持つ名前空間を、`program.namespaces` の順に。
+   * `Output.files` は、その単位の `Scoped.files`
+   */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn outputsOf(
+    program: language.ir.Program,
+    namespaces: language.ir.NamespaceConfigs,
+    scoped: hozo.config.Scoped[]
+  ): hozo.analyzer.Output[];
+
+  /** 要求ごとの、`Order`。`Order.plugin` は、`hosts` のうち、名前が `Request.plugin` のもの。並びは、`requests` の順。`hosts` に名前のない要求は、返さない */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn ordered(requests: hozo.transpile.Request[], hosts: hozo.plugin_host.Plugin[]): hozo.plugin_host.Order[];
+
+  /** 出力ごとの、名前空間から見た IR */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn outputViews(
+    program: language.ir.Program,
+    namespaces: language.ir.NamespaceConfigs,
+    scoped: hozo.config.Scoped[]
+  ): language.ir.OutputView[] {
+    val outputs = outputsOf(program, namespaces, scoped);
+    val views: language.ir.OutputView[];
+    for (val output of outputs) {
+      val view = hozo.analyzer.view(program, namespaces, output);
+      views collect view;
+    }
+    return views;
+  }
+
+  /** 出力ごとの設定と、起動できるプラグインと、出力ごとの IR を決める */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn planned(examined: Analyzed, loaded: hozo.config.Loaded, selected: Selection): Plan {
+    val bare = scopes(selected.targets, examined.sources);
+    val scoped = withVocabulary(bare, selected.files);
+    val declared = declaredIn(examined.program);
+    val settled = hozo.config.outputs(loaded, selected.manifests, scoped, declared);
+    val views = outputViews(examined.program, settled.namespaces, scoped);
+    return { namespaces: settled.namespaces, plugins: settled.plugins, views: views };
+  }
+
+  /** 読んだファイルのパス: 仕様のファイル、語彙のファイルの順 */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn readPaths(examined: Analyzed): string[] {
+    val paths: string[];
+    for (val part of [examined.sources, examined.vocabulary]) {
+      for (val file of part) {
+        paths collect file.path;
+      }
+    }
+    return paths;
+  }
+
+  /**
+   * 語彙の持ち主ごとの、単位の設定（`Requirement.CLI_REQ18`）。
+   *
+   * @param chosen 読む語彙のファイル
+   * @param declared 葉 `declaredIn` の宣言
+   * @param pluginPath 環境変数 `HOZO_PLUGIN_PATH` の値
+   */
+  @prd.satisfies(Requirement.CLI_REQ18)
+  fn ownerConfigs(
+    chosen: hozo.config.VocabularyFile[],
+    declared: hozo.config.Declared[],
+    pluginPath: string?
+  ): language.ir.VocabularyOwner[]
+    calls configAt, manifestFiles, hozo.config.load, hozo.config.units, hozo.config.outputs;
+
+  /**
+   * `program.projects` の、`namespaces` を埋めたもの（`Requirement.CLI_REQ18`）。
+   *
+   * @param reach 設定の `projects` を、たどった結果
+   * @param declared 葉 `declaredIn` の宣言
+   * @param pluginPath 環境変数 `HOZO_PLUGIN_PATH` の値
+   */
+  @prd.satisfies(Requirement.CLI_REQ18)
+  fn projectConfigs(
+    program: language.ir.Program,
+    reach: hozo.config.Reach,
+    declared: hozo.config.Declared[],
+    pluginPath: string?
+  ): language.ir.Project[]
+    calls manifestFiles, hozo.config.units, hozo.config.outputs;
+
+  /** プラグインに渡す、仕様の、出力に依らない部分 */
+  @prd.satisfies(Requirement.CLI_REQ17, Requirement.CLI_REQ18)
+  fn specOf(examined: Analyzed, plan: Plan, selected: Selection): language.ir.Spec {
+    val declared = declaredIn(examined.program);
+    val owners = ownerConfigs(selected.files, declared, selected.pluginPath);
+    val projects = projectConfigs(examined.program, examined.reach, declared, selected.pluginPath);
+    val program: language.ir.Program = {
+      version: examined.program.version,
+      namespaces: examined.program.namespaces,
+      binds: examined.program.binds,
+      projects: projects,
+      vocabularyOwners: owners
+    };
+    return { version: program.version, namespaces: plan.namespaces, program: program };
+  }
+
+  /** 要求を組み立てて、プラグインに送る */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn sent(examined: Analyzed, spec: language.ir.Spec, plan: Plan): hozo.plugin_host.Outcome
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput
+  {
+    val carriers: hozo.transpile.Carrier[];
+    val hosts: hozo.plugin_host.Plugin[];
+    for (val each of plan.plugins) {
+      carriers collect { plugin: each.name, transpilers: each.transpilers };
+      hosts collect { name: each.name, manifest: each.manifest, wasm: each.wasm, namespaces: each.namespaces };
+    }
+    val requests = hozo.transpile.requests(spec, plan.views, carriers);
+    val orders = ordered(requests, hosts);
+    val files = readPaths(examined);
+    return hozo.plugin_host.ask(hosts, spec, orders, files);
+  }
+
+  /** 応答のファイルを集めて、確かめる */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn gathered(views: language.ir.OutputView[], outcome: hozo.plugin_host.Outcome): hozo.transpile.Collected
+    throws hozo.transpile.MalformedOutput
+  {
+    val answers: hozo.transpile.Answer[];
+    for (val answer of outcome.answers) {
+      answers collect { plugin: answer.order.plugin.name, request: answer.order.request, response: answer.response };
+    }
+    return hozo.transpile.collected(views, answers);
+  }
+
+  /**
+   * プラグインに頼み、返ったファイルを確かめる
+   *
+   * @param checks 設定と仕様の診断
+   */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn asked(checks: hozo.common.Diagnostic[], examined: Analyzed, loaded: hozo.config.Loaded, selected: Selection): Transpiled
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput
+  {
+    val plan = planned(examined, loaded, selected);
+    val spec = specOf(examined, plan, selected);
+    val outcome = sent(examined, spec, plan);
+    val collected = gathered(plan.views, outcome);
+    val diagnostics = inOrder(checks, outcome.diagnostics, collected.diagnostics);
+    return { diagnostics: diagnostics, files: collected.files };
+  }
+
+  /** 設定と仕様の診断に、error がなければ、プラグインに頼む（配線 `asked`） */
+  @prd.satisfies(Requirement.CLI_REQ17)
+  fn transpiled(examined: Analyzed, loaded: hozo.config.Loaded, selected: Selection): Transpiled
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput
+  {
+    val checks = inOrder(loaded.diagnostics, selected.diagnostics, examined.diagnostics);
+    return match (checks by Verdict) {
+      Misconfigured => { diagnostics: checks, files: [] };
+      Failed => { diagnostics: checks, files: [] };
+      Conflicted => { diagnostics: checks, files: [] };
+      Passed => asked(checks, examined, loaded, selected);
+    };
   }
 
   /** 仕様を検査する */
@@ -602,20 +842,24 @@ namespace hozo.cli {
     Requirement.CLI_REQ12,
     Requirement.CLI_REQ13,
     Requirement.CLI_REQ15,
-    Requirement.CLI_REQ16
+    Requirement.CLI_REQ16,
+    Requirement.CLI_REQ17,
+    Requirement.CLI_REQ18
   )
   export fn build(input: BuildInput): CheckResult
-    throws ConfigInvalid, CheckFailed
+    throws ConfigInvalid, CheckFailed, OutputConflict
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput
   {
     val file = configFile();
     val loaded = hozo.config.load(file);
     val selected = selection(file, loaded, input.pluginPath);
-    val found = analyzed(loaded, selected);
-    val diagnostics = inOrder(loaded.diagnostics, selected.diagnostics, found);
-    return match (diagnostics by Verdict) {
-      Misconfigured => throw ConfigInvalid(diagnostics);
-      Failed => throw CheckFailed(diagnostics);
-      Passed => { warnings: diagnostics };
+    val examined = analyzed(loaded, selected);
+    val result = transpiled(examined, loaded, selected);
+    return match (result.diagnostics by Verdict) {
+      Misconfigured => throw ConfigInvalid(result.diagnostics);
+      Failed => throw CheckFailed(result.diagnostics);
+      Conflicted => throw OutputConflict(result.diagnostics);
+      Passed => { warnings: result.diagnostics };
     };
   }
 }

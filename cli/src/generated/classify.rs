@@ -11,6 +11,8 @@ pub enum Verdict {
     Misconfigured,
     /// 仕様に、誤りがある
     Failed,
+    /// トランスパイラの返したファイルのパスが、重なった
+    Conflicted,
     /// 誤りがない
     Passed,
 }
@@ -21,6 +23,7 @@ impl Verdict {
         match self {
             Verdict::Misconfigured => "Misconfigured",
             Verdict::Failed => "Failed",
+            Verdict::Conflicted => "Conflicted",
             Verdict::Passed => "Passed",
         }
     }
@@ -38,6 +41,10 @@ pub trait VerdictCases {
     fn failed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Failed"))
     }
+    /// conflicted はケース Conflicted の述語。
+    fn conflicted(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Conflicted"))
+    }
     /// passed はケース Passed の述語。
     fn passed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Passed"))
@@ -51,6 +58,7 @@ pub fn classify_verdict(c: &dyn VerdictCases, v: &Vec<hozo_common::generated::Di
         [
             ("Misconfigured", Verdict::Misconfigured, c.misconfigured(v)),
             ("Failed", Verdict::Failed, c.failed(v)),
+            ("Conflicted", Verdict::Conflicted, c.conflicted(v)),
             ("Passed", Verdict::Passed, c.passed(v)),
         ],
     )

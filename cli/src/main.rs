@@ -1,7 +1,14 @@
 //! 実行ファイル `hozoc`。
 
+use std::cell::RefCell;
 use std::io::Write;
+use std::path::Path;
 use std::rc::Rc;
+
+fn sandbox(cwd: &Path, env: &dyn Fn(&str) -> Option<String>) -> hozoc::Sandbox {
+    let stderr = Rc::new(RefCell::new(std::io::stderr()));
+    hozoc::Sandbox::new(cwd, hozoc::cache_dir(env), stderr)
+}
 
 fn main() {
     let args: Vec<String> = std::env::args_os()
@@ -10,13 +17,17 @@ fn main() {
         .collect();
     let mut stdout = std::io::stdout();
     let mut stderr = std::io::stderr();
+    let env = |name: &str| std::env::var(name).ok();
     let code = match std::env::current_dir() {
         Ok(cwd) => hozoc::run(
             &cwd,
-            Rc::new(hozo_analyzer::ops()),
-            Rc::new(hozo_lint::ops()),
+            hozoc::Tools {
+                analyzer: Rc::new(hozo_analyzer::ops()),
+                linter: Rc::new(hozo_lint::ops()),
+                host: Rc::new(hozo_plugin_host::ops(Rc::new(sandbox(&cwd, &env)))),
+            },
             &args,
-            &|name| std::env::var(name).ok(),
+            &env,
             &mut stdout,
             &mut stderr,
         ),

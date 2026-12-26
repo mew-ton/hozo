@@ -4,3 +4,7 @@ members  = ["cli", "apps/*", "plugins/language/rust"]
 # hozo-runtime は独立 workspace（メンバーは path 依存で参照）
 exclude  = ["plugins/rust/runtime"]
 resolver = "2"
+
+# 依存（プラグインの WASM を機械語に直す所を含む）は、最適化する: しないと、プラグインを動かすテストが、何分もかかる
+[profile.dev.package."*"]
+opt-level = 2
