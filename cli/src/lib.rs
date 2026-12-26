@@ -10,9 +10,12 @@ mod diagnostics;
 mod files;
 mod homes;
 mod leaves;
+mod sandbox;
 #[rustfmt::skip]
 pub mod generated;
 mod text;
+
+pub use sandbox::{cache_dir, Sandbox};
 
 /// 葉と、分類の述語の実装。
 pub struct Cli;
