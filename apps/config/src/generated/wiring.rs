@@ -967,4 +967,29 @@ impl Impl {
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
+
+    /// resolved_all は使える単位のすべてを、入っているプラグインに照らす
+    pub(crate) fn resolved_all(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Resolved>, hozo_runtime::Error> {
+        let kept: Vec<Unit> = self.sound(&loaded.units)?;
+        let found: Installed = self.installed(&loaded.plugin_dirs, &manifests)?;
+        return self.resolved_each(&kept, &found.plugins);
+    }
+
+    /// outputs は出力ごとの設定と、起動できるプラグインを返す。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+    ///   - scoped: 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+    ///   - declared: IR の宣言（`Declared`）
+    pub fn outputs(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Outputs, hozo_runtime::Error> {
+        let each: Vec<Resolved> = self.resolved_all(&loaded, &manifests)?;
+        let namespaces: hozo_ir::generated::NamespaceConfigs = self.settled(&loaded, &each, &scoped, &declared)?;
+        let chosen: Vec<Manifest> = self.reading(&loaded, &manifests)?;
+        let plugins: Vec<Launchable> = self.launchable(&chosen)?;
+        return Ok(Outputs {
+            namespaces: <hozo_ir::generated::NamespaceConfigs>::clone(&namespaces),
+            plugins: <Vec<Launchable>>::clone(&plugins),
+        });
+    }
 }

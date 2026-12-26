@@ -182,7 +182,8 @@ namespace hozo.config {
      *   鍵ごとの値も、テーブル。
      * - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返す。
      * - `in` の、`/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返す。
-     * - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、日時の値があれば、値の型が違う。
+     * - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、JSON に写せない値（日時と、`inf`、`nan`）があれば、値の型が違う。
+     * - `options` の鍵（トランスパイラの名前）と、その値が、`Unit.options` になる。
      * - 拒否した鍵のある単位も、`units` に入れる（決定 CONFIG_ADR14）: 拒否した鍵の名前は、`Unit.rejected`。その鍵の値は、
      *   鍵がないときと同じ（空）。
      * - `Unit.index` は、1 からの番号。
@@ -191,11 +192,11 @@ namespace hozo.config {
     CONFIG_REQ18;
 
     /**
-     * `[options]` は、テーブルで、鍵（トランスパイラの名前）ごとの値も、テーブル。鍵が、バイトの辞書順に、`Loaded.options` になる。
+     * `[options]` は、テーブルで、鍵（トランスパイラの名前）ごとの値も、テーブル。鍵と、その値が、`Loaded.options` になる。
      *
      * - `options` がなければ、空。設定のファイルがないときと、TOML として読めないときも、空。
      * - `options` がテーブルでなければ、拒否する: 診断（`CFG_REQ3`）を一つ返し、`Loaded.options` は、空。
-     * - 値がテーブルでない鍵と、値の中（入れ子のテーブルと、配列の中も）に、日時の値がある鍵は、拒否する: 鍵ごとに、診断
+     * - 値がテーブルでない鍵と、値の中（入れ子のテーブルと、配列の中も）に、JSON に写せない値のある鍵は、拒否する: 鍵ごとに、診断
      *   （`CFG_REQ3`）を一つ返し、その鍵は、`Loaded.options` に入れない。
      */
     CONFIG_REQ19;
@@ -336,6 +337,23 @@ namespace hozo.config {
      * - 版の合わないプラグインも、入っているものとして扱う。
      */
     CONFIG_REQ34;
+
+    /**
+     * op `outputs` は、出力（単位と名前空間の組）ごとの設定と、起動できるプラグインを返す（決定 CONFIG_ADR15）。
+     *
+     * - 出力は、ベースの決まった単位（`Target.base` がある）と、その単位が出力する名前空間（op `homes` と同じ決め方）の組。
+     * - `Outputs.namespaces` の、名前空間ごとの並びは、単位の順。`NamespaceConfig` の `index`、`base`、`out`、`transpilers` は、
+     *   `language.ir.NamespaceConfig` のフィールドの説明のとおり。
+     * - `NamespaceConfig.language` は、ベースの `language`。`dir` は、単位の `out` に、名前空間の名前から、単位の `namespace` と
+     *   続く `.` を除いた残りを、`.` を `/` に替えて、`/` でつないだもの。名前空間が、単位の `namespace` なら、`out`。`out` は、畳む
+     *   （`Requirement.CONFIG_REQ5` と同じ決まり）。
+     * - `NamespaceConfig.options` は、単位のトランスパイラごとに、`Loaded.options` の値に、`Unit.options` の値を、鍵ごとに
+     *   上書きしたもの。どちらにも名前のないトランスパイラの鍵は、ない。
+     * - `NamespaceConfig.seams` は、単位のトランスパイラ（`Resolved.certain`）の `seams` の FQN から、そのトランスパイラの名前。
+     *   `languageOptions` は、`language_options` を書いたトランスパイラの名前から、その値。
+     * - 起動できるプラグインは、語彙を読むプラグイン（配線 `reading`）のうち、`wasm` のあるもの。並びは、同じ。
+     */
+    CONFIG_REQ35;
   }
 
   /** 単位（`[[emit]]`）一つ: `hozo.toml` に書いたとおり。拒否した鍵（`rejected`）の値は、鍵がないときと同じ（`Requirement.CONFIG_REQ18`） */
@@ -348,8 +366,8 @@ namespace hozo.config {
     transpilers: string[];
     /** 出力先のディレクトリ（`out`）。書いたとおりの綴り。鍵がなければ、空の文字列 */
     out: string;
-    /** `[emit.options.<名前>]` の `<名前>`。バイトの辞書順 */
-    options: string[];
+    /** `[emit.options.<名前>]` の `<名前>` から、書いたとおりの値 */
+    options: language.ir.TranspilerOptions;
     /** 対象のファイルを絞る glob（`in`）。書いた順。鍵がなければ、空 */
     scope: string[];
     /** 読むときに拒否した鍵の名前（値の型が違う鍵、知らない鍵、絶対パスの glob のある `in`）。バイトの辞書順。なければ、空 */
@@ -372,8 +390,8 @@ namespace hozo.config {
     vocabularies: string[];
     /** 単位（`[[emit]]`）。書いた順 */
     units: Unit[];
-    /** `[options.<名前>]` の `<名前>`。バイトの辞書順 */
-    options: string[];
+    /** `[options.<名前>]` の `<名前>` から、書いたとおりの値 */
+    options: language.ir.TranspilerOptions;
     /** 配線の本体の上限（`[hozo].max_bindings`、`[hozo].max_nesting`） */
     limits: hozo.lint.Limits;
     /** 規則の重要度の設定（`[lint]`） */
@@ -419,9 +437,11 @@ namespace hozo.config {
     interprets: string[];
     /** 対応しないデコレータの FQN（`unsupported`）。書いた順 */
     unsupported: string[];
+    /** 言語のオプション（`language_options`）。鍵がなければ、ない */
+    languageOptions: language.ir.Options?;
   }
 
-  /** 入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのに読む所と、鍵 `name`、`protocol` */
+  /** 入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのと、単位を確かめるのと、プラグインを起動するのに読む所と、鍵 `name`、`protocol` */
   model Manifest {
     /** プラグインの名前: マニフェストのあるディレクトリの名前 */
     plugin: string;
@@ -435,6 +455,10 @@ namespace hozo.config {
     vocabulary: string[];
     /** 提供するトランスパイラ（`[[transpiler]]`）。書いた順 */
     transpilers: Transpiler[];
+    /** 本体の WASM のファイル（`wasm`）。マニフェストのディレクトリからの相対パスで、綴りは、書いたとおり。鍵がなければ、ない */
+    wasm: string?;
+    /** `[read]` の `namespaces`。書いた順。`[read]` がなければ、空 */
+    reads: string[];
   }
 
   /** 入っているプラグインと、マニフェストの誤り */
@@ -484,6 +508,7 @@ namespace hozo.config {
    * - `requires` に、空の文字列か、その `[[transpiler]]` の `name` か、同じ名前が二度ある。
    * - `seams` か `interprets` に、空の文字列か、同じ FQN が二度ある。
    * - 同じ FQN が、`seams` と `interprets` の両方にある。
+   * - `language_options` に、JSON に写せない値（日時と、`inf`、`nan`）がある。
    * - `[read]` に、`namespaces` がないか、空。
    * - `namespaces` に、空の文字列か、同じ名前が二度ある。
    */
@@ -1245,11 +1270,11 @@ namespace hozo.config {
     return selected(names, plugins, listed);
   }
 
-  /** 単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順。`transpilers` を拒否した単位は、空 */
+  /** 単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、バイトの辞書順。`transpilers` を拒否した単位は、空 */
   fn strayOptions(unit: Unit): string[];
 
-  /** `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、`options` の順 */
-  fn idleOptions(options: string[], units: Unit[]): string[];
+  /** `options` の名前のうち、`units` の、どの `transpilers` にもないもの。並びは、バイトの辞書順 */
+  fn idleOptions(options: language.ir.TranspilerOptions, units: Unit[]): string[];
 
   /** 単位の `transpilers` にない、`[emit.options.<名前>]` のメッセージ。何番目の単位かと、名前を含む。文は、この op の実装が決める */
   fn strayOptionMessage(unit: Unit, name: string): string;
@@ -1907,5 +1932,62 @@ namespace hozo.config {
       mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ15", message: text, file: loaded.file };
     }
     return mistakes;
+  }
+
+  // ---- 出力ごとの設定と、起動できるプラグイン ----
+
+  /** 起動できるプラグイン一つ */
+  export model Launchable {
+    /** プラグインの名前（`Manifest.plugin`） */
+    name: string;
+    /** マニフェストのファイルのパス（葉 `manifestPath`） */
+    manifest: string;
+    /** 本体の WASM のファイルのパス: `Manifest.dir` と、畳んだ `Manifest.wasm`（`Requirement.CONFIG_REQ5` と同じ決まり）を、`/` でつないだもの */
+    wasm: string;
+    /** `Manifest.reads` */
+    namespaces: string[];
+    /** 提供するトランスパイラの名前。マニフェストに書いた順 */
+    transpilers: string[];
+  }
+
+  /** op `outputs` が返すもの */
+  export model Outputs {
+    namespaces: language.ir.NamespaceConfigs;
+    plugins: Launchable[];
+  }
+
+  /** 使える単位のすべてを、入っているプラグインに照らす */
+  fn resolvedAll(loaded: Loaded, manifests: hozo.common.SourceFile[]): Resolved[] {
+    val kept = sound(loaded.units);
+    val found = installed(loaded.pluginDirs, manifests);
+    return resolvedEach(kept, found.plugins);
+  }
+
+  /** 出力ごとの設定（`Requirement.CONFIG_REQ35`）。`each` と `scoped` の単位は、`Unit.index` で対にする。対のない単位は、出力にしない */
+  fn settled(loaded: Loaded, each: Resolved[], scoped: Scoped[], declared: Declared[]): language.ir.NamespaceConfigs;
+
+  /** `plugins` のうち、`wasm` のあるもの。並びは、`plugins` の順 */
+  fn launchable(plugins: Manifest[]): Launchable[];
+
+  /**
+   * 出力ごとの設定と、起動できるプラグインを返す。
+   *
+   * @param loaded 読んだ設定
+   * @param manifests `loaded.pluginDirs` の下の、マニフェストのファイル（op `vocabulary` に渡すものと同じ）
+   * @param scoped 使える単位（op `units` の `Units.targets`）ごとの、呼ぶ側が見つけた、対象のファイル
+   * @param declared IR の宣言（`Declared`）
+   */
+  @prd.satisfies(Requirement.CONFIG_REQ35)
+  export fn outputs(
+    loaded: Loaded,
+    manifests: hozo.common.SourceFile[],
+    scoped: Scoped[],
+    declared: Declared[]
+  ): Outputs {
+    val each = resolvedAll(loaded, manifests);
+    val namespaces = settled(loaded, each, scoped, declared);
+    val chosen = reading(loaded, manifests);
+    val plugins = launchable(chosen);
+    return { namespaces: namespaces, plugins: plugins };
   }
 }

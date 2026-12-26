@@ -43,7 +43,7 @@ pub struct LeavesFake {
     pub doubled_message: hozo_runtime::testing::Fake<(crate::generated::Unit, String), String>,
     pub transpiler_names: hozo_runtime::testing::Fake<(Vec<crate::generated::Unit>,), Vec<String>>,
     pub stray_options: hozo_runtime::testing::Fake<(crate::generated::Unit,), Vec<String>>,
-    pub idle_options: hozo_runtime::testing::Fake<(Vec<String>, Vec<crate::generated::Unit>), Vec<String>>,
+    pub idle_options: hozo_runtime::testing::Fake<(hozo_ir::generated::TranspilerOptions, Vec<crate::generated::Unit>), Vec<String>>,
     pub stray_option_message: hozo_runtime::testing::Fake<(crate::generated::Unit, String), String>,
     pub idle_option_message: hozo_runtime::testing::Fake<(String,), String>,
     pub overlaps: hozo_runtime::testing::Fake<(Vec<crate::generated::Unit>,), Vec<crate::generated::Overlap>>,
@@ -67,6 +67,8 @@ pub struct LeavesFake {
     pub homes: hozo_runtime::testing::Fake<(Vec<crate::generated::Scoped>, Vec<crate::generated::Declared>), Vec<crate::generated::Home>>,
     pub homeless: hozo_runtime::testing::Fake<(Vec<crate::generated::Scoped>, Vec<crate::generated::Declared>, Vec<crate::generated::Home>, Vec<crate::generated::Abroad>), Vec<crate::generated::Homeless>>,
     pub homeless_message: hozo_runtime::testing::Fake<(crate::generated::Homeless,), String>,
+    pub settled: hozo_runtime::testing::Fake<(crate::generated::Loaded, Vec<crate::generated::Resolved>, Vec<crate::generated::Scoped>, Vec<crate::generated::Declared>), hozo_ir::generated::NamespaceConfigs>,
+    pub launchable: hozo_runtime::testing::Fake<(Vec<crate::generated::Manifest>,), Vec<crate::generated::Launchable>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -224,8 +226,8 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.stray_options.call("LeavesFake.stray_options", (<crate::generated::Unit>::clone(unit),), Some(&|| self.real.stray_options(unit)))
     }
 
-    fn idle_options(&self, options: &Vec<String>, units: &Vec<crate::generated::Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
-        self.fake.idle_options.call("LeavesFake.idle_options", (<Vec<String>>::clone(options), <Vec<crate::generated::Unit>>::clone(units)), Some(&|| self.real.idle_options(options, units)))
+    fn idle_options(&self, options: &hozo_ir::generated::TranspilerOptions, units: &Vec<crate::generated::Unit>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.idle_options.call("LeavesFake.idle_options", (<hozo_ir::generated::TranspilerOptions>::clone(options), <Vec<crate::generated::Unit>>::clone(units)), Some(&|| self.real.idle_options(options, units)))
     }
 
     fn stray_option_message(&self, unit: &crate::generated::Unit, name: &String) -> Result<String, hozo_runtime::Error> {
@@ -318,6 +320,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn homeless_message(&self, found: &crate::generated::Homeless) -> Result<String, hozo_runtime::Error> {
         self.fake.homeless_message.call("LeavesFake.homeless_message", (<crate::generated::Homeless>::clone(found),), Some(&|| self.real.homeless_message(found)))
+    }
+
+    fn settled(&self, loaded: &crate::generated::Loaded, each: &Vec<crate::generated::Resolved>, scoped: &Vec<crate::generated::Scoped>, declared: &Vec<crate::generated::Declared>) -> Result<hozo_ir::generated::NamespaceConfigs, hozo_runtime::Error> {
+        self.fake.settled.call("LeavesFake.settled", (<crate::generated::Loaded>::clone(loaded), <Vec<crate::generated::Resolved>>::clone(each), <Vec<crate::generated::Scoped>>::clone(scoped), <Vec<crate::generated::Declared>>::clone(declared)), Some(&|| self.real.settled(loaded, each, scoped, declared)))
+    }
+
+    fn launchable(&self, plugins: &Vec<crate::generated::Manifest>) -> Result<Vec<crate::generated::Launchable>, hozo_runtime::Error> {
+        self.fake.launchable.call("LeavesFake.launchable", (<Vec<crate::generated::Manifest>>::clone(plugins),), Some(&|| self.real.launchable(plugins)))
     }
 }
 

@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use hozo_common::generated::SourceFile;
+use hozo_ir::generated::Options;
 use toml::{Table, Value};
 
 use crate::generated::{Manifest, Transpiler};
@@ -131,6 +132,16 @@ fn distinct(items: &[String]) -> bool {
         .all(|item| !item.is_empty() && seen.insert(item))
 }
 
+/// `language_options` の値を、JSON に写す。写せない値があれば、読めない理由。
+fn options(value: &Value) -> Result<Options, Reason> {
+    let each = value.as_table().into_iter().flatten();
+    let read = each.map(|(key, value)| Some((key.clone(), crate::units::json(value)?)));
+    let read = read.collect::<Option<_>>();
+    read.map(Options).ok_or_else(|| {
+        format!("{TRANSPILER_PLACE}の鍵 `language_options` に、JSON に写せない値がある")
+    })
+}
+
 fn transpiler(table: &Table) -> Result<Transpiler, Reason> {
     const PLACE: &str = TRANSPILER_PLACE;
     shaped(table, TRANSPILER, PLACE)?;
@@ -159,6 +170,7 @@ fn transpiler(table: &Table) -> Result<Transpiler, Reason> {
         seams,
         interprets,
         unsupported: texts(table, "unsupported"),
+        language_options: table.get("language_options").map(options).transpose()?,
     })
 }
 
@@ -229,6 +241,11 @@ pub(crate) fn read(file: &SourceFile) -> Result<Manifest, Reason> {
         dir: dir.to_string(),
         vocabulary: texts(&root, "vocabulary"),
         transpilers,
+        wasm: root.get("wasm").and_then(Value::as_str).map(str::to_string),
+        reads: root
+            .get("read")
+            .and_then(Value::as_table)
+            .map_or(Vec::new(), |table| texts(table, "namespaces")),
     })
 }
 
