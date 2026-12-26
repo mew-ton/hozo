@@ -1544,7 +1544,7 @@ namespace hozo.diagnostics {
     /**
      * `[emit.options.<名前>]` の `<名前>` は、その単位の `transpilers` にある。
      *
-     * `transpilers` にない設定は、拒否する。
+     * `transpilers` にない設定は、拒否する。`transpilers` か `options` に、値の型の違い（`CFG_REQ3`）がある単位では、出さない。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ14;
