@@ -13,6 +13,7 @@
 | パス | 役割 |
 |---|---|
 | `CLAUDE.md` / `CONTRIBUTING.md` | AI セッション規約 / リポジトリ運用規約（この文書） |
+| `skills/`、`.agents/skills.json`、`.claude/skills` | Agent Skills 形式のスキル正本（将来 `apps/mcp` から Skills over MCP で配信）。Antigravity は `.agents/skills.json`、Claude Code は `.claude/skills` シンボリックリンクから直接参照 |
 | `hozo.toml`、`spec/` | リポジトリ全体の設計原則・ブランディング原則・ユースケース・業務フローと決定の記録（ADR） |
 | `brand/` | ブランディングのビジュアル資産（暫定アイコン SVG・デザイントークン・AI 向けガイド） |
 | `Cargo.toml`、`cli/`、`apps/<ツール>/` | 作り直し中の Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`・`lint`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
