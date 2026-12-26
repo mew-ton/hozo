@@ -7,10 +7,14 @@ publish = false
 
 [dependencies]
 hozo-common = { path = "../common" }
+# 出力ごとの設定の型
+hozo-ir = { path = "../../plugins/language/rust" }
 # 読んだ上限と規則の重さの型
 hozo-lint = { path = "../lint" }
 # 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../../plugins/rust/runtime" }
 serde = "1"
+# オプションの値（JSON に写した形）
+serde_json = "1"
 # hozo.toml の読み取り専用
 toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }

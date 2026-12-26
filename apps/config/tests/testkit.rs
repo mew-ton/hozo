@@ -10,13 +10,15 @@ use hozo_config::generated::testkit::*;
 use hozo_config::generated::{
     classify_aim, classify_based, classify_filled, classify_languages, classify_paths,
     classify_placed, classify_shape, Aim, Based, Blocked, Declared, Filled, Home, Homeless,
-    Imported, Languages, Leaves, Loaded, Manifest, Opened, Other, Overlap, Paths, Placed, Reach,
-    Resolved, Ring, Scoped, Shape, Target, Transpiler, Unit, Used, VocabularyFile,
+    Imported, Languages, Launchable, Leaves, Loaded, Manifest, Opened, Other, Overlap, Paths,
+    Placed, Reach, Resolved, Ring, Scoped, Shape, Target, Transpiler, Unit, Used, VocabularyFile,
 };
 use hozo_config::Config;
+use hozo_ir::generated::{NamespaceConfig, NamespaceConfigs, Options, Seams, TranspilerOptions};
 use hozo_lint::generated::{Level, Limits, Setting};
 use hozo_runtime::testing::Suite;
 use hozo_runtime::Error;
+use serde_json::json;
 
 type Got<T> = Result<T, Error>;
 type Then<T> = Option<Box<dyn Fn(&Got<T>)>>;
@@ -31,6 +33,27 @@ fn value<T>(got: &Got<T>) -> &T {
         Ok(value) => value,
         Err(err) => panic!("want a value, got {err}"),
     }
+}
+
+/// オプション: 名前ごとに、値。
+fn valued(each: &[(&str, serde_json::Value)]) -> TranspilerOptions {
+    let table = |value: &serde_json::Value| {
+        Options(value.as_object().unwrap().clone().into_iter().collect())
+    };
+    let each = each.iter();
+    TranspilerOptions(
+        each.map(|(name, value)| (name.to_string(), table(value)))
+            .collect(),
+    )
+}
+
+/// オプション: 名前ごとに、空のテーブル。
+fn tables(names: &[&str]) -> TranspilerOptions {
+    let each = names.iter();
+    TranspilerOptions(
+        each.map(|name| (name.to_string(), Options(Default::default())))
+            .collect(),
+    )
 }
 
 fn strings(values: &[&str]) -> Vec<String> {
@@ -53,6 +76,7 @@ fn transpiler(name: &str, requires: &[&str]) -> Transpiler {
         seams: vec![],
         interprets: vec![],
         unsupported: vec![],
+        language_options: None,
     }
 }
 
@@ -110,7 +134,7 @@ fn unit(index: i64, transpilers: &[&str]) -> Unit {
         namespace: "a".to_string(),
         transpilers: strings(transpilers),
         out: format!("gen/{index}"),
-        options: vec![],
+        options: tables(&[]),
         scope: vec![],
         rejected: vec![],
     }
@@ -127,7 +151,7 @@ fn placed(out: &str) -> Unit {
 /// 単位: 7 番目で、`[emit.options.<名前>]` が `options`。
 fn optioned(transpilers: &[&str], options: &[&str]) -> Unit {
     Unit {
-        options: strings(options),
+        options: tables(options),
         ..unit(7, transpilers)
     }
 }
@@ -166,6 +190,16 @@ fn plugin(name: &str, vocabulary: &[&str], transpilers: Vec<Transpiler>) -> Mani
         dir: format!("plugins/{name}"),
         vocabulary: strings(vocabulary),
         transpilers,
+        wasm: None,
+        reads: vec![],
+    }
+}
+
+/// `plugin` に、`written` が書く `wasm` を足したもの。
+fn running(plugin: Manifest) -> Manifest {
+    Manifest {
+        wasm: Some("plugin.wasm".to_string()),
+        ..plugin
     }
 }
 
@@ -255,11 +289,14 @@ impl LoadCases for Cases {
                             namespace: "a".to_string(),
                             transpilers: strings(&["go", "go-http"]),
                             out: "gen/a".to_string(),
-                            options: strings(&["go", "go-http"]),
+                            options: valued(&[
+                                ("go", json!({})),
+                                ("go-http", json!({"strict": true}))
+                            ]),
                             scope: strings(&["spec/*.hozo"]),
                             rejected: vec![],
                         }],
-                        options: strings(&["go"]),
+                        options: valued(&[("go", json!({"module": "m"}))]),
                         limits: Limits {
                             max_bindings: 8,
                             max_nesting: 2,
@@ -303,7 +340,7 @@ impl NearestCases for Cases {
 
 impl ManifestCases for Cases {
     fn ok(&self) -> ManifestCase {
-        let content = "name = \"other\"\nwasm = \"plugin.wasm\"\nvocabulary = [\"spec/b.hozo\", \"spec/a.hozo\"]\n[[transpiler]]\nname = \"go-http\"\nlanguage = \"go\"\nrequires = [\"go\", \"http\"]\nseams = [\"http.get\", \"a.dec\"]\n[[transpiler]]\nname = \"go-http-client\"\nlanguage = \"ts\"\nrequires = []\n";
+        let content = "name = \"other\"\nwasm = \"bin/../plugin.wasm\"\nvocabulary = [\"spec/b.hozo\", \"spec/a.hozo\"]\n[[transpiler]]\nname = \"go-http\"\nlanguage = \"go\"\nrequires = [\"go\", \"http\"]\nseams = [\"http.get\", \"a.dec\"]\n[transpiler.language_options]\nfills = [\"a\", 1]\ndeep = { on = true }\n[[transpiler]]\nname = \"go-http-client\"\nlanguage = \"ts\"\nrequires = []\n[read]\nnamespaces = [\"http\", \"a\"]\n";
         ManifestCase {
             file: source("vendor/hozo/go-http/hozo-plugin.toml", content),
             then: then(|got: &Got<Option<Manifest>>| {
@@ -318,10 +355,19 @@ impl ManifestCases for Cases {
                         transpilers: vec![
                             Transpiler {
                                 seams: strings(&["http.get", "a.dec"]),
+                                language_options: Some(Options(
+                                    [
+                                        ("fills".to_string(), json!(["a", 1])),
+                                        ("deep".to_string(), json!({"on": true})),
+                                    ]
+                                    .into(),
+                                )),
                                 ..transpiler("go-http", &["go", "http"])
                             },
                             speaking("go-http-client", "ts"),
                         ],
+                        wasm: Some("bin/../plugin.wasm".to_string()),
+                        reads: strings(&["http", "a"]),
                     })
                 );
             }),
@@ -563,6 +609,8 @@ fn files_of_folds_the_relative_path() {
         dir: "vendor/design".to_string(),
         vocabulary: strings(&["sub/../spec/a.hozo", "./spec//b.hozo"]),
         transpilers: vec![],
+        wasm: None,
+        reads: vec![],
     };
     let got = Config.files_of(&plugin);
     assert_eq!(
@@ -917,6 +965,8 @@ impl FilesOfCases for Cases {
                 dir: "vendor/hozo/design".to_string(),
                 vocabulary: strings(&["spec/prd.hozo", "spec/adr.hozo"]),
                 transpilers: vec![],
+                wasm: None,
+                reads: vec![],
             },
             then: then(|got: &Got<Vec<VocabularyFile>>| {
                 assert_eq!(
@@ -1015,7 +1065,7 @@ impl StrayOptionsCases for Cases {
         StrayOptionsCase {
             unit: optioned(&["go", "go-http"], &["go", "go-x", "go-http", "a"]),
             then: then(|got: &Got<Vec<String>>| {
-                assert_eq!(*value(got), strings(&["go-x", "a"]));
+                assert_eq!(*value(got), strings(&["a", "go-x"]));
             }),
         }
     }
@@ -1024,10 +1074,10 @@ impl StrayOptionsCases for Cases {
 impl IdleOptionsCases for Cases {
     fn ok(&self) -> IdleOptionsCase {
         IdleOptionsCase {
-            options: strings(&["go-http", "ts", "go", "rust"]),
+            options: tables(&["go-http", "ts", "go", "rust"]),
             units: vec![unit(1, &["go"]), unit(2, &["go-valid", "go-http"])],
             then: then(|got: &Got<Vec<String>>| {
-                assert_eq!(*value(got), strings(&["ts", "rust"]));
+                assert_eq!(*value(got), strings(&["rust", "ts"]));
             }),
         }
     }
@@ -1397,6 +1447,67 @@ impl HomesCases for Cases {
     }
 }
 
+impl SettledCases for Cases {
+    fn ok(&self) -> SettledCase {
+        let unit = Unit {
+            namespace: "a".to_string(),
+            ..unit(2, &["go"])
+        };
+        let found = Resolved {
+            bases: strings(&["go"]),
+            ..material(unit.clone(), vec![transpiler("go", &[])])
+        };
+        let mut output = scoped(unit, &["a.hozo"]);
+        output.target.base = Some("go".to_string());
+        SettledCase {
+            loaded: settings(false),
+            each: vec![found],
+            scoped: vec![output],
+            declared: vec![declared("a.sub", "a.hozo", &[])],
+            then: then(|got: &Got<NamespaceConfigs>| {
+                let want = NamespaceConfig {
+                    index: 2,
+                    language: "go".to_string(),
+                    base: "go".to_string(),
+                    out: "gen/2".to_string(),
+                    dir: "gen/2/sub".to_string(),
+                    transpilers: strings(&["go"]),
+                    options: tables(&[]),
+                    seams: Seams(Default::default()),
+                    language_options: tables(&[]),
+                };
+                let want = NamespaceConfigs([("a.sub".to_string(), vec![want])].into());
+                assert_eq!(*value(got), want);
+            }),
+        }
+    }
+}
+
+impl LaunchableCases for Cases {
+    fn ok(&self) -> LaunchableCase {
+        let running = Manifest {
+            name: "other".to_string(),
+            dir: "/abs/go-http".to_string(),
+            wasm: Some("./bin/plugin.wasm".to_string()),
+            reads: strings(&["http"]),
+            ..go_http()
+        };
+        LaunchableCase {
+            plugins: vec![http(), running],
+            then: then(|got: &Got<Vec<Launchable>>| {
+                let want = Launchable {
+                    name: "go-http".to_string(),
+                    manifest: "/abs/go-http/hozo-plugin.toml".to_string(),
+                    wasm: "/abs/go-http/bin/plugin.wasm".to_string(),
+                    namespaces: strings(&["http"]),
+                    transpilers: strings(&["go-http"]),
+                };
+                assert_eq!(*value(got), vec![want]);
+            }),
+        }
+    }
+}
+
 impl HomelessCases for Cases {
     fn ok(&self) -> HomelessCase {
         HomelessCase {
@@ -1443,6 +1554,12 @@ impl LeafCases for Cases {
         self
     }
     fn sole_base(&self) -> &dyn SoleBaseCases {
+        self
+    }
+    fn settled(&self) -> &dyn SettledCases {
+        self
+    }
+    fn launchable(&self) -> &dyn LaunchableCases {
         self
     }
     fn homes(&self) -> &dyn HomesCases {
@@ -2108,11 +2225,11 @@ fn unit_leaves() {
         "idleOptions: 単位がなければ、どの名前も返る",
         || {
             assert_eq!(
-                case(Config.idle_options(&strings(&["go", "ts"]), &vec![])),
+                case(Config.idle_options(&tables(&["go", "ts"]), &vec![])),
                 strings(&["go", "ts"])
             );
             assert_eq!(
-                case(Config.idle_options(&vec![], &vec![unit(1, &["go"])])),
+                case(Config.idle_options(&tables(&[]), &vec![unit(1, &["go"])])),
                 strings(&[])
             );
         },
@@ -2435,6 +2552,8 @@ fn vocabulary_paths() {
                 dir: "vendor/hozo/p".to_string(),
                 vocabulary: strings(vocabulary),
                 transpilers: vec![transpiler("../t", &["../r", "/r", ""])],
+                wasm: None,
+                reads: vec![],
             };
             let kind = |m: &Manifest| match classify_paths(&Config, m) {
                 Ok(kind) => kind,
@@ -2624,7 +2743,7 @@ fn manifests() {
                 "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nseams = [\"b.s\", \"a.s\"]\ninterprets = [\"b.i\", \"a.i\"]\nunsupported = [\"b.u\", \"a.u\"]\n",
             ));
             let full = declaring("go", &["b.s", "a.s"], &["b.i", "a.i"], &["b.u", "a.u"]);
-            assert_eq!(*value(&got), Some(plugin("go", &[], vec![full])));
+            assert_eq!(*value(&got), Some(running(plugin("go", &[], vec![full]))));
         },
     );
     s.case("空のマニフェストは、ない", || {
@@ -2643,7 +2762,11 @@ fn manifests() {
             "http",
             "vocabulary = [\"spec/http.hozo\"]\ncontracts = [\"http.contracts\"]\n[read]\nnamespaces = [\"http\"]\n",
         ));
-        assert_eq!(*value(&got), Some(http()));
+        let want = Manifest {
+            reads: strings(&["http"]),
+            ..running(http())
+        };
+        assert_eq!(*value(&got), Some(want));
     });
     s.case(
         "requires、seams、interprets、unsupported がなければ、空",
@@ -2652,7 +2775,7 @@ fn manifests() {
                 "go",
                 "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n",
             ));
-            assert_eq!(*value(&got), Some(go()));
+            assert_eq!(*value(&got), Some(running(go())));
         },
     );
     s.case(
@@ -2669,6 +2792,8 @@ fn manifests() {
                 dir: "plugins/web".to_string(),
                 vocabulary: strings(&["spec/http.hozo"]),
                 transpilers: vec![],
+                wasm: None,
+                reads: vec![],
             };
             assert_eq!(*value(&got), Some(want));
         },

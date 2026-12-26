@@ -27,7 +27,7 @@ namespace hozo.language {
      * @spec.rule `[[transpiler]]` の `name` はマニフェスト内で一意、`language` は空でない文字列（言語名の一覧は本体が持たず単位内一致 `CFG_REQ9` のみ検証）。違反は `MAN_REQ3`
      * @spec.rule `requires` は依存先のトランスパイラ名またはプラグイン名の一覧。トランスパイラ依存なしがベース・ありがアドオン。自己参照・重複・空文字列・非文字列配列は `MAN_REQ3`。廃止キー `requires_vocabulary` は `MAN_REQ6`
      * @spec.rule `seams` はシームを要する汎用デコレータ FQN 一覧、`interprets` は解釈するデコレータ FQN 一覧（ワイルドカード不可、未解釈検出 `CFG_REQ19`、未決: #741）。重複・空文字列・非文字列配列、または `seams` と `interprets` の重複は `MAN_REQ3`
-     * @spec.rule `language_options` は言語ベースへ渡す申告テーブル。テーブル以外は `MAN_REQ3`、中身は本体が検証せず `View.config.languageOptions` へ集約しベース仕様が解釈する
+     * @spec.rule `language_options` は言語ベースへ渡す申告テーブル。テーブル以外と、JSON に写せない値（日時、`inf`、`nan`）は `MAN_REQ3`、ほかの中身は本体が検証せず `View.config.languageOptions` へ集約しベース仕様が解釈する
      * @spec.rule `[read].namespaces` は 1 つ以上の語彙名前空間 FQN、`contracts` はどの単位の対象にもならない契約の名前空間一覧。配列系既定値は `[]`、`[coverage].enabled` 既定値は `false`。旧キー `[check]` を含む未知キーはすべて `MAN_REQ3`
      * @spec.rule トランスパイラ固有オプションはマニフェストに書かず、トランスパイラ自身が `View.config.options` を検証する
      */

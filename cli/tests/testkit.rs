@@ -11,6 +11,7 @@ use hozo_config::generated::{
     Abroad, Declared, Home, Imported, Loaded, Opened, Reach, Scoped, Target, Unit, Units, Used,
     VocabularyFile,
 };
+use hozo_ir::generated::{Options, TranspilerOptions};
 use hozo_runtime::Error;
 use hozoc::generated::testkit::*;
 use hozoc::generated::{
@@ -105,7 +106,7 @@ fn target(index: i64, namespace: &str) -> Target {
             namespace: namespace.to_string(),
             transpilers: strings(&["go"]),
             out: format!("gen/{namespace}"),
-            options: vec![],
+            options: TranspilerOptions(Default::default()),
             scope: strings(&["nothing/*"]),
             rejected: vec![],
         },
@@ -217,7 +218,7 @@ impl OwnersCalls for Owners {
         let broken = self.misloaded.contains(&owner.as_str());
         Ok(Loaded {
             plugin_dirs: strings(OWNER_DIRS),
-            options: vec![owner],
+            options: TranspilerOptions([(owner, Options(Default::default()))].into()),
             diagnostics: if broken {
                 vec![error("CFG_REQ4", None, None)]
             } else {
@@ -228,7 +229,7 @@ impl OwnersCalls for Owners {
     }
 
     fn units(&self, loaded: &Loaded, manifests: &Vec<SourceFile>) -> Got<Units> {
-        let owner = loaded.options[0].as_str();
+        let owner = loaded.options.0.keys().next().unwrap().as_str();
         let found = manifests.iter().map(|file| file.path.clone()).collect();
         let mut seen = self.seen.borrow_mut();
         seen.units.push(found);
