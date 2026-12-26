@@ -24,7 +24,7 @@ namespace hozo.decisions.plugin_host {
      * @adr.alternative `read` と `emit` を、別の op にする: 送る順の決まりと、同じ診断をまとめる処理を、呼ぶ側ごとに書くことになる
      * @adr.alternative 応答のファイルの検査も `apps/plugin-host` が持つ: 単位と出力先の決まりが、二つのツールに分かれる
      */
-    @adr.proposed
+    @adr.accepted
     PLUGINHOST_ADR1;
 
     /**
@@ -41,7 +41,7 @@ namespace hozo.decisions.plugin_host {
      * @adr.alternative WASM の中身（バイト列）を、`run` の引数で渡す: 起動のたびに、数 MB のファイルを読んで渡すことになり、機械語の
      *   キャッシュがあっても省けない
      */
-    @adr.proposed
+    @adr.accepted
     PLUGINHOST_ADR2;
   }
 }

@@ -326,7 +326,7 @@ namespace hozo.decisions.hozoc {
      * @adr.alternative インタプリタの `wasmi` で動かす: 依存は少なく、初回のコンパイルもないが、実行のたびに、約 10 倍の時間がかかる
      * @adr.alternative WASI の口を、自分で書く: 依存は減るが、Go の処理系が使う口の意味を、自分で保つことになる
      */
-    @adr.proposed
+    @adr.accepted
     CLI_ADR18;
   }
 }
