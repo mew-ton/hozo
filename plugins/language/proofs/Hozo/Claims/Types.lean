@@ -55,20 +55,24 @@ def WidenBreaks : Prop :=
 /-- 絞り込み型を書いていなければ、有限に作れると判定することと、値があることは、同じ -/
 def FiniteExact : Prop :=
   ∀ Γ : Env, (∀ n i, (Γ.field n i).Plain) → (∀ n, ∀ T ∈ Γ.arms n, T.Plain) →
-    ∀ T, T.Plain → (Finite Γ false T ↔ ∃ v, Has Γ v T)
+    ∀ T, T.Plain → (Finite Γ T ↔ ∃ v, Has Γ v T)
 
 /--
-絞り込み型を元の型で判定すると、値を一つも作れない型を通す。
+絞り込み型を元の型で判定すると、値を一つも作れない型を通す。この型は、輪の中に絞り込み型がある。
 `model M { next: M? on C.Yes; }` と `classify C of M? { No: M? as none; Yes: M? as M; }`
 -/
 def NarrowedFiniteBreaks : Prop :=
   let Γ : Env := {
     arity := fun _ => 1, field := fun _ _ => .narrowed 0 0, arms := fun _ => []
     subject := fun _ => .opt (.model 0), asType := fun _ _ => .model 0 }
-  Finite Γ false (.model 0) ∧ ¬ ∃ v, Has Γ v (.model 0)
+  Finite Γ (.model 0) ∧ (¬ ∃ v, Has Γ v (.model 0)) ∧ ¬ ∃ rm ru, Layered Γ rm ru
 
-/-- 型で決まる分類の絞り込み型を、`as` の型で判定すれば、絞り込み型があっても、値があることと同じ -/
-def FiniteByCaseExact : Prop :=
-  ∀ Γ : Env, (∀ C K v, Has Γ v (Γ.asType C K) → Has Γ v (Γ.subject C)) → ∀ T, Finite Γ true T ↔ ∃ v, Has Γ v T
+/--
+輪の中に絞り込み型がなく、どの宣言も有限に作れると判定するなら、宣言に書いた型は、絞り込み型を含めて、どれも値がある。
+仮定の一つめは、分類が型で決まり、ケースの `as` の型が、対象の型の部分集合であること
+-/
+def LayeredFiniteSound : Prop :=
+  ∀ (Γ : Env) (rm ru : Nat → Nat), (∀ C K v, Has Γ v (Γ.asType C K) → Has Γ v (Γ.subject C)) → Layered Γ rm ru →
+    (∀ n, Finite Γ (.model n)) → (∀ n, Finite Γ (.union n)) → ∀ k T, Below Γ rm ru k T → ∃ v, Has Γ v T
 
 end Hozo.Types

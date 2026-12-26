@@ -113,14 +113,33 @@ inductive Has (Γ : Env) : Tree → FTy → Prop
   | arm {v n T} : T ∈ Γ.arms n → Has Γ v T → Has Γ v (.union n)
   | narrowed {v C K} : Has Γ v (Γ.subject C) → Has Γ v (Γ.asType C K) → Has Γ v (.narrowed C K)
 
-/-- 有限に作れるという判定（`TYPE_REQ18` の最小不動点）。`byCase` が真なら、絞り込み型を、元の型でなく `as` の型で判定する -/
-inductive Finite (Γ : Env) (byCase : Bool) : FTy → Prop
-  | atom : Finite Γ byCase .atom
-  | opt {T} : Finite Γ byCase (.opt T)
-  | arr {T} : Finite Γ byCase (.arr T)
-  | model {n} : (∀ i, Finite Γ byCase (Γ.field n i)) → Finite Γ byCase (.model n)
-  | union {n T} : T ∈ Γ.arms n → Finite Γ byCase T → Finite Γ byCase (.union n)
-  | narrowed {C K} : Finite Γ byCase (if byCase then Γ.asType C K else Γ.subject C) → Finite Γ byCase (.narrowed C K)
+/-- 有限に作れるという判定（`TYPE_REQ18` の最小不動点）。絞り込み型は、元の型で判定する -/
+inductive Finite (Γ : Env) : FTy → Prop
+  | atom : Finite Γ .atom
+  | opt {T} : Finite Γ (.opt T)
+  | arr {T} : Finite Γ (.arr T)
+  | model {n} : (∀ i, Finite Γ (Γ.field n i)) → Finite Γ (.model n)
+  | union {n T} : T ∈ Γ.arms n → Finite Γ T → Finite Γ (.union n)
+  | narrowed {C K} : Finite Γ (Γ.subject C) → Finite Γ (.narrowed C K)
+
+/--
+型 `T` がたどる宣言の段が、`k` 以下。絞り込み型の先は、`k` より低い。`rm`、`ru` は、model と union の段
+-/
+inductive Below (Γ : Env) (rm ru : Nat → Nat) : Nat → FTy → Prop
+  | atom {k} : Below Γ rm ru k .atom
+  | model {k n} : rm n ≤ k → Below Γ rm ru k (.model n)
+  | union {k n} : ru n ≤ k → Below Γ rm ru k (.union n)
+  | opt {k T} : Below Γ rm ru k T → Below Γ rm ru k (.opt T)
+  | arr {k T} : Below Γ rm ru k T → Below Γ rm ru k (.arr T)
+  | narrowed {j k C K} : j < k → Below Γ rm ru j (Γ.subject C) → Below Γ rm ru j (Γ.asType C K) →
+      Below Γ rm ru k (.narrowed C K)
+
+/--
+輪の中に、絞り込み型がない。宣言に段を付けて、型をたどると段が上がらず、絞り込み型をたどると必ず下がるようにできる。
+輪を一周すると段は元に戻るので、輪の中に絞り込み型があれば、付けられない
+-/
+def Layered (Γ : Env) (rm ru : Nat → Nat) : Prop :=
+  (∀ n i, Below Γ rm ru (rm n) (Γ.field n i)) ∧ ∀ n, ∀ T ∈ Γ.arms n, Below Γ rm ru (ru n) T
 
 /-- 型の中に、絞り込み型を書いていない -/
 def FTy.Plain : FTy → Prop

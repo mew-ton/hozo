@@ -113,43 +113,73 @@ theorem widenBreaks : WidenBreaks := by
     obtain ⟨v, e, t⟩ := h "" _ rfl
     cases e; cases t
 
-theorem finite_has {Γ : Env} {b : Bool} (hn : ∀ C K v, b = true → Has Γ v (Γ.asType C K) → Has Γ v (Γ.subject C))
-    (hp : b = false → (∀ n i, (Γ.field n i).Plain) ∧ ∀ n, ∀ T ∈ Γ.arms n, T.Plain) {T : FTy} (h : Finite Γ b T) :
-    (b = false → T.Plain) → ∃ v, Has Γ v T := by
+theorem finite_has {Γ : Env} (hf : ∀ n i, (Γ.field n i).Plain) (ha : ∀ n, ∀ T ∈ Γ.arms n, T.Plain) {T : FTy}
+    (h : Finite Γ T) : T.Plain → ∃ v, Has Γ v T := by
   induction h with
   | atom => exact fun _ => ⟨_, .atom⟩
   | opt => exact fun _ => ⟨_, .none⟩
   | arr => exact fun _ => ⟨_, .nil⟩
-  | @model n _ ih =>
-    intro _
-    have := fun i => ih i fun e => (hp e).1 n i
-    exact ⟨_, .record fun i => (this i).choose_spec⟩
+  | @model n _ ih => exact fun _ => ⟨_, .record fun i => (ih i (hf n i)).choose_spec⟩
   | @union n T m _ ih =>
     intro _
-    obtain ⟨v, h⟩ := ih fun e => (hp e).2 n T m
+    obtain ⟨v, h⟩ := ih (ha n T m)
     exact ⟨v, .arm m h⟩
-  | @narrowed C K _ ih =>
-    intro p
-    cases b with
-    | false => exact (p rfl).elim
-    | true =>
-      obtain ⟨v, h⟩ := ih (by intro e; cases e)
-      exact ⟨v, .narrowed (hn C K v rfl h) h⟩
+  | narrowed => exact fun p => p.elim
 
-theorem has_finite {Γ : Env} {b : Bool} {v : Tree} {T : FTy} (h : Has Γ v T) : Finite Γ b T := by
+theorem has_finite {Γ : Env} {v : Tree} {T : FTy} (h : Has Γ v T) : Finite Γ T := by
   induction h with
   | atom => exact .atom
   | none | some => exact .opt
   | nil | cons => exact .arr
   | record _ ih => exact .model ih
   | arm m _ ih => exact .union m ih
-  | narrowed _ _ ih1 ih2 => cases b <;> exact .narrowed (by assumption)
+  | narrowed _ _ ih _ => exact .narrowed ih
 
-theorem finiteExact : FiniteExact := fun _ hf ha _ hT =>
-  ⟨fun h => finite_has (by intro _ _ _ e; cases e) (fun _ => ⟨hf, ha⟩) h fun _ => hT, fun ⟨_, h⟩ => has_finite h⟩
+theorem finiteExact : FiniteExact := fun _ hf ha _ hT => ⟨fun h => finite_has hf ha h hT, fun ⟨_, h⟩ => has_finite h⟩
 
-theorem finiteByCaseExact : FiniteByCaseExact := fun _ hs _ =>
-  ⟨fun h => finite_has (fun C K v _ => hs C K v) (by intro e; cases e) h (by intro e; cases e), fun ⟨_, h⟩ => has_finite h⟩
+theorem Below.mono {Γ : Env} {rm ru : Nat → Nat} {j k : Nat} {T : FTy} (h : Below Γ rm ru j T) (le : j ≤ k) :
+    Below Γ rm ru k T := by
+  induction h with
+  | atom => exact .atom
+  | model h => exact .model (Nat.le_trans h le)
+  | union h => exact .union (Nat.le_trans h le)
+  | opt _ ih => exact .opt (ih le)
+  | arr _ ih => exact .arr (ih le)
+  | narrowed lt a b => exact .narrowed (Nat.lt_of_lt_of_le lt le) a b
+
+theorem below_finite {Γ : Env} {rm ru : Nat → Nat} (hm : ∀ n, Finite Γ (.model n)) (hu : ∀ n, Finite Γ (.union n))
+    {k : Nat} {T : FTy} (h : Below Γ rm ru k T) : Finite Γ T := by
+  induction h with
+  | atom => exact .atom
+  | model => exact hm _
+  | union => exact hu _
+  | opt => exact .opt
+  | arr => exact .arr
+  | narrowed _ _ _ ih _ => exact .narrowed ih
+
+theorem layeredFiniteSound : LayeredFiniteSound := by
+  intro Γ rm ru hs ⟨hf, ha⟩ hm hu k
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
+    intro T b
+    have h := below_finite hm hu b
+    induction h with
+    | atom => exact ⟨_, .atom⟩
+    | opt => exact ⟨_, .none⟩
+    | arr => exact ⟨_, .nil⟩
+    | @model n _ ih2 =>
+      cases b with
+      | model le => exact ⟨_, .record fun i => (ih2 i ((hf n i).mono le)).choose_spec⟩
+    | @union n T m _ ih2 =>
+      cases b with
+      | union le =>
+        obtain ⟨v, h⟩ := ih2 ((ha n T m).mono le)
+        exact ⟨v, .arm m h⟩
+    | narrowed _ _ =>
+      cases b with
+      | narrowed lt _ b =>
+        obtain ⟨v, h⟩ := ih _ lt _ b
+        exact ⟨v, .narrowed (hs _ _ v h) h⟩
 
 /-- 値の木が小さくなり続けるので、値はない -/
 theorem noModel {Γ : Env} (ha : ∀ n, 0 < Γ.arity n) (hf : ∀ n i, ∃ C K, Γ.field n i = .narrowed C K)
@@ -175,6 +205,11 @@ theorem noModel {Γ : Env} (ha : ∀ n, 0 < Γ.arity n) (hf : ∀ n i, ∃ C K, 
 
 theorem narrowedFiniteBreaks : NarrowedFiniteBreaks := by
   refine ⟨.model fun _ => .narrowed .opt, ?_⟩
-  exact fun ⟨v, h⟩ => noModel (fun _ => Nat.one_pos) (fun _ _ => ⟨0, 0, rfl⟩) (fun _ _ => ⟨0, rfl⟩) v 0 h
+  refine ⟨fun ⟨v, h⟩ => noModel (fun _ => Nat.one_pos) (fun _ _ => ⟨0, 0, rfl⟩) (fun _ _ => ⟨0, rfl⟩) v 0 h, ?_⟩
+  intro ⟨rm, ru, hf, _⟩
+  cases hf 0 ⟨0, Nat.one_pos⟩ with
+  | narrowed lt _ b =>
+    cases b with
+    | model le => exact absurd lt (Nat.not_lt.mpr le)
 
 end Hozo.Types

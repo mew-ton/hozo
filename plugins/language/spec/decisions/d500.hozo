@@ -489,5 +489,37 @@ namespace hozo.decisions.language {
      */
     @adr.proposed
     LANG_ADR514;
+
+    /**
+     * 型をたどって自分に戻る輪の中には、絞り込んだ型（`T on C.K`）を書けない。
+     *
+     * ```hozo
+     * namespace a {
+     *   model Comment { body: string; replies: Comment[]; }    // 書ける
+     *   model M { next: M? on Present.Yes; }                   // 書けない: M が、on を通って M に戻る
+     *   classify Present of M? { No: M? as none; Yes: M? as M; }
+     *   model A { b: B?; }                                     // 書けない: A から B を経て、on を通って A に戻る
+     *   model B { a: A on Kind.X; }
+     *   classify Kind of A { X; Y; }
+     * }
+     * ```
+     *
+     * - 輪は、いくつの宣言を経ても、名前空間をまたいでも、輪。省略できる所や並びを通っても、輪。
+     * - `on` のない輪は、有限の値を作れれば、書ける（決定 LANG_ADR259）。
+     * - 輪の外の型は、絞り込んで書ける。
+     *
+     * @adr.context 有限の値を作れるかの判定は、絞り込んだ型を、絞り込む前の型で見る。上の `M` は、`M?` の「なし」で止まると
+     *   判定されるが、`on Present.Yes` が「なし」を除くので、値を一つも作れない。業務のデータでは、型が自分に戻ること自体が、
+     *   よい構造でないことが多く、その輪の中の絞り込みまで書けるようにする値打ちは小さい。
+     * @adr.consequence 値を作れるかは、分類の中身を調べずに、宣言の形だけで決まる。「上司は管理職」（`boss: nullable<Employee on
+     *   Role.Manager>`）のような、同じ型の別の役割は、フィールドに書けない。フィールドは `Employee?` にし、管理職を求める op の
+     *   引数を `Employee on Role.Manager` にする。
+     * @adr.alternative 絞り込んだ型を、分類のケースの `as` の型で判定する: 判定が分類の中身に依存し、述語で決まる分類では使えない
+     * @adr.alternative 絞り込みの外に、止まれる所があれば、輪の中の `on` を許す: どの `?` が止まれる所かを、読む人が見分けることになる
+     * @adr.alternative 型の再帰を、すべて誤りにする: IR の型や式のような、木の形のデータを、一つの型で書けない
+     */
+    @adr.proposed
+    @adr.amends(Decision200.LANG_ADR259)
+    LANG_ADR515;
   }
 }
