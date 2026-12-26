@@ -1,7 +1,7 @@
 /-!
-型で決まる分類（`decidedBy` が `type`）。
+分類と、`match` のアームの中の型。
 
-値は、ケースの判定が見る所だけを持つ。`A` は、union のアームの型。
+型で決まる分類（`decidedBy` が `type`）の値は、ケースの判定が見る所だけを持つ。`A` は、union のアームの型。
 -/
 namespace Hozo.Classify
 
@@ -49,5 +49,31 @@ def Covers (cs : List (By A)) (v : Val A) : Prop :=
   ∨ (.presence ∈ cs ∧ .none ∈ cs)
   ∨ ((∃ b, v = .bool b) ∧ ∀ b, .literal b ∈ cs)
   ∨ ((∃ a, v = .arm a) ∧ ∀ a, .variant a ∈ cs)
+
+/-- `as else` の型。ほかのケースが、union のアームを一つだけ残せば、そのアームの型。`v` が、その型に当たる -/
+def Remainder (cs : List (By A)) (v : Val A) : Prop :=
+  ∀ a, (∀ a', a' ≠ a → .variant a' ∈ cs) → .variant a ∉ cs → v = .arm a
+
+/-! ## `match` のアームの中の型 -/
+
+/-- 分類。型は、値の集合で表す -/
+structure Cls (V K : Type) where
+  subject : V → Prop
+  /-- ケースの `as` の型。書かなければ、ない -/
+  asType : K → Option (V → Prop)
+  /-- 値のケースの判定。述語で決まる分類では、人が書いた述語 -/
+  judge : V → K
+
+/-- 判定したケースの `as` の型に、値が当たる。述語が破ると、`Base.PredicateMismatch` -/
+def Cls.Honest {V K : Type} (c : Cls V K) : Prop :=
+  ∀ v, c.subject v → ∀ T, c.asType (c.judge v) = some T → T v
+
+/-- アームの中の対象の型 `R`。`X` は外の型、`ks` は受けるケース。どのケースも同じ `as` の型を持てば、その型 -/
+inductive Narrowed {V K : Type} (c : Cls V K) (X : V → Prop) (ks : K → Prop) : (V → Prop) → Prop
+  | same {T} : (∀ k, ks k → c.asType k = some T) → Narrowed c X ks T
+  | keep : Narrowed c X ks X
+
+/-- どのケースも、ちょうど一つのアームが受ける（`MATCH_REQ2`） -/
+def EachCaseOnce {K I : Type} (arms : I → K → Prop) : Prop := ∀ k, ∃ i, arms i k ∧ ∀ j, arms j k → j = i
 
 end Hozo.Classify
