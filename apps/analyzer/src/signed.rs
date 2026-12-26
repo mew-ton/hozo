@@ -1318,6 +1318,28 @@ pub(crate) fn thrown_outside(decls: &[(usize, &str, Decl)]) -> HashMap<usize, Ve
     found
 }
 
+/// 名前空間 `viewer` から見た、名前の指す op の `Signature`（ANALYZER_REQ106）。
+pub(crate) fn seen_from(decls: &[(usize, &str, Decl)], viewer: &str) -> HashMap<String, Signature> {
+    let firsts = firsts(decls);
+    let known = Known::new(decls);
+    let mut signing = Signing::new(decls, &firsts, &known);
+    let mut found = HashMap::new();
+    for (name, decl) in &firsts {
+        let (Decl::Op(_), Some(op)) = (decl, signing.op(name)) else {
+            continue;
+        };
+        let outside = signing
+            .spaces
+            .get(name)
+            .is_some_and(|space| space != viewer);
+        let reads = signing.named_reads(op);
+        let outcome = signing.named_outcome(op, outside);
+        let pure = signing.named_pure(op);
+        found.insert(name.clone(), signature(reads, outcome, pure));
+    }
+    found
+}
+
 /// 読む state、例外と効果、純粋かを、`Signature` にする。
 fn signature(reads: Vec<String>, outcome: Outcome, pure: bool) -> Signature {
     let relations = outcome.exceptions.iter().flat_map(|exception| {

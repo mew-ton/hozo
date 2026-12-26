@@ -537,6 +537,66 @@ impl Judged {
     }
 }
 
+/// Viewed は op `viewed` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Viewed {
+    pub ops: hozo_ir::generated::ViewedSignatures,
+    pub synthesized: Vec<hozo_ir::generated::Decl>,
+}
+
+impl hozo_runtime::Json for Viewed {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "ops", &self.ops)?;
+        hozo_runtime::json::write_field(&mut m, "synthesized", &self.synthesized)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Viewed {
+    const NAME: &'static str = "hozo.analyzer.Viewed";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "ops" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "synthesized" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            ops: hozo_runtime::json::required(f0, "ops")?,
+            synthesized: hozo_runtime::json::required(f1, "synthesized")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Viewed {}
+
+/// Viewed の下書き。値を入れてから、Viewed::build で仕上げる。
+pub struct ViewedDraft {
+    pub ops: hozo_ir::generated::ViewedSignatures,
+    pub synthesized: Vec<hozo_ir::generated::Decl>,
+}
+
+impl Viewed {
+    /// 下書きから Viewed を仕上げる。
+    pub fn build(draft: ViewedDraft) -> Result<Viewed, hozo_runtime::ValidationError> {
+        let value = Viewed {
+            ops: draft.ops,
+            synthesized: draft.synthesized,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Analysis は op `analyze` が返すもの
 #[derive(Debug, Clone, PartialEq)]
 pub struct Analysis {

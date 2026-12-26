@@ -6,6 +6,13 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
+    /// viewed は名前空間から見た、op の関数の型と、合成した model。
+    ///
+    /// 引数:
+    ///   - program: op `analyze` の返した IR
+    ///   - viewer: 見る側の名前空間の FQN
+    fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<Viewed, hozo_runtime::Error>;
+
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、配線 `allDiagnostics`。
     ///
     /// 引数:
@@ -377,6 +384,15 @@ pub trait Leaves {
     /// unreadable は構文の誤りか、error の診断のあった、別のプロジェクトの `dir`。並びは、渡した順
     fn unreadable(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>, names: &Names) -> Result<Vec<String>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.unreadable"))
+    }
+
+    /// viewed は名前空間から見た、op の関数の型と、合成した model。
+    ///
+    /// 引数:
+    ///   - program: op `analyze` の返した IR
+    ///   - viewer: 見る側の名前空間の FQN
+    fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<Viewed, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.viewed"))
     }
 }
 
@@ -794,9 +810,17 @@ impl Impl {
     pub(crate) fn unreadable(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>, names: &Names) -> Result<Vec<String>, hozo_runtime::Error> {
         self.leaves.unreadable(diagnostics, names)
     }
+
+    pub fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<Viewed, hozo_runtime::Error> {
+        self.leaves.viewed(program, viewer)
+    }
 }
 
 impl Ops for Impl {
+    fn viewed(&self, program: &hozo_ir::generated::Program, viewer: &String) -> Result<Viewed, hozo_runtime::Error> {
+        Impl::viewed(self, program, viewer)
+    }
+
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::parse(self, files, vocabulary)
     }

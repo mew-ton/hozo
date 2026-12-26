@@ -1848,7 +1848,7 @@ type ViewedSignature struct {
 	// 純粋か（main/spec/check.hozo「純粋」）。見る側によらない
 	Pure bool `json:"pure"`
 	// bind で埋まる位置（main/spec/check.hozo「bind」の Pos(b, O)）を取り除いた引数。
-	// 位置が model のフィールドなら、そのフィールドを除いた model を`<viewer>.<op 名>$<引数名>` の FQN（synthesizedFrom は op の FQN）で合成し、ref にする
+	// 位置が model のフィールドなら、そのフィールドを除いた model を `<viewer>.<op 名の最後の要素>$<引数名から、その model までのフィールド名を $ でつないだもの>` の FQN（synthesizedFrom は op の FQN）で合成し、ref にする
 	Params []OpParam `json:"params"`
 	// 取り除いた位置
 	Bound []BoundPosition `json:"bound"`
