@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "hozo.transpile.requests/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 48, "end": 55}},
+    {"name": "hozo.transpile.collected/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 58, "end": 65}},
+    {"name": "hozo.transpile.collected/MalformedOutput", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 68, "end": 77}}
+  ]
+}

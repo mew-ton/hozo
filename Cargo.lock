@@ -635,6 +635,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hozo-transpile"
+version = "0.0.0"
+dependencies = [
+ "hozo-common",
+ "hozo-ir",
+ "hozo-runtime",
+ "serde",
+]
+
+[[package]]
 name = "hozoc"
 version = "0.0.0"
 dependencies = [

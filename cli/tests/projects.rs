@@ -14,6 +14,7 @@ const PROJECTS: &[&str] = &[
     "apps/config",
     "apps/lint",
     "apps/plugin-host",
+    "apps/transpile",
     "brand",
     "cli",
     "main",
