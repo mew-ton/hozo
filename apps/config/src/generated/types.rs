@@ -19,6 +19,8 @@ pub struct Unit {
     pub options: Vec<String>,
     /// 対象のファイルを絞る glob（`in`）。書いた順。鍵がなければ、空
     pub scope: Vec<String>,
+    /// 読むときに拒否した鍵の名前（値の型が違う鍵、知らない鍵、絶対パスの glob のある `in`）。バイトの辞書順。なければ、空
+    pub rejected: Vec<String>,
 }
 
 impl hozo_runtime::Json for Unit {
@@ -30,6 +32,7 @@ impl hozo_runtime::Json for Unit {
         hozo_runtime::json::write_field(&mut m, "out", &self.out)?;
         hozo_runtime::json::write_field(&mut m, "options", &self.options)?;
         hozo_runtime::json::write_field(&mut m, "scope", &self.scope)?;
+        hozo_runtime::json::write_field(&mut m, "rejected", &self.rejected)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -48,6 +51,7 @@ impl hozo_runtime::json::Object for Unit {
         let mut f3 = None;
         let mut f4 = None;
         let mut f5 = None;
+        let mut f6 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "index" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -56,6 +60,7 @@ impl hozo_runtime::json::Object for Unit {
                 "out" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "options" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "scope" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "rejected" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -66,6 +71,7 @@ impl hozo_runtime::json::Object for Unit {
             out: hozo_runtime::json::required(f3, "out")?,
             options: hozo_runtime::json::required(f4, "options")?,
             scope: hozo_runtime::json::required(f5, "scope")?,
+            rejected: hozo_runtime::json::required(f6, "rejected")?,
         })
     }
 }
@@ -80,6 +86,7 @@ pub struct UnitDraft {
     pub out: String,
     pub options: Vec<String>,
     pub scope: Vec<String>,
+    pub rejected: Vec<String>,
 }
 
 impl Unit {
@@ -92,6 +99,7 @@ impl Unit {
             out: draft.out,
             options: draft.options,
             scope: draft.scope,
+            rejected: draft.rejected,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -113,7 +121,7 @@ pub struct Loaded {
     pub plugin_dirs: Vec<String>,
     /// 語彙を読むプラグインの名前（`[hozo].vocabularies`）
     pub vocabularies: Vec<String>,
-    /// 読めた単位（`[[emit]]`）。書いた順
+    /// 単位（`[[emit]]`）。書いた順
     pub units: Vec<Unit>,
     /// `[options.<名前>]` の `<名前>`。バイトの辞書順
     pub options: Vec<String>,

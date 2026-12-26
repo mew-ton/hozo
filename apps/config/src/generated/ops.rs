@@ -358,7 +358,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.transpilerNames"))
     }
 
-    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順
+    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順。`transpilers` を拒否した単位は、空
     fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.strayOptions"))
     }
@@ -814,7 +814,7 @@ impl Impl {
         self.leaves.transpiler_names(units)
     }
 
-    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順
+    /// stray_options は単位の `options` の名前のうち、その単位の `transpilers` にないもの。並びは、`options` の順。`transpilers` を拒否した単位は、空
     pub(crate) fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, hozo_runtime::Error> {
         self.leaves.stray_options(unit)
     }

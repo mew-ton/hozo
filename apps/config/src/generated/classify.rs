@@ -196,9 +196,10 @@ pub fn classify_named(c: &dyn NamedCases, v: &Option<Manifest>) -> Result<Named,
 /// Filled は単位の `namespace`、`transpilers`、`out` が、どれも、書いてあるか
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Filled {
-    /// どれも、空でない。`transpilers` の名前も、どれも、空の文字列でない
+    /// どれも、空でないか、拒否した鍵（`Unit.rejected`）。`transpilers` の名前も、どれも、空の文字列でない
     Complete,
-    /// `namespace` か `out` が、空の文字列か、`transpilers` が、空か、`transpilers` に、空の文字列の名前がある
+    /// 拒否していない `namespace` か `out` が、空の文字列か、拒否していない `transpilers` が、空か、`transpilers` に、空の
+    /// 文字列の名前がある
     Lacking,
 }
 
@@ -285,7 +286,7 @@ pub fn classify_placed(c: &dyn PlacedCases, v: &Unit) -> Result<Placed, hozo_run
 /// Shape は単位が、使えるか
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
-    /// `Filled` が `Complete`、`Placed` が `Inside` で、`transpilers` に、同じ名前が、二度ない
+    /// 拒否した鍵がなく（`Unit.rejected` が空）、`Filled` が `Complete`、`Placed` が `Inside` で、`transpilers` に、同じ名前が、二度ない
     Sound,
     /// そのほか
     Flawed,
