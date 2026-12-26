@@ -9,7 +9,7 @@ namespace Hozo.Assign
 def AssignedOnce (undo : Bool) : Prop :=
   ∀ s o r slots, Check (fun _ => False) (fun _ => .unset) s o → Run undo s (fun _ => .empty) r slots → r = .ok ∨ r = .thrown
 
-/-- `catch` に入るとき、`try` の中で入れた値をなかったことにするなら、成り立つ -/
+/-- `catch` に入るとき、`try` の中で入れた値をなかったことにするなら（`language.contracts.Base.Failure`）、成り立つ -/
 def UndoAssignedOnce : Prop := AssignedOnce true
 
 /--

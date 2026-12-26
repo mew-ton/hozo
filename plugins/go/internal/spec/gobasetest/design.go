@@ -944,6 +944,7 @@ type Requirements interface {
 	// ```
 	//
 	// - **`try` のブロック**は、`func(ctx context.Context) error { … }(ctx)`: ベースが出すほかの関数と同じに、`ctx` を取り、`error` を返す（Requirement.GO_REQ6（op の形））。中の文は、「文」の表のまま。違いは、失敗の扱いが、`return err`（関数の戻り値は `error` だけ）になることと、最後に `return nil` を置くこと。外の `val` に値を入れる文は、外の変数に、そのまま入れる（関数は、外の変数を、捕まえる）。
+	// - **`try` のブロックが残した並びを捨てる**（`language.contracts.Base.Failure`）: 外の `val` のうち、`try` のブロックの中（中のブロックを含む）で集めるものと、`try` のブロックで値を入れ、`catch` のブロックで集めるものは、`// try` の前に `kept := len(xs)` を置き、仕様の例外を受けた後、`catch` のブロックの文の前で `xs = xs[:kept:kept]` と戻す（容量も切るので、後ろの `append` は、先に渡した並びを書き換えない）。並びは、`val` の名前の順。`catch` のブロックが「返らない」なら、置かない。
 	// - **受けた失敗の変数**は `caught`（メソッドの中の名前と当たれば、Requirement.GO_REQ3（名前）の規則で、末尾に `_`）。
 	// - **受けるのは、仕様の例外だけ**: `var e runtime.Exception` と `errors.As(caught, &e)`（パッケージ runtime の説明（plugins/go/runtime/doc.go）の `Exception`）。当たらなければ（仕様にない失敗）、`return <零値>, caught` で、そのまま返す。変数の名前は、仕様の `e` を、Requirement.GO_REQ3（名前）の規則で直したもの。
 	// - **`catch` のブロックの文**は、「文」の表のまま。`throw e` は `return <零値>, caught`（受けた失敗を、包み直さずに返す）。`throw 例外` の文は `return <零値>, <例外の値>`（「match」の `throw` と同じ値）。
@@ -2274,6 +2275,8 @@ type Requirements interface {
 	//     中の失敗が、仕様の例外なら、`try` のブロックは、そこで止まり、`catch` のブロックが動く。`catch` のブロックが、最後まで
 	//     動けば、配線は、`try` の文の次の文へ進む（`catch` のブロックの中の失敗は、ほかの文の失敗と同じ）。
 	//     仕様の例外でない失敗は、`catch` を通らずに、そのまま返る。
+	//   - **`catch` のブロックが動くとき、`try` のブロックの中で、その外の `val` に入れた値と、集めた値は、残らない**: `val` は、`try` の
+	//     文の前に戻る（決定 LANG_ADR224）。
 	//   - **`throw e` は、受けた例外を、そのまま、投げ直す**: 呼び出し元が受け取るのは、`try` のブロックの中で失敗した呼び出しが
 	//     返した、その例外の値。
 	//   - `disjoint` のアームの失敗は、Base.Disjoint。

@@ -1,6 +1,7 @@
 package gobase
 
 import (
+	"maps"
 	"reflect"
 	"slices"
 	"sort"
@@ -1672,6 +1673,13 @@ func (b *bodyGen) stmt(s ir.Statement, rest []ir.Statement) {
 
 // tryStmt は try を即時実行クロージャにし、runtime.Exception のみ catch へ渡す（非仕様エラーはそのまま返却: GO_REQ8）。
 func (b *bodyGen) tryStmt(x ir.TryStmt) {
+	var cut []string
+	for _, xs := range b.leftByTry(x) {
+		kept := b.fresh("kept")
+		b.line(kept + " := len(" + xs + ")")
+		// 容量も切る: 後ろの append が、try のブロックの中で渡した並びを書き換えない
+		cut = append(cut, xs+" = "+xs+"[:"+kept+":"+kept+"]")
+	}
 	caught := b.fresh("caught")
 	b.line("// try")
 	b.line("if " + caught + " := func(ctx " + b.f.im.Add("context", "context") + ".Context) error {")
@@ -1698,12 +1706,44 @@ func (b *bodyGen) tryStmt(x ir.TryStmt) {
 	b.returnErr(caught)
 	b.depth--
 	b.line("}")
+	for _, s := range cut {
+		b.line(s)
+	}
 	b.catches = append(b.catches, catchVar{name: x.Catch.Name, err: caught, exc: exc})
 	b.block(x.Catch.Body)
 	b.catches = b.catches[:len(b.catches)-1]
 	b.pop()
 	b.depth--
 	b.line("}")
+}
+
+// leftByTry は、try のブロックが失敗の前に値を残しうる外の並びの Go 名を、val の名前の順で返す（catch の後で読めるものだけ）。
+func (b *bodyGen) leftByTry(x ir.TryStmt) []string {
+	if x.Catch.Never {
+		return nil
+	}
+	names := map[string]bool{}
+	assigned := map[string]bool{}
+	ir.WalkStatements(x.Body, func(st ir.Statement) {
+		switch s := st.(type) {
+		case ir.CollectStmt:
+			names[s.Name] = true
+		case ir.AssignStmt:
+			assigned[s.Name] = true
+		}
+	})
+	ir.WalkStatements(x.Catch.Body, func(st ir.Statement) {
+		if s, ok := st.(ir.CollectStmt); ok && assigned[s.Name] {
+			names[s.Name] = true
+		}
+	})
+	var out []string
+	for _, name := range slices.Sorted(maps.Keys(names)) {
+		if l, ok := b.lookupVar(name); ok {
+			out = append(out, l.expr)
+		}
+	}
+	return out
 }
 
 // caughtSwitch は受けた例外の match を型 switch で出力する（GO_REQ8）。

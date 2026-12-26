@@ -28,6 +28,7 @@ namespace app {
   export fn load(id: string): string
     throws Refused;
   export fn fallback(id: string): string;
+  export fn all(ids: string[]): string[];
   export fn note(text: string);
 
   // try のブロックは、その場で呼ぶ関数。catch (e) は、仕様の例外だけを受ける。throw e は、受けた失敗を、そのまま返す
@@ -147,5 +148,84 @@ namespace app {
   @bestEffort
   export fn push(text: string) {
     send(text);
+  }
+
+  // try のブロックが集めた分は、catch のブロックが動くとき、残らない: for を、もう一度回す
+  export fn restart(ids: string[]): string[] {
+    val got: string[];
+    try {
+      for (val id of ids) {
+        got collect load(id);
+      }
+    } catch (e) {
+      for (val id of ids) {
+        got collect fallback(id);
+      }
+    }
+    return got;
+  }
+
+  // 前の回が集めた分は、残る。失敗した回が、失敗の前に集めた分だけが、残らない
+  export fn perItem(ids: string[]): string[] {
+    val got: string[];
+    for (val id of ids) {
+      try {
+        got collect id;
+        note(id);
+      } catch (e) {
+        got collect fallback(id);
+      }
+    }
+    return got;
+  }
+
+  // try のブロックが入れ、catch のブロックが集める val: 入れた並びは、残らない。入れ子の try も同じ
+  export fn switched(ids: string[]): string[] {
+    val got: string[];
+    try {
+      try {
+        got = all(ids);
+        note("inner");
+      } catch (e) {
+        for (val id of ids) {
+          got collect fallback(id);
+        }
+      }
+      note("outer");
+    } catch (e) {
+      for (val id of ids) {
+        got collect load(id);
+      }
+    }
+    return got;
+  }
+
+  // 残さない並びが二つ
+  export fn split(ids: string[]): string[][] {
+    val loads, asked: string[];
+    for (val id of ids) {
+      try {
+        asked collect id;
+        loads collect load(id);
+        note(id);
+      } catch (e) {
+        asked collect fallback(id);
+      }
+    }
+    return [loads, asked];
+  }
+
+  // catch のブロックが「返らない」なら、長さを取らない: 集めた並びは、後ろで読めない
+  export fn strict(ids: string[]): string[] {
+    val got: string[];
+    for (val id of ids) {
+      try {
+        got collect id;
+        send(id);
+      } catch (e) {
+        throw e;
+      }
+    }
+    return got;
   }
 }

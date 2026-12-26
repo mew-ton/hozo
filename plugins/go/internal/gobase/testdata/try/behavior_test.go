@@ -32,8 +32,12 @@ func (l *leaves) Load(_ context.Context, id string) (string, error) {
 	return "loaded " + id, l.fail["load"]
 }
 func (l *leaves) Fallback(_ context.Context, id string) (string, error) { return "fallback " + id, nil }
+func (l *leaves) All(_ context.Context, ids []string) ([]string, error) { return ids, nil }
 func (l *leaves) Note(_ context.Context, text string) error {
 	l.notes = append(l.notes, text)
+	if err := l.fail["note:"+text]; err != nil {
+		return err
+	}
 	return l.fail["note"]
 }
 
@@ -271,5 +275,43 @@ func TestLoopStopsAtFailure(t *testing.T) {
 	}
 	if len(l.notes) != 0 {
 		t.Errorf("note = %v（catch は、仕様にない失敗を受けない）", l.notes)
+	}
+}
+
+// catch のブロックが動くとき、try のブロックが集めた値と入れた値は、残らない。前の回が集めた値は、残る
+func TestCatchDropsWhatTryCollected(t *testing.T) {
+	ids := []string{"a", "b", "c"}
+	for _, tc := range []struct {
+		name string
+		fail map[string]error
+		run  func(app.Ops, context.Context, []string) ([]string, error)
+		want []string
+	}{
+		{"集め直す", map[string]error{"load:b": app.Refused{}}, app.Ops.Restart, []string{"fallback a", "fallback b", "fallback c"}},
+		{"失敗しなければ残る", nil, app.Ops.Restart, []string{"loaded a", "loaded b", "loaded c"}},
+		{"失敗した回の分だけ", map[string]error{"note:b": app.Refused{}}, app.Ops.PerItem, []string{"a", "fallback b", "c"}},
+		{"入れた並び", map[string]error{"note:inner": app.Refused{}}, app.Ops.Switched, []string{"fallback a", "fallback b", "fallback c"}},
+		{"外側の catch", map[string]error{"note:outer": app.Refused{}}, app.Ops.Switched, []string{"loaded a", "loaded b", "loaded c"}},
+		{"内側の catch の後の、外側の catch", map[string]error{"note": app.Refused{}}, app.Ops.Switched, []string{"loaded a", "loaded b", "loaded c"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o, _ := newOps(tc.fail)
+			given := slices.Clone(ids)
+			got, err := tc.run(o, context.Background(), given)
+			if err != nil || !slices.Equal(got, tc.want) {
+				t.Errorf("%v, %v（期待は %v）", got, err, tc.want)
+			}
+			if !slices.Equal(given, ids) {
+				t.Errorf("引数の並びが %v に書き換わった", given)
+			}
+		})
+	}
+}
+
+func TestCatchDropsEveryCollectedVal(t *testing.T) {
+	o, _ := newOps(map[string]error{"note:b": app.Refused{}})
+	got, err := o.Split(context.Background(), []string{"a", "b"})
+	if err != nil || len(got) != 2 || !slices.Equal(got[0], []string{"loaded a"}) || !slices.Equal(got[1], []string{"a", "fallback b"}) {
+		t.Errorf("Split = %v, %v（期待は、[[loaded a] [a fallback b]]）", got, err)
 	}
 }

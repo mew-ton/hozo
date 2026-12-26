@@ -87,7 +87,7 @@ func (requirements) StateRead(t *testing.T) {
 // 配線の失敗の伝わり方: そこで止まり、包まずに返す。catch が受けるのは、仕様の例外だけ
 func (requirements) Failure(t *testing.T) {
 	behaveOnly(t, "states", "TestEffects|TestStateReadFails")
-	behaveOnly(t, "try", "TestRethrow|TestSwallow|TestLoopStopsAtFailure")
+	behaveOnly(t, "try", "TestRethrow|TestSwallow|TestLoopStopsAtFailure|TestCatchDropsWhatTryCollected|TestCatchDropsEveryCollectedVal")
 }
 
 // 配線の文がすること: val と値を入れる文、値を返す match の値、アームのブロックの return、throw の引数、「返らない」呼び出し、
