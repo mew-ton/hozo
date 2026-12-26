@@ -21,6 +21,7 @@ pub(crate) fn read(root: &toml::Table, reject: &mut dyn FnMut(String)) -> Vec<Un
 }
 
 /// 拒否した鍵は、値を既定のままにして、名前を `rejected` に入れる（一度の実行で、単位の誤りをすべて返すため）。
+/// `rejected` の並びは、テーブルが鍵を返す順（バイトの辞書順）。
 fn unit(index: i64, table: &toml::Table, reject: &mut dyn FnMut(String)) -> Unit {
     let mut found = Unit {
         index,
@@ -141,8 +142,10 @@ pub(crate) fn lacking(unit: &Unit) -> bool {
     let missing = |key: &str, empty: bool| empty && !refused(unit, key);
     missing("namespace", unit.namespace.is_empty())
         || missing("out", unit.out.is_empty())
-        || missing("transpilers", unit.transpilers.is_empty())
-        || unit.transpilers.iter().any(String::is_empty)
+        || missing(
+            "transpilers",
+            unit.transpilers.is_empty() || unit.transpilers.iter().any(String::is_empty),
+        )
 }
 
 pub(crate) fn outside(unit: &Unit) -> bool {
