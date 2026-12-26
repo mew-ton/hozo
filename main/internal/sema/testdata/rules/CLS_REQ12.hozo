@@ -1,0 +1,8 @@
+// CLS_REQ12: union のアームのリテラルの型と、「値がある」ケースにも、共通の値がある
+namespace a {
+  union Level { Low: "low"; High: "high"; }
+  classify OfUnion of Level? {
+    Some: Level? as Level;
+    Low: Level? as "low";              // ERROR: CLS_REQ12
+  }
+}

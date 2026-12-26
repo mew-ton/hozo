@@ -38,6 +38,7 @@ pub struct LeavesFake {
     pub valid_override_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_override_shapes: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_finite_decls: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_narrowed_cycles: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub built: hozo_runtime::testing::Fake<(crate::generated::Names,), hozo_ir::generated::Program>,
     pub valid_exception_shapes: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_classify_subjects: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
@@ -47,6 +48,7 @@ pub struct LeavesFake {
     pub valid_case_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_remainder_cases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_exception_cases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_disjoint_cases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_narrowed_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_results: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_transitions: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
@@ -203,6 +205,10 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.valid_finite_decls.call("LeavesFake.valid_finite_decls", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_finite_decls(names)))
     }
 
+    fn valid_narrowed_cycles(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_narrowed_cycles.call("LeavesFake.valid_narrowed_cycles", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_narrowed_cycles(names)))
+    }
+
     fn built(&self, calls: &dyn crate::generated::BuiltCalls, names: &crate::generated::Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         self.fake.built.call("LeavesFake.built", (<crate::generated::Names>::clone(names),), Some(&|| self.real.built(calls, names)))
     }
@@ -237,6 +243,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_exception_cases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_exception_cases.call("LeavesFake.valid_exception_cases", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_exception_cases(names)))
+    }
+
+    fn valid_disjoint_cases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_disjoint_cases.call("LeavesFake.valid_disjoint_cases", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_disjoint_cases(names)))
     }
 
     fn valid_narrowed_types(&self, calls: &dyn crate::generated::ValidNarrowedTypesCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {

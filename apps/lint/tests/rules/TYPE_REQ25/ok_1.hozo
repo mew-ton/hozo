@@ -1,0 +1,12 @@
+// TYPE_REQ25（ANALYZER_REQ104）に当たらない: 絞り込んだ型のない輪と、輪の外の、絞り込んだ型
+namespace a {
+  model Comment { body: string; replies: Comment[]; }
+  model Order { id: string; previous: Order?; }
+  classify Stage of Order { Draft; Accepted; }
+  // Order は、Batch に戻らない
+  model Batch { first: Order on Stage.Draft; rest: list<Order on Stage.Accepted>; next: Batch?; }
+  fn accept(order: Order on Stage.Draft): Order on Stage.Accepted;
+}
+namespace b {
+  model Unused { n: int; }
+}

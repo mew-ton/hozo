@@ -901,3 +901,50 @@ pub(crate) fn valid_exception_cases(names: &Names) -> Vec<ParseError> {
     }
     found
 }
+
+/// ANALYZER_REQ105
+pub(crate) fn valid_disjoint_cases(names: &Names) -> Vec<ParseError> {
+    let tables = Subjects::new(names);
+    let mut found = Vec::new();
+    for written in written(names, classify_of) {
+        let classify = tables.classify(&written);
+        if classify.decided_by != DecidedBy::Type {
+            continue;
+        }
+        let name = &written.decl.name.text;
+        // 直前に書いた、「値がある」ケースと、値を細かく分けるケースの名前
+        let (mut present, mut divided) = (None, None);
+        for (case, built) in written.decl.cases.iter().zip(&classify.cases) {
+            let typed = case.typings.iter().filter_map(|typing| match typing {
+                tree::CaseTyping::Value(typing) => Some(&typing.type_),
+                tree::CaseTyping::Exception(_) => None,
+            });
+            for (type_, typing) in typed.zip(&built.as_) {
+                let TypeOrKeyword::Typed(expr) = type_ else {
+                    continue;
+                };
+                let other = match typing.by {
+                    NarrowBy::Presence => {
+                        present = Some(&case.name.text);
+                        divided
+                    }
+                    _ => {
+                        divided = Some(&case.name.text);
+                        present
+                    }
+                };
+                let Some(other) = other else {
+                    continue;
+                };
+                let message = format!(
+                    "classify {name} のケース {} は、前に書いたケース {other} と、共通の値を持つ。型で決まる分類では、どの値も、当たるケースは一つまで。残りの値を受けるなら as else と書く",
+                    case.name.text
+                );
+                let at = first_token(expr).clone();
+                let error = error(Rule::ClsReq12, written.file, at, message);
+                found.push((written.order, error));
+            }
+        }
+    }
+    ordered(found)
+}

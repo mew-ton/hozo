@@ -103,6 +103,7 @@ const CHANGE: &str = "TYPE_REQ14";
 const SHAPE: &str = "TYPE_REQ15";
 /// 値を、有限に作れない宣言の循環の診断のコード（`Requirement.ANALYZER_REQ39`）。
 const FINITE: &str = "TYPE_REQ18";
+const NARROWED_CYCLE: &str = "TYPE_REQ25";
 /// `Requirement.ANALYZER_REQ65`
 const NARROWING: &str = "TYPE_REQ12";
 /// model への参照でない exception の形の診断のコード（`Requirement.ANALYZER_REQ42`）。
@@ -126,6 +127,7 @@ const REST: &str = "CLS_REQ7";
 const NONE_CASE: &str = "CLS_REQ8";
 const NARROWED: &str = "CLS_REQ6";
 const UNDIVIDED: &str = "CLS_REQ11";
+const OVERLAP: &str = "CLS_REQ12";
 /// union のメンバーの誤りの診断のコード（`Requirement.ANALYZER_REQ35`）。
 const MEMBER: &str = "UNION_REQ1";
 /// 等しいリテラルの型のアームの診断のコード（`Requirement.ANALYZER_REQ36`）。
@@ -11322,6 +11324,7 @@ impl Requirements for Analyzer {
                         spans(FINITE, 2, 7, 1),
                         spans(FINITE, 5, 7, 1),
                         spans(FINITE, 7, 7, 1),
+                        spans(NARROWED_CYCLE, 7, 7, 1),
                         spans(FINITE, 10, 7, 1),
                         spans(FINITE, 11, 7, 1),
                     ],
@@ -11345,7 +11348,7 @@ impl Requirements for Analyzer {
             "作れる宣言: 省略できる型、並びの型、インデックスの model、フィールドのない model、作れるアームのある union、切れている循環、循環のない入れ子、`of` が作れる `CaseType`",
             || {
                 assert_diagnostics(
-                    "model Comment { body: string; replyTo: Comment?; }\nmodel Category { name: string; children: Category[]; }\nmodel Folder { name: string; entries: Entries; }\nmodel Entries { [name: string]: Folder; }\nunion Tree {\n  Leaf: {};\n  Fork: { left: Tree; right: Tree; };\n}\nmodel Forest { root: Tree; }\nmodel Parent { child: Child; }\nmodel Child { parent: Parent?; }\nmodel Outer { inner: Inner; }\nmodel Inner { leaf: Leaf; }\nmodel Leaf { n: int; }\nunion Lit { A: \"a\"; B: Lit; }\nmodel Self2 { me: nullable<Self2>; all: list<Self2>; }\nclassify Stage of Step? { Early; Late; }\nmodel Step { before: Step? on Stage.Early; }\n",
+                    "model Comment { body: string; replyTo: Comment?; }\nmodel Category { name: string; children: Category[]; }\nmodel Folder { name: string; entries: Entries; }\nmodel Entries { [name: string]: Folder; }\nunion Tree {\n  Leaf: {};\n  Fork: { left: Tree; right: Tree; };\n}\nmodel Forest { root: Tree; }\nmodel Parent { child: Child; }\nmodel Child { parent: Parent?; }\nmodel Outer { inner: Inner; }\nmodel Inner { leaf: Leaf; }\nmodel Leaf { n: int; }\nunion Lit { A: \"a\"; B: Lit; }\nmodel Self2 { me: nullable<Self2>; all: list<Self2>; }\nclassify Stage of Outer? { Early; Late; }\nmodel Step { before: Outer? on Stage.Early; }\n",
                     &[],
                 );
             },
@@ -20086,6 +20089,132 @@ impl Requirements for Analyzer {
                     ]
                 );
                 assert_eq!(uses_of(&got.program, "a.Shared"), used(&[]));
+            },
+        );
+    }
+
+    fn analyzer_req104(&self, t: &mut Suite) {
+        t.case(
+            "絞り込んだ型から、自分に戻る宣言: フィールド、インデックスの値、アームの型。`?` と `[]` を通っても、同じ。位置は、宣言の名前",
+            || {
+                assert_diagnostics(
+                    "classify K of A { X; Y; }\nmodel A { a: nullable<A on K.X>; b: list<A on K.X>; }\nclassify L of I { X; Y; }\nmodel I { [name: string]: I on L.X; }\nclassify N of U { X; Y; }\nunion U { One: U on N.X; Two: string; }\n",
+                    &[
+                        spans(NARROWED_CYCLE, 2, 7, 1),
+                        spans(NARROWED_CYCLE, 4, 7, 1),
+                        spans(NARROWED_CYCLE, 6, 7, 1),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "いくつの宣言を経て戻っても、診断は、絞り込んだ型を持つ宣言に出る。輪に入らない宣言と、絞り込んだ型のない輪は、診断にしない",
+            || {
+                assert_diagnostics(
+                    "classify K of A { X; Y; }\nmodel A { b: B?; }\nmodel B { c: C[]; }\nmodel C { a: A on K.X; }\nmodel Out { a: A on K.X; next: Out?; }\nmodel Self2 { me: Self2?; out: Out; }\n",
+                    &[spans(NARROWED_CYCLE, 4, 7, 1)],
+                );
+            },
+        );
+        t.case(
+            "その場で書いた model は、それを書いた union に出る。union のアームからも戻っても、一つ",
+            || {
+                assert_diagnostics(
+                    "classify K of U { X; Y; }\nunion U { One: { back: U on K.X; }; Two: U on K.Y; Three: string; }\n",
+                    &[spans(NARROWED_CYCLE, 2, 7, 1)],
+                );
+            },
+        );
+        t.case(
+            "受け継いだフィールドから戻る model にも出る。代わりを含む型は、どの宣言も指さない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "classify K of D { X; Y; }\nmodel B { next: nullable<D on K.X>; }\nmodel D extends B { }\nmodel Gone { me: nullable<Gone on Nope.X>; }\n")],
+                    &[],
+                );
+                let found: Vec<i64> = got
+                    .iter()
+                    .filter(|d| d.code == NARROWED_CYCLE)
+                    .map(|d| d.range.as_ref().expect("a range").start.line)
+                    .collect();
+                assert_eq!(found, [3]);
+            },
+        );
+        t.case(
+            "語彙のファイルの宣言も見る。並びは、宣言の順で、`TYPE_REQ18` の後ろ。重さは error",
+            || {
+                let got = parse_with(
+                    &[(PATH, "namespace a {\n  classify K of A { X; Y; }\n  model A { a: nullable<A on K.X>; }\n}\nclassify L of T { X; Y; }\nmodel T { t: T on L.X; }\n")],
+                    &[(HTTP, "namespace http { classify K of V { X; Y; } model V { v: nullable<V on K.X>; } }\n")],
+                );
+                let found: Vec<(&str, Option<&str>, i64)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (FINITE, Some(PATH), 6),
+                        (NARROWED_CYCLE, Some(PATH), 6),
+                        (NARROWED_CYCLE, Some(PATH), 3),
+                        (NARROWED_CYCLE, Some(HTTP), 1),
+                    ]
+                );
+                assert!(got.iter().all(|d| d.severity == Severity::Error && !d.message.is_empty()));
+            },
+        );
+    }
+
+    fn analyzer_req105(&self, t: &mut Suite) {
+        t.case(
+            "`presence` のケースと、`literal` のケース: 後に書いた方の、`T` の、最初の字句。op の分類、状態の分類も、同じ",
+            || {
+                assert_diagnostics(
+                    "classify A of boolean? { Yes: boolean? as true; Any: boolean? as boolean; }\nclassify B of boolean? { Any: boolean? as boolean; Yes: boolean? as true; No: boolean? as false; }\nfn find(): boolean?;\nclassify C of find { Yes: find as true; Any: find as boolean; }\nstate flag: nullable<boolean>;\nclassify D of flag { Yes: flag as true; Any: flag as boolean; }\n",
+                    &[
+                        spans(OVERLAP, 1, 66, 7),
+                        spans(OVERLAP, 2, 69, 4),
+                        spans(OVERLAP, 2, 91, 5),
+                        spans(OVERLAP, 4, 54, 7),
+                        spans(OVERLAP, 6, 54, 7),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "共通の値のない分類、述語で決まる分類、対象のない分類は、診断にしない",
+            || {
+                assert_diagnostics(
+                    "classify A of boolean? { Yes: boolean? as true; No: boolean? as false; Unset: boolean? as else; }\nclassify B of boolean? { Some: boolean? as boolean; Gone: boolean? as none; }\nclassify C of boolean? { Yes: boolean? as true; Any: boolean? as boolean; Other; }\nclassify D of never { X; Y; }\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルの classify も見る。並びは、ほかの、ケースの誤りの後ろ",
+            || {
+                let overlap =
+                    "classify A of boolean? { Yes: boolean? as true; Any: boolean? as boolean; }\n";
+                let content = format!("{overlap}classify B of any exception {{ X; }}\n");
+                let got = parse_with(
+                    &[(PATH, &content)],
+                    &[(HTTP, &format!("namespace http {{ {overlap} }}"))],
+                );
+                let found: Vec<(&str, Option<&str>)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref()))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        ("CLS_REQ10", Some(PATH)),
+                        (OVERLAP, Some(PATH)),
+                        (OVERLAP, Some(HTTP)),
+                    ]
+                );
+                assert!(got
+                    .iter()
+                    .all(|d| d.severity == Severity::Error && !d.message.is_empty()));
             },
         );
     }

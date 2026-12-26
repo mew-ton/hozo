@@ -18,7 +18,7 @@
 | `Cargo.toml`、`cli/`、`apps/<ツール>/` | 作り直し中の Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`・`lint`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
 | `main/` | 現行 Go 版本体 `hozoc-old`（`cmd/hozoc-old/`・`internal/`・`hozotest/`・`spec/`・`tests/`） |
 | `plugins/<名前>/` | 語彙・言語ベース・アドオンプラグイン（Go 実装は WASM ビルド対象、`spec/` に仕様・語彙・ADR、`internal/spec/` に要求テストの枠） |
-| `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`） |
+| `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`）と、言語の主張の Lean の証明（`proofs/`） |
 | `plugins/go/runtime/` | 生成 Go コードが依存する独立 Go モジュール（標準ライブラリのみ依存） |
 | `plugins/rust/runtime/` | 生成 Rust コードが依存する独立クレート `hozo-runtime` |
 | `web/ide/` | Web IDE フロントエンドの設計（`spec/*.hozo`・`spec/methods/*.hozo`・`spec/decisions/`） |
@@ -130,6 +130,12 @@ make generate && git diff --exit-code
 (cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"
 ```
 
+言語の主張の証明（Lean。版は `plugins/language/proofs/lean-toolchain`。`Hozo/Model/` が定義、`Hozo/Claims/` が命題、`Hozo/Proofs/` が証明）:
+
+```bash
+(cd plugins/language/proofs && lake build --wfail)
+```
+
 よく使う絞り込みコマンド:
 
 ```bash
@@ -167,6 +173,7 @@ make generate && git diff --exit-code
 ### CI（`.github/workflows/ci.yml`）
 
 - **`go` ジョブ**: 各 Go モジュールに `GOWORK=off` で `make build` / `make vet` / `make test` を実行、Rust クレートに対し `cargo fmt --check`・`cargo clippy --locked --all-targets -- -D warnings`・`RUSTFLAGS="-D warnings" cargo test --locked`・`apps/*` と `plugins/language/rust` の `wasm32-unknown-unknown` ビルドを実行、最後に `make generate && git diff --exit-code` で生成物一致を確認します。
+- **`lean` ジョブ**: `plugins/language/proofs/` を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
 - **`secretlint` ジョブ**: `tools/secretlint/` 固定設定で全ファイルを検査します。
 - `hozoc tests --coverage` の CI 組み込みは Rust 版 `hozoc` 完成後に有効化します（作業: #742）。
 

@@ -105,6 +105,7 @@ func analyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *analyzer 
 	a.lowerCarriedCalls()
 	a.finalizeModels()
 	a.checkFiniteTypes()
+	a.checkNarrowedCycles()
 	a.checkNeverOps()
 	a.lowerWirings()
 	a.checkPendingCaseTypes()
