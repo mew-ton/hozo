@@ -416,6 +416,13 @@
           "fields": [
             {
               "name": "id",
+              "description": {
+                "summary": "識別子",
+                "body": "識別子",
+                "params": [],
+                "throws": [],
+                "see": []
+              },
               "type": {
                 "kind": "ref",
                 "target": "a.Email"

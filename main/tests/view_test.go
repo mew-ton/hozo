@@ -216,9 +216,8 @@ func TestViewFromEntry(t *testing.T) {
 		})
 		expect(t, "Admin の extends（書かれた順）", a.Extends, &ir.ModelExtends{Base: "api.User", Removed: []string{"hash"}, Overridden: []string{"id", "name", "secret"}})
 		expect(t, "override に付けたデコレータは、受け継いだものの後ろ", [][]string{renderApplications(a.Fields[0].Decorators), renderApplications(a.Fields[1].Decorators)}, [][]string{{"@db.key"}, {"@db.unique"}})
-		// 説明: override したフィールドは override に書いたもの（なければなし）。していないフィールドは受け継ぐ
 		expect(t, "override に書いた説明", docOf(fieldOf(t, prog, "api.Admin", "name").Description), "表に出す名前")
-		expect(t, "override に説明がなければ説明なし（元の説明は受け継がない）", fieldOf(t, prog, "api.Admin", "secret").Description == nil, true)
+		expect(t, "override に説明がなければ、元の説明", docOf(fieldOf(t, prog, "api.Admin", "secret").Description), "表に出さない")
 		expect(t, "元のフィールドの説明は変わらない", docOf(fieldOf(t, prog, "api.User", "secret").Description), "表に出さない")
 		expect(t, "PublicUser は secret をなくしている", indexOf(renderFields(m), "secret: string"), -1)
 		// 位置: 受け継いだままのフィールドは元の位置、override したフィールドは override の位置

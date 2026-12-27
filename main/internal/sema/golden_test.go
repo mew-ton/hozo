@@ -473,8 +473,7 @@ func TestNormalizeExpectations(t *testing.T) {
 	eq("override した型（差し替え）", admin.Fields[0].Type, ir.Ref("a.Email"))
 	eq("受け継いだデコレータ", len(admin.Fields[0].Decorators), 1)
 	eq("override に足したデコレータ", len(admin.Fields[1].Decorators), 1)
-	// 説明: override したフィールドは override に書いたもの（なければなし）。していないフィールドは受け継ぐ
-	eq("override に説明がなければ説明なし", admin.Fields[0].Description, (*ir.Doc)(nil))
+	eq("override に説明がなければ、元の説明", admin.Fields[0].Description.Summary, "識別子")
 	eq("override に書いた説明", admin.Fields[1].Description.Summary, "新しい名前")
 	eq("元の説明は変わらない", []string{member.Fields[0].Description.Summary, member.Fields[1].Description.Summary}, []string{"識別子", "名前"})
 	eq("受け継いだままのフィールドの位置は元のもの", admin.Fields[2].Span, member.Fields[3].Span)

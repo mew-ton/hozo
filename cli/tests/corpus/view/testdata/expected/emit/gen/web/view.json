@@ -3094,6 +3094,13 @@
               },
               {
                 "name": "secret",
+                "description": {
+                  "summary": "表に出さない",
+                  "body": "表に出さない",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
                 "type": {
                   "kind": "core",
                   "name": "string"
