@@ -345,12 +345,13 @@ namespace hozo.ide.ui {
 
   // ---- ユーザーアクション入口（異常系完結配線・動詞的命名・1 デコレータ 1 責務：決定 UI_ADR3・WEBIDE_ADR21・WEBIDE_ADR26・WEBIDE_ADR28） ----
 
-  /** ローカルブリッジからワークスペースを取得し、`WasmCore` で再解析してキャンバス View Model へ反映する正常系本体 */
+  /** ローカルブリッジからワークスペースを取得し、`WasmCore` で再解析してキャンバス View Model へ反映する正常系本体。前の仕様で作った下描きは消す */
   fn fetchAndProjectOnce() {
     val snapshot = hozo.ide.bridge.fetchWorkspace();
     val boardId = currentBoardId();
     val projection = hozo.ide.core.projection.analyzeAndProject(snapshot, boardId);
     storeSnapshot(snapshot);
+    clearPreviewDiff();
     applyCanvasVm(projection.canvasVm);
     clearNotice();
   }
@@ -519,6 +520,7 @@ namespace hozo.ide.ui {
 
   /**
    * 選択中の AI 提案を墨入れ採択し（`YesNo` は単一案、`Choice` は指定 `candidateId`）、`.hozo` 正本と提案状態を原子的に書き戻して再解析する（操作対象 `@ui.onClick(acceptProposalButton)`、未決: #396。全到達例外対処済み）。
+   * 書き込むのは、人に下描きで見せた仕様。下描きを見せた後に仕様が変わったら、作り直した下描きを見せて、人がもう一度選ぶ。
    * 対処方針：案未選択は選択促進、ハッシュ競合は競合バナー、構文エラーは提案保持のまま位置案内、意味的競合は `Conflicted` 通知、解決済み／消失は下描き消去＋再同期する。
    */
   @ui.async(workspaceLoading)

@@ -2,12 +2,12 @@
 
 /** `SpecOp[]` の書き戻し・起案適用可否を決める DMN 決定表 */
 namespace hozo.ide.core.patch {
-  /** `SpecOp` 適用可否判定の入力条件。どの操作も、列の前の操作を当てた後のファイルで見る */
+  /** `SpecOp` 適用可否判定の入力条件 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export model PatchCheckInput {
     /** 対象ファイルに構文エラーが残っているか */
     targetFileHasSyntaxError: boolean;
-    /** 変更・削除・リネーム対象の FQN が存在するか（新規追加時は `true`） */
+    /** 変更・削除・リネーム対象の FQN が最新正本に存在するか（新規追加時は `true`） */
     targetExists: boolean;
     /** 追加・リネーム・移動先の FQN が既存宣言と衝突するか */
     destinationNameCollides: boolean;
