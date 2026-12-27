@@ -85,19 +85,6 @@ pub struct FallbackCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
-/// AllCases は、op app.all の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait AllCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> AllCase;
-}
-
-/// AllCase は、op app.all の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct AllCase {
-    pub ids: Vec<String>,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
-}
-
 /// NoteCases は、op app.note の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait NoteCases {
     /// ok は、正常に終わるケース。
@@ -132,7 +119,6 @@ pub trait LeafCases {
     fn check(&self) -> &dyn CheckCases;
     fn load(&self) -> &dyn LoadCases;
     fn fallback(&self) -> &dyn FallbackCases;
-    fn all(&self) -> &dyn AllCases;
     fn note(&self) -> &dyn NoteCases;
     fn count(&self) -> &dyn CountCases;
 }
@@ -292,16 +278,6 @@ pub fn run_leaves(leaves: &dyn crate::app::Leaves, c: &dyn LeafCases) {
     s.case("app.fallback/OK", || {
         let k = c.fallback().ok();
         let got = leaves.fallback(&k.id);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("app.all/OK", || {
-        let k = c.all().ok();
-        let got = leaves.all(&k.ids);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

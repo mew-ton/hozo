@@ -21,22 +21,12 @@ def MixedBreaks : Prop :=
   let cs : List (By Empty) := [.literal true, .presence]
   cs.Nodup ∧ Hits cs (.bool true) (.literal true) ∧ Hits cs (.bool true) .presence
 
-/-! ## B-2 `match` のアームと、その中の型 -/
-
-/-- どの値にも、動くアームが、ちょうど一つある -/
-def OneArm : Prop :=
-  ∀ {V K I : Type} (c : Cls V K) (arms : I → K → Prop), EachCaseOnce arms →
-    ∀ v, ∃ i, arms i (c.judge v) ∧ ∀ j, arms j (c.judge v) → j = i
+/-! ## B-2 `match` のアームの中の型 -/
 
 /-- 述語が、宣言した `as` を守れば、アームの中の対象は、絞り込んだ型の値 -/
 def NarrowedSound : Prop :=
   ∀ {V K : Type} (c : Cls V K), c.Honest → ∀ X ks R, Narrowed c X ks R →
     ∀ v, X v → c.subject v → ks (c.judge v) → R v
-
-/-- 述語が守らなければ、成り立たない -/
-def DishonestBreaks : Prop :=
-  ∃ (c : Cls Bool Unit) (ks : Unit → Prop) (R : Bool → Prop) (v : Bool),
-    Narrowed c (fun _ => True) ks R ∧ c.subject v ∧ ks (c.judge v) ∧ ¬ R v
 
 /-- 対象が union なら、`as else` に当たる値は、残った一つのアームの値 -/
 def RemainderSound : Prop :=

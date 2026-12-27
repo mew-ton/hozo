@@ -11,7 +11,6 @@ pub struct LeavesFake {
     pub check: hozo_runtime::testing::FakeVoid<(String,)>,
     pub load: hozo_runtime::testing::Fake<(String,), String>,
     pub fallback: hozo_runtime::testing::Fake<(String,), String>,
-    pub all: hozo_runtime::testing::Fake<(Vec<String>,), Vec<String>>,
     pub note: hozo_runtime::testing::FakeVoid<(String,)>,
     pub count: hozo_runtime::testing::FakeVoid<(i64,)>,
 }
@@ -41,10 +40,6 @@ impl crate::app::Leaves for WithLeavesFake {
 
     fn fallback(&self, id: &String) -> Result<String, hozo_runtime::Error> {
         self.fake.fallback.call("LeavesFake.fallback", (<String>::clone(id),), Some(&|| self.real.fallback(id)))
-    }
-
-    fn all(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
-        self.fake.all.call("LeavesFake.all", (<Vec<String>>::clone(ids),), Some(&|| self.real.all(ids)))
     }
 
     fn note(&self, text: &String) -> Result<(), hozo_runtime::Error> {

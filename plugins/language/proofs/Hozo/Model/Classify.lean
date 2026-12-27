@@ -73,7 +73,4 @@ inductive Narrowed {V K : Type} (c : Cls V K) (X : V → Prop) (ks : K → Prop)
   | same {T} : (∀ k, ks k → c.asType k = some T) → Narrowed c X ks T
   | keep : Narrowed c X ks X
 
-/-- どのケースも、ちょうど一つのアームが受ける（`MATCH_REQ2`） -/
-def EachCaseOnce {K I : Type} (arms : I → K → Prop) : Prop := ∀ k, ∃ i, arms i k ∧ ∀ j, arms j k → j = i
-
 end Hozo.Classify

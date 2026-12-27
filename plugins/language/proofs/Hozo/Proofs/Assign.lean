@@ -76,7 +76,7 @@ theorem Check.stays {c m s o} (h : Check c m s o) : ∀ {m'}, o = .next m' → �
     simp [over, this]
 
 /-- 入った印と、一部だけの印が付いた `val` には、触れない -/
-theorem quiet {s st r st'} (run : Run true s st r st') : ∀ {c m o}, Check c m s o → r = .ok → ∀ x, m x ≠ .unset → st' x = st x := by
+theorem quiet {s st r st'} (run : Run s st r st') : ∀ {c m o}, Check c m s o → r = .ok → ∀ x, m x ≠ .unset → st' x = st x := by
   induction run with
   | call | callFail | use | stop => intros; rfl
   | @put y st =>
@@ -112,7 +112,7 @@ theorem quiet {s st r st'} (run : Run true s st r st') : ∀ {c m o}, Check c m 
   | tryOk _ _ ib => intro c m o h e x n; cases h with | tryc hb _ => exact ib hb e x n
   | «catch» _ _ _ ih => intro c m o h e x n; cases h with | tryc _ hh => exact ih hh e x n
 
-theorem sound {s st r st'} (run : Run true s st r st') : ∀ {c m o}, Check c m s o →
+theorem sound {s st r st'} (run : Run s st r st') : ∀ {c m o}, Check c m s o →
     Fits (fun x => c x ∨ gathers s x) m st → Good c o r st' := by
   induction run with
   | call => intro c m o h f; cases h; exact .inr ⟨rfl, _, rfl, Fits.bare f⟩
@@ -232,21 +232,7 @@ theorem sound {s st r st'} (run : Run true s st r st') : ∀ {c m o}, Check c m 
     intro c m o h f; cases h with
     | tryc hb hh => exact (ih hh (Fits.give (c := _) f)).right
 
-theorem undoAssignedOnce : UndoAssignedOnce := fun _ _ _ _ h run =>
+theorem assignedOnce : AssignedOnce := fun _ _ _ _ h run =>
   (sound run h fun _ => ⟨nofun, fun _ => .inl rfl⟩).elim .inr fun p => .inl p.1
-
-theorem keepBreaks : KeepBreaks := by
-  intro h
-  have c : Check (fun _ => False) (fun _ => .unset) (.tryc (.seq (.put 0) .call) (.put 0)) _ :=
-    .tryc (.seq (.put id rfl) .call) (.put id rfl)
-  have r := Run.catch (undo := false) (.seq (.put (x := 0) (s := fun _ => .empty)) .callFail) (.put (x := 0))
-  have := h _ _ _ _ c r
-  simp [over] at this
-
-theorem keepMixes : KeepMixes := by
-  refine ⟨⟨_, .tryc (.seq (.put id rfl) .call) (.each (by simp) (.collect (.inr rfl) (by simp [over])) (by simp [over]))⟩, ?_⟩
-  have r := Run.collect (undo := false) (x := 0) (s := over (fun _ => False) (fun _ => .empty) (over (· = 0) (fun _ => .full) fun _ => .empty))
-  rw [if_pos (by simp [over])] at r
-  exact ⟨_, .catch (.seq .put .callFail) (.eachFail r nofun)⟩
 
 end Hozo.Assign

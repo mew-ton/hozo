@@ -100,9 +100,6 @@ func (w *wiringBody) try(s *ir.TryStmt) []string {
 
 // keptLengths は、try の前の長さを取る文と、catch の頭でその長さに切り詰める文を返す（集める先はクロージャが直に足すので、失敗しても残る）。
 func (w *wiringBody) keptLengths(s *ir.TryStmt) (kept, cut []string) {
-	if s.Catch.Never {
-		return nil, nil
-	}
 	var collected []*local
 	ir.WalkStatements(s.Body, func(st ir.Statement) {
 		c, isCollect := st.(ir.CollectStmt)
@@ -111,14 +108,11 @@ func (w *wiringBody) keptLengths(s *ir.TryStmt) (kept, cut []string) {
 		}
 		if l := w.findLocal(c.Name); l != nil && !slices.Contains(collected, l) {
 			collected = append(collected, l)
+			v, _ := w.temp()
+			kept = append(kept, "let "+v+" = "+l.rust+".len();")
+			cut = append(cut, l.rust+".truncate("+v+");")
 		}
 	})
-	sort.Slice(collected, func(i, j int) bool { return collected[i].id < collected[j].id })
-	for _, l := range collected {
-		v, _ := w.temp()
-		kept = append(kept, "let "+v+" = "+l.rust+".len();")
-		cut = append(cut, l.rust+".truncate("+v+");")
-	}
 	return kept, cut
 }
 

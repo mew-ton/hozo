@@ -52,29 +52,30 @@ noncomputable def over {α : Type} (p : Nat → Prop) (a : Nat → α) (f : Nat 
 /-- `disjoint` の後の状態。アーム `a` が変えていない所は、アーム `b` の後の値 -/
 def merge {α : Type} [DecidableEq α] (before a b : Nat → α) : Nat → α := fun x => if a x = before x then b x else a x
 
-/-- 文を動かす。`undo` は、`catch` に入るとき、`try` の中で入れた値と集めた値を、なかったことにするか -/
-inductive Run (undo : Bool) : Stmt → Slots → Res → Slots → Prop
-  | call {s} : Run undo .call s .ok s
-  | callFail {s} : Run undo .call s .thrown s
-  | use {x s} : Run undo (.use x) s (if s x = .full then .ok else .unset) s
-  | put {x s} : Run undo (.put x) s (if s x = .empty then .ok else .twice) (over (· = x) (fun _ => .full) s)
-  | collect {x s} : Run undo (.collect x) s (if s x = .full then .twice else .ok) (over (· = x) (fun _ => .gathering) s)
-  | stop {s} : Run undo .stop s .thrown s
-  | seq {a b s s' r s''} : Run undo a s .ok s' → Run undo b s' r s'' → Run undo (.seq a b) s r s''
-  | seqFail {a b s r s'} : Run undo a s r s' → r ≠ .ok → Run undo (.seq a b) s r s'
-  | left {a b s r s'} : Run undo a s r s' → Run undo (.branch a b) s r s'
-  | right {a b s r s'} : Run undo b s r s' → Run undo (.branch a b) s r s'
-  | disjoint {a b s sa r sb} : Run undo a s .ok sa → Run undo b s r sb → Run undo (.disjoint a b) s r (merge s sa sb)
-  | disjointFail {a b s r sa} : Run undo a s r sa → r ≠ .ok → Run undo (.disjoint a b) s r sa
+/-- 文を動かす -/
+inductive Run : Stmt → Slots → Res → Slots → Prop
+  | call {s} : Run .call s .ok s
+  | callFail {s} : Run .call s .thrown s
+  | use {x s} : Run (.use x) s (if s x = .full then .ok else .unset) s
+  | put {x s} : Run (.put x) s (if s x = .empty then .ok else .twice) (over (· = x) (fun _ => .full) s)
+  | collect {x s} : Run (.collect x) s (if s x = .full then .twice else .ok) (over (· = x) (fun _ => .gathering) s)
+  | stop {s} : Run .stop s .thrown s
+  | seq {a b s s' r s''} : Run a s .ok s' → Run b s' r s'' → Run (.seq a b) s r s''
+  | seqFail {a b s r s'} : Run a s r s' → r ≠ .ok → Run (.seq a b) s r s'
+  | left {a b s r s'} : Run a s r s' → Run (.branch a b) s r s'
+  | right {a b s r s'} : Run b s r s' → Run (.branch a b) s r s'
+  | disjoint {a b s sa r sb} : Run a s .ok sa → Run b s r sb → Run (.disjoint a b) s r (merge s sa sb)
+  | disjointFail {a b s r sa} : Run a s r sa → r ≠ .ok → Run (.disjoint a b) s r sa
   /-- 二つのアームが、同じ `val` に入れた -/
-  | disjointClash {a b s sa sb x} : Run undo a s .ok sa → Run undo b s .ok sb → s x ≠ .full → sa x = .full → sb x = .full →
-      Run undo (.disjoint a b) s .twice (merge s sa sb)
-  | eachDone {i g b s} : Run undo (.each i g b) s .ok (over g (fun _ => .full) s)
-  | eachNext {i g b s s' r s''} : Run undo b (over i (fun _ => .empty) s) .ok s' →
-      Run undo (.each i g b) (over i s s') r s'' → Run undo (.each i g b) s r s''
-  | eachFail {i g b s r s'} : Run undo b (over i (fun _ => .empty) s) r s' → r ≠ .ok → Run undo (.each i g b) s r (over i s s')
-  | tryOk {b h s r s'} : Run undo b s r s' → r ≠ .thrown → Run undo (.tryc b h) s r s'
-  | catch {b h s s' r s''} : Run undo b s .thrown s' → Run undo h (if undo then s else s') r s'' → Run undo (.tryc b h) s r s''
+  | disjointClash {a b s sa sb x} : Run a s .ok sa → Run b s .ok sb → s x ≠ .full → sa x = .full → sb x = .full →
+      Run (.disjoint a b) s .twice (merge s sa sb)
+  | eachDone {i g b s} : Run (.each i g b) s .ok (over g (fun _ => .full) s)
+  | eachNext {i g b s s' r s''} : Run b (over i (fun _ => .empty) s) .ok s' →
+      Run (.each i g b) (over i s s') r s'' → Run (.each i g b) s r s''
+  | eachFail {i g b s r s'} : Run b (over i (fun _ => .empty) s) r s' → r ≠ .ok → Run (.each i g b) s r (over i s s')
+  | tryOk {b h s r s'} : Run b s r s' → r ≠ .thrown → Run (.tryc b h) s r s'
+  /-- `try` の中で入れた値と集めた値は、残らない（`language.contracts.Base.Failure`） -/
+  | catch {b h s s' r s''} : Run b s .thrown s' → Run h s r s'' → Run (.tryc b h) s r s''
 
 /-! ## 検査（`WIRE_REQ9`、`WIRE_REQ10`、`WIRE_REQ11`、`WIRE_REQ14`） -/
 

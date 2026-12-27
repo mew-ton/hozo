@@ -59,7 +59,6 @@ namespace app {
   fn load(id: string): string
     throws Refused;
   fn fallback(id: string): string;
-  fn all(ids: string[]): string[];
   fn note(text: string);
   fn count(code: int);
 
@@ -430,50 +429,22 @@ namespace app {
     }
   }
 
-  // try のブロックが集めた分は、catch のブロックが動くとき、残らない: for を、もう一度回す
-  export fn restart(ids: string[]): string[] {
-    val got: string[];
-    try {
-      for (val id of ids) {
-        got collect load(id);
-      }
-    } catch (e) {
-      for (val id of ids) {
-        got collect fallback(id);
-      }
-    }
-    return got;
-  }
-
-  // 前の回が集めた分は、残る。失敗した回が、失敗の前に集めた分だけが、残らない
-  export fn perItem(ids: string[]): string[] {
-    val got: string[];
+  // 失敗した回が集めた分だけを、捨てる。並びが二つ
+  export fn split(ids: string[]): string[][] {
+    val loads, asked: string[];
     for (val id of ids) {
       try {
-        got collect id;
+        asked collect id;
+        loads collect load(id);
         note(id);
       } catch (e) {
-        got collect fallback(id);
+        asked collect fallback(id);
       }
     }
-    return got;
+    return [loads, asked];
   }
 
-  // try のブロックが入れ、catch のブロックが集める val: 入れた並びは、クロージャの中だけ
-  export fn switched(ids: string[]): string[] {
-    val got: string[];
-    try {
-      got = all(ids);
-      note("inner");
-    } catch (e) {
-      for (val id of ids) {
-        got collect fallback(id);
-      }
-    }
-    return got;
-  }
-
-  // 入れ子の try: 外側の catch のブロックが動くとき、内側の catch のブロックが集めた分も、残らない
+  // 入れ子の try が残した並びも、捨てる
   export fn stacked(ids: string[]): string[] {
     val got: string[];
     try {
@@ -491,35 +462,6 @@ namespace app {
     } catch (e) {
       for (val id of ids) {
         got collect load(id);
-      }
-    }
-    return got;
-  }
-
-  // 残さない並びが二つ
-  export fn split(ids: string[]): string[][] {
-    val loads, asked: string[];
-    for (val id of ids) {
-      try {
-        asked collect id;
-        loads collect load(id);
-        note(id);
-      } catch (e) {
-        asked collect fallback(id);
-      }
-    }
-    return [loads, asked];
-  }
-
-  // catch のブロックが「返らない」なら、長さを取らない: 集めた並びは、後ろで読めない
-  export fn strict(ids: string[]): string[] {
-    val got: string[];
-    for (val id of ids) {
-      try {
-        got collect id;
-        send(id);
-      } catch (e) {
-        throw e;
       }
     }
     return got;

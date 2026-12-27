@@ -28,16 +28,11 @@ theorem someCase : SomeCase := by
 theorem mixedBreaks : MixedBreaks :=
   ⟨by simp, ⟨by simp, .inl rfl⟩, ⟨by simp, .inl (by intro h; cases h)⟩⟩
 
-theorem oneArm : OneArm := fun c _ h v => h (c.judge v)
-
 theorem narrowedSound : NarrowedSound := by
   intro V K c h X ks R n v hx hs hk
   cases n with
   | same t => exact h v hs _ (t _ hk)
   | keep => exact hx
-
-theorem dishonestBreaks : DishonestBreaks :=
-  ⟨⟨fun _ => True, fun _ => some (· = true), fun _ => ()⟩, fun _ => True, _, false, .same fun _ _ => rfl, trivial, trivial, nofun⟩
 
 theorem remainderSound : RemainderSound := by
   intro A cs a ⟨_, h⟩ b others _

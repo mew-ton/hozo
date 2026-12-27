@@ -70,24 +70,13 @@ type Ops interface {
 	// Throws: app.Broken
 	Push(ctx context.Context, text string) error
 
-	// Restart は op app.restart。
-	Restart(ctx context.Context, ids []string) ([]string, error)
-
-	// PerItem は op app.perItem。
-	PerItem(ctx context.Context, ids []string) ([]string, error)
-
-	// Switched は op app.switched。
-	//
-	// Throws: app.Refused
-	Switched(ctx context.Context, ids []string) ([]string, error)
-
 	// Split は op app.split。
 	Split(ctx context.Context, ids []string) ([][]string, error)
 
-	// Strict は op app.strict。
+	// Stacked は op app.stacked。
 	//
-	// Throws: app.Refused, app.Lost, app.Broken
-	Strict(ctx context.Context, ids []string) ([]string, error)
+	// Throws: app.Refused
+	Stacked(ctx context.Context, ids []string) ([]string, error)
 }
 
 // Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。

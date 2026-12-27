@@ -150,57 +150,7 @@ namespace app {
     send(text);
   }
 
-  // try のブロックが集めた分は、catch のブロックが動くとき、残らない: for を、もう一度回す
-  export fn restart(ids: string[]): string[] {
-    val got: string[];
-    try {
-      for (val id of ids) {
-        got collect load(id);
-      }
-    } catch (e) {
-      for (val id of ids) {
-        got collect fallback(id);
-      }
-    }
-    return got;
-  }
-
-  // 前の回が集めた分は、残る。失敗した回が、失敗の前に集めた分だけが、残らない
-  export fn perItem(ids: string[]): string[] {
-    val got: string[];
-    for (val id of ids) {
-      try {
-        got collect id;
-        note(id);
-      } catch (e) {
-        got collect fallback(id);
-      }
-    }
-    return got;
-  }
-
-  // try のブロックが入れ、catch のブロックが集める val: 入れた並びは、残らない。入れ子の try も同じ
-  export fn switched(ids: string[]): string[] {
-    val got: string[];
-    try {
-      try {
-        got = all(ids);
-        note("inner");
-      } catch (e) {
-        for (val id of ids) {
-          got collect fallback(id);
-        }
-      }
-      note("outer");
-    } catch (e) {
-      for (val id of ids) {
-        got collect load(id);
-      }
-    }
-    return got;
-  }
-
-  // 残さない並びが二つ
+  // 失敗した回が集めた分だけを、捨てる。並びが二つ
   export fn split(ids: string[]): string[][] {
     val loads, asked: string[];
     for (val id of ids) {
@@ -215,15 +165,22 @@ namespace app {
     return [loads, asked];
   }
 
-  // catch のブロックが「返らない」なら、長さを取らない: 集めた並びは、後ろで読めない
-  export fn strict(ids: string[]): string[] {
+  // 入れ子の try が残した並びも、捨てる。内側の try は、集めずに、並びを入れる
+  export fn stacked(ids: string[]): string[] {
     val got: string[];
-    for (val id of ids) {
+    try {
       try {
-        got collect id;
-        send(id);
+        got = all(ids);
+        note("inner");
       } catch (e) {
-        throw e;
+        for (val id of ids) {
+          got collect fallback(id);
+        }
+      }
+      note("outer");
+    } catch (e) {
+      for (val id of ids) {
+        got collect load(id);
       }
     }
     return got;

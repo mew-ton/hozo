@@ -129,27 +129,13 @@ pub trait Ops {
     /// Effects: app.stamp
     fn shadowed(&self, text: &String) -> Result<(), hozo_runtime::Error>;
 
-    /// restart は op app.restart。
-    fn restart(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error>;
-
-    /// per_item は op app.perItem。
-    fn per_item(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error>;
-
-    /// switched は op app.switched。
-    fn switched(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error>;
+    /// split は op app.split。
+    fn split(&self, ids: &Vec<String>) -> Result<Vec<Vec<String>>, hozo_runtime::Error>;
 
     /// stacked は op app.stacked。
     ///
     /// Throws: app.Refused
     fn stacked(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error>;
-
-    /// split は op app.split。
-    fn split(&self, ids: &Vec<String>) -> Result<Vec<Vec<String>>, hozo_runtime::Error>;
-
-    /// strict は op app.strict。
-    ///
-    /// Throws: app.Refused, app.Lost, app.Broken
-    fn strict(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -187,11 +173,6 @@ pub trait Leaves {
     /// fallback は op app.fallback。
     fn fallback(&self, id: &String) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("app.fallback"))
-    }
-
-    /// all は op app.all。
-    fn all(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("app.all"))
     }
 
     /// note は op app.note。
@@ -254,11 +235,6 @@ impl Impl {
     /// fallback は op app.fallback。
     pub(crate) fn fallback(&self, id: &String) -> Result<String, hozo_runtime::Error> {
         self.leaves.fallback(id)
-    }
-
-    /// all は op app.all。
-    pub(crate) fn all(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
-        self.leaves.all(ids)
     }
 
     /// note は op app.note。
@@ -397,27 +373,11 @@ impl Ops for Impl {
         Impl::shadowed(self, text)
     }
 
-    fn restart(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
-        Impl::restart(self, ids)
-    }
-
-    fn per_item(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
-        Impl::per_item(self, ids)
-    }
-
-    fn switched(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
-        Impl::switched(self, ids)
-    }
-
-    fn stacked(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
-        Impl::stacked(self, ids)
-    }
-
     fn split(&self, ids: &Vec<String>) -> Result<Vec<Vec<String>>, hozo_runtime::Error> {
         Impl::split(self, ids)
     }
 
-    fn strict(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
-        Impl::strict(self, ids)
+    fn stacked(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Impl::stacked(self, ids)
     }
 }
