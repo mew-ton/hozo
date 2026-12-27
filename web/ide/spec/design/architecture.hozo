@@ -60,7 +60,7 @@ namespace hozo.ide.architecture {
     CoreBoard;
     /** 意味的操作 `SpecOp[]` の検証・`SourcePatch[]` 書き戻し計画・仮想適用プレビュー（`hozo.ide.core.patch`） */
     CorePatch;
-    /** AI 起案 `Proposal` の状態遷移・競合検出・採択／却下／取り下げ（`hozo.ide.core.proposal`） */
+    /** AI 起案 `Proposal` の状態遷移・競合検出・採択／修正依頼／却下／取り下げ（`hozo.ide.core.proposal`） */
     CoreProposal;
     /** IR からの全 14 手法プロジェクション・レビュー図／表・ハーネスレベル静的計算（`hozo.ide.core.projection`） */
     CoreProjection;

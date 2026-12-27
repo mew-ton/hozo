@@ -117,10 +117,6 @@ namespace hozo.ide.core.patch {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export exception TargetElementNotFound(target: hozo.ide.core.types.ElementRef);
 
-  /** 追加またはリネーム先の FQN が既存宣言と衝突する */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
-  export exception DuplicateSymbolConflict(fqn: hozo.ide.core.types.ElementFqn);
-
   /** 対象ファイルに構文エラーがあり安全な部分書き戻し範囲を特定できない */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export exception SyntaxErrorBlocksPatch(path: fs.Path);
@@ -163,7 +159,7 @@ namespace hozo.ide.core.proposal {
     Rejected: "rejected";
     /** 起案元 AI が取り下げ */
     Withdrawn: "withdrawn";
-    /** 正本の先行変更により対象要素消失・同名衝突が発生し再生成が必要 */
+    /** 正本の先行変更により対象要素が消え再生成が必要 */
     Conflicted: "conflicted";
   }
 
@@ -181,6 +177,8 @@ namespace hozo.ide.core.proposal {
     candidates: ProposalCandidate[];
     chosenCandidateId: hozo.ide.core.types.CandidateId?;
     status: ProposalStatus;
+    /** 人の修正依頼。AI は、直した提案を新しく出し、この提案を取り下げる */
+    revisionRequest: string?;
     createdBy: string;
     createdAt: datetime;
   }

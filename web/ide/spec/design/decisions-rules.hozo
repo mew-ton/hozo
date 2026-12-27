@@ -9,15 +9,13 @@ namespace hozo.ide.core.patch {
     targetFileHasSyntaxError: boolean;
     /** 変更・削除・リネーム対象の FQN が最新正本に存在するか（新規追加時は `true`） */
     targetExists: boolean;
-    /** 追加・リネーム・移動先の FQN が既存宣言と衝突するか */
-    destinationNameCollides: boolean;
     /** 書き戻し直前のディスク側ファイルハッシュが期待ハッシュと一致するか */
     fileHashMatches: boolean;
   }
 
   /**
-   * `SpecOp` 適用可否の意味的分類（DMN 決定表）。
-   * 優先順：`StaleHash` → `BlockedBySyntaxError` → `MissingTarget` → `DuplicateSymbol` → `Applicable`。
+   * `SpecOp` 適用可否の意味的分類（DMN 決定表）。適用した結果が誤りになるかは見ない。
+   * 優先順：`StaleHash` → `BlockedBySyntaxError` → `MissingTarget` → `Applicable`。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export classify PatchVerdict of PatchCheckInput {
@@ -29,8 +27,6 @@ namespace hozo.ide.core.patch {
     BlockedBySyntaxError;
     /** 対象 FQN が最新正本から消えている（`TargetElementNotFound` / `Proposal` は `Conflicted` へ） */
     MissingTarget;
-    /** 追加・リネーム先 FQN が既存宣言と衝突している（`DuplicateSymbolConflict` / `Proposal` は `Conflicted` へ） */
-    DuplicateSymbol;
   }
 }
 
