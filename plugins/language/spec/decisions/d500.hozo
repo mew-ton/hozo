@@ -49,8 +49,8 @@ namespace hozo.decisions.language {
      *   加えて、`override` の型、インデックスの model の値の型、値の分類の対象。`T?` と `T[]` の中に書いても、同じ。
      * - **標準の分類**: `Tree?` を `nullable` で、`Tree[]` を `list` で分けることは、書ける。
      * - **デコレータの引数**: デコレータの宣言の引数の型に、`ambient` の型を書くことは、断らない。
-     * - **境界の語彙**（HTTP の本文と場所、DB、CLI の入力）: 語彙は、model のフィールドから値を読み書きするので、`ambient` の型は、
-     *   TYPE_REQ24 で届かない。語彙ごとの、`ambient` の型を断る規則は、置かない。
+     * - **境界の語彙**（HTTP、DB、CLI）: 出入りする値に求める型は、語彙が決め、語彙のプラグインが、合わない型を断る（`http` と `cli` は、
+     *   入口の op の結果に、JSON にできる型を求める）。`ambient` の型だけを名指しして断る規則は、置かない。
      *
      * ```
      * namespace html {
@@ -68,7 +68,7 @@ namespace hozo.decisions.language {
      *   語彙が、どの規則で断るかは、決めていなかった。
      * @adr.consequence `main/spec/grammar.hozo` の `ScalarDecl` が、`[ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"` の形を持つ。
      *   検査の要求 TYPE_REQ9 が、`ambient` でない scalar の元を見る。要求 TYPE_REQ24 が、書けない位置を断る。`main/spec/types.hozo`「互換」の
-     *   規則 15 は、`ambient` の型を除く。HTTP、DB、CLI の語彙は、`ambient` の型のための規則を持たない。
+     *   規則 15 は、`ambient` の型を除く。HTTP、DB、CLI の語彙は、`ambient` の型だけのための規則を持たない。
      * @adr.alternative `ambient` の型に、`export` を書かせない: 別のプロジェクトが、同じ外のもの（ブラウザの要素など）を、それぞれ別の型として
      *   宣言することになり、プロジェクトの間で、値を渡せない
      * @adr.alternative `ambient` でない scalar の元に、`ambient` の型を許す（例: `scalar Link extends AnchorElement;`）: 設計の外の型で
@@ -79,8 +79,8 @@ namespace hozo.decisions.language {
      *   `ambient` の型の中を見ない。省略可能な値を受けた配線が、値のないときの道を書けなくなる
      * @adr.alternative デコレータの引数の型に、`ambient` の型を書かせない: デコレータの宣言は、関数の宣言と同じ形で、関数の引数には
      *   書ける。断る理由になる、書き出しも、中身で分けることもない
-     * @adr.alternative 境界の語彙ごとに、`ambient` の型を断る規則を置く: 語彙は、model のフィールドから読むので、言語の規則と同じ
-     *   ことを、語彙の数だけ言うことになる
+     * @adr.alternative 境界の語彙ごとに、`ambient` の型を名指しして断る規則を置く: 境界で困るのは、求める型に合わないことで、`ambient` の
+     *   型かどうかではない
      */
     @adr.amends(Decision400.LANG_ADR456)
     @adr.proposed

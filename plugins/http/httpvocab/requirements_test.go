@@ -44,6 +44,7 @@ func (requirements) HTTP_REQ22(t *testing.T) { rejects(t, "HTTP_REQ22") }
 func (requirements) HTTP_REQ23(t *testing.T) { rejects(t, "HTTP_REQ23") }
 func (requirements) HTTP_REQ24(t *testing.T) { rejects(t, "HTTP_REQ24") }
 func (requirements) HTTP_REQ25(t *testing.T) { rejects(t, "HTTP_REQ25") }
+func (requirements) HTTP_REQ26(t *testing.T) { rejects(t, "HTTP_REQ26") }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
 // testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/http/spec/requirements.hozo「前の ID」）。
@@ -67,6 +68,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"http17", CodeShapeBoth},  // 一つの例外に、@http.status と @http.badRequest の両方がある
 	{"http18", CodeBadStatus},  // @http.badRequest のステータスが、400 から 499 までにない
 	{"http19", CodeTemplate},   // @http.badRequest の文言の中の {<名前>} が、例外の、型が string の引数を指していない（括弧の閉じ忘れを含む）
+	{"http26", CodeResult},     // 経路の op の結果の型が、JSON にできない
 }
 
 // requirementsSpec は、このプラグイン自身の要求の仕様（plugins/http/spec/requirements.hozo）。同じディレクトリの語彙のファイル http.hozo は、

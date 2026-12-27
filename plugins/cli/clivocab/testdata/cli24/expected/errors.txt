@@ -1,0 +1,3 @@
+CLI_REQ24	app.one	@cli.command の op app.one の結果の型 app.Element は、JSON にできない
+CLI_REQ24	app.maybe	@cli.command の op app.maybe の結果の型 app.Element? は、JSON にできない
+CLI_REQ24	app.many	@cli.command の op app.many の結果の型 app.Element[] は、JSON にできない

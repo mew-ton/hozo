@@ -133,6 +133,12 @@ type Requirements interface {
 	// ある仕様は、拒否する: 文言の、その場所に入れる値が、決まらない。経路の op が投げるかどうかによらず、どの例外も見る。
 	// 指している設計: hozo.http.BadMessageTemplate
 	HTTP_REQ25(t *testing.T)
+	// HTTP_REQ26 は、要求 hozo.http.Requirement.HTTP_REQ26: 経路の op の結果の型は、JSON にできる型（`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`）。
+	//
+	// ほかの型を返す仕様は、拒否する: 成功の応答の本文を、作れない（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ4`
+	// （成功の応答））。
+	// 指している設計: hozo.http.ResultNotJSON
+	HTTP_REQ26(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -193,5 +199,8 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.http.Requirement.HTTP_REQ25", func(t *testing.T) {
 		c.HTTP_REQ25(t)
+	})
+	t.Run("hozo.http.Requirement.HTTP_REQ26", func(t *testing.T) {
+		c.HTTP_REQ26(t)
 	})
 }

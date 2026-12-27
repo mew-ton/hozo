@@ -1,0 +1,23 @@
+// CLI_REQ24: 位置は op。
+namespace app {
+  export ambient scalar Element;
+
+  @cli.command("one")
+  export fn one(): Element;
+
+  @cli.command("maybe")
+  export fn maybe(): Element?;
+
+  @cli.command("many")
+  export fn many(): Element[];
+
+  // JSON にできる型と、値を返さない op は、当たらない
+  @cli.command("text")
+  export fn text(): string;
+
+  @cli.command("nothing")
+  export fn nothing();
+
+  // 入口でない op は、当たらない
+  export fn inner(): Element;
+}

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/mew-ton/hozo/main/hozotest"
@@ -35,6 +36,7 @@ func (requirements) CLI_REQ7(t *testing.T)  { rejects(t, CodePosition) }
 func (requirements) CLI_REQ8(t *testing.T)  { rejects(t, CodeOptional) }
 func (requirements) CLI_REQ9(t *testing.T)  { rejects(t, CodeBoth) }
 func (requirements) CLI_REQ10(t *testing.T) { rejects(t, CodeDefaultType) }
+func (requirements) CLI_REQ24(t *testing.T) { rejects(t, CodeResult) }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
 // testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/go-cli/spec/go-cli.hozoの「前の ID」）。
@@ -49,6 +51,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"cli11", CodeOptional},    // @cli.required か @cli.default の付いたフィールドの型が、省略可能
 	{"cli12", CodeBoth},        // 一つのフィールドに、@cli.required と @cli.default の両方がある
 	{"cli13", CodeDefaultType}, // @cli.default のリテラルが、フィールドの型に渡せない
+	{"cli24", CodeResult},      // @cli.command の op の結果の型が、JSON にできない
 }
 
 // requirementsSpec は、このプラグイン自身の要求の仕様（plugins/cli/spec/requirements.hozo）。同じディレクトリの語彙のファイル cli.hozo は、
@@ -94,7 +97,7 @@ func TestErrorCodes(t *testing.T) {
 	}
 }
 
-// TestRequirementNumbers は、要求の番号が、使い方の決まり（hozo.cli.Requirement）のケースの、宣言の順に、CLI_REQ1 から一続きであること
+// TestRequirementNumbers は、要求の番号が、使い方の決まり（hozo.cli.Requirement）のケースの、宣言の順に、CLI_REQ1 から増えること
 // （plugins/cli/spec/requirements.hozo の頭のコメント）。約束（plugins/cli/spec/cli.hozo の cli.contracts.Run）のケースは、番号を持たない。
 func TestRequirementNumbers(t *testing.T) {
 	spec := requirementsSpec(t)
@@ -102,10 +105,13 @@ func TestRequirementNumbers(t *testing.T) {
 	if !ok || len(c.Cases) == 0 {
 		t.Fatal("分類 hozo.cli.Requirement が、ケースを持たない")
 	}
+	last := 0
 	for i, k := range c.Cases {
-		if want := "CLI_REQ" + strconv.Itoa(i+1); k.Name != want {
-			t.Errorf("hozo.cli.Requirement の %d 番目のケースの名前 = %s, want %s", i+1, k.Name, want)
+		n, err := strconv.Atoi(strings.TrimPrefix(k.Name, "CLI_REQ"))
+		if err != nil || n <= last || (i == 0 && n != 1) {
+			t.Errorf("hozo.cli.Requirement の %d 番目のケースの名前 = %s, want CLI_REQ と %d より大きい番号（初めは 1）", i+1, k.Name, last)
 		}
+		last = n
 	}
 }
 

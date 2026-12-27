@@ -77,6 +77,12 @@ type Requirements interface {
 	// フィールドに渡せるリテラルは、ない。
 	// 指している設計: hozo.cli.DefaultLiteralMismatch
 	CLI_REQ10(t *testing.T)
+	// CLI_REQ24 は、要求 hozo.cli.Requirement.CLI_REQ24: `@cli.command` の op の結果の型は、JSON にできる型（`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`）。
+	//
+	// ほかの型を返す仕様は、拒否する: 結果を表示できない（`plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Outcome`（実行と、終了コードと、
+	// 既定の表示））。表示を差し替えるかどうかは、仕様から読めないので、見ない。
+	// 指している設計: hozo.cli.ResultNotJSON
+	CLI_REQ24(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -110,5 +116,8 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.cli.Requirement.CLI_REQ10", func(t *testing.T) {
 		c.CLI_REQ10(t)
+	})
+	t.Run("hozo.cli.Requirement.CLI_REQ24", func(t *testing.T) {
+		c.CLI_REQ24(t)
 	})
 }

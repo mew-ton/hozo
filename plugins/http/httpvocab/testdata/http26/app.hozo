@@ -1,0 +1,23 @@
+// HTTP_REQ26: 位置は op。
+namespace app {
+  export ambient scalar Element;
+
+  @http.get("/one")
+  export fn one(): Element;
+
+  @http.get("/maybe")
+  export fn maybe(): Element?;
+
+  @http.get("/many")
+  export fn many(): Element[];
+
+  // JSON にできる型と、値を返さない op は、当たらない
+  @http.get("/text")
+  export fn text(): string;
+
+  @http.get("/nothing")
+  export fn nothing();
+
+  // 入口でない op は、当たらない
+  export fn inner(): Element;
+}

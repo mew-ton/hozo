@@ -41,7 +41,7 @@ var expectedImports = map[string][]string{
 	"main/tests":                                       {},
 	"cli/tests/corpus/view/plugins/view-dump":          {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk"},
 	"plugins/cli":                                      {"plugins/cli/clivocab", "plugins/language/go/plugin", "plugins/language/go/sdk"},
-	"plugins/cli/clivocab":                             {"plugins/language/go/ir", "plugins/language/go/plugin"},
+	"plugins/cli/clivocab":                             {"plugins/language/go/ir", "plugins/language/go/languagevocab", "plugins/language/go/plugin"},
 	"plugins/cli/internal/spec":                        {"plugins/go/runtime"},
 	"plugins/cli/internal/spec/clitest":                {},
 	"plugins/db":                                       {"plugins/db/dbvocab", "plugins/language/go/plugin", "plugins/language/go/sdk"},

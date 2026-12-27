@@ -158,3 +158,11 @@ func (BadMessageTemplate) Error() string         { return "hozo.http.BadMessageT
 func (BadMessageTemplate) HozoException() string { return "hozo.http.BadMessageTemplate" }
 
 var _ runtime.Exception = BadMessageTemplate{}
+
+// ResultNotJSON: メッセージに、結果の型を示す。位置は op
+type ResultNotJSON struct{}
+
+func (ResultNotJSON) Error() string         { return "hozo.http.ResultNotJSON" }
+func (ResultNotJSON) HozoException() string { return "hozo.http.ResultNotJSON" }
+
+var _ runtime.Exception = ResultNotJSON{}
