@@ -48,7 +48,7 @@ tests/samples/<名前>/
 
 ## テスト
 
-`tests/samples_test.go` の `TestSamples` が `tests/samples/*/sample.json` を自動検出し、`hozoc-old` と `hozoc` のそれぞれで、次を検証します（仕様だけのサンプルは `check` のみ。`tests` は、コマンド `hozoc tests` を持つ `hozoc-old` だけ）。
+`tests/samples_test.go` の `TestSamples` が `tests/samples/*/sample.json` を自動検出し、`hozoc-old` と `hozoc` のそれぞれで、次を検証します（仕様だけのサンプルは `check` のみ）。
 
 | サブテスト | 検証内容 |
 |---|---|
@@ -58,7 +58,7 @@ tests/samples/<名前>/
 | `rust` | `Cargo.toml` がある場合に `RUSTFLAGS="-D warnings" cargo test --locked` が通ること（`CARGO_TARGET_DIR` は一時ディレクトリ） |
 | `transpilers/<名前>` | `hozoc build` 出力のうち該当トランスパイラの `files` が期待出力とバイト単位で一致すること |
 | `transpilers/all` | 出力全体が期待出力と過不足なく一致し、`.hozoc-outputs.json` も一致すること |
-| `tests` | カバレッジ取得付きテスト実行後に `hozoc tests --coverage` が終了コード 0（`all`）、`tests.skip` 除外時に `tests.missing` 検出で終了コード 4（`missing`）になること |
+| `tests` | カバレッジ取得付きテスト実行後に `hozoc-old tests --coverage`、`hozoc coverage-analyze --coverage` が終了コード 0（`all`）、`tests.skip` 除外時に `tests.missing` 検出で終了コード 4（`missing`）になること |
 
 単体実行例:
 

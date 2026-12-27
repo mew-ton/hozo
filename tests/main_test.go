@@ -16,7 +16,7 @@ type hozocCommand struct {
 	module  string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）
 	pkg     string // main パッケージ（module からの相対パス）
 	samples bool   // サンプル（TestSamples）を当てるか
-	tests   bool   // コマンド hozoc tests を持つか
+	tests   bool   // カバレッジを、求めるテストと突き合わせるコマンドを持つか
 	cargo   bool   // Rust のクレート（module は使わず、pkg がパッケージの名前）
 	bin     string // TestMain がビルドした実行ファイル
 }
@@ -25,7 +25,7 @@ type hozocCommand struct {
 var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", samples: true, tests: true}
 
 // hozocNew は、作り直した hozoc。
-var hozocNew = &hozocCommand{name: "hozoc", pkg: "hozoc", samples: true, cargo: true}
+var hozocNew = &hozocCommand{name: "hozoc", pkg: "hozoc", samples: true, tests: true, cargo: true}
 
 // hozocCommands は、CONTRIBUTING.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。
 var hozocCommands = []*hozocCommand{hozocOld, hozocNew}
