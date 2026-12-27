@@ -398,5 +398,42 @@ namespace hozo.decisions.hozoc {
      */
     @adr.proposed
     CLI_ADR22;
+
+    /**
+     * `hozoc tests --coverage <ファイル>` は、`build` と同じ流れで、診断と、ファイルの一覧を得て、求めるテストが走ったかを、
+     * カバレッジと突き合わせる。テストは、走らせない。ファイルは、書かない。
+     *
+     * ```
+     * val result = transpiled(...);                    // build と同じ。診断と、ファイルの一覧
+     * val wanted = 対応表から、求めるテストを取り出す;      // hozo.coverage
+     * val stale = 置き場のファイルと、中身を比べる;         // 診断 TESTS_REQ2
+     * val covered = プラグインに、coverage を頼む;        // 診断 TESTS_REQ3
+     * val missed = 求めるテストと、実行された行を比べる;    // 診断 TESTS_REQ1。hozo.coverage
+     * match (診断 by 終わり方) {
+     *   Misconfigured / Failed / Conflicted => build と同じ;
+     *   Unusable => 例外 CoverageUnusable;   // TESTS_REQ2 か、TESTS_REQ3 がある
+     *   NotRun   => 例外 TestsNotRun;        // TESTS_REQ1 がある
+     *   Ran      => 走ったテストの一覧を出す;
+     * }
+     * ```
+     *
+     * - 求めるテストの取り出しと、突き合わせは、ツール `apps/coverage`（名前空間 `hozo.coverage`）の op。
+     * - ファイルを読むのは、コマンドラインの `read`。カバレッジのファイルは、絶対パスでも渡せ、UTF-8 でなければ、診断
+     *   `TESTS_REQ3`: 状態 `hozo.cli.files` の今の読み方（相対パス、UTF-8）に、足す。
+     * - リクエスト `coverage` は、op `hozo.plugin_host.ask` の要求に足す（入口は、一つのまま: 決定 PLUGINHOST_ADR1）。
+     *   マニフェストの `[coverage] enabled` は、`apps/config` が、起動できるプラグイン（`Launchable`）に持たせる。
+     * - 終わり方は、`build` の分類 `Verdict` とは別の分類にする: 対象が、違う（`--no-emit` も、`--dry-run` も、引数も、ない）。
+     *
+     * @adr.context 決まり（手順と、診断 `TESTS_REQ1`〜`TESTS_REQ3`、終了コード）は、今の実装のもの（`main/spec/cli.hozo` の
+     *   `confirmTests`、`main/spec/diagnostics.hozo`）。`hozoc tests` は、作り直しの段 3（決定 REPO_ADR152）。ツールの置き場
+     *   `apps/coverage` と、呼び出しの向き（`cli/` から `apps/`）は、決定 REPO_ADR140。OS に触れるのは、コマンドラインだけ
+     *   （決定 REPO_ADR166）。
+     * @adr.consequence サンプルのテストの `hozoc tests --coverage <ファイル> --format=json` を通すには、表示の形式 json も要る
+     *   （決定 CLI_ADR9 は、text だけ）。その扱いは、この決定に含めない。
+     * @adr.alternative `build` の分類 `Verdict` に、ケースを足す: `tests` にない `Unknown`、`Checked`、`Previewed`、`Emitted` が、`tests` の
+     *   分岐にも並ぶ
+     */
+    @adr.proposed
+    CLI_ADR23;
   }
 }
