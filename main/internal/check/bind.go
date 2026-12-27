@@ -293,7 +293,7 @@ func checkBind4(ix *index, throw string, call *ir.Call, r *reporter) {
 		}
 		if rec, ok := given.(ir.RecordAtom); ok {
 			if m := ix.placedModel(p.Type, into); m != nil {
-				missing = checkRecordFits(ix, path, rec, m, call.Bound, map[string]bool{}, missing)
+				missing = checkRecordFits(ix, path, rec, m, call.Bound, missing)
 			}
 		}
 	}
@@ -310,12 +310,7 @@ func checkBind4(ix *index, throw string, call *ir.Call, r *reporter) {
 }
 
 // checkRecordFits はレコードリテラルに必須フィールド（または Call.bound）がそろっているか再帰的に確かめる。
-func checkRecordFits(ix *index, path []string, rec ir.RecordAtom, m *ir.Model, bound []ir.BoundPosition, visiting map[string]bool, missing [][]string) [][]string {
-	if visiting[m.Name] {
-		return missing
-	}
-	visiting[m.Name] = true
-	defer delete(visiting, m.Name)
+func checkRecordFits(ix *index, path []string, rec ir.RecordAtom, m *ir.Model, bound []ir.BoundPosition, missing [][]string) [][]string {
 	for _, f := range m.Fields {
 		fpath := append(append([]string(nil), path...), f.Name)
 		var given ir.Atom
@@ -336,7 +331,7 @@ func checkRecordFits(ix *index, path []string, rec ir.RecordAtom, m *ir.Model, b
 		}
 		if sub, ok := given.(ir.RecordAtom); ok {
 			if fm := ix.placedModel(f.Type, into); fm != nil {
-				missing = checkRecordFits(ix, fpath, sub, fm, bound, visiting, missing)
+				missing = checkRecordFits(ix, fpath, sub, fm, bound, missing)
 			}
 		}
 	}
