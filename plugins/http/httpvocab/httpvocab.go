@@ -32,7 +32,7 @@ const (
 	BadRequestAs = "http.badRequest"
 )
 
-// 診断コード（HTTP_REQ7〜HTTP_REQ25）。
+// 診断コード（HTTP_REQ7〜HTTP_REQ26）。
 const (
 	CodeExport     = "HTTP_REQ7"  // @http.get / @http.post の付いた op に export がない
 	CodeParams     = "HTTP_REQ8"  // 経路の op の引数が、0 個でも、フィールドを持つ model 一つでもない
@@ -53,6 +53,7 @@ const (
 	CodeShapeBoth  = "HTTP_REQ23" // 一つの例外に、@http.status と @http.badRequest の両方がある
 	CodeBadStatus  = "HTTP_REQ24" // @http.badRequest のステータスが、400 から 499 までにない
 	CodeTemplate   = "HTTP_REQ25" // @http.badRequest の文言の中の {<名前>} が、例外の、型が string の引数を指していない（括弧の閉じ忘れを含む）
+	CodeResult     = "HTTP_REQ26" // 経路の op の結果の型が、JSON にできない
 )
 
 // Place は入力フィールドを読む HTTP リクエスト上の場所。
@@ -306,6 +307,9 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 				}
 				r.checkJSON(op, in.Field.Type, fmt.Sprintf("本文（model %s のフィールド %s）の型", model.Name, in.Field.Name))
 			}
+		}
+		if !languagevocab.HasJSON(r.p, op.Returns) {
+			r.errorf(CodeResult, op.Name, "経路の op %s の結果の型 %s は、JSON にできない", op.Name, display(op.Returns))
 		}
 		r.checkJSON(op, op.Returns, "結果の型")
 		for _, s := range Statuses(r.p, []Route{route}) {

@@ -7,13 +7,14 @@ import (
 	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/languagevocab"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
 // Namespace は語彙 cli の名前空間。
 const Namespace = "cli"
 
-// 診断コード（CLI_REQ1〜CLI_REQ10）。
+// 診断コード（CLI_REQ1〜CLI_REQ10、CLI_REQ24）。
 const (
 	CodeParams      = "CLI_REQ1"  // @cli.command の op の引数が、0 個でも model 一つでもない
 	CodeSource      = "CLI_REQ2"  // 入力の model のフィールドに値の出どころ（@cli.arg、@cli.flag、@cli.env）がない、または @cli.arg と @cli.flag の両方がある
@@ -25,6 +26,7 @@ const (
 	CodeOptional    = "CLI_REQ8"  // @cli.required か @cli.default の付いたフィールドの型が、省略可能
 	CodeBoth        = "CLI_REQ9"  // 一つのフィールドに、@cli.required と @cli.default の両方がある
 	CodeDefaultType = "CLI_REQ10" // @cli.default のリテラルが、フィールドの型に渡せない
+	CodeResult      = "CLI_REQ24" // @cli.command の op の結果の型が、JSON にできない
 )
 
 const (
@@ -83,6 +85,9 @@ func (c *checker) namespace(ns *ir.Namespace) {
 			c.errorf(CodeDuplicate, op.Name, "コマンド名 %q が重複している: op %s と op %s", name, prev, op.Name)
 		} else {
 			taken[name] = op.Name
+		}
+		if !languagevocab.HasJSON(c.p, op.Returns) {
+			c.errorf(CodeResult, op.Name, "@%s の op %s の結果の型 %s は、JSON にできない", cliCommand, op.Name, display(op.Returns))
 		}
 		var decl *ir.Model
 		switch len(op.Params) {

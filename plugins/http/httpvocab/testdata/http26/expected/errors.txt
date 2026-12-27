@@ -1,0 +1,3 @@
+HTTP_REQ26	app.one	経路の op app.one の結果の型 app.Element は、JSON にできない
+HTTP_REQ26	app.maybe	経路の op app.maybe の結果の型 app.Element? は、JSON にできない
+HTTP_REQ26	app.many	経路の op app.many の結果の型 app.Element[] は、JSON にできない

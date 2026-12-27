@@ -85,3 +85,11 @@ func (DefaultLiteralMismatch) Error() string         { return "hozo.cli.DefaultL
 func (DefaultLiteralMismatch) HozoException() string { return "hozo.cli.DefaultLiteralMismatch" }
 
 var _ runtime.Exception = DefaultLiteralMismatch{}
+
+// ResultNotJSON: メッセージに、結果の型を示す。位置は op
+type ResultNotJSON struct{}
+
+func (ResultNotJSON) Error() string         { return "hozo.cli.ResultNotJSON" }
+func (ResultNotJSON) HozoException() string { return "hozo.cli.ResultNotJSON" }
+
+var _ runtime.Exception = ResultNotJSON{}

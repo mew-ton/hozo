@@ -126,6 +126,20 @@ func tagOf(models []*ir.Model) string {
 	return ""
 }
 
+// HasJSON は型 t の値を JSON にできるか返す。
+func HasJSON(p *ir.Program, t ir.Type) bool {
+	switch x := t.(type) {
+	case ir.OptionalType:
+		return HasJSON(p, x.Of)
+	case ir.ArrayType:
+		return HasJSON(p, x.Of)
+	case ir.RefType:
+		s, ok := ir.As[ir.Scalar](p.Lookup(x.Target))
+		return !ok || s.Ambient == nil || !*s.Ambient
+	}
+	return true
+}
+
 // LiteralJSON はリテラル lit の JSON 表記を返す。
 func LiteralJSON(lit ir.Literal) string {
 	var v any
