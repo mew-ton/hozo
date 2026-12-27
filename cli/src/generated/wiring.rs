@@ -93,12 +93,27 @@ impl Impl {
         return self.declared_in(&program, &contracts);
     }
 
-    /// home_mistakes は置き場の診断: 宣言と、語彙のファイルを足した対象と、語彙の持ち主の置き場を、`hozo.config.housed` に渡す
+    /// abroad_of は読む側の設定の外にある置き場: 語彙の持ち主の置き場、別のプロジェクトの置き場の順
     ///
     /// Reads: hozo.cli.files
-    pub(crate) fn home_mistakes(&self, program: &hozo_ir::generated::Program, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub(crate) fn abroad_of(&self, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, selected: &Selection) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
+        let near: Vec<hozo_config::generated::Abroad> = self.owners(&selected.files, &declared, &selected.plugin_path)?;
+        let far: Vec<hozo_config::generated::Abroad> = self.project_homes(&program, &reach, &declared, &selected.plugin_path)?;
+        let mut abroad: Vec<hozo_config::generated::Abroad> = Vec::new();
+        for part in vec![<Vec<hozo_config::generated::Abroad>>::clone(&near), <Vec<hozo_config::generated::Abroad>>::clone(&far)].iter() {
+            for each in part.iter() {
+                abroad.push(<hozo_config::generated::Abroad>::clone(&each));
+            }
+        }
+        return Ok(<Vec<hozo_config::generated::Abroad>>::clone(&abroad));
+    }
+
+    /// home_mistakes は置き場の診断: 宣言と、語彙のファイルを足した対象と、読む側の設定の外にある置き場を、`hozo.config.housed` に渡す
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn home_mistakes(&self, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let declared: Vec<hozo_config::generated::Declared> = self.targetable(&program, &loaded, &selected)?;
-        let abroad: Vec<hozo_config::generated::Abroad> = self.owners(&selected.files, &declared, &selected.plugin_path)?;
+        let abroad: Vec<hozo_config::generated::Abroad> = self.abroad_of(&program, &reach, &declared, &selected)?;
         let files: Vec<hozo_config::generated::Scoped> = self.with_vocabulary(&scoped, &selected.files)?;
         return self.hozo_config.housed(&loaded, &files, &declared, &abroad);
     }
@@ -106,9 +121,9 @@ impl Impl {
     /// unit_mistakes は設定とマニフェストを、IR に照らした診断: 配線 `aimMistakes` の診断、配線 `homeMistakes` の診断、`hozo.config.protocols` の診断の順
     ///
     /// Reads: hozo.cli.files
-    pub(crate) fn unit_mistakes(&self, program: &hozo_ir::generated::Program, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub(crate) fn unit_mistakes(&self, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, loaded: &hozo_config::generated::Loaded, scoped: &Vec<hozo_config::generated::Scoped>, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let aims: Vec<hozo_common::generated::Diagnostic> = self.aim_mistakes(&loaded, &scoped, &program)?;
-        let homeless: Vec<hozo_common::generated::Diagnostic> = self.home_mistakes(&program, &loaded, &scoped, &selected)?;
+        let homeless: Vec<hozo_common::generated::Diagnostic> = self.home_mistakes(&program, &reach, &loaded, &scoped, &selected)?;
         let spoken: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.protocols(&loaded, &selected.manifests, &program.version)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&aims), <Vec<hozo_common::generated::Diagnostic>>::clone(&homeless), <Vec<hozo_common::generated::Diagnostic>>::clone(&spoken)].iter() {
@@ -144,15 +159,16 @@ impl Impl {
     ///
     /// 引数:
     ///   - program: 解析が返した IR
+    ///   - reach: 設定の `projects` を、たどった結果
     ///   - sources: 仕様のファイル
     ///   - vocabulary: 語彙のファイル
     ///   - loaded: 読んだ設定
     ///   - selected: 配線 `selection` が返したもの
     ///
     /// Reads: hozo.cli.files
-    pub(crate) fn confirmed(&self, program: &hozo_ir::generated::Program, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub(crate) fn confirmed(&self, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, sources: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let scoped: Vec<hozo_config::generated::Scoped> = self.scopes(&selected.targets, &sources)?;
-        let units: Vec<hozo_common::generated::Diagnostic> = self.unit_mistakes(&program, &loaded, &scoped, &selected)?;
+        let units: Vec<hozo_common::generated::Diagnostic> = self.unit_mistakes(&program, &reach, &loaded, &scoped, &selected)?;
         let emitting: hozo_lint::generated::Emitting = self.emitting_of(&scoped, &vocabulary, &selected.interpreted)?;
         let linted: Vec<hozo_common::generated::Diagnostic> = self.hozo_lint.lint(&program, &loaded.limits, &loaded.settings, &emitting)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
@@ -187,7 +203,7 @@ impl Impl {
         }
         let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&sources, &vocabulary, &projects)?;
         let stuck: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.misread(&loaded, &reach, &analysis.unreadable)?;
-        let judged: Vec<hozo_common::generated::Diagnostic> = self.confirmed(&analysis.program, &sources, &vocabulary, &loaded, &selected)?;
+        let judged: Vec<hozo_common::generated::Diagnostic> = self.confirmed(&analysis.program, &reach, &sources, &vocabulary, &loaded, &selected)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&analysis.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&stuck), <Vec<hozo_common::generated::Diagnostic>>::clone(&judged)].iter() {
             for mistake in part.iter() {

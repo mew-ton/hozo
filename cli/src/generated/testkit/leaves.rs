@@ -118,6 +118,23 @@ pub struct WithVocabularyCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error>)>>,
 }
 
+/// ProjectHomesCases は、op hozo.cli.projectHomes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ProjectHomesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ProjectHomesCase;
+}
+
+/// ProjectHomesCase は、op hozo.cli.projectHomes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ProjectHomesCase {
+    pub calls: Box<dyn crate::generated::ProjectHomesCalls>,
+    pub program: hozo_ir::generated::Program,
+    pub reach: hozo_config::generated::Reach,
+    pub declared: Vec<hozo_config::generated::Declared>,
+    pub plugin_path: Option<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error>)>>,
+}
+
 /// AimedCases は、op hozo.cli.aimed の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait AimedCases {
     /// ok は、正常に終わるケース。
@@ -249,6 +266,7 @@ pub trait LeafCases {
     fn declared_in(&self) -> &dyn DeclaredInCases;
     fn owners(&self) -> &dyn OwnersCases;
     fn with_vocabulary(&self) -> &dyn WithVocabularyCases;
+    fn project_homes(&self) -> &dyn ProjectHomesCases;
     fn aimed(&self) -> &dyn AimedCases;
     fn outputs_of(&self) -> &dyn OutputsOfCases;
     fn ordered(&self) -> &dyn OrderedCases;
@@ -336,6 +354,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.withVocabulary/OK", || {
         let k = c.with_vocabulary().ok();
         let got = leaves.with_vocabulary(&k.scoped, &k.chosen);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.projectHomes/OK", || {
+        let k = c.project_homes().ok();
+        let got = leaves.project_homes(&*k.calls, &k.program, &k.reach, &k.declared, &k.plugin_path);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -14,7 +14,7 @@ use hozo_transpile::generated::{Request, Written};
 
 use crate::generated::{
     Aimed, Changes, Located, OwnerConfigsCalls, OwnersCalls, Plan, ProjectConfigsCalls,
-    ReachedCalls, Record,
+    ProjectHomesCalls, ReachedCalls, Record,
 };
 use crate::{diagnostics, emitting, files, generated, homes};
 
@@ -170,6 +170,17 @@ impl generated::Leaves for crate::Cli {
         plugin_path: &Option<String>,
     ) -> Result<Vec<Project>, Error> {
         homes::project_configs(calls, program, reach, declared, plugin_path)
+    }
+
+    fn project_homes(
+        &self,
+        calls: &dyn ProjectHomesCalls,
+        program: &Program,
+        reach: &Reach,
+        declared: &Vec<Declared>,
+        plugin_path: &Option<String>,
+    ) -> Result<Vec<Abroad>, Error> {
+        homes::project_homes(calls, program, reach, declared, plugin_path)
     }
 
     fn owners(

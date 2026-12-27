@@ -116,6 +116,23 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.cli.withVocabulary"))
     }
 
+    /// project_homes は別のプロジェクトごとの置き場。並びは、`program.projects` の順で、`Abroad.project` は、その添字、`Abroad.dir` は、そのディレクトリ。
+    ///
+    /// - 単位は、`reach` の、そのプロジェクトの設定を、`hozo.config.units` で確かめたもの。プラグインを探すディレクトリは、葉 `owners`
+    ///   と同じ決め方。
+    /// - 単位の対象のファイルは、そのプロジェクトの宣言のファイルのうち、単位の `in` に合うもの（`Requirement.CLI_REQ18` と同じ）。
+    /// - 置き場は、`hozo.config.homes` が決める。設定のないプロジェクトは、`homes` が空。
+    ///
+    /// 引数:
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - declared: 配線 `targetable` の宣言
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    ///
+    /// Reads: hozo.cli.files
+    fn project_homes(&self, calls: &dyn ProjectHomesCalls, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.projectHomes"))
+    }
+
     /// aimed は引数で、出力を選ぶ（`Requirement.CLI_REQ20`）。
     ///
     /// 引数:
@@ -193,6 +210,16 @@ pub trait OwnersCalls {
     fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// load は op hozo.config.load を呼ぶ。
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error>;
+    /// units は op hozo.config.units を呼ぶ。
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error>;
+    /// homes は op hozo.config.homes を呼ぶ。
+    fn homes(&self, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error>;
+}
+
+/// ProjectHomesCalls は、op hozo.cli.projectHomes の calls に書いた相手。Leaves::project_homes の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ProjectHomesCalls {
+    /// manifest_files は read hozo.cli.manifestFiles を呼ぶ。
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// units は op hozo.config.units を呼ぶ。
     fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error>;
     /// homes は op hozo.config.homes を呼ぶ。
@@ -584,6 +611,23 @@ impl Impl {
         self.leaves.with_vocabulary(scoped, chosen)
     }
 
+    /// project_homes は別のプロジェクトごとの置き場。並びは、`program.projects` の順で、`Abroad.project` は、その添字、`Abroad.dir` は、そのディレクトリ。
+    ///
+    /// - 単位は、`reach` の、そのプロジェクトの設定を、`hozo.config.units` で確かめたもの。プラグインを探すディレクトリは、葉 `owners`
+    ///   と同じ決め方。
+    /// - 単位の対象のファイルは、そのプロジェクトの宣言のファイルのうち、単位の `in` に合うもの（`Requirement.CLI_REQ18` と同じ）。
+    /// - 置き場は、`hozo.config.homes` が決める。設定のないプロジェクトは、`homes` が空。
+    ///
+    /// 引数:
+    ///   - reach: 設定の `projects` を、たどった結果
+    ///   - declared: 配線 `targetable` の宣言
+    ///   - plugin_path: 環境変数 `HOZO_PLUGIN_PATH` の値
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn project_homes(&self, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
+        self.leaves.project_homes(self, program, reach, declared, plugin_path)
+    }
+
     /// aimed は引数で、出力を選ぶ（`Requirement.CLI_REQ20`）。
     ///
     /// 引数:
@@ -676,6 +720,20 @@ impl OwnersCalls for Impl {
 
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error> {
         self.hozo_config.load(file)
+    }
+
+    fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {
+        self.hozo_config.units(loaded, manifests)
+    }
+
+    fn homes(&self, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<Vec<hozo_config::generated::Home>, hozo_runtime::Error> {
+        self.hozo_config.homes(scoped, declared)
+    }
+}
+
+impl ProjectHomesCalls for Impl {
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.files.manifest_files(dirs)
     }
 
     fn units(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Units, hozo_runtime::Error> {

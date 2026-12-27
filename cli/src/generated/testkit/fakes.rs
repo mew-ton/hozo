@@ -14,6 +14,7 @@ pub struct LeavesFake {
     pub declared_in: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, Vec<String>), Vec<hozo_config::generated::Declared>>,
     pub owners: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_config::generated::Abroad>>,
     pub with_vocabulary: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::Scoped>, Vec<hozo_config::generated::VocabularyFile>), Vec<hozo_config::generated::Scoped>>,
+    pub project_homes: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_config::generated::Reach, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_config::generated::Abroad>>,
     pub aimed: hozo_runtime::testing::Fake<(Vec<String>, crate::generated::Plan, Vec<hozo_transpile::generated::Written>, Vec<hozo_config::generated::Target>), crate::generated::Aimed>,
     pub outputs_of: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::NamespaceConfigs, Vec<hozo_config::generated::Scoped>), Vec<hozo_analyzer::generated::Output>>,
     pub ordered: hozo_runtime::testing::Fake<(Vec<hozo_transpile::generated::Request>, Vec<hozo_plugin_host::generated::Plugin>), Vec<hozo_plugin_host::generated::Order>>,
@@ -61,6 +62,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
         self.fake.with_vocabulary.call("LeavesFake.with_vocabulary", (<Vec<hozo_config::generated::Scoped>>::clone(scoped), <Vec<hozo_config::generated::VocabularyFile>>::clone(chosen)), Some(&|| self.real.with_vocabulary(scoped, chosen)))
+    }
+
+    fn project_homes(&self, calls: &dyn crate::generated::ProjectHomesCalls, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_config::generated::Abroad>, hozo_runtime::Error> {
+        self.fake.project_homes.call("LeavesFake.project_homes", (<hozo_ir::generated::Program>::clone(program), <hozo_config::generated::Reach>::clone(reach), <Vec<hozo_config::generated::Declared>>::clone(declared), <Option<String>>::clone(plugin_path)), Some(&|| self.real.project_homes(calls, program, reach, declared, plugin_path)))
     }
 
     fn aimed(&self, arguments: &Vec<String>, plan: &crate::generated::Plan, files: &Vec<hozo_transpile::generated::Written>, targets: &Vec<hozo_config::generated::Target>) -> Result<crate::generated::Aimed, hozo_runtime::Error> {
