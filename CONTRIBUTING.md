@@ -178,7 +178,7 @@ make generate && git diff --exit-code
 - **`go` ジョブ**: 各 Go モジュールに `GOWORK=off` で `make build` / `make vet` / `make test` を実行、Rust クレートに対し `cargo fmt --check`・`cargo clippy --locked --all-targets -- -D warnings`・`RUSTFLAGS="-D warnings" cargo test --locked`・`apps/*` と `plugins/language/rust` の `wasm32-unknown-unknown` ビルドを実行、最後に `make generate && git diff --exit-code` で生成物一致を確認します。
 - **`lean` ジョブ**: `plugins/language/proofs/` を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
 - **`secretlint` ジョブ**: `tools/secretlint/` 固定設定で全ファイルを検査します。
-- `hozoc tests --coverage` の CI 組み込みは Rust 版 `hozoc` 完成後に有効化します（作業: #742）。
+- `hozoc coverage-analyze --coverage` の CI 組み込みは Rust 版 `hozoc` 完成後に有効化します（作業: #742）。
 
 ---
 

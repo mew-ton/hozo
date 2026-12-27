@@ -17,7 +17,7 @@ type hozocCommand struct {
 	pkg     string // main パッケージ（module からの相対パス）
 	samples bool   // サンプル（TestSamples）を当てるか
 	tests   bool   // カバレッジを、求めるテストと突き合わせるコマンドを持つか
-	cargo   bool   // Rust のクレート（module は使わず、pkg がパッケージの名前）
+	cargo   bool   // Rust のクレート（module は使わず、pkg がパッケージの名前）。突き合わせるコマンドは coverage-analyze で、表示は text
 	bin     string // TestMain がビルドした実行ファイル
 }
 
