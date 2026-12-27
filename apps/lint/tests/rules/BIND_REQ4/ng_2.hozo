@@ -2,8 +2,11 @@
 namespace a {
   model In { id: string; name: string; }
   fn take(in: In);
+  model Node { id: string; next: Node?; }
+  fn link(node: Node);
   fn f() {
     take({ id: "x" });                 // ERROR: BIND_REQ4
+    link({ id: "x", next: { next: none } }); // ERROR: BIND_REQ4
   }
 }
 namespace b {
