@@ -124,7 +124,7 @@ namespace hozo.ide.ui {
   state canvasVm: single<CanvasVm>;
 
   /** キャンバスに見せている下描き */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   export model ShownSketch {
     proposalId: hozo.ide.core.types.ProposalId;
     candidateId: hozo.ide.core.types.CandidateId;
@@ -132,7 +132,7 @@ namespace hozo.ide.ui {
   }
 
   /** 見せている下描き（なければ `none`） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   state previewDiff: nullable<ShownSketch>;
 
   /** 現在の場（記述の場 `Authoring` / レビューの場 `Review`：決定 WEBIDE_ADR1） */
@@ -535,7 +535,7 @@ namespace hozo.ide.ui {
   }
 
   /**
-   * 見せている下描きの案を墨入れ採択し、`.hozo` 正本と提案状態を原子的に書き戻して再解析する（操作対象 `@ui.onClick(acceptProposalButton)`、未決: #396。全到達例外対処済み）。
+   * 人に見せている下描きの案を墨入れ採択し、`.hozo` 正本と提案状態を原子的に書き戻して再解析する（操作対象 `@ui.onClick(acceptProposalButton)`、未決: #396。全到達例外対処済み）。
    * 対処方針：下描きを見せていなければ案の選択を促し、ハッシュ競合は競合バナー、構文エラーは提案保持のまま位置案内、意味的競合は `Conflicted` 通知、解決済み／消失は下描き消去＋再同期する。
    */
   @ui.async(workspaceLoading)
@@ -544,7 +544,7 @@ namespace hozo.ide.ui {
   @ui.simulate(renderNoticeBanner)
   @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
   @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   export fn acceptSelectedProposal() {
     try {
       acceptShownSketch();
