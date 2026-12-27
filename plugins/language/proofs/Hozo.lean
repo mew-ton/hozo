@@ -8,6 +8,7 @@ import Hozo.Proofs.Express
 import Hozo.Proofs.Match
 import Hozo.Proofs.Missing
 import Hozo.Proofs.Normal
+import Hozo.Proofs.Patch
 import Hozo.Proofs.Types
 import Hozo.Proofs.Union
 import Hozo.Proofs.Uses
