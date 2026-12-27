@@ -281,14 +281,17 @@ fn in_scope(files: &[String], dir: &str, scope: &[String]) -> Vec<String> {
     files.iter().filter(hit).cloned().collect()
 }
 
-/// 別のプロジェクト `index` の、読んだ設定と、マニフェストと、単位ごとの対象のファイル。設定がなければ、ない。
+/// 読んだ設定と、マニフェストと、単位ごとの対象のファイル。
+type Configured = (Loaded, Vec<SourceFile>, Vec<Scoped>);
+
+/// 別のプロジェクト `index` の `Configured`。設定がなければ、ない。
 fn project_units(
     calls: &dyn UnitCalls,
     program: &Program,
     reach: &Reach,
     index: usize,
     plugin_path: &Option<String>,
-) -> Result<Option<(Loaded, Vec<SourceFile>, Vec<Scoped>)>, Error> {
+) -> Result<Option<Configured>, Error> {
     let project = &program.projects[index];
     let opened = reach.projects.iter().find(|each| each.dir == project.dir);
     let Some(loaded) = opened.and_then(|each| each.loaded.as_ref()) else {
