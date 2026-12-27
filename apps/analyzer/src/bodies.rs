@@ -1104,27 +1104,7 @@ impl Body<'_> {
         };
         match atom {
             Atom::Record(record) => {
-                let Some(model) = self.model(target) else {
-                    return;
-                };
-                for field in &model.fields {
-                    let mut path = path.to_vec();
-                    path.push(field.name.clone());
-                    match record.fields.iter().find(|each| each.name == field.name) {
-                        Some(given) => {
-                            self.lacking(&given.value, &field.type_, &path, bound, found);
-                        }
-                        None => {
-                            let filled = bound.iter().any(|position| position.path == path);
-                            if !filled
-                                && !missing(&field.type_)
-                                && !matches!(field.type_, Type::Optional(_))
-                            {
-                                found.push(path.join("."));
-                            }
-                        }
-                    }
-                }
+                self.lacking_fields(&record.fields, target, path, bound, found);
             }
             Atom::List(list) => {
                 let Type::Array(inner) = bare(target) else {
@@ -1139,6 +1119,47 @@ impl Body<'_> {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// 型 `to` の model の、項目 `given` を書いたレコードの、欠けている道を、`found` に足す。
+    fn lacking_fields(
+        &self,
+        given: &[RecordField],
+        to: &Type,
+        path: &[String],
+        bound: &[BoundPosition],
+        found: &mut Vec<String>,
+    ) {
+        let Some(model) = self.model(to) else {
+            return;
+        };
+        for field in &model.fields {
+            let mut path = path.to_vec();
+            path.push(field.name.clone());
+            match given.iter().find(|each| each.name == field.name) {
+                Some(given) => self.lacking(&given.value, &field.type_, &path, bound, found),
+                None => self.unwritten(&field.type_, &path, bound, found),
+            }
+        }
+    }
+
+    /// 書いていない、型 `to` の引数か項目の、欠けている道を、`found` に足す。中を `bind` が埋める、省略可能なものは、
+    /// 配線が値を作るので、空のレコードとして見る。
+    fn unwritten(
+        &self,
+        to: &Type,
+        path: &[String],
+        bound: &[BoundPosition],
+        found: &mut Vec<String>,
+    ) {
+        if bound.iter().any(|position| position.path == path) || missing(to) {
+            return;
+        }
+        if !matches!(to, Type::Optional(_)) {
+            found.push(path.join("."));
+        } else if bound.iter().any(|position| position.path.starts_with(path)) {
+            self.lacking_fields(&[], to, path, bound, found);
         }
     }
 
@@ -1185,12 +1206,7 @@ impl Body<'_> {
             let path = [param.clone()];
             match args.iter().find(|arg| &arg.param == param) {
                 Some(arg) => self.lacking(&arg.value, &type_, &path, bound, &mut found),
-                None => {
-                    let filled = bound.iter().any(|position| position.path == path);
-                    if !filled && !missing(&type_) && !matches!(type_, Type::Optional(_)) {
-                        found.push(param.clone());
-                    }
-                }
+                None => self.unwritten(&type_, &path, bound, &mut found),
             }
         }
         if !found.is_empty() {

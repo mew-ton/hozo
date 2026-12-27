@@ -18282,6 +18282,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "書いていない、省略できる引数と項目は、中を `bind` が埋めるなら、空のレコードとして見る。`none` を書けば、見ない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  export scalar Token extends string;\n  state token: single<Token>;\n  bind token to b.*;\n  fn f() {\n    b.take();\n    b.take(none);\n    b.wrap({ tag: \"t\" });\n    b.wrap({ tag: \"t\", in: none });\n    b.page();\n  }\n}\nnamespace b {\n  export model In { id: string; token: a.Token; }\n  export model Wrap { in: In?; tag: string; }\n  export model Page { token: a.Token; size: int?; }\n  export fn take(in: In?);\n  export fn wrap(wrap: Wrap);\n  export fn page(page: Page?);\n}\n"),
+                    marks(&[("BIND_REQ4", "b.take()"), ("BIND_REQ4", "b.wrap({ tag: \"t\" })")]),
+                );
+            },
+        );
+        t.case(
             "read、効果、状態の操作を直に呼ぶ効果、`throw` も、見る。`bind` は、op でない相手の引数を、埋めない",
             || {
                 assert_eq!(

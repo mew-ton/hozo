@@ -267,7 +267,8 @@ func (ix *index) calleeParams(throw string, call *ir.Call) (params []ir.OpParam,
 	return nil, "", false
 }
 
-// checkBind4 は BIND_REQ4（必須の引数またはレコードリテラルの必須フィールドの不足）。
+// checkBind4 は BIND_REQ4（必須の引数またはレコードリテラルの必須フィールドの不足）。書いていない省略可能な引数とフィールドも、
+// 中を bind が埋めるなら配線が値を作るので、空のレコードリテラルとして見る。
 func checkBind4(ix *index, throw string, call *ir.Call, r *reporter) {
 	params, what, ok := ix.calleeParams(throw, call)
 	if !ok {
@@ -284,6 +285,9 @@ func checkBind4(ix *index, throw string, call *ir.Call, r *reporter) {
 				given, into, found = a.Value, a.Arm, true
 				break
 			}
+		}
+		if !found && isOptional(p.Type) && hasPathBelow(call.Bound, path) {
+			given, found = ir.RecordAtom{}, true
 		}
 		if !found {
 			if !isOptional(p.Type) && !hasPath(call.Bound, path) {
@@ -321,6 +325,9 @@ func checkRecordFits(ix *index, path []string, rec ir.RecordAtom, m *ir.Model, b
 				given, into, found = rf.Value, rf.Arm, true
 				break
 			}
+		}
+		if !found && isOptional(f.Type) && hasPathBelow(bound, fpath) {
+			given, found = ir.RecordAtom{}, true
 		}
 		if !found {
 			required := !isOptional(f.Type)

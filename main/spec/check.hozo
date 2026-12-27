@@ -106,7 +106,7 @@ namespace hozo.check {
      * `bind` の位置解決 `Pos(b, O)` と必須入力検査 `BIND_REQ4`。
      *
      * @spec.rule `Pos(b, O)` 手順 1〜6: (1) `ns(O)` が対象外、非 op、または別名前空間の非 `export` op なら空。(2) `s.shape == list` は `BIND_REQ6`。(3) `τ = s.element`。(4) O の各引数から型 `τ` または `optional(τ)` のパスを再帰収集（model/`optional(model)` のみ辿り、`array`・インデックス model は辿らず循環モデルで停止）。(5) 2 箇所以上は `BIND_REQ1`、1 箇所で `nullable` かつ非 `optional` 位置は `BIND_REQ2`。(6) 2 `Bind` が同位置衝突は `BIND_REQ5`。`Call.bound` は全 `Bind` の `Pos(b, O)` から明示位置（`name`/`state` `Atom` またはレコードリテラル指定）を除外（`BIND_REQ3`）
-     * @spec.rule `BIND_REQ4`: 全呼び出し（op/`read`/効果/`throw`）で非 `optional` 引数が未指定かつ `Call.bound` にない場合、および呼び出し内外（`return`/型明記 `val`/`match` アーム）のレコードリテラルで必須フィールド不足（union アーム時は該当アーム model で判定、呼び出し外は `Call.bound` なし、デコレータ本体内呼び出し引数は対象外）の場合に報告
+     * @spec.rule `BIND_REQ4`: 全呼び出し（op/`read`/効果/`throw`）で非 `optional` 引数が未指定かつ `Call.bound` にない場合、および呼び出し内外（`return`/型明記 `val`/`match` アーム）のレコードリテラルで必須フィールド不足（union アーム時は該当アーム model で判定、呼び出し外は `Call.bound` なし、デコレータ本体内呼び出し引数は対象外）の場合に報告。未指定の `optional` の引数・フィールドは、中に `Call.bound` の位置があれば、空のレコードリテラル `{}` を指定したものとして見る（埋めないなら、`none` を指定する）
      */
     @spec.follows(hozo.types.TypesSpec.Compatibility)
     BindAndRequiredInputs;
