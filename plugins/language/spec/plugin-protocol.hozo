@@ -60,9 +60,9 @@ namespace hozo.language {
      * WASM サンドボックス起動・コンパイルキャッシュ・実行順・終了コード。
      *
      * @spec.rule プラグインは hozoc 内の WASI preview 1 サンドボックスで動作し、標準入力（要求 JSON）・標準出力（応答 JSON）・標準エラー（`[<プラグイン名>] ` 接頭付きで透過）・決定的な偽時計と偽乱数のみを与える。ファイル・ネットワーク・環境変数・引数・作業ディレクトリは不可視で、`sleep` は待機しない
-     * @spec.rule 途中中断用ビルド（停止判定入り）は言語サーバーのみが使い、中断時は診断にも `Crashed` にもしない。CLI（`build`・`tests`）は高速ビルドで動かし、時間・メモリ上限は置かない（高速化は未決: #741）
+     * @spec.rule 途中中断用ビルド（停止判定入り）は言語サーバーのみが使い、中断時は診断にも `Crashed` にもしない。CLI（`build`・`coverage-analyze`）は高速ビルドで動かし、時間・メモリ上限は置かない（高速化は未決: #741）
      * @spec.rule WASM コンパイル結果は `HOZO_CACHE_DIR` または `os.UserCacheDir()/hozo` 配下の `wasm/`（停止可能版は `wasm-stoppable/`）に内容 SHA-256 16 進ディレクトリで保存し、合計 1 GiB 超過時は今回使用分を除き最終使用時刻の古いものから削除する（削除失敗・キャッシュ不可時は継続）
-     * @spec.rule `emit` は仕様・設定検査に error がないときのみ、1 実行あたりプラグインごと最大 1 回、最初に出現した順で直列起動する（担当出力は単位設定順×名前空間 IR 順、出力内は `transpilers` 順。常駐しない）。`--no-emit` / LSP / `build` / `tests` は同じ `emit` を共有し、検査のみはファイルを書かない
+     * @spec.rule `emit` は仕様・設定検査に error がないときのみ、1 実行あたりプラグインごと最大 1 回、最初に出現した順で直列起動する（担当出力は単位設定順×名前空間 IR 順、出力内は `transpilers` 順。常駐しない）。`--no-emit` / LSP / `build` / `coverage-analyze` は同じ `emit` を共有し、検査のみはファイルを書かない
      * @spec.rule 終了コードは `0` + 正常応答 JSON で成功、`0` + 不正 JSON または形違反で `MalformedOutput`、`2` + `Refusal("protocol")` で `MAN_REQ1`、`2` + `Refusal("unsupported")` で `MAN_REQ4`、`2` + その他で `MalformedOutput`、それ以外・WASM 罠・起動不能で `Crashed`
      */
     @spec.follows(IRSpec.ViewAndSplitting)
