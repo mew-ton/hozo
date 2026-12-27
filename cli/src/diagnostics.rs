@@ -2,7 +2,7 @@
 
 use hozo_common::generated::{Diagnostic, Severity};
 
-use crate::generated::{self, Ended};
+use crate::generated::{self, Analysis, Ended};
 
 /// 渡した順に結合し、診断順序の鍵で安定ソートする。
 pub(crate) fn in_order(
@@ -71,6 +71,46 @@ impl generated::VerdictCases for crate::Cli {
 
     fn emitted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Ok(passed(v) && !v.no_emit && !v.dry_run)
+    }
+}
+
+/// 分類 `hozo.cli.Analysis` の述語（CLI_REQ23）。
+impl generated::AnalysisCases for crate::Cli {
+    fn misconfigured(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Ok(analysis(v) == Some(Analysis::Misconfigured))
+    }
+
+    fn failed(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Ok(analysis(v) == Some(Analysis::Failed))
+    }
+
+    fn unusable(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Ok(analysis(v) == Some(Analysis::Unusable))
+    }
+
+    fn not_run(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Ok(analysis(v) == Some(Analysis::NotRun))
+    }
+
+    fn ran(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Ok(analysis(v).is_none())
+    }
+}
+
+/// error の診断のあるときの、ケース。表の上の行が、先。
+fn analysis(v: &[Diagnostic]) -> Option<Analysis> {
+    let errors = || v.iter().filter(|d| is_error(d));
+    let unusable = |d: &Diagnostic| d.code == "TESTS_REQ2" || d.code == "TESTS_REQ3";
+    if has_config_error(v) {
+        Some(Analysis::Misconfigured)
+    } else if errors().any(|d| !d.code.starts_with("TESTS_REQ")) {
+        Some(Analysis::Failed)
+    } else if errors().any(unusable) {
+        Some(Analysis::Unusable)
+    } else if errors().next().is_some() {
+        Some(Analysis::NotRun)
+    } else {
+        None
     }
 }
 

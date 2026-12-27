@@ -21,6 +21,7 @@ pub struct LeavesFake {
     pub project_configs: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_config::generated::Reach, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_ir::generated::Project>>,
     pub output_dirs: hozo_runtime::testing::Fake<(Vec<hozo_ir::generated::OutputView>,), Vec<String>>,
     pub changes: hozo_runtime::testing::Fake<(Vec<String>, Vec<hozo_transpile::generated::Written>, Vec<crate::generated::Record>), crate::generated::Changes>,
+    pub queries: hozo_runtime::testing::Fake<(Vec<hozo_coverage::generated::Request>, Vec<hozo_plugin_host::generated::Plugin>), Vec<hozo_plugin_host::generated::Query>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -89,6 +90,10 @@ impl crate::generated::Leaves for WithLeavesFake {
     fn changes(&self, dirs: &Vec<String>, files: &Vec<hozo_transpile::generated::Written>, previous: &Vec<crate::generated::Record>) -> Result<crate::generated::Changes, hozo_runtime::Error> {
         self.fake.changes.call("LeavesFake.changes", (<Vec<String>>::clone(dirs), <Vec<hozo_transpile::generated::Written>>::clone(files), <Vec<crate::generated::Record>>::clone(previous)), Some(&|| self.real.changes(dirs, files, previous)))
     }
+
+    fn queries(&self, requests: &Vec<hozo_coverage::generated::Request>, hosts: &Vec<hozo_plugin_host::generated::Plugin>) -> Result<Vec<hozo_plugin_host::generated::Query>, hozo_runtime::Error> {
+        self.fake.queries.call("LeavesFake.queries", (<Vec<hozo_coverage::generated::Request>>::clone(requests), <Vec<hozo_plugin_host::generated::Plugin>>::clone(hosts)), Some(&|| self.real.queries(requests, hosts)))
+    }
 }
 
 /// FilesStateFake は、状態 hozo.cli.files の単位（crate::generated::FilesState）のにせもの。メソッドごとに、フィールド一つ。
@@ -105,6 +110,8 @@ pub struct FilesStateFake {
     pub manifest_files: hozo_runtime::testing::Fake<(Vec<String>,), Vec<hozo_common::generated::SourceFile>>,
     pub vocabulary_files: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>,), Vec<hozo_common::generated::SourceFile>>,
     pub recorded: hozo_runtime::testing::Fake<(Vec<String>,), Vec<crate::generated::Record>>,
+    pub placed: hozo_runtime::testing::Fake<(Vec<String>,), Vec<hozo_coverage::generated::Placed>>,
+    pub coverage_source: hozo_runtime::testing::Fake<(String,), hozo_coverage::generated::Source>,
     pub remove: hozo_runtime::testing::FakeVoid<(Vec<crate::generated::Stale>,)>,
     pub write: hozo_runtime::testing::FakeVoid<(Vec<hozo_common::generated::SourceFile>,)>,
 }
@@ -150,12 +157,77 @@ impl crate::generated::FilesState for FilesStateFake {
         self.recorded.call("FilesStateFake.recorded", (<Vec<String>>::clone(dirs),), None)
     }
 
+    fn placed(&self, paths: &Vec<String>) -> Result<Vec<hozo_coverage::generated::Placed>, hozo_runtime::Error> {
+        self.placed.call("FilesStateFake.placed", (<Vec<String>>::clone(paths),), None)
+    }
+
+    fn coverage_source(&self, path: &String) -> Result<hozo_coverage::generated::Source, hozo_runtime::Error> {
+        self.coverage_source.call("FilesStateFake.coverage_source", (<String>::clone(path),), None)
+    }
+
     fn remove(&self, stale: &Vec<crate::generated::Stale>) -> Result<(), hozo_runtime::Error> {
         self.remove.call("FilesStateFake.remove", (<Vec<crate::generated::Stale>>::clone(stale),), None)
     }
 
     fn write(&self, written: &Vec<hozo_common::generated::SourceFile>) -> Result<(), hozo_runtime::Error> {
         self.write.call("FilesStateFake.write", (<Vec<hozo_common::generated::SourceFile>>::clone(written),), None)
+    }
+}
+
+/// AnalysisCasesFake は、分類 hozo.cli.Analysis の述語（crate::generated::AnalysisCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct AnalysisCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Analysis>>,
+}
+
+impl AnalysisCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Analysis) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithAnalysisCasesFake は、AnalysisCasesFake と本物を、crate::generated::AnalysisCases にする。
+struct WithAnalysisCasesFake {
+    fake: std::rc::Rc<AnalysisCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::AnalysisCases>,
+}
+
+impl crate::generated::AnalysisCases for WithAnalysisCasesFake {
+    fn misconfigured(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Analysis::Misconfigured),
+            None => self.real.misconfigured(v),
+        }
+    }
+
+    fn failed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Analysis::Failed),
+            None => self.real.failed(v),
+        }
+    }
+
+    fn unusable(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Analysis::Unusable),
+            None => self.real.unusable(v),
+        }
+    }
+
+    fn not_run(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Analysis::NotRun),
+            None => self.real.not_run(v),
+        }
+    }
+
+    fn ran(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Analysis::Ran),
+            None => self.real.ran(v),
+        }
     }
 }
 
@@ -350,6 +422,39 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
     }
 }
 
+/// HozoCoverageOpsFake は、名前空間 hozo.coverage の op（crate::generated::HozoCoverageOps）のにせもの。メソッドごとに、フィールド一つ。
+/// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
+#[derive(Default)]
+pub struct HozoCoverageOpsFake {
+    pub wanted: hozo_runtime::testing::Fake<(Vec<hozo_ir::generated::OutputView>, Vec<hozo_coverage::generated::Emitted>), Vec<hozo_coverage::generated::Wanted>>,
+    pub watched: hozo_runtime::testing::Fake<(Vec<hozo_coverage::generated::Wanted>,), Vec<String>>,
+    pub stale: hozo_runtime::testing::Fake<(Vec<hozo_coverage::generated::Wanted>, Vec<hozo_coverage::generated::Emitted>, Vec<hozo_coverage::generated::Placed>), Vec<hozo_common::generated::Diagnostic>>,
+    pub requests: hozo_runtime::testing::Fake<(String, Vec<hozo_coverage::generated::Wanted>, Vec<hozo_coverage::generated::Reader>, hozo_coverage::generated::Source), hozo_coverage::generated::Asked>,
+    pub matched: hozo_runtime::testing::Fake<(Vec<hozo_coverage::generated::Wanted>, Vec<hozo_coverage::generated::Reader>, Vec<hozo_coverage::generated::Answer>, String), hozo_coverage::generated::Matched>,
+}
+
+impl crate::generated::HozoCoverageOps for HozoCoverageOpsFake {
+    fn wanted(&self, views: &Vec<hozo_ir::generated::OutputView>, files: &Vec<hozo_coverage::generated::Emitted>) -> Result<Vec<hozo_coverage::generated::Wanted>, hozo_runtime::Error> {
+        self.wanted.call("HozoCoverageOpsFake.wanted", (<Vec<hozo_ir::generated::OutputView>>::clone(views), <Vec<hozo_coverage::generated::Emitted>>::clone(files)), None)
+    }
+
+    fn watched(&self, wanted: &Vec<hozo_coverage::generated::Wanted>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.watched.call("HozoCoverageOpsFake.watched", (<Vec<hozo_coverage::generated::Wanted>>::clone(wanted),), None)
+    }
+
+    fn stale(&self, wanted: &Vec<hozo_coverage::generated::Wanted>, files: &Vec<hozo_coverage::generated::Emitted>, placed: &Vec<hozo_coverage::generated::Placed>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.stale.call("HozoCoverageOpsFake.stale", (<Vec<hozo_coverage::generated::Wanted>>::clone(wanted), <Vec<hozo_coverage::generated::Emitted>>::clone(files), <Vec<hozo_coverage::generated::Placed>>::clone(placed)), None)
+    }
+
+    fn requests(&self, protocol: &String, wanted: &Vec<hozo_coverage::generated::Wanted>, readers: &Vec<hozo_coverage::generated::Reader>, source: &hozo_coverage::generated::Source) -> Result<hozo_coverage::generated::Asked, hozo_runtime::Error> {
+        self.requests.call("HozoCoverageOpsFake.requests", (<String>::clone(protocol), <Vec<hozo_coverage::generated::Wanted>>::clone(wanted), <Vec<hozo_coverage::generated::Reader>>::clone(readers), <hozo_coverage::generated::Source>::clone(source)), None)
+    }
+
+    fn matched(&self, wanted: &Vec<hozo_coverage::generated::Wanted>, readers: &Vec<hozo_coverage::generated::Reader>, answers: &Vec<hozo_coverage::generated::Answer>, shown: &String) -> Result<hozo_coverage::generated::Matched, hozo_runtime::Error> {
+        self.matched.call("HozoCoverageOpsFake.matched", (<Vec<hozo_coverage::generated::Wanted>>::clone(wanted), <Vec<hozo_coverage::generated::Reader>>::clone(readers), <Vec<hozo_coverage::generated::Answer>>::clone(answers), <String>::clone(shown)), None)
+    }
+}
+
 /// HozoLintOpsFake は、名前空間 hozo.lint の op（crate::generated::HozoLintOps）のにせもの。メソッドごとに、フィールド一つ。
 /// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
 #[derive(Default)]
@@ -367,10 +472,15 @@ impl crate::generated::HozoLintOps for HozoLintOpsFake {
 /// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
 #[derive(Default)]
 pub struct HozoPluginHostOpsFake {
+    pub covered: hozo_runtime::testing::Fake<(Vec<hozo_plugin_host::generated::Query>,), hozo_plugin_host::generated::Covered>,
     pub ask: hozo_runtime::testing::Fake<(Vec<hozo_plugin_host::generated::Plugin>, hozo_ir::generated::Spec, Vec<hozo_plugin_host::generated::Order>, Vec<String>), hozo_plugin_host::generated::Outcome>,
 }
 
 impl crate::generated::HozoPluginHostOps for HozoPluginHostOpsFake {
+    fn covered(&self, queries: &Vec<hozo_plugin_host::generated::Query>) -> Result<hozo_plugin_host::generated::Covered, hozo_runtime::Error> {
+        self.covered.call("HozoPluginHostOpsFake.covered", (<Vec<hozo_plugin_host::generated::Query>>::clone(queries),), None)
+    }
+
     fn ask(&self, plugins: &Vec<hozo_plugin_host::generated::Plugin>, spec: &hozo_ir::generated::Spec, orders: &Vec<hozo_plugin_host::generated::Order>, files: &Vec<String>) -> Result<hozo_plugin_host::generated::Outcome, hozo_runtime::Error> {
         self.ask.call("HozoPluginHostOpsFake.ask", (<Vec<hozo_plugin_host::generated::Plugin>>::clone(plugins), <hozo_ir::generated::Spec>::clone(spec), <Vec<hozo_plugin_host::generated::Order>>::clone(orders), <Vec<String>>::clone(files)), None)
     }
@@ -401,6 +511,8 @@ pub struct Fakes {
     pub leaves: std::rc::Rc<LeavesFake>,
     /// files は、状態 hozo.cli.files の単位のにせもの。
     pub files: std::rc::Rc<FilesStateFake>,
+    /// analysis は、分類 hozo.cli.Analysis の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub analysis: std::rc::Rc<AnalysisCasesFake>,
     /// checks は、分類 hozo.cli.Checks の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub checks: std::rc::Rc<ChecksCasesFake>,
     /// verdict は、分類 hozo.cli.Verdict の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -409,6 +521,8 @@ pub struct Fakes {
     pub hozo_analyzer: std::rc::Rc<HozoAnalyzerOpsFake>,
     /// hozo_config は、名前空間 hozo.config の op のにせもの。
     pub hozo_config: std::rc::Rc<HozoConfigOpsFake>,
+    /// hozo_coverage は、名前空間 hozo.coverage の op のにせもの。
+    pub hozo_coverage: std::rc::Rc<HozoCoverageOpsFake>,
     /// hozo_lint は、名前空間 hozo.lint の op のにせもの。
     pub hozo_lint: std::rc::Rc<HozoLintOpsFake>,
     /// hozo_plugin_host は、名前空間 hozo.plugin_host の op のにせもの。
@@ -418,10 +532,11 @@ pub struct Fakes {
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.cli の Impl を組み立てる: 配線は、本物。状態の単位、別の名前空間の opは、にせもの。
-/// 人が書いたもの（leaves、checks、verdict）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、analysis、checks、verdict）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
+    analysis: std::rc::Rc<dyn crate::generated::AnalysisCases>,
     checks: std::rc::Rc<dyn crate::generated::ChecksCases>,
     verdict: std::rc::Rc<dyn crate::generated::VerdictCases>,
 ) -> crate::generated::Impl {
@@ -431,6 +546,10 @@ pub fn new_ops(
             real: leaves,
         }),
         f.files.clone(),
+        std::rc::Rc::new(WithAnalysisCasesFake {
+            fake: f.analysis.clone(),
+            real: analysis,
+        }),
         std::rc::Rc::new(WithChecksCasesFake {
             fake: f.checks.clone(),
             real: checks,
@@ -441,6 +560,7 @@ pub fn new_ops(
         }),
         f.hozo_analyzer.clone(),
         f.hozo_config.clone(),
+        f.hozo_coverage.clone(),
         f.hozo_lint.clone(),
         f.hozo_plugin_host.clone(),
         f.hozo_transpile.clone(),

@@ -92,7 +92,7 @@ pub trait Requirements {
     /// - 結果の診断は、設定と仕様の診断、プラグインの診断、ファイルの重なりの診断を、葉 `inOrder` で並べたもの。
     /// - `hozo.plugin_host.ask` と `hozo.transpile.collected` の例外は、そのまま投げる: 終了コードは 70
     ///   （`cli.contracts.Run.Outcome`）で、標準エラーに、`hozoc: <例外の FQN>: <plugin>: <reason>` の一行を出す。
-    /// 指している設計: hozo.cli.inOrder、hozo.cli.outputsOf、hozo.cli.ordered、hozo.cli.outputViews、hozo.cli.planned、hozo.cli.readPaths、hozo.cli.specOf、hozo.cli.sent、hozo.cli.gathered、hozo.cli.answered、hozo.cli.asked、hozo.cli.transpiled、hozo.cli.build
+    /// 指している設計: hozo.cli.inOrder、hozo.cli.outputsOf、hozo.cli.ordered、hozo.cli.outputViews、hozo.cli.planned、hozo.cli.readPaths、hozo.cli.specOf、hozo.cli.hostsOf、hozo.cli.sent、hozo.cli.gathered、hozo.cli.answered、hozo.cli.asked、hozo.cli.transpiled、hozo.cli.build
     fn cli_req17(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req18 は、要求 hozo.cli.Requirement.CLI_REQ18: プラグインに渡す IR（`language.ir.Spec.program`）は、解析が返した IR の、`vocabularyOwners` と、`projects` の
     /// `namespaces` を、埋めたもの（配線 `specOf`。決定 CLI_ADR21）。
@@ -147,6 +147,35 @@ pub trait Requirements {
     /// トランスパイラの返したファイルのパスを、辞書順に入れる。記録は、読まず、`removed` は、空。
     /// 指している設計: hozo.cli.previewed、hozo.cli.build
     fn cli_req21(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req22 は、要求 hozo.cli.Requirement.CLI_REQ22: `hozoc coverage-analyze --coverage <ファイル>` は、配線 `coverageAnalyze` の流れ（決定 CLI_ADR23）: `build` と同じに、診断と、
+    /// すべての出力のファイルを得て（配線 `transpiled`。引数は、ない）、求めるテストが走ったかを、カバレッジと突き合わせる
+    /// （配線 `measured`）。ファイルは、書かない。
+    ///
+    /// - 求めるテストは、`hozo.coverage.wanted` が、トランスパイラの返したファイルから取り出す。
+    /// - 置き場と比べるファイル（`hozo.coverage.watched`）を読んで（read `placed`）、`hozo.coverage.stale` が、診断にする。
+    /// - カバレッジのファイルを読んで（read `coverageSource`）、`hozo.coverage.requests` が、プラグインごとのリクエスト
+    ///   `coverage` を作り、`hozo.plugin_host.covered` が、送る（葉 `queries`）。
+    /// - 応答を、`hozo.coverage.matched` が、求めるテストと突き合わせる。
+    /// - 診断は、`build` と同じ診断、プラグインが断った診断、ここまでの `hozo.coverage` の診断を、葉 `inOrder` で並べたもの。
+    /// - 設定と仕様の診断に error があれば、プラグインに頼まない（`Requirement.CLI_REQ17`）ので、求めるテストは、ない。
+    /// 指している設計: hozo.cli.queries、hozo.cli.heard、hozo.cli.compared、hozo.cli.tested、hozo.cli.emittedOf、hozo.cli.sought、hozo.cli.measured、hozo.cli.coverageAnalyze
+    fn cli_req22(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req23 は、要求 hozo.cli.Requirement.CLI_REQ23: `coverage-analyze` の終わり方は、診断で決まる。表の上の行が、先。
+    ///
+    /// | 分類 `Analysis` の対象 | ケース | 終わり方 |
+    /// |---|---|---|
+    /// | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
+    /// | error の診断のうち、コードが `TESTS_REQ` で始まらないものがある | `Failed` | 例外 `CheckFailed` |
+    /// | error の診断のうち、コードが `TESTS_REQ2` か `TESTS_REQ3` のものがある | `Unusable` | 例外 `CoverageUnusable` |
+    /// | error の診断がある | `NotRun` | 例外 `TestsNotRun` |
+    /// | 上のどれでもない | `Ran` | 成功 |
+    ///
+    /// フラグ `--coverage` がなければ、使い方の誤り（終了コード 64）。
+    ///
+    /// 表示は、`Requirement.CLI_REQ13` と同じ。成功なら、件数の行の後ろに、走ったテストごとに `ran: <名前>` の行を出す。例外
+    /// `CoverageUnusable`、`TestsNotRun` の出す先は、標準エラー。
+    /// 指している設計: hozo.cli.coverageAnalyze
+    fn cli_req23(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -206,6 +235,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ21", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req21(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ22", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req22(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ23", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req23(&mut t);
         t.finish();
     });
     s.finish();

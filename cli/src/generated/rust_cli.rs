@@ -4,6 +4,7 @@ pub fn main(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, args: &[
     let mut io = hozo_runtime::cli::Io::new(args, env, stdout, stderr);
     hozo_runtime::cli::main(ops, p, &mut io, &[
         hozo_runtime::cli::Command { name: "build", summary: "仕様を検査し、トランスパイラの返したファイルを書く", run: run_build },
+        hozo_runtime::cli::Command { name: "coverage-analyze", summary: "仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせる。テストは、走らせない", run: run_coverage_analyze },
     ])
 }
 
@@ -39,6 +40,38 @@ fn run_build(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
             hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, Carried::carry),
             hozo_runtime::cli::thrown::<super::CheckFailed>(1, Carried::carry),
             hozo_runtime::cli::thrown::<super::UnknownNamespace>(64, Carried::carry),
+        ]),
+    }
+}
+
+fn run_coverage_analyze(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
+    let mut line = hozo_runtime::cli::Line::new("coverage-analyze", "仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせる。テストは、走らせない");
+    let f0 = line.field("coverage", "テストを走らせたときに取った、カバレッジのファイル（作業ディレクトリからの相対パスか、絶対パス）", "string");
+    line.flag(f0, "coverage");
+    line.required(f0);
+    let f1 = line.field("pluginPath", "プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける", "string");
+    line.env(f1, "HOZO_PLUGIN_PATH");
+    let mut read = match line.read(io) {
+        Ok(read) => read,
+        Err(code) => return code,
+    };
+    let in_ = match io.validate(super::CoverageInput::build(super::CoverageInputDraft {
+        coverage: read.take(f0),
+        plugin_path: read.take(f1),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
+    };
+    match ops.coverage_analyze(&in_) {
+        Ok(result) => io.present(p, "coverage-analyze", Some(&in_), Some(&result)),
+        Err(e) => io.fail(p, "coverage-analyze", Some(&in_), &e, &[
+            hozo_runtime::cli::thrown::<hozo_plugin_host::generated::MalformedOutput>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<hozo_plugin_host::generated::Crashed>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<hozo_transpile::generated::MalformedOutput>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, Carried::carry),
+            hozo_runtime::cli::thrown::<super::CheckFailed>(1, Carried::carry),
+            hozo_runtime::cli::thrown::<super::CoverageUnusable>(5, Carried::carry),
+            hozo_runtime::cli::thrown::<super::TestsNotRun>(4, Carried::carry),
         ]),
     }
 }
@@ -83,5 +116,17 @@ impl Carried for super::CheckFailed {
 impl Carried for super::UnknownNamespace {
     fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
         v.field("names", &self.names);
+    }
+}
+
+impl Carried for super::CoverageUnusable {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("diagnostics", &self.diagnostics);
+    }
+}
+
+impl Carried for super::TestsNotRun {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("diagnostics", &self.diagnostics);
     }
 }

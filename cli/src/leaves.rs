@@ -31,6 +31,21 @@ pub(crate) fn path_dirs(plugin_path: &Option<String>) -> Vec<String> {
 }
 
 impl generated::Leaves for crate::Cli {
+    fn queries(
+        &self,
+        requests: &Vec<hozo_coverage::generated::Request>,
+        hosts: &Vec<hozo_plugin_host::generated::Plugin>,
+    ) -> Result<Vec<hozo_plugin_host::generated::Query>, Error> {
+        let query = |each: &hozo_coverage::generated::Request| {
+            let plugin = hosts.iter().find(|host| host.name == each.plugin)?;
+            Some(hozo_plugin_host::generated::Query {
+                plugin: plugin.clone(),
+                request: each.request.clone(),
+            })
+        };
+        Ok(requests.iter().filter_map(query).collect())
+    }
+
     fn in_order(
         &self,
         first: &Vec<Diagnostic>,

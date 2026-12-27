@@ -16,14 +16,14 @@ use hozo_ir::generated::{
     Namespace, NamespaceConfig, NamespaceConfigs, Options, OutputView, Program, Project, Seams,
     Spec, TranspilerOptions, VocabularyOwner,
 };
-use hozo_ir::plugin::EmitRequest;
-use hozo_plugin_host::generated::{Order, Plugin};
+use hozo_ir::plugin::{CoverageRequest, EmitRequest, File};
+use hozo_plugin_host::generated::{Order, Plugin, Query};
 use hozo_runtime::Error;
 use hozo_transpile::generated::{Request, Written};
 use hozoc::generated::testkit::*;
 use hozoc::generated::{
-    classify_verdict, Changes, Ended, Leaves, Located, Opening, OwnerConfigsCalls, OwnersCalls,
-    ProjectConfigsCalls, ReachedCalls, Record, Verdict,
+    classify_analysis, classify_verdict, Analysis, Changes, Ended, Leaves, Located, Opening,
+    OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls, ReachedCalls, Record, Verdict,
 };
 use hozoc::Cli;
 
@@ -1002,7 +1002,45 @@ impl OrderedCases for Cases {
     }
 }
 
+impl QueriesCases for Cases {
+    fn ok(&self) -> QueriesCase {
+        let host = |name: &str| Plugin {
+            name: name.to_string(),
+            manifest: format!("plugins/{name}/hozo-plugin.toml"),
+            wasm: format!("plugins/{name}/plugin.wasm"),
+            namespaces: strings(&[name]),
+        };
+        let request = |protocol: &str| CoverageRequest {
+            protocol: protocol.to_string(),
+            coverage: File {
+                path: "/work/cover.out".to_string(),
+                content: "mode: set\n".to_string(),
+            },
+            files: strings(&["gen/a_test.go"]),
+            outputs: vec![],
+        };
+        let asked = |plugin: &str, protocol: &str| hozo_coverage::generated::Request {
+            plugin: plugin.to_string(),
+            request: request(protocol),
+        };
+        QueriesCase {
+            requests: vec![asked("late", "1"), asked("gone", "3"), asked("early", "2")],
+            hosts: vec![host("early"), host("idle"), host("late")],
+            then: then(move |got| {
+                let query = |plugin: &str, protocol: &str| Query {
+                    plugin: host(plugin),
+                    request: request(protocol),
+                };
+                assert_eq!(value(got), &vec![query("late", "1"), query("early", "2")]);
+            }),
+        }
+    }
+}
+
 impl LeafCases for Cases {
+    fn queries(&self) -> &dyn QueriesCases {
+        self
+    }
     fn outputs_of(&self) -> &dyn OutputsOfCases {
         self
     }
@@ -1272,10 +1310,65 @@ fn checks() {
     run_checks(&Cli, &Examples);
 }
 
+impl AnalysisExamples for Examples {
+    fn misconfigured(&self) -> Vec<Diagnostic> {
+        vec![
+            error("TESTS_REQ2", Some("gen/a_test.go"), None),
+            error("RES_REQ1", Some("a.hozo"), Some((1, 1))),
+            error("MAN_REQ3", Some("plugins/go/hozo-plugin.toml"), None),
+        ]
+    }
+
+    fn failed(&self) -> Vec<Diagnostic> {
+        vec![
+            error("TESTS_REQ3", Some("cover.out"), None),
+            warning("CFG_REQ1"),
+            error("RES_REQ1", Some("a.hozo"), Some((1, 1))),
+        ]
+    }
+
+    fn unusable(&self) -> Vec<Diagnostic> {
+        vec![
+            error("TESTS_REQ1", Some("gen/a_test.go"), Some((3, 1))),
+            error("TESTS_REQ2", Some("gen/a_test.go"), None),
+        ]
+    }
+
+    fn not_run(&self) -> Vec<Diagnostic> {
+        vec![
+            warning("TESTS_REQ3"),
+            error("TESTS_REQ1", Some("gen/a_test.go"), Some((3, 1))),
+        ]
+    }
+
+    fn ran(&self) -> Vec<Diagnostic> {
+        vec![warning("TESTS_REQ1"), warning("RES_REQ1")]
+    }
+}
+
+#[test]
+fn analysis() {
+    run_analysis(&Cli, &Examples);
+}
+
+/// `TESTS_REQ3` の error も、突き合わせられない終わり方。
+#[test]
+fn analysis_counts_unreadable_coverage_as_unusable() {
+    let found = vec![
+        error("TESTS_REQ1", Some("gen/a_test.go"), Some((3, 1))),
+        error("TESTS_REQ3", Some("cover.out"), None),
+    ];
+    assert!(matches!(
+        classify_analysis(&Cli, &found).unwrap(),
+        Analysis::Unusable
+    ));
+}
+
 /// error のある終わり方は、`--no-emit` に依らない。
 #[test]
 fn verdict_of_errors_ignores_no_emit() {
-    let examples: [fn(&Examples) -> Ended; 2] = [Examples::misconfigured, Examples::failed];
+    let examples: [fn(&Examples) -> Ended; 2] =
+        [VerdictExamples::misconfigured, VerdictExamples::failed];
     for example in examples {
         let found = example(&Examples).diagnostics;
         let with = classify_verdict(&Cli, &ended(found.clone(), true)).unwrap();

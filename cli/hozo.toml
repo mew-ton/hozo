@@ -3,7 +3,7 @@
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../plugins"]
 vocabularies = ["cli", "design", "l10n", "language"]
-projects     = ["..", "../apps/common", "../apps/config", "../apps/analyzer", "../apps/lint", "../apps/plugin-host", "../apps/transpile"]
+projects     = ["..", "../apps/common", "../apps/config", "../apps/analyzer", "../apps/lint", "../apps/plugin-host", "../apps/transpile", "../apps/coverage"]
 
 [[emit]]
 namespace   = "hozo.cli"

@@ -664,6 +664,7 @@ dependencies = [
  "hozo-analyzer",
  "hozo-common",
  "hozo-config",
+ "hozo-coverage",
  "hozo-ir",
  "hozo-lint",
  "hozo-plugin-host",
