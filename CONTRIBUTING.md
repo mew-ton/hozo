@@ -53,7 +53,7 @@
 | `apps/analyzer` | `hozo-analyzer` | 字句・構文解析・名前解決・IR 生成 |
 | `apps/lint` | `hozo-lint` | IR の規則の検査（リンター） |
 | `apps/plugin-host` | `hozo-plugin-host` | プラグインの実行: 要求の送り先、終わり方と応答の形の検査、応答の診断化（WASM は動かさない） |
-| `apps/transpile` | `hozo-transpile` | トランスパイル: リクエスト `emit` の組み立て、応答のファイルの置き場と重なりの検査 |
+| `apps/transpile` | `hozo-transpile` | トランスパイル: リクエスト `emit` の組み立て、応答のファイルの置き場と重なりと、テストの対応表の検査 |
 
 - `apps/*` と `plugins/language/rust` のクレートは単体で `wasm32-unknown-unknown` へビルドできる状態を保ちます（`make build` で検証）。
 - `target/` はコミットしません。サンプルの `Cargo.toml` は `TestSamples` で検証します。

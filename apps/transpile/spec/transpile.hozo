@@ -1,5 +1,5 @@
 /**
- * トランスパイル: リクエスト `emit` を組み立て、応答のファイルを集めて、置き場と重なりを確かめる。
+ * トランスパイル: リクエスト `emit` を組み立て、応答のファイルを集めて、置き場と重なりと、テストの対応表を確かめる。
  *
  * 要求と応答の約束のオーナーは、`plugins/language/spec/plugin-protocol.hozo` の `hozo.language.PluginProtocol`。
  */
@@ -49,6 +49,38 @@ namespace hozo.transpile {
      *   `トランスパイラ <名前>（<index> 番目の [[emit]] の名前空間 <viewer>）` を、`、` でつないだもの。
      */
     TRANSPILE_REQ3;
+
+    /**
+     * op `collected` は、トランスパイラの答えのファイルを集めた後で（`Requirement.TRANSPILE_REQ2` の誤りが、先）、その答えの、
+     * テストの対応表（`hozo.language.PluginProtocol.TestMap`）を確かめる。テストの対応表は、`Written.path` の最後の要素が、
+     * `hozo-tests.` で始まり、`.json` で終わるファイル（始まりと終わりは、重ならない）。次のどれかに当たれば、例外
+     * `MalformedOutput`。`reason` は、`PLG_REQ3: files の、テストの対応表 "<File.path>" が、約束の形でない: <理由>`。
+     * ファイルの順に確かめ、表の上の行が、先:
+     *
+     * | 対応表 | 理由 |
+     * |---|---|
+     * | 最後の要素の、`hozo-tests.` と `.json` の間が、そのトランスパイラの名前でない | `対応表の名前のトランスパイラ "<間>" が、起動したトランスパイラ "<名前>" でない` |
+     * | 中身が、JSON のオブジェクトでない | `対応表が JSON のオブジェクトでない` |
+     * | 鍵 `tests` が、ないか、`null` | `tests がない` |
+     * | `tests` が、配列でない | `tests が配列でない` |
+     * | `tests` の要素（`<i>` 番目。0 から数える）が、下の表に当たる。要素の順 | 下の表 |
+     *
+     * | `tests` の要素 | 理由 |
+     * |---|---|
+     * | オブジェクトでない | `tests[<i>] がオブジェクトでない` |
+     * | 鍵 `name` が、ないか、`null` | `tests[<i>] に name がない` |
+     * | `name` が、文字列でない | `tests[<i>] の name が文字列でない` |
+     * | 鍵 `file` が、ないか、`null` | `tests[<i>] に file がない` |
+     * | `file` が、文字列でない | `tests[<i>] の file が文字列でない` |
+     * | 鍵 `lines` が、ないか、`null` | `tests[<i>] に lines がない` |
+     * | `lines` が、1 以上で、32 ビットの符号付きの整数に収まる、整数の `start` と `end`（`start` ≦ `end`）を持つオブジェクトでない | `tests[<i>] の lines が、1 以上の整数の start と end（始まり ≦ 終わり）を持つオブジェクトでない` |
+     * | `name` が、空 | `tests[<i>] の name が空` |
+     * | `name` が、前の要素の `name` と等しい | `name "<name>" が二度ある` |
+     * | `file` が、同じ答えの、どのファイルの `File.path` とも、`Written.path` とも、等しくない | `tests[<i>] の file "<file>" が、同じ応答の files にない` |
+     *
+     * 知らない鍵は、見ない。
+     */
+    TRANSPILE_REQ4;
   }
 
   /** プラグイン一つと、そのトランスパイラ */
@@ -86,7 +118,7 @@ namespace hozo.transpile {
     diagnostics: hozo.common.Diagnostic[];
   }
 
-  /** 応答のファイルの `path` が、約束に合わない */
+  /** 応答のファイルの `path` か、テストの対応表が、約束に合わない */
   export exception MalformedOutput(plugin: string, reason: string);
 
   /**
@@ -100,12 +132,12 @@ namespace hozo.transpile {
   export fn requests(spec: language.ir.Spec, views: language.ir.OutputView[], carriers: Carrier[]): Request[];
 
   /**
-   * 応答のファイルを集めて、置き場と重なりを確かめる。
+   * 応答のファイルを集めて、置き場と重なりと、テストの対応表を確かめる。
    *
    * @param views すべての出力
    * @param answers リクエスト `emit` と、その応答
    */
-  @prd.satisfies(Requirement.TRANSPILE_REQ2, Requirement.TRANSPILE_REQ3)
+  @prd.satisfies(Requirement.TRANSPILE_REQ2, Requirement.TRANSPILE_REQ3, Requirement.TRANSPILE_REQ4)
   export fn collected(views: language.ir.OutputView[], answers: Answer[]): Collected
     throws MalformedOutput;
 }

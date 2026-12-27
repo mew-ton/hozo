@@ -260,6 +260,106 @@ impl Requirements for Cases {
             assert_eq!(order, ["2", "4", "3", "1"]);
         });
     }
+
+    fn transpile_req4(&self, t: &mut Suite) {
+        const MAP: &str = "gen/server/hozo-tests.go.json";
+        const TEST: &str =
+            r#"{"name": "a", "file": "gen/server/a.go", "lines": {"start": 1, "end": 2}}"#;
+        let reason = |path: &str, why: &str| {
+            format!("PLG_REQ3: files の、テストの対応表 \"{path}\" が、約束の形でない: {why}")
+        };
+        let thrown = |files: &[(&str, &str)]| {
+            let (views, answers) = one(files);
+            malformed(&views, &answers)
+        };
+        t.case("約束の形の対応表は、ほかのファイルと同じに集める。知らない鍵は、見ない", || {
+            let content = format!(
+                r#"{{"more": 1, "tests": [{TEST}, {{"name": "b", "file": "gen/server/./a.go", "lines": {{"start": 3, "end": 3}}, "x": null}}]}}"#
+            );
+            let (views, answers) =
+                one(&[("gen/server/./a.go", "x"), ("gen/server/in/hozo-tests.go.json", &content)]);
+            let got = collected(&views, &answers);
+            assert_eq!(got.files.len(), 2);
+            let (views, answers) = one(&[("gen/server/hozo-tests.json", "{"), ("gen/server/hozo-tests.go.jsonl", "{")]);
+            assert_eq!(collected(&views, &answers).files.len(), 2);
+        });
+        t.case("名前の、トランスパイラの名前が違えば、PLG_REQ3。path の誤りが、先", || {
+            for (path, between) in [("gen/server/hozo-tests.ts.json", "ts"), ("gen/server/hozo-tests..json", "")] {
+                let got = thrown(&[(path, "{")]);
+                let why = format!("対応表の名前のトランスパイラ \"{between}\" が、起動したトランスパイラ \"go\" でない");
+                assert_eq!((got.plugin.as_str(), got.reason), ("p", reason(path, &why)));
+            }
+            let got = thrown(&[("gen/server/hozo-tests.ts.json", "{"), ("gen/a.go", "x")]);
+            assert!(got.reason.starts_with("PLG_REQ1: "), "{}", got.reason);
+        });
+        t.case("対応表の形の誤りは、表の上の行が先", || {
+            let cases: &[(&str, &str)] = &[
+                ("{", "対応表が JSON のオブジェクトでない"),
+                ("null", "対応表が JSON のオブジェクトでない"),
+                ("[]", "対応表が JSON のオブジェクトでない"),
+                ("{}", "tests がない"),
+                (r#"{"tests": null}"#, "tests がない"),
+                (r#"{"tests": {}}"#, "tests が配列でない"),
+                (r#"{"tests": [null]}"#, "tests[0] がオブジェクトでない"),
+                (r#"{"tests": [1]}"#, "tests[0] がオブジェクトでない"),
+                (r#"{"tests": [{}]}"#, "tests[0] に name がない"),
+                (r#"{"tests": [{"name": null, "file": 1}]}"#, "tests[0] に name がない"),
+                (r#"{"tests": [{"name": 1}]}"#, "tests[0] の name が文字列でない"),
+                (r#"{"tests": [{"name": "", "file": null}]}"#, "tests[0] に file がない"),
+                (r#"{"tests": [{"name": "", "file": 1}]}"#, "tests[0] の file が文字列でない"),
+                (r#"{"tests": [{"name": "", "file": "nope"}]}"#, "tests[0] に lines がない"),
+                (r#"{"tests": [{"name": "", "file": "nope", "lines": null}]}"#, "tests[0] に lines がない"),
+                (r#"{"tests": [{"name": "", "file": "nope", "lines": {"start": 1, "end": 1}}]}"#, "tests[0] の name が空"),
+                (r#"{"tests": [{"name": "a", "file": "nope", "lines": {"start": 1, "end": 1}}]}"#, "tests[0] の file \"nope\" が、同じ応答の files にない"),
+            ];
+            for (content, why) in cases {
+                let got = thrown(&[("gen/server/a.go", "x"), (MAP, content)]);
+                assert_eq!(got.reason, reason(MAP, why), "{content}");
+            }
+        });
+        t.case("lines は、1 以上の整数の start と end（start ≦ end）を持つオブジェクト", || {
+            let why = "tests[1] の lines が、1 以上の整数の start と end（始まり ≦ 終わり）を持つオブジェクトでない";
+            for lines in [
+                "1", "[1, 2]", "{}", r#"{"start": 1}"#, r#"{"end": 1}"#, r#"{"start": 0, "end": 1}"#,
+                r#"{"start": 2, "end": 1}"#, r#"{"start": "1", "end": 2}"#, r#"{"start": 1.0, "end": 2}"#,
+                r#"{"start": 1, "end": 1e2}"#, r#"{"start": 1, "end": 2147483648}"#,
+            ] {
+                let content = format!(r#"{{"tests": [{TEST}, {{"name": "", "file": 1, "lines": {lines}}}]}}"#).replace(r#""file": 1"#, r#""file": "nope""#);
+                let got = thrown(&[("gen/server/a.go", "x"), (MAP, &content)]);
+                assert_eq!(got.reason, reason(MAP, why), "{lines}");
+            }
+            let content = r#"{"tests": [{"name": "a", "file": "gen/server/a.go", "lines": {"start": 2147483647, "end": 2147483647}}]}"#;
+            let (views, answers) = one(&[("gen/server/a.go", "x"), (MAP, content)]);
+            assert_eq!(collected(&views, &answers).files.len(), 2);
+        });
+        t.case("name が、前の要素と等しければ、PLG_REQ3。file は、書いたとおりの path でも、きれいにした path でもよい", || {
+            let content = format!(r#"{{"tests": [{TEST}, {TEST}]}}"#);
+            let got = thrown(&[("gen/server/a.go", "x"), (MAP, &content)]);
+            assert_eq!(got.reason, reason(MAP, "name \"a\" が二度ある"));
+            let other = TEST.replace("\"a\"", "\"b\"").replace("gen/server/a.go", "gen/server/x/../a.go");
+            let content = format!(r#"{{"tests": [{TEST}, {other}]}}"#);
+            let (views, answers) = one(&[("gen/server/x/../a.go", "x"), (MAP, &content)]);
+            assert_eq!(collected(&views, &answers).files.len(), 2);
+        });
+        t.case("確かめるのは、答えごと: ほかのトランスパイラの答えのファイルは、file に書けない。errors のある答えは、見ない", || {
+            let views = vec![view(1, "server", "gen/server", &["go", "ts"])];
+            let requests = ops()
+                .requests(&spec(), &views, &vec![carrier("p", &["go", "ts"])])
+                .unwrap();
+            let content = format!(r#"{{"tests": [{TEST}]}}"#);
+            let map: &[(&str, &str)] = &[(MAP, &content)];
+            let answers = vec![answer(&requests[0], &[&[map, &[("gen/server/a.go", "x")]]])];
+            let got = malformed(&views, &answers);
+            assert_eq!(got.reason, reason(MAP, "tests[0] の file \"gen/server/a.go\" が、同じ応答の files にない"));
+            let mut failed = answers.clone();
+            failed[0].response.outputs[0].results[0].errors = Some(vec![Diagnostic {
+                code: "X_REQ1".to_string(),
+                message: "m".to_string(),
+                at: None,
+            }]);
+            assert_eq!(collected(&views, &failed).files.len(), 1);
+        });
+    }
 }
 
 #[test]

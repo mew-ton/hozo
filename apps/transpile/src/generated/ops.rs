@@ -14,7 +14,7 @@ pub trait Ops {
     ///   - carriers: 起動できるプラグイン
     fn requests(&self, spec: &hozo_ir::generated::Spec, views: &Vec<hozo_ir::generated::OutputView>, carriers: &Vec<Carrier>) -> Result<Vec<Request>, hozo_runtime::Error>;
 
-    /// collected は応答のファイルを集めて、置き場と重なりを確かめる。
+    /// collected は応答のファイルを集めて、置き場と重なりと、テストの対応表を確かめる。
     ///
     /// 引数:
     ///   - views: すべての出力
@@ -38,7 +38,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.transpile.requests"))
     }
 
-    /// collected は応答のファイルを集めて、置き場と重なりを確かめる。
+    /// collected は応答のファイルを集めて、置き場と重なりと、テストの対応表を確かめる。
     ///
     /// 引数:
     ///   - views: すべての出力

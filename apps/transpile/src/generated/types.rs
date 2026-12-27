@@ -321,7 +321,7 @@ impl Collected {
     }
 }
 
-/// MalformedOutput: 応答のファイルの `path` が、約束に合わない
+/// MalformedOutput: 応答のファイルの `path` か、テストの対応表が、約束に合わない
 #[derive(Debug, Clone, PartialEq)]
 pub struct MalformedOutput {
     pub plugin: String,

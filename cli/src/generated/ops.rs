@@ -383,7 +383,7 @@ pub trait HozoTranspileOps {
     ///   - carriers: 起動できるプラグイン
     fn requests(&self, spec: &hozo_ir::generated::Spec, views: &Vec<hozo_ir::generated::OutputView>, carriers: &Vec<hozo_transpile::generated::Carrier>) -> Result<Vec<hozo_transpile::generated::Request>, hozo_runtime::Error>;
 
-    /// collected は op hozo.transpile.collected: 応答のファイルを集めて、置き場と重なりを確かめる。
+    /// collected は op hozo.transpile.collected: 応答のファイルを集めて、置き場と重なりと、テストの対応表を確かめる。
     ///
     /// 引数:
     ///   - views: すべての出力
