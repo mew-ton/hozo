@@ -1,4 +1,4 @@
-//! トランスパイル: リクエスト `emit` を組み立て、応答のファイルを集めて、置き場と重なりを確かめる。
+//! トランスパイル: リクエスト `emit` を組み立て、応答のファイルを集めて、置き場と重なりと、テストの対応表を確かめる。
 
 use std::rc::Rc;
 
@@ -7,6 +7,7 @@ use hozo_common::generated::{Diagnostic, Severity};
 use hozo_ir::generated::{OutputView, Spec};
 use hozo_ir::plugin::{EmitOutput, EmitRequest, TranspilerResult};
 use hozo_runtime::Error;
+use serde_json::Value;
 
 #[rustfmt::skip]
 pub mod generated;
@@ -146,6 +147,75 @@ fn answered<'a>(
     None
 }
 
+/// テストの対応表のパスなら、名前の `hozo-tests.` と `.json` の間。
+fn map_name(path: &str) -> Option<&str> {
+    let last = path.rsplit('/').next().unwrap_or(path);
+    last.strip_prefix("hozo-tests.")?.strip_suffix(".json")
+}
+
+/// 1 以上で、32 ビットの符号付き整数に収まる整数。
+fn line(value: Option<&Value>) -> Option<i64> {
+    let line = value?.as_i64()?;
+    (1..=i64::from(i32::MAX)).contains(&line).then_some(line)
+}
+
+/// テストの対応表の中身 `content` を確かめる。約束の形でなければ、その理由（TRANSPILE_REQ4）。
+fn test_map(
+    between: &str,
+    transpiler: &str,
+    content: &str,
+    listed: impl Fn(&str) -> bool,
+) -> Result<(), String> {
+    if between != transpiler {
+        return Err(format!(
+            "対応表の名前のトランスパイラ \"{between}\" が、起動したトランスパイラ \"{transpiler}\" でない"
+        ));
+    }
+    let Ok(Value::Object(top)) = serde_json::from_str::<Value>(content) else {
+        return Err("対応表が JSON のオブジェクトでない".to_string());
+    };
+    let tests = match top.get("tests") {
+        None | Some(Value::Null) => return Err("tests がない".to_string()),
+        Some(Value::Array(tests)) => tests,
+        Some(_) => return Err("tests が配列でない".to_string()),
+    };
+    let mut names: Vec<&str> = Vec::new();
+    for (i, test) in tests.iter().enumerate() {
+        let Value::Object(test) = test else {
+            return Err(format!("tests[{i}] がオブジェクトでない"));
+        };
+        let text = |key: &str| match test.get(key) {
+            None | Some(Value::Null) => Err(format!("tests[{i}] に {key} がない")),
+            Some(Value::String(text)) => Ok(text.as_str()),
+            Some(_) => Err(format!("tests[{i}] の {key} が文字列でない")),
+        };
+        let (name, file) = (text("name")?, text("file")?);
+        let lines = match test.get("lines") {
+            None | Some(Value::Null) => return Err(format!("tests[{i}] に lines がない")),
+            Some(lines) => lines,
+        };
+        let range = (line(lines.get("start")), line(lines.get("end")));
+        if !matches!(range, (Some(start), Some(end)) if start <= end) {
+            return Err(format!(
+                "tests[{i}] の lines が、1 以上の整数の start と end（始まり ≦ 終わり）を持つオブジェクトでない"
+            ));
+        }
+        if name.is_empty() {
+            return Err(format!("tests[{i}] の name が空"));
+        }
+        if names.contains(&name) {
+            return Err(format!("name \"{name}\" が二度ある"));
+        }
+        names.push(name);
+        if !listed(file) {
+            return Err(format!(
+                "tests[{i}] の file \"{file}\" が、同じ応答の files にない"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn collected(views: &[OutputView], answers: &[Answer]) -> Result<Collected, Error> {
     let mut files: Vec<(Written, String)> = Vec::new();
     for view in views {
@@ -191,6 +261,21 @@ fn collected(views: &[OutputView], answers: &[Answer]) -> Result<Collected, Erro
                     dir: dir.clone(),
                 };
                 files.push((written, format!("トランスパイラ {name}（{}）", place(view))));
+            }
+            for (file, path) in result.files.iter().zip(&seen) {
+                let Some(between) = map_name(path) else {
+                    continue;
+                };
+                let listed = |named: &str| {
+                    seen.iter().any(|path| path == named)
+                        || result.files.iter().any(|file| file.path == named)
+                };
+                if let Err(why) = test_map(between, name, &file.content, listed) {
+                    return Err(malformed(format!(
+                        "PLG_REQ3: files の、テストの対応表 \"{}\" が、約束の形でない: {why}",
+                        file.path
+                    )));
+                }
             }
         }
     }

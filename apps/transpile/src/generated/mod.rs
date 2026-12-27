@@ -2,7 +2,7 @@
 
 #![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
 
-//! トランスパイル: リクエスト `emit` を組み立て、応答のファイルを集めて、置き場と重なりを確かめる。
+//! トランスパイル: リクエスト `emit` を組み立て、応答のファイルを集めて、置き場と重なりと、テストの対応表を確かめる。
 //!
 //! 要求と応答の約束のオーナーは、`plugins/language/spec/plugin-protocol.hozo` の `hozo.language.PluginProtocol`。
 

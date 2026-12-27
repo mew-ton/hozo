@@ -43,6 +43,36 @@ pub trait Requirements {
     ///   `トランスパイラ <名前>（<index> 番目の [[emit]] の名前空間 <viewer>）` を、`、` でつないだもの。
     /// 指している設計: hozo.transpile.collected
     fn transpile_req3(&self, t: &mut hozo_runtime::testing::Suite);
+    /// transpile_req4 は、要求 hozo.transpile.Requirement.TRANSPILE_REQ4: op `collected` は、トランスパイラの答えのファイルを集めた後で（`Requirement.TRANSPILE_REQ2` の誤りが、先）、その答えの、
+    /// テストの対応表（`hozo.language.PluginProtocol.TestMap`）を確かめる。テストの対応表は、`Written.path` の最後の要素が、
+    /// `hozo-tests.` で始まり、`.json` で終わるファイル（始まりと終わりは、重ならない）。次のどれかに当たれば、例外
+    /// `MalformedOutput`。`reason` は、`PLG_REQ3: files の、テストの対応表 "<File.path>" が、約束の形でない: <理由>`。
+    /// ファイルの順に確かめ、表の上の行が、先:
+    ///
+    /// | 対応表 | 理由 |
+    /// |---|---|
+    /// | 最後の要素の、`hozo-tests.` と `.json` の間が、そのトランスパイラの名前でない | `対応表の名前のトランスパイラ "<間>" が、起動したトランスパイラ "<名前>" でない` |
+    /// | 中身が、JSON のオブジェクトでない | `対応表が JSON のオブジェクトでない` |
+    /// | 鍵 `tests` が、ないか、`null` | `tests がない` |
+    /// | `tests` が、配列でない | `tests が配列でない` |
+    /// | `tests` の要素（`<i>` 番目。0 から数える）が、下の表に当たる。要素の順 | 下の表 |
+    ///
+    /// | `tests` の要素 | 理由 |
+    /// |---|---|
+    /// | オブジェクトでない | `tests[<i>] がオブジェクトでない` |
+    /// | 鍵 `name` が、ないか、`null` | `tests[<i>] に name がない` |
+    /// | `name` が、文字列でない | `tests[<i>] の name が文字列でない` |
+    /// | 鍵 `file` が、ないか、`null` | `tests[<i>] に file がない` |
+    /// | `file` が、文字列でない | `tests[<i>] の file が文字列でない` |
+    /// | 鍵 `lines` が、ないか、`null` | `tests[<i>] に lines がない` |
+    /// | `lines` が、1 以上で、32 ビットの符号付きの整数に収まる、整数の `start` と `end`（`start` ≦ `end`）を持つオブジェクトでない | `tests[<i>] の lines が、1 以上の整数の start と end（始まり ≦ 終わり）を持つオブジェクトでない` |
+    /// | `name` が、空 | `tests[<i>] の name が空` |
+    /// | `name` が、前の要素の `name` と等しい | `name "<name>" が二度ある` |
+    /// | `file` が、同じ答えの、どのファイルの `File.path` とも、`Written.path` とも、等しくない | `tests[<i>] の file "<file>" が、同じ応答の files にない` |
+    ///
+    /// 知らない鍵は、見ない。
+    /// 指している設計: hozo.transpile.collected
+    fn transpile_req4(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -62,6 +92,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.transpile.Requirement.TRANSPILE_REQ3", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.transpile_req3(&mut t);
+        t.finish();
+    });
+    s.case("hozo.transpile.Requirement.TRANSPILE_REQ4", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.transpile_req4(&mut t);
         t.finish();
     });
     s.finish();

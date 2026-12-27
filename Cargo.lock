@@ -642,6 +642,7 @@ dependencies = [
  "hozo-ir",
  "hozo-runtime",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
