@@ -303,6 +303,84 @@ impl Reader {
     }
 }
 
+/// Source はカバレッジのファイル
+#[derive(Debug, Clone, PartialEq)]
+pub struct Source {
+    /// 渡されたとおりのパス
+    pub shown: String,
+    /// 絶対パス
+    pub path: String,
+    /// 中身。読めないか、UTF-8 でなければ、ない
+    pub content: Option<String>,
+    /// 読めなかった理由。読めたら、ない
+    pub failure: Option<String>,
+}
+
+impl hozo_runtime::Json for Source {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "shown", &self.shown)?;
+        hozo_runtime::json::write_field(&mut m, "path", &self.path)?;
+        hozo_runtime::json::write_optional(&mut m, "content", &self.content)?;
+        hozo_runtime::json::write_optional(&mut m, "failure", &self.failure)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Source {
+    const NAME: &'static str = "hozo.coverage.Source";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "shown" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "path" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "content" => f2 = hozo_runtime::json::read_field(&mut a)?,
+                "failure" => f3 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            shown: hozo_runtime::json::required(f0, "shown")?,
+            path: hozo_runtime::json::required(f1, "path")?,
+            content: f2,
+            failure: f3,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Source {}
+
+/// Source の下書き。値を入れてから、Source::build で仕上げる。
+pub struct SourceDraft {
+    pub shown: String,
+    pub path: String,
+    pub content: Option<String>,
+    pub failure: Option<String>,
+}
+
+impl Source {
+    /// 下書きから Source を仕上げる。
+    pub fn build(draft: SourceDraft) -> Result<Source, hozo_runtime::ValidationError> {
+        let value = Source {
+            shown: draft.shown,
+            path: draft.path,
+            content: draft.content,
+            failure: draft.failure,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Request はプラグイン一つに送る、リクエスト `coverage`
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request {

@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{answer, config, coverage, emitted, entry, map, placed, reader, test, view};
+use common::{answer, config, emitted, entry, map, placed, reader, source, test, view};
 use hozo_common::generated::Diagnostic;
 use hozo_coverage::generated::testkit::*;
 use hozo_coverage::generated::{Asked, Matched, Wanted};
@@ -75,8 +75,7 @@ impl RequestsCases for Cases {
             protocol: "9.9".to_string(),
             wanted: one(),
             readers: vec![reader("golang", &["go"], true)],
-            coverage: coverage(),
-            shown: "cover.out".to_string(),
+            source: source(),
             then: Some(Box::new(|got: &Got<Asked>| {
                 assert_eq!(got.as_ref().unwrap().requests.len(), 1);
             })),

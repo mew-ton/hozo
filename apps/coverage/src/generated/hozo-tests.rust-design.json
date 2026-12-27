@@ -1,8 +1,8 @@
 {
   "tests": [
-    {"name": "hozo.coverage.Requirement.COVERAGE_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 68, "end": 70}},
-    {"name": "hozo.coverage.Requirement.COVERAGE_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 73, "end": 75}},
-    {"name": "hozo.coverage.Requirement.COVERAGE_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 78, "end": 80}},
-    {"name": "hozo.coverage.Requirement.COVERAGE_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 83, "end": 85}}
+    {"name": "hozo.coverage.Requirement.COVERAGE_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 71, "end": 73}},
+    {"name": "hozo.coverage.Requirement.COVERAGE_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 76, "end": 78}},
+    {"name": "hozo.coverage.Requirement.COVERAGE_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 81, "end": 83}},
+    {"name": "hozo.coverage.Requirement.COVERAGE_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 86, "end": 88}}
   ]
 }

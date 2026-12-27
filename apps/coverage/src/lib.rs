@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use generated::{Answer, Asked, Emitted, Matched, Placed, Reader, Request, Wanted};
+use generated::{Answer, Asked, Emitted, Matched, Placed, Reader, Request, Source, Wanted};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity};
 use hozo_ir::generated::OutputView;
 use hozo_ir::plugin::{CoverageRequest, File, LineRange};
@@ -38,10 +38,9 @@ impl generated::Leaves for Coverage {
         protocol: &String,
         wanted: &Vec<Wanted>,
         readers: &Vec<Reader>,
-        coverage: &File,
-        shown: &String,
+        source: &Source,
     ) -> Result<Asked, Error> {
-        Ok(requests(protocol, wanted, readers, coverage, shown))
+        Ok(requests(protocol, wanted, readers, source))
     }
 
     fn matched(
@@ -169,13 +168,29 @@ fn reader<'a>(test: &Wanted, readers: &'a [Reader]) -> Option<&'a Reader> {
     readers.iter().find(provides)
 }
 
-fn requests(
-    protocol: &str,
-    wanted: &[Wanted],
-    readers: &[Reader],
-    coverage: &File,
-    shown: &str,
-) -> Asked {
+fn requests(protocol: &str, wanted: &[Wanted], readers: &[Reader], source: &Source) -> Asked {
+    let shown = &source.shown;
+    let mut asked = Asked {
+        requests: Vec::new(),
+        diagnostics: Vec::new(),
+    };
+    if wanted.is_empty() {
+        return asked;
+    }
+    let Some(content) = &source.content else {
+        let message = match &source.failure {
+            Some(failure) => format!("カバレッジのファイル {shown} を読めない: {failure}"),
+            None => format!("カバレッジのファイル {shown} が、UTF-8 の文字列でない"),
+        };
+        asked
+            .diagnostics
+            .push(error("TESTS_REQ3", message, shown, None));
+        return asked;
+    };
+    let coverage = File {
+        path: source.path.clone(),
+        content: content.clone(),
+    };
     let mut by_unit: Vec<&Wanted> = wanted.iter().collect();
     by_unit.sort_by_key(|test| test.config.index);
     let mut ordered: Vec<&Reader> = Vec::new();
@@ -184,10 +199,6 @@ fn requests(
             ordered.push(found);
         }
     }
-    let mut asked = Asked {
-        requests: Vec::new(),
-        diagnostics: Vec::new(),
-    };
     for plugin in ordered {
         if !plugin.coverage {
             let message = format!(

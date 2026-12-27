@@ -9,7 +9,7 @@ pub struct LeavesFake {
     pub wanted: hozo_runtime::testing::Fake<(Vec<hozo_ir::generated::OutputView>, Vec<crate::generated::Emitted>), Vec<crate::generated::Wanted>>,
     pub watched: hozo_runtime::testing::Fake<(Vec<crate::generated::Wanted>,), Vec<String>>,
     pub stale: hozo_runtime::testing::Fake<(Vec<crate::generated::Wanted>, Vec<crate::generated::Emitted>, Vec<crate::generated::Placed>), Vec<hozo_common::generated::Diagnostic>>,
-    pub requests: hozo_runtime::testing::Fake<(String, Vec<crate::generated::Wanted>, Vec<crate::generated::Reader>, hozo_ir::plugin::File, String), crate::generated::Asked>,
+    pub requests: hozo_runtime::testing::Fake<(String, Vec<crate::generated::Wanted>, Vec<crate::generated::Reader>, crate::generated::Source), crate::generated::Asked>,
     pub matched: hozo_runtime::testing::Fake<(Vec<crate::generated::Wanted>, Vec<crate::generated::Reader>, Vec<crate::generated::Answer>, String), crate::generated::Matched>,
 }
 
@@ -32,8 +32,8 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.stale.call("LeavesFake.stale", (<Vec<crate::generated::Wanted>>::clone(wanted), <Vec<crate::generated::Emitted>>::clone(files), <Vec<crate::generated::Placed>>::clone(placed)), Some(&|| self.real.stale(wanted, files, placed)))
     }
 
-    fn requests(&self, protocol: &String, wanted: &Vec<crate::generated::Wanted>, readers: &Vec<crate::generated::Reader>, coverage: &hozo_ir::plugin::File, shown: &String) -> Result<crate::generated::Asked, hozo_runtime::Error> {
-        self.fake.requests.call("LeavesFake.requests", (<String>::clone(protocol), <Vec<crate::generated::Wanted>>::clone(wanted), <Vec<crate::generated::Reader>>::clone(readers), <hozo_ir::plugin::File>::clone(coverage), <String>::clone(shown)), Some(&|| self.real.requests(protocol, wanted, readers, coverage, shown)))
+    fn requests(&self, protocol: &String, wanted: &Vec<crate::generated::Wanted>, readers: &Vec<crate::generated::Reader>, source: &crate::generated::Source) -> Result<crate::generated::Asked, hozo_runtime::Error> {
+        self.fake.requests.call("LeavesFake.requests", (<String>::clone(protocol), <Vec<crate::generated::Wanted>>::clone(wanted), <Vec<crate::generated::Reader>>::clone(readers), <crate::generated::Source>::clone(source)), Some(&|| self.real.requests(protocol, wanted, readers, source)))
     }
 
     fn matched(&self, wanted: &Vec<crate::generated::Wanted>, readers: &Vec<crate::generated::Reader>, answers: &Vec<crate::generated::Answer>, shown: &String) -> Result<crate::generated::Matched, hozo_runtime::Error> {

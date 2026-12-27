@@ -55,8 +55,7 @@ pub struct RequestsCase {
     pub protocol: String,
     pub wanted: Vec<crate::generated::Wanted>,
     pub readers: Vec<crate::generated::Reader>,
-    pub coverage: hozo_ir::plugin::File,
-    pub shown: String,
+    pub source: crate::generated::Source,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Asked, hozo_runtime::Error>)>>,
 }
@@ -123,7 +122,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.coverage.requests/OK", || {
         let k = c.requests().ok();
-        let got = leaves.requests(&k.protocol, &k.wanted, &k.readers, &k.coverage, &k.shown);
+        let got = leaves.requests(&k.protocol, &k.wanted, &k.readers, &k.source);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

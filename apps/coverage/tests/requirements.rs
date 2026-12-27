@@ -2,16 +2,14 @@
 
 mod common;
 
-use common::{answer, config, coverage, emitted, entry, map, placed, reader, test, view};
+use common::{answer, config, emitted, entry, map, placed, reader, source, test, view, SHOWN};
 use hozo_common::generated::{Diagnostic, Severity};
 use hozo_coverage::generated::rust_design::{run_requirements, Requirements};
-use hozo_coverage::generated::{Placed, Wanted};
+use hozo_coverage::generated::{Placed, Source, Wanted};
 use hozo_coverage::ops;
 use hozo_runtime::testing::Suite;
 
 struct Cases;
-
-const SHOWN: &str = "out/cover.out";
 
 type Seen<'a> = (&'a str, Option<&'a str>, Option<[i64; 4]>, &'a str);
 
@@ -272,13 +270,7 @@ impl Requirements for Cases {
                     reader("rs", &["rust", "rust-cli"], true),
                 ];
                 let got = ops()
-                    .requests(
-                        &"9.9".to_string(),
-                        &wanted,
-                        &readers,
-                        &coverage(),
-                        &SHOWN.to_string(),
-                    )
+                    .requests(&"9.9".to_string(), &wanted, &readers, &source())
                     .unwrap();
                 assert_eq!(got.diagnostics, vec![]);
                 let plugins: Vec<&str> = got
@@ -289,7 +281,10 @@ impl Requirements for Cases {
                 assert_eq!(plugins, ["rs", "golang"]);
                 let go = &got.requests[1].request;
                 assert_eq!(go.protocol, "9.9");
-                assert_eq!(go.coverage, coverage());
+                assert_eq!(
+                    (go.coverage.path.as_str(), go.coverage.content.as_str()),
+                    ("/abs/out/cover.out", "mode: set\n")
+                );
                 assert_eq!(
                     go.files,
                     [
@@ -307,7 +302,7 @@ impl Requirements for Cases {
         );
         t.case("[coverage] enabled でないプラグインには、リクエストを作らず、プラグインごとに TESTS_REQ3", || {
             let readers = vec![reader("golang", &["go"], false), reader("rs", &["rust"], true)];
-            let got = ops().requests(&"9.9".to_string(), &wanted, &readers, &coverage(), &SHOWN.to_string()).unwrap();
+            let got = ops().requests(&"9.9".to_string(), &wanted, &readers, &source()).unwrap();
             let plugins: Vec<&str> = got.requests.iter().map(|each| each.plugin.as_str()).collect();
             assert_eq!(plugins, ["rs"]);
             assert_eq!(
@@ -316,17 +311,54 @@ impl Requirements for Cases {
             );
         });
         t.case(
+            "カバレッジのファイルの中身がなければ、リクエストを作らず、TESTS_REQ3 一つだけ",
+            || {
+                let readers = vec![
+                    reader("golang", &["go"], false),
+                    reader("rs", &["rust"], true),
+                ];
+                let asked = |failure: Option<&str>, wanted: &Vec<Wanted>| {
+                    let unread = Source {
+                        content: None,
+                        failure: failure.map(ToString::to_string),
+                        ..source()
+                    };
+                    ops()
+                        .requests(&"9.9".to_string(), wanted, &readers, &unread)
+                        .unwrap()
+                };
+                let got = asked(Some("no such file or directory"), &wanted);
+                assert_eq!(got.requests, vec![]);
+                assert_eq!(
+                    seen(&got.diagnostics),
+                    [(
+                        "TESTS_REQ3",
+                        Some(SHOWN),
+                        None,
+                        "カバレッジのファイル out/cover.out を読めない: no such file or directory"
+                    )]
+                );
+                let got = asked(None, &wanted);
+                assert_eq!(got.requests, vec![]);
+                assert_eq!(
+                    seen(&got.diagnostics),
+                    [(
+                        "TESTS_REQ3",
+                        Some(SHOWN),
+                        None,
+                        "カバレッジのファイル out/cover.out が、UTF-8 の文字列でない"
+                    )]
+                );
+                let got = asked(None, &vec![]);
+                assert_eq!((got.requests, got.diagnostics), (vec![], vec![]));
+            },
+        );
+        t.case(
             "ベースを提供するプラグインが readers にないテストは、見ない",
             || {
                 let readers = vec![reader("rs", &["rust"], true)];
                 let got = ops()
-                    .requests(
-                        &"9.9".to_string(),
-                        &wanted,
-                        &readers,
-                        &coverage(),
-                        &SHOWN.to_string(),
-                    )
+                    .requests(&"9.9".to_string(), &wanted, &readers, &source())
                     .unwrap();
                 assert_eq!(got.requests.len(), 1);
                 assert_eq!(got.diagnostics, vec![]);

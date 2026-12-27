@@ -2,9 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use hozo_coverage::generated::{Answer, Emitted, Placed, Reader, Wanted};
+use hozo_coverage::generated::{Answer, Emitted, Placed, Reader, Source, Wanted};
 use hozo_ir::generated::{NamespaceConfig, OutputView, Seams, TranspilerOptions, ViewedSignatures};
-use hozo_ir::plugin::{CoverageResponse, CoveredFile, File, LineRange};
+use hozo_ir::plugin::{CoverageResponse, CoveredFile, LineRange};
 
 /// 単位 `index` が、ベース `base` で、`dir` に出力する設定。
 pub fn config(index: i64, base: &str, dir: &str, transpilers: &[&str]) -> NamespaceConfig {
@@ -86,10 +86,14 @@ pub fn reader(plugin: &str, transpilers: &[&str], coverage: bool) -> Reader {
     }
 }
 
-pub fn coverage() -> File {
-    File {
-        path: "/abs/cover.out".to_string(),
-        content: "mode: set\n".to_string(),
+pub const SHOWN: &str = "out/cover.out";
+
+pub fn source() -> Source {
+    Source {
+        shown: SHOWN.to_string(),
+        path: "/abs/out/cover.out".to_string(),
+        content: Some("mode: set\n".to_string()),
+        failure: None,
     }
 }
 

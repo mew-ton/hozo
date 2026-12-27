@@ -28,9 +28,7 @@ pub trait Ops {
     /// 引数:
     ///   - protocol: IR の版
     ///   - readers: 起動できるプラグイン
-    ///   - coverage: カバレッジのファイル。`path` は、絶対パス
-    ///   - shown: カバレッジのファイルの、渡されたとおりのパス
-    fn requests(&self, protocol: &String, wanted: &Vec<Wanted>, readers: &Vec<Reader>, coverage: &hozo_ir::plugin::File, shown: &String) -> Result<Asked, hozo_runtime::Error>;
+    fn requests(&self, protocol: &String, wanted: &Vec<Wanted>, readers: &Vec<Reader>, source: &Source) -> Result<Asked, hozo_runtime::Error>;
 
     /// matched は求めるテストと、応答の突き合わせ。
     ///
@@ -72,9 +70,7 @@ pub trait Leaves {
     /// 引数:
     ///   - protocol: IR の版
     ///   - readers: 起動できるプラグイン
-    ///   - coverage: カバレッジのファイル。`path` は、絶対パス
-    ///   - shown: カバレッジのファイルの、渡されたとおりのパス
-    fn requests(&self, protocol: &String, wanted: &Vec<Wanted>, readers: &Vec<Reader>, coverage: &hozo_ir::plugin::File, shown: &String) -> Result<Asked, hozo_runtime::Error> {
+    fn requests(&self, protocol: &String, wanted: &Vec<Wanted>, readers: &Vec<Reader>, source: &Source) -> Result<Asked, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.coverage.requests"))
     }
 
@@ -115,8 +111,8 @@ impl Impl {
         self.leaves.stale(wanted, files, placed)
     }
 
-    pub fn requests(&self, protocol: &String, wanted: &Vec<Wanted>, readers: &Vec<Reader>, coverage: &hozo_ir::plugin::File, shown: &String) -> Result<Asked, hozo_runtime::Error> {
-        self.leaves.requests(protocol, wanted, readers, coverage, shown)
+    pub fn requests(&self, protocol: &String, wanted: &Vec<Wanted>, readers: &Vec<Reader>, source: &Source) -> Result<Asked, hozo_runtime::Error> {
+        self.leaves.requests(protocol, wanted, readers, source)
     }
 
     pub fn matched(&self, wanted: &Vec<Wanted>, readers: &Vec<Reader>, answers: &Vec<Answer>, shown: &String) -> Result<Matched, hozo_runtime::Error> {
@@ -137,8 +133,8 @@ impl Ops for Impl {
         Impl::stale(self, wanted, files, placed)
     }
 
-    fn requests(&self, protocol: &String, wanted: &Vec<Wanted>, readers: &Vec<Reader>, coverage: &hozo_ir::plugin::File, shown: &String) -> Result<Asked, hozo_runtime::Error> {
-        Impl::requests(self, protocol, wanted, readers, coverage, shown)
+    fn requests(&self, protocol: &String, wanted: &Vec<Wanted>, readers: &Vec<Reader>, source: &Source) -> Result<Asked, hozo_runtime::Error> {
+        Impl::requests(self, protocol, wanted, readers, source)
     }
 
     fn matched(&self, wanted: &Vec<Wanted>, readers: &Vec<Reader>, answers: &Vec<Answer>, shown: &String) -> Result<Matched, hozo_runtime::Error> {

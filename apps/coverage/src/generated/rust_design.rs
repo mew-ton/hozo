@@ -30,14 +30,17 @@ pub trait Requirements {
     /// coverage_req3 は、要求 hozo.coverage.Requirement.COVERAGE_REQ3: op `requests` は、プラグインごとのリクエスト `coverage` を返す。プラグインは、求めるテストの出力のベース
     /// （`Wanted.config.base`）を提供するもの。並びは、`Wanted.config.index` の小さい順に見て、最初に現れた順。
     ///
+    /// - カバレッジのファイルの中身（`Source.content`）がなければ、リクエストを作らず、error の診断 `TESTS_REQ3` 一つだけにする。
+    ///   メッセージは、`Source.failure` があれば `カバレッジのファイル <shown> を読めない: <failure>`、なければ
+    ///   `カバレッジのファイル <shown> が、UTF-8 の文字列でない`。求めるテストが一つもなければ、この診断も、ない。
     /// - `[coverage] enabled` でないプラグイン（`Reader.coverage` が偽）には、リクエストを作らず、プラグインごとに、error の診断
     ///   `TESTS_REQ3` にする。メッセージは、
     ///   `基底のプラグイン <名前> は、カバレッジを読めない（マニフェストの [coverage] enabled が true でない）`。
-    /// - `protocol` と `coverage` は、渡されたもの。`files` は、そのプラグインのテストの `file`。同じものは、一つで、バイトの並びの
+    /// - `protocol` は、渡されたもの。`coverage` は、`Source.path` と `Source.content`。`files` は、そのプラグインのテストの `file`。同じものは、一つで、バイトの並びの
     ///   小さい順。`outputs` は、そのプラグインのテストの `config`。`dir` の同じものは、一つで、`index` の小さい順
     ///   （同じ `index` は、求めるテストの順）。
     /// - ベースを提供するプラグインが `readers` にないテストは、見ない。
-    /// - 診断の `file` は、`shown`。範囲は、持たない。
+    /// - 診断の `file` は、`Source.shown`。範囲は、持たない。
     /// 指している設計: hozo.coverage.requests
     fn coverage_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// coverage_req4 は、要求 hozo.coverage.Requirement.COVERAGE_REQ4: op `matched` は、求めるテストを、応答と突き合わせる。
