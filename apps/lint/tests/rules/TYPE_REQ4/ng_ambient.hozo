@@ -23,6 +23,7 @@ namespace a {
     val elements = elementsOf(url);
     keep(element);                     // ERROR: TYPE_REQ4
     keep(link);                        // ERROR: TYPE_REQ4
+    keep([element]);                   // ERROR: TYPE_REQ4
     keepAll([element]);                // ERROR: TYPE_REQ4
     keep(elements);                    // ERROR: TYPE_REQ4
     takeLink(element);                 // ERROR: TYPE_REQ4
