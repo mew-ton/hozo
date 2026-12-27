@@ -2,7 +2,7 @@
 //!
 //! 相乗り `rust-design` が出す口 `Requirements` を実装し、`run_requirements` で走らせる。コマンドを一つ走らせる関数 `hozoc::run` を、
 //! 一時のディレクトリを作業ディレクトリにして、プロセスの中で呼び、名前空間 `hozo.analyzer` と `hozo.lint` の op を、基底が出した
-//! にせもの（`HozoAnalyzerOpsFake`、`HozoLintOpsFake`）に替える（決定 CLI_ADR7、CLI_ADR13）。設定を読むのと、語彙のファイルを選ぶのは、本物（`hozo.config.load`、
+//! にせもの（`HozoAnalyzerOpsFake`、`HozoLintOpsFake`）に替える。設定を読むのと、語彙のファイルを選ぶのは、本物（`hozo.config.load`、
 //! `hozo.config.vocabulary`）。
 //!
 //! 期待する値は、仕様と、仕様が名指しする文書（`main/spec/diagnostics.hozo`「順序」「表示」の「text」「終了コード」、

@@ -1,9 +1,9 @@
-// 作り直す hozoc の、リンター（apps/lint）の決定の記録（LINT_ADR1〜LINT_ADR7）。名前空間 hozo.decisions.lint。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、リンター（apps/lint）の決定の記録。名前空間 hozo.decisions.lint。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.lint {
-  /** 作り直す hozoc の、リンター（apps/lint）の決定。LINT_ADR1〜LINT_ADR7 */
+  /** 作り直す hozoc の、リンター（apps/lint）の決定 */
   export classify Decision000 of never {
     /**
      * リンターの op `hozo.lint.lint` は、IR（`language.ir.Program`）と、配線の本体の上限（`hozo.lint.Limits`）と、規則の重さの設定
@@ -37,61 +37,15 @@ namespace hozo.decisions.lint {
     LINT_ADR1;
 
     /**
-     * リンターの誤りは、model `hozo.lint.LintError` 一つで、規則は、その分類 `hozo.lint.Rule`（ケース名がエラーコード）。規則ごとに、
-     * 判定の葉を一つ置き、判定の葉の戻り値の型は、その規則で絞り込んだ、誤りの並び。
-     *
-     * - **判定の葉は、IR の単位一つを受け取る。** 単位は、IR の型（宣言一つの `language.ir.Decl`、`language.ir.Classify`、
-     *   `language.ir.Op` など）で、引数の型が、その規則が何を確かめるかを言う。二つの種類の単位に掛かる規則は、単位ごとに、
-     *   判定の葉を持つ。
-     * - **段の葉は、単位の種類ごとの、`calls` の op。** IR から、その段の単位を取り出し、単位ごとに、判定の葉を呼ぶ。段の葉の
-     *   戻り値の型は、呼ぶ判定の規則の、すべてで絞り込んだ並び。
-     * - **規則の条件は、リンターの仕様に書かない。** 持ち主は、要求 `hozo.lint.Requirement.LINT_REQ1` が名指しする。判定の葉の
-     *   説明は、探すものを、一文で言う。
-     * - **誤りを診断にするのは、葉 `reported` 一つ。**
-     *
-     * ```hozo
-     * namespace hozo.lint {
-     *   model LintError {
-     *     code: string;
-     *     at: language.ir.Span;
-     *     message: string;
-     *   }
-     *   classify Rule of LintError {
-     *     CLS_REQ1;
-     *     CLS_REQ2;
-     *   }
-     *   fn validCaseNames(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ1>;
-     *   fn validCaseCount(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ2>;
-     *   fn classified(program: language.ir.Program): list<LintError on Rule.CLS_REQ1 | Rule.CLS_REQ2>
-     *     calls validCaseNames, validCaseCount;
-     * }
-     * ```
-     *
-     * @adr.context リンターの規則は、八十を超える。どの判定が、どの規則の誤りを出すかと、その判定が、何を確かめるかを、宣言から
-     *   読めることが、要る。絞り込み型（`T on C.K`）は、分類の対象の型に渡せる型にだけ、付けられる
-     *   （`main/spec/diagnostics/rule.hozo` の `Rule.TYPE_REQ12`）。配線の本体の `val` の数には、上限がある（同 `Rule.WIRE_REQ6`）。
-     * @adr.consequence 判定の葉のシグネチャだけで、出しうる規則と、確かめる単位が読める。段の `calls` から、段が出しうる規則を
-     *   たどれる。絞り込みは、検査のための情報で、生成する Rust の型は `LintError` のままなので、判定の葉が、絞り込みにない規則の
-     *   誤りを返しても、コンパイルエラーにはならず、葉の単体テストが見張る。IR の歩き方は、段の葉の実装が持つ。
-     * @adr.alternative 単位の種類ごとに、判定の葉を一つ置き、戻り値を、その単位の規則のすべてで絞り込む: 判定の数は、段の数で
-     *   済むが、規則ごとの問いが、宣言に名前を持たない
-     * @adr.alternative 判定の葉が、IR の全体だけを受け取る: 判定が、何を確かめるかが、引数の型に出ず、判定ごとに、IR を歩き直す
-     * @adr.alternative 段を、配線にする: 判定の数だけ `val` が要り、`val` の数の上限を超えないように、規則の中身と関わりのない
-     *   配線に、細かく分けることになる
-     * @adr.alternative 誤りの種類ごとに model を置き、判定の結果を、その model をアームに持つ union と分類で返す: 規則の数だけ、
-     *   model とアームとケースが要る
-     */
-    @adr.proposed
-    LINT_ADR2;
-
-    /**
-     * 設定で重さを変えられる規則は、既定の重さが warning の規則で、分類 `hozo.lint.Rule` のケースに、デコレータ
+     * 設定で重さを変えられる規則は、反したままでも IR が壊れない規則で、分類 `hozo.lint.Rule` のケースに、デコレータ
      * `@hozo.lint.configurable(鍵, 既定の重さ)` を付ける。付いていない規則の重さは、error で、変えられない。鍵は、規則の中身を
      * 言う、小文字と `-` の名前。
      *
      * - 重さは、`off`（診断にしない）、`warning`、`error` の三つ（`hozo.lint.Level`）。
+     * - 既定の重さが error でも、IR としては正しいが避ける書き方を止める規則は、変えられる: `@configurable(鍵, "error")`
+     *   （`WIRE_REQ21`、鍵 `predicate-match-in-exception`）。
      * - `@configurable` は、`@hint`: コードを出さない。鍵と既定の重さから、規則の重さを決めるのは、葉 `reported` の実装。
-     * - 設定のファイルの、どこに、どう書くかと、当たる規則のない鍵の扱いは、設定のツールが決める。リンターは、読み終えた設定
+     * - 設定のファイルの、どこに、どう書くかは、設定のツールが決める。リンターは、読み終えた設定
      *   （`hozo.lint.Setting` の並び）を受け取る。
      *
      * ```hozo
@@ -107,12 +61,15 @@ namespace hozo.decisions.lint {
      *
      * @adr.context 規則のテストの例（`apps/lint/tests/rules/`）で、重さが warning の規則は、切っても、IR が壊れない規則（書き方の勧めと、
      *   多めに書いた節）。重さが error の規則には、反したままでは、プラグインが出力を作れないものがある。
-     * @adr.consequence 利用者は、プロジェクトごとに、勧めの規則を、切るか、error に上げられる。変えられる規則は、規則の分類の
+     * @adr.consequence 利用者は、プロジェクトごとに、勧めの規則を、切るか、error に上げられる。既定が error の規則の重さを
+     *   下げた仕様は、IR のまま、トランスパイラに渡り、その書き方を出力できないトランスパイラは、自分の診断で断る。変えられる規則は、規則の分類の
      *   宣言から読める。鍵と規則の対応は、`@configurable` と、葉 `reported` の実装の二か所にあり、合っていることは、
      *   葉の単体テストが見張る。
      * @adr.alternative すべての規則を、変えられるようにする: error の規則を切ると、壊れた IR が、プラグインに渡る
+     * @adr.alternative 避ける書き方を止める規則を、変えられない error にする: その書き方を出力できるトランスパイラがあっても、
+     *   利用者は、使えない
      * @adr.alternative 鍵を、エラーコード（`WIRE_REQ8`）にする: 設定を読んでも、何の規則かが、分からない
-     * @adr.alternative `@configurable` を解釈して、鍵と規則の表を出すプラグインを作る: 表は、十行で、プラグイン一つと、その
+     * @adr.alternative `@configurable` を解釈して、鍵と規則の表を出すプラグインを作る: 表は、十数行で、プラグイン一つと、その
      *   仕様とテストが増える
      */
     @adr.proposed
@@ -148,49 +105,6 @@ namespace hozo.decisions.lint {
      */
     @adr.proposed
     LINT_ADR4;
-
-    /**
-     * 仕様と、設定の単位（`[[emit]]`）を突き合わせる規則のうち、診断が、仕様の位置を指すもの（`CFG_REQ2`、`CFG_REQ19`）は、
-     * リンターが持つ。
-     *
-     * - リンターは、出力の単位（`hozo.lint.Emitting`）を、引数で受け取る: 単位ごとの、名前空間、対象のファイル、対応しない
-     *   デコレータと、設定が解釈するデコレータ。
-     * - 単位ごとに、対象の宣言に付けたデコレータを、葉が、一度だけ求め、規則ごとの判定は、そこから選ぶ（段 `targeted`）。
-     * - どちらの規則も、既定の重要度は、warning で、設定の `[lint]` で変えられる（鍵 `unsupported-decorator`、
-     *   `uninterpreted-decorator`）。
-     * - 二つの単位が、同じ宣言を対象にしても、同じ位置の、同じ規則の誤りは、一度だけ返す: 直す所は、デコレータを付けた一か所。
-     *
-     * @adr.context リンターは、IR だけを受け取っていた（決定 LINT_ADR1）。この二つの規則は、デコレータを付けた位置を指し、
-     *   型を付け、名前を解決して見つかる矛盾ではない。単位の、対象のファイルと、トランスパイラの申告は、設定のツールと、
-     *   コマンドラインが、すでに求めている（決定 CONFIG_ADR7、CONFIG_ADR8）。
-     * @adr.consequence リンターを呼ぶ側は、設定とマニフェストから求めた、出力の単位を渡す。単位のない呼び方では、この段は、誤りを
-     *   作らない。判定の葉が受け取る単位は、IR の単位か、出力の単位（段 `targeted`）。リンターは、設定のファイルも、マニフェストも、読まない。
-     * @adr.alternative 設定のツールが、IR を受け取って確かめる: 設定のツールが、IR の歩き方を持ち、位置のある診断の重要度の設定
-     *   （`[lint]`）を、リンターと別に持つことになる
-     * @adr.alternative コマンドラインの葉が確かめる: 規則の判定が、ツールの外に出て、設計から、どの規則を誰が出すかが、読めない
-     */
-    @adr.amends(Decision000.LINT_ADR1, Decision000.LINT_ADR2)
-    @adr.proposed
-    LINT_ADR5;
-
-    /**
-     * 既定の重要度が error の規則も、反したままで IR が壊れないなら、設定で重要度を変えられる。
-     *
-     * - 当たるのは、IR としては正しいが、避ける書き方を止める規則。最初の規則は、`WIRE_REQ21`（鍵
-     *   `predicate-match-in-exception`）。
-     * - 書き方は、既定が warning の規則と同じ: 規則のケースに `@configurable(鍵, "error")` を付ける。
-     * - 反したままでは IR が壊れる規則は、`@configurable` を付けず、error のまま。
-     *
-     * @adr.context 設定で変えられる規則は、既定の重要度が warning の規則だけだった（決定 LINT_ADR3）: error の規則を切ると、
-     *   壊れた IR が、プラグインに渡るため。避ける書き方を error で止める規則は、切っても、IR は壊れない。
-     * @adr.consequence 重要度を下げた仕様は、IR のまま、トランスパイラに渡る。その書き方を出力できないトランスパイラは、
-     *   自分の診断で断る。
-     * @adr.alternative 既定を warning にする: 避ける書き方が、既定の設定で、出力まで進む
-     * @adr.alternative 変えられない error にする: その書き方を出力できるトランスパイラがあっても、利用者は、使えない
-     */
-    @adr.amends(Decision000.LINT_ADR3)
-    @adr.proposed
-    LINT_ADR6;
 
     /**
      * 名前を宣言する所についての誤り（`WIRE_REQ4`、`WIRE_REQ8`、`WIRE_REQ12`）の位置は、名前ではなく、宣言した所: `val` の文、

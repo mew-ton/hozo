@@ -297,7 +297,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validAccepted、hozo.analyzer.targetDiagnostics、hozo.analyzer.parse
     fn analyzer_req25(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req26 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ26: op `analyze` は、仕様に誤りがあっても、IR（`language.ir.Program`）と、診断を返す（決定 ANALYZER_ADR19）。診断は、op
-    /// `parse` が返すものと同じ（決定 ANALYZER_ADR20）。
+    /// `parse` が返すものと同じ。
     /// 指している設計: hozo.analyzer.analyze
     fn analyzer_req26(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req27 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ27: IR の全体（`language.ir.Program`）は、次のとおりに組む。

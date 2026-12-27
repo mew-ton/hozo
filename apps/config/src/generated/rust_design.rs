@@ -32,7 +32,7 @@ pub trait Requirements {
     /// - 設定のファイルがないときと、TOML として読めないときも、空。
     /// - `plugin_dirs` の要素は、プロジェクトのルートからの相対パス。`/` で始まる要素（絶対パス）は、拒否する（決定
     ///   CONFIG_ADR13）: 要素ごとに、診断（`CFG_REQ3`）を一つ返し、その要素は、`Loaded.pluginDirs` に入れない。
-    /// - `plugin_dirs` の要素は、パスの綴りを畳む（決定 CONFIG_ADR12）: `/` で分けた要素のうち、空のものと `.` を落とし、
+    /// - `plugin_dirs` の要素は、パスの綴りを畳む: `/` で分けた要素のうち、空のものと `.` を落とし、
     ///   `<名前>/..` を消す。頭の `..` は、残す。要素が残らなければ、`.`。`./plugins/`、`sub/../plugins` は、どちらも
     ///   `plugins`。
     /// 指している設計: hozo.config.load
@@ -108,7 +108,7 @@ pub trait Requirements {
     /// - 解析に渡すプロジェクトは、葉 `readable` が返すもの（op `others`）。
     /// - メッセージは、輪なら、輪の上のディレクトリを、読めない相手なら、その相手と、読めない元のプロジェクトのディレクトリを、
     ///   `Reach` の綴りで含む。
-    /// - たどって、ファイルを読むのは、呼ぶ側（決定 CONFIG_ADR6）。
+    /// - たどって、ファイルを読むのは、呼ぶ側。
     /// 指している設計: hozo.config.ringed、hozo.config.stuck、hozo.config.misread、hozo.config.others
     fn config_req16(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req17 は、要求 hozo.config.Requirement.CONFIG_REQ17: `hozo.toml` に書ける鍵は、決まっている。ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返す。書ける鍵の値は、
@@ -231,7 +231,7 @@ pub trait Requirements {
     /// - op `units` は、使える単位ごとに、ちょうど一つに決まったベース（`Target.base`）を返す。
     /// 指している設計: hozo.config.targets、hozo.config.outcome、hozo.config.units、hozo.config.homes、hozo.config.housed
     fn config_req32(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req33 は、要求 hozo.config.Requirement.CONFIG_REQ33: マニフェストの中身を確かめ、次のどれかに当たるマニフェストは、診断にして、プラグインに数えない（決定 CONFIG_ADR10）。
+    /// config_req33 は、要求 hozo.config.Requirement.CONFIG_REQ33: マニフェストの中身を確かめ、次のどれかに当たるマニフェストは、診断にして、プラグインに数えない。
     /// マニフェスト一つに、診断は一つで、表の上の行が先。診断のファイルは、そのマニフェスト。
     ///
     /// | 中身 | 判定 | 診断 |
