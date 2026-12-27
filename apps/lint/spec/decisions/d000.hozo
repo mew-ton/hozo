@@ -6,8 +6,8 @@ namespace hozo.decisions.lint {
   /** 作り直す hozoc の、リンター（apps/lint）の決定 */
   export classify Decision000 of never {
     /**
-     * リンターの op `hozo.lint.lint` は、IR（`language.ir.Program`）と、配線の本体の上限（`hozo.lint.Limits`）と、規則の重さの設定
-     * （`hozo.lint.Setting` の並び）を受け取り、規則に反する所を、診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
+     * リンターの op `hozo.lint.lint` は、IR（`language.ir.Program`）と、配線の本体の上限（`hozo.lint.Limits`）と、規則の重要度の設定
+     * （`hozo.lint.Setting` の並び）と、出力の単位（`hozo.lint.Emitting`）を受け取り、規則に反する所を、診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
      *
      * - 確かめるのは、型を付け、名前を解決しても、見つからない誤りの規則: 宣言の規則と、配線の本体の規則。IR から読む。
      * - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型を付け、名前を解決して見つかる矛盾の規則は、確かめない: IR を作る側が、
@@ -15,11 +15,11 @@ namespace hozo.decisions.lint {
      *   `as` の前など）を持たないので、その矛盾には、IR から読めないものがある。
      * - リンターが確かめる規則に反する仕様からも、IR を作れることが、要る: IR は、規則に反する所（重なるケース名など）を、書いた
      *   ままに持つ。
-     * - 上限の値と、規則の重さを、設定のファイルから読むのは、設定のツール。
+     * - 上限の値と、規則の重要度を、設定のファイルから読むのは、設定のツール。
      *
      * ```hozo
      * namespace hozo.lint {
-     *   export fn lint(program: language.ir.Program, limits: Limits, settings: Setting[]): hozo.common.Diagnostic[];
+     *   export fn lint(program: language.ir.Program, limits: Limits, settings: Setting[], emitting: Emitting): hozo.common.Diagnostic[];
      * }
      * ```
      *
@@ -37,14 +37,14 @@ namespace hozo.decisions.lint {
     LINT_ADR1;
 
     /**
-     * 設定で重さを変えられる規則は、反したままでも IR が壊れない規則で、分類 `hozo.lint.Rule` のケースに、デコレータ
-     * `@hozo.lint.configurable(鍵, 既定の重さ)` を付ける。付いていない規則の重さは、error で、変えられない。鍵は、規則の中身を
+     * 設定で重要度を変えられる規則は、反したままでも IR が壊れない規則で、分類 `hozo.lint.Rule` のケースに、デコレータ
+     * `@hozo.lint.configurable(鍵, 既定の重要度)` を付ける。付いていない規則の重要度は、error で、変えられない。鍵は、規則の中身を
      * 言う、小文字と `-` の名前。
      *
-     * - 重さは、`off`（診断にしない）、`warning`、`error` の三つ（`hozo.lint.Level`）。
-     * - 既定の重さが error でも、IR としては正しいが避ける書き方を止める規則は、変えられる: `@configurable(鍵, "error")`
+     * - 重要度は、`off`（診断にしない）、`warning`、`error` の三つ（`hozo.lint.Level`）。
+     * - 既定の重要度が error でも、IR としては正しいが避ける書き方を止める規則は、変えられる: `@configurable(鍵, "error")`
      *   （`WIRE_REQ21`、鍵 `predicate-match-in-exception`）。
-     * - `@configurable` は、`@hint`: コードを出さない。鍵と既定の重さから、規則の重さを決めるのは、葉 `reported` の実装。
+     * - `@configurable` は、`@hint`: コードを出さない。鍵と既定の重要度から、規則の重要度を決めるのは、葉 `reported` の実装。
      * - 設定のファイルの、どこに、どう書くかは、設定のツールが決める。リンターは、読み終えた設定
      *   （`hozo.lint.Setting` の並び）を受け取る。
      *
@@ -59,9 +59,9 @@ namespace hozo.decisions.lint {
      * }
      * ```
      *
-     * @adr.context 規則のテストの例（`apps/lint/tests/rules/`）で、重さが warning の規則は、切っても、IR が壊れない規則（書き方の勧めと、
-     *   多めに書いた節）。重さが error の規則には、反したままでは、プラグインが出力を作れないものがある。
-     * @adr.consequence 利用者は、プロジェクトごとに、勧めの規則を、切るか、error に上げられる。既定が error の規則の重さを
+     * @adr.context 規則のテストの例（`apps/lint/tests/rules/`）で、重要度が warning の規則は、切っても、IR が壊れない規則（書き方の勧めと、
+     *   多めに書いた節）。重要度が error の規則には、反したままでは、プラグインが出力を作れないものがある。
+     * @adr.consequence 利用者は、プロジェクトごとに、勧めの規則を、切るか、error に上げられる。既定が error の規則の重要度を
      *   下げた仕様は、IR のまま、トランスパイラに渡り、その書き方を出力できないトランスパイラは、自分の診断で断る。変えられる規則は、規則の分類の
      *   宣言から読める。鍵と規則の対応は、`@configurable` と、葉 `reported` の実装の二か所にあり、合っていることは、
      *   葉の単体テストが見張る。
@@ -96,7 +96,7 @@ namespace hozo.decisions.lint {
      * 読む側を確かめるとき、`b.item` は、診断にならない。`a.f` の引数の型 `b.Item` は、IR から引いて、読む。
      *
      * @adr.context IR は、読む側の宣言と、別のプロジェクトの宣言を、同じ形で持つ（決定 ANALYZER_ADR38）。リンターが受け取る
-     *   上限と、規則の重さの設定は、読む側の設定のもの（決定 LINT_ADR1）。別のプロジェクトは、自分の設定で、確かめる。
+     *   上限と、規則の重要度の設定は、読む側の設定のもの（決定 LINT_ADR1）。別のプロジェクトは、自分の設定で、確かめる。
      * @adr.consequence 別のプロジェクトに、リンターの規則に反する所があっても、読む側の診断は、変わらない。その所は、
      *   別のプロジェクトを確かめたときに、診断になる。
      * @adr.alternative 別のプロジェクトの宣言も、読む側の設定で確かめる: 別のプロジェクトが切った規則が、読む側では、診断になる

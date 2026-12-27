@@ -52,7 +52,6 @@ namespace hozo.decisions.plugin_host {
      * @adr.alternative `ask` に、応答から `coverage` の要求を作る仕事を持たせる: テストの対応表を読むことが、`apps/plugin-host` に入る
      */
     @adr.proposed
-    @adr.amends(Decision000.PLUGINHOST_ADR1)
     PLUGINHOST_ADR3;
   }
 }
