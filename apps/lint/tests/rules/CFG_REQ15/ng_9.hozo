@@ -1,0 +1,13 @@
+// CFG_REQ15: 配線が指す型の中の型も、出力が使う宣言（既定の設定: 単位は a と b）
+namespace a {
+  fn take(in: b.In);
+  fn f(id: string) {
+    take({ token: { id: id } });
+  }
+}
+namespace b {
+  export model In { token: c.Token; }
+}
+namespace c {
+  export model Token { id: string; }
+}

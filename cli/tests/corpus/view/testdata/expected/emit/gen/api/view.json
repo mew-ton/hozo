@@ -13871,6 +13871,14 @@
               {
                 "decl": "api.PublicUser",
                 "namespace": "api"
+              },
+              {
+                "decl": "api.UserId",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Attrs",
+                "namespace": "api"
               }
             ],
             "exported": false,
@@ -14187,6 +14195,18 @@
               {
                 "decl": "api.GetUserInput",
                 "namespace": "api"
+              },
+              {
+                "decl": "api.UserId",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Attrs",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Token",
+                "namespace": "api"
               }
             ],
             "exported": false,
@@ -14375,6 +14395,14 @@
             "uses": [
               {
                 "decl": "api.PublicUser",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.UserId",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Attrs",
                 "namespace": "api"
               }
             ],
@@ -14656,6 +14684,10 @@
               },
               {
                 "decl": "api.Unauthorized",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Attrs",
                 "namespace": "api"
               }
             ],
@@ -15124,6 +15156,10 @@
               },
               {
                 "decl": "api.PublicUser",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Attrs",
                 "namespace": "api"
               }
             ],
@@ -15908,6 +15944,18 @@
               },
               {
                 "decl": "api.LoginInput",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Token",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.UserId",
+                "namespace": "api"
+              },
+              {
+                "decl": "api.Credentials",
                 "namespace": "api"
               }
             ],

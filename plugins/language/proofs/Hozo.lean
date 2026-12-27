@@ -10,6 +10,7 @@ import Hozo.Proofs.Missing
 import Hozo.Proofs.Normal
 import Hozo.Proofs.Types
 import Hozo.Proofs.Union
+import Hozo.Proofs.Uses
 import Hozo.Proofs.Wiring
 
 /-!

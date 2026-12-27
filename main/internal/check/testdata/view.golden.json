@@ -987,6 +987,10 @@
               {
                 "decl": "server.LogoutInput",
                 "namespace": "server"
+              },
+              {
+                "decl": "server.Token",
+                "namespace": "server"
               }
             ],
             "exported": true,

@@ -20029,8 +20029,30 @@ impl Requirements for Analyzer {
                     uses_of(&program, "a.leaf"),
                     used(&[("b.M", "b"), ("b.N", "b"), ("b.Gone", "b")])
                 );
-                assert_eq!(uses_of(&program, "a.f"), used(&[("b.E", "b"), ("c.Kind", "c")]));
+                assert_eq!(uses_of(&program, "a.f"), used(&[("b.E", "b"), ("c.Kind", "c"), ("b.N", "b")]));
                 assert_eq!(uses_of(&program, "a.h"), used(&[("b.N", "b")]));
+            },
+        );
+        t.case(
+            "配線は、最後に、指した型と例外の中の型を、その先まで辿って数える。同じ名前空間の型の中も。本体のない op は、辿らない",
+            || {
+                let own = "namespace a {\n  model Own { ms: d.In[]; }\n  model Two { table: d.Table; pick: d.Pick?; }\n  fn leaf(own: Own);\n  fn wired(own: Own) {\n    leaf(own);\n  }\n  fn both(two: Two) {\n    d.risky();\n  }\n}\nnamespace d {\n  export model In { m: b.M; more: In?; }\n  export model Table { [key: string]: b.N; }\n  export union Pick { Id: Code; Whole: b.M; }\n  export scalar Code extends Root;\n  export scalar Root extends string;\n  export model Shape { note: string; }\n  export exception Broken(note: string): Shape {\n    return { note: note };\n  }\n  export fn risky(): throws Broken;\n}\n";
+                let program = clean_ir(&format!("{own}{TYPES}"));
+                assert_eq!(uses_of(&program, "a.leaf"), used(&[]));
+                assert_eq!(uses_of(&program, "a.wired"), used(&[("d.In", "d"), ("b.M", "b")]));
+                assert_eq!(
+                    uses_of(&program, "a.both"),
+                    used(&[
+                        ("d.Broken", "d"),
+                        ("d.Table", "d"),
+                        ("d.Pick", "d"),
+                        ("d.Shape", "d"),
+                        ("b.N", "b"),
+                        ("d.Code", "d"),
+                        ("b.M", "b"),
+                        ("d.Root", "d"),
+                    ])
+                );
             },
         );
         t.case(
