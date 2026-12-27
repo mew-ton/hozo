@@ -50,9 +50,10 @@ const transpilersAll = "all"
 
 // sampleProject はサンプル一つ。
 type sampleProject struct {
-	hozoc string // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる。CONTRIBUTING.md「走らせる hozoc」）
-	name  string
-	dir   string // サンプルのルート（tests/ からの相対パス）
+	hozoc   string        // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる。CONTRIBUTING.md「走らせる hozoc」）
+	command *hozocCommand // 走らせる hozoc のコマンド
+	name    string
+	dir     string // サンプルのルート（tests/ からの相対パス）
 
 	// specOnly は、sample.json の "specOnly": 仕様だけのサンプル（期待する出力を持たないと、サンプルが申告している）。
 	// 真なら、transpilers は書けず、hozo.toml に出力の単位（[[emit]]）を置けない。確かめるのは check だけ。
@@ -662,6 +663,7 @@ func TestSamples(t *testing.T) {
 				t.Run(name, func(t *testing.T) {
 					s := loadSample(t, name)
 					s.hozoc = c.bin
+					s.command = c
 					t.Run("check", s.testCheck)
 					if s.specOnly {
 						return
@@ -889,13 +891,13 @@ func (s *sampleProject) testMaps() []string {
 
 // testTests は、求めるテストが走ったかを、カバレッジと突き合わせられること（main/spec/cli.hozo の confirmTests、tests/samples/README.md
 // 「テスト」）。サンプルのモジュールで、カバレッジを取りながらテストを走らせ、サンプルのディレクトリ（期待する出力が、置き場に
-// ある）で hozoc tests を走らせる。hozoc は、何も書き出さない。
+// ある）で、突き合わせるコマンド（`hozoc-old tests`、`hozoc coverage-analyze`）を走らせる。hozoc は、何も書き出さない。
 //
 //   - all: すべてのテストを走らせたカバレッジで、終了コード 0。ran が、期待する出力の対応表のテストのすべて。
 //   - missing: sample.json の tests.skip の Go のテストを除いて走らせたカバレッジ（口を渡す一行を、書かなかったのと同じ）で、
 //     終了コード 4。走っていないと名指しされるテストが、ちょうど tests.missing。
 func (s *sampleProject) testTests(t *testing.T) {
-	const what = "hozoc tests を、このサンプルに掛けられない"
+	const what = "カバレッジとの突き合わせを、このサンプルに掛けられない"
 	s.skipIfAhead(t, what)
 	s.skipIfBlocked(t, what)
 	// まだないトランスパイラのうち、期待する出力に対応表を持つものと、サンプルのディレクトリに代役を置く必要があるもの（サンプルの中の、
@@ -962,49 +964,35 @@ func (s *sampleProject) testTests(t *testing.T) {
 	}
 	t.Run("all", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		code := hozocMainEnv(s.hozoc, s.dir, env, []string{"tests", "--coverage", cover(t, ""), "--format=json"}, &stdout, &stderr)
+		code := hozocMainEnv(s.hozoc, s.dir, env, s.command.coverageArgs(cover(t, "")), &stdout, &stderr)
 		if code != 0 {
-			t.Fatalf("hozoc tests が終了コード %d で終わった（want 0: 求めるテストが、すべて走っている）:\n%s%s", code, stdout.String(), stderr.String())
+			t.Fatalf("終了コード %d で終わった（want 0: 求めるテストが、すべて走っている）:\n%s%s", code, stdout.String(), stderr.String())
 		}
-		var result struct {
-			Ran []string `json:"ran"`
+		ran, err := s.command.ranTests(stdout.Bytes())
+		if err != nil {
+			t.Fatalf("出力を読めない: %v\n%s", err, stdout.String())
 		}
-		if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
-			t.Fatalf("hozoc tests の出力が JSON でない: %v\n%s", err, stdout.String())
+		sort.Strings(ran)
+		if strings.Join(ran, "\n") != strings.Join(want, "\n") {
+			t.Errorf("走ったと言ったテストが、期待する出力の対応表のテストと違う:\n got:\n  %s\nwant:\n  %s", strings.Join(ran, "\n  "), strings.Join(want, "\n  "))
 		}
-		sort.Strings(result.Ran)
-		if strings.Join(result.Ran, "\n") != strings.Join(want, "\n") {
-			t.Errorf("走ったと言ったテストが、期待する出力の対応表のテストと違う:\n got:\n  %s\nwant:\n  %s", strings.Join(result.Ran, "\n  "), strings.Join(want, "\n  "))
-		}
-		t.Logf("%d tests ran", len(result.Ran))
+		t.Logf("%d tests ran", len(ran))
 	})
 	t.Run("missing", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		code := hozocMainEnv(s.hozoc, s.dir, env, []string{"tests", "--coverage", cover(t, s.tests.Skip), "--format=json"}, &stdout, &stderr)
+		code := hozocMainEnv(s.hozoc, s.dir, env, s.command.coverageArgs(cover(t, s.tests.Skip)), &stdout, &stderr)
 		if code != 4 {
-			t.Fatalf("hozoc tests が終了コード %d で終わった（want 4: TestsNotRun）:\n%s%s", code, stdout.String(), stderr.String())
+			t.Fatalf("終了コード %d で終わった（want 4: TestsNotRun）:\n%s%s", code, stdout.String(), stderr.String())
 		}
-		var failure struct {
-			Error string `json:"error"`
-			Value struct {
-				Diagnostics []struct {
-					Severity string `json:"severity"`
-					Code     string `json:"code"`
-					Message  string `json:"message"`
-				} `json:"diagnostics"`
-			} `json:"value"`
-		}
-		if err := json.Unmarshal(stderr.Bytes(), &failure); err != nil || failure.Error != "hozo.compiler.TestsNotRun" {
-			t.Fatalf("hozoc tests の例外が hozo.compiler.TestsNotRun でない: %v\n%s", err, stderr.String())
+		errors, err := s.command.testErrors(stderr.Bytes())
+		if err != nil {
+			t.Fatalf("例外を読めない: %v\n%s", err, stderr.String())
 		}
 		var named []string
-		for _, d := range failure.Value.Diagnostics {
-			if d.Severity != "error" {
-				continue
-			}
-			label, _, ok := strings.Cut(strings.TrimPrefix(d.Message, "求めるテスト "), " が、")
-			if d.Code != "TESTS_REQ1" || !strings.HasPrefix(d.Message, "求めるテスト ") || !ok {
-				t.Errorf("TESTS_REQ1 でない error: %s: %s", d.Code, d.Message)
+		for _, d := range errors {
+			label, _, ok := strings.Cut(strings.TrimPrefix(d.message, "求めるテスト "), " が、")
+			if d.code != "TESTS_REQ1" || !strings.HasPrefix(d.message, "求めるテスト ") || !ok {
+				t.Errorf("TESTS_REQ1 でない error: %s: %s", d.code, d.message)
 				continue
 			}
 			named = append(named, label)
@@ -1160,4 +1148,74 @@ func (s *sampleProject) emit(t *testing.T) map[string][]byte {
 		delete(got, p)
 	}
 	return got
+}
+
+// coverageArgs は、カバレッジのファイル file を、求めるテストと突き合わせる引数。
+func (c *hozocCommand) coverageArgs(file string) []string {
+	if c.cargo {
+		return []string{"coverage-analyze", "--coverage", file}
+	}
+	return []string{"tests", "--coverage", file, "--format=json"}
+}
+
+// ranTests は、成功の標準出力から、走ったテストを読む。
+func (c *hozocCommand) ranTests(stdout []byte) ([]string, error) {
+	if c.cargo {
+		var ran []string
+		for _, line := range strings.Split(string(stdout), "\n") {
+			if name, ok := strings.CutPrefix(line, "ran: "); ok {
+				ran = append(ran, name)
+			}
+		}
+		return ran, nil
+	}
+	var result struct {
+		Ran []string `json:"ran"`
+	}
+	err := json.Unmarshal(stdout, &result)
+	return result.Ran, err
+}
+
+// testError は、error の診断の、エラーコードと、メッセージ。
+type testError struct{ code, message string }
+
+// testErrors は、終了コード 4 の標準エラーから、error の診断を読む。
+func (c *hozocCommand) testErrors(stderr []byte) ([]testError, error) {
+	var errors []testError
+	if c.cargo {
+		for _, line := range strings.Split(string(stderr), "\n") {
+			_, rest, ok := strings.Cut(line, ": error[")
+			if !ok {
+				continue
+			}
+			code, message, ok := strings.Cut(rest, "]: ")
+			if !ok {
+				return nil, fmt.Errorf("診断の行でない: %s", line)
+			}
+			errors = append(errors, testError{code, message})
+		}
+		return errors, nil
+	}
+	var failure struct {
+		Error string `json:"error"`
+		Value struct {
+			Diagnostics []struct {
+				Severity string `json:"severity"`
+				Code     string `json:"code"`
+				Message  string `json:"message"`
+			} `json:"diagnostics"`
+		} `json:"value"`
+	}
+	if err := json.Unmarshal(stderr, &failure); err != nil {
+		return nil, err
+	}
+	if failure.Error != "hozo.compiler.TestsNotRun" {
+		return nil, fmt.Errorf("例外が hozo.compiler.TestsNotRun でない: %s", failure.Error)
+	}
+	for _, d := range failure.Value.Diagnostics {
+		if d.Severity == "error" {
+			errors = append(errors, testError{d.Code, d.Message})
+		}
+	}
+	return errors, nil
 }
