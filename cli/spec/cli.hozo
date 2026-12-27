@@ -74,8 +74,8 @@ namespace hozo.cli {
      * - 別のプロジェクトの仕様のファイルは、そのディレクトリを起点に、読む側と同じに選ぶ（配線 `specFiles`）。
      * - 解析に渡すプロジェクトと、輪の診断、読めない相手の診断は、`hozo.config.others` が決める。解析が、読めないと返した
      *   プロジェクト（`hozo.analyzer.Analysis.unreadable`）は、`hozo.config.misread` が、診断にする（配線 `checked`）。
-     * - 別のプロジェクトの設定のうち、使うのは、`sources`、`imports`、`plugin_dirs`、`projects`。語彙と、リンターの設定は、
-     *   読む側のものを使う。別のプロジェクトのマニフェストは、読まない。
+     * - 別のプロジェクトの設定のうち、解析に使うのは、`sources`、`imports`、`plugin_dirs`、`projects`。語彙と、リンターの設定は、
+     *   読む側のものを使う。別のプロジェクトの単位を使うのは、`Requirement.CLI_REQ15` と `Requirement.CLI_REQ18`。
      */
     CLI_REQ14;
 
