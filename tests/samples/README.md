@@ -48,7 +48,7 @@ tests/samples/<名前>/
 
 ## テスト
 
-`tests/samples_test.go` の `TestSamples` が `tests/samples/*/sample.json` を自動検出し、次を検証します（仕様だけのサンプルは `check` のみ）。
+`tests/samples_test.go` の `TestSamples` が `tests/samples/*/sample.json` を自動検出し、`hozoc-old` と `hozoc` のそれぞれで、次を検証します（仕様だけのサンプルは `check` のみ。`tests` は、コマンド `hozoc tests` を持つ `hozoc-old` だけ）。
 
 | サブテスト | 検証内容 |
 |---|---|
