@@ -35,7 +35,7 @@ var (
 	languageRust  = []string{filepath.Join("plugins", "language", "rust", "src", "generated"), filepath.Join("plugins", "language", "rust", "src", "plugin")}
 	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli", mainDir}
 	// rustProjects は依存される側が先になる順序。
-	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), filepath.Join("apps", "lint"), filepath.Join("apps", "plugin-host"), filepath.Join("apps", "transpile"), "cli"}
+	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), filepath.Join("apps", "lint"), filepath.Join("apps", "plugin-host"), filepath.Join("apps", "transpile"), filepath.Join("apps", "coverage"), "cli"}
 )
 
 // user は生成物を差し替えた想定でビルド検証する対象モジュールとパッケージ。
