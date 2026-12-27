@@ -10443,6 +10443,12 @@ impl Requirements for Analyzer {
 
     fn analyzer_req31(&self, t: &mut Suite) {
         t.case(
+            "`extends` を二つ以上辿った先が、代わりに写る model も、`override` を診断にしない",
+            || {
+                assert_eq!(marked("namespace a {\n  model D extends Lost { extra: int; }\n  model Deep extends D { override id: string; }\n}\n"), marks(&[("RES_REQ1", "Lost")]));
+            },
+        );
+        t.case(
             "`extends` を辿ると、自分に戻る model: 循環の中の model それぞれが、TYPE_REQ10。位置は、`extends` の先の名前",
             || {
                 assert_diagnostics(
@@ -17958,6 +17964,12 @@ impl Requirements for Analyzer {
 
     fn analyzer_req79(&self, t: &mut Suite) {
         t.case(
+            "`extends` を辿った先が、代わりに写る model は、どの名前の要素も辿れる。書いたフィールドの先は、診断にする",
+            || {
+                assert_eq!(marked("namespace a {\n  model D extends Lost { extra: int; }\n  model Deep extends D { more: int; }\n  fn plain(x: string);\n  fn f(d: Deep?) {\n    plain(d.zip.zap);\n    plain(d.extra.y);\n  }\n}\n"), marks(&[("RES_REQ1", "Lost"), ("RES_REQ3", "y")]));
+            },
+        );
+        t.case(
             "辿れない要素は RES_REQ3（位置は、辿れない最初の要素。値一つにつき、一つ）: model にないフィールド、model でない型（核の型、並び、scalar、union、インデックスの model、`unknown`、ambient の型）の先。省略できる model と、絞り込んだ型は、中の model から辿る。state と ambient の値、型を決めた `val` も",
             || {
                 assert_eq!(marked("namespace a {\n  model M { id: string; sub: N; opt: N?; subs: N[]; bad: Nope; }\n  model N { n: int; }\n  model Idx { [k: string]: N; }\n  scalar Email extends string;\n  ambient scalar Tree;\n  union U { One: M; Two: N; }\n  classify K of M { A; B; }\n  classify W of U { IsM: U as M; IsN: U as N; }\n  exception Lost(m: M);\n  exception Gone(m: M);\n  exception Odd(m: N);\n  exception Away(m: M);\n  classify Why of any exception { L: any exception as Lost | Gone; O: any exception as Away | Odd; Rest: any exception as else; }\n  state rows: list<M>;\n  state cur: nullable<M>;\n  ambient root: M;\n  fn one(m: M): M;\n  fn bad(): Nope;\n  fn raw(): unknown;\n  fn tree(): Tree;\n  fn take(x: unknown): void;\n  fn takeO(x: unknown?): void;\n  fn three(a: unknown, s: string, b: unknown): void;\n  fn run(m: M, mo: M?, ms: M[], e: Email, u: U, i: Idx, ka: M on K.A): void {\n    take(m.sub.n);\n    takeO(mo.sub.n);\n    takeO(m.opt.n);\n    take(m.zz);\n    take(m.sub.zz);\n    take(m.id.zz);\n    take(m.zz.yy);\n    take(mo.zz);\n    take(ms.id);\n    take(e.zz);\n    take(u.id);\n    take(i.k);\n    take(ka.zz);\n    take(m.subs.n);\n    take(m.opt.zz);\n    takeO(cur.id);\n    take(cur.zz);\n    take(rows.zz);\n    take(a.rows.zz);\n    take(root.sub.n);\n    take(root.sub.zz);\n    val w = one(m);\n    take(w.zz);\n    val r = raw();\n    take(r.name);\n    val t = tree();\n    take(t.id);\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "id"), ("RES_REQ3", "zz"), ("RES_REQ3", "id"), ("RES_REQ3", "k"), ("RES_REQ3", "zz"), ("RES_REQ3", "n"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "name"), ("RES_REQ3", "id")]));
@@ -19848,6 +19860,24 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req74(&self, t: &mut Suite) {
+        t.case(
+            "`extends` を辿った先が、代わりに写る model のレコードは、`fields` にない項目を、診断にしない。書いたフィールドの値は、確かめる",
+            || {
+                assert_eq!(marked("namespace a {\n  model D extends Lost { extra: int; }\n  model Deep extends D { more: int; }\n  fn t(d: Deep);\n  fn f() {\n    t({ extra: 1, more: 2, zip: 3 });\n    t({ extra: \"x\", more: 2 });\n  }\n}\n"), marks(&[("RES_REQ1", "Lost"), ("TYPE_REQ4", "\"x\"")]));
+            },
+        );
+        t.case(
+            "代わりに届く union は、二つ以上のアームに当てはまっても、診断にしない。どのアームにも当てはまらなければ、診断にする",
+            || {
+                assert_eq!(marked("namespace a {\n  model P { k: Lost; }\n  model Q { k: string; }\n  model R extends Lost { k: string; }\n  union Direct { One: P; Two: Lost; }\n  union Deep { One: P; Two: Q; }\n  union Open { One: Q; Two: R; }\n  fn direct(u: Direct);\n  fn deep(u: Deep);\n  fn open(u: Open);\n  fn f() {\n    direct({ k: \"x\" });\n    direct(3);\n    direct({ z: 1 });\n    deep({ k: \"x\" });\n    deep({ j: 4 });\n    open({ k: \"x\" });\n    open({ k: \"x\", zip: 1 });\n    open(5);\n  }\n}\n"), marks(&[("RES_REQ1", "Lost"), ("RES_REQ1", "Lost"), ("RES_REQ1", "Lost"), ("TYPE_REQ4", "{ j: 4 }"), ("TYPE_REQ4", "5")]));
+            },
+        );
+        t.case(
+            "アームの `as` の型が、代わりなら、その中の対象の値は、診断にしない",
+            || {
+                assert_eq!(marked("namespace a {\n  classify C of string? { Some: string? as Lost; Absent: string? as none; }\n  fn plain(x: string);\n  fn f(x: string?) {\n    match (x by C) {\n      Some => plain(x);\n      Absent => none;\n    }\n  }\n}\n"), marks(&[("RES_REQ1", "Lost")]));
+            },
+        );
         t.case(
             "引数の値が、受ける側の型に当てはまらない: 位置は、その値。scalar の位置の、リテラルと、核の型か、リテラルの型の値は TYPE_REQ1（省略できる scalar も）。ほかは TYPE_REQ4",
             || {
