@@ -74,6 +74,19 @@ type FallbackCase struct {
 	Then func(t *testing.T, got string, err error)
 }
 
+// AllCases は、op app.all の、結果ごとのケース。結果の数だけ、メソッドがある。
+type AllCases interface {
+	// OK は、正常に終わるケース。
+	OK() AllCase
+}
+
+// AllCase は、op app.all の、ケース一つ: 渡す引数と、足りない確かめ。
+type AllCase struct {
+	Ids []string
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
+	Then func(t *testing.T, got []string, err error)
+}
+
 // NoteCases は、op app.note の、結果ごとのケース。結果の数だけ、メソッドがある。
 type NoteCases interface {
 	// OK は、正常に終わるケース。
@@ -94,6 +107,7 @@ type LeafCases interface {
 	Soft() SoftCases
 	Load() LoadCases
 	Fallback() FallbackCases
+	All() AllCases
 	Note() NoteCases
 }
 
@@ -210,6 +224,19 @@ func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 		t.Run("OK", func(t *testing.T) {
 			k := cases.OK()
 			got, err := leaves.Fallback(context.Background(), k.Id)
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if k.Then != nil {
+				k.Then(t, got, err)
+			}
+		})
+	})
+	t.Run("app.all", func(t *testing.T) {
+		cases := c.All()
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			got, err := leaves.All(context.Background(), k.Ids)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
 			}

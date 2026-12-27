@@ -16,6 +16,7 @@ type LeavesFake struct {
 	Soft     runtime.FakeVoid[struct{ Text string }]
 	Load     runtime.Fake[struct{ Id string }, string]
 	Fallback runtime.Fake[struct{ Id string }, string]
+	All      runtime.Fake[struct{ Ids []string }, []string]
 	Note     runtime.FakeVoid[struct{ Text string }]
 }
 
@@ -41,6 +42,10 @@ func (o leavesFake) Load(ctx context.Context, id string) (string, error) {
 
 func (o leavesFake) Fallback(ctx context.Context, id string) (string, error) {
 	return o.f.Fallback.Call(struct{ Id string }{id}, func() (string, error) { return o.impl.Fallback(ctx, id) })
+}
+
+func (o leavesFake) All(ctx context.Context, ids []string) ([]string, error) {
+	return o.f.All.Call(struct{ Ids []string }{ids}, func() ([]string, error) { return o.impl.All(ctx, ids) })
 }
 
 func (o leavesFake) Note(ctx context.Context, text string) error {

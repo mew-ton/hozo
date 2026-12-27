@@ -159,6 +159,7 @@ func (o *ops) Either(ctx context.Context, id string) (string, error) {
 func (o *ops) Each(ctx context.Context, ids []string) ([]string, error) {
 	var got []string
 	for _, id := range ids {
+		kept := len(got)
 		// try
 		if caught := func(ctx context.Context) error {
 			one, err := o.Load(ctx, id)
@@ -173,6 +174,7 @@ func (o *ops) Each(ctx context.Context, ids []string) ([]string, error) {
 			if !errors.As(caught, &e) {
 				return nil, caught
 			}
+			got = got[:kept:kept]
 			// match (e by app.Closed)
 			switch e.(type) {
 			case Refused: // Soft
@@ -287,4 +289,100 @@ func (o *ops) pushAppBestEffort(ctx context.Context, text string) error {
 		}
 	}
 	return nil
+}
+
+// Split は op app.split。
+func (o *ops) Split(ctx context.Context, ids []string) ([][]string, error) {
+	var loads []string
+	_ = loads
+	var asked []string
+	_ = asked
+	for _, id := range ids {
+		kept := len(asked)
+		kept_ := len(loads)
+		// try
+		if caught := func(ctx context.Context) error {
+			asked = append(asked, id)
+			v0, err := o.Load(ctx, id)
+			if err != nil {
+				return err
+			}
+			loads = append(loads, v0)
+			if err := o.Note(ctx, id); err != nil {
+				return err
+			}
+			return nil
+		}(ctx); caught != nil {
+			// catch (e)
+			var e runtime.Exception
+			if !errors.As(caught, &e) {
+				return nil, caught
+			}
+			asked = asked[:kept:kept]
+			loads = loads[:kept_:kept_]
+			v1, err := o.Fallback(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			asked = append(asked, v1)
+		}
+	}
+	return [][]string{loads, asked}, nil
+}
+
+// Stacked は op app.stacked。
+//
+// Throws: app.Refused
+func (o *ops) Stacked(ctx context.Context, ids []string) ([]string, error) {
+	var got []string
+	kept := len(got)
+	// try
+	if caught := func(ctx context.Context) error {
+		kept_ := len(got)
+		// try
+		if caught_ := func(ctx context.Context) error {
+			var err error
+			got, err = o.All(ctx, ids)
+			if err != nil {
+				return err
+			}
+			if err := o.Note(ctx, "inner"); err != nil {
+				return err
+			}
+			return nil
+		}(ctx); caught_ != nil {
+			// catch (e)
+			var e runtime.Exception
+			if !errors.As(caught_, &e) {
+				return caught_
+			}
+			got = got[:kept_:kept_]
+			for _, id := range ids {
+				v0, err := o.Fallback(ctx, id)
+				if err != nil {
+					return err
+				}
+				got = append(got, v0)
+			}
+		}
+		if err := o.Note(ctx, "outer"); err != nil {
+			return err
+		}
+		return nil
+	}(ctx); caught != nil {
+		// catch (e)
+		var e runtime.Exception
+		if !errors.As(caught, &e) {
+			return nil, caught
+		}
+		got = got[:kept:kept]
+		for _, id := range ids {
+			v1, err := o.Load(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			got = append(got, v1)
+		}
+	}
+	return got, nil
 }

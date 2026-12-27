@@ -222,6 +222,7 @@ impl Impl {
     pub fn gather(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
         let mut got: Vec<String> = Vec::new();
         for id in ids.iter() {
+            let v0 = got.len();
             // try
             match (|| -> Result<(), hozo_runtime::Error> {
                 got.push(self.load(&id)?);
@@ -233,6 +234,7 @@ impl Impl {
                     if e.fqn().is_none() {
                         return Err(e);
                     }
+                    got.truncate(v0);
                     got.push(self.fallback(&id)?);
                 }
             }
@@ -244,6 +246,7 @@ impl Impl {
     pub fn each(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
         let mut got: Vec<String> = Vec::new();
         for id in ids.iter() {
+            let v0 = got.len();
             // try
             match (|| -> Result<(), hozo_runtime::Error> {
                 let one: String = self.load(&id)?;
@@ -256,6 +259,7 @@ impl Impl {
                     if e.fqn().is_none() {
                         return Err(e);
                     }
+                    got.truncate(v0);
                     // match (e by app.Closed)
                     if e.downcast_ref::<Refused>().is_some() {
                         // Soft
@@ -857,5 +861,81 @@ impl Impl {
             }
         }
         Ok(())
+    }
+
+    /// split は op app.split。
+    pub fn split(&self, ids: &Vec<String>) -> Result<Vec<Vec<String>>, hozo_runtime::Error> {
+        let mut loads: Vec<String> = Vec::new();
+        let mut asked: Vec<String> = Vec::new();
+        for id in ids.iter() {
+            let v0 = asked.len();
+            let v1 = loads.len();
+            // try
+            match (|| -> Result<(), hozo_runtime::Error> {
+                asked.push(<String>::clone(&id));
+                loads.push(self.load(&id)?);
+                self.note(&id)?;
+                Ok(())
+            })() {
+                Ok(()) => {}
+                // catch (e)
+                Err(e) => {
+                    if e.fqn().is_none() {
+                        return Err(e);
+                    }
+                    asked.truncate(v0);
+                    loads.truncate(v1);
+                    asked.push(self.fallback(&id)?);
+                }
+            }
+        }
+        return Ok(vec![<Vec<String>>::clone(&loads), <Vec<String>>::clone(&asked)]);
+    }
+
+    /// stacked は op app.stacked。
+    ///
+    /// Throws: app.Refused
+    pub fn stacked(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        let mut got: Vec<String> = Vec::new();
+        let v0 = got.len();
+        // try
+        match (|| -> Result<(), hozo_runtime::Error> {
+            let v1 = got.len();
+            // try
+            match (|| -> Result<(), hozo_runtime::Error> {
+                for id in ids.iter() {
+                    got.push(<String>::clone(&id));
+                }
+                self.note(&String::from("inner"))?;
+                Ok(())
+            })() {
+                Ok(()) => {}
+                // catch (e)
+                Err(e) => {
+                    if e.fqn().is_none() {
+                        return Err(e);
+                    }
+                    got.truncate(v1);
+                    for id in ids.iter() {
+                        got.push(self.fallback(&id)?);
+                    }
+                }
+            }
+            self.note(&String::from("outer"))?;
+            Ok(())
+        })() {
+            Ok(()) => {}
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                got.truncate(v0);
+                for id in ids.iter() {
+                    got.push(self.load(&id)?);
+                }
+            }
+        }
+        return Ok(<Vec<String>>::clone(&got));
     }
 }

@@ -24,6 +24,9 @@ type Ops interface {
 	// Fallback は op app.fallback。
 	Fallback(ctx context.Context, id string) (string, error)
 
+	// All は op app.all。
+	All(ctx context.Context, ids []string) ([]string, error)
+
 	// Note は op app.note。
 	Note(ctx context.Context, text string) error
 
@@ -66,6 +69,14 @@ type Ops interface {
 	//
 	// Throws: app.Broken
 	Push(ctx context.Context, text string) error
+
+	// Split は op app.split。
+	Split(ctx context.Context, ids []string) ([][]string, error)
+
+	// Stacked は op app.stacked。
+	//
+	// Throws: app.Refused
+	Stacked(ctx context.Context, ids []string) ([]string, error)
 }
 
 // Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -88,6 +99,9 @@ type Leaves interface {
 
 	// Fallback は op app.fallback。
 	Fallback(ctx context.Context, id string) (string, error)
+
+	// All は op app.all。
+	All(ctx context.Context, ids []string) ([]string, error)
 
 	// Note は op app.note。
 	Note(ctx context.Context, text string) error
@@ -118,6 +132,10 @@ func (o *ops) Load(ctx context.Context, id string) (string, error) {
 
 func (o *ops) Fallback(ctx context.Context, id string) (string, error) {
 	return o.leaves.Fallback(ctx, id)
+}
+
+func (o *ops) All(ctx context.Context, ids []string) ([]string, error) {
+	return o.leaves.All(ctx, ids)
 }
 
 func (o *ops) Note(ctx context.Context, text string) error {

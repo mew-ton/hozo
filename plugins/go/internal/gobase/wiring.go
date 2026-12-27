@@ -1672,6 +1672,13 @@ func (b *bodyGen) stmt(s ir.Statement, rest []ir.Statement) {
 
 // tryStmt は try を即時実行クロージャにし、runtime.Exception のみ catch へ渡す（非仕様エラーはそのまま返却: GO_REQ8）。
 func (b *bodyGen) tryStmt(x ir.TryStmt) {
+	var cut []string
+	for _, xs := range b.collectedAround(x) {
+		kept := b.fresh("kept")
+		b.line(kept + " := len(" + xs + ")")
+		// 容量も切る: 後ろの append が、try のブロックの中で渡した並びを書き換えない
+		cut = append(cut, xs+" = "+xs+"[:"+kept+":"+kept+"]")
+	}
 	caught := b.fresh("caught")
 	b.line("// try")
 	b.line("if " + caught + " := func(ctx " + b.f.im.Add("context", "context") + ".Context) error {")
@@ -1698,12 +1705,30 @@ func (b *bodyGen) tryStmt(x ir.TryStmt) {
 	b.returnErr(caught)
 	b.depth--
 	b.line("}")
+	for _, s := range cut {
+		b.line(s)
+	}
 	b.catches = append(b.catches, catchVar{name: x.Catch.Name, err: caught, exc: exc})
 	b.block(x.Catch.Body)
 	b.catches = b.catches[:len(b.catches)-1]
 	b.pop()
 	b.depth--
 	b.line("}")
+}
+
+// collectedAround は、try 文の中で集める外の並びの Go 名を、書いた順で返す。
+func (b *bodyGen) collectedAround(x ir.TryStmt) []string {
+	var out []string
+	ir.WalkStatements([]ir.Statement{x}, func(st ir.Statement) {
+		c, ok := st.(ir.CollectStmt)
+		if !ok {
+			return
+		}
+		if l, ok := b.lookupVar(c.Name); ok && !slices.Contains(out, l.expr) {
+			out = append(out, l.expr)
+		}
+	})
+	return out
 }
 
 // caughtSwitch は受けた例外の match を型 switch で出力する（GO_REQ8）。

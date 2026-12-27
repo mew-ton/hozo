@@ -28,6 +28,7 @@ namespace app {
   export fn load(id: string): string
     throws Refused;
   export fn fallback(id: string): string;
+  export fn all(ids: string[]): string[];
   export fn note(text: string);
 
   // try のブロックは、その場で呼ぶ関数。catch (e) は、仕様の例外だけを受ける。throw e は、受けた失敗を、そのまま返す
@@ -147,5 +148,41 @@ namespace app {
   @bestEffort
   export fn push(text: string) {
     send(text);
+  }
+
+  // 失敗した回が集めた分だけを、捨てる。並びが二つ
+  export fn split(ids: string[]): string[][] {
+    val loads, asked: string[];
+    for (val id of ids) {
+      try {
+        asked collect id;
+        loads collect load(id);
+        note(id);
+      } catch (e) {
+        asked collect fallback(id);
+      }
+    }
+    return [loads, asked];
+  }
+
+  // 入れ子の try が残した並びも、捨てる。内側の try は、集めずに、並びを入れる
+  export fn stacked(ids: string[]): string[] {
+    val got: string[];
+    try {
+      try {
+        got = all(ids);
+        note("inner");
+      } catch (e) {
+        for (val id of ids) {
+          got collect fallback(id);
+        }
+      }
+      note("outer");
+    } catch (e) {
+      for (val id of ids) {
+        got collect load(id);
+      }
+    }
+    return got;
   }
 }

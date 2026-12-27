@@ -128,6 +128,14 @@ pub trait Ops {
     /// Reads: app.myLog
     /// Effects: app.stamp
     fn shadowed(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// split は op app.split。
+    fn split(&self, ids: &Vec<String>) -> Result<Vec<Vec<String>>, hozo_runtime::Error>;
+
+    /// stacked は op app.stacked。
+    ///
+    /// Throws: app.Refused
+    fn stacked(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -363,5 +371,13 @@ impl Ops for Impl {
 
     fn shadowed(&self, text: &String) -> Result<(), hozo_runtime::Error> {
         Impl::shadowed(self, text)
+    }
+
+    fn split(&self, ids: &Vec<String>) -> Result<Vec<Vec<String>>, hozo_runtime::Error> {
+        Impl::split(self, ids)
+    }
+
+    fn stacked(&self, ids: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Impl::stacked(self, ids)
     }
 }

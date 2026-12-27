@@ -1,3 +1,4 @@
+import Hozo.Proofs.Assign
 import Hozo.Proofs.Classify
 import Hozo.Proofs.Decorators
 import Hozo.Proofs.Disjoint

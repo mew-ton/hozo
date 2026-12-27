@@ -107,7 +107,7 @@ func (requirements) Failure(t *testing.T) {
 	behaveOnly(t, "try", "a_try_without_a_failure_skips_the_catch_block", "a_spec_exception_in_the_try_block_runs_the_catch_block_and_the_wiring_goes_on",
 		"the_try_block_stops_at_the_failure", "throw_e_returns_the_caught_exception_as_is", "a_failure_that_is_not_a_spec_exception_does_not_go_through_the_catch",
 		"a_failure_in_the_catch_block_is_returned_like_any_other", "an_outer_try_catches_what_the_inner_catch_throws_again",
-		"a_for_with_a_try_goes_on_to_the_next_item_after_the_catch_block")
+		"a_for_with_a_try_goes_on_to_the_next_item_after_the_catch_block", "a_catch_block_starts_without_what_the_try_block_collected")
 }
 
 // 配線の文がすること: val と値を入れる文、集める文、値を返す match の値、アームのブロックの return、throw、「返らない」呼び出し、

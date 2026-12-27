@@ -620,3 +620,17 @@ fn a_state_read_before_a_match_is_used_in_the_try_block_and_in_the_catch_block_o
     app.shadowed(&s("a")).unwrap();
     assert_eq!(log(&fake), ["get"]);
 }
+
+// catch のブロックが動くとき、try のブロックが集めた値は、残らない。前の回が集めた値は、残る
+#[test]
+fn a_catch_block_starts_without_what_the_try_block_collected() {
+    let ids = vec![s("a"), s("b")];
+    let (_, app) = build(&[("note b", Fail::Refused)]);
+    assert_eq!(app.split(&ids).unwrap(), [vec!["a!"], vec!["a", "b?"]]);
+    let (_, app) = build(&[("note inner", Fail::Refused)]);
+    assert_eq!(app.stacked(&ids).unwrap(), ["a?", "b?"]);
+    let (_, app) = build(&[("note outer", Fail::Refused)]);
+    assert_eq!(app.stacked(&ids).unwrap(), ["a!", "b!"]);
+    let (_, app) = build(&[("note inner", Fail::Refused), ("note outer", Fail::Refused)]);
+    assert_eq!(app.stacked(&ids).unwrap(), ["a!", "b!"]);
+}

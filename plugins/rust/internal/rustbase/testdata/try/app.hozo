@@ -428,4 +428,42 @@ namespace app {
       };
     }
   }
+
+  // 失敗した回が集めた分だけを、捨てる。並びが二つ
+  export fn split(ids: string[]): string[][] {
+    val loads, asked: string[];
+    for (val id of ids) {
+      try {
+        asked collect id;
+        loads collect load(id);
+        note(id);
+      } catch (e) {
+        asked collect fallback(id);
+      }
+    }
+    return [loads, asked];
+  }
+
+  // 入れ子の try が残した並びも、捨てる
+  export fn stacked(ids: string[]): string[] {
+    val got: string[];
+    try {
+      try {
+        for (val id of ids) {
+          got collect id;
+        }
+        note("inner");
+      } catch (e) {
+        for (val id of ids) {
+          got collect fallback(id);
+        }
+      }
+      note("outer");
+    } catch (e) {
+      for (val id of ids) {
+        got collect load(id);
+      }
+    }
+    return got;
+  }
 }
