@@ -33,9 +33,6 @@ namespace hozo.ide.core.patch {
   /** 見つからなかった対象要素参照を特定する（葉） */
   fn locateMissingTarget(files: hozo.ide.core.types.SourceFile[], ops: SpecOp[]): hozo.ide.core.types.ElementRef;
 
-  /** 既存宣言と衝突した FQN を特定する（葉） */
-  fn locateDuplicateSymbol(files: hozo.ide.core.types.SourceFile[], ops: SpecOp[]): hozo.ide.core.types.ElementFqn;
-
   /**
    * 人の直接編集または AI 起案採択で渡された `SpecOp[]` を DMN 決定表 `PatchVerdict` で検証し、
    * 安全な `SourcePatch[]` 書き戻し計画（`PatchPlan`）を生成する共通パイプライン。
@@ -59,10 +56,6 @@ namespace hozo.ide.core.patch {
       MissingTarget => {
         val missing = locateMissingTarget(files, ops);
         throw TargetElementNotFound(missing);
-      };
-      DuplicateSymbol => {
-        val dupFqn = locateDuplicateSymbol(files, ops);
-        throw DuplicateSymbolConflict(dupFqn);
       };
     };
   }
@@ -128,6 +121,10 @@ namespace hozo.ide.core.proposal {
     nextStatus: ProposalStatus,
     chosenCandidateId: hozo.ide.core.types.CandidateId?
   ): hozo.ide.bridge.WriteFileOp;
+
+  /** 修正依頼を書き込んだ提案を、`.hozo/local/proposals/<id>.json` 向けの書込操作へ変換する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR29)
+  export fn buildRevisionRequestWrite(proposal: ProposalDocument, request: string): hozo.ide.bridge.WriteFileOp;
 }
 
 /** ワークスペーススナップショットから作図 ViewModel・診断・ハーネスレベル・作図 ViewModel 差分を導出するプロジェクション */

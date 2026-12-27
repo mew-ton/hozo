@@ -501,5 +501,17 @@ namespace hozo.decisions.web_ide {
      */
     @adr.accepted
     WEBIDE_ADR28;
+
+    /**
+     * 人は、AI の提案で設計がどう変わるかを見て、承諾するか、修正を依頼するか、却下する。書き込むのは、下描きで見せた仕様だけとする。承諾した結果が誤り（名前の重なりなど）になる提案も反映し、その後で全体の整合を直す。
+     *
+     * AI は、人に任されたときは、提案にせず、仕様を直接書く。承諾した後の整合の直しも、これで進める。提案にするのは、人が判断するとき。
+     *
+     * @adr.context 決定 WEBIDE_ADR3 は、AI の変更をすべて提案にしていた。人には直してほしい所を伝える手段がなく、名前が重なる提案は反映する前に断っていた。下描きを見た後に仕様が変わると、見ていない結果が書き込まれていた。
+     * @adr.consequence 決定 WEBIDE_ADR28 の例外 `DuplicateSymbolConflict` と `CandidateChoiceRequired` は要らなくなる。人の直接の編集も、名前の重なりでは断らなくなる。
+     */
+    @adr.amends(Decision000.WEBIDE_ADR3, Decision000.WEBIDE_ADR28)
+    @adr.proposed
+    WEBIDE_ADR29;
   }
 }

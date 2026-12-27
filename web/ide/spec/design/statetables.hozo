@@ -19,7 +19,7 @@ namespace hozo.ide.core.proposal {
     Rejected;
     /** 起案元 AI が取り下げ（終端） */
     Withdrawn;
-    /** 正本の先行変更により対象要素消失・同名衝突が発生（再照合で復帰、または却下／取り下げ） */
+    /** 正本の先行変更により対象要素が消えた（再照合で復帰、または却下／取り下げ） */
     Conflicted;
   }
 

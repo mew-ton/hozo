@@ -130,8 +130,8 @@ namespace hozo.ide.ui {
     WriteConflict: any exception as hozo.ide.core.workspace.FileWriteConflict;
     /** 構文エラーによるブロック：編集内容を保持したまま対象ファイルと位置を案内 */
     SyntaxBlocked: any exception as hozo.ide.core.patch.SyntaxErrorBlocksPatch;
-    /** 対象要素消失・同名衝突：競合通知のうえ最新ワークスペースを再同期 */
-    SemanticMismatch: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.patch.DuplicateSymbolConflict;
+    /** 対象要素消失：競合通知のうえ最新ワークスペースを再同期 */
+    SemanticMismatch: any exception as hozo.ide.core.patch.TargetElementNotFound;
     /** 通信・権限障害：上位の境界デコレータへ委譲 */
     Other: any exception as else;
   }
@@ -142,7 +142,7 @@ namespace hozo.ide.ui {
     /** 構文エラーにより仮想パッチ適用不可：対象ファイルと位置を案内 */
     SyntaxBlocked: any exception as hozo.ide.core.patch.SyntaxErrorBlocksPatch;
     /** 正本の先行変更と意味的競合：`Conflicted` 表示へ倒して再起案／却下を促す */
-    Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.patch.DuplicateSymbolConflict | hozo.ide.core.workspace.FileWriteConflict;
+    Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.workspace.FileWriteConflict;
     /** 提案または修正案が存在しない・未選択：下描きを消去して通知 */
     StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.CandidateNotFound;
     /** 通信・切断：上位の `@onBridgeFailure` へ委譲 */
@@ -157,14 +157,14 @@ namespace hozo.ide.ui {
     /** 構文エラーによるブロック：提案を保持したままエラー箇所を案内 */
     SyntaxBlocked: any exception as hozo.ide.core.patch.SyntaxErrorBlocksPatch;
     /** 正本の先行変更と意味的競合：`Conflicted` 通知＋再起案／却下を促す */
-    Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.patch.DuplicateSymbolConflict | hozo.ide.core.proposal.ProposalConflict;
+    Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.proposal.ProposalConflict;
     /** 提案がすでに解決済み・消失：下描き消去＋通知＋再同期 */
     StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.ProposalAlreadyResolved | hozo.ide.core.proposal.CandidateNotFound;
     /** 通信・権限障害：上位の境界デコレータへ委譲 */
     Other: any exception as else;
   }
 
-  /** AI 提案の却下（`rejectSelectedProposal`）時の例外分類 */
+  /** AI 提案の却下（`rejectSelectedProposal`）と修正依頼（`requestSelectedProposalRevision`）時の例外分類 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   classify ProposalRejectFailure of any exception {
     /** 書き戻しハッシュ競合：競合バナー＋最新再読み込みへ誘導 */

@@ -45,6 +45,9 @@ namespace hozo.ide.ui {
   /** AI 下描きを墨入れ採択するボタン */
   ambient acceptProposalButton: ui.Semantic;
 
+  /** AI 下描きの修正を依頼するボタン */
+  ambient requestRevisionButton: ui.Semantic;
+
   /** AI 下描きを却下するボタン */
   ambient rejectProposalButton: ui.Semantic;
 
@@ -597,6 +600,40 @@ namespace hozo.ide.ui {
   export fn rejectSelectedProposal(proposalId: hozo.ide.core.types.ProposalId) {
     try {
       commitProposalReject(proposalId);
+    } catch (e by ProposalRejectFailure) {
+      WriteConflict => showWriteConflictNotice();
+      StaleProposal => {
+        clearPreviewDiff();
+        showStaleProposalNotice();
+        syncAndProjectWorkspace();
+      };
+      Other => throw e;
+    };
+  }
+
+  /** 選択中の AI 提案の修正を依頼する正常系本体 */
+  fn commitRevisionRequest(proposalId: hozo.ide.core.types.ProposalId, request: string) {
+    val snapshot = loadCachedSnapshot();
+    val proposal = findProposalInSnapshot(snapshot, proposalId);
+    val requestOp = hozo.ide.core.proposal.buildRevisionRequestWrite(proposal, request);
+    val batch = singleFileBatchInput(requestOp);
+    hozo.ide.bridge.applyFileBatch(batch);
+    syncAndProjectWorkspace();
+  }
+
+  /**
+   * 選択中の AI 提案の、直してほしい所を AI に伝える（操作対象 `@ui.onClick(requestRevisionButton)`、未決: #396。全到達例外対処済み）。
+   * 対処方針：ハッシュ競合は競合バナー、提案消失は下描き消去＋通知＋再同期する。
+   */
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderSideDrawer)
+  @ui.simulate(renderNoticeBanner)
+  @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
+  @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29)
+  export fn requestSelectedProposalRevision(proposalId: hozo.ide.core.types.ProposalId, request: string) {
+    try {
+      commitRevisionRequest(proposalId, request);
     } catch (e by ProposalRejectFailure) {
       WriteConflict => showWriteConflictNotice();
       StaleProposal => {
