@@ -131,9 +131,9 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 
 // assignList は並びリテラルを型 t に当てはめる。dry == true のときは診断も IR への書き込みも行わない。
 func (a *analyzer) assignList(lv *listVal, t ir.Type, dry bool) assignFailure {
-	if isUnknown(stripOptional(t)) && lv.items != nil && a.listElemType(lv) != nil {
+	if elem := a.listElemType(lv); isUnknown(stripOptional(t)) && lv.items != nil && elem != nil && !a.holdsAmbient(elem) {
 		if !dry {
-			a.listTypes[lv.irs] = ir.ArrayType{Of: a.listElemType(lv)}
+			a.listTypes[lv.irs] = ir.ArrayType{Of: elem}
 		}
 		return assignOK
 	}
