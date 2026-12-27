@@ -449,6 +449,8 @@ namespace hozo.decisions.language {
      * @adr.alternative 設定と突き合わせる側が、IR を歩いて数える: トランスパイラの import と、数え方が、二か所に分かれる
      * @adr.alternative 名前空間ごとに、まとめて持つ: op は、単位の対象のファイルにあるものだけを数えるので、宣言ごとに持たないと、
      *   単位ごとに、選べない
+     * @adr.alternative 配線も、名前で指した型だけを数え、中の型は辿らない: 入れ子の値を作る配線は、`CFG_REQ15` を通ったのに、
+     *   出力が、型の置き場を見つけられずに止まる
      */
     @adr.proposed
     LANG_ADR513;

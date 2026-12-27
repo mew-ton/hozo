@@ -17,6 +17,8 @@ struct Found<'k, 'd> {
     known: &'k Known<'d>,
     /// 宣言の名前空間。
     space: &'d str,
+    /// 指した宣言。同じ名前空間のものも含む。最初に出た順。
+    reached: Vec<&'d Decl>,
     uses: Vec<Use>,
 }
 
@@ -105,11 +107,14 @@ impl<'d> Known<'d> {
 
 impl Found<'_, '_> {
     fn decl(&mut self, name: &str) {
-        let Some((space, target)) = self.known.first.get(name) else {
+        let Some(&(space, target)) = self.known.first.get(name) else {
             return;
         };
+        if !self.reached.iter().any(|each| std::ptr::eq(*each, target)) {
+            self.reached.push(target);
+        }
         let project = project(target);
-        let own = project.is_none() && *space == self.space;
+        let own = project.is_none() && space == self.space;
         if own || self.uses.iter().any(|used| used.decl == name) {
             return;
         }
@@ -248,7 +253,8 @@ impl Found<'_, '_> {
         }
     }
 
-    fn of(&mut self, decl: &Decl) {
+    /// 型か例外の宣言の中の型。
+    fn inside(&mut self, decl: &Decl) {
         match decl {
             Decl::Model(model) => {
                 for field in &model.fields {
@@ -274,6 +280,15 @@ impl Found<'_, '_> {
                 if let Some(shape) = &exception.shape {
                     self.decl(shape);
                 }
+            }
+            _ => {}
+        }
+    }
+
+    fn of(&mut self, decl: &Decl) {
+        match decl {
+            Decl::Model(_) | Decl::Scalar(_) | Decl::Union(_) | Decl::Exception(_) => {
+                self.inside(decl)
             }
             Decl::State(state) => self.type_(&state.type_),
             Decl::Read(read) => {
@@ -310,6 +325,12 @@ impl Found<'_, '_> {
                     Some(body) => {
                         self.statements(&body.statements);
                         self.matched(&body.statements);
+                        // 本体で作る値と読む値の型は、指した型の中を辿った先にもある
+                        let mut next = 0;
+                        while let Some(&decl) = self.reached.get(next) {
+                            self.inside(decl);
+                            next += 1;
+                        }
                     }
                     None => {
                         if let Some(returns) = &op.returns {
@@ -383,6 +404,7 @@ pub(crate) fn fill(decls: &mut [(usize, &str, Decl)]) {
                 let mut found = Found {
                     known: &known,
                     space,
+                    reached: Vec::new(),
                     uses: Vec::new(),
                 };
                 if project(decl).is_none() {

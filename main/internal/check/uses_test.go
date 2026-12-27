@@ -89,6 +89,11 @@ namespace a {
       else => none;
     }
   }
+  model Holder { deep: c.Deep[]; }
+  fn hold(h: Holder);
+  fn inside(h: Holder) {
+    hold(h);
+  }
 }
 namespace b {
   export model M { id: string; }
@@ -99,6 +104,8 @@ namespace b {
 namespace c {
   export classify Size of string { Small; Large; }
   export model Extra { id: string; }
+  export model Deep { pick: Pick; next: Deep?; }
+  export union Pick { One: b.M; Two: b.N; }
   export fn one(x: string, m: b.M?);
   export fn two(x: string, n: b.N?);
   export fn three(x: string, e: Extra?);
@@ -108,7 +115,7 @@ namespace c {
 `
 
 // TestUses は、宣言の Uses: 別の名前空間の宣言を、最初に出た順で、一度ずつ。配線は、本体の文から数える分（呼ぶ op、val の型、throw）を、
-// 本体に書いた順に数え、その後に、match から数える分（分類と、アームが受けるケースの例外）を数える。
+// 本体に書いた順に数え、その後に、match から数える分（分類と、アームが受けるケースの例外）、最後に、指した型と例外の中の型を数える。
 func TestUses(t *testing.T) {
 	p, ds := compileText(t, usesSpec)
 	wantCodes(t, ds, "WIRE_REQ18") // a.thrown: try の中の match
@@ -127,6 +134,8 @@ func TestUses(t *testing.T) {
 		"a.last":   {"c.Refused", "b.N", "b.M"},
 		"a.caught": {"b.N", "b.E", "b.Gone"},
 		"c.one":    {"b.M"},
+		"a.hold":   {},
+		"a.inside": {"c.Deep", "c.Pick", "b.M", "b.N"},
 	} {
 		got := []string{}
 		var found []ir.Use

@@ -2630,7 +2630,7 @@ impl Body<'_> {
                 let optional = classify == "nullable";
                 let suits = match (atom, self.known(&Put::Atom(atom))) {
                     (Atom::None(_), _) => optional,
-                    (_, Some(type_)) => match &type_ {
+                    (_, Some(type_)) => match widened(&type_) {
                         Type::Array(_) => !optional,
                         Type::Optional(_) => optional,
                         _ => false,

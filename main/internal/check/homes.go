@@ -201,10 +201,15 @@ func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
 		return out
 	}
 	seen := map[string]bool{}
+	// 指した宣言（同じ名前空間のものも含む）。最初に出た順
+	var reached []string
 	decl := func(fqn string) {
 		target, known := ix.decls[fqn]
 		if !known {
 			return
+		}
+		if !slices.Contains(reached, fqn) {
+			reached = append(reached, fqn)
 		}
 		m := ix.namespaceOf(fqn)
 		project := ir.Base(target).Project
@@ -249,26 +254,32 @@ func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
 			}
 		}
 	}
+	inside := func(d ir.Decl) {
+		switch x := d.(type) {
+		case ir.Model:
+			for _, f := range x.Fields {
+				typ(f.Type)
+			}
+			if x.Index != nil {
+				typ(x.Index.Key)
+				typ(x.Index.Value)
+			}
+		case ir.Scalar:
+			typ(x.Base)
+		case ir.Union:
+			for _, a := range x.Arms {
+				typ(a.Type)
+			}
+		case ir.Exception:
+			params(x.Params)
+			if x.Shape != nil {
+				decl(*x.Shape)
+			}
+		}
+	}
 	switch x := d.(type) {
-	case ir.Model:
-		for _, f := range x.Fields {
-			typ(f.Type)
-		}
-		if x.Index != nil {
-			typ(x.Index.Key)
-			typ(x.Index.Value)
-		}
-	case ir.Scalar:
-		typ(x.Base)
-	case ir.Union:
-		for _, a := range x.Arms {
-			typ(a.Type)
-		}
-	case ir.Exception:
-		params(x.Params)
-		if x.Shape != nil {
-			decl(*x.Shape)
-		}
+	case ir.Model, ir.Scalar, ir.Union, ir.Exception:
+		inside(d)
 	case ir.State:
 		typ(x.Type)
 	case ir.Read:
@@ -332,6 +343,10 @@ func declUses(ix *index, nsName string, d ir.Decl) []ir.Use {
 				}
 			}
 		})
+		// 本体で作る値と読む値の型は、指した型の中を辿った先にもある
+		for i := 0; i < len(reached); i++ {
+			inside(ix.decls[reached[i]])
+		}
 	}
 	return out
 }
