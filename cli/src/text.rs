@@ -6,7 +6,7 @@ use hozo_common::generated::Diagnostic;
 use hozo_runtime::cli::{Failure, Presenter, Shown};
 
 use crate::diagnostics::is_error;
-use crate::generated::{BuildResult, CheckFailed, ConfigInvalid, OutputConflict, UnknownNamespace};
+use crate::generated::{BuildResult, CheckFailed, ConfigInvalid, UnknownNamespace};
 
 pub(crate) struct Text;
 
@@ -43,8 +43,6 @@ impl Presenter for Text {
         if let Some(e) = failure.error.downcast_ref::<ConfigInvalid>() {
             report(w, &e.diagnostics)
         } else if let Some(e) = failure.error.downcast_ref::<CheckFailed>() {
-            report(w, &e.diagnostics)
-        } else if let Some(e) = failure.error.downcast_ref::<OutputConflict>() {
             report(w, &e.diagnostics)
         } else if let Some(e) = failure.error.downcast_ref::<UnknownNamespace>() {
             let names = e.names.join("、");

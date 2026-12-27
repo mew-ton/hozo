@@ -2070,10 +2070,6 @@ impl Requirements for Cli {
                 "MAN_REQ2 の error と、ほかの error",
                 vec![coded(Error, "MAN_REQ2"), coded(Error, "TYPE_REQ1")],
             ),
-            (
-                "CFG_REQ1 の error と、CFG_REQ10 の error",
-                vec![coded(Error, "CFG_REQ1"), coded(Error, "CFG_REQ10")],
-            ),
         ];
         let failed: &[(&str, Vec<Diagnostic>)] = &[
             ("SYN_REQ3 の error", vec![coded(Error, "SYN_REQ3")]),
@@ -2096,21 +2092,6 @@ impl Requirements for Cli {
             (
                 "コードが CFG_REQ で始まらない error（CFG-7）",
                 vec![coded(Error, "CFG-7")],
-            ),
-            (
-                "CFG_REQ1 の error と、ほかの error",
-                vec![coded(Error, "CFG_REQ1"), coded(Error, "SYN_REQ3")],
-            ),
-        ];
-        let conflicted: &[(&str, Vec<Diagnostic>)] = &[
-            ("CFG_REQ1 の error", vec![coded(Error, "CFG_REQ1")]),
-            (
-                "CFG_REQ1 の error 二つと、warning",
-                vec![
-                    coded(Error, "CFG_REQ1"),
-                    coded(Warning, "SYN_REQ3"),
-                    coded(Error, "CFG_REQ1"),
-                ],
             ),
         ];
         for (name, diagnostics) in passed {
@@ -2140,18 +2121,6 @@ impl Requirements for Cli {
                     assert_eq!(got.code, 1, "{got:?}");
                     assert_eq!(got.stdout, "", "{got:?}");
                     assert_ne!(got.stderr, "", "{got:?}");
-                },
-            );
-        }
-
-        for (name, diagnostics) in conflicted {
-            t.case(
-                &format!("Conflicted（例外 OutputConflict、3）: {name}"),
-                || {
-                    let got = Project::new().build(diagnostics.clone());
-                    assert_eq!(got.code, 3, "{got:?}");
-                    assert_eq!(got.stdout, "", "{got:?}");
-                    assert!(got.stderr.contains("error[CFG_REQ1]"), "{got:?}");
                 },
             );
         }
@@ -2827,7 +2796,6 @@ impl Requirements for Cli {
             };
             assert_eq!(asked(vec![coded(Warning, "SYN_REQ3")]), (0, 1));
             assert_eq!(asked(vec![coded(Error, "SYN_REQ3")]), (1, 0));
-            assert_eq!(asked(vec![coded(Error, "CFG_REQ1")]), (3, 0));
             let p = emitting(&[("a", "gen/a")]);
             p.file(
                 "hozo.toml",
@@ -2870,19 +2838,21 @@ impl Requirements for Cli {
                 assert!(!p.root.join("gen").exists());
             },
         );
-        t.case("二つのトランスパイラが、同じ path のファイルを返せば、診断 CFG_REQ1 で、終了コード 3", || {
+        t.case("二つのトランスパイラが、同じ path のファイルを返せば、warning の診断 CFG_REQ1 を出して、後のものを書く", || {
             let p = emitting(&[]);
             p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\", \"go-more\"]\nout = \"gen/a\"\n")
                 .manifest("plugins/golang/hozo-plugin.toml", &format!("{GO}\n[[transpiler]]\nname = \"go-more\"\nlanguage = \"go\"\nrequires = [\"go\"]\n"));
             let first = p.build_whole();
             first.assert_passed("0 errors, 0 warnings\n");
             let mut answer = answered(&first.asked[0].2[0], &[&[("gen/a/x.go", "1")]]);
-            let twice = answer.response.outputs[0].results[0].clone();
+            let mut twice = answer.response.outputs[0].results[0].clone();
+            twice.files[0].content = "2".to_string();
             answer.response.outputs[0].results.push(twice);
             p.asked.borrow_mut().answers = vec![answer];
-            let got = p.build_whole();
-            let want = "gen/a/x.go: error[CFG_REQ1]: gen/a/x.go に二つ以上の出どころが書こうとした: トランスパイラ go（1 番目の [[emit]] の名前空間 a）、トランスパイラ go-more（1 番目の [[emit]] の名前空間 a）\n1 error, 0 warnings\n";
-            assert_eq!((got.code, got.stdout.as_str(), got.stderr.as_str()), (3, "", want), "{got:?}");
+            let warned = "gen/a/x.go: warning[CFG_REQ1]: gen/a/x.go に二つ以上の出どころが書こうとした: トランスパイラ go（1 番目の [[emit]] の名前空間 a）、トランスパイラ go-more（1 番目の [[emit]] の名前空間 a）\n0 errors, 1 warning\n";
+            p.build_whole().assert_passed(warned);
+            p.emit_whole().assert_passed(&format!("{warned}written: gen/a/x.go\n"));
+            assert_eq!(fs::read_to_string(p.root.join("gen/a/x.go")).unwrap(), "2");
         });
         t.case("例外は、そのまま投げる: 終了コード 70 で、標準エラーに、プラグインと理由", || {
             let p = emitting(&[("a", "gen/a")]);
@@ -3143,22 +3113,10 @@ impl Requirements for Cli {
                 got.assert_passed(&format!("{COUNT}written: gen/sub/z.go\n"));
             },
         );
-        t.case("仕様の誤りが、先（CheckFailed）。ファイルの重なりは、後（UnknownNamespace）", || {
+        t.case("仕様の誤りが、先（CheckFailed）", || {
             let p = emitting(&[("a", "gen/a")]);
             p.file("a.hozo", "namespace a {\n  model M { x: Nope; }\n}\n");
             assert_eq!(p.run_whole(&["build", "x"]).code, 1);
-            let p = emitting(&[]);
-            p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\", \"go-more\"]\nout = \"gen/a\"\n")
-                .manifest("plugins/golang/hozo-plugin.toml", &format!("{GO}\n[[transpiler]]\nname = \"go-more\"\nlanguage = \"go\"\nrequires = [\"go\"]\n"));
-            let first = p.build_whole();
-            assert_eq!(first.code, 0, "{first:?}");
-            let order = &first.asked[0].2[0];
-            let mut answer = answered(order, &[&[("gen/a/x.go", "1")]]);
-            let same = answer.response.outputs[0].results[0].clone();
-            answer.response.outputs[0].results.push(same);
-            p.asked.borrow_mut().answers = vec![answer];
-            assert_eq!(p.run_whole(&["build"]).code, 3);
-            p.run_whole(&["build", "x"]).assert_failed(64, &unknown("x"));
         });
         t.case("単位の in のせいで出力でない名前空間だけを選ぶ引数は、何も書かない", || {
             let p = emitting(&[("b", "gen/b")]);

@@ -429,7 +429,7 @@ impl Impl {
 
     /// build は仕様を検査し、トランスパイラの返したファイルを書く
     ///
-    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace, hozo.cli.OutputConflict
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     /// Effects: hozo.cli.remove, hozo.cli.write
     pub fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error> {
@@ -451,8 +451,6 @@ impl Impl {
             Verdict::Failed => return Err(CheckFailed { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
             // Unknown
             Verdict::Unknown => return Err(UnknownNamespace { names: <Vec<String>>::clone(&result.unknown) }.into()),
-            // Conflicted
-            Verdict::Conflicted => return Err(OutputConflict { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
             // Checked
             Verdict::Checked => BuildResult {
                 warnings: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics),

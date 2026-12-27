@@ -22,10 +22,6 @@ func languageMismatch(diags []diag.Diagnostic, fs *source.FileSet) error {
 	return compiler.LanguageMismatch(carried{toDiagnostics(diags, fs)})
 }
 
-func outputConflict(diags []diag.Diagnostic, fs *source.FileSet) error {
-	return compiler.OutputConflict(carried{toDiagnostics(diags, fs)})
-}
-
 func testsNotRun(diags []compiler.Diagnostic) error {
 	return compiler.TestsNotRun(carried{diags})
 }
@@ -43,8 +39,6 @@ func carriedBy(v any) ([]compiler.Diagnostic, bool) {
 	case compiler.ConfigInvalid:
 		c = carried(e)
 	case compiler.LanguageMismatch:
-		c = carried(e)
-	case compiler.OutputConflict:
 		c = carried(e)
 	case compiler.TestsNotRun:
 		c = carried(e)

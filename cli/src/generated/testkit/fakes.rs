@@ -237,13 +237,6 @@ impl crate::generated::VerdictCases for WithVerdictCasesFake {
         }
     }
 
-    fn conflicted(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
-        match self.fake.kind.get() {
-            Some(k) => Ok(k == crate::generated::Verdict::Conflicted),
-            None => self.real.conflicted(v),
-        }
-    }
-
     fn checked(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Verdict::Checked),

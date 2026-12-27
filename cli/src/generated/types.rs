@@ -28,18 +28,6 @@ impl hozo_runtime::Exception for CheckFailed {
     }
 }
 
-/// OutputConflict: トランスパイラの返したファイルのパスが、重なった
-#[derive(Debug, Clone, PartialEq)]
-pub struct OutputConflict {
-    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
-}
-
-impl hozo_runtime::Exception for OutputConflict {
-    fn fqn(&self) -> &'static str {
-        "hozo.cli.OutputConflict"
-    }
-}
-
 /// UnknownNamespace: 名前空間の引数に、出力を選ばないものがある
 #[derive(Debug, Clone, PartialEq)]
 pub struct UnknownNamespace {

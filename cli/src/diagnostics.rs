@@ -54,16 +54,11 @@ impl generated::VerdictCases for crate::Cli {
     }
 
     fn failed(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
-        let v = &v.diagnostics;
-        Ok(!has_config_error(v) && v.iter().any(|d| is_error(d) && !is_conflict(d)))
+        Ok(!has_config_error(&v.diagnostics) && has_error(&v.diagnostics))
     }
 
     fn unknown(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
-        Ok(only_conflicts(&v.diagnostics) && !v.unknown.is_empty())
-    }
-
-    fn conflicted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
-        Ok(only_conflicts(&v.diagnostics) && v.unknown.is_empty() && has_error(&v.diagnostics))
+        Ok(!has_error(&v.diagnostics) && !v.unknown.is_empty())
     }
 
     fn checked(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
@@ -87,23 +82,13 @@ fn has_error(v: &[Diagnostic]) -> bool {
     v.iter().any(is_error)
 }
 
-/// error 診断が、あっても `CFG_REQ1` だけか。
-fn only_conflicts(v: &[Diagnostic]) -> bool {
-    v.iter().filter(|d| is_error(d)).all(is_conflict)
-}
-
 /// error 診断も、出力を選ばない引数も、ないか。
 fn passed(v: &Ended) -> bool {
     !has_error(&v.diagnostics) && v.unknown.is_empty()
 }
 
-fn is_conflict(d: &Diagnostic) -> bool {
-    d.code == "CFG_REQ1"
-}
-
-/// `CFG_REQ1` のほかの `CFG_REQ` か、`MAN_REQ` の error 診断が含まれるか。
+/// `CFG_REQ` か、`MAN_REQ` の error 診断が含まれるか。
 fn has_config_error(v: &[Diagnostic]) -> bool {
     let config = |d: &Diagnostic| d.code.starts_with("CFG_REQ") || d.code.starts_with("MAN_REQ");
-    v.iter()
-        .any(|d| is_error(d) && config(d) && !is_conflict(d))
+    v.iter().any(|d| is_error(d) && config(d))
 }

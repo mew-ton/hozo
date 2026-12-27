@@ -281,14 +281,16 @@ fn collected(views: &[OutputView], answers: &[Answer]) -> Result<Collected, Erro
     }
     files.sort_by(|a, b| a.0.path.as_bytes().cmp(b.0.path.as_bytes()));
     let mut diagnostics = Vec::new();
+    let mut kept = Vec::new();
     for group in files.chunk_by(|a, b| a.0.path == b.0.path) {
+        kept.push(group[group.len() - 1].0.clone());
         if group.len() < 2 {
             continue;
         }
         let path = &group[0].0.path;
         let sources: Vec<&str> = group.iter().map(|(_, source)| source.as_str()).collect();
         diagnostics.push(Diagnostic {
-            severity: Severity::Error,
+            severity: Severity::Warning,
             code: "CFG_REQ1".to_string(),
             message: format!(
                 "{path} に二つ以上の出どころが書こうとした: {}",
@@ -299,7 +301,7 @@ fn collected(views: &[OutputView], answers: &[Answer]) -> Result<Collected, Erro
         });
     }
     Ok(Collected {
-        files: files.into_iter().map(|(written, _)| written).collect(),
+        files: kept,
         diagnostics,
     })
 }

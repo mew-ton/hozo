@@ -1228,24 +1228,11 @@ impl VerdictExamples for Examples {
     }
 
     fn unknown(&self) -> Ended {
-        let found = vec![
-            warning("WIRE_REQ18"),
-            error("CFG_REQ1", Some("gen/a.go"), None),
-        ];
         Ended {
             unknown: strings(&["x"]),
             dry_run: true,
-            ..ended(found, true)
+            ..ended(vec![warning("WIRE_REQ18")], true)
         }
-    }
-
-    fn conflicted(&self) -> Ended {
-        let found = vec![
-            warning("WIRE_REQ18"),
-            error("CFG_REQ1", Some("gen/a.go"), None),
-            error("CFG_REQ1", Some("gen/b.go"), None),
-        ];
-        ended(found, false)
     }
 
     fn checked(&self) -> Ended {
@@ -1271,7 +1258,7 @@ impl ChecksExamples for Examples {
     fn broken(&self) -> Vec<Diagnostic> {
         vec![
             warning("WIRE_REQ18"),
-            error("CFG_REQ1", Some("gen/a.go"), None),
+            error("RES_REQ1", Some("a.hozo"), Some((1, 1))),
         ]
     }
 
@@ -1285,34 +1272,10 @@ fn checks() {
     run_checks(&Cli, &Examples);
 }
 
-/// `CFG_REQ1` は、ほかの error があれば、終わり方を決めない。
-#[test]
-fn verdict_of_conflict_with_other_errors() {
-    let conflict = error("CFG_REQ1", Some("gen/a.go"), None);
-    let spec = error("RES_REQ1", Some("a.hozo"), Some((1, 1)));
-    let config = error("CFG_REQ4", Some("hozo.toml"), None);
-    let manifest = error("MAN_REQ1", Some("p/hozo-plugin.toml"), None);
-    assert!(matches!(judged(&[conflict.clone(), spec]), Verdict::Failed));
-    assert!(matches!(
-        judged(&[conflict.clone(), config]),
-        Verdict::Misconfigured
-    ));
-    assert!(matches!(
-        judged(&[conflict.clone(), manifest]),
-        Verdict::Misconfigured
-    ));
-    let conflict = warning("CFG_REQ1");
-    assert!(matches!(judged(&[conflict]), Verdict::Checked));
-}
-
 /// error のある終わり方は、`--no-emit` に依らない。
 #[test]
 fn verdict_of_errors_ignores_no_emit() {
-    let examples: [fn(&Examples) -> Ended; 3] = [
-        Examples::misconfigured,
-        Examples::failed,
-        Examples::conflicted,
-    ];
+    let examples: [fn(&Examples) -> Ended; 2] = [Examples::misconfigured, Examples::failed];
     for example in examples {
         let found = example(&Examples).diagnostics;
         let with = classify_verdict(&Cli, &ended(found.clone(), true)).unwrap();
@@ -1328,6 +1291,17 @@ fn verdict() {
 
 fn judged(found: &[Diagnostic]) -> Verdict {
     classify_verdict(&Cli, &ended(found.to_vec(), true)).unwrap()
+}
+
+/// 述語 `unknown` は、error の診断があれば、当たらない。
+#[test]
+fn verdict_unknown_needs_no_errors() {
+    let spec = error("RES_REQ1", Some("a.hozo"), Some((1, 1)));
+    let found = Ended {
+        unknown: strings(&["x"]),
+        ..ended(vec![spec], false)
+    };
+    assert!(!hozoc::generated::VerdictCases::unknown(&Cli, &found).unwrap());
 }
 
 /// warning の診断は、コードが `CFG_REQ` でも、誤りに数えない。

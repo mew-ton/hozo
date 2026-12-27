@@ -122,7 +122,7 @@ namespace hozo.config {
      * 設定診断の報告規則（エラーコード・条件・重要度の正本は `hozo.diagnostics.Rule`）。
      *
      * @spec.rule `hozo.toml` の診断は位置を持たずファイル単位とし、単位を指すときは 1 始まりの番目・`namespace`・`out` をメッセージに含める
-     * @spec.rule `CFG_REQ9` と `CFG_REQ1` 以外の error は `ConfigInvalid` で終了する（終了コードは `hozo.diagnostics` 仕様に従う）
+     * @spec.rule `CFG_REQ9` 以外の error は `ConfigInvalid` で終了する（終了コードは `hozo.diagnostics` 仕様に従う）
      */
     @spec.follows(hozo.diagnostics.format.Format.ExitCodes)
     Diagnostics;

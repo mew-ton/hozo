@@ -411,7 +411,7 @@ namespace hozo.decisions.hozoc {
      * val covered = プラグインに、coverage を頼む;        // 診断 TESTS_REQ3
      * val missed = 求めるテストと、実行された行を比べる;    // 診断 TESTS_REQ1。hozo.coverage
      * match (診断 by 終わり方) {
-     *   Misconfigured / Failed / Conflicted => build と同じ;
+     *   Misconfigured / Failed => build と同じ;
      *   Unusable => 例外 CoverageUnusable;   // TESTS_REQ2 か、TESTS_REQ3 がある
      *   NotRun   => 例外 TestsNotRun;        // TESTS_REQ1 がある
      *   Ran      => 走ったテストの一覧を出す;
@@ -437,5 +437,17 @@ namespace hozo.decisions.hozoc {
      */
     @adr.accepted
     CLI_ADR23;
+
+    /**
+     * 二つ以上のトランスパイラが、同じパスのファイルを返したら、warning（`CFG_REQ1`）にして、続ける。見るのは、同じパスに
+     * 書こうとしたことだけで、中身が同じかは、見ない。
+     *
+     * @adr.context 一つの単位に、同じパスへ書くトランスパイラを並べる（`go`、`go-http`、`go-http2` のような構成）のは、
+     *   利用者の設定の責任。前は、error で、終了コード 3（例外 `OutputConflict`）だった。
+     * @adr.consequence 例外 `OutputConflict` と、終了コード 3 は、なくなる。
+     * @adr.alternative error で止める: 利用者が選んだ構成を、hozoc が断る
+     */
+    @adr.accepted
+    CLI_ADR24;
   }
 }

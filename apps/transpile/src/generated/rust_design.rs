@@ -35,12 +35,13 @@ pub trait Requirements {
     /// `/` で始まるとき。
     /// 指している設計: hozo.transpile.collected
     fn transpile_req2(&self, t: &mut hozo_runtime::testing::Suite);
-    /// transpile_req3 は、要求 hozo.transpile.Requirement.TRANSPILE_REQ3: `Collected.files` は、集めたファイルを、`path` の、バイトの並びの小さい順に並べたもの（等しいものは、集めた順）。`path` の
-    /// 等しいファイルが、二つ以上あれば、`path` ごとに、error の診断 `CFG_REQ1` を、`Collected.diagnostics` に、`path` の順に足す。
+    /// transpile_req3 は、要求 hozo.transpile.Requirement.TRANSPILE_REQ3: `Collected.files` は、集めたファイルを、`path` の、バイトの並びの小さい順に並べたもの。`path` の等しいファイルが、
+    /// 二つ以上あれば、最後に集めたものだけを残し、`path` ごとに、warning の診断 `CFG_REQ1` を、`Collected.diagnostics` に、
+    /// `path` の順に足す。中身が同じかは、見ない。
     ///
     /// - 診断の `file` は、その `path`。範囲は、持たない。
     /// - メッセージは、`<path> に二つ以上の出どころが書こうとした: ` に、ファイルごとの
-    ///   `トランスパイラ <名前>（<index> 番目の [[emit]] の名前空間 <viewer>）` を、`、` でつないだもの。
+    ///   `トランスパイラ <名前>（<index> 番目の [[emit]] の名前空間 <viewer>）` を、集めた順に、`、` でつないだもの。
     /// 指している設計: hozo.transpile.collected
     fn transpile_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// transpile_req4 は、要求 hozo.transpile.Requirement.TRANSPILE_REQ4: op `collected` は、トランスパイラの答えのファイルを集めた後で（`Requirement.TRANSPILE_REQ2` の誤りが、先）、その答えの、

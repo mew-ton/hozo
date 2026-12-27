@@ -102,8 +102,8 @@ namespace hozo.diagnostics.format {
      *
      * @spec.rule `0`: 成功（warning のみ可。`hozoc build --no-emit` は warning の error 格上げフラグを持たない）
      * @spec.rule `1` (`CheckFailed`): 設定・マニフェスト以外の error 診断が 1 件以上（トランスパイラ・語彙プラグインの `errors` を含む）
-     * @spec.rule `2` (`ConfigInvalid` / `LanguageMismatch`): `CFG_REQ*`（`CFG_REQ1` 除く）または `MAN_REQ*` の error が 1 件以上（すべて `CFG_REQ9` なら `LanguageMismatch`、それ以外は `ConfigInvalid`）
-     * @spec.rule `3` (`OutputConflict`): `CFG_REQ1`、`4` (`TestsNotRun`): `TESTS_REQ1`、`5` (`CoverageUnusable`): `TESTS_REQ2` / `TESTS_REQ3`
+     * @spec.rule `2` (`ConfigInvalid` / `LanguageMismatch`): `CFG_REQ*` または `MAN_REQ*` の error が 1 件以上（すべて `CFG_REQ9` なら `LanguageMismatch`、それ以外は `ConfigInvalid`）
+     * @spec.rule `4` (`TestsNotRun`): `TESTS_REQ1`、`5` (`CoverageUnusable`): `TESTS_REQ2` / `TESTS_REQ3`
      * @spec.rule `64` (`UnknownNamespace`・引数/フラグ誤り): 使い方の誤りと `@cli.exitCode(64)` の例外、`70` (`Crashed` / `MalformedOutput`・未宣言例外): プラグイン異常終了・不正応答（JSON 不正・`PLG_REQ1` / `PLG_REQ2`）・`@cli.exitCode` なし例外
      * @spec.rationale 64 と 70 は `sysexits` 慣習（`EX_USAGE` / `EX_SOFTWARE`）に揃えるため
      */
