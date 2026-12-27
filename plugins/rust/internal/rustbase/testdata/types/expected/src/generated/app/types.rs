@@ -350,6 +350,7 @@ impl User {
 /// app.User を継承し（extends）、nick をなくした、id を変えた、more を足したもの。app.User とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Public {
+    /// 識別子
     pub id: AdminId,
     pub name: String,
     pub tags: Vec<String>,

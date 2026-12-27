@@ -91,6 +91,8 @@ fn corpora_match_expected_emit() {
         want.extend(before);
         want.sort();
         let got = tree(&copy);
+        // 写しの Go のパッケージを、リポジトリの Go のテストに拾わせない。
+        fs::remove_dir_all(&copy).unwrap();
         if output.status.code() != Some(0) || !stderr.is_empty() {
             failures.push(format!("{name}: {}\n--- stderr\n{stderr}", output.status));
         }

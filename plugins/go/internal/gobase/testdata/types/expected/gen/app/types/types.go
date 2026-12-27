@@ -80,6 +80,7 @@ type Options struct {
 // Public は model app.Public。
 // app.User を継承し（extends）、nick をなくした、id を変えた、extra を足したもの。app.User とは別の型で、暗黙には渡せない。
 type Public struct {
+	// 識別子
 	Id       AdminId            `json:"id"`
 	Name     string             `json:"name"`
 	Tags     []string           `json:"tags"`
