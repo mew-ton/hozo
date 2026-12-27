@@ -5,6 +5,7 @@ namespace hozo.ide.core.patch {
   /**
    * `.hozo` 正本に対する意味的操作 1 件。
    * 14 手法すべての編集操作・AI 起案（`propose*`）をこの閉じた操作列へ正規化し、
+   * 列は、並んだ順に当てる。後の操作は、前の操作を当てた後のファイルに対するもの。
    * 下描き（未適用 `SpecOp[]`）と墨入れ（最新構文木からの `SourcePatch[]` 適用）で同一パイプラインを共有する。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
@@ -108,6 +109,7 @@ namespace hozo.ide.core.patch {
   /** `SpecOp[]` を最新 `.hozo` 構文木（`apps/analyzer` の `Span`）へ照合して算出した書き戻し計画 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   export model PatchPlan {
+    /** 並んだ順に当てる。位置は、前の置き換えを当てた後のファイルの位置 */
     patches: hozo.ide.core.types.SourcePatch[];
     affectedElements: hozo.ide.core.types.ElementRef[];
     expectedHashes: hozo.ide.core.types.SourceFile[];
