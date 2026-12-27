@@ -158,7 +158,7 @@ pub trait Requirements {
     /// - 応答を、`hozo.coverage.matched` が、求めるテストと突き合わせる。
     /// - 診断は、`build` と同じ診断、プラグインが断った診断、ここまでの `hozo.coverage` の診断を、葉 `inOrder` で並べたもの。
     /// - 設定と仕様の診断に error があれば、プラグインに頼まない（`Requirement.CLI_REQ17`）ので、求めるテストは、ない。
-    /// 指している設計: hozo.cli.queries、hozo.cli.heard、hozo.cli.compared、hozo.cli.tested、hozo.cli.emittedOf、hozo.cli.sought、hozo.cli.measured、hozo.cli.coverageAnalyze
+    /// 指している設計: hozo.cli.inOrder、hozo.cli.hostsOf、hozo.cli.queries、hozo.cli.heard、hozo.cli.compared、hozo.cli.tested、hozo.cli.emittedOf、hozo.cli.sought、hozo.cli.measured、hozo.cli.coverageAnalyze
     fn cli_req22(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req23 は、要求 hozo.cli.Requirement.CLI_REQ23: `coverage-analyze` の終わり方は、診断で決まる。表の上の行が、先。
     ///
@@ -172,7 +172,7 @@ pub trait Requirements {
     ///
     /// フラグ `--coverage` がなければ、使い方の誤り（終了コード 64）。
     ///
-    /// 表示は、`Requirement.CLI_REQ13` と同じ。成功なら、件数の行の後ろに、走ったテストごとに `ran: <名前>` の行を出す。例外
+    /// 診断の行と、件数の行は、`Requirement.CLI_REQ13` と同じ。成功なら、件数の行の後ろに、走ったテストごとに `ran: <名前>` の行を出す。例外
     /// `CoverageUnusable`、`TestsNotRun` の出す先は、標準エラー。
     /// 指している設計: hozo.cli.coverageAnalyze
     fn cli_req23(&self, t: &mut hozo_runtime::testing::Suite);

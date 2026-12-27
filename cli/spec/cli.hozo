@@ -203,7 +203,7 @@ namespace hozo.cli {
      *
      * フラグ `--coverage` がなければ、使い方の誤り（終了コード 64）。
      *
-     * 表示は、`Requirement.CLI_REQ13` と同じ。成功なら、件数の行の後ろに、走ったテストごとに `ran: <名前>` の行を出す。例外
+     * 診断の行と、件数の行は、`Requirement.CLI_REQ13` と同じ。成功なら、件数の行の後ろに、走ったテストごとに `ran: <名前>` の行を出す。例外
      * `CoverageUnusable`、`TestsNotRun` の出す先は、標準エラー。
      */
     CLI_REQ23;
@@ -289,6 +289,8 @@ namespace hozo.cli {
 
   /**
    * 作業ディレクトリから、相対パスで指す、普通のファイル。名前か中身が UTF-8 でないファイルは、未決: #732
+   *
+   * カバレッジのファイルと、置き場のファイルの読み方は、read `coverageSource` と `placed` が言う。
    */
   state files: list<hozo.common.SourceFile>;
 
@@ -386,7 +388,7 @@ namespace hozo.cli {
   /**
    * 三つの診断の並びを、この順につないで、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
    */
-  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ17)
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ17, Requirement.CLI_REQ22)
   fn inOrder(
     first: hozo.common.Diagnostic[],
     second: hozo.common.Diagnostic[],
@@ -820,9 +822,9 @@ namespace hozo.cli {
     views: language.ir.OutputView[];
     /** `Aimed.unknown` */
     unknown: string[];
-    /** `Plan.plugins` */
+    /** `Plan.plugins`。プラグインに頼まなければ、空 */
     plugins: hozo.config.Launchable[];
-    /** IR の版 */
+    /** IR の版。プラグインに頼まなければ、空 */
     protocol: string;
   }
 
@@ -938,7 +940,7 @@ namespace hozo.cli {
   }
 
   /** 起動できるプラグインを、プラグインの実行に渡す形にする */
-  @prd.satisfies(Requirement.CLI_REQ17)
+  @prd.satisfies(Requirement.CLI_REQ17, Requirement.CLI_REQ22)
   fn hostsOf(plugins: hozo.config.Launchable[]): hozo.plugin_host.Plugin[] {
     val hosts: hozo.plugin_host.Plugin[];
     for (val each of plugins) {
@@ -1185,7 +1187,7 @@ namespace hozo.cli {
   /**
    * カバレッジのファイル。`Source.path` は、絶対パス: `path` が相対パスなら、作業ディレクトリにつないだもの
    *
-   * 読めなければ、`Source.failure` は、OS の言う理由（ファイルがなければ、`no such file or directory`）。
+   * 読めなければ、`Source.failure` は、ファイルがなければ、`no such file or directory`。ほかは、OS の言う理由。
    *
    * @param path 作業ディレクトリからの相対パスか、絶対パス
    */

@@ -1,4 +1,4 @@
-//! 診断の並び替えと終了判定（`Verdict`）。
+//! 診断の並び替えと終了判定（`Verdict`、`Analysis`）。
 
 use hozo_common::generated::{Diagnostic, Severity};
 

@@ -1,4 +1,4 @@
-//! 結果と例外のテキスト表示（CLI_REQ13）。
+//! 結果と例外のテキスト表示（CLI_REQ13、CLI_REQ23）。
 
 use std::io::{Result, Write};
 

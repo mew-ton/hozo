@@ -67,7 +67,7 @@ pub trait FilesState {
     fn placed(&self, paths: &Vec<String>) -> Result<Vec<hozo_coverage::generated::Placed>, hozo_runtime::Error>;
     /// coverage_source は問い合わせ（read hozo.cli.coverageSource）: カバレッジのファイル。`Source.path` は、絶対パス: `path` が相対パスなら、作業ディレクトリにつないだもの
     ///
-    /// 読めなければ、`Source.failure` は、OS の言う理由（ファイルがなければ、`no such file or directory`）。
+    /// 読めなければ、`Source.failure` は、ファイルがなければ、`no such file or directory`。ほかは、OS の言う理由。
     fn coverage_source(&self, path: &String) -> Result<hozo_coverage::generated::Source, hozo_runtime::Error>;
     /// remove は命令（効果 hozo.cli.remove、effects hozo.cli.files.delete）: ファイルを消す。ないファイルは、何もしない。消して空になったディレクトリも、`Stale.dir` の下の範囲で、消す
     fn remove(&self, stale: &Vec<Stale>) -> Result<(), hozo_runtime::Error>;

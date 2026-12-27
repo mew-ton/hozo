@@ -891,9 +891,9 @@ pub struct Transpiled {
     pub views: Vec<hozo_ir::generated::OutputView>,
     /// `Aimed.unknown`
     pub unknown: Vec<String>,
-    /// `Plan.plugins`
+    /// `Plan.plugins`。プラグインに頼まなければ、空
     pub plugins: Vec<hozo_config::generated::Launchable>,
-    /// IR の版
+    /// IR の版。プラグインに頼まなければ、空
     pub protocol: String,
 }
 

@@ -179,11 +179,10 @@ fn walk(dir: &Path, prefix: &str, depth: Option<usize>, paths: &mut Vec<String>)
 
 /// 読めなかった理由の綴り。
 fn reason(e: &io::Error) -> String {
-    match e.kind() {
-        io::ErrorKind::NotFound => "no such file or directory".to_string(),
-        io::ErrorKind::PermissionDenied => "permission denied".to_string(),
-        io::ErrorKind::IsADirectory => "is a directory".to_string(),
-        _ => e.to_string(),
+    if e.kind() == io::ErrorKind::NotFound {
+        "no such file or directory".to_string()
+    } else {
+        e.to_string()
     }
 }
 
