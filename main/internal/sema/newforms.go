@@ -438,37 +438,26 @@ func (a *analyzer) matchIntoUnion(arms []armResult, ret *returnContext, outArms 
 	if ret == nil || ret.returns == nil || ir.IsNever(ret.returns) || len(arms) != len(outArms) {
 		return exprType{}, false
 	}
-	p := stripOptional(ret.returns)
-	if a.unionArms(p) == nil {
+	if a.unionArms(stripOptional(ret.returns)) == nil {
 		return exprType{}, false
 	}
 	code := ret.code
 	if code == "" {
 		code = "TYPE_REQ3"
 	}
-	hasNone := false
 	for i, arm := range arms {
 		switch arm.typ.kind {
 		case etNever, etUnknown, etNoValue:
 			continue
-		case etNone:
-			hasNone = true
-			if _, opt := ret.returns.(ir.OptionalType); !opt {
-				a.errorf(code, arm.span, "アームの値 none は、%s に渡せない", typeName(ret.returns))
-			}
-			continue
 		}
-		fail, into := a.assignInto(arm.typ, p, arm.span, false)
+		fail, into := a.assignInto(arm.typ, ret.returns, arm.span, false)
 		switch fail {
 		case assignOK:
 			outArms[i].Arm = into
 		case failAmbiguous:
 		default:
-			a.errorf(code, arm.span, "アームの値 %s は、%s に渡せない", exprName(arm.typ), typeName(p))
+			a.errorf(code, arm.span, "アームの値 %s は、%s に渡せない", exprName(arm.typ), typeName(ret.returns))
 		}
 	}
-	if hasNone {
-		return valueType(ret.returns), true
-	}
-	return valueType(p), true
+	return valueType(ret.returns), true
 }

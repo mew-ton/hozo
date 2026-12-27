@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/internal/diag"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
@@ -334,5 +335,44 @@ func TestMatchTypeMessagesNameTheTypeAfterDropping(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("TYPE_REQ8 のメッセージ =\n%s\n期待は\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestMatchIntoUnionTakesOptionalValues は、受ける側が省略可能な union のとき、アームの本体に、その省略可能な union の値を置けること
+// （main/spec/types.hozo「match の型」の 8）。省略可能でない受ける側には、置けない。
+func TestMatchIntoUnionTakesOptionalValues(t *testing.T) {
+	const decls = `namespace a {
+  model Dog { name: string; }
+  model Cat { lives: int; }
+  union Pet { D: Dog; C: Cat; }
+  classify Kind of string { A; B; }
+  fn find(id: string): Pet?;
+  fn findDog(id: string): Dog?;
+`
+	res, fs := analyzeProject(t, project{"a.hozo": decls + `  fn mixed(id: string, dog: Dog): Pet? {
+    val p: Pet? = match (id by Kind) { A => find(id); B => dog; };
+    return match (id by Kind) { A => p; B => none; };
+  }
+}
+`}, false)
+	noErrors(t, res, fs)
+	p := ir.Must[ir.Op](res.Program.Lookup("a.mixed")).Body.Statements[0].(ir.ValStmt)
+	arms := p.Expr.(ir.MatchExpr).Match.Arms
+	if arms[0].Arm != nil {
+		t.Errorf("Pet? の値のアームに、入るアーム %+v がある", arms[0].Arm)
+	}
+	if arms[1].Arm == nil || arms[1].Arm.Arm != "D" {
+		t.Errorf("Dog の値のアーム = %+v、期待は D", arms[1].Arm)
+	}
+	for name, op := range map[string]string{
+		"受ける側が省略可能でない": "fn f(id: string, dog: Dog): Pet { return match (id by Kind) { A => find(id); B => dog; }; }",
+		"省略可能なアームの型の値": "fn f(id: string, dog: Dog): Pet? { return match (id by Kind) { A => findDog(id); B => dog; }; }",
+	} {
+		t.Run(name, func(t *testing.T) {
+			res, _ := analyzeProject(t, project{"a.hozo": decls + op + "\n}\n"}, false)
+			if !slices.ContainsFunc(res.Diags, func(d diag.Diagnostic) bool { return d.Code == "TYPE_REQ3" }) {
+				t.Errorf("TYPE_REQ3 がない: %+v", res.Diags)
+			}
+		})
 	}
 }

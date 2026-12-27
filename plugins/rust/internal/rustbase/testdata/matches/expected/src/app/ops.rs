@@ -114,6 +114,9 @@ pub trait Ops {
     /// page は op app.page。
     fn page(&self, item: &Option<Item>) -> Result<Page, hozo_runtime::Error>;
 
+    /// spare は op app.spare。
+    fn spare(&self, item: &Option<Item>, other: &Option<Page>) -> Result<Option<Page>, hozo_runtime::Error>;
+
     /// blocks は op app.blocks。
     ///
     /// Throws: app.Missing
@@ -319,6 +322,10 @@ impl Ops for Impl {
 
     fn page(&self, item: &Option<Item>) -> Result<Page, hozo_runtime::Error> {
         Impl::page(self, item)
+    }
+
+    fn spare(&self, item: &Option<Item>, other: &Option<Page>) -> Result<Option<Page>, hozo_runtime::Error> {
+        Impl::spare(self, item, other)
     }
 
     fn blocks(&self, item: &Option<Item>, names: &Vec<String>) -> Result<String, hozo_runtime::Error> {

@@ -14,6 +14,7 @@ import (
 type LeavesFake struct {
 	FindDog   runtime.Fake[struct{}, app.Dog]
 	FindTag   runtime.Fake[struct{}, app.Tag]
+	FindSpare runtime.Fake[struct{}, app.Pet]
 	FindNames runtime.Fake[struct{}, []string]
 	Keep      runtime.FakeVoid[struct {
 		Pet   app.Pet
@@ -36,6 +37,10 @@ func (o leavesFake) FindDog(ctx context.Context) (app.Dog, error) {
 
 func (o leavesFake) FindTag(ctx context.Context) (app.Tag, error) {
 	return o.f.FindTag.Call(struct{}{}, func() (app.Tag, error) { return o.impl.FindTag(ctx) })
+}
+
+func (o leavesFake) FindSpare(ctx context.Context) (app.Pet, error) {
+	return o.f.FindSpare.Call(struct{}{}, func() (app.Pet, error) { return o.impl.FindSpare(ctx) })
 }
 
 func (o leavesFake) FindNames(ctx context.Context) ([]string, error) {

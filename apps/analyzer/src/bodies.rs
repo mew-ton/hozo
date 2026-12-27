@@ -234,7 +234,7 @@ enum Part {
     Plain(Type),
     Record,
     /// 型の決まらない並び。
-    Loose,
+    Loose(Atom),
     /// 値のない本体。
     Void,
     /// `none`: そろえた型を、省略できる型にする。
@@ -840,7 +840,7 @@ impl Body<'_> {
     /// 値の `match` の、アームの本体の値の、数え方。
     fn body_part(&self, atom: &Atom, type_: Option<Type>) -> Part {
         if self.unsettled(atom) {
-            Part::Loose
+            Part::Loose(atom.clone())
         } else {
             Self::part(atom, type_)
         }
@@ -1327,7 +1327,7 @@ impl Body<'_> {
             match part {
                 Part::Typed(type_) | Part::Plain(type_) => types.push(type_),
                 Part::Absent => absent = true,
-                Part::Record | Part::Loose | Part::Void | Part::Untyped | Part::Skipped => {
+                Part::Record | Part::Loose(_) | Part::Void | Part::Untyped | Part::Skipped => {
                     return None
                 }
             }
@@ -1351,7 +1351,7 @@ impl Body<'_> {
                 Part::Void => void = true,
                 Part::Typed(type_) => typed.push(type_.clone()),
                 Part::Plain(type_) => plain.push(type_),
-                Part::Record | Part::Loose | Part::Absent => {}
+                Part::Record | Part::Loose(_) | Part::Absent => {}
             }
             valued |= !matches!(part, Part::Void);
         }
@@ -1368,12 +1368,13 @@ impl Body<'_> {
     /// 値の `match` の、アームの本体から決めた型。
     fn settled(&self, parts: Vec<Part>) -> Option<Type> {
         let (mut absent, mut records) = (false, false);
-        let (mut typed, mut plain) = (Vec::new(), Vec::new());
+        let (mut typed, mut plain, mut loose) = (Vec::new(), Vec::new(), Vec::new());
         for part in parts {
             match part {
                 Part::Typed(type_) => typed.push(type_),
                 Part::Plain(type_) => plain.push(type_),
-                Part::Record | Part::Loose => records = true,
+                Part::Record => records = true,
+                Part::Loose(atom) => loose.push(atom),
                 Part::Absent => absent = true,
                 Part::Skipped => {}
                 Part::Void | Part::Untyped => return None,
@@ -1382,7 +1383,8 @@ impl Body<'_> {
         let found = match (typed.is_empty(), plain.first()) {
             (false, _) => {
                 let found = self.widest(&typed)?;
-                if plain.is_empty() && !records {
+                let fit = |atom: &Atom| self.fits(&Put::Atom(atom), &found, true);
+                if plain.is_empty() && !records && loose.iter().all(fit) {
                     found
                 } else {
                     unnarrowed(&found)

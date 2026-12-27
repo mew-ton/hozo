@@ -20,6 +20,7 @@ namespace app {
 
   export fn findDog(): Dog;
   export fn findTag(): Tag;
+  export fn findSpare(): Pet?;
   export fn findNames(): string[];
   export fn keep(pet: Pet, spare: Pet?);
   export fn settle(home: Home): int;
@@ -56,6 +57,24 @@ namespace app {
     return match (dog by nullable) {
       Some => dog;
       None => findDog();
+    };
+  }
+
+  // match のアームに、省略可能な union の値（名前、呼び出し）
+  export fn passed(dog: Dog?, spare: Pet?): Pet? {
+    val p: Pet? = match (dog by nullable) {
+      Some => 5;
+      None => spare;
+    };
+    return match (dog by nullable) {
+      Some => p;
+      None => findSpare();
+    };
+  }
+  export fn mixed(dog: Dog?, spare: Pet?): Pet? {
+    return match (dog by nullable) {
+      Some => dog;
+      None => spare;
     };
   }
 

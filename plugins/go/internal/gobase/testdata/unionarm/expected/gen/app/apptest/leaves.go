@@ -33,6 +33,18 @@ type FindTagCase struct {
 	Then func(t *testing.T, got app.Tag, err error)
 }
 
+// FindSpareCases は、op app.findSpare の、結果ごとのケース。結果の数だけ、メソッドがある。
+type FindSpareCases interface {
+	// OK は、正常に終わるケース。
+	OK() FindSpareCase
+}
+
+// FindSpareCase は、op app.findSpare の、ケース一つ: 渡す引数と、足りない確かめ。
+type FindSpareCase struct {
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
+	Then func(t *testing.T, got app.Pet, err error)
+}
+
 // FindNamesCases は、op app.findNames の、結果ごとのケース。結果の数だけ、メソッドがある。
 type FindNamesCases interface {
 	// OK は、正常に終わるケース。
@@ -77,6 +89,7 @@ type SettleCase struct {
 type LeafCases interface {
 	FindDog() FindDogCases
 	FindTag() FindTagCases
+	FindSpare() FindSpareCases
 	FindNames() FindNamesCases
 	Keep() KeepCases
 	Settle() SettleCases
@@ -103,6 +116,19 @@ func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 		t.Run("OK", func(t *testing.T) {
 			k := cases.OK()
 			got, err := leaves.FindTag(context.Background())
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if k.Then != nil {
+				k.Then(t, got, err)
+			}
+		})
+	})
+	t.Run("app.findSpare", func(t *testing.T) {
+		cases := c.FindSpare()
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			got, err := leaves.FindSpare(context.Background())
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
 			}
