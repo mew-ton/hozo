@@ -37,7 +37,7 @@ pub trait Requirements {
     /// - 応答の型（`language.plugin.ReadResponse`、`language.plugin.EmitResponse`、`language.plugin.CoverageResponse`）の、
     ///   必須のフィールドがないか、`null` か、型が違う。`warnings` と `errors` の `at`、`warnings` の `code`、`emit` の `errors` は、なくても、`null` でもよい。
     /// - `emit` の応答の `outputs` の長さが、要求の `outputs` の長さと違うか、`results` の長さが、その出力の `transpilers` の長さと違う。
-    /// - `coverage` の応答の `lines` の要素の、`start` か `end` が、1 以上で、32 ビットの符号付きの整数に収まる数でないか、
+    /// - `coverage` の応答の `lines` の要素の、`start` か `end` が、1 以上で、32 ビットの符号付きの整数に収まる整数でないか、
     ///   `start` が `end` より大きい。
     ///
     /// 型にないフィールドは、無視する。

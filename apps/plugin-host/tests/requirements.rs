@@ -506,6 +506,7 @@ impl Requirements for Cases {
             r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":1}]}]}"#,
             r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":"1","end":1}]}]}"#,
             r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":0,"end":1}]}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":1.5,"end":2}]}]}"#,
             r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":2,"end":1}]}]}"#,
             r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":1,"end":2147483648}]}]}"#,
             r#"{"recognized":true,"files":[{"path":"a","lines":[]},{"path":"b","lines":[{"start":1,"end":1},{"start":-1,"end":1}]}]}"#,

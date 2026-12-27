@@ -1,4 +1,4 @@
-// 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定の記録（PLUGINHOST_ADR1〜PLUGINHOST_ADR2）。名前空間 hozo.decisions.plugin_host。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定の記録（PLUGINHOST_ADR1〜PLUGINHOST_ADR3）。名前空間 hozo.decisions.plugin_host。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
