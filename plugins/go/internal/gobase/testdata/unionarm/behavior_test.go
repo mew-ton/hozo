@@ -21,6 +21,7 @@ type leaves struct {
 
 func (l *leaves) FindDog(context.Context) (app.Dog, error)    { return app.Dog{Name: "found"}, nil }
 func (l *leaves) FindTag(context.Context) (app.Tag, error)    { return app.Tag("t"), nil }
+func (l *leaves) FindSpare(context.Context) (app.Pet, error)  { return app.Cat{Lives: 9}, nil }
 func (l *leaves) FindNames(context.Context) ([]string, error) { return []string{"a", "b"}, nil }
 func (l *leaves) Settle(_ context.Context, home app.Home) (int64, error) {
 	l.settled = append(l.settled, home)
@@ -70,6 +71,11 @@ func TestReturn(t *testing.T) {
 		{"tagged", func() (app.Pet, error) { return o.Tagged(ctx) }, app.PetLabel{Value: "t"}},
 		{"matched（値がある）", func() (app.Pet, error) { return o.Matched(ctx, &given) }, given},
 		{"matched（値がない）", func() (app.Pet, error) { return o.Matched(ctx, nil) }, app.Dog{Name: "found"}},
+		{"passed（リテラルのアームを通った値）", func() (app.Pet, error) { return o.Passed(ctx, &given, nil) }, app.PetCount{Value: 5}},
+		{"passed（呼び出しのアーム）", func() (app.Pet, error) { return o.Passed(ctx, nil, nil) }, app.Cat{Lives: 9}},
+		{"mixed（union に入れる値）", func() (app.Pet, error) { return o.Mixed(ctx, &given, nil) }, given},
+		{"mixed（union の値）", func() (app.Pet, error) { return o.Mixed(ctx, nil, app.Cat{Lives: 1}) }, app.Cat{Lives: 1}},
+		{"mixed（値がない）", func() (app.Pet, error) { return o.Mixed(ctx, nil, nil) }, nil},
 	} {
 		got, err := tt.call()
 		if err != nil || !reflect.DeepEqual(got, tt.want) {

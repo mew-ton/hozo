@@ -326,6 +326,18 @@ namespace app {
     };
   }
 
+  // 省略可能な union の値のアームは、包まない
+  export fn spare(item: Item?, other: Page?): Page? {
+    val page: Page? = match (item by nullable) {
+      Some => { title: item.name };
+      None => other;
+    };
+    return match (page by nullable) {
+      Some => page;
+      None => other;
+    };
+  }
+
   // アームのブロック: 文と value（return の式）、「返らない」ブロック、文の match のブロック、ブロックの中の val と match と for
   export fn blocks(item: Item?, names: string[]): string
     throws Missing

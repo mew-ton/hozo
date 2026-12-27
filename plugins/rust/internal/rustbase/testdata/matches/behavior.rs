@@ -370,6 +370,15 @@ fn arm_values_are_wrapped_in_the_union_arm() {
     let (_, app) = build();
     assert_eq!(app.page(&Some(item("a"))).unwrap(), Page::Ready(title("a")));
     assert_eq!(app.page(&None).unwrap(), Page::Code(3));
+    assert_eq!(
+        app.spare(&Some(item("a")), &None).unwrap(),
+        Some(Page::Ready(title("a")))
+    );
+    assert_eq!(
+        app.spare(&None, &Some(Page::Code(4))).unwrap(),
+        Some(Page::Code(4))
+    );
+    assert_eq!(app.spare(&None, &None).unwrap(), None);
 }
 
 #[test]

@@ -16981,9 +16981,9 @@ impl Requirements for Analyzer {
             found
         };
         t.case(
-            "リテラルかレコードの本体があれば、型を持つ本体からそろえた型の絞り込みを、外す（並びの中も。省略できる型の中は、外さない）。なければ、絞り込んだまま",
+            "リテラルかレコードの本体か、そろえた型に当てはまらない並びの本体があれば、型を持つ本体からそろえた型の絞り込みを、外す（並びの中も。省略できる型の中は、外さない）。なければ、絞り込んだまま",
             || {
-                assert_eq!({ let mut found = typed_run(DECLS, "m: M, k: M on K.B, ks: list<M on K.B>, ko: nullable<M on K.B>", "    val a = match (m by K) { A => k; else => { id: \"x\" }; };\n    val b = match (m by K) { A => k; else => k; };\n    val c = match (m by K) { A => ks; else => { id: \"x\" }; };\n    val d = match (m by K) { A => ko; else => { id: \"x\" }; };\n    val e = match (m by K) { A => k; else => \"x\"; };\n    val f = match (m by K) { A => k; B => none; C => { id: \"x\" }; };"); found.retain(|said| said.starts_with("val ")); found }, ["val a: a.M", "val b: (a.M on a.K[B])", "val c: a.M[]", "val d: (a.M on a.K[B])?", "val e: a.M", "val f: a.M?"]);
+                assert_eq!({ let mut found = typed_run(DECLS, "m: M, k: M on K.B, ks: list<M on K.B>, ko: nullable<M on K.B>", "    val a = match (m by K) { A => k; else => { id: \"x\" }; };\n    val b = match (m by K) { A => k; else => k; };\n    val c = match (m by K) { A => ks; else => { id: \"x\" }; };\n    val d = match (m by K) { A => ko; else => { id: \"x\" }; };\n    val e = match (m by K) { A => k; else => \"x\"; };\n    val f = match (m by K) { A => k; B => none; C => { id: \"x\" }; };\n    val g = match (m by K) { A => ks; else => []; };\n    val h = match (m by K) { A => ks; else => [{ id: \"x\" }]; };"); found.retain(|said| said.starts_with("val ")); found }, ["val a: a.M", "val b: (a.M on a.K[B])", "val c: a.M[]", "val d: (a.M on a.K[B])?", "val e: a.M", "val f: a.M?", "val g: (a.M on a.K[B])[]", "val h: a.M[]"]);
             },
         );
         t.case(
@@ -19885,6 +19885,12 @@ impl Requirements for Analyzer {
             "値の `match` のアームの本体の引数も MATCH_REQ4: 診断は、アーム一つにつき、一つ",
             || {
                 assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(m: M): void {\n    val r = match (m by K) {\n      A => takeB(m);\n      B => takeB(m);\n    };\n  }\n}\n"), marks(&[("MATCH_REQ4", "m")]));
+            },
+        );
+        t.case(
+            "受ける側が省略できる union の `match` のアームには、その省略できる union の値を置ける。省略できない union の位置と、省略できるアームの型の値は、TYPE_REQ8",
+            || {
+                assert_eq!(marked("namespace a {\n  model Dog { name: string; }\n  model Cat { lives: int; }\n  union Pet { D: Dog; C: Cat; }\n  classify Kind of string { A; B; }\n  fn find(id: string): Pet?;\n  fn findDog(id: string): Dog?;\n  fn ok(id: string, dog: Dog): Pet? {\n    val p: Pet? = match (id by Kind) { A => find(id); B => dog; };\n    return match (id by Kind) { A => p; B => none; };\n  }\n  fn bare(id: string, dog: Dog, pet: Pet?): Pet { return match (id by Kind) { A => pet; B => dog; }; }\n  fn arm(id: string, dog: Dog, maybe: Dog?): Pet? { return match (id by Kind) { A => maybe; B => dog; }; }\n}\n"), marks(&[("TYPE_REQ8", "pet"), ("TYPE_REQ8", "maybe")]));
             },
         );
         t.case(

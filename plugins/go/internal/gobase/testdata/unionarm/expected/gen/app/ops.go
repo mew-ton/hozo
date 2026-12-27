@@ -12,6 +12,9 @@ type Ops interface {
 	// FindTag は op app.findTag。
 	FindTag(ctx context.Context) (Tag, error)
 
+	// FindSpare は op app.findSpare。
+	FindSpare(ctx context.Context) (Pet, error)
+
 	// FindNames は op app.findNames。
 	FindNames(ctx context.Context) ([]string, error)
 
@@ -39,6 +42,12 @@ type Ops interface {
 	// Matched は op app.matched。
 	Matched(ctx context.Context, dog *Dog) (Pet, error)
 
+	// Passed は op app.passed。
+	Passed(ctx context.Context, dog *Dog, spare Pet) (Pet, error)
+
+	// Mixed は op app.mixed。
+	Mixed(ctx context.Context, dog *Dog, spare Pet) (Pet, error)
+
 	// Stmts は op app.stmts。
 	Stmts(ctx context.Context, dog Dog) ([]Pet, error)
 
@@ -56,6 +65,9 @@ type Leaves interface {
 
 	// FindTag は op app.findTag。
 	FindTag(ctx context.Context) (Tag, error)
+
+	// FindSpare は op app.findSpare。
+	FindSpare(ctx context.Context) (Pet, error)
 
 	// FindNames は op app.findNames。
 	FindNames(ctx context.Context) ([]string, error)
@@ -84,6 +96,10 @@ func (o *ops) FindDog(ctx context.Context) (Dog, error) {
 
 func (o *ops) FindTag(ctx context.Context) (Tag, error) {
 	return o.leaves.FindTag(ctx)
+}
+
+func (o *ops) FindSpare(ctx context.Context) (Pet, error) {
+	return o.leaves.FindSpare(ctx)
 }
 
 func (o *ops) FindNames(ctx context.Context) ([]string, error) {

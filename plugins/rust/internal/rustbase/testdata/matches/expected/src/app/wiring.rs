@@ -461,6 +461,26 @@ impl Impl {
         });
     }
 
+    /// spare は op app.spare。
+    pub fn spare(&self, item: &Option<Item>, other: &Option<Page>) -> Result<Option<Page>, hozo_runtime::Error> {
+        // match (item by nullable)
+        let page: Option<Page> = match &item {
+            // Some: item は app.Item
+            Some(v0) => Some(Page::Ready(Title {
+                title: <String>::clone(&v0.name),
+            })),
+            // None
+            None => <Option<Page>>::clone(&other),
+        };
+        // match (page by nullable)
+        return Ok(match &page {
+            // Some: page は app.Page
+            Some(v1) => Some(<Page>::clone(&v1)),
+            // None
+            None => <Option<Page>>::clone(&other),
+        });
+    }
+
     /// blocks は op app.blocks。
     ///
     /// Throws: app.Missing

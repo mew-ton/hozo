@@ -61,6 +61,37 @@ func (o *ops) Matched(ctx context.Context, dog *Dog) (Pet, error) {
 	return v0, nil
 }
 
+// Passed は op app.passed。
+func (o *ops) Passed(ctx context.Context, dog *Dog, spare Pet) (Pet, error) {
+	// match (dog by nullable)
+	var p Pet
+	if dog != nil {
+		// Some: dog は app.Dog
+		p = PetCount{Value: 5}
+	} else {
+		// None
+		p = spare
+	}
+	// match (dog by nullable)
+	if dog != nil {
+		// Some: dog は app.Dog
+		return p, nil
+	}
+	// None
+	return o.FindSpare(ctx)
+}
+
+// Mixed は op app.mixed。
+func (o *ops) Mixed(ctx context.Context, dog *Dog, spare Pet) (Pet, error) {
+	// match (dog by nullable)
+	if dog != nil {
+		// Some: dog は app.Dog
+		return *dog, nil
+	}
+	// None
+	return spare, nil
+}
+
 // Stmts は op app.stmts。
 func (o *ops) Stmts(ctx context.Context, dog Dog) ([]Pet, error) {
 	var p Pet = dog
