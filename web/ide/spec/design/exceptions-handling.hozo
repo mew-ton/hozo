@@ -16,7 +16,7 @@ namespace hozo.ide.ui {
     SyntaxBlocked: "syntax_blocked";
     /** AI 提案が正本の先行変更と意味的競合（`Conflicted` 表示＋再起案／却下案内） */
     ProposalConflicted: "proposal_conflicted";
-    /** `Choice` 型提案で修正案（`ProposalCandidate`）が未選択 */
+    /** 採択しようとしたが、下描きを見せている案がない */
     ChoiceRequired: "choice_required";
     /** 別操作や `hozoc mcp` 取り下げ等により提案状態が変化済み */
     StaleProposal: "stale_proposal";
@@ -59,7 +59,7 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   effect fn showProposalConflictedNotice(): effects activeNotice.put;
 
-  /** 対処方針：`Choice` 型提案で案未選択のまま採択しようとした場合はドロワー内で案選択を促す */
+  /** 対処方針：下描きを見せずに採択しようとした場合はドロワー内で案選択を促す */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   effect fn showChoiceRequiredNotice(): effects activeNotice.put;
 
@@ -144,7 +144,7 @@ namespace hozo.ide.ui {
     /** 正本の先行変更と意味的競合：`Conflicted` 表示へ倒して再起案／却下を促す */
     Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.patch.DuplicateSymbolConflict | hozo.ide.core.workspace.FileWriteConflict;
     /** 提案または修正案が存在しない・未選択：下描きを消去して通知 */
-    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.CandidateNotFound | hozo.ide.core.proposal.CandidateChoiceRequired;
+    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.CandidateNotFound;
     /** 通信・切断：上位の `@onBridgeFailure` へ委譲 */
     Other: any exception as else;
   }
@@ -152,8 +152,6 @@ namespace hozo.ide.ui {
   /** AI 提案の墨入れ採択（`acceptSelectedProposal`）時の例外分類 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   classify ProposalAcceptFailure of any exception {
-    /** `Choice` 型提案で案未選択：ドロワー内で案選択を促す */
-    ChoiceRequired: any exception as hozo.ide.core.proposal.CandidateChoiceRequired;
     /** 書き戻しハッシュ競合：競合バナー＋最新再読み込みへ誘導 */
     WriteConflict: any exception as hozo.ide.core.workspace.FileWriteConflict;
     /** 構文エラーによるブロック：提案を保持したままエラー箇所を案内 */

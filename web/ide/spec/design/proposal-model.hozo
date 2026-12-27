@@ -208,10 +208,6 @@ namespace hozo.ide.core.proposal {
     candidateId: hozo.ide.core.types.CandidateId
   );
 
-  /** `Choice` 型の提案で採択する修正案が指定されていない */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export exception CandidateChoiceRequired(proposalId: hozo.ide.core.types.ProposalId);
-
   /** 正本との意味的競合により起案をそのまま適用できない */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export exception ProposalConflict(
