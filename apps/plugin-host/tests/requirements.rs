@@ -9,8 +9,8 @@ use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 
 use common::{
-    applied, diagnostic, exited, files, model, order, order_on, plugin, program, refused, span,
-    spec, stopped, text, FILE, VOCABULARY,
+    applied, diagnostic, exited, files, model, order, order_on, plugin, program, query, refused,
+    span, spec, stopped, text, FILE, VOCABULARY,
 };
 use hozo_common::generated::{Diagnostic, Severity};
 use hozo_ir::generated::{
@@ -18,7 +18,7 @@ use hozo_ir::generated::{
 };
 use hozo_plugin_host::generated::rust_design::{run_requirements, Requirements};
 use hozo_plugin_host::generated::{
-    BodiesState, Crashed, Ended, MalformedOutput, Order, Outcome, Plugin,
+    BodiesState, Covered, Crashed, Ended, MalformedOutput, Order, Outcome, Plugin, Query,
 };
 use hozo_plugin_host::ops;
 use hozo_runtime::testing::Suite;
@@ -105,6 +105,28 @@ impl Asked {
         assert_eq!(thrown.plugin, plugin);
         assert!(!thrown.reason.is_empty());
     }
+}
+
+const READ: &str = r#"{"recognized":true,"files":[]}"#;
+
+/// `queries` を送る。`endings` は、起動（`coverage <プラグインの名前>`）ごとの終わり方。
+fn cover(queries: &[Query], endings: &[(&str, Ended)]) -> (Result<Covered, Error>, Vec<String>) {
+    let script = Rc::new(Script::default());
+    for (run, ended) in endings {
+        let mut all = script.endings.borrow_mut();
+        all.entry((*run).to_string())
+            .or_default()
+            .push_back(ended.clone());
+    }
+    let got = ops(script.clone()).covered(&queries.to_vec());
+    let runs = script.runs.borrow().clone();
+    (got, runs)
+}
+
+fn thrown<T: Clone + hozo_runtime::Exception>(got: &Result<Covered, Error>) -> T {
+    let err = got.as_ref().expect_err("want an exception");
+    let thrown = err.downcast_ref::<T>();
+    thrown.unwrap_or_else(|| panic!("got {err}")).clone()
 }
 
 fn using_http() -> Program {
@@ -385,7 +407,129 @@ impl Requirements for Cases {
         }
     }
 
+    fn pluginhost_req6(&self, t: &mut Suite) {
+        t.case("並びの順に、一つずつ送る。answers は、送った順", || {
+            let queries = [query("ts"), query("go")];
+            let go = r#"{"recognized":false,"files":[{"path":"a","lines":[{"start":1,"end":1},{"start":2,"end":2147483647}]}]}"#;
+            let (got, runs) = cover(&queries, &[("coverage go", exited(0, go)), ("coverage ts", exited(0, READ))]);
+            assert_eq!(runs, ["coverage ts", "coverage go"]);
+            let got = got.unwrap();
+            assert_eq!(got.diagnostics, vec![]);
+            let plugins: Vec<&str> = got.answers.iter().map(|each| each.query.plugin.name.as_str()).collect();
+            assert_eq!(plugins, ["ts", "go"]);
+            assert_eq!(got.answers[0].query, queries[0]);
+            assert!(got.answers[0].response.recognized);
+            assert!(!got.answers[1].response.recognized);
+            assert_eq!(got.answers[1].response.files[0].lines.len(), 2);
+        });
+        t.case(
+            "送るものがなければ、何も動かさない",
+            || {
+                let (got, runs) = cover(&[], &[]);
+                assert_eq!(runs, Vec::<String>::new());
+                assert_eq!(got.unwrap().answers, vec![]);
+            },
+        );
+        for (code, want) in [("protocol", "MAN_REQ1"), ("unsupported", "MAN_REQ4")] {
+            t.case(
+                &format!("断り {code}: 診断にして、後ろにも送る"),
+                || {
+                    let (got, runs) = cover(
+                        &[query("ts"), query("go")],
+                        &[
+                            ("coverage ts", refused(code)),
+                            ("coverage go", exited(0, READ)),
+                        ],
+                    );
+                    assert_eq!(runs, ["coverage ts", "coverage go"]);
+                    let got = got.unwrap();
+                    assert_eq!(got.answers.len(), 1);
+                    assert_eq!(got.answers[0].query.plugin.name, "go");
+                    let [found] = got.diagnostics.as_slice() else {
+                        panic!("want one, got {:?}", got.diagnostics);
+                    };
+                    assert_eq!(
+                        (found.severity.clone(), found.code.as_str()),
+                        (Severity::Error, want)
+                    );
+                    assert_eq!(found.file.as_deref(), Some("plugins/ts/hozo-plugin.toml"));
+                    assert_eq!(found.range, None);
+                },
+            );
+        }
+        t.case(
+            "終了コード 2 で、断りの応答でなければ、MalformedOutput で、そこで終わる",
+            || {
+                let (got, runs) = cover(
+                    &[query("ts"), query("go")],
+                    &[("coverage ts", exited(2, READ))],
+                );
+                assert_eq!(thrown::<MalformedOutput>(&got).plugin, "ts");
+                assert_eq!(runs, ["coverage ts"]);
+            },
+        );
+        for ended in [exited(1, READ), stopped("unreachable")] {
+            t.case(
+                &format!(
+                    "ほかの終わり方（{:?}）は、Crashed で、そこで終わる",
+                    ended.code
+                ),
+                || {
+                    let (got, runs) = cover(
+                        &[query("ts"), query("go")],
+                        &[("coverage ts", ended.clone())],
+                    );
+                    let crashed = thrown::<Crashed>(&got);
+                    assert_eq!(crashed.plugin, "ts");
+                    assert!(!crashed.reason.is_empty());
+                    assert_eq!(runs, ["coverage ts"]);
+                },
+            );
+        }
+    }
+
     fn pluginhost_req4(&self, t: &mut Suite) {
+        for stdout in [
+            "",
+            "[]",
+            r#"{"files":[]}"#,
+            r#"{"recognized":true}"#,
+            r#"{"recognized":null,"files":[]}"#,
+            r#"{"recognized":"yes","files":[]}"#,
+            r#"{"recognized":true,"files":null}"#,
+            r#"{"recognized":true,"files":{}}"#,
+            r#"{"recognized":true,"files":[]} 1"#,
+            r#"{"recognized":true,"files":[{"lines":[]}]}"#,
+            r#"{"recognized":true,"files":[{"path":1,"lines":[]}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a"}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a","lines":null}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":1}]}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":"1","end":1}]}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":0,"end":1}]}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":2,"end":1}]}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a","lines":[{"start":1,"end":2147483648}]}]}"#,
+            r#"{"recognized":true,"files":[{"path":"a","lines":[]},{"path":"b","lines":[{"start":1,"end":1},{"start":-1,"end":1}]}]}"#,
+        ] {
+            t.case(&format!("coverage: {stdout}"), || {
+                let (got, _) = cover(&[query("go")], &[("coverage go", exited(0, stdout))]);
+                assert_eq!(thrown::<MalformedOutput>(&got).plugin, "go");
+            });
+        }
+        t.case("coverage: UTF-8 でない", || {
+            let ended = Ended {
+                code: Some(0),
+                stdout: None,
+                failure: None,
+            };
+            let (got, _) = cover(&[query("go")], &[("coverage go", ended)]);
+            assert_eq!(thrown::<MalformedOutput>(&got).plugin, "go");
+        });
+        t.case("coverage: 型にないフィールドと、後ろの空白", || {
+            let stdout = r#"{"more":1,"recognized":true,"files":[{"path":"a","lines":[{"start":1,"end":1,"x":1}],"y":2}]} "#;
+            let (got, _) = cover(&[query("go")], &[("coverage go", exited(0, stdout))]);
+            assert_eq!(got.unwrap().answers[0].response.files[0].path, "a");
+        });
+
         t.case("UTF-8 でない", || {
             let ended = Ended {
                 code: Some(0),

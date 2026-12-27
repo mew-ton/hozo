@@ -8,8 +8,8 @@ use hozo_ir::generated::{
     NamespaceConfigs, OutputView, Pos, Program, Seams, Span, Spec, TranspilerOptions, Type,
     ViewedSignatures,
 };
-use hozo_ir::plugin::{EmitOutput, EmitRequest};
-use hozo_plugin_host::generated::{Ended, Order, Plugin};
+use hozo_ir::plugin::{CoverageRequest, EmitOutput, EmitRequest, File};
+use hozo_plugin_host::generated::{Ended, Order, Plugin, Query};
 
 pub const FILE: &str = "spec/shop.hozo";
 
@@ -116,6 +116,21 @@ pub fn spec(program: Program) -> Spec {
         version: "9.9".to_string(),
         namespaces: NamespaceConfigs(BTreeMap::new()),
         program,
+    }
+}
+
+pub fn query(plugin_name: &str) -> Query {
+    Query {
+        plugin: plugin(plugin_name, &[]),
+        request: CoverageRequest {
+            protocol: "9.9".to_string(),
+            coverage: File {
+                path: "/abs/cover.out".to_string(),
+                content: "mode: set\n".to_string(),
+            },
+            files: vec!["gen/shop/a_test.go".to_string()],
+            outputs: vec![],
+        },
     }
 }
 

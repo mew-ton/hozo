@@ -133,6 +133,35 @@ pub struct EmitFindingsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>)>>,
 }
 
+/// CoverageRequestCases は、op hozo.plugin_host.coverageRequest の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait CoverageRequestCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> CoverageRequestCase;
+}
+
+/// CoverageRequestCase は、op hozo.plugin_host.coverageRequest の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct CoverageRequestCase {
+    pub request: hozo_ir::plugin::CoverageRequest,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// CoverageResponseCases は、op hozo.plugin_host.coverageResponse の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait CoverageResponseCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> CoverageResponseCase;
+    /// malformed_output は、例外 hozo.plugin_host.MalformedOutput を投げるケース。
+    fn malformed_output(&self) -> CoverageResponseCase;
+}
+
+/// CoverageResponseCase は、op hozo.plugin_host.coverageResponse の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct CoverageResponseCase {
+    pub plugin: crate::generated::Plugin,
+    pub ended: crate::generated::Ended,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<hozo_ir::plugin::CoverageResponse, hozo_runtime::Error>)>>,
+}
+
 /// DistinctCases は、op hozo.plugin_host.distinct の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait DistinctCases {
     /// ok は、正常に終わるケース。
@@ -159,6 +188,8 @@ pub trait LeafCases {
     fn emit_request(&self) -> &dyn EmitRequestCases;
     fn emit_response(&self) -> &dyn EmitResponseCases;
     fn emit_findings(&self) -> &dyn EmitFindingsCases;
+    fn coverage_request(&self) -> &dyn CoverageRequestCases;
+    fn coverage_response(&self) -> &dyn CoverageResponseCases;
     fn distinct(&self) -> &dyn DistinctCases;
 }
 
@@ -287,6 +318,38 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
         let got = leaves.emit_findings(&k.answer, &k.files);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.plugin_host.coverageRequest/OK", || {
+        let k = c.coverage_request().ok();
+        let got = leaves.coverage_request(&k.request);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.plugin_host.coverageResponse/OK", || {
+        let k = c.coverage_response().ok();
+        let got = leaves.coverage_response(&k.plugin, &k.ended);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.plugin_host.coverageResponse/MalformedOutput", || {
+        let k = c.coverage_response().malformed_output();
+        let got = leaves.coverage_response(&k.plugin, &k.ended);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::MalformedOutput>().is_some() => {}
+            Err(err) => panic!("want exception hozo.plugin_host.MalformedOutput, got {}", err),
+            Ok(_) => panic!("want exception hozo.plugin_host.MalformedOutput, got no error"),
         }
         if let Some(then) = &k.then {
             then(&got);

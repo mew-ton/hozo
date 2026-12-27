@@ -5,12 +5,12 @@
 mod common;
 
 use common::{
-    diagnostic, exited, files, model, order, plugin, program, refused, spec, stopped, FILE,
+    diagnostic, exited, files, model, order, plugin, program, query, refused, spec, stopped, FILE,
 };
 use hozo_common::generated::{Diagnostic, Severity};
 use hozo_ir::plugin::{
-    EmitRequest, EmitResponse, File, OutputResult, ReadRequest, ReadResponse, TranspilerResult,
-    Warning,
+    CoverageRequest, CoverageResponse, CoveredFile, EmitRequest, EmitResponse, File, LineRange,
+    OutputResult, ReadRequest, ReadResponse, TranspilerResult, Warning,
 };
 use hozo_plugin_host::generated::testkit::*;
 use hozo_plugin_host::generated::{Answer, Ended, Leaves};
@@ -95,6 +95,12 @@ impl LeafCases for Cases {
         self
     }
     fn emit_findings(&self) -> &dyn EmitFindingsCases {
+        self
+    }
+    fn coverage_request(&self) -> &dyn CoverageRequestCases {
+        self
+    }
+    fn coverage_response(&self) -> &dyn CoverageResponseCases {
         self
     }
     fn distinct(&self) -> &dyn DistinctCases {
@@ -241,6 +247,44 @@ impl EmitResponseCases for Cases {
         EmitResponseCase {
             order: order("go", &[&["go"]]),
             ended: exited(0, r#"{"outputs":[]}"#),
+            then: None,
+        }
+    }
+}
+
+impl CoverageRequestCases for Cases {
+    fn ok(&self) -> CoverageRequestCase {
+        let sent = query("go").request;
+        CoverageRequestCase {
+            request: sent.clone(),
+            then: then(move |got: &Got<String>| {
+                assert_request::<CoverageRequest>(value(got), "coverage", &sent);
+            }),
+        }
+    }
+}
+
+impl CoverageResponseCases for Cases {
+    fn ok(&self) -> CoverageResponseCase {
+        CoverageResponseCase {
+            plugin: plugin("go", &[]),
+            ended: exited(
+                0,
+                r#"{"recognized":true,"files":[{"path":"gen/shop/a_test.go","lines":[{"start":3,"end":5}]}]}"#,
+            ),
+            then: is(CoverageResponse {
+                recognized: true,
+                files: vec![CoveredFile {
+                    path: "gen/shop/a_test.go".to_string(),
+                    lines: vec![LineRange { start: 3, end: 5 }],
+                }],
+            }),
+        }
+    }
+    fn malformed_output(&self) -> CoverageResponseCase {
+        CoverageResponseCase {
+            plugin: plugin("go", &[]),
+            ended: exited(0, r#"{"recognized":true}"#),
             then: None,
         }
     }

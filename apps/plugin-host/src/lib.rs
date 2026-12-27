@@ -5,7 +5,9 @@ use std::rc::Rc;
 use generated::{Answer, BodiesState, Ended, Order, Plugin};
 use hozo_common::generated::{Diagnostic, Severity};
 use hozo_ir::generated::{Program, Spec};
-use hozo_ir::plugin::{EmitRequest, EmitResponse, ReadRequest, ReadResponse};
+use hozo_ir::plugin::{
+    CoverageRequest, CoverageResponse, EmitRequest, EmitResponse, ReadRequest, ReadResponse,
+};
 use hozo_runtime::Error;
 
 mod findings;
@@ -51,6 +53,12 @@ impl generated::Leaves for PluginHost {
     }
     fn emit_response(&self, order: &Order, ended: &Ended) -> Result<EmitResponse, Error> {
         response::emitted(order, ended)
+    }
+    fn coverage_request(&self, request: &CoverageRequest) -> Result<String, Error> {
+        hozo_runtime::json::to_string(request).map_err(Error::other)
+    }
+    fn coverage_response(&self, plugin: &Plugin, ended: &Ended) -> Result<CoverageResponse, Error> {
+        response::covered(plugin, ended)
     }
     fn emit_findings(
         &self,

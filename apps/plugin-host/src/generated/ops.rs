@@ -6,6 +6,15 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
+    /// covered はプラグインに、カバレッジのファイルを読んでもらう: `coverage` を送る
+    ///
+    /// 引数:
+    ///   - queries: 送る `coverage`
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.plugin_host.bodies
+    fn covered(&self, queries: &Vec<Query>) -> Result<Covered, hozo_runtime::Error>;
+
     /// ask はプラグインに頼む: 語彙のプラグインに `read` を、トランスパイラのプラグインに `emit` を送る
     ///
     /// 引数:
@@ -78,6 +87,18 @@ pub trait Leaves {
     ///   - files: 読んだファイルのパス。語彙のファイルも含む
     fn emit_findings(&self, answer: &Answer, files: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.plugin_host.emitFindings"))
+    }
+
+    /// coverage_request はリクエスト `coverage` の要求の JSON
+    fn coverage_request(&self, request: &hozo_ir::plugin::CoverageRequest) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.plugin_host.coverageRequest"))
+    }
+
+    /// coverage_response は `coverage` の応答を読む
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput
+    fn coverage_response(&self, plugin: &Plugin, ended: &Ended) -> Result<hozo_ir::plugin::CoverageResponse, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.plugin_host.coverageResponse"))
     }
 
     /// distinct は `earlier` の後ろに `later` をつなぎ、同じ診断を、最初の一つだけ残したもの
@@ -167,6 +188,18 @@ impl Impl {
         self.leaves.emit_findings(answer, files)
     }
 
+    /// coverage_request はリクエスト `coverage` の要求の JSON
+    pub(crate) fn coverage_request(&self, request: &hozo_ir::plugin::CoverageRequest) -> Result<String, hozo_runtime::Error> {
+        self.leaves.coverage_request(request)
+    }
+
+    /// coverage_response は `coverage` の応答を読む
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput
+    pub(crate) fn coverage_response(&self, plugin: &Plugin, ended: &Ended) -> Result<hozo_ir::plugin::CoverageResponse, hozo_runtime::Error> {
+        self.leaves.coverage_response(plugin, ended)
+    }
+
     /// distinct は `earlier` の後ろに `later` をつなぎ、同じ診断を、最初の一つだけ残したもの
     pub(crate) fn distinct(&self, earlier: &Vec<hozo_common::generated::Diagnostic>, later: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.leaves.distinct(earlier, later)
@@ -174,6 +207,10 @@ impl Impl {
 }
 
 impl Ops for Impl {
+    fn covered(&self, queries: &Vec<Query>) -> Result<Covered, hozo_runtime::Error> {
+        Impl::covered(self, queries)
+    }
+
     fn ask(&self, plugins: &Vec<Plugin>, spec: &hozo_ir::generated::Spec, orders: &Vec<Order>, files: &Vec<String>) -> Result<Outcome, hozo_runtime::Error> {
         Impl::ask(self, plugins, spec, orders, files)
     }

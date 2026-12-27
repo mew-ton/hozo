@@ -1,7 +1,9 @@
 //! プラグインの終わり方と標準出力を読む。
 
 use hozo_common::generated::{Diagnostic, Severity};
-use hozo_ir::plugin::{EmitResponse, ReadResponse, Refusal, RefusalCode};
+use hozo_ir::plugin::{
+    CoverageResponse, EmitResponse, LineRange, ReadResponse, Refusal, RefusalCode,
+};
 use hozo_runtime::{Error, Json};
 use serde_json::Value;
 
@@ -64,6 +66,23 @@ pub(crate) fn emitted(order: &Order, ended: &Ended) -> Result<EmitResponse, Erro
             let what = format!("outputs[{at}].results");
             let reason = lengths(&what, output.results.len(), asked.transpilers.len());
             return Err(malformed(&order.plugin, reason));
+        }
+    }
+    Ok(response)
+}
+
+pub(crate) fn covered(plugin: &Plugin, ended: &Ended) -> Result<CoverageResponse, Error> {
+    let response: CoverageResponse = parsed(plugin, ended)?;
+    present(plugin, ended, &[&["files"], &["files", "lines"]])?;
+    let limit = i64::from(i32::MAX);
+    for (at, file) in response.files.iter().enumerate() {
+        let sound =
+            |lines: &LineRange| 1 <= lines.start && lines.start <= lines.end && lines.end <= limit;
+        if let Some(line) = file.lines.iter().position(|lines| !sound(lines)) {
+            let reason = format!(
+                "files[{at}].lines[{line}] が、1 以上の整数の start と end（始まり ≦ 終わり）でない"
+            );
+            return Err(malformed(plugin, reason));
         }
     }
     Ok(response)

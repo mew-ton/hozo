@@ -29,17 +29,19 @@ pub trait Requirements {
     ///
     /// - 診断の重要度は error で、ファイルは、そのプラグインのマニフェスト。範囲は、持たない。
     /// - 診断になったプラグインの後ろの相手にも、続けて送る。例外なら、そこで終わる。
-    /// 指している設計: hozo.plugin_host.breakage、hozo.plugin_host.refusal、hozo.plugin_host.consulted、hozo.plugin_host.answered、hozo.plugin_host.emitted
+    /// 指している設計: hozo.plugin_host.breakage、hozo.plugin_host.refusal、hozo.plugin_host.consulted、hozo.plugin_host.answered、hozo.plugin_host.emitted、hozo.plugin_host.queried
     fn pluginhost_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// pluginhost_req4 は、要求 hozo.plugin_host.Requirement.PLUGINHOST_REQ4: 終了コード 0 の標準出力が、次のどれかに当たれば、例外 `MalformedOutput`。
     ///
     /// - UTF-8 でないか、JSON の値一つでない（値の後ろに、空白のほかのものがある）。
-    /// - 応答の型（`language.plugin.ReadResponse`、`language.plugin.EmitResponse`）の、必須のフィールドがないか、`null` か、
-    ///   型が違う。`warnings` と `errors` の `at`、`warnings` の `code`、`emit` の `errors` は、なくても、`null` でもよい。
+    /// - 応答の型（`language.plugin.ReadResponse`、`language.plugin.EmitResponse`、`language.plugin.CoverageResponse`）の、
+    ///   必須のフィールドがないか、`null` か、型が違う。`warnings` と `errors` の `at`、`warnings` の `code`、`emit` の `errors` は、なくても、`null` でもよい。
     /// - `emit` の応答の `outputs` の長さが、要求の `outputs` の長さと違うか、`results` の長さが、その出力の `transpilers` の長さと違う。
+    /// - `coverage` の応答の `lines` の要素の、`start` か `end` が、1 以上で、32 ビットの符号付きの整数に収まる数でないか、
+    ///   `start` が `end` より大きい。
     ///
     /// 型にないフィールドは、無視する。
-    /// 指している設計: hozo.plugin_host.readResponse、hozo.plugin_host.emitResponse
+    /// 指している設計: hozo.plugin_host.readResponse、hozo.plugin_host.emitResponse、hozo.plugin_host.coverageResponse
     fn pluginhost_req4(&self, t: &mut hozo_runtime::testing::Suite);
     /// pluginhost_req5 は、要求 hozo.plugin_host.Requirement.PLUGINHOST_REQ5: 応答の `errors` の要素は error の診断に、`warnings` の要素は warning の診断にする。
     ///
@@ -59,6 +61,11 @@ pub trait Requirements {
     /// - 重要度、コード、位置、メッセージが、すべて同じ診断は、最初の一つだけ残す。
     /// 指している設計: hozo.plugin_host.readFindings、hozo.plugin_host.emitFindings、hozo.plugin_host.distinct
     fn pluginhost_req5(&self, t: &mut hozo_runtime::testing::Suite);
+    /// pluginhost_req6 は、要求 hozo.plugin_host.Requirement.PLUGINHOST_REQ6: op `covered` は、リクエスト `coverage` を、`Query` の並びの順に、一つずつ送る（決定 PLUGINHOST_ADR3）。
+    ///
+    /// 終わり方の扱いは、`Requirement.PLUGINHOST_REQ3`。`Covered.answers` は、終了コード 0 の応答で、並びは、送った順。
+    /// 指している設計: hozo.plugin_host.coverageRequest、hozo.plugin_host.replied、hozo.plugin_host.covered
+    fn pluginhost_req6(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -88,6 +95,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.plugin_host.Requirement.PLUGINHOST_REQ5", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.pluginhost_req5(&mut t);
+        t.finish();
+    });
+    s.case("hozo.plugin_host.Requirement.PLUGINHOST_REQ6", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.pluginhost_req6(&mut t);
         t.finish();
     });
     s.finish();

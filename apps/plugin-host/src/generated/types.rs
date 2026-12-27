@@ -358,3 +358,184 @@ impl Ended {
         Ok(value)
     }
 }
+
+/// Query はリクエスト `coverage` 一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Query {
+    pub plugin: Plugin,
+    pub request: hozo_ir::plugin::CoverageRequest,
+}
+
+impl hozo_runtime::Json for Query {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "plugin", &self.plugin)?;
+        hozo_runtime::json::write_field(&mut m, "request", &self.request)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Query {
+    const NAME: &'static str = "hozo.plugin_host.Query";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "plugin" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "request" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            plugin: hozo_runtime::json::required(f0, "plugin")?,
+            request: hozo_runtime::json::required(f1, "request")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Query {}
+
+/// Query の下書き。値を入れてから、Query::build で仕上げる。
+pub struct QueryDraft {
+    pub plugin: Plugin,
+    pub request: hozo_ir::plugin::CoverageRequest,
+}
+
+impl Query {
+    /// 下書きから Query を仕上げる。
+    pub fn build(draft: QueryDraft) -> Result<Query, hozo_runtime::ValidationError> {
+        let value = Query {
+            plugin: draft.plugin,
+            request: draft.request,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Reply はリクエスト `coverage` 一つへの応答
+#[derive(Debug, Clone, PartialEq)]
+pub struct Reply {
+    pub query: Query,
+    pub response: hozo_ir::plugin::CoverageResponse,
+}
+
+impl hozo_runtime::Json for Reply {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "query", &self.query)?;
+        hozo_runtime::json::write_field(&mut m, "response", &self.response)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Reply {
+    const NAME: &'static str = "hozo.plugin_host.Reply";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "query" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "response" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            query: hozo_runtime::json::required(f0, "query")?,
+            response: hozo_runtime::json::required(f1, "response")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Reply {}
+
+/// Reply の下書き。値を入れてから、Reply::build で仕上げる。
+pub struct ReplyDraft {
+    pub query: Query,
+    pub response: hozo_ir::plugin::CoverageResponse,
+}
+
+impl Reply {
+    /// 下書きから Reply を仕上げる。
+    pub fn build(draft: ReplyDraft) -> Result<Reply, hozo_runtime::ValidationError> {
+        let value = Reply {
+            query: draft.query,
+            response: draft.response,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Covered は op `covered` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Covered {
+    pub answers: Vec<Reply>,
+    /// 診断（`Requirement.PLUGINHOST_REQ3`）
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Json for Covered {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "answers", &self.answers)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Covered {
+    const NAME: &'static str = "hozo.plugin_host.Covered";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "answers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            answers: hozo_runtime::json::required(f0, "answers")?,
+            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Covered {}
+
+/// Covered の下書き。値を入れてから、Covered::build で仕上げる。
+pub struct CoveredDraft {
+    pub answers: Vec<Reply>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl Covered {
+    /// 下書きから Covered を仕上げる。
+    pub fn build(draft: CoveredDraft) -> Result<Covered, hozo_runtime::ValidationError> {
+        let value = Covered {
+            answers: draft.answers,
+            diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
