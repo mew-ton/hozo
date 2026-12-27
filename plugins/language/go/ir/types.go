@@ -581,7 +581,7 @@ type ModelExtends struct {
 	Base string `json:"base"`
 	// `override f: never;` でなくしたフィールドの名前（書かれた順）
 	Removed []string `json:"removed"`
-	// `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いたもの（なければなし）
+	// `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いていれば、それ。なければ、元のフィールドの説明
 	Overridden []string `json:"overridden"`
 }
 

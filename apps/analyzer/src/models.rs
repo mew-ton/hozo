@@ -292,8 +292,10 @@ impl<'a> Models<'a> {
                         &[],
                         &overridden.modifiers,
                     ));
-                    field.description =
-                        described(self.names, body.namespace, &overridden.modifiers);
+                    if let Some(doc) = described(self.names, body.namespace, &overridden.modifiers)
+                    {
+                        field.description = Some(doc);
+                    }
                     if let Some(TypeOrKeyword::Typed(expr)) = written {
                         field.type_ = body.typed(expr);
                     }

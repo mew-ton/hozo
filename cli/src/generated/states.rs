@@ -63,7 +63,7 @@ pub trait FilesState {
     ///
     /// 記録がない置き場と、記録が、文字列の JSON の配列でない置き場は、`paths` が、空。
     fn recorded(&self, dirs: &Vec<String>) -> Result<Vec<Record>, hozo_runtime::Error>;
-    /// remove は命令（効果 hozo.cli.remove、effects hozo.cli.files.delete）: ファイルを消す。ないファイルは、何もしない。消して空になったディレクトリも、`Stale.dir` の下の範囲で、消す
+    /// remove は命令（効果 hozo.cli.remove、effects hozo.cli.files.delete）: ファイルを消す。ないファイルは、何もしない
     fn remove(&self, stale: &Vec<Stale>) -> Result<(), hozo_runtime::Error>;
     /// write は命令（効果 hozo.cli.write、effects hozo.cli.files.put）: ファイルを書く
     fn write(&self, written: &Vec<hozo_common::generated::SourceFile>) -> Result<(), hozo_runtime::Error>;

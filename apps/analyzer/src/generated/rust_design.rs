@@ -395,9 +395,8 @@ pub trait Requirements {
     /// - ほかの model は、元の model の `fields` を写し、本体の `override` を、書いた順に当て、その後ろに、本体に書いたフィールドを、
     ///   書いた順に足す。
     ///   - `override f: never` は、`f` を、並びから除く。`f` は、`extends.removed` に入る。
-    ///   - ほかの `override f` は、`f` の `span` と `description` を、その `override` のものに替え（説明のコメントを付けなければ、
-    ///     `description` は、ない）、型を書いていれば、`type` も替える。`override` に付けたデコレータの適用は、`f` の
-    ///     `decorators` の後ろに足す。
+    ///   - ほかの `override f` は、`f` の `span` を、その `override` のものに替え、型を書いていれば、`type` も、説明のコメントを
+    ///     付けていれば、`description` も替える。`override` に付けたデコレータの適用は、`f` の `decorators` の後ろに足す。
     ///     `f` は、`extends.overridden` に入る。
     ///   - 並びにない名前の `override` と、同じ名前への二度目からの `override` は、当てない。`removed` にも `overridden` にも
     ///     入らない。
@@ -1133,7 +1132,7 @@ pub trait Requirements {
     ///   次の名前は、宣言を指さない: 宣言のない名前、頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）の名前、名前空間を指す
     ///   名前、宣言の先を辿る名前（`M.field`）、名前空間でも宣言でもある所を通る名前（`Requirement.ANALYZER_REQ22`）。
     /// - タグの名前の診断は、`Requirement.ANALYZER_REQ89`。
-    /// - 元から写したフィールドの `description` は、`Requirement.ANALYZER_REQ30`。
+    /// - 元から写したフィールド（`Requirement.ANALYZER_REQ30`）の `description` は、元のフィールドのもの。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req61(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req62 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ62: デコレータの適用は、IR の `language.ir.Application` 一つになり、付けた要素の `decorators` に入る。適用は、要素の前の

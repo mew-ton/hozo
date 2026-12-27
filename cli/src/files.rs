@@ -1,4 +1,4 @@
-//! 作業ディレクトリから相対パスで指す通常ファイルの読み書き（状態 `hozo.cli.files`）。
+//! 作業ディレクトリから相対パスで指す通常ファイルの読み取り（状態 `hozo.cli.files`）。
 
 use std::ffi::OsString;
 use std::fs;
