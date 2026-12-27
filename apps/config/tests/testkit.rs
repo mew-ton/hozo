@@ -193,6 +193,7 @@ fn plugin(name: &str, vocabulary: &[&str], transpilers: Vec<Transpiler>) -> Mani
         wasm: None,
         reads: vec![],
         contracts: vec![],
+        coverage: false,
     }
 }
 
@@ -370,6 +371,7 @@ impl ManifestCases for Cases {
                         wasm: Some("bin/../plugin.wasm".to_string()),
                         reads: strings(&["http", "a"]),
                         contracts: vec![],
+                        coverage: false,
                     })
                 );
             }),
@@ -614,6 +616,7 @@ fn files_of_folds_the_relative_path() {
         wasm: None,
         reads: vec![],
         contracts: vec![],
+        coverage: false,
     };
     let got = Config.files_of(&plugin);
     assert_eq!(
@@ -971,6 +974,7 @@ impl FilesOfCases for Cases {
                 wasm: None,
                 reads: vec![],
                 contracts: vec![],
+                coverage: false,
             },
             then: then(|got: &Got<Vec<VocabularyFile>>| {
                 assert_eq!(
@@ -1494,6 +1498,7 @@ impl LaunchableCases for Cases {
             dir: "/abs/go-http".to_string(),
             wasm: Some("./bin/plugin.wasm".to_string()),
             reads: strings(&["http"]),
+            coverage: true,
             ..go_http()
         };
         LaunchableCase {
@@ -1505,6 +1510,7 @@ impl LaunchableCases for Cases {
                     wasm: "/abs/go-http/bin/plugin.wasm".to_string(),
                     namespaces: strings(&["http"]),
                     transpilers: strings(&["go-http"]),
+                    coverage: true,
                 };
                 assert_eq!(*value(got), vec![want]);
             }),
@@ -2559,6 +2565,7 @@ fn vocabulary_paths() {
                 wasm: None,
                 reads: vec![],
                 contracts: vec![],
+                coverage: false,
             };
             let kind = |m: &Manifest| match classify_paths(&Config, m) {
                 Ok(kind) => kind,
@@ -2801,8 +2808,24 @@ fn manifests() {
                 wasm: None,
                 reads: vec![],
                 contracts: vec![],
+                coverage: false,
             };
             assert_eq!(*value(&got), Some(want));
+        },
+    );
+    s.case(
+        "coverage は、[coverage] の enabled。鍵がなければ、偽",
+        || {
+            let read = |text: &str| {
+                value(&Config.manifest(&written("x", text)))
+                    .clone()
+                    .unwrap()
+                    .coverage
+            };
+            assert!(read("[coverage]\nenabled = true\n"));
+            assert!(!read("[coverage]\nenabled = false\n"));
+            assert!(!read("[coverage]\n"));
+            assert!(!read(""));
         },
     );
     s.case(

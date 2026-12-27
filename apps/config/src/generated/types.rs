@@ -363,6 +363,8 @@ pub struct Manifest {
     pub reads: Vec<String>,
     /// 契約の名前空間（`contracts`）。書いた順
     pub contracts: Vec<String>,
+    /// `[coverage]` の `enabled`。鍵がなければ、偽
+    pub coverage: bool,
 }
 
 impl hozo_runtime::Json for Manifest {
@@ -377,6 +379,7 @@ impl hozo_runtime::Json for Manifest {
         hozo_runtime::json::write_optional(&mut m, "wasm", &self.wasm)?;
         hozo_runtime::json::write_field(&mut m, "reads", &self.reads)?;
         hozo_runtime::json::write_field(&mut m, "contracts", &self.contracts)?;
+        hozo_runtime::json::write_field(&mut m, "coverage", &self.coverage)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -398,6 +401,7 @@ impl hozo_runtime::json::Object for Manifest {
         let mut f6 = None;
         let mut f7 = None;
         let mut f8 = None;
+        let mut f9 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "plugin" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -409,6 +413,7 @@ impl hozo_runtime::json::Object for Manifest {
                 "wasm" => f6 = hozo_runtime::json::read_field(&mut a)?,
                 "reads" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "contracts" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "coverage" => f9 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -422,6 +427,7 @@ impl hozo_runtime::json::Object for Manifest {
             wasm: f6,
             reads: hozo_runtime::json::required(f7, "reads")?,
             contracts: hozo_runtime::json::required(f8, "contracts")?,
+            coverage: hozo_runtime::json::required(f9, "coverage")?,
         })
     }
 }
@@ -439,6 +445,7 @@ pub struct ManifestDraft {
     pub wasm: Option<String>,
     pub reads: Vec<String>,
     pub contracts: Vec<String>,
+    pub coverage: bool,
 }
 
 impl Manifest {
@@ -454,6 +461,7 @@ impl Manifest {
             wasm: draft.wasm,
             reads: draft.reads,
             contracts: draft.contracts,
+            coverage: draft.coverage,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1928,6 +1936,8 @@ pub struct Launchable {
     pub namespaces: Vec<String>,
     /// 提供するトランスパイラの名前。マニフェストに書いた順
     pub transpilers: Vec<String>,
+    /// `Manifest.coverage`
+    pub coverage: bool,
 }
 
 impl hozo_runtime::Json for Launchable {
@@ -1938,6 +1948,7 @@ impl hozo_runtime::Json for Launchable {
         hozo_runtime::json::write_field(&mut m, "wasm", &self.wasm)?;
         hozo_runtime::json::write_field(&mut m, "namespaces", &self.namespaces)?;
         hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
+        hozo_runtime::json::write_field(&mut m, "coverage", &self.coverage)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1955,6 +1966,7 @@ impl hozo_runtime::json::Object for Launchable {
         let mut f2 = None;
         let mut f3 = None;
         let mut f4 = None;
+        let mut f5 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -1962,6 +1974,7 @@ impl hozo_runtime::json::Object for Launchable {
                 "wasm" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "namespaces" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "transpilers" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "coverage" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1971,6 +1984,7 @@ impl hozo_runtime::json::Object for Launchable {
             wasm: hozo_runtime::json::required(f2, "wasm")?,
             namespaces: hozo_runtime::json::required(f3, "namespaces")?,
             transpilers: hozo_runtime::json::required(f4, "transpilers")?,
+            coverage: hozo_runtime::json::required(f5, "coverage")?,
         })
     }
 }
@@ -1984,6 +1998,7 @@ pub struct LaunchableDraft {
     pub wasm: String,
     pub namespaces: Vec<String>,
     pub transpilers: Vec<String>,
+    pub coverage: bool,
 }
 
 impl Launchable {
@@ -1995,6 +2010,7 @@ impl Launchable {
             wasm: draft.wasm,
             namespaces: draft.namespaces,
             transpilers: draft.transpilers,
+            coverage: draft.coverage,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

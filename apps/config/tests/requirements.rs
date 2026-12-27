@@ -3772,13 +3772,13 @@ impl Requirements for Config {
             },
         );
         t.case(
-            "起動できるプラグインは、語彙を読むプラグインのうち、wasm のあるもの。並びは、同じ",
+            "起動できるプラグインは、語彙を読むプラグインのうち、wasm のあるもの。並びは、同じ。coverage は、[coverage] の enabled",
             || {
                 let manifests = [
                     bare_manifest("plugins/http", "name = \"http\"\nwasm = \"./bin/../http.wasm\"\nvocabulary = [\"spec/http.hozo\"]\n[read]\nnamespaces = [\"http\", \"web\"]\n"),
                     bare_manifest("plugins/valid", "name = \"valid\"\nvocabulary = [\"spec/valid.hozo\"]\n"),
                     manifest("idle", "[[transpiler]]\nname = \"ts\"\nlanguage = \"ts\"\n"),
-                    manifest("go", "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"go-x\"\nlanguage = \"go\"\nrequires = [\"go\"]\n"),
+                    manifest("go", "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n[[transpiler]]\nname = \"go-x\"\nlanguage = \"go\"\nrequires = [\"go\"]\n[coverage]\nenabled = true\n"),
                 ];
                 let loaded = loaded(&["valid", "http"], &["go"]);
                 let chosen = vocabulary(&loaded, &manifests);
@@ -3790,6 +3790,7 @@ impl Requirements for Config {
                     wasm: wasm.to_string(),
                     namespaces: strings(namespaces),
                     transpilers: strings(transpilers),
+                    coverage: name == "go",
                 };
                 assert_eq!(
                     got,

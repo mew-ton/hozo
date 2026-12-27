@@ -96,6 +96,7 @@ pub(crate) fn launchable(plugins: &[Manifest]) -> Vec<Launchable> {
             wasm: format!("{}/{}", plugin.dir, crate::folded(wasm)),
             namespaces: plugin.reads.clone(),
             transpilers: provided.map(|each| each.name.clone()).collect(),
+            coverage: plugin.coverage,
         })
     })
     .collect()

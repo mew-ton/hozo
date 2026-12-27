@@ -247,6 +247,12 @@ pub(crate) fn read(file: &SourceFile) -> Result<Manifest, Reason> {
             .and_then(Value::as_table)
             .map_or(Vec::new(), |table| texts(table, "namespaces")),
         contracts: texts(&root, "contracts"),
+        coverage: root
+            .get("coverage")
+            .and_then(Value::as_table)
+            .and_then(|table| table.get("enabled"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
     })
 }
 
