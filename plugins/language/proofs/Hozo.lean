@@ -6,6 +6,7 @@ import Hozo.Proofs.Decorators
 import Hozo.Proofs.Disjoint
 import Hozo.Proofs.Express
 import Hozo.Proofs.Match
+import Hozo.Proofs.Missing
 import Hozo.Proofs.Types
 import Hozo.Proofs.Union
 import Hozo.Proofs.Wiring

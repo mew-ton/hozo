@@ -414,7 +414,7 @@ pub trait Requirements {
     /// | 元の model の `fields`（`Requirement.ANALYZER_REQ30`）にない名前の `override` | `override` したフィールドの名前 |
     ///
     /// - `extends` の先が、代わりに写る model、継承が循環する model、インデックスを書いた model を元にした model の `override` は、
-    ///   診断にしない。
+    ///   診断にしない。`extends` を二つ以上辿った先が、代わりに写る model も。
     /// - 循環の中の model を元にした、循環の外の model は、誤りでない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と
     ///   同じ決まりで、`Requirement.ANALYZER_REQ29` の診断の後ろ。
@@ -1490,7 +1490,7 @@ pub trait Requirements {
     ///
     /// | `X` | 型 |
     /// |---|---|
-    /// | model を指す `RefType` | その model の `fields` の、`name` が `f` のものの `type`。なければ、持たない |
+    /// | model を指す `RefType` | その model の `fields` の、`name` が `f` のものの `type`。なければ、その model の `extends` を辿った先が、代わりに写るときは、代わり `$missing:type`（`language.IRSpec.Missing`）の `RefType`、ほかは、持たない |
     /// | `CaseType` | その `of` から、`f` を辿った型 |
     /// | `OptionalType` | 中の型から、`f` を辿った型。それが `OptionalType` でなければ、それを中に持つ `OptionalType` |
     /// | ほか | 持たない |
@@ -1519,6 +1519,7 @@ pub trait Requirements {
     /// | 条件 | `of` |
     /// |---|---|
     /// | `T` が、`CaseType` | アームの中の型が、`T` そのもの |
+    /// | `T` が、代わり（`language.IRSpec.Missing`）を含む | `T` |
     /// | `X'` が、`T` の部分集合 | `X'` |
     /// | `T` がある | `T` |
     /// | ほか | `X'` |
@@ -1590,8 +1591,9 @@ pub trait Requirements {
     ///
     /// | 値か式 | 条件 |
     /// |---|---|
+    /// | どれでも | `T` が、代わり（`language.IRSpec.Missing`）を含む |
     /// | `NoneAtom` | `T` が、`OptionalType` |
-    /// | `RecordAtom` | `T'` が、model を指す `RefType` で、どの項目も、その model の `fields` に、同じ `name` のものがあり、項目の値が、その `type` に当てはまる。または、`T'` を受ける側の型として、入るアームを持つ |
+    /// | `RecordAtom` | `T'` が、model を指す `RefType` で、どの項目も、その model の `fields` に、同じ `name` のものがあり、項目の値が、その `type` に当てはまる（`extends` を辿った先が、代わりに写る model は、同じ `name` のものがなくてもよい）。または、`T'` を受ける側の型として、入るアームを持つ |
     /// | `ListAtom` | `T'` が、`ArrayType` で、どの要素も、その中の型に当てはまる。または、`T'` を受ける側の型として、入るアームを持つ |
     /// | 型を持つ値と式 | その型が、`T` の部分集合。または、`T'` を受ける側の型として、入るアームを持つ |
     /// | 型を持たない値と式 | 当てはまる |
@@ -1944,6 +1946,7 @@ pub trait Requirements {
     /// | 項目 | 診断 |
     /// |---|---|
     /// | 前に、同じ `name` の項目がある | コードは `TYPE_REQ6`、位置は、項目の名前 |
+    /// | レコードの model の `fields` に、同じ `name` のものがなく、その model の `extends` を辿った先が、代わりに写る | 診断は、なし |
     /// | レコードの model の `fields` に、同じ `name` のものがない | コードは `TYPE_REQ5`、位置は、項目の名前 |
     /// | ほか | 項目の値を、その `type` を受ける側の型として、値の表 |
     ///
@@ -1954,6 +1957,7 @@ pub trait Requirements {
     ///
     /// ほかの決まり:
     ///
+    /// - `P'` から、宣言の中の型を辿った先に、代わり（`language.IRSpec.Missing`）があれば、`TYPE_REQ19` の診断にしない。
     /// - 受ける側の型を持たない位置と、受ける側の型が、代わり（`language.IRSpec.Missing`）を含む位置は、診断にしない。
     ///   型を持たない値と式（代わりを含む型のものも。`NoneAtom`、`RecordAtom`、`ListAtom` は、除く）も。
     /// - 次の呼び出しは、引数の型も、数も、確かめない: `ProceedCallee` の `Call`。代わりを指す `OpCallee` の `Call` と

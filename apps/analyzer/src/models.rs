@@ -136,6 +136,19 @@ struct Models<'a> {
 }
 
 impl<'a> Models<'a> {
+    /// `extends` を辿った先に、代わりがある model か。
+    fn open(&self, at: usize) -> bool {
+        let mut at = at;
+        while !self.cyclic[at] {
+            match self.bases[at] {
+                Base::Unwritten => return false,
+                Base::Missing => return true,
+                Base::Model(base) => at = base,
+            }
+        }
+        false
+    }
+
     fn new(names: &'a Names) -> Models<'a> {
         let decls = written(names, model_of);
         let first = firsts(&decls, |decl| &decl.name);
@@ -402,6 +415,7 @@ pub(crate) fn valid_model_bases(names: &Names) -> Vec<ParseError> {
         let known: Option<Vec<&str>> = match models.bases[at] {
             Base::Unwritten => Some(Vec::new()),
             Base::Missing => None,
+            Base::Model(base) if models.open(base) => None,
             Base::Model(base) => Some(
                 models.expanded[base]
                     .fields

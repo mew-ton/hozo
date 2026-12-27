@@ -23,7 +23,9 @@ use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
 use crate::applied::owned;
 use crate::binds::Binding;
-use crate::built::{fqn, literal, lowered, missing, same, span, target, MISSING_TYPE};
+use crate::built::{
+    fqn, literal, lowered, missing, same, span, target, MISSING_MODEL, MISSING_TYPE,
+};
 use crate::effects::{operated, MISSING_CLASSIFY};
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
@@ -575,8 +577,11 @@ impl Body<'_> {
         match type_ {
             Type::Ref(pointed) => match self.firsts.get(&pointed.target) {
                 Some(Decl::Model(model)) => {
-                    let found = model.fields.iter().find(|each| each.name == field)?;
-                    Some(found.type_.clone())
+                    let found = model.fields.iter().find(|each| each.name == field);
+                    match found {
+                        Some(found) => Some(found.type_.clone()),
+                        None => self.open(model).then(missing_type),
+                    }
                 }
                 _ => None,
             },
@@ -788,6 +793,56 @@ impl Body<'_> {
                 _ => None,
             },
             Callee::Effect(_) | Callee::Proceed(_) => None,
+        }
+    }
+
+    /// `extends` を辿った先に、代わりがある model か: どの名前の要素も持つ。
+    fn open(&self, model: &Model) -> bool {
+        let mut passed = vec![&model.name];
+        let mut at = model;
+        while let Some(extends) = &at.extends {
+            if extends.base == MISSING_MODEL {
+                return true;
+            }
+            match self.firsts.get(&extends.base) {
+                Some(Decl::Model(base)) if !passed.contains(&&base.name) => {
+                    passed.push(&base.name);
+                    at = base;
+                }
+                _ => return false,
+            }
+        }
+        false
+    }
+
+    /// 型 `type_` から、宣言の中の型を辿った先に、代わりがあるか。`passed` は、辿った宣言。
+    fn unsure<'b>(&'b self, type_: &'b Type, passed: &mut Vec<&'b str>) -> bool {
+        match type_ {
+            _ if missing(type_) => true,
+            Type::Optional(inner) => self.unsure(&inner.of, passed),
+            Type::Array(inner) => self.unsure(&inner.of, passed),
+            Type::Case(narrowed) => self.unsure(&narrowed.of, passed),
+            Type::Ref(pointed) if !passed.contains(&pointed.target.as_str()) => {
+                passed.push(&pointed.target);
+                match self.firsts.get(&pointed.target) {
+                    Some(Decl::Model(model)) => {
+                        let mut fields = model.fields.iter();
+                        let value = model.index.as_ref().map(|index| &index.value);
+                        self.open(model)
+                            || fields.any(|field| self.unsure(&field.type_, passed))
+                            || value.is_some_and(|value| self.unsure(value, passed))
+                    }
+                    Some(Decl::Union(union)) => {
+                        union.arms.iter().any(|arm| self.unsure(&arm.type_, passed))
+                    }
+                    Some(Decl::Scalar(scalar)) => {
+                        let base = scalar.base.as_ref();
+                        base.is_some_and(|base| self.unsure(base, passed))
+                    }
+                    _ => false,
+                }
+            }
+            _ => false,
         }
     }
 
@@ -1041,6 +1096,10 @@ impl Body<'_> {
             return false;
         }
         if self.fitting(put, Some(to)).len() > 1 {
+            // 代わりの型には、どの値も当てはまるので、アームが二つ以上に見える
+            if self.unsure(to, &mut Vec::new()) {
+                return false;
+            }
             let message = "値が、union の二つ以上のアームに当てはまる";
             self.mistake(Rule::TypeReq19, at(), message);
             return false;
@@ -1244,6 +1303,7 @@ impl Body<'_> {
                             let message = format!("項目 `{name}` を、二度書いている");
                             self.mistake(Rule::TypeReq6, written.name.clone(), &message);
                         }
+                        (false, None, _) if self.open(model) => {}
                         (false, None, _) => {
                             let message =
                                 format!("model `{}` に、項目 `{name}` がない", model.name);
@@ -1275,15 +1335,19 @@ impl Body<'_> {
     /// `put` が、型 `to` に当てはまるか。`nested` は、`to` の union のアームに、入れてよいか: アームの型そのものに
     /// 当てはめるときだけ、偽（union の中の union へは、`ArmRef` 一つで、入り方を書けない）。
     pub(crate) fn fits(&self, put: &Put<'_>, to: &Type, nested: bool) -> bool {
+        if missing(to) {
+            return true;
+        }
         let entering = || nested && self.slot(put, Some(to)).is_some();
         match put {
             Put::Atom(Atom::None(_)) => matches!(to, Type::Optional(_)),
             Put::Atom(Atom::Record(record)) => match self.model(to) {
                 Some(model) => record.fields.iter().all(|field| {
                     let found = model.fields.iter().find(|each| each.name == field.name);
-                    found.is_some_and(|found| {
-                        self.fits(&Put::Atom(&field.value), &found.type_, true)
-                    })
+                    match found {
+                        Some(found) => self.fits(&Put::Atom(&field.value), &found.type_, true),
+                        None => self.open(model),
+                    }
                 }),
                 None => entering(),
             },
@@ -1566,6 +1630,7 @@ impl Body<'_> {
                 };
                 let inner = match aligned(None) {
                     Some(type_ @ Type::Case(_)) => type_,
+                    Some(type_) if missing(&type_) => cased(type_),
                     Some(type_) if self.subset(wide, &type_) => cased(wide.clone()),
                     Some(type_) => cased(type_),
                     None => cased(wide.clone()),
