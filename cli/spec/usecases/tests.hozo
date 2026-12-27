@@ -1,6 +1,6 @@
-// `hozoc tests` コマンドのユースケース（概念水準。コード生成しない）。
+// `hozoc coverage-analyze` コマンドのユースケース（概念水準。コード生成しない）。
 
-/** `hozoc tests`（必須テスト実行確認）のユースケース */
+/** `hozoc coverage-analyze`（必須テスト実行確認）のユースケース */
 namespace hozo.usecases.cli.tests {
   /**
    * 必須テストが実行されたことを確かめる: 仕様から導かれるテスト対応表と、

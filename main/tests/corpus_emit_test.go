@@ -53,7 +53,7 @@ func repoPlugins(t *testing.T) string {
 	return plugins
 }
 
-// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc-old を走らせる（hozocCorpusWith）。コマンドごとのサブテストを持たないテスト（CONTRIBUTING.md「走らせる hozoc」）が使う。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
+// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc-old を走らせる（hozocCorpusWith）。コマンドごとのサブテストを持たないテストが使う。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
 // 渡す（CONTRIBUTING.md「コーパス」: 単位のトランスパイラは、リポジトリの plugins/ の本物）。ほかの環境は渡さない。
 func hozocCorpus(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()

@@ -1077,7 +1077,7 @@ func TestStateCorpusIR(t *testing.T) {
 	})
 }
 
-// TestViewDeliveredToPlugin は、`hozoc` の実行ファイル（CONTRIBUTING.md「走らせる hozoc」）の `hozoc build` が
+// TestViewDeliveredToPlugin は、`hozoc` の実行ファイルの `hozoc build` が
 // view-dump プラグイン（cli/tests/corpus/view/plugins/view-dump）に渡す View が、main/internal/project の web の View と
 // 同じであることを確かめる。プラグインは受け取った view を <view.config.dir>/view.json に書き出すので、それを読み戻して比べる。
 // コーパスは一時ディレクトリに写してモジュールのルートにする（copyCorpusAsModule）。

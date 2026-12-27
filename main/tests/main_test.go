@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/wasmbuild"
 )
 
-// hozocCommand は、テストが走らせる hozoc のコマンド一つ（CONTRIBUTING.md「走らせる hozoc」の表の一行。決定 REPO_ADR139）。
+// hozocCommand は、テストが走らせる hozoc のコマンド一つ。
 type hozocCommand struct {
 	name        string // コマンドの名前。ハーネスのテストの、サブテストの名前の頭
 	module      string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）
@@ -22,11 +22,10 @@ type hozocCommand struct {
 	bin         string // TestMain がビルドした実行ファイルの、絶対パス
 }
 
-// hozocOld は、今の実装のコマンド hozoc-old。コマンドごとのサブテストを持たない、実行ファイルを走らせるテスト（CONTRIBUTING.md
-// 「走らせる hozoc」）も、これを走らせる。
+// hozocOld は、今の実装のコマンド hozoc-old。コマンドごとのサブテストを持たない、実行ファイルを走らせるテストも、これを走らせる。
 var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", rules: true, corpusCheck: true, corpusEmit: true}
 
-// hozocCommands は、CONTRIBUTING.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。作り直した hozoc は、段（決定
+// hozocCommands は、当てるハーネスのあるコマンド。作り直した hozoc は、段（決定
 // REPO_ADR152）が終わったら、足す（Rust なので、ビルドの仕方も、そのときに足す）。
 var hozocCommands = []*hozocCommand{hozocOld}
 

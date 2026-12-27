@@ -1812,7 +1812,7 @@ type Requirements interface {
 	// ```
 	//
 	// ```bash
-	// hozoc tests --coverage lcov.info
+	// hozoc coverage-analyze --coverage lcov.info
 	// ```
 	//
 	// - **読める形**（`recognized`）: 空行を除いた最初の行が、`TN:` か `SF:` で始まる。そうでなければ `recognized: false`。

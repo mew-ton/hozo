@@ -50,7 +50,7 @@ const transpilersAll = "all"
 
 // sampleProject はサンプル一つ。
 type sampleProject struct {
-	hozoc   string        // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる。CONTRIBUTING.md「走らせる hozoc」）
+	hozoc   string        // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる）
 	command *hozocCommand // 走らせる hozoc のコマンド
 	name    string
 	dir     string // サンプルのルート（tests/ からの相対パス）

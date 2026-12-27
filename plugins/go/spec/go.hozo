@@ -1612,7 +1612,7 @@ namespace hozo.gobase {
      *
      * ### テストの対応表
      *
-     * 走らせる関数（`RunLeaves`、`Run<C>`。アドオンの `RunHTTP`、`RunFlows`、`RunRequirements`）を出すトランスパイラは、テストのパッケージのディレクトリに、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` を出す（形と、hozoc の読み方のオーナーは `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）。走らせる関数を呼ぶ一行を、人が書き忘れても、`hozoc tests` が、走っていないテストを名指せるようにする（`main/spec/cli.hozo` の `confirmTests`）。
+     * 走らせる関数（`RunLeaves`、`Run<C>`。アドオンの `RunHTTP`、`RunFlows`、`RunRequirements`）を出すトランスパイラは、テストのパッケージのディレクトリに、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` を出す（形と、hozoc の読み方のオーナーは `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）。走らせる関数を呼ぶ一行を、人が書き忘れても、`hozoc coverage-analyze` が、走っていないテストを名指せるようにする（`cli/spec/cli.hozo` の `Requirement.CLI_REQ22`）。
      *
      * ```json
      * {
@@ -1639,10 +1639,10 @@ namespace hozo.gobase {
      * ```
      *
      * ```bash
-     * hozoc tests --coverage cover.out
+     * hozoc coverage-analyze --coverage cover.out
      * ```
      *
-     * - **`-coverpkg` が要る。** 走らせる関数は、テストのパッケージ（`gen/server/servertest`）にあり、それを呼ぶ人のテストは、別のパッケージにある。`go test` は、既定では、テストしているパッケージだけを測るので、`-coverpkg` に、テストのパッケージが入るパターン（`./...` など）を渡さなければ、走らせる関数の行は、実行済みにならない: テストのパッケージが、カバレッジに載らない（`go test ./app/...` のように、パッケージを絞ったとき。`hozoc tests` は、そのファイルを測っていない、と報告する）か、載っても、回数が、すべて 0（`go test ./...` は、テストのないパッケージも、0 回として載せる。`hozoc tests` は、走っていない、と報告する）。どちらも TESTS_REQ1。
+     * - **`-coverpkg` が要る。** 走らせる関数は、テストのパッケージ（`gen/server/servertest`）にあり、それを呼ぶ人のテストは、別のパッケージにある。`go test` は、既定では、テストしているパッケージだけを測るので、`-coverpkg` に、テストのパッケージが入るパターン（`./...` など）を渡さなければ、走らせる関数の行は、実行済みにならない: テストのパッケージが、カバレッジに載らない（`go test ./app/...` のように、パッケージを絞ったとき。`hozoc coverage-analyze` は、そのファイルを測っていない、と報告する）か、載っても、回数が、すべて 0（`go test ./...` は、テストのないパッケージも、0 回として載せる。`hozoc coverage-analyze` は、走っていない、と報告する）。どちらも TESTS_REQ1。
      * - **読める形**（`recognized`）: 最初の行が `mode: set`、`mode: count`、`mode: atomic` のどれか。そうでなければ `recognized: false`。
      * - 二行目からは、空行を除いて、`<import パス>/<ファイル名>:<始まりの行>.<列>,<終わりの行>.<列> <文の数> <回数>`。この形でない行があれば、誤り（終了コード 1。標準エラーに、行の番号）。
      * - 要求の `files` のファイルごとに、`<そのディレクトリの import パス>/<ファイル名>` を名前に持つ行を探す。import パスは、`<module>/<そのファイルのディレクトリ>`。`module` は、要求の `outputs`（`plugins/language/spec/plugin-protocol.hozo`「coverage」）のうち、`dir` が、そのファイルのディレクトリか、その上のディレクトリであるもの（いちばん深いもの）の、`options.go.module`。一行もなければ、そのファイルは、測られていない（応答の `files` に出さない）。`module` が決まらないファイル（当たる出力がない。`module` がない）も、同じ。
