@@ -625,7 +625,7 @@ func (s *sampleProject) project(t *testing.T) (string, func(string) string) {
 	return root, pluginPathEnv(plugins + string(filepath.ListSeparator) + standIns)
 }
 
-// TestSamples は tests/samples/ の各サンプルについて、次を確かめる（tests/samples/README.md「テスト」）。
+// TestSamples は、hozocCommands のコマンドごとに、tests/samples/ の各サンプルについて、次を確かめる（tests/samples/README.md「テスト」）。
 //
 //   - check: サンプルの仕様と設定が、本物の hozo.toml とプラグインで、hozoc build --no-emit を error なしで通る。
 //   - files: 期待する出力のファイル、sample.json、hozo.toml、出力先ごとの記録が合っている（hozoc を動かさない）。
@@ -672,7 +672,7 @@ func TestSamples(t *testing.T) {
 						t.Run("rust", s.testRust)
 					}
 					t.Run("transpilers", s.testTranspilers)
-					if len(s.testMaps()) > 0 {
+					if c.tests && len(s.testMaps()) > 0 {
 						t.Run("tests", s.testTests)
 					}
 				})

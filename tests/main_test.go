@@ -16,15 +16,19 @@ type hozocCommand struct {
 	module  string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）
 	pkg     string // main パッケージ（module からの相対パス）
 	samples bool   // サンプル（TestSamples）を当てるか
+	tests   bool   // コマンド hozoc tests を持つか
+	cargo   bool   // Rust のクレート（module は使わず、pkg がパッケージの名前）
 	bin     string // TestMain がビルドした実行ファイル
 }
 
 // hozocOld は、今の実装のコマンド hozoc-old。
-var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", samples: true}
+var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", samples: true, tests: true}
 
-// hozocCommands は、CONTRIBUTING.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。作り直した hozoc は、段（決定
-// REPO_ADR152）が終わったら、足す（Rust なので、ビルドの仕方も、そのときに足す）。
-var hozocCommands = []*hozocCommand{hozocOld}
+// hozocNew は、作り直した hozoc。
+var hozocNew = &hozocCommand{name: "hozoc", pkg: "hozoc", samples: true, cargo: true}
+
+// hozocCommands は、CONTRIBUTING.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。
+var hozocCommands = []*hozocCommand{hozocOld, hozocNew}
 
 // hozocBin は、コマンドごとのサブテストを持たないテスト（生成物の一致、プラグインの診断）が走らせる、hozoc-old の実行ファイル。このパッケージは、
 // 本体（main/）とは別の Go のモジュールで、本体の中
@@ -54,7 +58,11 @@ func run(m *testing.M) int {
 	defer os.RemoveAll(tmp)
 	for _, c := range hozocCommands {
 		c.bin = filepath.Join(tmp, c.name)
-		if out, err := goBuild(filepath.Join(repo, c.module), nil, c.bin, c.pkg); err != nil {
+		build := func() ([]byte, error) { return goBuild(filepath.Join(repo, c.module), nil, c.bin, c.pkg) }
+		if c.cargo {
+			build = func() ([]byte, error) { return cargoBuild(repo, c) }
+		}
+		if out, err := build(); err != nil {
 			fmt.Fprintf(os.Stderr, "%s をビルドできない: %v\n%s", c.name, err, out)
 			return 1
 		}
@@ -93,6 +101,28 @@ func goBuild(dir string, env []string, out, pkg string) ([]byte, error) {
 	cmd.Dir = dir
 	cmd.Env = append(append(os.Environ(), "GOWORK=off"), env...)
 	return cmd.CombinedOutput()
+}
+
+// cargoBuild は、リポジトリのワークスペースのパッケージ c.pkg の実行ファイルをビルドして、c.bin に置く。ビルドの置き場は、
+// ワークスペースの target（ほかの cargo の実行と、ビルドの結果を分け合う）。
+func cargoBuild(repo string, c *hozocCommand) ([]byte, error) {
+	cmd := exec.Command("cargo", "build", "--locked", "-p", c.pkg, "--bin", c.name)
+	cmd.Dir = repo
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return out, err
+	}
+	built := filepath.Join(repo, "target", "debug", c.name)
+	if dir := os.Getenv("CARGO_TARGET_DIR"); dir != "" {
+		if !filepath.IsAbs(dir) {
+			dir = filepath.Join(repo, dir)
+		}
+		built = filepath.Join(dir, "debug", c.name)
+	}
+	content, err := os.ReadFile(built)
+	if err != nil {
+		return nil, err
+	}
+	return nil, os.WriteFile(c.bin, content, 0o755)
 }
 
 // hozocMainIn は、dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、hozoc の実行ファイルを走らせ、終了コードを返す。
