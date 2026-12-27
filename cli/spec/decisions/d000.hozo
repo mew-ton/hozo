@@ -386,5 +386,17 @@ namespace hozo.decisions.hozoc {
      */
     @adr.proposed
     CLI_ADR21;
+
+    /**
+     * 名前空間の引数と、フラグ `--dry-run` も、終わり方の分類 `Verdict` のケースにする: 出力を選ばない引数は `Unknown`、
+     * `--dry-run` は `Previewed`。引数は、書いて消す出力を選ぶだけで、診断と、プラグインのせいの例外は、選ばない出力のものも、出す。
+     *
+     * @adr.context 今の実装 `hozoc-old` は、選ばない出力の、ファイルのパスの誤りと、重なり（`CFG_REQ1`）を、見ない
+     *   （`main/spec/cli.hozo`）。
+     * @adr.consequence 引数を付けても、付けなくても、同じ仕様は、同じ診断になる。`--no-emit` と同じ。
+     * @adr.alternative 今の実装と同じに、選ばない出力の誤りを見ない: 応答のファイルを集めるツールが、選んだ出力を知る
+     */
+    @adr.proposed
+    CLI_ADR22;
   }
 }

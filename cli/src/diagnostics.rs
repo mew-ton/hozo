@@ -58,22 +58,43 @@ impl generated::VerdictCases for crate::Cli {
         Ok(!has_config_error(v) && v.iter().any(|d| is_error(d) && !is_conflict(d)))
     }
 
+    fn unknown(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Ok(only_conflicts(&v.diagnostics) && !v.unknown.is_empty())
+    }
+
     fn conflicted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
-        let errors = || v.diagnostics.iter().filter(|d| is_error(d));
-        Ok(errors().next().is_some() && errors().all(is_conflict))
+        Ok(only_conflicts(&v.diagnostics) && v.unknown.is_empty() && has_error(&v.diagnostics))
     }
 
     fn checked(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
-        Ok(!v.diagnostics.iter().any(is_error) && v.no_emit)
+        Ok(passed(v) && v.no_emit)
+    }
+
+    fn previewed(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Ok(passed(v) && !v.no_emit && v.dry_run)
     }
 
     fn emitted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
-        Ok(!v.diagnostics.iter().any(is_error) && !v.no_emit)
+        Ok(passed(v) && !v.no_emit && !v.dry_run)
     }
 }
 
 pub(crate) fn is_error(d: &Diagnostic) -> bool {
     d.severity == Severity::Error
+}
+
+fn has_error(v: &[Diagnostic]) -> bool {
+    v.iter().any(is_error)
+}
+
+/// error 診断が、あっても `CFG_REQ1` だけか。
+fn only_conflicts(v: &[Diagnostic]) -> bool {
+    v.iter().filter(|d| is_error(d)).all(is_conflict)
+}
+
+/// error 診断も、出力を選ばない引数も、ないか。
+fn passed(v: &Ended) -> bool {
+    !has_error(&v.diagnostics) && v.unknown.is_empty()
 }
 
 fn is_conflict(d: &Diagnostic) -> bool {

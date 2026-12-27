@@ -118,6 +118,22 @@ pub struct WithVocabularyCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error>)>>,
 }
 
+/// AimedCases は、op hozo.cli.aimed の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait AimedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> AimedCase;
+}
+
+/// AimedCase は、op hozo.cli.aimed の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct AimedCase {
+    pub arguments: Vec<String>,
+    pub plan: crate::generated::Plan,
+    pub files: Vec<hozo_transpile::generated::Written>,
+    pub targets: Vec<hozo_config::generated::Target>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Aimed, hozo_runtime::Error>)>>,
+}
+
 /// OutputsOfCases は、op hozo.cli.outputsOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait OutputsOfCases {
     /// ok は、正常に終わるケース。
@@ -219,6 +235,7 @@ pub trait LeafCases {
     fn declared_in(&self) -> &dyn DeclaredInCases;
     fn owners(&self) -> &dyn OwnersCases;
     fn with_vocabulary(&self) -> &dyn WithVocabularyCases;
+    fn aimed(&self) -> &dyn AimedCases;
     fn outputs_of(&self) -> &dyn OutputsOfCases;
     fn ordered(&self) -> &dyn OrderedCases;
     fn owner_configs(&self) -> &dyn OwnerConfigsCases;
@@ -304,6 +321,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.withVocabulary/OK", || {
         let k = c.with_vocabulary().ok();
         let got = leaves.with_vocabulary(&k.scoped, &k.chosen);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.aimed/OK", || {
+        let k = c.aimed().ok();
+        let got = leaves.aimed(&k.arguments, &k.plan, &k.files, &k.targets);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

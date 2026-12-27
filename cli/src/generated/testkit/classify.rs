@@ -39,10 +39,14 @@ pub trait VerdictExamples {
     fn misconfigured(&self) -> crate::generated::Ended;
     /// failed は、ケース Failed に当たる値。
     fn failed(&self) -> crate::generated::Ended;
+    /// unknown は、ケース Unknown に当たる値。
+    fn unknown(&self) -> crate::generated::Ended;
     /// conflicted は、ケース Conflicted に当たる値。
     fn conflicted(&self) -> crate::generated::Ended;
     /// checked は、ケース Checked に当たる値。
     fn checked(&self) -> crate::generated::Ended;
+    /// previewed は、ケース Previewed に当たる値。
+    fn previewed(&self) -> crate::generated::Ended;
     /// emitted は、ケース Emitted に当たる値。
     fn emitted(&self) -> crate::generated::Ended;
 }
@@ -65,6 +69,13 @@ pub fn run_verdict(cases: &dyn crate::generated::VerdictCases, x: &dyn VerdictEx
             Err(err) => panic!("want case Failed, got error {}", err),
         }
     });
+    s.case("hozo.cli.Verdict/Unknown", || {
+        match crate::generated::classify_verdict(cases, &x.unknown()) {
+            Ok(crate::generated::Verdict::Unknown) => {}
+            Ok(kind) => panic!("want case Unknown, got {}", kind.name()),
+            Err(err) => panic!("want case Unknown, got error {}", err),
+        }
+    });
     s.case("hozo.cli.Verdict/Conflicted", || {
         match crate::generated::classify_verdict(cases, &x.conflicted()) {
             Ok(crate::generated::Verdict::Conflicted) => {}
@@ -77,6 +88,13 @@ pub fn run_verdict(cases: &dyn crate::generated::VerdictCases, x: &dyn VerdictEx
             Ok(crate::generated::Verdict::Checked) => {}
             Ok(kind) => panic!("want case Checked, got {}", kind.name()),
             Err(err) => panic!("want case Checked, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Verdict/Previewed", || {
+        match crate::generated::classify_verdict(cases, &x.previewed()) {
+            Ok(crate::generated::Verdict::Previewed) => {}
+            Ok(kind) => panic!("want case Previewed, got {}", kind.name()),
+            Err(err) => panic!("want case Previewed, got error {}", err),
         }
     });
     s.case("hozo.cli.Verdict/Emitted", || {
