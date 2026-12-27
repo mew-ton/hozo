@@ -39,7 +39,7 @@ func (o *ops) Preview(ctx context.Context, in EmitInput) (BuildResult, error) {
 // Write は仕様を検査し、プラグインから受け取ったファイルを書き出す。例外は、どれも書き出しを始める前に起きる（集めるのが先）。
 // 配線にしたのは、検査を通った結果だけを書き出しに渡すことと、check の例外が、ユースケースとコマンド build に伝わることを、検査器に
 // 確かめさせるため。MalformedOutput も prevents effects なのは、ファイルをすべて集めて、パスを確かめてから書き始めるため
-// （下の手順の 3 が、5 より先）。それは、例外を投げる collectOutputs が、効果 syncOutputs より上の行にあることから、検査器が確かめる（REL_REQ3）。
+// （下の手順の 2 が、5 より先）。それは、例外を投げる collectOutputs が、効果 syncOutputs より上の行にあることから、検査器が確かめる（REL_REQ3）。
 //
 // 書き出しの手順（check の後）。1〜3 が collectOutputs（ファイルを集める）、5〜7 の、書くファイルと消すファイルを決めるところが
 // outputChanges、書き出すところが syncOutputs。verify（検査だけ）は、1〜3 を、確かめるためだけに行い（verifyOutputs）、preview（書き出す
@@ -82,7 +82,7 @@ func (o *ops) Preview(ctx context.Context, in EmitInput) (BuildResult, error) {
 //     その出力の View だけから作り、ほかの出力の答えを要らないため。
 //   - 書き出しの対象を絞っても、プラグインには、すべての出力を頼む（check の 4 が、すべての出力の診断を要る）。絞るのは、集めて、書き出す
 //     ファイルだけ。対象でない出力の、path の誤り（PLG_REQ1 / PLG_REQ2 / PLG_REQ3）と、重なり（CFG_REQ1）は、見ない。
-//   - BuildResult.warnings は、check の warning（トランスパイラの warning を含む）。
+//   - BuildResult.warnings は、check の warning（トランスパイラの warning を含む）と、3 の warning。
 //   - 書く順序は、パスの辞書順。途中で失敗したら、そこまでに書いたものは残る（原子性は持たない。Crashed は check で起きるので、書き出しには
 //     入っていない）。
 //

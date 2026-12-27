@@ -41,7 +41,7 @@ pub trait Requirements {
     /// | `--dry-run` を付けた | `Previewed` | 成功。書く予定のパスを返して、ファイルに、触れない（`Requirement.CLI_REQ21`） |
     /// | 上のどれでもない | `Emitted` | ファイルを書いて（`Requirement.CLI_REQ19`）、成功 |
     ///
-    /// - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
+    /// - 同じ表の、例外 `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
     /// 指している設計: hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
