@@ -118,7 +118,7 @@ func TestWireUnions(t *testing.T) {
 	}
 	want := map[string]string{
 		"app.Fine":   "Card keys=n | Text keys=text",
-		"app.Level":  `Low lit="low" | High lit="high" | Zero lit=0 | Yes lit=true`,
+		"app.Level":  `Low lit="low" | High lit="high" | Zero lit=0 | Yes lit=true | Big lit=9007199254740992 | Bigger lit=9007199254740993`,
 		"app.Tagged": `A kind="a" | B kind="b"`,
 		"app.Mixed":  `Card keys=n | None lit="none"`,
 	}

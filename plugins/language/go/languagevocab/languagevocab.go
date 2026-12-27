@@ -4,6 +4,7 @@ package languagevocab
 import (
 	"encoding/json"
 	"fmt"
+	"math/big"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
@@ -149,20 +150,9 @@ func LiteralJSON(lit ir.Literal) string {
 
 // SameJSON は二つのリテラルの JSON 値が等しいか返す（整数 1 と小数 1.0 は同値）。
 func SameJSON(a, b ir.Literal) bool {
-	num := func(l ir.Literal) (float64, bool) {
-		switch x := l.(type) {
-		case ir.IntLiteral:
-			return float64(x.Value), true
-		case ir.FloatLiteral:
-			return x.Value, true
-		case ir.DurationLiteral:
-			return float64(x.Duration()), true
-		}
-		return 0, false
-	}
-	if x, ok := num(a); ok {
-		y, isNum := num(b)
-		return isNum && x == y
+	if x := number(a); x != nil {
+		y := number(b)
+		return y != nil && x.Cmp(y) == 0
 	}
 	switch x := a.(type) {
 	case ir.StringLiteral:
@@ -173,4 +163,17 @@ func SameJSON(a, b ir.Literal) bool {
 		return ok && x.Value == y.Value
 	}
 	return false
+}
+
+// number は数のリテラルの値を返す（数でなければ nil）。2^53 を超える整数を丸めないよう有理数で持つ。
+func number(l ir.Literal) *big.Rat {
+	switch x := l.(type) {
+	case ir.IntLiteral:
+		return new(big.Rat).SetInt64(x.Value)
+	case ir.FloatLiteral:
+		return new(big.Rat).SetFloat64(x.Value)
+	case ir.DurationLiteral:
+		return new(big.Rat).SetInt64(int64(x.Duration()))
+	}
+	return nil
 }
