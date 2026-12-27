@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR21。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR21。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -19,63 +19,6 @@ namespace hozo.decisions.hozoc {
      */
     @adr.proposed
     CLI_ADR5;
-
-    /**
-     * コマンドラインが読むファイルは、名前空間 `hozo.cli` の状態 `files`（作業ディレクトリの下の、普通のファイル。
-     * `list<hozo.common.SourceFile>`）で、読み方は、その `read`（`configFile`、`sourceFiles`）。実装（状態の単位）は、人が、
-     * 標準ライブラリのファイルの操作で書く。
-     *
-     * - 設定の `sources` の glob を、パスに照らすのは、`read` の `sourceFiles` の実装で、Rust のクレート `glob` を使う。
-     *
-     * @adr.context OS に触れるのは、コマンドラインだけ（決定 REPO_ADR166）。葉の op は、状態に触れない
-     *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ7` の `Leaves`）。ファイルを読むための語彙 `fs`（`plugins/fs`）を
-     *   実装する、Rust のトランスパイラは、ない。
-     * @adr.consequence 配線（`hozo.cli.build`）は、ファイルの読み方を、`read` の呼び出しで言い、テストは、作業ディレクトリを、
-     *   一時のディレクトリに替えて、確かめる。状態の単位は、形 `list` の問い合わせ（すべてのファイルを返す `get` と、`is_empty`）も
-     *   実装する（配線は、呼ばない。未決: #740）。
-     * @adr.alternative ファイルを読む op を、葉にする: 葉は、状態に触れないと決めていて、仕様から、OS に触れる所が、読めなくなる
-     * @adr.alternative 語彙 `fs` と、その Rust のトランスパイラを、先に作る: コマンドラインから、ツールまでを、つなぐ前に、
-     *   語彙の実装が、一つ要る
-     */
-    @adr.proposed
-    CLI_ADR6;
-
-    /**
-     * コマンドラインのクレートは、ライブラリ（`src/lib.rs`: 生成物と、人が書く実装と、コマンドを一つ走らせる関数 `run`）と、
-     * 実行ファイル（`src/main.rs`: `run` を呼ぶだけ）に分ける。要求ごとのテスト（`tests/requirements.rs`）は、`run` を、
-     * 一時のディレクトリを作業ディレクトリにして、プロセスの中で呼び、名前空間 `hozo.analyzer` の op を、基底が出したにせもの
-     * （`generated::testkit::HozoAnalyzerOpsFake`）に替える。
-     *
-     * - `run` は、作業ディレクトリ、`hozo.analyzer` の op の実装、引数、標準出力と標準エラーの書き先を受け取り、終了コードを返す。
-     *
-     * @adr.context 基底 `rust` は、テストのモジュール `testkit` の名前を、`pub use` で出し直す。実行ファイルだけのクレートでは、
-     *   その名前を、だれも使わず、Rust のコンパイラが、使われていない `use` の warning を出す（`make test` は、warning を誤りにする。未決: #740）。
-     *   クレートの `tests/` のテストは、実行ファイルだけのクレートの中の名前（相乗り `rust-design` が出す口 `Requirements`）を、
-     *   使えない。コマンドラインの要求（終わり方、表示）は、解析の診断で決まるが、実行ファイルを走らせるテストは、解析の診断を、
-     *   選べない。
-     * @adr.consequence 要求ごとのテストは、解析の中身によらず、診断の並びを選んで、終了コードと、標準出力と標準エラーを、
-     *   文字ごとに比べる。実行ファイルの入口（`main.rs` の、引数と作業ディレクトリの渡し方）は、このテストでは、通らない:
-     *   入口を通すのは、実行ファイルを走らせるテスト（コーパスのテスト。決定 REPO_ADR152）の持ち物。
-     * @adr.alternative 実行ファイルだけのクレートにして、人が書く `mod generated;` に、warning を許す属性を付ける: 要求ごとのテストを、
-     *   クレートの `tests/` に置けない（要求ごとのテストの置き場は `tests/requirements.rs`: 決定 REPO_ADR175）
-     * @adr.alternative 要求ごとのテストも、実行ファイルを走らせる: 解析の診断を選べず、表示と終わり方の組み合わせを、仕様の
-     *   ファイルの書き方で作ることになる
-     */
-    @adr.proposed
-    CLI_ADR7;
-
-    /**
-     * コマンド `hozoc build` は、フラグ `--no-emit` を、必須にする（`@cli.required`）。付けない呼び出しは、使い方の誤り。
-     *
-     * @adr.context 今の実装の `hozoc-old build` は、検査の後に、コードを出力し、`--no-emit` を付ければ、検査だけをする
-     *   （`main/spec/cli.hozo`）。作り直す hozoc は、検査から作り（決定 REPO_ADR152 の段 1）、出力は、まだ、ない。
-     * @adr.consequence `hozoc build --no-emit` は、今の実装と、同じ呼び方。`hozoc build` は、終了コード 64 で、使い方を出す:
-     *   出力したように見えて、何も書かないことは、ない。
-     * @adr.alternative `--no-emit` を、付けても付けなくてもよいフラグにして、いつも、検査だけをする: `hozoc build` が、成功で
-     *   終わるのに、コードを出力しない
-     */
-    @adr.proposed
-    CLI_ADR8;
 
     /**
      * コマンドライン `hozoc` は、プロジェクトのルートを、作業ディレクトリにし、設定のファイルは、作業ディレクトリの `hozo.toml`
@@ -98,56 +41,6 @@ namespace hozo.decisions.hozoc {
     CLI_ADR9;
 
     /**
-     * コマンドラインの `read` の `sourceFiles`（設定の `sources` の glob に合うファイルを返す）は、単位の `out` の下と、
-     * `plugin_dirs` の下を、除かない。
-     *
-     * @adr.context `main/spec/config.hozo`「形」の `sources` は、単位（`[[emit]]`）の `out` の下と、`[hozo].plugin_dirs` の下を、
-     *   glob に合っても、いつも除くと決めている。設定のツール `hozo.config.load` は、`[hozo].sources` だけを読み、`[[emit]]` と
-     *   `plugin_dirs` を、読まない（決定 CONFIG_ADR2）。
-     * @adr.consequence 出力先か、プラグインの置き場に、`sources` の glob に合う `.hozo` があるプロジェクトでは、作り直す hozoc が
-     *   読むファイルが、今の実装 `hozoc-old` より多い。設定のツールが、`[[emit]]` と `plugin_dirs` を読むようになったら、除く。
-     * @adr.alternative コマンドラインが、`hozo.toml` から、`out` と `plugin_dirs` を、じかに読む: 設定の読み方が、設定のツールと、
-     *   コマンドラインの、二か所にできる
-     */
-    @adr.proposed
-    CLI_ADR10;
-
-    /**
-     * コマンドラインは、プラグインのマニフェストと、語彙のファイルを、`read` で読み、仕様のファイルから、`plugin_dirs` の下を除く。
-     *
-     * - **プラグインを探す所**は、設定の `[hozo].plugin_dirs` に書いたディレクトリだけ: `read` の `manifestFiles` が、
-     *   ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` を返す。環境変数 `HOZO_PLUGIN_PATH` と、ホームのディレクトリの
-     *   下（`~/.hozo/plugins`）は、探さない（未決: #732）。
-     * - **語彙のファイル**は、設定のツール `hozo.config.vocabulary` が選んだもの（`hozo.config.VocabularyFile`）を、`read` の
-     *   `vocabularyFiles` が読む。返すファイルのパスは、診断に書くパス（`hozo:plugin/…`）。選んだ場所にファイルがなければ、
-     *   そのファイルは、返さない。返らなかったファイルは、設定のツールの op `hozo.config.missing` に、選んだ並びと、読めた
-     *   並びを渡して、診断（`MAN_REQ3`。ファイルは、そのプラグインのマニフェスト）にする。
-     * - **仕様のファイル**（`read` の `sourceFiles`）は、設定の `sources` の glob に合うファイルのうち、`plugin_dirs` の
-     *   ディレクトリの下にないもの。単位（`[[emit]]`）の `out` の下は、除かない。
-     * - 仕様のファイルと、語彙のファイルは、IR 生成の op `hozo.analyzer.parse` に、別の引数で渡す。
-     *
-     * @adr.context コマンドラインが読むファイルは、設定のファイル（`hozo.toml`）と、設定の `sources` に合う仕様のファイルの、
-     *   二つだった。`read` の `sourceFiles` は、`plugin_dirs` の下も、単位の `out` の下も、除かなかった: 設定のツールが、
-     *   その鍵を読まなかったため（決定 CLI_ADR10）。設定のツールは、`plugin_dirs` を読み、マニフェストから、語彙のファイルを
-     *   選ぶ（決定 CONFIG_ADR3）が、ファイルには、触れない（決定 REPO_ADR166）ので、マニフェストと、語彙の
-     *   ファイルを読む所が要る。コマンドラインには、環境変数を読む口が、ない。
-     * @adr.consequence プロジェクトの外に入れたプラグイン（環境変数 `HOZO_PLUGIN_PATH` のディレクトリと、ホームの下）を、作り直す
-     *   hozoc は、見つけない: その語彙を使う仕様は、`vocabularies` の名前が `CFG_REQ20` になる。プラグインの置き場の下の `.hozo`（語彙のファイル）は、`sources` の glob に合っても、
-     *   仕様のファイルとして読まない。出力先に、glob に合う `.hozo` があるプロジェクトでは、読むファイルが、今の実装
-     *   `hozoc-old` より多い。マニフェストが挙げた語彙のファイルが、場所にないとき、終わり方は、設定の誤り（終了コード 2）で、
-     *   ほかの語彙と、仕様の解析は、続ける。
-     * @adr.alternative 環境変数とホームの下も探す: コマンドラインの `read` に、環境を読む口と、ホームのディレクトリの
-     *   決め方が要り、探す順（`plugin_dirs`、環境変数、ホーム）を、設定のツールに渡す形も要る
-     * @adr.alternative 設定のツールが、マニフェストと、語彙のファイルを、自分で読む: ツールが、ファイルに触れることになり、
-     *   WASM にビルドするツールを、ファイルシステムなしで呼べなくなる（決定 REPO_ADR166）
-     * @adr.alternative `plugin_dirs` の下を、仕様のファイルから除かない: 語彙のファイルが、仕様のファイルとしても読まれ、
-     *   同じ宣言が、二度、宣言の表に入って、名前の重なりの診断になる
-     */
-    @adr.amends(Decision000.CLI_ADR10)
-    @adr.proposed
-    CLI_ADR11;
-
-    /**
      * `hozoc` CLI の各コマンドに対するユースケースは、コード生成対象（`hozo.cli`）とは分離した概念層として
      * `cli/spec/usecases/` 配下に機能単位のファイル（`build`・`lint`・`tests`・`lsp`・`mcp`・`ide`・`import` と共通型 `common`）で定義する。
      *
@@ -165,100 +58,6 @@ namespace hozo.decisions.hozoc {
     CLI_ADR12;
 
     /**
-     * `hozoc build --no-emit` は、解析が返した IR を、リンターで確かめる: IR 生成の op `hozo.analyzer.analyze` で、IR と、解析の
-     * 診断を受け取り、IR を、リンターの op `hozo.lint.lint` に渡して、返った診断を、ほかの診断と合わせる。
-     *
-     * - **上限と、規則の重さ**は、設定のツールが読んだもの（`hozo.config.Loaded` の `limits` と `settings`）を、そのまま渡す。
-     * - **リンターは、設定か、解析に、誤りがあっても、呼ぶ**: 設定に誤りがあれば、返った設定の値（読めなかった鍵は、既定の値）で、
-     *   解析に誤りがあれば、返った IR で。
-     * - **コマンドを一つ走らせる関数 `run`** は、`hozo.analyzer` の op の実装と並べて、`hozo.lint` の op の実装を受け取る。
-     *   要求ごとのテストは、`hozo.lint` の op も、基底が出したにせもの（`generated::testkit::HozoLintOpsFake`）に替える。
-     *
-     * @adr.context `hozoc build --no-emit` は、IR 生成の op `hozo.analyzer.parse` を呼び、解析の診断だけを、結果にしていた
-     *   （決定 CLI_ADR11）。IR の規則を確かめるリンター（決定 LINT_ADR1）は、どのコマンドからも、呼ばれていなかった。IR 生成は、
-     *   誤りのある仕様からも、IR を返す（決定 ANALYZER_ADR19）。
-     *   要求ごとのテストは、解析の診断を選ぶために、`hozo.analyzer` の op を、にせものに替えている（決定 CLI_ADR7）。
-     * @adr.consequence 一度の実行で、設定の誤り、解析の誤り、規則に反する所が、一緒に出る。要求ごとのテストは、リンターの
-     *   診断も選べ、リンターが受け取った IR、上限、規則の重さの設定を、確かめられる。コマンドラインのプロジェクトは、
-     *   リンターのプロジェクトを読み、クレートは、リンターのクレートに依る。
-     * @adr.alternative 解析に誤りがあれば、リンターを呼ばない: 誤りを一つ直すたびに、隠れていた、規則に反する所が、新しく出る
-     * @adr.alternative 要求ごとのテストで、リンターは、本物を使う: リンターの診断を出すために、IR を、手で組み立てることになり、
-     *   リンターの規則が変わると、コマンドラインのテストが落ちる
-     */
-    @adr.amends(Decision000.CLI_ADR7, Decision000.CLI_ADR11)
-    @adr.proposed
-    CLI_ADR13;
-
-    /**
-     * `hozoc build --no-emit` は、設定の `imports` の glob に合うファイルを、仕様のファイルに足す。
-     *
-     * ```toml
-     * [hozo]
-     * sources = ["a.hozo"]
-     * imports = ["../shared/*.hozo"]
-     * ```
-     *
-     * - **合うファイル**は、read `importedFiles` が、glob ごとに返す。作業ディレクトリの外のファイルにも合い、パスは、作業
-     *   ディレクトリからの相対パス（外は、`../` で始まる）。設定の `plugin_dirs` の下は、`sources` と同じに、除く。
-     * - **仕様のファイル**は、`sources` に合うファイルと、`imports` に合うファイルを、パスで合わせたもの（葉 `merged`）。
-     *   同じパスは、一つ。並びは、パスの辞書順。
-     * - **どのファイルにも合わない glob**は、設定のツールの op `hozo.config.barren` が、診断（`CFG_REQ24`）にする。
-     *
-     * @adr.context 鍵 `imports` は、別の場所の `.hozo` を、このプロジェクトの定義として読む（決定 MAIN_ADR387）。設定のツールは、
-     *   鍵を読み、合わない glob を診断にするが、ファイルには、触れない（決定 CONFIG_ADR5）。作業ディレクトリのファイルを読むのは、
-     *   コマンドライン（決定 REPO_ADR166）。read `sourceFiles` は、作業ディレクトリの下だけを見る。
-     * @adr.consequence IR 生成は、`imports` を知らない: 受け取る仕様のファイルが、増えるだけ。診断の位置のファイルは、
-     *   `../shared/types.hozo` のように、作業ディレクトリからの相対パスになる。
-     * @adr.alternative `sources` の glob と `imports` の glob を、一つの read に渡す: どの glob が、どのファイルにも合わなかったかを、
-     *   返せない
-     * @adr.alternative read `sourceFiles` を、glob ごとに呼ぶ: `sources` の glob は、作業ディレクトリの外に合わないので、同じ read で、
-     *   二つの合い方を持つことになる
-     */
-    @adr.amends(Decision000.CLI_ADR6, Decision000.CLI_ADR11)
-    @adr.proposed
-    CLI_ADR14;
-
-    /**
-     * `hozoc build --no-emit` は、設定の `projects` を、たどって、別のプロジェクトの `hozo.toml` と、仕様のファイルを読み、
-     * 解析に渡す。
-     *
-     * ```toml
-     * # 作業ディレクトリの hozo.toml
-     * [hozo]
-     * sources  = ["a.hozo"]
-     * projects = ["other"]
-     * ```
-     *
-     * ```toml
-     * # other/hozo.toml
-     * [hozo]
-     * sources  = ["b.hozo"]
-     * projects = ["../third"]
-     * ```
-     *
-     * 読むのは、`other/hozo.toml`、`other/b.hozo`、`third/hozo.toml`、`third` の仕様のファイル。
-     *
-     * - **たどる**のは、葉 `reached`（`calls` の op）: ディレクトリごとに、read `projectAt` と、配線 `opened` を呼ぶ。たどるのは、
-     *   再帰で、配線は、自分を呼べない（`Rule.WIRE_REQ7`）。
-     * - **同じディレクトリ**かは、絶対パスにして畳んだ綴りで比べる（read `projectAt`）。一度だけ読むので、輪があっても、終わる。
-     * - **仕様のファイル**は、read `sourceFiles`、`importedFiles` に、起点のディレクトリを渡して、読む。パスは、作業ディレクトリ
-     *   からの相対パス（`other/b.hozo`）。
-     * - **診断と、解析に渡すプロジェクト**は、設定のツールが決める（`hozo.config.others`、`hozo.config.misread`）。
-     *
-     * @adr.context 設定のツールは、たどった結果から、診断と、解析に渡すプロジェクトを決めるが、ファイルには、触れない
-     *   （決定 CONFIG_ADR6）。別のプロジェクトの仕様のファイルは、読む側の語彙で、読む側の仕様と、同じ流れで解析する
-     *   （決定 ANALYZER_ADR38）。
-     * @adr.consequence 別のプロジェクトの設定のうち、使う鍵は、`Requirement.CLI_REQ14` が決める: 語彙の選び方の誤り
-     *   （`CFG_REQ20` など）は、読む側の診断に、ならない。別のプロジェクトのファイルのパスは、作業ディレクトリからの相対パスになる。
-     * @adr.alternative 同じディレクトリかを、相対パスを畳んだ綴りだけで比べる: 作業ディレクトリが `root` のとき、`../root` が、
-     *   作業ディレクトリと、別のディレクトリになり、自分を読む設定を、輪として見つけられない
-     * @adr.alternative たどる所を、read にする: read は、設定のツール（`hozo.config.load`）を呼べない
-     */
-    @adr.amends(Decision000.CLI_ADR9)
-    @adr.proposed
-    CLI_ADR15;
-
-    /**
      * コマンドラインは、プラグインを、設定の `plugin_dirs` の後ろに、環境変数 `HOZO_PLUGIN_PATH` のディレクトリでも探す。
      *
      * ```sh
@@ -273,8 +72,7 @@ namespace hozo.decisions.hozoc {
      * - 仕様のファイルから除くのは、設定の `plugin_dirs` の下だけ。
      * - ホームのディレクトリの下（`~/.hozo/plugins`）は、探さない（未決: #732）。
      *
-     * @adr.context 決定 CLI_ADR11 は、探す所を、設定の `plugin_dirs` だけにしていた: コマンドラインに、環境変数を読む口が
-     *   なかった。語彙 `cli` の `@cli.env` は、環境変数の値を、入力のフィールドにする。コーパス（`cli/tests/corpus/`）は、
+     * @adr.context 語彙 `cli` の `@cli.env` は、環境変数の値を、入力のフィールドにする。コーパス（`cli/tests/corpus/`）は、
      *   リポジトリの `plugins/` を、環境変数 `HOZO_PLUGIN_PATH` で受け取る。
      * @adr.consequence プロジェクトの外に入れたプラグインの語彙と、トランスパイラを、設定に置き場を書かずに、使える。
      *   環境変数のディレクトリの下のマニフェストの診断は、パスが、環境変数に書いたとおりの綴りで始まる。
@@ -283,7 +81,6 @@ namespace hozo.decisions.hozoc {
      * @adr.alternative コーパスの設定に、`plugin_dirs` で、リポジトリの `plugins/` を書く: コーパスを、別の場所に写すテストで、
      *   相対パスが、変わる
      */
-    @adr.amends(Decision000.CLI_ADR7, Decision000.CLI_ADR11)
     @adr.proposed
     CLI_ADR16;
 
@@ -294,7 +91,7 @@ namespace hozo.decisions.hozoc {
      * - 持ち主から読むのは、設定と、その単位に要るマニフェストだけ。持ち主の仕様と、持ち主の `projects` は、読まない。
      * - 設定に誤りのある持ち主は、置き場にせず、その診断も、出さない。
      *
-     * @adr.context 設定のツールは、ファイルを読まず、読む側の設定の外にある置き場を、受け取る（決定 CONFIG_ADR9）。語彙の型の
+     * @adr.context 設定のツールは、ファイルを読まず、読む側の設定の外にある置き場を、受け取る。語彙の型の
      *   置き場は、語彙の持ち主のプロジェクト（決定 LANG_ADR506）。
      * @adr.consequence 語彙の型を使う仕様は、読む側に、語彙の名前空間の単位がなくても、持ち主が、同じベースで出力していれば、
      *   通る。持ち主の `projects` が、読む側を指していても、輪にならない。
@@ -360,7 +157,6 @@ namespace hozo.decisions.hozoc {
      *   語彙のプラグインの検査（`read`）と、トランスパイラの出力（`emit`）を頼み、`apps/transpile` で応答のファイルを確かめる。
      * - `hozo.plugin_host.ask` の例外（`Crashed`、`MalformedOutput`）は、そのまま投げる: 終了コードは 70
      *   （`cli.contracts.Run.Outcome`）。
-     * - `--no-emit` を必須にする決まり（決定 CLI_ADR8）は、この配線を `build` につないだときに、なくす。
      *
      * @adr.context プラグインは、ファイルを書かず、応答で返す（`hozo.language.PluginProtocol.RequestsAndResponseShape`）。書くのは、
      *   本体だけ（`hozo.language.PluginProtocol.Trust`）。`--no-emit` も、プラグインに同じことを頼む
@@ -370,22 +166,8 @@ namespace hozo.decisions.hozoc {
      * @adr.alternative `--no-emit` のとき、ファイルの一覧を空にして返す: プラグインに頼む所が、フラグを知る
      * @adr.alternative ケースを増やさず、`Passed` の先で `--no-emit` を見て分ける: 振る舞いの違いが、分類に現れない
      */
-    @adr.amends(Decision000.CLI_ADR8)
     @adr.accepted
     CLI_ADR20;
-
-    /**
-     * プラグインに渡す IR の、語彙の持ち主と、別のプロジェクトの、単位の設定（`Program.vocabularyOwners`、`Project.namespaces`）は、
-     * `hozoc` が、相手の `hozo.toml` と、マニフェストを読んで、`hozo.config.outputs` で作る（葉 `hozo.cli.ownerConfigs`、
-     * `hozo.cli.projectConfigs`）。
-     *
-     * @adr.context 解析（`hozo.analyzer.analyze`）は、どちらも、空で返す。トランスパイラは、ほかの
-     *   プロジェクトの型を使うコードを出すのに、その出力先が要る。ファイルを読むのは、コマンドラインだけ（決定 REPO_ADR166）。
-     * @adr.consequence 語彙の持ち主から読むものと、設定に誤りのある持ち主の扱いは、語彙の持ち主の置き場（決定 CLI_ADR17）と同じ。
-     * @adr.alternative 解析が、設定を受け取って埋める: 解析が、設定のツールの仕事を持つ
-     */
-    @adr.proposed
-    CLI_ADR21;
 
     /**
      * 名前空間の引数と、フラグ `--dry-run` も、終わり方の分類 `Verdict` のケースにする: 出力を選ばない引数は `Unknown`、

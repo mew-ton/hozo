@@ -281,7 +281,7 @@ namespace hozo.decisions.repo {
      * - 名前空間は `hozo.<ツール>`（`hozo.config`）。`apps/` の下のクレートは、パッケージが `hozo-<ツール>`、Rust のパスでの名前
      *   （`hozo.toml` の `[options.rust]` の `crate`）が `hozo_<ツール>`。
      * - `cli/` は、パッケージが `hozoc`、名前空間が `hozo.cli`。`[options.rust]` の `crate` は、書かない（`cli/` の出力を、
-     *   ほかのクレートは、指さない）。実行ファイルの置き場（`src/main.rs`）の持ち主は、決定 CLI_ADR7。
+     *   ほかのクレートは、指さない）。
      *
      * @adr.context 決定 REPO_ADR140 は、ツールごとに一つのディレクトリ・クレートを単一ワークスペースに置くと決めていたが、ディレクトリ内の設計・手書きコード・生成物の配置は決めていなかった。
      *   基底 `rust` は、出力先がクレートのルートファイルのあるディレクトリ（オプション `source_dir`、既定は `src`）の下にあることを求め（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ20`）、

@@ -4068,7 +4068,7 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        // 仕様の宣言と、語彙の宣言（決定 ANALYZER_ADR10）。同じスコープに書くには、仕様が、語彙の名前空間のブロックを書く
+        // 仕様の宣言と、語彙の宣言。同じスコープに書くには、仕様が、語彙の名前空間のブロックを書く
         // ので、そのブロックの名前に、RES_REQ8 も出る（`Requirement.ANALYZER_REQ18`）。
         let http = (HTTP, "namespace http {\n  decorator get for state;\n  model Request { path: string; }\n}\nmodel Global { id: string; }\n");
         t.case(

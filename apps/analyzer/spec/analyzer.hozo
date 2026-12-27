@@ -1,7 +1,7 @@
 /**
  * IR 生成: 仕様のファイルと、語彙のファイルを読み、解析する。
  *
- * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。語彙のファイルは、仕様のファイルと別の引数（決定 ANALYZER_ADR10）。
+ * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。語彙のファイルは、仕様のファイルと別の引数。
  * - 別のプロジェクトの仕様のファイルも、別の引数で受け取る（`Requirement.ANALYZER_REQ102`。決定 ANALYZER_ADR38）。
  * - 字句と構文の決まりのオーナーは、`main/spec/grammar.hozo`。名前の決まりのオーナーは、`main/spec/resolve.hozo`。
  * - 配線と葉の線引き（決定 ANALYZER_ADR16、ANALYZER_ADR17）: この仕様が持つのは、段の境、段の間を流れる値、外に見せる値、誤りの
@@ -333,7 +333,7 @@ namespace hozo.analyzer {
      */
     ANALYZER_REQ23;
 
-    /** 構文の段が通らなければ、名前の段を走らせない（欠番。決定 ANALYZER_ADR18 は、採らなかった） */
+    /** 構文の段が通らなければ、名前の段を走らせない（欠番） */
     @prd.retired
     ANALYZER_REQ24;
 
@@ -375,7 +375,7 @@ namespace hozo.analyzer {
 
     /**
      * op `analyze` は、仕様に誤りがあっても、IR（`language.ir.Program`）と、診断を返す（決定 ANALYZER_ADR19）。診断は、op
-     * `parse` が返すものと同じ（決定 ANALYZER_ADR20）。
+     * `parse` が返すものと同じ。
      */
     ANALYZER_REQ26;
 

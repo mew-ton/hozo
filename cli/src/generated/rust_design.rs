@@ -12,9 +12,9 @@ pub trait Requirements {
     /// 並べたものが、設定と仕様の診断。
     ///
     /// - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
-    ///   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
+    ///   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい。
     /// - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
-    /// - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
+    /// - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない。
     /// - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR16）。
     /// - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
     ///   続けて並べる（配線 `selection`）。
@@ -25,7 +25,7 @@ pub trait Requirements {
     /// - リンターに渡す上限と、規則の重要度の設定は、読んだ設定のもの（`hozo.config.Loaded` の `limits` と `settings`）。
     /// - リンターに渡す出力の単位は、使える単位ごとの、`namespace`、選んだファイル、対応しないデコレータと、語彙のファイルのパス、
     ///   設定が解釈するデコレータ（配線 `emittingOf`）。
-    /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
+    /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ。
     /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopedPaths、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.transpiled、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20、CLI_ADR22）。
@@ -52,7 +52,7 @@ pub trait Requirements {
     /// 行を、この順に出す。
     /// 指している設計: hozo.cli.build
     fn cli_req13(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req14 は、要求 hozo.cli.Requirement.CLI_REQ14: 設定の `projects` を、たどって（葉 `reached`）、別のプロジェクトの仕様のファイルを、解析に渡す（決定 CLI_ADR15）。
+    /// cli_req14 は、要求 hozo.cli.Requirement.CLI_REQ14: 設定の `projects` を、たどって（葉 `reached`）、別のプロジェクトの仕様のファイルを、解析に渡す。
     ///
     /// - たどり方: 読む側の設定の `projects` の一つごとに、作業ディレクトリから、たどった先のディレクトリと、その `hozo.toml` を
     ///   読む（read `projectAt`）。`hozo.toml` があれば、設定として読み、その設定が選ぶ、仕様のファイルを読んで（配線 `opened`）、
@@ -94,7 +94,7 @@ pub trait Requirements {
     /// 指している設計: hozo.cli.inOrder、hozo.cli.outputsOf、hozo.cli.ordered、hozo.cli.outputViews、hozo.cli.planned、hozo.cli.readPaths、hozo.cli.specOf、hozo.cli.hostsOf、hozo.cli.sent、hozo.cli.gathered、hozo.cli.answered、hozo.cli.asked、hozo.cli.transpiled、hozo.cli.build
     fn cli_req17(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req18 は、要求 hozo.cli.Requirement.CLI_REQ18: プラグインに渡す IR（`language.ir.Spec.program`）は、解析が返した IR の、`vocabularyOwners` と、`projects` の
-    /// `namespaces` を、埋めたもの（配線 `specOf`。決定 CLI_ADR21）。
+    /// `namespaces` を、埋めたもの（配線 `specOf`）。
     ///
     /// - `vocabularyOwners` は、語彙の持ち主（`Requirement.CLI_REQ15` の、葉 `owners` と同じ決め方）ごとに、一つ（葉
     ///   `ownerConfigs`）。並びは、プラグインの名前の辞書順。`dir` は、マニフェストのあるディレクトリ。`namespaces` は、持ち主の
