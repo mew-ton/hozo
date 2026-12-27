@@ -152,7 +152,7 @@ namespace hozo.decisions.hozoc {
      * }
      * ```
      *
-     * - `--no-emit` を見るのは、分類の述語だけ。いまの分類 `Verdict` の `Passed` が、`Checked` と `Emitted` に分かれる。
+     * - `--no-emit` を見るのは、分類 `Verdict` の述語だけ。
      * - `transpiled` は、コマンドラインの配線。ツールの op を、順に呼ぶ: `apps/transpile` で要求を組み立て、`hozo.plugin_host.ask` で、
      *   語彙のプラグインの検査（`read`）と、トランスパイラの出力（`emit`）を頼み、`apps/transpile` で応答のファイルを確かめる。
      * - `hozo.plugin_host.ask` の例外（`Crashed`、`MalformedOutput`）は、そのまま投げる: 終了コードは 70
@@ -164,7 +164,7 @@ namespace hozo.decisions.hozoc {
      * @adr.consequence `--no-emit` の有無で、診断は変わらない。error のある実行は、ファイルを一つも書かない。
      * @adr.alternative `read` だけを、先に `--no-emit` につなぐ: `emit` がそろうまで、`--no-emit` が、トランスパイラの診断を出さない
      * @adr.alternative `--no-emit` のとき、ファイルの一覧を空にして返す: プラグインに頼む所が、フラグを知る
-     * @adr.alternative ケースを増やさず、`Passed` の先で `--no-emit` を見て分ける: 振る舞いの違いが、分類に現れない
+     * @adr.alternative ケースを増やさず、error のないケース一つの先で `--no-emit` を見て分ける: 振る舞いの違いが、分類に現れない
      */
     @adr.accepted
     CLI_ADR20;
