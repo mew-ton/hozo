@@ -200,7 +200,7 @@ fn requests(
             continue;
         }
         let own = || {
-            let all = wanted.iter();
+            let all = by_unit.iter();
             all.filter(|test| reader(test, readers).is_some_and(|it| it.plugin == plugin.plugin))
         };
         let mut files: Vec<String> = own().map(|test| test.file.clone()).collect();

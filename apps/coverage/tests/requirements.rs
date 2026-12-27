@@ -123,7 +123,7 @@ impl Requirements for Cases {
             assert_eq!(folded("../x.go"), "../x.go");
         });
         t.case(
-            "約束の形でない対応表と、tests の要素は、飛ばす",
+            "tests が配列でない対応表と、name、file、lines の型の違う要素は、飛ばす",
             || {
                 let views = vec![view(config(1, "go", "gen/a", &["go"]))];
                 let count = |content: &str| {
@@ -250,7 +250,7 @@ impl Requirements for Cases {
     }
 
     fn coverage_req3(&self, t: &mut Suite) {
-        let a = config(2, "go", "gen/a", &["go", "go-http"]);
+        let a = config(4, "go", "gen/a", &["go", "go-http"]);
         let b = config(1, "rust", "gen/b", &["rust"]);
         let c = config(3, "go", "gen/c", &["go"]);
         let d = config(3, "go", "gen/c/sub", &["go"]);
@@ -300,7 +300,7 @@ impl Requirements for Cases {
                         "gen/c/sub/d.go"
                     ]
                 );
-                assert_eq!(go.outputs, vec![a.clone(), c.clone(), d.clone()]);
+                assert_eq!(go.outputs, vec![c.clone(), d.clone(), a.clone()]);
                 assert_eq!(got.requests[0].request.files, ["gen/b/r.rs"]);
                 assert_eq!(got.requests[0].request.outputs, vec![b.clone()]);
             },

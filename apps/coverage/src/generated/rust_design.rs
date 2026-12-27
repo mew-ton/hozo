@@ -10,8 +10,9 @@ pub trait Requirements {
     ///
     /// - 出力のトランスパイラの対応表は、`Emitted.dir` が `view.config.dir` で、`Emitted.path` の最後の要素が
     ///   `hozo-tests.<トランスパイラの名前>.json` のファイル。
-    /// - `Wanted.file` は、対応表の `file` を畳んだもの: `\` を `/` に替え、空の要素と `.` を除き、`..` は、前の要素と消す。
-    /// - 対応表は、確かめてあるものとして読む。約束の形でない対応表と、`tests` の要素は、飛ばす。
+    /// - `Wanted.file` は、対応表の `file` を畳んだもの: `\` を `/` に替え、空の要素と `.` を除き、`..` は、前の要素（`..` を除く）と消し合う。
+    /// - 読むのは、`tests` の要素のうち、`name` と `file` が文字列で、`lines` の `start` と `end` が整数のもの。ほかの要素と、
+    ///   `tests` が配列でない対応表は、飛ばす。
     /// 指している設計: hozo.coverage.wanted
     fn coverage_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// coverage_req2 は、要求 hozo.coverage.Requirement.COVERAGE_REQ2: op `watched` は、置き場と比べるファイルのパスを返す: 求めるテストの `map` と `file`。同じパスは、一つで、並びは、
@@ -33,7 +34,8 @@ pub trait Requirements {
     ///   `TESTS_REQ3` にする。メッセージは、
     ///   `基底のプラグイン <名前> は、カバレッジを読めない（マニフェストの [coverage] enabled が true でない）`。
     /// - `protocol` と `coverage` は、渡されたもの。`files` は、そのプラグインのテストの `file`。同じものは、一つで、バイトの並びの
-    ///   小さい順。`outputs` は、そのプラグインのテストの `config`。`dir` の同じものは、一つで、求めるテストの順。
+    ///   小さい順。`outputs` は、そのプラグインのテストの `config`。`dir` の同じものは、一つで、`index` の小さい順
+    ///   （同じ `index` は、求めるテストの順）。
     /// - ベースを提供するプラグインが `readers` にないテストは、見ない。
     /// - 診断の `file` は、`shown`。範囲は、持たない。
     /// 指している設計: hozo.coverage.requests
