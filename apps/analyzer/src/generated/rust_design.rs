@@ -2594,6 +2594,7 @@ pub trait Requirements {
     /// - 当てはまるは、`Requirement.ANALYZER_REQ67` のもの。
     /// - 代わりの名前（`language.IRSpec.Missing`）の分類は、当たらない。型の決まらない対象は、対象の型を見る行（`list`、
     ///   `nullable`、`MATCH_REQ6`）に、当たらない。対象の `none` は、`T?` として扱う。
+    ///   標準の分類の行は、対象の型が `CaseType` なら、絞り込む前の型で見る。
     /// - 見るのは、仕様のファイルと、語彙のファイルの本体。診断の並びは、`Requirement.ANALYZER_REQ81` の診断と同じ決まり。
     /// 指している設計: hozo.analyzer.validPlacedValues
     fn analyzer_req100(&self, t: &mut hozo_runtime::testing::Suite);

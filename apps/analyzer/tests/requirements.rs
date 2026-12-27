@@ -19464,6 +19464,12 @@ impl Requirements for Analyzer {
                 .collect::<Vec<_>>()
         };
         t.case(
+            "標準の分類の対象が、絞り込んだ型なら、絞り込む前の型で見る",
+            || {
+                assert_eq!(found("namespace a {\n  classify C of string? { P; Q; }\n  classify L of string[] { X; Y; }\n  fn f(x: string? on C.P, xs: string[] on L.X) {\n    match (x by nullable) { None => none; Some => none; }\n    match (xs by list) { Empty => none; HasItems => none; }\n    match (x by list) { Empty => none; HasItems => none; }\n    match (xs by nullable) { None => none; Some => none; }\n  }\n}\n"), marks(&[("MATCH_REQ7", "x"), ("MATCH_REQ7", "xs")]));
+            },
+        );
+        t.case(
             "対象が、受けた例外なら、例外の分類でない分類（標準の分類も）は MATCH_REQ7。位置は、分類の名前。例外の分類は、当たらない",
             || {
                 let content = "namespace b {\n  state far: nullable<string>;\n}\nnamespace a {\n  model M { id: string; }\n  model N { id: string; }\n  exception Failed;\n  state rows: list<M>;\n  state token: nullable<string>;\n  state title: single<string>;\n  classify Kind of M { A; B; }\n  classify Empty of never { A; }\n  classify Session of token { In; Out; }\n  classify Failure of any exception {\n    Soft: any exception as Failed;\n    Rest: any exception as else;\n  }\n  fn find(): M?;\n  classify Found of find { Hit: find as M; Miss: find as else; }\n  fn send(): throws Failed;\n  fn note();\n  fn f() {\n    try {\n      send();\n    } catch (e) {\n      match (e by Kind) { A => note(); B => note(); }\n      match (e by list) { Empty => note(); HasItems => note(); }\n      match (e by Failure) { Soft => note(); Rest => note(); }\n    }\n    try {\n      send();\n    } catch (e by Session) {\n      In => note();\n      Out => note();\n    }\n  }\n}\n";
