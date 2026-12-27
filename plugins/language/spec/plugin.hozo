@@ -67,7 +67,7 @@ namespace language.plugin {
     formats: string[]?;
   }
   model CoverageTable {
-    /** true なら、hozoc tests で、リクエスト coverage を呼ぶ */
+    /** true なら、hozoc coverage-analyze で、リクエスト coverage を呼ぶ */
     enabled: boolean?;
   }
 
@@ -128,7 +128,7 @@ namespace language.plugin {
   export model CoverageRequest {
     protocol: string;
     direction: "coverage";
-    /** hozoc tests に渡された、カバレッジのファイル（path は、絶対パス） */
+    /** hozoc coverage-analyze に渡された、カバレッジのファイル（path は、絶対パス） */
     coverage: File;
     /** 実行された行を知りたいファイル */
     files: string[];

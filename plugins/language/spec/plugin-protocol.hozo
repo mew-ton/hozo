@@ -73,7 +73,7 @@ namespace hozo.language {
      * 信頼の前提と起動可否の境界（決定 MAIN_ADR134）。
      *
      * @spec.rule hozoc はプラグインを信頼せずサンドボックス内に隔離する。ファイル書き出しは本体のみが行い、応答の形・出力先境界（`PLG_REQ1`）・重複（`PLG_REQ2`・`CFG_REQ1`）・テスト対応表（`PLG_REQ3`）を検証する（生成コードの正当性検証は利用者の責務）
-     * @spec.rule `hozoc build`（`--no-emit` 含む）と `hozoc tests` はプラグインを起動し、`hozoc lsp` はクライアントが許可したときだけ起動する（既定は起動しない。変更可否は未決: #741）
+     * @spec.rule `hozoc build`（`--no-emit` 含む）と `hozoc coverage-analyze` はプラグインを起動し、`hozoc lsp` はクライアントが許可したときだけ起動する（既定は起動しない。変更可否は未決: #741）
      */
     @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.language.Decision000.LANG_ADR60)
     Trust;

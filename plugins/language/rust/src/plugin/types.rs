@@ -327,7 +327,7 @@ impl ImportTable {
 /// CoverageTable は model language.plugin.CoverageTable。
 #[derive(Debug, Clone, PartialEq)]
 pub struct CoverageTable {
-    /// true なら、hozoc tests で、リクエスト coverage を呼ぶ
+    /// true なら、hozoc coverage-analyze で、リクエスト coverage を呼ぶ
     pub enabled: Option<bool>,
 }
 
@@ -1152,7 +1152,7 @@ impl TranspilerResult {
 pub struct CoverageRequest {
     pub protocol: String,
     // direction は、いつも "coverage"（Rust のフィールドは、ない）
-    /// hozoc tests に渡された、カバレッジのファイル（path は、絶対パス）
+    /// hozoc coverage-analyze に渡された、カバレッジのファイル（path は、絶対パス）
     pub coverage: File,
     /// 実行された行を知りたいファイル
     pub files: Vec<String>,

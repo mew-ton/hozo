@@ -1639,7 +1639,7 @@ namespace hozo.gobase {
      * ```
      *
      * ```bash
-     * hozoc tests --coverage cover.out
+     * hozoc coverage-analyze --coverage cover.out
      * ```
      *
      * - **`-coverpkg` が要る。** 走らせる関数は、テストのパッケージ（`gen/server/servertest`）にあり、それを呼ぶ人のテストは、別のパッケージにある。`go test` は、既定では、テストしているパッケージだけを測るので、`-coverpkg` に、テストのパッケージが入るパターン（`./...` など）を渡さなければ、走らせる関数の行は、実行済みにならない: テストのパッケージが、カバレッジに載らない（`go test ./app/...` のように、パッケージを絞ったとき。`hozoc tests` は、そのファイルを測っていない、と報告する）か、載っても、回数が、すべて 0（`go test ./...` は、テストのないパッケージも、0 回として載せる。`hozoc tests` は、走っていない、と報告する）。どちらも TESTS_REQ1。

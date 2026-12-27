@@ -61,7 +61,7 @@ type ImportTable struct {
 
 // CoverageTable は model language.plugin.CoverageTable。
 type CoverageTable struct {
-	// true なら、hozoc tests で、リクエスト coverage を呼ぶ
+	// true なら、hozoc coverage-analyze で、リクエスト coverage を呼ぶ
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
@@ -157,7 +157,7 @@ type TranspilerResult struct {
 type CoverageRequest struct {
 	Protocol string `json:"protocol"`
 	// direction は、いつも "coverage"（Go の項目は、ない）
-	// hozoc tests に渡された、カバレッジのファイル（path は、絶対パス）
+	// hozoc coverage-analyze に渡された、カバレッジのファイル（path は、絶対パス）
 	Coverage File `json:"coverage"`
 	// 実行された行を知りたいファイル
 	Files []string `json:"files"`

@@ -83,7 +83,7 @@ fn authenticate();
 export fn placeOrder();
 ```
 
-**What you get**: A test slot is generated for each requirement, and `hozoc tests` verifies that required tests actually ran. The traceability matrix can be derived directly from the spec, warning on unreferenced requirements.
+**What you get**: A test slot is generated for each requirement, and `hozoc coverage-analyze` verifies that required tests actually ran. The traceability matrix can be derived directly from the spec, warning on unreferenced requirements.
 
 </details>
 
@@ -626,7 +626,7 @@ func (t UsersTable) CreateUser(ctx context.Context, user User) error {
 Hozo verifies required test coverage across three distinct stages:
 
 1. **Compilation**: Missing test cases fail to compile against generated interfaces/traits.
-2. **Coverage verification (`hozoc tests`)**: Cross-checks generated test maps against runtime coverage profiles to ensure every required test actually executed.
+2. **Coverage verification (`hozoc coverage-analyze`)**: Cross-checks generated test maps against runtime coverage profiles to ensure every required test actually executed.
 3. **Execution**: Verifies that every executed test passes.
 
 <details>

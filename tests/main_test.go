@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// hozocCommand は、テストが走らせる hozoc のコマンド一つ（CONTRIBUTING.md「走らせる hozoc」の表の一行。決定 REPO_ADR139）。
+// hozocCommand は、テストが走らせる hozoc のコマンド一つ。
 type hozocCommand struct {
 	name    string // コマンドの名前。ハーネスのテストの、サブテストの名前の頭
 	module  string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）
@@ -27,7 +27,7 @@ var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozo
 // hozocNew は、作り直した hozoc。
 var hozocNew = &hozocCommand{name: "hozoc", pkg: "hozoc", samples: true, tests: true, cargo: true}
 
-// hozocCommands は、CONTRIBUTING.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。
+// hozocCommands は、当てるハーネスのあるコマンド。
 var hozocCommands = []*hozocCommand{hozocOld, hozocNew}
 
 // hozocBin は、コマンドごとのサブテストを持たないテスト（生成物の一致、プラグインの診断）が走らせる、hozoc-old の実行ファイル。このパッケージは、
