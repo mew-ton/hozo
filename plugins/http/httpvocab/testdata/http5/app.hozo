@@ -77,7 +77,7 @@ namespace app {
   export fn getSameTag(): SameTag;
   // 通信に出せる union は、当たらない: 値の集まり、印で見分ける union（ほかのフィールドは、同じ）、model のアームと、
   // リテラルの型のアームが混ざる union
-  export union Level { Low: "low"; High: "high"; Zero: 0; Yes: true; }
+  export union Level { Low: "low"; High: "high"; Zero: 0; Yes: true; Big: 9007199254740992; Bigger: 9007199254740993; }
   export union Tagged { A: { kind: "a"; n: int; }; B: { kind: "b"; n: int; }; }
   export union Mixed { Card: Card; None: "none"; }
   export model Fines { level: Level; tagged: Tagged; mixed: Mixed; }
