@@ -23,7 +23,8 @@ use hozo_transpile::generated::{Request, Written};
 use hozoc::generated::testkit::*;
 use hozoc::generated::{
     classify_analysis, classify_verdict, Analysis, Changes, Ended, Leaves, Located, Opening,
-    OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls, ReachedCalls, Record, Verdict,
+    OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls, ProjectHomesCalls, ReachedCalls, Record,
+    Verdict,
 };
 use hozoc::Cli;
 
@@ -329,6 +330,18 @@ impl OwnerConfigsCalls for Owners {
         declared: &Vec<Declared>,
     ) -> Got<Outputs> {
         Owners::outputs(self, loaded, manifests, scoped, declared)
+    }
+}
+
+impl ProjectHomesCalls for Owners {
+    fn manifest_files(&self, dirs: &Vec<String>) -> Got<Vec<SourceFile>> {
+        OwnersCalls::manifest_files(self, dirs)
+    }
+    fn units(&self, loaded: &Loaded, manifests: &Vec<SourceFile>) -> Got<Units> {
+        OwnersCalls::units(self, loaded, manifests)
+    }
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Got<Vec<Home>> {
+        OwnersCalls::homes(self, scoped, declared)
     }
 }
 
@@ -785,57 +798,99 @@ const LIB: &str =
     "namespace lib {\n  export model M {\n    x: int;\n  }\n  export model More {\n    x: int;\n  }\n}\n";
 const LIB_SUB: &str = "namespace lib.sub {\n  export model N {\n    x: int;\n  }\n}\n";
 
+/// 別のプロジェクト二つ（設定のない `bare`、設定のある `../lib`）を読んだ IR と、たどった結果と、にせものに渡ったもの。
+fn two_projects() -> (Owners, Program, Reach, Rc<RefCell<Seen>>) {
+    let seen = Rc::new(RefCell::new(Seen::default()));
+    let calls = Owners {
+        scope: vec!["./spec/*.hozo", "../shared/*.hozo"],
+        seen: seen.clone(),
+        ..Owners::default()
+    };
+    let project = |dir: &str, direct, files: Vec<SourceFile>| ProjectFiles {
+        dir: dir.to_string(),
+        direct,
+        files,
+    };
+    let lib = vec![
+        source("../lib/spec/m.hozo", LIB),
+        source("../lib/other/n.hozo", LIB_SUB),
+        source(
+            "../shared/o.hozo",
+            "namespace lib.out {\n  export model O {\n    x: int;\n  }\n}\n",
+        ),
+    ];
+    let others = vec![
+        project("bare", false, vec![source("bare/t.hozo", TAX)]),
+        project("../lib", true, lib),
+    ];
+    let own = vec![source("spec/shop.hozo", SHOP)];
+    let analysis = hozo_analyzer::ops()
+        .analyze(&own, &vec![], &others)
+        .unwrap();
+    assert_eq!(analysis.diagnostics, vec![]);
+    let opened = |dir: &str, loaded: Option<Loaded>| Opened {
+        dir: dir.to_string(),
+        loaded,
+        reads: vec![],
+        files: vec![],
+        diagnostics: vec![],
+    };
+    let configured = Loaded {
+        plugin_dirs: strings(OWNER_DIRS),
+        options: TranspilerOptions([("lib".to_string(), Options(Default::default()))].into()),
+        ..loaded()
+    };
+    let reach = Reach {
+        own: ".".to_string(),
+        direct: strings(&["../lib"]),
+        projects: vec![opened("../lib", Some(configured)), opened("bare", None)],
+    };
+    (calls, analysis.program, reach, seen)
+}
+
+impl ProjectHomesCases for Cases {
+    fn ok(&self) -> ProjectHomesCase {
+        let (calls, program, reach, seen) = two_projects();
+        let found = Cli.declared_in(&program, &vec![]).unwrap();
+        ProjectHomesCase {
+            calls: Box::new(calls),
+            program,
+            reach,
+            declared: found.clone(),
+            plugin_path: joined(&["/first"]),
+            then: then(move |got| {
+                let far = |project, dir: &str, homes| Abroad {
+                    project: Some(project),
+                    dir: Some(dir.to_string()),
+                    homes,
+                };
+                let want = vec![far(0, "bare", vec![]), far(1, "../lib", vec![home("lib")])];
+                assert_eq!(value(got), &want);
+                let seen = seen.borrow();
+                assert_eq!(seen.dirs, vec![strings(&["../lib/deps", "/first"])]);
+                assert_eq!(seen.homes.len(), 1);
+                let (scoped, declared) = &seen.homes[0];
+                let files: Vec<&[String]> = scoped.iter().map(|one| &one.files[..]).collect();
+                let narrowed = strings(&["../lib/spec/m.hozo"]);
+                let all = strings(&[
+                    "../lib/spec/m.hozo",
+                    "../lib/other/n.hozo",
+                    "../shared/o.hozo",
+                ]);
+                assert_eq!(files, [&narrowed[..], &all[..]]);
+                assert_eq!(declared, &found);
+            }),
+        }
+    }
+}
+
 impl ProjectConfigsCases for Cases {
     fn ok(&self) -> ProjectConfigsCase {
-        let seen = Rc::new(RefCell::new(Seen::default()));
-        let calls = Owners {
-            scope: vec!["./spec/*.hozo", "../shared/*.hozo"],
-            seen: seen.clone(),
-            ..Owners::default()
-        };
-        let project = |dir: &str, direct, files: Vec<SourceFile>| ProjectFiles {
-            dir: dir.to_string(),
-            direct,
-            files,
-        };
-        let lib = vec![
-            source("../lib/spec/m.hozo", LIB),
-            source("../lib/other/n.hozo", LIB_SUB),
-            source(
-                "../shared/o.hozo",
-                "namespace lib.out {\n  export model O {\n    x: int;\n  }\n}\n",
-            ),
-        ];
-        let others = vec![
-            project("bare", false, vec![source("bare/t.hozo", TAX)]),
-            project("../lib", true, lib),
-        ];
-        let own = vec![source("spec/shop.hozo", SHOP)];
-        let analysis = hozo_analyzer::ops()
-            .analyze(&own, &vec![], &others)
-            .unwrap();
-        assert_eq!(analysis.diagnostics, vec![]);
-        let opened = |dir: &str, loaded: Option<Loaded>| Opened {
-            dir: dir.to_string(),
-            loaded,
-            reads: vec![],
-            files: vec![],
-            diagnostics: vec![],
-        };
-        let configured = Loaded {
-            plugin_dirs: strings(OWNER_DIRS),
-            options: TranspilerOptions([("lib".to_string(), Options(Default::default()))].into()),
-            ..loaded()
-        };
-        let reach = Reach {
-            own: ".".to_string(),
-            direct: strings(&["../lib"]),
-            projects: vec![opened("../lib", Some(configured)), opened("bare", None)],
-        };
-        let found = Cli.declared_in(&analysis.program, &vec![]).unwrap();
+        let (calls, program, reach, seen) = two_projects();
+        let found = Cli.declared_in(&program, &vec![]).unwrap();
         ProjectConfigsCase {
             calls: Box::new(calls),
-            program: analysis.program,
+            program,
             reach,
             declared: found.clone(),
             plugin_path: joined(&["/first"]),
@@ -1039,6 +1094,9 @@ impl QueriesCases for Cases {
 
 impl LeafCases for Cases {
     fn queries(&self) -> &dyn QueriesCases {
+        self
+    }
+    fn project_homes(&self) -> &dyn ProjectHomesCases {
         self
     }
     fn outputs_of(&self) -> &dyn OutputsOfCases {

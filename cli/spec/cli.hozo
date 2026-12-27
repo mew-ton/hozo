@@ -86,8 +86,7 @@ namespace hozo.cli {
      *   （配線 `targetable`）。
      * - 渡す、単位の対象のファイルは、`in` の glob に合う仕様のファイルと、読む語彙のファイルのすべて（葉 `withVocabulary`）:
      *   読む側の単位は、`in` に依らず、語彙の名前空間を出力できる。
-     * - 渡す、読む側の設定の外にある置き場は、語彙の持ち主の置き場（葉 `owners`）。
-     * - 別のプロジェクトの置き場は、渡さない: 別のプロジェクトの宣言の置き場は、確かめない。未決: #732
+     * - 渡す、読む側の設定の外にある置き場は、語彙の持ち主の置き場（葉 `owners`）と、別のプロジェクトの置き場（葉 `projectHomes`）。
      */
     CLI_REQ15;
 
@@ -602,16 +601,57 @@ namespace hozo.cli {
   @prd.satisfies(Requirement.CLI_REQ15)
   fn withVocabulary(scoped: hozo.config.Scoped[], chosen: hozo.config.VocabularyFile[]): hozo.config.Scoped[];
 
-  /** 置き場の診断: 宣言と、語彙のファイルを足した対象と、語彙の持ち主の置き場を、`hozo.config.housed` に渡す */
+  /**
+   * 別のプロジェクトごとの置き場。並びは、`program.projects` の順で、`Abroad.project` は、その添字、`Abroad.dir` は、そのディレクトリ。
+   *
+   * - 単位は、`reach` の、そのプロジェクトの設定を、`hozo.config.units` で確かめたもの。プラグインを探すディレクトリは、葉 `owners`
+   *   と同じ決め方。
+   * - 単位の対象のファイルは、そのプロジェクトの宣言のファイルのうち、単位の `in` に合うもの（`Requirement.CLI_REQ18` と同じ）。
+   * - 置き場は、`hozo.config.homes` が決める。設定のないプロジェクトは、`homes` が空。
+   *
+   * @param reach 設定の `projects` を、たどった結果
+   * @param declared 配線 `targetable` の宣言
+   * @param pluginPath 環境変数 `HOZO_PLUGIN_PATH` の値
+   */
+  @prd.satisfies(Requirement.CLI_REQ15)
+  fn projectHomes(
+    program: language.ir.Program,
+    reach: hozo.config.Reach,
+    declared: hozo.config.Declared[],
+    pluginPath: string?
+  ): hozo.config.Abroad[]
+    calls manifestFiles, hozo.config.units, hozo.config.homes;
+
+  /** 読む側の設定の外にある置き場: 語彙の持ち主の置き場、別のプロジェクトの置き場の順 */
+  @prd.satisfies(Requirement.CLI_REQ15)
+  fn abroadOf(
+    program: language.ir.Program,
+    reach: hozo.config.Reach,
+    declared: hozo.config.Declared[],
+    selected: Selection
+  ): hozo.config.Abroad[] {
+    val near = owners(selected.files, declared, selected.pluginPath);
+    val far = projectHomes(program, reach, declared, selected.pluginPath);
+    val abroad: hozo.config.Abroad[];
+    for (val part of [near, far]) {
+      for (val each of part) {
+        abroad collect each;
+      }
+    }
+    return abroad;
+  }
+
+  /** 置き場の診断: 宣言と、語彙のファイルを足した対象と、読む側の設定の外にある置き場を、`hozo.config.housed` に渡す */
   @prd.satisfies(Requirement.CLI_REQ15)
   fn homeMistakes(
     program: language.ir.Program,
+    reach: hozo.config.Reach,
     loaded: hozo.config.Loaded,
     scoped: hozo.config.Scoped[],
     selected: Selection
   ): hozo.common.Diagnostic[] {
     val declared = targetable(program, loaded, selected);
-    val abroad = owners(selected.files, declared, selected.pluginPath);
+    val abroad = abroadOf(program, reach, declared, selected);
     val files = withVocabulary(scoped, selected.files);
     return hozo.config.housed(loaded, files, declared, abroad);
   }
@@ -620,12 +660,13 @@ namespace hozo.cli {
   @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ15, Requirement.CLI_REQ16)
   fn unitMistakes(
     program: language.ir.Program,
+    reach: hozo.config.Reach,
     loaded: hozo.config.Loaded,
     scoped: hozo.config.Scoped[],
     selected: Selection
   ): hozo.common.Diagnostic[] {
     val aims = aimMistakes(loaded, scoped, program);
-    val homeless = homeMistakes(program, loaded, scoped, selected);
+    val homeless = homeMistakes(program, reach, loaded, scoped, selected);
     val spoken = hozo.config.protocols(loaded, selected.manifests, program.version);
     val found: hozo.common.Diagnostic[];
     for (val part of [aims, homeless, spoken]) {
@@ -658,6 +699,7 @@ namespace hozo.cli {
    * IR を、設定の単位と、マニフェストと、リンターで確かめる。返すのは、配線 `unitMistakes` の診断と、リンターの診断
    *
    * @param program 解析が返した IR
+   * @param reach 設定の `projects` を、たどった結果
    * @param sources 仕様のファイル
    * @param vocabulary 語彙のファイル
    * @param loaded 読んだ設定
@@ -666,13 +708,14 @@ namespace hozo.cli {
   @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ15, Requirement.CLI_REQ16)
   fn confirmed(
     program: language.ir.Program,
+    reach: hozo.config.Reach,
     sources: hozo.common.SourceFile[],
     vocabulary: hozo.common.SourceFile[],
     loaded: hozo.config.Loaded,
     selected: Selection
   ): hozo.common.Diagnostic[] {
     val scoped = scopes(selected.targets, sources);
-    val units = unitMistakes(program, loaded, scoped, selected);
+    val units = unitMistakes(program, reach, loaded, scoped, selected);
     val emitting = emittingOf(scoped, vocabulary, selected.interpreted);
     val linted = hozo.lint.lint(program, loaded.limits, loaded.settings, emitting);
     val found: hozo.common.Diagnostic[];
@@ -732,7 +775,7 @@ namespace hozo.cli {
     }
     val analysis = hozo.analyzer.analyze(sources, vocabulary, projects);
     val stuck = hozo.config.misread(loaded, reach, analysis.unreadable);
-    val judged = confirmed(analysis.program, sources, vocabulary, loaded, selected);
+    val judged = confirmed(analysis.program, reach, sources, vocabulary, loaded, selected);
     val found: hozo.common.Diagnostic[];
     for (val part of [analysis.diagnostics, stuck, judged]) {
       for (val mistake of part) {

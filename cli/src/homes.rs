@@ -12,7 +12,7 @@ use hozo_ir::generated::{
 use hozo_runtime::Error;
 
 use crate::files;
-use crate::generated::{OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls};
+use crate::generated::{OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls, ProjectHomesCalls};
 
 /// 宣言の、位置と、使う宣言と、op か。
 fn parts(decl: &Decl) -> (&Span, &[Use], bool) {
@@ -281,6 +281,36 @@ fn in_scope(files: &[String], dir: &str, scope: &[String]) -> Vec<String> {
     files.iter().filter(hit).cloned().collect()
 }
 
+/// 別のプロジェクト `index` の、読んだ設定と、マニフェストと、単位ごとの対象のファイル。設定がなければ、ない。
+fn project_units(
+    calls: &dyn UnitCalls,
+    program: &Program,
+    reach: &Reach,
+    index: usize,
+    plugin_path: &Option<String>,
+) -> Result<Option<(Loaded, Vec<SourceFile>, Vec<Scoped>)>, Error> {
+    let project = &program.projects[index];
+    let opened = reach.projects.iter().find(|each| each.dir == project.dir);
+    let Some(loaded) = opened.and_then(|each| each.loaded.as_ref()) else {
+        return Ok(None);
+    };
+    let mut loaded = loaded.clone();
+    let (manifests, units) = units_at(calls, &project.dir, &mut loaded, plugin_path)?;
+    let mut files: Vec<String> = Vec::new();
+    let decls = program.namespaces.iter().flat_map(|space| &space.decls);
+    for decl in decls.filter(|decl| project_of(decl) == Some(index as i64)) {
+        let file = &parts(decl).0.file;
+        if !files.contains(file) {
+            files.push(file.clone());
+        }
+    }
+    let scoped = units.targets.into_iter().map(|target| Scoped {
+        files: in_scope(&files, &project.dir, &target.unit.scope),
+        target,
+    });
+    Ok(Some((loaded, manifests, scoped.collect())))
+}
+
 pub(crate) fn project_configs(
     calls: &dyn ProjectConfigsCalls,
     program: &Program,
@@ -290,24 +320,10 @@ pub(crate) fn project_configs(
 ) -> Result<Vec<Project>, Error> {
     let mut found = Vec::new();
     for (index, project) in program.projects.iter().enumerate() {
-        let opened = reach.projects.iter().find(|each| each.dir == project.dir);
         let mut namespaces = NamespaceConfigs(Default::default());
-        if let Some(loaded) = opened.and_then(|each| each.loaded.as_ref()) {
-            let mut loaded = loaded.clone();
-            let (manifests, units) = units_at(&calls, &project.dir, &mut loaded, plugin_path)?;
-            let mut files: Vec<String> = Vec::new();
-            let decls = program.namespaces.iter().flat_map(|space| &space.decls);
-            for decl in decls.filter(|decl| project_of(decl) == Some(index as i64)) {
-                let file = &parts(decl).0.file;
-                if !files.contains(file) {
-                    files.push(file.clone());
-                }
-            }
-            let scoped = units.targets.into_iter().map(|target| Scoped {
-                files: in_scope(&files, &project.dir, &target.unit.scope),
-                target,
-            });
-            let scoped: Vec<Scoped> = scoped.collect();
+        if let Some((loaded, manifests, scoped)) =
+            project_units(&calls, program, reach, index, plugin_path)?
+        {
             let outputs = calls.outputs(&loaded, &manifests, &scoped, declared)?;
             namespaces = rebased(outputs.namespaces, &project.dir);
         }
@@ -318,4 +334,35 @@ pub(crate) fn project_configs(
         });
     }
     Ok(found)
+}
+
+pub(crate) fn project_homes(
+    calls: &dyn ProjectHomesCalls,
+    program: &Program,
+    reach: &Reach,
+    declared: &Vec<Declared>,
+    plugin_path: &Option<String>,
+) -> Result<Vec<Abroad>, Error> {
+    let mut found = Vec::new();
+    for (index, project) in program.projects.iter().enumerate() {
+        let homes = match project_units(&calls, program, reach, index, plugin_path)? {
+            Some((_, _, scoped)) => calls.homes(&scoped, declared)?,
+            None => Vec::new(),
+        };
+        found.push(Abroad {
+            project: Some(index as i64),
+            dir: Some(project.dir.clone()),
+            homes,
+        });
+    }
+    Ok(found)
+}
+
+impl UnitCalls for &dyn ProjectHomesCalls {
+    fn manifest_files(&self, dirs: &[String]) -> Result<Vec<SourceFile>, Error> {
+        ProjectHomesCalls::manifest_files(*self, &dirs.to_vec())
+    }
+    fn units(&self, loaded: &Loaded, manifests: &[SourceFile]) -> Result<Units, Error> {
+        ProjectHomesCalls::units(*self, loaded, &manifests.to_vec())
+    }
 }

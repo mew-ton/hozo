@@ -71,9 +71,8 @@ pub trait Requirements {
     ///   （配線 `targetable`）。
     /// - 渡す、単位の対象のファイルは、`in` の glob に合う仕様のファイルと、読む語彙のファイルのすべて（葉 `withVocabulary`）:
     ///   読む側の単位は、`in` に依らず、語彙の名前空間を出力できる。
-    /// - 渡す、読む側の設定の外にある置き場は、語彙の持ち主の置き場（葉 `owners`）。
-    /// - 別のプロジェクトの置き場は、渡さない: 別のプロジェクトの宣言の置き場は、確かめない。未決: #732
-    /// 指している設計: hozo.cli.declaredIn、hozo.cli.targetable、hozo.cli.owners、hozo.cli.withVocabulary、hozo.cli.homeMistakes、hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
+    /// - 渡す、読む側の設定の外にある置き場は、語彙の持ち主の置き場（葉 `owners`）と、別のプロジェクトの置き場（葉 `projectHomes`）。
+    /// 指している設計: hozo.cli.declaredIn、hozo.cli.targetable、hozo.cli.owners、hozo.cli.withVocabulary、hozo.cli.projectHomes、hozo.cli.abroadOf、hozo.cli.homeMistakes、hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
     fn cli_req15(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req16 は、要求 hozo.cli.Requirement.CLI_REQ16: 語彙を読むプラグインの `protocol` を、`hozo.config.protocols` で確かめる（配線 `unitMistakes`）: 渡すマニフェストは、配線
     /// `selection` が読んだもので、渡す版は、解析が返した IR の版。

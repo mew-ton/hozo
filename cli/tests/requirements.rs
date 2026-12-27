@@ -3584,6 +3584,30 @@ impl Requirements for Cli {
             },
         );
         t.case(
+            "別のプロジェクトの宣言の置き場は、そのプロジェクトの単位",
+            || {
+                let p = Project::new();
+                p.manifest("plugins/std/hozo-plugin.toml", BASES)
+                    .file("spec/a.hozo", "namespace a {\n  export model In { token: r.Token; }\n}\n")
+                    .file("hozo.toml", &config("projects = [\"../r\"]\n", &[("a", "go")]))
+                    .file("../r/spec/r.hozo", "namespace r {\n  export model Token { id: string; }\n}\n")
+                    .file("../r/hozo.toml", "[hozo]\n");
+                let got = p.build_whole();
+                assert_eq!(got.code, 2, "{got:?}");
+                assert_eq!(got.stderr.matches("error[CFG_REQ15]").count(), 1, "{got:?}");
+                assert!(got.stderr.contains("hozo.toml: error[CFG_REQ15]: 1 番目の [[emit]]"), "{got:?}");
+                assert!(got.stderr.contains("r.Token") && got.stderr.contains("../r"), "{got:?}");
+                let theirs = |transpiler: &str| {
+                    format!("[hozo]\nplugin_dirs = [\"../root/plugins\"]\n\n[[emit]]\nnamespace = \"r\"\ntranspilers = [\"{transpiler}\"]\nout = \"gen\"\n")
+                };
+                p.file("../r/hozo.toml", &theirs("go-b"));
+                assert_eq!(p.build_whole().stderr.matches("error[CFG_REQ15]").count(), 1);
+                p.file("../r/hozo.toml", &theirs("go"));
+                let got = p.build_whole();
+                assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
+            },
+        );
+        t.case(
             "契約の名前空間の宣言は、どの単位の対象にもならない: その名前空間を出力する単位は、ない",
             || {
                 let p = Project::new();
@@ -3734,28 +3758,6 @@ impl Requirements for Cli {
                     "hozo.toml",
                     &config("vocabularies = [\"owned\"]\n", &[("a", "go")]),
                 );
-                let got = p.build_whole();
-                assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
-            },
-        );
-        t.case(
-            "別のプロジェクトの宣言の置き場は、確かめない",
-            || {
-                let p = Project::new();
-                p.manifest("plugins/std/hozo-plugin.toml", BASES)
-                    .file(
-                        "spec/a.hozo",
-                        "namespace a {\n  export model Box { m: b.M; }\n}\n",
-                    )
-                    .file("../other/hozo.toml", "")
-                    .file(
-                        "../other/spec/b.hozo",
-                        "namespace b {\n  export model M { id: string; }\n}\n",
-                    )
-                    .file(
-                        "hozo.toml",
-                        &config("projects = [\"../other\"]\n", &[("a", "go")]),
-                    );
                 let got = p.build_whole();
                 assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
             },
