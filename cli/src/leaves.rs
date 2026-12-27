@@ -7,15 +7,15 @@ use hozo_common::generated::{Diagnostic, SourceFile};
 use hozo_config::generated::{
     Abroad, Declared, Imported, Loaded, Opened, Reach, Scoped, VocabularyFile,
 };
-use hozo_ir::generated::{NamespaceConfigs, Program, Project, VocabularyOwner};
+use hozo_ir::generated::{NamespaceConfigs, OutputView, Program, Project, VocabularyOwner};
 use hozo_plugin_host::generated::{Order, Plugin};
 use hozo_runtime::Error;
-use hozo_transpile::generated::Request;
+use hozo_transpile::generated::{Request, Written};
 
 use crate::generated::{
-    Located, OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls, ReachedCalls,
+    Changes, Located, OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls, ReachedCalls, Record,
 };
-use crate::{diagnostics, files, generated, homes};
+use crate::{diagnostics, emitting, files, generated, homes};
 
 /// 読む側のプロジェクトのディレクトリ（作業ディレクトリ）の綴り。
 const OWN: &str = ".";
@@ -97,6 +97,19 @@ impl generated::Leaves for crate::Cli {
             }
         }
         Ok(outputs)
+    }
+
+    fn output_dirs(&self, views: &Vec<OutputView>) -> Result<Vec<String>, Error> {
+        Ok(emitting::output_dirs(views))
+    }
+
+    fn changes(
+        &self,
+        dirs: &Vec<String>,
+        files: &Vec<Written>,
+        previous: &Vec<Record>,
+    ) -> Result<Changes, Error> {
+        Ok(emitting::changes(dirs, files, previous))
     }
 
     fn ordered(&self, requests: &Vec<Request>, hosts: &Vec<Plugin>) -> Result<Vec<Order>, Error> {

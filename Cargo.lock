@@ -658,6 +658,7 @@ dependencies = [
  "hozo-runtime",
  "hozo-transpile",
  "serde",
+ "serde_json",
  "sha2",
  "wasmtime",
  "wasmtime-wasi",

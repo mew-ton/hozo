@@ -18,6 +18,8 @@ pub struct LeavesFake {
     pub ordered: hozo_runtime::testing::Fake<(Vec<hozo_transpile::generated::Request>, Vec<hozo_plugin_host::generated::Plugin>), Vec<hozo_plugin_host::generated::Order>>,
     pub owner_configs: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_ir::generated::VocabularyOwner>>,
     pub project_configs: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_config::generated::Reach, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_ir::generated::Project>>,
+    pub output_dirs: hozo_runtime::testing::Fake<(Vec<hozo_ir::generated::OutputView>,), Vec<String>>,
+    pub changes: hozo_runtime::testing::Fake<(Vec<String>, Vec<hozo_transpile::generated::Written>, Vec<crate::generated::Record>), crate::generated::Changes>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -74,6 +76,14 @@ impl crate::generated::Leaves for WithLeavesFake {
     fn project_configs(&self, calls: &dyn crate::generated::ProjectConfigsCalls, program: &hozo_ir::generated::Program, reach: &hozo_config::generated::Reach, declared: &Vec<hozo_config::generated::Declared>, plugin_path: &Option<String>) -> Result<Vec<hozo_ir::generated::Project>, hozo_runtime::Error> {
         self.fake.project_configs.call("LeavesFake.project_configs", (<hozo_ir::generated::Program>::clone(program), <hozo_config::generated::Reach>::clone(reach), <Vec<hozo_config::generated::Declared>>::clone(declared), <Option<String>>::clone(plugin_path)), Some(&|| self.real.project_configs(calls, program, reach, declared, plugin_path)))
     }
+
+    fn output_dirs(&self, views: &Vec<hozo_ir::generated::OutputView>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.output_dirs.call("LeavesFake.output_dirs", (<Vec<hozo_ir::generated::OutputView>>::clone(views),), Some(&|| self.real.output_dirs(views)))
+    }
+
+    fn changes(&self, dirs: &Vec<String>, files: &Vec<hozo_transpile::generated::Written>, previous: &Vec<crate::generated::Record>) -> Result<crate::generated::Changes, hozo_runtime::Error> {
+        self.fake.changes.call("LeavesFake.changes", (<Vec<String>>::clone(dirs), <Vec<hozo_transpile::generated::Written>>::clone(files), <Vec<crate::generated::Record>>::clone(previous)), Some(&|| self.real.changes(dirs, files, previous)))
+    }
 }
 
 /// FilesStateFake は、状態 hozo.cli.files の単位（crate::generated::FilesState）のにせもの。メソッドごとに、フィールド一つ。
@@ -89,6 +99,9 @@ pub struct FilesStateFake {
     pub project_at: hozo_runtime::testing::Fake<(String, String), crate::generated::Located>,
     pub manifest_files: hozo_runtime::testing::Fake<(Vec<String>,), Vec<hozo_common::generated::SourceFile>>,
     pub vocabulary_files: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>,), Vec<hozo_common::generated::SourceFile>>,
+    pub recorded: hozo_runtime::testing::Fake<(Vec<String>,), Vec<crate::generated::Record>>,
+    pub remove: hozo_runtime::testing::FakeVoid<(Vec<crate::generated::Stale>,)>,
+    pub write: hozo_runtime::testing::FakeVoid<(Vec<hozo_common::generated::SourceFile>,)>,
 }
 
 impl crate::generated::FilesState for FilesStateFake {
@@ -127,6 +140,54 @@ impl crate::generated::FilesState for FilesStateFake {
     fn vocabulary_files(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
         self.vocabulary_files.call("FilesStateFake.vocabulary_files", (<Vec<hozo_config::generated::VocabularyFile>>::clone(chosen),), None)
     }
+
+    fn recorded(&self, dirs: &Vec<String>) -> Result<Vec<crate::generated::Record>, hozo_runtime::Error> {
+        self.recorded.call("FilesStateFake.recorded", (<Vec<String>>::clone(dirs),), None)
+    }
+
+    fn remove(&self, stale: &Vec<crate::generated::Stale>) -> Result<(), hozo_runtime::Error> {
+        self.remove.call("FilesStateFake.remove", (<Vec<crate::generated::Stale>>::clone(stale),), None)
+    }
+
+    fn write(&self, written: &Vec<hozo_common::generated::SourceFile>) -> Result<(), hozo_runtime::Error> {
+        self.write.call("FilesStateFake.write", (<Vec<hozo_common::generated::SourceFile>>::clone(written),), None)
+    }
+}
+
+/// ChecksCasesFake は、分類 hozo.cli.Checks の述語（crate::generated::ChecksCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct ChecksCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Checks>>,
+}
+
+impl ChecksCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Checks) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithChecksCasesFake は、ChecksCasesFake と本物を、crate::generated::ChecksCases にする。
+struct WithChecksCasesFake {
+    fake: std::rc::Rc<ChecksCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::ChecksCases>,
+}
+
+impl crate::generated::ChecksCases for WithChecksCasesFake {
+    fn broken(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Checks::Broken),
+            None => self.real.broken(v),
+        }
+    }
+
+    fn sound(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Checks::Sound),
+            None => self.real.sound(v),
+        }
+    }
 }
 
 /// VerdictCasesFake は、分類 hozo.cli.Verdict の述語（crate::generated::VerdictCases）のにせもの。メソッド is で、判定のケースを決める。
@@ -150,31 +211,38 @@ struct WithVerdictCasesFake {
 }
 
 impl crate::generated::VerdictCases for WithVerdictCasesFake {
-    fn misconfigured(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+    fn misconfigured(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Verdict::Misconfigured),
             None => self.real.misconfigured(v),
         }
     }
 
-    fn failed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+    fn failed(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Verdict::Failed),
             None => self.real.failed(v),
         }
     }
 
-    fn conflicted(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+    fn conflicted(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Verdict::Conflicted),
             None => self.real.conflicted(v),
         }
     }
 
-    fn passed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+    fn checked(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
         match self.fake.kind.get() {
-            Some(k) => Ok(k == crate::generated::Verdict::Passed),
-            None => self.real.passed(v),
+            Some(k) => Ok(k == crate::generated::Verdict::Checked),
+            None => self.real.checked(v),
+        }
+    }
+
+    fn emitted(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Verdict::Emitted),
+            None => self.real.emitted(v),
         }
     }
 }
@@ -321,6 +389,8 @@ pub struct Fakes {
     pub leaves: std::rc::Rc<LeavesFake>,
     /// files は、状態 hozo.cli.files の単位のにせもの。
     pub files: std::rc::Rc<FilesStateFake>,
+    /// checks は、分類 hozo.cli.Checks の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub checks: std::rc::Rc<ChecksCasesFake>,
     /// verdict は、分類 hozo.cli.Verdict の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub verdict: std::rc::Rc<VerdictCasesFake>,
     /// hozo_analyzer は、名前空間 hozo.analyzer の op のにせもの。
@@ -336,10 +406,11 @@ pub struct Fakes {
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.cli の Impl を組み立てる: 配線は、本物。状態の単位、別の名前空間の opは、にせもの。
-/// 人が書いたもの（leaves、verdict）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、checks、verdict）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
+    checks: std::rc::Rc<dyn crate::generated::ChecksCases>,
     verdict: std::rc::Rc<dyn crate::generated::VerdictCases>,
 ) -> crate::generated::Impl {
     crate::generated::Impl::new(
@@ -348,6 +419,10 @@ pub fn new_ops(
             real: leaves,
         }),
         f.files.clone(),
+        std::rc::Rc::new(WithChecksCasesFake {
+            fake: f.checks.clone(),
+            real: checks,
+        }),
         std::rc::Rc::new(WithVerdictCasesFake {
             fake: f.verdict.clone(),
             real: verdict,

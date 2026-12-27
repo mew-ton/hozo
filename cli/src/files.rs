@@ -10,7 +10,8 @@ use hozo_common::generated::SourceFile;
 use hozo_config::generated::{Imported, VocabularyFile};
 use hozo_runtime::Error;
 
-use crate::generated::{FilesState, Located};
+use crate::emitting::{beneath, RECORD};
+use crate::generated::{FilesState, Located, Record, Stale};
 
 const CONFIG: &str = "hozo.toml";
 
@@ -74,6 +75,11 @@ impl Files {
     fn read(&self, path: String) -> io::Result<SourceFile> {
         let content = fs::read_to_string(self.root.join(&path))?;
         Ok(SourceFile { path, content })
+    }
+
+    /// シンボリックリンクも、あるものに数える。
+    fn exists(&self, path: &str) -> bool {
+        fs::symlink_metadata(self.root.join(path)).is_ok()
     }
 
     fn read_all(&self, paths: Vec<String>) -> Result<Vec<SourceFile>, Error> {
@@ -171,6 +177,57 @@ fn walk(dir: &Path, prefix: &str, depth: Option<usize>, paths: &mut Vec<String>)
 }
 
 impl FilesState for Files {
+    fn recorded(&self, dirs: &Vec<String>) -> Result<Vec<Record>, Error> {
+        let record = |dir: &String| {
+            let listed = fs::read_to_string(self.root.join(dir).join(RECORD)).ok();
+            let paths: Vec<String> = listed
+                .and_then(|text| serde_json::from_str(&text).ok())
+                .unwrap_or_default();
+            let kept = paths.iter().filter_map(|path| folded(path));
+            Record {
+                dir: dir.clone(),
+                paths: kept.filter(|path| self.exists(path)).collect(),
+            }
+        };
+        Ok(dirs.iter().map(record).collect())
+    }
+
+    fn remove(&self, stale: &Vec<Stale>) -> Result<(), Error> {
+        for one in stale {
+            match fs::remove_file(self.root.join(&one.path)) {
+                Ok(()) => {}
+                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(failed(&one.path, "消せない", e)),
+            }
+            let mut dir = Path::new(&one.path).parent();
+            while let Some(parent) =
+                dir.filter(|parent| beneath(&parent.to_string_lossy(), &one.dir))
+            {
+                // 空でないディレクトリは、消せずに残る。
+                if fs::remove_dir(self.root.join(parent)).is_err() {
+                    break;
+                }
+                dir = parent.parent();
+            }
+        }
+        Ok(())
+    }
+
+    fn write(&self, written: &Vec<SourceFile>) -> Result<(), Error> {
+        for file in written {
+            let path = self.root.join(&file.path);
+            if fs::read(&path).is_ok_and(|old| old == file.content.as_bytes()) {
+                continue;
+            }
+            let failed = |e: io::Error| failed(&file.path, "書けない", e);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).map_err(failed)?;
+            }
+            fs::write(&path, &file.content).map_err(failed)?;
+        }
+        Ok(())
+    }
+
     fn is_empty(&self) -> Result<bool, Error> {
         Ok(self.paths().map_err(Error::other)?.is_empty())
     }
@@ -313,6 +370,10 @@ impl FilesState for Files {
         }
         Ok(files)
     }
+}
+
+fn failed(path: &str, what: &str, e: io::Error) -> Error {
+    Error::other(io::Error::new(e.kind(), format!("{path} を{what}: {e}")))
 }
 
 fn under(path: &str, dir: &str) -> bool {

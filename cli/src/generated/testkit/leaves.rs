@@ -180,6 +180,34 @@ pub struct ProjectConfigsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_ir::generated::Project>, hozo_runtime::Error>)>>,
 }
 
+/// OutputDirsCases は、op hozo.cli.outputDirs の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OutputDirsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OutputDirsCase;
+}
+
+/// OutputDirsCase は、op hozo.cli.outputDirs の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OutputDirsCase {
+    pub views: Vec<hozo_ir::generated::OutputView>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// ChangesCases は、op hozo.cli.changes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ChangesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ChangesCase;
+}
+
+/// ChangesCase は、op hozo.cli.changes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ChangesCase {
+    pub dirs: Vec<String>,
+    pub files: Vec<hozo_transpile::generated::Written>,
+    pub previous: Vec<crate::generated::Record>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Changes, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -195,6 +223,8 @@ pub trait LeafCases {
     fn ordered(&self) -> &dyn OrderedCases;
     fn owner_configs(&self) -> &dyn OwnerConfigsCases;
     fn project_configs(&self) -> &dyn ProjectConfigsCases;
+    fn output_dirs(&self) -> &dyn OutputDirsCases;
+    fn changes(&self) -> &dyn ChangesCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -314,6 +344,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.projectConfigs/OK", || {
         let k = c.project_configs().ok();
         let got = leaves.project_configs(&*k.calls, &k.program, &k.reach, &k.declared, &k.plugin_path);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.outputDirs/OK", || {
+        let k = c.output_dirs().ok();
+        let got = leaves.output_dirs(&k.views);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.changes/OK", || {
+        let k = c.changes().ok();
+        let got = leaves.changes(&k.dirs, &k.files, &k.previous);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

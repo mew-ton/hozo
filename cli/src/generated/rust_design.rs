@@ -5,13 +5,12 @@
 /// Requirements は、要求ごとの、テストの入れ物。要求（hozo.cli.Requirement のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait Requirements {
-    /// cli_req11 は、要求 hozo.cli.Requirement.CLI_REQ11: `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
+    /// cli_req11 は、要求 hozo.cli.Requirement.CLI_REQ11: `hozoc build` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
     /// 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
     /// （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
     /// 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
     /// 並べたものを、結果にする。
     ///
-    /// - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
     /// - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
     ///   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
     /// - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
@@ -27,16 +26,18 @@ pub trait Requirements {
     /// - リンターに渡す出力の単位は、使える単位ごとの、`namespace`、選んだファイル、対応しないデコレータと、語彙のファイルのパス、
     ///   設定が解釈するデコレータ（配線 `emittingOf`）。
     /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
-    /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopedPaths、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.build
+    /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopedPaths、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.transpiled、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2、3 の行を持つ。
+    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断と、フラグ `--no-emit` で決まる（決定 CLI_ADR20）。`main/spec/diagnostics.hozo`「終了コード」の表のうち、
+    /// コードが 0、1、2、3 の行を持つ。
     ///
-    /// | 診断 | 分類 `Verdict` のケース | 終わり方 |
+    /// | 診断と、`--no-emit` | 分類 `Verdict` のケース | 終わり方 |
     /// |---|---|---|
     /// | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
     /// | 上に当たらず、error の診断のうち、コードが `CFG_REQ1` でないものがある | `Failed` | 例外 `CheckFailed` |
     /// | 上に当たらず、error の診断がある | `Conflicted` | 例外 `OutputConflict` |
-    /// | error の診断がない | `Passed` | 成功 |
+    /// | error の診断がなく、`--no-emit` を付けた | `Checked` | 成功。ファイルに、触れない |
+    /// | error の診断がなく、`--no-emit` を付けない | `Emitted` | ファイルを書いて（`Requirement.CLI_REQ19`）、成功 |
     ///
     /// - 一行目の `CFG_REQ` で始まるコードは、`CFG_REQ1` を含まない。
     /// - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
@@ -45,6 +46,9 @@ pub trait Requirements {
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
     ///
     /// 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed`、`OutputConflict` なら標準エラー。
+    ///
+    /// 成功なら、件数の行の後ろに、書いたファイルごとに `written: <パス>`、消したファイルごとに `removed: <パス>` の行を、
+    /// この順に出す。
     /// 指している設計: hozo.cli.build
     fn cli_req13(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req14 は、要求 hozo.cli.Requirement.CLI_REQ14: 設定の `projects` を、たどって（葉 `reached`）、別のプロジェクトの仕様のファイルを、解析に渡す（決定 CLI_ADR15）。
@@ -74,7 +78,7 @@ pub trait Requirements {
     /// `selection` が読んだもので、渡す版は、解析が返した IR の版。
     /// 指している設計: hozo.cli.unitMistakes、hozo.cli.confirmed、hozo.cli.build
     fn cli_req16(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req17 は、要求 hozo.cli.Requirement.CLI_REQ17: 設定と仕様の診断（`Requirement.CLI_REQ11`）に error がなければ（分類 `Verdict` の `Passed`）、プラグインに頼み、返った
+    /// cli_req17 は、要求 hozo.cli.Requirement.CLI_REQ17: 設定と仕様の診断（`Requirement.CLI_REQ11`）に error がなければ（分類 `Checks` の `Sound`）、プラグインに頼み、返った
     /// ファイルを確かめる（配線 `transpiled`。決定 CLI_ADR20）。error があれば、頼まない。
     ///
     /// - 出力ごとの設定と、起動できるプラグインは、`hozo.config.outputs` が決める。渡す、単位の対象のファイルは、葉
@@ -105,6 +109,26 @@ pub trait Requirements {
     ///   からの相対パスになる。ディレクトリが絶対パスなら、絶対パスのまま。
     /// 指している設計: hozo.cli.ownerConfigs、hozo.cli.projectConfigs、hozo.cli.specOf、hozo.cli.build
     fn cli_req18(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req19 は、要求 hozo.cli.Requirement.CLI_REQ19: 分類 `Verdict` の `Emitted` は、トランスパイラの返したファイルを書き、前に書いて、今は書かないファイルを消す（配線
+    /// `emitted`）。出力の置き場（`language.ir.NamespaceConfig.dir`）ごとに、書いたファイルのパスを、記録
+    /// `<置き場>/.hozoc-outputs.json` に残す。
+    ///
+    /// 1. 出力の置き場ごとに、前の記録を読む（read `recorded`）。
+    /// 2. 消すファイルと、書くファイルを決める（葉 `changes`）。
+    ///    - 消すのは、前の記録のパスのうち、その置き場の下にあり、今は書かないもの。置き場の下にないパス（`..` で外へ出るもの、
+    ///      絶対パス、別のディレクトリ）は、消さず、何も言わない: `hozoc` が書いた記録なら、ない。
+    ///    - 書くのは、トランスパイラの返したファイルと、記録。記録は、その置き場のファイルのパスを、辞書順に並べた、JSON の
+    ///      配列（字下げは空白二つ、最後に改行）。ファイルが一つもない置き場には、記録を作らず、前の記録を消す。
+    /// 3. 消す（効果 `remove`）。消して空になったディレクトリも、置き場の下の範囲で、消す。置き場そのものは、消さない。
+    /// 4. 書く（効果 `write`）。ディレクトリは、作る。中身が同じファイルは、書き直さない。
+    ///
+    /// - 結果の `written` は、トランスパイラの返したファイルのパスの、辞書順（書き直さなかったものも、入る。記録は、入らない）。
+    ///   `removed` は、消したファイルのパスを、出力の順、記録の順に（記録は、入らない）。
+    /// - 例外は、どれも、ファイルに触れる前に起きる。途中で失敗したら、そこまでに書いたものは、残る。
+    /// - 設定から消した単位と、`namespace` か `out` を変えた単位の、前の置き場は、分からないので、消さない。単位の `in` のせいで
+    ///   出力でなくなった名前空間の置き場も、同じ。未決: #732
+    /// 指している設計: hozo.cli.outputDirs、hozo.cli.changes、hozo.cli.emitted、hozo.cli.build
+    fn cli_req19(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -149,6 +173,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ18", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req18(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ19", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req19(&mut t);
         t.finish();
     });
     s.finish();

@@ -2,7 +2,7 @@
 
 use hozo_common::generated::{Diagnostic, Severity};
 
-use crate::generated;
+use crate::generated::{self, Ended};
 
 /// 渡した順に結合し、診断順序の鍵で安定ソートする。
 pub(crate) fn in_order(
@@ -37,23 +37,38 @@ fn file_order(file: Option<&str>) -> FileOrder<'_> {
     }
 }
 
-/// 分類 `hozo.cli.Verdict` の述語（CLI_REQ12）。
-impl generated::VerdictCases for crate::Cli {
-    fn misconfigured(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
-        Ok(has_config_error(v))
+impl generated::ChecksCases for crate::Cli {
+    fn broken(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Ok(v.iter().any(is_error))
     }
 
-    fn failed(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+    fn sound(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Ok(!v.iter().any(is_error))
+    }
+}
+
+/// 分類 `hozo.cli.Verdict` の述語（CLI_REQ12）。
+impl generated::VerdictCases for crate::Cli {
+    fn misconfigured(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Ok(has_config_error(&v.diagnostics))
+    }
+
+    fn failed(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        let v = &v.diagnostics;
         Ok(!has_config_error(v) && v.iter().any(|d| is_error(d) && !is_conflict(d)))
     }
 
-    fn conflicted(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
-        let errors = || v.iter().filter(|d| is_error(d));
+    fn conflicted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        let errors = || v.diagnostics.iter().filter(|d| is_error(d));
         Ok(errors().next().is_some() && errors().all(is_conflict))
     }
 
-    fn passed(&self, v: &Vec<Diagnostic>) -> Result<bool, hozo_runtime::Error> {
-        Ok(!v.iter().any(is_error))
+    fn checked(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Ok(!v.diagnostics.iter().any(is_error) && v.no_emit)
+    }
+
+    fn emitted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Ok(!v.diagnostics.iter().any(is_error) && !v.no_emit)
     }
 }
 

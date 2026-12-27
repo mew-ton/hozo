@@ -12,13 +12,12 @@ namespace hozo.cli {
   /** 要求: コマンドラインが、満たし続けること */
   classify Requirement of never {
     /**
-     * `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
+     * `hozoc build` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
      * 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
      * （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
      * 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
      * 並べたものを、結果にする。
      *
-     * - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
      * - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
      *   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
      * - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
@@ -38,14 +37,16 @@ namespace hozo.cli {
     CLI_REQ11;
 
     /**
-     * 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2、3 の行を持つ。
+     * 終わり方は、診断と、フラグ `--no-emit` で決まる（決定 CLI_ADR20）。`main/spec/diagnostics.hozo`「終了コード」の表のうち、
+     * コードが 0、1、2、3 の行を持つ。
      *
-     * | 診断 | 分類 `Verdict` のケース | 終わり方 |
+     * | 診断と、`--no-emit` | 分類 `Verdict` のケース | 終わり方 |
      * |---|---|---|
      * | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
      * | 上に当たらず、error の診断のうち、コードが `CFG_REQ1` でないものがある | `Failed` | 例外 `CheckFailed` |
      * | 上に当たらず、error の診断がある | `Conflicted` | 例外 `OutputConflict` |
-     * | error の診断がない | `Passed` | 成功 |
+     * | error の診断がなく、`--no-emit` を付けた | `Checked` | 成功。ファイルに、触れない |
+     * | error の診断がなく、`--no-emit` を付けない | `Emitted` | ファイルを書いて（`Requirement.CLI_REQ19`）、成功 |
      *
      * - 一行目の `CFG_REQ` で始まるコードは、`CFG_REQ1` を含まない。
      * - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
@@ -56,6 +57,9 @@ namespace hozo.cli {
      * 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
      *
      * 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed`、`OutputConflict` なら標準エラー。
+     *
+     * 成功なら、件数の行の後ろに、書いたファイルごとに `written: <パス>`、消したファイルごとに `removed: <パス>` の行を、
+     * この順に出す。
      */
     CLI_REQ13;
 
@@ -93,7 +97,7 @@ namespace hozo.cli {
     CLI_REQ16;
 
     /**
-     * 設定と仕様の診断（`Requirement.CLI_REQ11`）に error がなければ（分類 `Verdict` の `Passed`）、プラグインに頼み、返った
+     * 設定と仕様の診断（`Requirement.CLI_REQ11`）に error がなければ（分類 `Checks` の `Sound`）、プラグインに頼み、返った
      * ファイルを確かめる（配線 `transpiled`。決定 CLI_ADR20）。error があれば、頼まない。
      *
      * - 出力ごとの設定と、起動できるプラグインは、`hozo.config.outputs` が決める。渡す、単位の対象のファイルは、葉
@@ -126,6 +130,28 @@ namespace hozo.cli {
      *   からの相対パスになる。ディレクトリが絶対パスなら、絶対パスのまま。
      */
     CLI_REQ18;
+
+    /**
+     * 分類 `Verdict` の `Emitted` は、トランスパイラの返したファイルを書き、前に書いて、今は書かないファイルを消す（配線
+     * `emitted`）。出力の置き場（`language.ir.NamespaceConfig.dir`）ごとに、書いたファイルのパスを、記録
+     * `<置き場>/.hozoc-outputs.json` に残す。
+     *
+     * 1. 出力の置き場ごとに、前の記録を読む（read `recorded`）。
+     * 2. 消すファイルと、書くファイルを決める（葉 `changes`）。
+     *    - 消すのは、前の記録のパスのうち、その置き場の下にあり、今は書かないもの。置き場の下にないパス（`..` で外へ出るもの、
+     *      絶対パス、別のディレクトリ）は、消さず、何も言わない: `hozoc` が書いた記録なら、ない。
+     *    - 書くのは、トランスパイラの返したファイルと、記録。記録は、その置き場のファイルのパスを、辞書順に並べた、JSON の
+     *      配列（字下げは空白二つ、最後に改行）。ファイルが一つもない置き場には、記録を作らず、前の記録を消す。
+     * 3. 消す（効果 `remove`）。消して空になったディレクトリも、置き場の下の範囲で、消す。置き場そのものは、消さない。
+     * 4. 書く（効果 `write`）。ディレクトリは、作る。中身が同じファイルは、書き直さない。
+     *
+     * - 結果の `written` は、トランスパイラの返したファイルのパスの、辞書順（書き直さなかったものも、入る。記録は、入らない）。
+     *   `removed` は、消したファイルのパスを、出力の順、記録の順に（記録は、入らない）。
+     * - 例外は、どれも、ファイルに触れる前に起きる。途中で失敗したら、そこまでに書いたものは、残る。
+     * - 設定から消した単位と、`namespace` か `out` を変えた単位の、前の置き場は、分からないので、消さない。単位の `in` のせいで
+     *   出力でなくなった名前空間の置き場も、同じ。未決: #732
+     */
+    CLI_REQ19;
   }
 
   /** 設定に誤りがある */
@@ -142,28 +168,50 @@ namespace hozo.cli {
 
   /** build の入力 */
   export model BuildInput {
-    /** 検査だけをして、出力しない。`--no-emit=false` は、未決: #732 */
-    @cli.flag("no-emit") @cli.required noEmit: boolean;
+    /** 検査だけをして、ファイルに触れない。`--no-emit=false` は、未決: #732 */
+    @cli.flag("no-emit") noEmit: boolean;
     /** プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける */
     @cli.env("HOZO_PLUGIN_PATH") pluginPath: string?;
   }
 
-  /** 誤りのなかった検査の結果 */
-  export model CheckResult {
+  /** 誤りのなかった build の結果 */
+  export model BuildResult {
     /** warning の診断 */
     warnings: hozo.common.Diagnostic[];
+    /** 書いたファイルのパス */
+    written: string[];
+    /** 消したファイルのパス */
+    removed: string[];
   }
 
-  /** 診断の並びが決める、終わり方 */
-  classify Verdict of hozo.common.Diagnostic[] {
+  /** 設定と仕様の診断の並びに、error があるか */
+  classify Checks of hozo.common.Diagnostic[] {
+    /** error がある */
+    Broken;
+    /** error がない */
+    Sound;
+  }
+
+  /** 分類 `Verdict` の対象 */
+  model Ended {
+    /** 設定と仕様の診断、プラグインの診断、ファイルの重なりの診断 */
+    diagnostics: hozo.common.Diagnostic[];
+    /** フラグ `--no-emit` */
+    noEmit: boolean;
+  }
+
+  /** 終わり方 */
+  classify Verdict of Ended {
     /** 設定か、マニフェストに、誤りがある */
     Misconfigured;
     /** 仕様に、誤りがある */
     Failed;
     /** トランスパイラの返したファイルのパスが、重なった */
     Conflicted;
-    /** 誤りがない */
-    Passed;
+    /** 誤りがなく、検査だけ */
+    Checked;
+    /** 誤りがなく、ファイルを書く */
+    Emitted;
   }
 
   /**
@@ -683,6 +731,8 @@ namespace hozo.cli {
     diagnostics: hozo.common.Diagnostic[];
     /** トランスパイラの返したファイル */
     files: hozo.transpile.Written[];
+    /** 出力ごとの、名前空間から見た IR */
+    views: language.ir.OutputView[];
   }
 
   /**
@@ -829,24 +879,85 @@ namespace hozo.cli {
     val outcome = sent(examined, spec, plan);
     val collected = gathered(plan.views, outcome);
     val diagnostics = inOrder(checks, outcome.diagnostics, collected.diagnostics);
-    return { diagnostics: diagnostics, files: collected.files };
+    return { diagnostics: diagnostics, files: collected.files, views: plan.views };
   }
 
-  /** 設定と仕様の診断に、error がなければ、プラグインに頼む（配線 `asked`） */
-  @prd.satisfies(Requirement.CLI_REQ17)
-  fn transpiled(examined: Analyzed, loaded: hozo.config.Loaded, selected: Selection): Transpiled
+  /** 解析して、設定と仕様の診断に、error がなければ、プラグインに頼む（配線 `asked`） */
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ17)
+  fn transpiled(loaded: hozo.config.Loaded, selected: Selection): Transpiled
     throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput
   {
+    val examined = analyzed(loaded, selected);
     val checks = inOrder(loaded.diagnostics, selected.diagnostics, examined.diagnostics);
-    return match (checks by Verdict) {
-      Misconfigured => { diagnostics: checks, files: [] };
-      Failed => { diagnostics: checks, files: [] };
-      Conflicted => { diagnostics: checks, files: [] };
-      Passed => asked(checks, examined, loaded, selected);
+    return match (checks by Checks) {
+      Broken => { diagnostics: checks, files: [], views: [] };
+      Sound => asked(checks, examined, loaded, selected);
     };
   }
 
-  /** 仕様を検査する */
+  // ---- ファイルを書く ----
+
+  /** 出力の置き場一つの、前の記録 */
+  model Record {
+    /** 出力の置き場 */
+    dir: string;
+    /** 記録のパスのうち、ファイルが、今もあるもの。畳んである。記録の順 */
+    paths: string[];
+  }
+
+  /**
+   * 置き場ごとの、記録 `<置き場>/.hozoc-outputs.json`。並びは、`dirs` の順
+   *
+   * 記録がない置き場と、記録が、文字列の JSON の配列でない置き場は、`paths` が、空。
+   */
+  read fn recorded(dirs: string[]): Record[] reads files;
+
+  /** 消すファイル一つ */
+  model Stale {
+    /** 作業ディレクトリからの相対パス */
+    path: string;
+    /** その下の範囲で、空になったディレクトリも消す、ディレクトリ */
+    dir: string;
+  }
+
+  /** 葉 `changes` が返すもの */
+  model Changes {
+    /** 消すファイル: 今は書かないファイルと、要らなくなった記録 */
+    stale: Stale[];
+    /** 書くファイル: トランスパイラの返したファイルと、記録 */
+    files: hozo.common.SourceFile[];
+    /** 結果の `written` */
+    written: string[];
+    /** 結果の `removed` */
+    removed: string[];
+  }
+
+  /** `views` の出力の置き場。同じ置き場は、一つに */
+  @prd.satisfies(Requirement.CLI_REQ19)
+  fn outputDirs(views: language.ir.OutputView[]): string[];
+
+  /** 消すファイルと、書くファイルを決める */
+  @prd.satisfies(Requirement.CLI_REQ19)
+  fn changes(dirs: string[], files: hozo.transpile.Written[], previous: Record[]): Changes;
+
+  /** ファイルを消す。ないファイルは、何もしない */
+  effect fn remove(stale: Stale[]): effects files.delete;
+
+  /** ファイルを書く */
+  effect fn write(written: hozo.common.SourceFile[]): effects files.put;
+
+  /** ファイルを書いて、結果にする */
+  @prd.satisfies(Requirement.CLI_REQ19)
+  fn emitted(result: Transpiled): BuildResult effects remove, write {
+    val dirs = outputDirs(result.views);
+    val previous = recorded(dirs);
+    val planned = changes(dirs, result.files, previous);
+    remove(planned.stale);
+    write(planned.files);
+    return { warnings: result.diagnostics, written: planned.written, removed: planned.removed };
+  }
+
+  /** 仕様を検査し、トランスパイラの返したファイルを書く */
   @cli.command("build")
   @prd.satisfies(
     Requirement.CLI_REQ11,
@@ -855,22 +966,25 @@ namespace hozo.cli {
     Requirement.CLI_REQ15,
     Requirement.CLI_REQ16,
     Requirement.CLI_REQ17,
-    Requirement.CLI_REQ18
+    Requirement.CLI_REQ18,
+    Requirement.CLI_REQ19
   )
-  export fn build(input: BuildInput): CheckResult
-    throws ConfigInvalid, CheckFailed, OutputConflict
-    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput
+  export fn build(input: BuildInput): BuildResult
+    effects remove, write
+    throws ConfigInvalid, CheckFailed, OutputConflict prevents effects
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput prevents effects
   {
     val file = configFile();
     val loaded = hozo.config.load(file);
     val selected = selection(file, loaded, input.pluginPath);
-    val examined = analyzed(loaded, selected);
-    val result = transpiled(examined, loaded, selected);
-    return match (result.diagnostics by Verdict) {
+    val result = transpiled(loaded, selected);
+    val ended: Ended = { diagnostics: result.diagnostics, noEmit: input.noEmit };
+    return match (ended by Verdict) {
       Misconfigured => throw ConfigInvalid(result.diagnostics);
       Failed => throw CheckFailed(result.diagnostics);
       Conflicted => throw OutputConflict(result.diagnostics);
-      Passed => { warnings: result.diagnostics };
+      Checked => { warnings: result.diagnostics, written: [], removed: [] };
+      Emitted => emitted(result);
     };
   }
 }

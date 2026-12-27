@@ -164,8 +164,6 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 			continue
 		}
 		a.appendOverrideDecorators(f, o, j.overrides[i])
-		// 説明は override 側の記述で置き換える（未記載なら消える）。
-		f.Description = nil
 		if o.Doc != nil {
 			f.Description = a.lowerDoc(o.Doc, docContext{ns: j.sc.ns, span: o.Name.Span})
 		}

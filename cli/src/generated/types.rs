@@ -43,7 +43,7 @@ impl hozo_runtime::Exception for OutputConflict {
 /// BuildInput は build の入力
 #[derive(Debug, Clone, PartialEq)]
 pub struct BuildInput {
-    /// 検査だけをして、出力しない。`--no-emit=false` は、未決: #732
+    /// 検査だけをして、ファイルに触れない。`--no-emit=false` は、未決: #732
     pub no_emit: bool,
     /// プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける
     pub plugin_path: Option<String>,
@@ -102,17 +102,23 @@ impl BuildInput {
     }
 }
 
-/// CheckResult は誤りのなかった検査の結果
+/// BuildResult は誤りのなかった build の結果
 #[derive(Debug, Clone, PartialEq)]
-pub struct CheckResult {
+pub struct BuildResult {
     /// warning の診断
     pub warnings: Vec<hozo_common::generated::Diagnostic>,
+    /// 書いたファイルのパス
+    pub written: Vec<String>,
+    /// 消したファイルのパス
+    pub removed: Vec<String>,
 }
 
-impl hozo_runtime::Json for CheckResult {
+impl hozo_runtime::Json for BuildResult {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "warnings", &self.warnings)?;
+        hozo_runtime::json::write_field(&mut m, "written", &self.written)?;
+        hozo_runtime::json::write_field(&mut m, "removed", &self.removed)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -121,35 +127,107 @@ impl hozo_runtime::Json for CheckResult {
     }
 }
 
-impl hozo_runtime::json::Object for CheckResult {
-    const NAME: &'static str = "hozo.cli.CheckResult";
+impl hozo_runtime::json::Object for BuildResult {
+    const NAME: &'static str = "hozo.cli.BuildResult";
 
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "warnings" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "written" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "removed" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             warnings: hozo_runtime::json::required(f0, "warnings")?,
+            written: hozo_runtime::json::required(f1, "written")?,
+            removed: hozo_runtime::json::required(f2, "removed")?,
         })
     }
 }
 
-impl hozo_runtime::Validate for CheckResult {}
+impl hozo_runtime::Validate for BuildResult {}
 
-/// CheckResult の下書き。値を入れてから、CheckResult::build で仕上げる。
-pub struct CheckResultDraft {
+/// BuildResult の下書き。値を入れてから、BuildResult::build で仕上げる。
+pub struct BuildResultDraft {
     pub warnings: Vec<hozo_common::generated::Diagnostic>,
+    pub written: Vec<String>,
+    pub removed: Vec<String>,
 }
 
-impl CheckResult {
-    /// 下書きから CheckResult を仕上げる。
-    pub fn build(draft: CheckResultDraft) -> Result<CheckResult, hozo_runtime::ValidationError> {
-        let value = CheckResult {
+impl BuildResult {
+    /// 下書きから BuildResult を仕上げる。
+    pub fn build(draft: BuildResultDraft) -> Result<BuildResult, hozo_runtime::ValidationError> {
+        let value = BuildResult {
             warnings: draft.warnings,
+            written: draft.written,
+            removed: draft.removed,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Ended は分類 `Verdict` の対象
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ended {
+    /// 設定と仕様の診断、プラグインの診断、ファイルの重なりの診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// フラグ `--no-emit`
+    pub no_emit: bool,
+}
+
+impl hozo_runtime::Json for Ended {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "noEmit", &self.no_emit)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Ended {
+    const NAME: &'static str = "hozo.cli.Ended";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "noEmit" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
+            no_emit: hozo_runtime::json::required(f1, "noEmit")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Ended {}
+
+/// Ended の下書き。値を入れてから、Ended::build で仕上げる。
+pub struct EndedDraft {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub no_emit: bool,
+}
+
+impl Ended {
+    /// 下書きから Ended を仕上げる。
+    pub fn build(draft: EndedDraft) -> Result<Ended, hozo_runtime::ValidationError> {
+        let value = Ended {
+            diagnostics: draft.diagnostics,
+            no_emit: draft.no_emit,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -675,6 +753,8 @@ pub struct Transpiled {
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
     /// トランスパイラの返したファイル
     pub files: Vec<hozo_transpile::generated::Written>,
+    /// 出力ごとの、名前空間から見た IR
+    pub views: Vec<hozo_ir::generated::OutputView>,
 }
 
 impl hozo_runtime::Json for Transpiled {
@@ -682,6 +762,7 @@ impl hozo_runtime::Json for Transpiled {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
         hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::write_field(&mut m, "views", &self.views)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -696,16 +777,19 @@ impl hozo_runtime::json::Object for Transpiled {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "files" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "views" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
             files: hozo_runtime::json::required(f1, "files")?,
+            views: hozo_runtime::json::required(f2, "views")?,
         })
     }
 }
@@ -716,6 +800,7 @@ impl hozo_runtime::Validate for Transpiled {}
 pub struct TranspiledDraft {
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
     pub files: Vec<hozo_transpile::generated::Written>,
+    pub views: Vec<hozo_ir::generated::OutputView>,
 }
 
 impl Transpiled {
@@ -724,8 +809,217 @@ impl Transpiled {
         let value = Transpiled {
             diagnostics: draft.diagnostics,
             files: draft.files,
+            views: draft.views,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
     }
 }
+
+/// Record は出力の置き場一つの、前の記録
+#[derive(Debug, Clone, PartialEq)]
+pub struct Record {
+    /// 出力の置き場
+    pub dir: String,
+    /// 記録のパスのうち、ファイルが、今もあるもの。畳んである。記録の順
+    pub paths: Vec<String>,
+}
+
+impl hozo_runtime::Json for Record {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "dir", &self.dir)?;
+        hozo_runtime::json::write_field(&mut m, "paths", &self.paths)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Record {
+    const NAME: &'static str = "hozo.cli.Record";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "dir" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "paths" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            dir: hozo_runtime::json::required(f0, "dir")?,
+            paths: hozo_runtime::json::required(f1, "paths")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Record {}
+
+/// Record の下書き。値を入れてから、Record::build で仕上げる。
+pub struct RecordDraft {
+    pub dir: String,
+    pub paths: Vec<String>,
+}
+
+impl Record {
+    /// 下書きから Record を仕上げる。
+    pub fn build(draft: RecordDraft) -> Result<Record, hozo_runtime::ValidationError> {
+        let value = Record {
+            dir: draft.dir,
+            paths: draft.paths,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Stale は消すファイル一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stale {
+    /// 作業ディレクトリからの相対パス
+    pub path: String,
+    /// その下の範囲で、空になったディレクトリも消す、ディレクトリ
+    pub dir: String,
+}
+
+impl hozo_runtime::Json for Stale {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "path", &self.path)?;
+        hozo_runtime::json::write_field(&mut m, "dir", &self.dir)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Stale {
+    const NAME: &'static str = "hozo.cli.Stale";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "path" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "dir" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            path: hozo_runtime::json::required(f0, "path")?,
+            dir: hozo_runtime::json::required(f1, "dir")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Stale {}
+
+/// Stale の下書き。値を入れてから、Stale::build で仕上げる。
+pub struct StaleDraft {
+    pub path: String,
+    pub dir: String,
+}
+
+impl Stale {
+    /// 下書きから Stale を仕上げる。
+    pub fn build(draft: StaleDraft) -> Result<Stale, hozo_runtime::ValidationError> {
+        let value = Stale {
+            path: draft.path,
+            dir: draft.dir,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Changes は葉 `changes` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Changes {
+    /// 消すファイル: 今は書かないファイルと、要らなくなった記録
+    pub stale: Vec<Stale>,
+    /// 書くファイル: トランスパイラの返したファイルと、記録
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    /// 結果の `written`
+    pub written: Vec<String>,
+    /// 結果の `removed`
+    pub removed: Vec<String>,
+}
+
+impl hozo_runtime::Json for Changes {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "stale", &self.stale)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::write_field(&mut m, "written", &self.written)?;
+        hozo_runtime::json::write_field(&mut m, "removed", &self.removed)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Changes {
+    const NAME: &'static str = "hozo.cli.Changes";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "stale" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "files" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "written" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "removed" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            stale: hozo_runtime::json::required(f0, "stale")?,
+            files: hozo_runtime::json::required(f1, "files")?,
+            written: hozo_runtime::json::required(f2, "written")?,
+            removed: hozo_runtime::json::required(f3, "removed")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Changes {}
+
+/// Changes の下書き。値を入れてから、Changes::build で仕上げる。
+pub struct ChangesDraft {
+    pub stale: Vec<Stale>,
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    pub written: Vec<String>,
+    pub removed: Vec<String>,
+}
+
+impl Changes {
+    /// 下書きから Changes を仕上げる。
+    pub fn build(draft: ChangesDraft) -> Result<Changes, hozo_runtime::ValidationError> {
+        let value = Changes {
+            stale: draft.stale,
+            files: draft.files,
+            written: draft.written,
+            removed: draft.removed,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// EFFECT_REMOVE はファイルを消す。ないファイルは、何もしない
+pub const EFFECT_REMOVE: hozo_runtime::Effect = hozo_runtime::Effect("hozo.cli.remove");
+
+/// EFFECT_WRITE はファイルを書く
+pub const EFFECT_WRITE: hozo_runtime::Effect = hozo_runtime::Effect("hozo.cli.write");

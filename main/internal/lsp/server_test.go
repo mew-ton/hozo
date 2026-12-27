@@ -963,7 +963,7 @@ namespace store {
 			}
 		}
 	}
-	// 継承した model のフィールドの説明: override したフィールドは override に書いたもの（なければなし）。
+	// 継承した model のフィールドの説明: override したフィールドは override に書いたもの（なければ、元の説明）。
 	// override の名前の上では、元の model のフィールド（飛び先と同じ）
 	if got := hover("override id;", len("override ")); !strings.Contains(got, "model User") || !strings.Contains(got, "識別子") {
 		t.Errorf("hover(override id) は元の model のフィールド:\n%s", got)

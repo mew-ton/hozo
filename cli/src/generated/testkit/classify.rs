@@ -2,17 +2,49 @@
 
 #![allow(dead_code)]
 
+/// ChecksExamples は、分類 hozo.cli.Checks の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait ChecksExamples {
+    /// broken は、ケース Broken に当たる値。
+    fn broken(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    /// sound は、ケース Sound に当たる値。
+    fn sound(&self) -> Vec<hozo_common::generated::Diagnostic>;
+}
+
+/// run_checks は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_checks に渡し、そのケースになることを確かめる。
+pub fn run_checks(cases: &dyn crate::generated::ChecksCases, x: &dyn ChecksExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.cli.Checks/Broken", || {
+        match crate::generated::classify_checks(cases, &x.broken()) {
+            Ok(crate::generated::Checks::Broken) => {}
+            Ok(kind) => panic!("want case Broken, got {}", kind.name()),
+            Err(err) => panic!("want case Broken, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Checks/Sound", || {
+        match crate::generated::classify_checks(cases, &x.sound()) {
+            Ok(crate::generated::Checks::Sound) => {}
+            Ok(kind) => panic!("want case Sound, got {}", kind.name()),
+            Err(err) => panic!("want case Sound, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
 /// VerdictExamples は、分類 hozo.cli.Verdict の判定の、ケースごとの例: そのケースに当たる値。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait VerdictExamples {
     /// misconfigured は、ケース Misconfigured に当たる値。
-    fn misconfigured(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    fn misconfigured(&self) -> crate::generated::Ended;
     /// failed は、ケース Failed に当たる値。
-    fn failed(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    fn failed(&self) -> crate::generated::Ended;
     /// conflicted は、ケース Conflicted に当たる値。
-    fn conflicted(&self) -> Vec<hozo_common::generated::Diagnostic>;
-    /// passed は、ケース Passed に当たる値。
-    fn passed(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    fn conflicted(&self) -> crate::generated::Ended;
+    /// checked は、ケース Checked に当たる値。
+    fn checked(&self) -> crate::generated::Ended;
+    /// emitted は、ケース Emitted に当たる値。
+    fn emitted(&self) -> crate::generated::Ended;
 }
 
 /// run_verdict は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -40,11 +72,18 @@ pub fn run_verdict(cases: &dyn crate::generated::VerdictCases, x: &dyn VerdictEx
             Err(err) => panic!("want case Conflicted, got error {}", err),
         }
     });
-    s.case("hozo.cli.Verdict/Passed", || {
-        match crate::generated::classify_verdict(cases, &x.passed()) {
-            Ok(crate::generated::Verdict::Passed) => {}
-            Ok(kind) => panic!("want case Passed, got {}", kind.name()),
-            Err(err) => panic!("want case Passed, got error {}", err),
+    s.case("hozo.cli.Verdict/Checked", || {
+        match crate::generated::classify_verdict(cases, &x.checked()) {
+            Ok(crate::generated::Verdict::Checked) => {}
+            Ok(kind) => panic!("want case Checked, got {}", kind.name()),
+            Err(err) => panic!("want case Checked, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Verdict/Emitted", || {
+        match crate::generated::classify_verdict(cases, &x.emitted()) {
+            Ok(crate::generated::Verdict::Emitted) => {}
+            Ok(kind) => panic!("want case Emitted, got {}", kind.name()),
+            Err(err) => panic!("want case Emitted, got error {}", err),
         }
     });
     s.finish();

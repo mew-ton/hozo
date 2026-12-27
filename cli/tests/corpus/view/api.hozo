@@ -147,7 +147,7 @@ namespace api {
   /** 管理者の識別子 */
   scalar AdminId extends UserId;
   // plugins/language/spec/ir-spec.hozo「正規化」: `model D extends B { override a: never; override b: T; c: U; }`。fields は B の並びのまま
-  // Override を当て、足したフィールドは末尾。override したフィールドの説明は override に書いたもの（なければなし）
+  // Override を当て、足したフィールドは末尾。override したフィールドの説明は override に書いたもの（なければ、元の説明）
   /** 管理者 */
   model Admin extends User {
     override id: AdminId;

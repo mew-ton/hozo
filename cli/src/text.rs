@@ -6,12 +6,12 @@ use hozo_common::generated::Diagnostic;
 use hozo_runtime::cli::{Failure, Presenter, Shown};
 
 use crate::diagnostics::is_error;
-use crate::generated::{CheckFailed, CheckResult, ConfigInvalid, OutputConflict};
+use crate::generated::{BuildResult, CheckFailed, ConfigInvalid, OutputConflict};
 
 pub(crate) struct Text;
 
 impl Presenter for Text {
-    /// 成功結果の warning と件数行を出す。
+    /// 成功結果の warning と件数行、書いたファイルと消したファイルの行を出す。
     fn present(
         &self,
         w: &mut dyn Write,
@@ -19,10 +19,17 @@ impl Presenter for Text {
         _: Option<&dyn Shown>,
         result: Option<&dyn Shown>,
     ) -> Result<()> {
-        match result.and_then(|r| r.as_any().downcast_ref::<CheckResult>()) {
-            Some(result) => report(w, &result.warnings),
-            None => Ok(()),
+        let Some(result) = result.and_then(|r| r.as_any().downcast_ref::<BuildResult>()) else {
+            return Ok(());
+        };
+        report(w, &result.warnings)?;
+        for path in &result.written {
+            writeln!(w, "written: {path}")?;
         }
+        for path in &result.removed {
+            writeln!(w, "removed: {path}")?;
+        }
+        Ok(())
     }
 
     /// 例外診断と件数行を出す（プラグインのせいの例外は `hozoc: <例外>: <プラグイン>: <理由>`、宣言外の誤りは `hozoc: <誤り>`）。
