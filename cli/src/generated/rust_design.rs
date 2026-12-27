@@ -9,7 +9,7 @@ pub trait Requirements {
     /// 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
     /// （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
     /// 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
-    /// 並べたものを、結果にする。
+    /// 並べたものが、設定と仕様の診断。
     ///
     /// - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
     ///   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい（決定 CLI_ADR14）。
@@ -28,16 +28,19 @@ pub trait Requirements {
     /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ（決定 CLI_ADR13）。
     /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopedPaths、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.transpiled、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断と、フラグ `--no-emit` で決まる（決定 CLI_ADR20）。`main/spec/diagnostics.hozo`「終了コード」の表のうち、
-    /// コードが 0、1、2、3 の行を持つ。
+    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20、CLI_ADR22）。
+    /// `main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2、3 の行と、64 の行の `UnknownNamespace` を持つ。
+    /// 表の上の行が、先。
     ///
-    /// | 診断と、`--no-emit` | 分類 `Verdict` のケース | 終わり方 |
+    /// | 分類 `Verdict` の対象 | ケース | 終わり方 |
     /// |---|---|---|
     /// | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
-    /// | 上に当たらず、error の診断のうち、コードが `CFG_REQ1` でないものがある | `Failed` | 例外 `CheckFailed` |
-    /// | 上に当たらず、error の診断がある | `Conflicted` | 例外 `OutputConflict` |
-    /// | error の診断がなく、`--no-emit` を付けた | `Checked` | 成功。ファイルに、触れない |
-    /// | error の診断がなく、`--no-emit` を付けない | `Emitted` | ファイルを書いて（`Requirement.CLI_REQ19`）、成功 |
+    /// | error の診断のうち、コードが `CFG_REQ1` でないものがある | `Failed` | 例外 `CheckFailed` |
+    /// | 出力を選ばない引数がある（`Requirement.CLI_REQ20`） | `Unknown` | 例外 `UnknownNamespace` |
+    /// | error の診断がある | `Conflicted` | 例外 `OutputConflict` |
+    /// | `--no-emit` を付けた | `Checked` | 成功。ファイルに、触れない |
+    /// | `--dry-run` を付けた | `Previewed` | 成功。書く予定のパスを返して、ファイルに、触れない（`Requirement.CLI_REQ21`） |
+    /// | 上のどれでもない | `Emitted` | ファイルを書いて（`Requirement.CLI_REQ19`）、成功 |
     ///
     /// - 一行目の `CFG_REQ` で始まるコードは、`CFG_REQ1` を含まない。
     /// - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
@@ -47,8 +50,8 @@ pub trait Requirements {
     ///
     /// 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed`、`OutputConflict` なら標準エラー。
     ///
-    /// 成功なら、件数の行の後ろに、書いたファイルごとに `written: <パス>`、消したファイルごとに `removed: <パス>` の行を、
-    /// この順に出す。
+    /// 成功なら、件数の行の後ろに、結果の `written` のパスごとに `written: <パス>`、`removed` のパスごとに `removed: <パス>` の
+    /// 行を、この順に出す。
     /// 指している設計: hozo.cli.build
     fn cli_req13(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req14 は、要求 hozo.cli.Requirement.CLI_REQ14: 設定の `projects` を、たどって（葉 `reached`）、別のプロジェクトの仕様のファイルを、解析に渡す（決定 CLI_ADR15）。
@@ -91,7 +94,7 @@ pub trait Requirements {
     /// - 結果の診断は、設定と仕様の診断、プラグインの診断、ファイルの重なりの診断を、葉 `inOrder` で並べたもの。
     /// - `hozo.plugin_host.ask` と `hozo.transpile.collected` の例外は、そのまま投げる: 終了コードは 70
     ///   （`cli.contracts.Run.Outcome`）で、標準エラーに、`hozoc: <例外の FQN>: <plugin>: <reason>` の一行を出す。
-    /// 指している設計: hozo.cli.inOrder、hozo.cli.outputsOf、hozo.cli.ordered、hozo.cli.outputViews、hozo.cli.planned、hozo.cli.readPaths、hozo.cli.specOf、hozo.cli.sent、hozo.cli.gathered、hozo.cli.asked、hozo.cli.transpiled、hozo.cli.build
+    /// 指している設計: hozo.cli.inOrder、hozo.cli.outputsOf、hozo.cli.ordered、hozo.cli.outputViews、hozo.cli.planned、hozo.cli.readPaths、hozo.cli.specOf、hozo.cli.sent、hozo.cli.gathered、hozo.cli.answered、hozo.cli.asked、hozo.cli.transpiled、hozo.cli.build
     fn cli_req17(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req18 は、要求 hozo.cli.Requirement.CLI_REQ18: プラグインに渡す IR（`language.ir.Spec.program`）は、解析が返した IR の、`vocabularyOwners` と、`projects` の
     /// `namespaces` を、埋めたもの（配線 `specOf`。決定 CLI_ADR21）。
@@ -111,7 +114,7 @@ pub trait Requirements {
     fn cli_req18(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req19 は、要求 hozo.cli.Requirement.CLI_REQ19: 分類 `Verdict` の `Emitted` は、トランスパイラの返したファイルを書き、前に書いて、今は書かないファイルを消す（配線
     /// `emitted`）。出力の置き場（`language.ir.NamespaceConfig.dir`）ごとに、書いたファイルのパスを、記録
-    /// `<置き場>/.hozoc-outputs.json` に残す。
+    /// `<置き場>/.hozoc-outputs.json` に残す。パスは、どれも、作業ディレクトリからの相対パス。
     ///
     /// 1. 出力の置き場ごとに、前の記録を読む（read `recorded`）。
     /// 2. 消すファイルと、書くファイルを決める（葉 `changes`）。
@@ -120,7 +123,8 @@ pub trait Requirements {
     ///    - 書くのは、トランスパイラの返したファイルと、記録。記録は、その置き場のファイルのパスを、辞書順に並べた、JSON の
     ///      配列（字下げは空白二つ、最後に改行）。ファイルが一つもない置き場には、記録を作らず、前の記録を消す。
     /// 3. 消す（効果 `remove`）。消して空になったディレクトリも、置き場の下の範囲で、消す。置き場そのものは、消さない。
-    /// 4. 書く（効果 `write`）。ディレクトリは、作る。中身が同じファイルは、書き直さない。
+    /// 4. 書く（効果 `write`）。トランスパイラの返したファイルを、パスの辞書順に、その後ろに、記録を、出力の順に。ディレクトリは、
+    ///    作る。中身が同じファイルは、書き直さない。
     ///
     /// - 結果の `written` は、トランスパイラの返したファイルのパスの、辞書順（書き直さなかったものも、入る。記録は、入らない）。
     ///   `removed` は、消したファイルのパスを、出力の順、記録の順に（記録は、入らない）。
@@ -129,6 +133,22 @@ pub trait Requirements {
     ///   出力でなくなった名前空間の置き場も、同じ。未決: #732
     /// 指している設計: hozo.cli.outputDirs、hozo.cli.changes、hozo.cli.emitted、hozo.cli.build
     fn cli_req19(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req20 は、要求 hozo.cli.Requirement.CLI_REQ20: `hozoc build <名前空間>...` は、書いて消す出力を、選ぶ（葉 `aimed`）。引数がなければ、すべての出力。
+    ///
+    /// - 選ぶのは、名前空間（`language.ir.OutputView.viewer`）が、引数のどれかと同じか、その子孫の出力。書くファイルと、記録を
+    ///   読む置き場は、選んだ出力の置き場のものだけ。
+    /// - 引数が、出力を選ばないのは、単位が対象にしうる宣言（配線 `targetable`）の名前空間のうち、引数と同じか、その子孫で、
+    ///   使える単位のどれかの `namespace` と同じか、その子孫のものが、一つもないとき。単位の `in` のせいで出力でない名前空間
+    ///   だけを選ぶ引数は、これに当たらず、何も書かない。
+    /// - 出力を選ばない引数があれば、例外 `UnknownNamespace`（`names` は、その引数を、書いた順に）。標準エラーに出すのは、
+    ///   `hozoc: 名前空間 <names を「、」でつないだもの> も、その子孫も、hozo.toml のどの単位の対象でもない（仕様にない名前空間も同じ）`。
+    /// - プラグインには、すべての出力を頼む。診断と、プラグインのせいの例外は、選ばない出力のものも、出る。
+    /// 指している設計: hozo.cli.aimed、hozo.cli.asked、hozo.cli.transpiled、hozo.cli.build
+    fn cli_req20(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req21 は、要求 hozo.cli.Requirement.CLI_REQ21: 分類 `Verdict` の `Previewed`（`--dry-run`）は、結果の `written` に、選んだ出力（`Requirement.CLI_REQ20`）の、
+    /// トランスパイラの返したファイルのパスを、辞書順に入れる。記録は、読まず、`removed` は、空。
+    /// 指している設計: hozo.cli.previewed、hozo.cli.build
+    fn cli_req21(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -178,6 +198,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ19", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req19(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ20", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req20(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ21", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req21(&mut t);
         t.finish();
     });
     s.finish();

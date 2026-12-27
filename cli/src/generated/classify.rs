@@ -55,10 +55,14 @@ pub enum Verdict {
     Misconfigured,
     /// 仕様に、誤りがある
     Failed,
+    /// 出力を選ばない引数がある
+    Unknown,
     /// トランスパイラの返したファイルのパスが、重なった
     Conflicted,
     /// 誤りがなく、検査だけ
     Checked,
+    /// 誤りがなく、書く予定を見るだけ
+    Previewed,
     /// 誤りがなく、ファイルを書く
     Emitted,
 }
@@ -69,8 +73,10 @@ impl Verdict {
         match self {
             Verdict::Misconfigured => "Misconfigured",
             Verdict::Failed => "Failed",
+            Verdict::Unknown => "Unknown",
             Verdict::Conflicted => "Conflicted",
             Verdict::Checked => "Checked",
+            Verdict::Previewed => "Previewed",
             Verdict::Emitted => "Emitted",
         }
     }
@@ -88,6 +94,10 @@ pub trait VerdictCases {
     fn failed(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Failed"))
     }
+    /// unknown はケース Unknown の述語。
+    fn unknown(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Unknown"))
+    }
     /// conflicted はケース Conflicted の述語。
     fn conflicted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Conflicted"))
@@ -95,6 +105,10 @@ pub trait VerdictCases {
     /// checked はケース Checked の述語。
     fn checked(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Checked"))
+    }
+    /// previewed はケース Previewed の述語。
+    fn previewed(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Previewed"))
     }
     /// emitted はケース Emitted の述語。
     fn emitted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
@@ -109,8 +123,10 @@ pub fn classify_verdict(c: &dyn VerdictCases, v: &Ended) -> Result<Verdict, hozo
         [
             ("Misconfigured", Verdict::Misconfigured, c.misconfigured(v)),
             ("Failed", Verdict::Failed, c.failed(v)),
+            ("Unknown", Verdict::Unknown, c.unknown(v)),
             ("Conflicted", Verdict::Conflicted, c.conflicted(v)),
             ("Checked", Verdict::Checked, c.checked(v)),
+            ("Previewed", Verdict::Previewed, c.previewed(v)),
             ("Emitted", Verdict::Emitted, c.emitted(v)),
         ],
     )

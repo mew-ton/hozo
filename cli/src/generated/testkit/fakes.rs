@@ -14,6 +14,7 @@ pub struct LeavesFake {
     pub declared_in: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, Vec<String>), Vec<hozo_config::generated::Declared>>,
     pub owners: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_config::generated::Abroad>>,
     pub with_vocabulary: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::Scoped>, Vec<hozo_config::generated::VocabularyFile>), Vec<hozo_config::generated::Scoped>>,
+    pub aimed: hozo_runtime::testing::Fake<(Vec<String>, crate::generated::Plan, Vec<hozo_transpile::generated::Written>, Vec<hozo_config::generated::Target>), crate::generated::Aimed>,
     pub outputs_of: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::NamespaceConfigs, Vec<hozo_config::generated::Scoped>), Vec<hozo_analyzer::generated::Output>>,
     pub ordered: hozo_runtime::testing::Fake<(Vec<hozo_transpile::generated::Request>, Vec<hozo_plugin_host::generated::Plugin>), Vec<hozo_plugin_host::generated::Order>>,
     pub owner_configs: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_config::generated::Declared>, Option<String>), Vec<hozo_ir::generated::VocabularyOwner>>,
@@ -59,6 +60,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
         self.fake.with_vocabulary.call("LeavesFake.with_vocabulary", (<Vec<hozo_config::generated::Scoped>>::clone(scoped), <Vec<hozo_config::generated::VocabularyFile>>::clone(chosen)), Some(&|| self.real.with_vocabulary(scoped, chosen)))
+    }
+
+    fn aimed(&self, arguments: &Vec<String>, plan: &crate::generated::Plan, files: &Vec<hozo_transpile::generated::Written>, targets: &Vec<hozo_config::generated::Target>) -> Result<crate::generated::Aimed, hozo_runtime::Error> {
+        self.fake.aimed.call("LeavesFake.aimed", (<Vec<String>>::clone(arguments), <crate::generated::Plan>::clone(plan), <Vec<hozo_transpile::generated::Written>>::clone(files), <Vec<hozo_config::generated::Target>>::clone(targets)), Some(&|| self.real.aimed(arguments, plan, files, targets)))
     }
 
     fn outputs_of(&self, program: &hozo_ir::generated::Program, namespaces: &hozo_ir::generated::NamespaceConfigs, scoped: &Vec<hozo_config::generated::Scoped>) -> Result<Vec<hozo_analyzer::generated::Output>, hozo_runtime::Error> {
@@ -225,6 +230,13 @@ impl crate::generated::VerdictCases for WithVerdictCasesFake {
         }
     }
 
+    fn unknown(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Verdict::Unknown),
+            None => self.real.unknown(v),
+        }
+    }
+
     fn conflicted(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Verdict::Conflicted),
@@ -236,6 +248,13 @@ impl crate::generated::VerdictCases for WithVerdictCasesFake {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Verdict::Checked),
             None => self.real.checked(v),
+        }
+    }
+
+    fn previewed(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Verdict::Previewed),
+            None => self.real.previewed(v),
         }
     }
 

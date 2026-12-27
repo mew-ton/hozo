@@ -273,6 +273,7 @@ impl Impl {
             namespaces: <hozo_ir::generated::NamespaceConfigs>::clone(&settled.namespaces),
             plugins: <Vec<hozo_config::generated::Launchable>>::clone(&settled.plugins),
             views: <Vec<hozo_ir::generated::OutputView>>::clone(&views),
+            declared: <Vec<hozo_config::generated::Declared>>::clone(&declared),
         });
     }
 
@@ -348,31 +349,38 @@ impl Impl {
         return self.hozo_transpile.collected(&views, &answers);
     }
 
-    /// asked はプラグインに頼み、返ったファイルを確かめる
+    /// answered は診断を、設定と仕様、プラグイン、ファイルの重なりの順に並べて、選んだ出力と合わせる
+    pub(crate) fn answered(&self, checks: &Vec<hozo_common::generated::Diagnostic>, outcome: &hozo_plugin_host::generated::Outcome, collected: &hozo_transpile::generated::Collected, aim: &Aimed) -> Result<Transpiled, hozo_runtime::Error> {
+        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&checks, &outcome.diagnostics, &collected.diagnostics)?;
+        return Ok(Transpiled {
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics),
+            files: <Vec<hozo_transpile::generated::Written>>::clone(&aim.files),
+            views: <Vec<hozo_ir::generated::OutputView>>::clone(&aim.views),
+            unknown: <Vec<String>>::clone(&aim.unknown),
+        });
+    }
+
+    /// asked はプラグインに頼み、返ったファイルを確かめて、引数で、出力を選ぶ
     ///
     /// 引数:
     ///   - checks: 設定と仕様の診断
     ///
     /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
-    pub(crate) fn asked(&self, checks: &Vec<hozo_common::generated::Diagnostic>, examined: &Analyzed, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Transpiled, hozo_runtime::Error> {
+    pub(crate) fn asked(&self, checks: &Vec<hozo_common::generated::Diagnostic>, examined: &Analyzed, loaded: &hozo_config::generated::Loaded, selected: &Selection, arguments: &Vec<String>) -> Result<Transpiled, hozo_runtime::Error> {
         let plan: Plan = self.planned(&examined, &loaded, &selected)?;
         let spec: hozo_ir::generated::Spec = self.spec_of(&examined, &plan, &loaded, &selected)?;
         let outcome: hozo_plugin_host::generated::Outcome = self.sent(&examined, &spec, &plan)?;
         let collected: hozo_transpile::generated::Collected = self.gathered(&plan.views, &outcome)?;
-        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&checks, &outcome.diagnostics, &collected.diagnostics)?;
-        return Ok(Transpiled {
-            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics),
-            files: <Vec<hozo_transpile::generated::Written>>::clone(&collected.files),
-            views: <Vec<hozo_ir::generated::OutputView>>::clone(&plan.views),
-        });
+        let aim: Aimed = self.aimed(&arguments, &plan, &collected.files, &selected.targets)?;
+        return self.answered(&checks, &outcome, &collected, &aim);
     }
 
     /// transpiled は解析して、設定と仕様の診断に、error がなければ、プラグインに頼む（配線 `asked`）
     ///
     /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
-    pub(crate) fn transpiled(&self, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Transpiled, hozo_runtime::Error> {
+    pub(crate) fn transpiled(&self, loaded: &hozo_config::generated::Loaded, selected: &Selection, arguments: &Vec<String>) -> Result<Transpiled, hozo_runtime::Error> {
         let examined: Analyzed = self.analyzed(&loaded, &selected)?;
         let checks: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &examined.diagnostics)?;
         // match (checks by hozo.cli.Checks)
@@ -382,9 +390,10 @@ impl Impl {
                 diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&checks),
                 files: Vec::new(),
                 views: Vec::new(),
+                unknown: Vec::new(),
             },
             // Sound
-            Checks::Sound => self.asked(&checks, &examined, &loaded, &selected)?,
+            Checks::Sound => self.asked(&checks, &examined, &loaded, &selected, &arguments)?,
         });
     }
 
@@ -405,19 +414,34 @@ impl Impl {
         });
     }
 
+    /// previewed は書く予定のパスを、結果にする
+    pub(crate) fn previewed(&self, result: &Transpiled) -> Result<BuildResult, hozo_runtime::Error> {
+        let mut written: Vec<String> = Vec::new();
+        for file in result.files.iter() {
+            written.push(<String>::clone(&file.path));
+        }
+        return Ok(BuildResult {
+            warnings: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics),
+            written: <Vec<String>>::clone(&written),
+            removed: Vec::new(),
+        });
+    }
+
     /// build は仕様を検査し、トランスパイラの返したファイルを書く
     ///
-    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.OutputConflict
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace, hozo.cli.OutputConflict
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     /// Effects: hozo.cli.remove, hozo.cli.write
     pub fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error> {
         let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
         let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
         let selected: Selection = self.selection(&file, &loaded, &input.plugin_path)?;
-        let result: Transpiled = self.transpiled(&loaded, &selected)?;
+        let result: Transpiled = self.transpiled(&loaded, &selected, &input.namespaces)?;
         let ended: Ended = Ended {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics),
+            unknown: <Vec<String>>::clone(&result.unknown),
             no_emit: <bool>::clone(&input.no_emit),
+            dry_run: <bool>::clone(&input.dry_run),
         };
         // match (ended by hozo.cli.Verdict)
         return Ok(match super::classify_verdict(&*self.verdict, &ended)? {
@@ -425,6 +449,8 @@ impl Impl {
             Verdict::Misconfigured => return Err(ConfigInvalid { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
             // Failed
             Verdict::Failed => return Err(CheckFailed { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
+            // Unknown
+            Verdict::Unknown => return Err(UnknownNamespace { names: <Vec<String>>::clone(&result.unknown) }.into()),
             // Conflicted
             Verdict::Conflicted => return Err(OutputConflict { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
             // Checked
@@ -433,6 +459,8 @@ impl Impl {
                 written: Vec::new(),
                 removed: Vec::new(),
             },
+            // Previewed
+            Verdict::Previewed => self.previewed(&result)?,
             // Emitted
             Verdict::Emitted => self.emitted(&result)?,
         });

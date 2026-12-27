@@ -8,7 +8,7 @@ use super::*;
 pub trait Ops {
     /// build は仕様を検査し、トランスパイラの返したファイルを書く
     ///
-    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.OutputConflict
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace, hozo.cli.OutputConflict
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     /// Effects: hozo.cli.remove, hozo.cli.write
     fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error>;
@@ -108,6 +108,16 @@ pub trait Leaves {
     ///   - chosen: 読む語彙のファイル
     fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.withVocabulary"))
+    }
+
+    /// aimed は引数で、出力を選ぶ（`Requirement.CLI_REQ20`）。
+    ///
+    /// 引数:
+    ///   - arguments: 名前空間の引数
+    ///   - files: トランスパイラの返したファイル
+    ///   - targets: 使える単位
+    fn aimed(&self, arguments: &Vec<String>, plan: &Plan, files: &Vec<hozo_transpile::generated::Written>, targets: &Vec<hozo_config::generated::Target>) -> Result<Aimed, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.aimed"))
     }
 
     /// outputs_of は出力: `scoped` の順に、その単位（`Unit.index`）の設定を、`namespaces` に持つ名前空間を、`program.namespaces` の順に。
@@ -512,6 +522,16 @@ impl Impl {
     ///   - chosen: 読む語彙のファイル
     pub(crate) fn with_vocabulary(&self, scoped: &Vec<hozo_config::generated::Scoped>, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_config::generated::Scoped>, hozo_runtime::Error> {
         self.leaves.with_vocabulary(scoped, chosen)
+    }
+
+    /// aimed は引数で、出力を選ぶ（`Requirement.CLI_REQ20`）。
+    ///
+    /// 引数:
+    ///   - arguments: 名前空間の引数
+    ///   - files: トランスパイラの返したファイル
+    ///   - targets: 使える単位
+    pub(crate) fn aimed(&self, arguments: &Vec<String>, plan: &Plan, files: &Vec<hozo_transpile::generated::Written>, targets: &Vec<hozo_config::generated::Target>) -> Result<Aimed, hozo_runtime::Error> {
+        self.leaves.aimed(arguments, plan, files, targets)
     }
 
     /// outputs_of は出力: `scoped` の順に、その単位（`Unit.index`）の設定を、`namespaces` に持つ名前空間を、`program.namespaces` の順に。

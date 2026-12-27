@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashSet, VecDeque};
 use hozo_analyzer::generated::Output;
 use hozo_common::generated::{Diagnostic, SourceFile};
 use hozo_config::generated::{
-    Abroad, Declared, Imported, Loaded, Opened, Reach, Scoped, VocabularyFile,
+    Abroad, Declared, Imported, Loaded, Opened, Reach, Scoped, Target, VocabularyFile,
 };
 use hozo_ir::generated::{NamespaceConfigs, OutputView, Program, Project, VocabularyOwner};
 use hozo_plugin_host::generated::{Order, Plugin};
@@ -13,7 +13,8 @@ use hozo_runtime::Error;
 use hozo_transpile::generated::{Request, Written};
 
 use crate::generated::{
-    Changes, Located, OwnerConfigsCalls, OwnersCalls, ProjectConfigsCalls, ReachedCalls, Record,
+    Aimed, Changes, Located, OwnerConfigsCalls, OwnersCalls, Plan, ProjectConfigsCalls,
+    ReachedCalls, Record,
 };
 use crate::{diagnostics, emitting, files, generated, homes};
 
@@ -97,6 +98,16 @@ impl generated::Leaves for crate::Cli {
             }
         }
         Ok(outputs)
+    }
+
+    fn aimed(
+        &self,
+        arguments: &Vec<String>,
+        plan: &Plan,
+        files: &Vec<Written>,
+        targets: &Vec<Target>,
+    ) -> Result<Aimed, Error> {
+        Ok(emitting::aimed(arguments, plan, files, targets))
     }
 
     fn output_dirs(&self, views: &Vec<OutputView>) -> Result<Vec<String>, Error> {

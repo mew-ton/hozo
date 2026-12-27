@@ -6,7 +6,7 @@ use hozo_common::generated::Diagnostic;
 use hozo_runtime::cli::{Failure, Presenter, Shown};
 
 use crate::diagnostics::is_error;
-use crate::generated::{BuildResult, CheckFailed, ConfigInvalid, OutputConflict};
+use crate::generated::{BuildResult, CheckFailed, ConfigInvalid, OutputConflict, UnknownNamespace};
 
 pub(crate) struct Text;
 
@@ -32,7 +32,7 @@ impl Presenter for Text {
         Ok(())
     }
 
-    /// 例外診断と件数行を出す（プラグインのせいの例外は `hozoc: <例外>: <プラグイン>: <理由>`、宣言外の誤りは `hozoc: <誤り>`）。
+    /// 例外診断と件数行を出す（診断を持たない例外は、`hozoc: ` で始まる一行）。
     fn present_error(
         &self,
         w: &mut dyn Write,
@@ -46,6 +46,9 @@ impl Presenter for Text {
             report(w, &e.diagnostics)
         } else if let Some(e) = failure.error.downcast_ref::<OutputConflict>() {
             report(w, &e.diagnostics)
+        } else if let Some(e) = failure.error.downcast_ref::<UnknownNamespace>() {
+            let names = e.names.join("、");
+            writeln!(w, "hozoc: 名前空間 {names} も、その子孫も、hozo.toml のどの単位の対象でもない（仕様にない名前空間も同じ）")
         } else if let Some((plugin, reason)) = blamed(failure) {
             writeln!(w, "hozoc: {}: {plugin}: {reason}", failure.error)
         } else {

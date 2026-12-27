@@ -1030,6 +1030,9 @@ impl LeafCases for Cases {
     fn scoped_paths(&self) -> &dyn ScopedPathsCases {
         self
     }
+    fn aimed(&self) -> &dyn AimedCases {
+        self
+    }
     fn output_dirs(&self) -> &dyn OutputDirsCases {
         self
     }
@@ -1046,6 +1049,45 @@ impl LeafCases for Cases {
     }
     fn with_vocabulary(&self) -> &dyn WithVocabularyCases {
         self
+    }
+}
+
+impl AimedCases for Cases {
+    fn ok(&self) -> AimedCase {
+        let view = |viewer: &str, dir: &str| OutputView {
+            viewer: viewer.to_string(),
+            config: NamespaceConfig {
+                dir: dir.to_string(),
+                ..config(1, viewer)
+            },
+            files: vec![],
+            ops: hozo_ir::generated::ViewedSignatures(Default::default()),
+            synthesized: vec![],
+            entries: vec![],
+        };
+        let file = |path: &str, dir: &str| Written {
+            path: path.to_string(),
+            content: String::new(),
+            dir: dir.to_string(),
+        };
+        AimedCase {
+            arguments: strings(&["b"]),
+            plan: hozoc::generated::Plan {
+                namespaces: NamespaceConfigs(Default::default()),
+                plugins: vec![],
+                views: vec![view("a", "gen/a"), view("b", "gen/b")],
+                declared: vec![],
+            },
+            files: vec![file("gen/a/x.go", "gen/a"), file("gen/b/y.go", "gen/b")],
+            targets: vec![],
+            then: then(|got| {
+                let got: &hozoc::generated::Aimed = value(got);
+                let viewers: Vec<&str> = got.views.iter().map(|v| v.viewer.as_str()).collect();
+                let paths: Vec<&str> = got.files.iter().map(|f| f.path.as_str()).collect();
+                assert_eq!((viewers, paths), (vec!["b"], vec!["gen/b/y.go"]));
+                assert_eq!(got.unknown, strings(&["b"]));
+            }),
+        }
     }
 }
 
@@ -1162,7 +1204,9 @@ struct Examples;
 fn ended(diagnostics: Vec<Diagnostic>, no_emit: bool) -> Ended {
     Ended {
         diagnostics,
+        unknown: vec![],
         no_emit,
+        dry_run: false,
     }
 }
 
@@ -1183,6 +1227,18 @@ impl VerdictExamples for Examples {
         ended(found, false)
     }
 
+    fn unknown(&self) -> Ended {
+        let found = vec![
+            warning("WIRE_REQ18"),
+            error("CFG_REQ1", Some("gen/a.go"), None),
+        ];
+        Ended {
+            unknown: strings(&["x"]),
+            dry_run: true,
+            ..ended(found, true)
+        }
+    }
+
     fn conflicted(&self) -> Ended {
         let found = vec![
             warning("WIRE_REQ18"),
@@ -1193,7 +1249,17 @@ impl VerdictExamples for Examples {
     }
 
     fn checked(&self) -> Ended {
-        ended(vec![warning("WIRE_REQ18")], true)
+        Ended {
+            dry_run: true,
+            ..ended(vec![warning("WIRE_REQ18")], true)
+        }
+    }
+
+    fn previewed(&self) -> Ended {
+        Ended {
+            dry_run: true,
+            ..ended(vec![warning("WIRE_REQ18")], false)
+        }
     }
 
     fn emitted(&self) -> Ended {

@@ -1,12 +1,13 @@
-//! 書くファイルと、消すファイルの決定（CLI_REQ19）。
+//! 書いて消す出力の選択（CLI_REQ20）と、書くファイルと、消すファイルの決定（CLI_REQ19）。
 
 use std::collections::HashSet;
 
 use hozo_common::generated::SourceFile;
+use hozo_config::generated::Target;
 use hozo_ir::generated::OutputView;
 use hozo_transpile::generated::Written;
 
-use crate::generated::{Changes, Record, Stale};
+use crate::generated::{Aimed, Changes, Plan, Record, Stale};
 
 pub(crate) const RECORD: &str = ".hozoc-outputs.json";
 
@@ -18,6 +19,42 @@ pub(crate) fn output_dirs(views: &[OutputView]) -> Vec<String> {
         }
     }
     dirs
+}
+
+/// 名前空間 `name` が、`ancestor` と同じか、その子孫か。
+fn within(name: &str, ancestor: &str) -> bool {
+    let rest = name.strip_prefix(ancestor);
+    rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+}
+
+pub(crate) fn aimed(
+    arguments: &[String],
+    plan: &Plan,
+    files: &[Written],
+    targets: &[Target],
+) -> Aimed {
+    let chosen = |name: &str| arguments.is_empty() || arguments.iter().any(|n| within(name, n));
+    let targeted = |name: &str| targets.iter().any(|t| within(name, &t.unit.namespace));
+    let selects = |n: &String| {
+        let mut names = plan.declared.iter().map(|d| d.namespace.as_str());
+        names.any(|name| within(name, n) && targeted(name))
+    };
+    let views: Vec<OutputView> = plan
+        .views
+        .iter()
+        .filter(|view| chosen(&view.viewer))
+        .cloned()
+        .collect();
+    let dirs = output_dirs(&views);
+    Aimed {
+        files: files
+            .iter()
+            .filter(|file| dirs.contains(&file.dir))
+            .cloned()
+            .collect(),
+        views,
+        unknown: arguments.iter().filter(|n| !selects(n)).cloned().collect(),
+    }
 }
 
 /// `path` が、ディレクトリ `dir` の下にあるか。`dir` そのものは、下でない。
