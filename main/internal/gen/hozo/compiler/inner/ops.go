@@ -43,10 +43,10 @@ type Ops interface {
 	//   - in: ユースケースの入力
 	//   - checked: 検査の結果
 	//
-	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
+	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
 	CollectOutputs(ctx context.Context, in EmitInput, checked CheckResult) (EmitPlan, error)
 
-	// VerifyOutputs は検査がプラグインから受け取った答えから、出力ごとのファイルを集めて、確かめる（パスと、ファイルの衝突）。集めたファイルは、返さない:
+	// VerifyOutputs は検査がプラグインから受け取った答えから、出力ごとのファイルを集めて、確かめる（パスと、ファイルの重なり）。集めたファイルは、返さない:
 	// 返すのは、warning だけの結果（written も removed も空）。プラグインは、起動しない。ファイルには触れない。
 	// hozo.toml がなければ、集めるものがなく、検査の warning だけを返す。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
@@ -56,7 +56,7 @@ type Ops interface {
 	//   - in: ユースケースの入力
 	//   - checked: 検査の結果
 	//
-	// Throws: hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
+	// Throws: hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
 	VerifyOutputs(ctx context.Context, in EmitInput, checked CheckResult) (BuildResult, error)
 
 	// Verify は仕様を検査する。プラグインに展開を頼み、返ってきたファイルを集めて確かめるところまで行う。ファイルには、触れない（読みも、書きも、消しもしない）。
@@ -64,7 +64,7 @@ type Ops interface {
 	// 引数:
 	//   - in: ユースケースの入力
 	//
-	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace
+	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.UnknownNamespace
 	Verify(ctx context.Context, in EmitInput) (BuildResult, error)
 
 	// PlannedChanges は書き出す予定を、結果の形にする: written は、書く予定のファイルのパス（内容が同じで、書き直さないものも入る）。removed は、空
@@ -81,13 +81,13 @@ type Ops interface {
 	// 引数:
 	//   - in: ユースケースの入力
 	//
-	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace
+	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.UnknownNamespace
 	Preview(ctx context.Context, in EmitInput) (BuildResult, error)
 
 	// Write は仕様を検査し、プラグインから受け取ったファイルを書き出す。例外は、どれも書き出しを始める前に起きる（集めるのが先）。
 	// 配線にしたのは、検査を通った結果だけを書き出しに渡すことと、check の例外が、ユースケースとコマンド build に伝わることを、検査器に
-	// 確かめさせるため。MalformedOutput も prevents effects なのは、ファイルをすべて集めて、パスと衝突を確かめてから書き始めるため
-	// （下の手順の 3 が、5 より先）。それは、例外を投げる collectOutputs が、効果 syncOutputs より上の行にあることから、検査器が確かめる（REL_REQ3）。
+	// 確かめさせるため。MalformedOutput も prevents effects なのは、ファイルをすべて集めて、パスを確かめてから書き始めるため
+	// （下の手順の 2 が、5 より先）。それは、例外を投げる collectOutputs が、効果 syncOutputs より上の行にあることから、検査器が確かめる（REL_REQ3）。
 	//
 	// 書き出しの手順（check の後）。1〜3 が collectOutputs（ファイルを集める）、5〜7 の、書くファイルと消すファイルを決めるところが
 	// outputChanges、書き出すところが syncOutputs。verify（検査だけ）は、1〜3 を、確かめるためだけに行い（verifyOutputs）、preview（書き出す
@@ -108,7 +108,7 @@ type Ops interface {
 	//    （順序は、単位の設定の順、名前空間の IR の順、transpilers に書いた順）。files の path の誤り（PLG_REQ1 / PLG_REQ2）と、テストの対応表の
 	//    誤り（PLG_REQ3）は、MalformedOutput。errors は、ここには、ない（一つでもあれば、check が
 	//    CheckFailed で終わっている）。
-	// 3. すべての出力のファイルを集めてから、パスの重複を確かめる（CFG_REQ1 → OutputConflict）。
+	// 3. すべての出力のファイルを集めてから、パスの重複を確かめる（CFG_REQ1）。重なったパスは、warning を足して、最後に集めたファイルだけを残す。
 	// 4. verify は、ここで終わり: written も removed も空で返す（置き場は、読まない）。preview も、ここで終わり: 書く予定のパスを written に
 	//    入れて返す（書かない。置き場は、読まないので、removed は、空）。
 	// 5. 書き出しの対象の各出力の <Dir(U, N)>/.hozoc-outputs.json（前回書いたパスの一覧。ルートからの相対パスの JSON の配列、辞書順）を読み、
@@ -129,15 +129,15 @@ type Ops interface {
 	// - 書き出しの対象を絞っても、書き出す出力の内容は、すべてを対象にしたときと同じになる。どのトランスパイラも、一つの出力の答えを、
 	//   その出力の View だけから作り、ほかの出力の答えを要らないため。
 	// - 書き出しの対象を絞っても、プラグインには、すべての出力を頼む（check の 4 が、すべての出力の診断を要る）。絞るのは、集めて、書き出す
-	//   ファイルだけ。対象でない出力の、path の誤り（PLG_REQ1 / PLG_REQ2 / PLG_REQ3）と、衝突（CFG_REQ1）は、見ない。
-	// - BuildResult.warnings は、check の warning（トランスパイラの warning を含む）。
+	//   ファイルだけ。対象でない出力の、path の誤り（PLG_REQ1 / PLG_REQ2 / PLG_REQ3）と、重なり（CFG_REQ1）は、見ない。
+	// - BuildResult.warnings は、check の warning（トランスパイラの warning を含む）と、3 の warning。
 	// - 書く順序は、パスの辞書順。途中で失敗したら、そこまでに書いたものは残る（原子性は持たない。Crashed は check で起きるので、書き出しには
 	//   入っていない）。
 	//
 	// 引数:
 	//   - in: ユースケースの入力
 	//
-	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace
+	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.UnknownNamespace
 	// Reads: hozo.compiler.outputs
 	// Effects: hozo.compiler.syncOutputs
 	Write(ctx context.Context, in EmitInput) (BuildResult, error)
@@ -150,7 +150,7 @@ type Ops interface {
 	//   - in: ユースケースの入力
 	//   - checked: 検査の結果
 	//
-	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable, hozo.compiler.Crashed, hozo.compiler.MalformedOutput
+	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable, hozo.compiler.Crashed, hozo.compiler.MalformedOutput
 	MatchTests(ctx context.Context, in CoverageInput, checked CheckResult) (TestsResult, error)
 
 	// ConfirmTests は仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせて確かめる。テストは走らせない。
@@ -161,7 +161,7 @@ type Ops interface {
 	//
 	// 手順（check の後の、matchTests）:
 	//
-	// 1. すべての出力について、トランスパイラの答えから、ファイルを集める（write の手順の 2 と 3 と同じ。OutputConflict、MalformedOutput も
+	// 1. すべての出力について、トランスパイラの答えから、ファイルを集める（write の手順の 2 と 3 と同じ。MalformedOutput も
 	//    同じ）。ファイルは、書き出さない。hozo.toml がなければ、CFG_REQ3 で ConfigInvalid。
 	// 2. 集めたファイルから、テストの対応表を取り出す。その並び（出力の順、トランスパイラの順、対応表の中の順）が、**求めるテスト**。
 	//    一つもなければ、ここで終わり（ran は空）。
@@ -186,7 +186,7 @@ type Ops interface {
 	// 引数:
 	//   - in: ユースケースの入力
 	//
-	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
+	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
 	ConfirmTests(ctx context.Context, in CoverageInput) (TestsResult, error)
 
 	// Serve は言語サーバーとして標準入出力で動く（`hozo.lsp`）。クライアントが exit を送るまで戻らない。
@@ -249,10 +249,10 @@ type Leaves interface {
 	//   - in: ユースケースの入力
 	//   - checked: 検査の結果
 	//
-	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
+	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
 	CollectOutputs(ctx context.Context, in EmitInput, checked CheckResult) (EmitPlan, error)
 
-	// VerifyOutputs は検査がプラグインから受け取った答えから、出力ごとのファイルを集めて、確かめる（パスと、ファイルの衝突）。集めたファイルは、返さない:
+	// VerifyOutputs は検査がプラグインから受け取った答えから、出力ごとのファイルを集めて、確かめる（パスと、ファイルの重なり）。集めたファイルは、返さない:
 	// 返すのは、warning だけの結果（written も removed も空）。プラグインは、起動しない。ファイルには触れない。
 	// hozo.toml がなければ、集めるものがなく、検査の warning だけを返す。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
@@ -262,7 +262,7 @@ type Leaves interface {
 	//   - in: ユースケースの入力
 	//   - checked: 検査の結果
 	//
-	// Throws: hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
+	// Throws: hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
 	VerifyOutputs(ctx context.Context, in EmitInput, checked CheckResult) (BuildResult, error)
 
 	// PlannedChanges は書き出す予定を、結果の形にする: written は、書く予定のファイルのパス（内容が同じで、書き直さないものも入る）。removed は、空
@@ -282,7 +282,7 @@ type Leaves interface {
 	//   - in: ユースケースの入力
 	//   - checked: 検査の結果
 	//
-	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable, hozo.compiler.Crashed, hozo.compiler.MalformedOutput
+	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable, hozo.compiler.Crashed, hozo.compiler.MalformedOutput
 	MatchTests(ctx context.Context, in CoverageInput, checked CheckResult) (TestsResult, error)
 
 	// Serve は言語サーバーとして標準入出力で動く（`hozo.lsp`）。クライアントが exit を送るまで戻らない。

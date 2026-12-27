@@ -224,7 +224,7 @@ impl Requirements for Cases {
     }
 
     fn transpile_req3(&self, t: &mut Suite) {
-        t.case("path の等しいファイルが、二つ以上あれば、path ごとに CFG_REQ1", || {
+        t.case("path の等しいファイルが、二つ以上あれば、最後に集めたものを残して、path ごとに warning の CFG_REQ1", || {
             let views = vec![
                 view(1, "server", "gen", &["go", "ts"]),
                 view(2, "client", "gen", &["ts"]),
@@ -237,7 +237,7 @@ impl Requirements for Cases {
             ];
             let got = collected(&views, &answers);
             let contents: Vec<&str> = got.files.iter().map(|file| file.content.as_str()).collect();
-            assert_eq!(contents, ["x", "y", "go1", "ts1", "ts2", "z"]);
+            assert_eq!(contents, ["y", "ts2", "z"]);
             let seen: Vec<_> = got.diagnostics.iter().map(|each| (each.code.as_str(), each.file.as_deref(), each.message.as_str())).collect();
             assert_eq!(
                 seen,
@@ -246,7 +246,7 @@ impl Requirements for Cases {
                     ("CFG_REQ1", Some("gen/b.txt"), "gen/b.txt に二つ以上の出どころが書こうとした: トランスパイラ go（1 番目の [[emit]] の名前空間 server）、トランスパイラ ts（1 番目の [[emit]] の名前空間 server）、トランスパイラ ts（2 番目の [[emit]] の名前空間 client）"),
                 ]
             );
-            assert!(got.diagnostics.iter().all(|each| each.severity == Severity::Error && each.range.is_none()));
+            assert!(got.diagnostics.iter().all(|each| each.severity == Severity::Warning && each.range.is_none()));
         });
         t.case("並びは、バイトの並びの小さい順", || {
             let (views, answers) = one(&[

@@ -29,26 +29,24 @@ pub trait Requirements {
     /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopedPaths、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.transpiled、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20、CLI_ADR22）。
-    /// `main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2、3 の行と、64 の行の `UnknownNamespace` を持つ。
+    /// `main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行と、64 の行の `UnknownNamespace` を持つ。
     /// 表の上の行が、先。
     ///
     /// | 分類 `Verdict` の対象 | ケース | 終わり方 |
     /// |---|---|---|
     /// | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
-    /// | error の診断のうち、コードが `CFG_REQ1` でないものがある | `Failed` | 例外 `CheckFailed` |
+    /// | error の診断がある | `Failed` | 例外 `CheckFailed` |
     /// | 出力を選ばない引数がある（`Requirement.CLI_REQ20`） | `Unknown` | 例外 `UnknownNamespace` |
-    /// | error の診断がある | `Conflicted` | 例外 `OutputConflict` |
     /// | `--no-emit` を付けた | `Checked` | 成功。ファイルに、触れない |
     /// | `--dry-run` を付けた | `Previewed` | 成功。書く予定のパスを返して、ファイルに、触れない（`Requirement.CLI_REQ21`） |
     /// | 上のどれでもない | `Emitted` | ファイルを書いて（`Requirement.CLI_REQ19`）、成功 |
     ///
-    /// - 一行目の `CFG_REQ` で始まるコードは、`CFG_REQ1` を含まない。
-    /// - 同じ表の、例外 `LanguageMismatch`（2）も、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
+    /// - 同じ表の、例外 `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
     /// 指している設計: hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
     ///
-    /// 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed`、`OutputConflict` なら標準エラー。
+    /// 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed` なら標準エラー。
     ///
     /// 成功なら、件数の行の後ろに、結果の `written` のパスごとに `written: <パス>`、`removed` のパスごとに `removed: <パス>` の
     /// 行を、この順に出す。

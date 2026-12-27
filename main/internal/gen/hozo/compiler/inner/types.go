@@ -34,9 +34,6 @@ type ConfigInvalid = types.ConfigInvalid
 // LanguageMismatch: 一つの単位のトランスパイラの language がそろっていない
 type LanguageMismatch = types.LanguageMismatch
 
-// OutputConflict: 複数の発生源が同じファイルに書こうとした
-type OutputConflict = types.OutputConflict
-
 // TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（TESTS_REQ1）
 type TestsNotRun = types.TestsNotRun
 

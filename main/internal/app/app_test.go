@@ -26,7 +26,6 @@ var update = flag.Bool("update", false, "ゴールデンを更新する")
 const (
 	exitCheckFailed     = 1  // CheckFailed
 	exitConfigInvalid   = 2  // ConfigInvalid / LanguageMismatch
-	exitOutputConflict  = 3  // OutputConflict
 	exitUsage           = 64 // UnknownNamespace、使い方の誤り
 	exitSoftwareOrCrash = 70 // compiler.Crashed / compiler.MalformedOutput、宣言にない例外
 )
@@ -502,19 +501,16 @@ func TestEmitStaleAndConflict(t *testing.T) {
 		t.Fatal("extra.txt が残っている")
 	}
 
-	// CFG_REQ1: 同じ出力の二つのトランスパイラが同じパスを返す → 3、何も書かない
+	// CFG_REQ1: 同じ出力の二つのトランスパイラが同じパスを返す → warning、transpilers の後のものを書く
 	write(t, filepath.Join(dir, "hozo.toml"), corpusConfig(`"base", "fake"`))
 	fakeRider(t, dir, "fake", "go", `"base"`, `{"files":[{"path":"gen/server/out.txt","content":"x"}],"warnings":[]}`, 0)
-	before := mtimes(t, filepath.Join(dir, "gen"))
 	code, stdout, stderr = run(t, dir, nil, "build")
-	if code != exitOutputConflict || stdout != "" || !strings.Contains(stderr, "gen/server/out.txt: error[CFG_REQ1]") ||
-		!strings.Contains(stderr, "トランスパイラ fake（1 番目の [[emit]] の名前空間 server）") || !strings.Contains(stderr, "トランスパイラ base（1 番目の [[emit]] の名前空間 server）") {
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "gen/server/out.txt: warning[CFG_REQ1]") ||
+		!strings.Contains(stdout, "トランスパイラ base（1 番目の [[emit]] の名前空間 server）、トランスパイラ fake（1 番目の [[emit]] の名前空間 server）") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
-	for f, m := range mtimes(t, filepath.Join(dir, "gen")) {
-		if before[f] != m {
-			t.Fatalf("%s が書き換えられた", f)
-		}
+	if got, err := os.ReadFile(filepath.Join(dir, "gen", "server", "out.txt")); err != nil || string(got) != "x" {
+		t.Fatalf("out.txt = %q, %v", got, err)
 	}
 
 	// PLG_REQ1 → compiler.MalformedOutput → 70。files の path は、その起動の Dir(U, N)（ここでは gen/server）の下でなければ

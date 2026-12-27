@@ -29,7 +29,7 @@ type Ops interface {
 	// 引数:
 	//   - in: コマンドの入力
 	//
-	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace
+	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.UnknownNamespace
 	// Reads: hozo.compiler.outputs
 	// Effects: hozo.compiler.syncOutputs
 	Build(ctx context.Context, in BuildInput) (compiler.BuildResult, error)
@@ -39,7 +39,7 @@ type Ops interface {
 	// 引数:
 	//   - in: コマンドの入力
 	//
-	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
+	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
 	Tests(ctx context.Context, in TestsInput) (compiler.TestsResult, error)
 
 	// Lsp は言語サーバーとして標準入出力で動く（`hozo.lsp`）。クライアントが exit を送るまで戻らない。

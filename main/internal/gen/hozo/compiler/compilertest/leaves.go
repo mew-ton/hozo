@@ -39,8 +39,6 @@ type CollectOutputsCases interface {
 	OK() CollectOutputsCase
 	// ConfigInvalid は、例外 hozo.compiler.ConfigInvalid を投げるケース。
 	ConfigInvalid() CollectOutputsCase
-	// OutputConflict は、例外 hozo.compiler.OutputConflict を投げるケース。
-	OutputConflict() CollectOutputsCase
 	// UnknownNamespace は、例外 hozo.compiler.UnknownNamespace を投げるケース。
 	UnknownNamespace() CollectOutputsCase
 	// MalformedOutput は、例外 hozo.compiler.MalformedOutput を投げるケース。
@@ -59,8 +57,6 @@ type CollectOutputsCase struct {
 type VerifyOutputsCases interface {
 	// OK は、正常に終わるケース。
 	OK() VerifyOutputsCase
-	// OutputConflict は、例外 hozo.compiler.OutputConflict を投げるケース。
-	OutputConflict() VerifyOutputsCase
 	// UnknownNamespace は、例外 hozo.compiler.UnknownNamespace を投げるケース。
 	UnknownNamespace() VerifyOutputsCase
 	// MalformedOutput は、例外 hozo.compiler.MalformedOutput を投げるケース。
@@ -94,8 +90,6 @@ type MatchTestsCases interface {
 	OK() MatchTestsCase
 	// ConfigInvalid は、例外 hozo.compiler.ConfigInvalid を投げるケース。
 	ConfigInvalid() MatchTestsCase
-	// OutputConflict は、例外 hozo.compiler.OutputConflict を投げるケース。
-	OutputConflict() MatchTestsCase
 	// TestsNotRun は、例外 hozo.compiler.TestsNotRun を投げるケース。
 	TestsNotRun() MatchTestsCase
 	// CoverageUnusable は、例外 hozo.compiler.CoverageUnusable を投げるケース。
@@ -251,17 +245,6 @@ func RunLeaves(t *testing.T, leaves compiler.Leaves, c LeafCases) {
 				k.Then(t, got, err)
 			}
 		})
-		t.Run("OutputConflict", func(t *testing.T) {
-			k := cases.OutputConflict()
-			got, err := leaves.CollectOutputs(context.Background(), k.In, k.Checked)
-			var want compiler.OutputConflict
-			if !errors.As(err, &want) {
-				t.Fatalf("want exception hozo.compiler.OutputConflict, got %v", err)
-			}
-			if k.Then != nil {
-				k.Then(t, got, err)
-			}
-		})
 		t.Run("UnknownNamespace", func(t *testing.T) {
 			k := cases.UnknownNamespace()
 			got, err := leaves.CollectOutputs(context.Background(), k.In, k.Checked)
@@ -292,17 +275,6 @@ func RunLeaves(t *testing.T, leaves compiler.Leaves, c LeafCases) {
 			got, err := leaves.VerifyOutputs(context.Background(), k.In, k.Checked)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
-			}
-			if k.Then != nil {
-				k.Then(t, got, err)
-			}
-		})
-		t.Run("OutputConflict", func(t *testing.T) {
-			k := cases.OutputConflict()
-			got, err := leaves.VerifyOutputs(context.Background(), k.In, k.Checked)
-			var want compiler.OutputConflict
-			if !errors.As(err, &want) {
-				t.Fatalf("want exception hozo.compiler.OutputConflict, got %v", err)
 			}
 			if k.Then != nil {
 				k.Then(t, got, err)
@@ -362,17 +334,6 @@ func RunLeaves(t *testing.T, leaves compiler.Leaves, c LeafCases) {
 			var want compiler.ConfigInvalid
 			if !errors.As(err, &want) {
 				t.Fatalf("want exception hozo.compiler.ConfigInvalid, got %v", err)
-			}
-			if k.Then != nil {
-				k.Then(t, got, err)
-			}
-		})
-		t.Run("OutputConflict", func(t *testing.T) {
-			k := cases.OutputConflict()
-			got, err := leaves.MatchTests(context.Background(), k.In, k.Checked)
-			var want compiler.OutputConflict
-			if !errors.As(err, &want) {
-				t.Fatalf("want exception hozo.compiler.OutputConflict, got %v", err)
 			}
 			if k.Then != nil {
 				k.Then(t, got, err)

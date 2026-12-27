@@ -57,8 +57,6 @@ pub enum Verdict {
     Failed,
     /// 出力を選ばない引数がある
     Unknown,
-    /// トランスパイラの返したファイルのパスが、重なった
-    Conflicted,
     /// 誤りがなく、検査だけ
     Checked,
     /// 誤りがなく、書く予定を見るだけ
@@ -74,7 +72,6 @@ impl Verdict {
             Verdict::Misconfigured => "Misconfigured",
             Verdict::Failed => "Failed",
             Verdict::Unknown => "Unknown",
-            Verdict::Conflicted => "Conflicted",
             Verdict::Checked => "Checked",
             Verdict::Previewed => "Previewed",
             Verdict::Emitted => "Emitted",
@@ -98,10 +95,6 @@ pub trait VerdictCases {
     fn unknown(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Unknown"))
     }
-    /// conflicted はケース Conflicted の述語。
-    fn conflicted(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Conflicted"))
-    }
     /// checked はケース Checked の述語。
     fn checked(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Checked"))
@@ -124,7 +117,6 @@ pub fn classify_verdict(c: &dyn VerdictCases, v: &Ended) -> Result<Verdict, hozo
             ("Misconfigured", Verdict::Misconfigured, c.misconfigured(v)),
             ("Failed", Verdict::Failed, c.failed(v)),
             ("Unknown", Verdict::Unknown, c.unknown(v)),
-            ("Conflicted", Verdict::Conflicted, c.conflicted(v)),
             ("Checked", Verdict::Checked, c.checked(v)),
             ("Previewed", Verdict::Previewed, c.previewed(v)),
             ("Emitted", Verdict::Emitted, c.emitted(v)),

@@ -39,7 +39,6 @@ fn run_build(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
             hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, Carried::carry),
             hozo_runtime::cli::thrown::<super::CheckFailed>(1, Carried::carry),
             hozo_runtime::cli::thrown::<super::UnknownNamespace>(64, Carried::carry),
-            hozo_runtime::cli::thrown::<super::OutputConflict>(3, Carried::carry),
         ]),
     }
 }
@@ -84,11 +83,5 @@ impl Carried for super::CheckFailed {
 impl Carried for super::UnknownNamespace {
     fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
         v.field("names", &self.names);
-    }
-}
-
-impl Carried for super::OutputConflict {
-    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
-        v.field("diagnostics", &self.diagnostics);
     }
 }

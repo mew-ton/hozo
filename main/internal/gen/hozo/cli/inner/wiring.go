@@ -26,7 +26,7 @@ import (
 // 引数:
 //   - in: コマンドの入力
 //
-// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace
+// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.UnknownNamespace
 // Reads: hozo.compiler.outputs
 // Effects: hozo.compiler.syncOutputs
 func (o *ops) Build(ctx context.Context, in BuildInput) (compiler.BuildResult, error) {
@@ -45,7 +45,7 @@ func (o *ops) Build(ctx context.Context, in BuildInput) (compiler.BuildResult, e
 // 引数:
 //   - in: コマンドの入力
 //
-// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace
+// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.UnknownNamespace
 // Reads: hozo.compiler.outputs
 // Effects: hozo.compiler.syncOutputs
 func (o *ops) WriteOrPreview(ctx context.Context, in BuildInput) (compiler.BuildResult, error) {
@@ -63,7 +63,7 @@ func (o *ops) WriteOrPreview(ctx context.Context, in BuildInput) (compiler.Build
 // 引数:
 //   - in: コマンドの入力
 //
-// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
+// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
 func (o *ops) Tests(ctx context.Context, in TestsInput) (compiler.TestsResult, error) {
 	return o.hozoCompiler.ConfirmTests(ctx, compiler.CoverageInput{Config: in.Config, Coverage: in.Coverage, PluginPath: in.PluginPath, CacheDir: in.CacheDir})
 }

@@ -1437,9 +1437,10 @@ namespace hozo.diagnostics {
     // 診断
 
     /**
-     * 一つのファイルに書き出すトランスパイラは、一つだけ。
+     * 一つのファイルに、二つ以上のトランスパイラが書き出そうとすれば、知らせる。
      *
-     * 書き出すファイルのパス（ルートからの相対パスに正規化したもの）が、二つ以上のトランスパイラから出た仕様は、拒否する。何も書き出さない。コマンドが投げる例外は、本体仕様 の `OutputConflict`。
+     * 書き出すファイルのパス（ルートからの相対パスに正規化したもの）が、二つ以上のトランスパイラから出れば、warning。中身が同じかは、見ない。
+     * 書き出すのは、最後に集めたもの。
      */
     @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
     @checkedBy(hozo.compiler.verify)
@@ -2398,7 +2399,7 @@ namespace hozo.diagnostics {
 
   /** 位置は、書き出すファイルのパス。メッセージに、発生源（`Related` 相当）を示す */
   @prd.satisfies(Rule.CFG_REQ1)
-  @error(Rule.CFG_REQ1)
+  @error(Rule.CFG_REQ1, error.Severity.Warning)
   exception OutputFileWrittenTwice;
 
   /** 位置は、デコレータの付いた位置 */

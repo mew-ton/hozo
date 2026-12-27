@@ -8,7 +8,7 @@ use super::*;
 pub trait Ops {
     /// build は仕様を検査し、トランスパイラの返したファイルを書く
     ///
-    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace, hozo.cli.OutputConflict
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     /// Effects: hozo.cli.remove, hozo.cli.write
     fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error>;

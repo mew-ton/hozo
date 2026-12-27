@@ -149,7 +149,6 @@ func failBuild(p Presenter, prog string, input any, err error, stderr io.Writer)
 	case cliThrown[compiler.LanguageMismatch](err, 2, &f, &code):
 	case cliThrown[compiler.Crashed](err, 70, &f, &code):
 	case cliThrown[compiler.MalformedOutput](err, 70, &f, &code):
-	case cliThrown[compiler.OutputConflict](err, 3, &f, &code):
 	case cliThrown[compiler.UnknownNamespace](err, 64, &f, &code):
 	}
 	if err := p.PresentError(stderr, "build", input, f); err != nil {
@@ -209,7 +208,6 @@ func failTests(p Presenter, prog string, input any, err error, stderr io.Writer)
 	case cliThrown[compiler.LanguageMismatch](err, 2, &f, &code):
 	case cliThrown[compiler.Crashed](err, 70, &f, &code):
 	case cliThrown[compiler.MalformedOutput](err, 70, &f, &code):
-	case cliThrown[compiler.OutputConflict](err, 3, &f, &code):
 	case cliThrown[compiler.TestsNotRun](err, 4, &f, &code):
 	case cliThrown[compiler.CoverageUnusable](err, 5, &f, &code):
 	}

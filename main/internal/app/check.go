@@ -56,10 +56,7 @@ func classify(diags []diag.Diagnostic, fs *source.FileSet) error {
 	return checkFailed(diags, fs)
 }
 
-// isConfigCode は設定・マニフェスト系エラーか返す（CFG_REQ1 は OutputConflict 扱いなので除外）。
+// isConfigCode は設定・マニフェスト系エラーか返す。
 func isConfigCode(code string) bool {
-	if code == "CFG_REQ1" {
-		return false
-	}
 	return strings.HasPrefix(code, "CFG_REQ") || strings.HasPrefix(code, "MAN_REQ")
 }

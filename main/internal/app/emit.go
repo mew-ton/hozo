@@ -32,7 +32,7 @@ type output struct {
 	dir     string
 }
 
-// CollectOutputs は Check 済みのプラグイン応答から出力予定を組み立て、パス検証（PLG_REQ1〜3）と衝突検査（CFG_REQ1）を行う。
+// CollectOutputs は Check 済みのプラグイン応答から出力予定を組み立て、パス検証（PLG_REQ1〜3）と重なりの検査（CFG_REQ1）を行う。
 func (a *App) CollectOutputs(ctx context.Context, in compiler.EmitInput, checked compiler.CheckResult) (compiler.EmitPlan, error) {
 	a.planned = nil
 	p := a.checked
@@ -144,7 +144,7 @@ func (pl *outputPlan) record(dir string) []byte {
 	return append(data, '\n')
 }
 
-// collect は対象出力のファイルを p.Answers から集め、パス境界（PLG_REQ1〜3）と衝突（CFG_REQ1）を検査する。
+// collect は対象出力のファイルを p.Answers から集め、パス境界（PLG_REQ1〜3）と重なり（CFG_REQ1）を検査する。
 func (a *App) collect(ctx context.Context, p *project.Project, namespaces []string) (*outputPlan, error) {
 	views := p.Views()
 
@@ -247,11 +247,8 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 	}
 	sort.SliceStable(outputs, func(i, j int) bool { return outputs[i].path < outputs[j].path })
 
-	if conflicts := findConflicts(outputs); len(conflicts) > 0 {
-		all := append(conflicts, warnings...)
-		return nil, outputConflict(all, p.Files)
-	}
-	pl.outputs, pl.warnings = outputs, warnings
+	outputs, conflicts := withoutConflicts(outputs)
+	pl.outputs, pl.warnings = outputs, append(conflicts, warnings...)
 	return pl, nil
 }
 
@@ -312,9 +309,10 @@ func pluginPath(p, dir string) (string, bool) {
 	return clean, true
 }
 
-// findConflicts はパス昇順の outputs から同一パスの重複を検出し CFG_REQ1 を返す。
-func findConflicts(outputs []output) []diag.Diagnostic {
+// withoutConflicts はパス昇順の outputs の、同じパスのものを、最後の一つにまとめ、まとめたパスごとの CFG_REQ1 を返す。
+func withoutConflicts(outputs []output) ([]output, []diag.Diagnostic) {
 	var diags []diag.Diagnostic
+	var kept []output
 	for i := 0; i < len(outputs); {
 		j := i + 1
 		for j < len(outputs) && outputs[j].path == outputs[i].path {
@@ -325,10 +323,11 @@ func findConflicts(outputs []output) []diag.Diagnostic {
 			for _, o := range outputs[i:j] {
 				sources = append(sources, fmt.Sprintf("%s（%s）", o.source, o.where))
 			}
-			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ1", File: outputs[i].path,
+			diags = append(diags, diag.Diagnostic{Severity: diag.Warning, Code: "CFG_REQ1", File: outputs[i].path,
 				Message: fmt.Sprintf("%s に二つ以上の出どころが書こうとした: %s", outputs[i].path, strings.Join(sources, "、"))})
 		}
+		kept = append(kept, outputs[j-1])
 		i = j
 	}
-	return diags
+	return kept, diags
 }

@@ -81,16 +81,6 @@ func (LanguageMismatch) HozoException() string { return "hozo.compiler.LanguageM
 
 var _ runtime.Exception = LanguageMismatch{}
 
-// OutputConflict: 複数の発生源が同じファイルに書こうとした
-type OutputConflict struct {
-	Diagnostics []Diagnostic `json:"diagnostics"`
-}
-
-func (OutputConflict) Error() string         { return "hozo.compiler.OutputConflict" }
-func (OutputConflict) HozoException() string { return "hozo.compiler.OutputConflict" }
-
-var _ runtime.Exception = OutputConflict{}
-
 // TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（TESTS_REQ1）
 type TestsNotRun struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
