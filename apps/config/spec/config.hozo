@@ -470,6 +470,8 @@ namespace hozo.config {
     reads: string[];
     /** 契約の名前空間（`contracts`）。書いた順 */
     contracts: string[];
+    /** `[coverage]` の `enabled`。鍵がなければ、偽 */
+    coverage: boolean;
   }
 
   /** 入っているプラグインと、マニフェストの誤り */
@@ -1978,6 +1980,8 @@ namespace hozo.config {
     namespaces: string[];
     /** 提供するトランスパイラの名前。マニフェストに書いた順 */
     transpilers: string[];
+    /** `Manifest.coverage` */
+    coverage: boolean;
   }
 
   /** op `outputs` が返すもの */

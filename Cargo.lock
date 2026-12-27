@@ -594,6 +594,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hozo-coverage"
+version = "0.0.0"
+dependencies = [
+ "hozo-common",
+ "hozo-ir",
+ "hozo-runtime",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hozo-ir"
 version = "0.0.0"
 dependencies = [
@@ -653,6 +664,7 @@ dependencies = [
  "hozo-analyzer",
  "hozo-common",
  "hozo-config",
+ "hozo-coverage",
  "hozo-ir",
  "hozo-lint",
  "hozo-plugin-host",

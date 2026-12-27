@@ -42,8 +42,10 @@ pub fn run(
         Rc::new(files::Files::new(cwd)),
         Rc::new(Cli),
         Rc::new(Cli),
+        Rc::new(Cli),
         tools.analyzer,
         Rc::new(hozo_config::ops()),
+        Rc::new(hozo_coverage::ops()),
         tools.linter,
         tools.host,
         Rc::new(hozo_transpile::ops()),
@@ -80,6 +82,59 @@ impl generated::HozoPluginHostOps for hozo_plugin_host::generated::Impl {
         files: &Vec<String>,
     ) -> Result<hozo_plugin_host::generated::Outcome, hozo_runtime::Error> {
         hozo_plugin_host::generated::Impl::ask(self, plugins, spec, orders, files)
+    }
+
+    fn covered(
+        &self,
+        queries: &Vec<hozo_plugin_host::generated::Query>,
+    ) -> Result<hozo_plugin_host::generated::Covered, hozo_runtime::Error> {
+        hozo_plugin_host::generated::Impl::covered(self, queries)
+    }
+}
+
+impl generated::HozoCoverageOps for hozo_coverage::generated::Impl {
+    fn wanted(
+        &self,
+        views: &Vec<hozo_ir::generated::OutputView>,
+        files: &Vec<hozo_coverage::generated::Emitted>,
+    ) -> Result<Vec<hozo_coverage::generated::Wanted>, hozo_runtime::Error> {
+        hozo_coverage::generated::Impl::wanted(self, views, files)
+    }
+
+    fn watched(
+        &self,
+        wanted: &Vec<hozo_coverage::generated::Wanted>,
+    ) -> Result<Vec<String>, hozo_runtime::Error> {
+        hozo_coverage::generated::Impl::watched(self, wanted)
+    }
+
+    fn stale(
+        &self,
+        wanted: &Vec<hozo_coverage::generated::Wanted>,
+        files: &Vec<hozo_coverage::generated::Emitted>,
+        placed: &Vec<hozo_coverage::generated::Placed>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_coverage::generated::Impl::stale(self, wanted, files, placed)
+    }
+
+    fn requests(
+        &self,
+        protocol: &String,
+        wanted: &Vec<hozo_coverage::generated::Wanted>,
+        readers: &Vec<hozo_coverage::generated::Reader>,
+        source: &hozo_coverage::generated::Source,
+    ) -> Result<hozo_coverage::generated::Asked, hozo_runtime::Error> {
+        hozo_coverage::generated::Impl::requests(self, protocol, wanted, readers, source)
+    }
+
+    fn matched(
+        &self,
+        wanted: &Vec<hozo_coverage::generated::Wanted>,
+        readers: &Vec<hozo_coverage::generated::Reader>,
+        answers: &Vec<hozo_coverage::generated::Answer>,
+        shown: &String,
+    ) -> Result<hozo_coverage::generated::Matched, hozo_runtime::Error> {
+        hozo_coverage::generated::Impl::matched(self, wanted, readers, answers, shown)
     }
 }
 

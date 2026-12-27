@@ -123,3 +123,71 @@ pub fn classify_verdict(c: &dyn VerdictCases, v: &Ended) -> Result<Verdict, hozo
         ],
     )
 }
+
+/// Analysis は `coverage-analyze` の診断の並びの、終わり方（`Requirement.CLI_REQ23`）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Analysis {
+    /// 設定か、マニフェストに、誤りがある
+    Misconfigured,
+    /// 仕様に、誤りがある
+    Failed,
+    /// カバレッジを、求めるテストと突き合わせられない
+    Unusable,
+    /// 走ったと確かめられないテストがある
+    NotRun,
+    /// 求めるテストが、すべて走った
+    Ran,
+}
+
+impl Analysis {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Analysis::Misconfigured => "Misconfigured",
+            Analysis::Failed => "Failed",
+            Analysis::Unusable => "Unusable",
+            Analysis::NotRun => "NotRun",
+            Analysis::Ran => "Ran",
+        }
+    }
+}
+
+/// AnalysisCases は分類 hozo.cli.Analysis のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait AnalysisCases {
+    /// misconfigured はケース Misconfigured の述語。
+    fn misconfigured(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Analysis.Misconfigured"))
+    }
+    /// failed はケース Failed の述語。
+    fn failed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Analysis.Failed"))
+    }
+    /// unusable はケース Unusable の述語。
+    fn unusable(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Analysis.Unusable"))
+    }
+    /// not_run はケース NotRun の述語。
+    fn not_run(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Analysis.NotRun"))
+    }
+    /// ran はケース Ran の述語。
+    fn ran(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Analysis.Ran"))
+    }
+}
+
+/// classify_analysis は v を hozo.cli.Analysis で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_analysis(c: &dyn AnalysisCases, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<Analysis, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.cli.Analysis",
+        [
+            ("Misconfigured", Analysis::Misconfigured, c.misconfigured(v)),
+            ("Failed", Analysis::Failed, c.failed(v)),
+            ("Unusable", Analysis::Unusable, c.unusable(v)),
+            ("NotRun", Analysis::NotRun, c.not_run(v)),
+            ("Ran", Analysis::Ran, c.ran(v)),
+        ],
+    )
+}

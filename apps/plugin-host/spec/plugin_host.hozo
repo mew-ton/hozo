@@ -44,9 +44,11 @@ namespace hozo.plugin_host {
      * 終了コード 0 の標準出力が、次のどれかに当たれば、例外 `MalformedOutput`。
      *
      * - UTF-8 でないか、JSON の値一つでない（値の後ろに、空白のほかのものがある）。
-     * - 応答の型（`language.plugin.ReadResponse`、`language.plugin.EmitResponse`）の、必須のフィールドがないか、`null` か、
-     *   型が違う。`warnings` と `errors` の `at`、`warnings` の `code`、`emit` の `errors` は、なくても、`null` でもよい。
+     * - 応答の型（`language.plugin.ReadResponse`、`language.plugin.EmitResponse`、`language.plugin.CoverageResponse`）の、
+     *   必須のフィールドがないか、`null` か、型が違う。`warnings` と `errors` の `at`、`warnings` の `code`、`emit` の `errors` は、なくても、`null` でもよい。
      * - `emit` の応答の `outputs` の長さが、要求の `outputs` の長さと違うか、`results` の長さが、その出力の `transpilers` の長さと違う。
+     * - `coverage` の応答の `lines` の要素の、`start` か `end` が、1 以上で、32 ビットの符号付きの整数に収まる整数でないか、
+     *   `start` が `end` より大きい。
      *
      * 型にないフィールドは、無視する。
      */
@@ -71,6 +73,14 @@ namespace hozo.plugin_host {
      * - 重要度、コード、位置、メッセージが、すべて同じ診断は、最初の一つだけ残す。
      */
     PLUGINHOST_REQ5;
+
+    /**
+     * op `covered` は、リクエスト `coverage` を、`Query` の並びの順に、一つずつ送る（決定 PLUGINHOST_ADR3）。
+     *
+     * 終わり方の扱いは、`Requirement.PLUGINHOST_REQ3`。`Covered.answers` は、終了コード 0 の応答で、並びは、送った順。
+     */
+    @adr.decided(hozo.decisions.plugin_host.Decision000.PLUGINHOST_ADR3)
+    PLUGINHOST_REQ6;
   }
 
   /** 起動できるプラグイン一つ */
@@ -290,6 +300,92 @@ namespace hozo.plugin_host {
     val found: hozo.common.Diagnostic[];
     for (val order of orders) {
       val one = emitted(order, files);
+      for (val answer of one.answers) {
+        answers collect answer;
+      }
+      for (val mistake of one.diagnostics) {
+        found collect mistake;
+      }
+    }
+    return { answers: answers, diagnostics: found };
+  }
+
+  // ---- coverage ----
+
+  /** リクエスト `coverage` 一つ */
+  export model Query {
+    plugin: Plugin;
+    request: language.plugin.CoverageRequest;
+  }
+
+  /** リクエスト `coverage` 一つへの応答 */
+  export model Reply {
+    query: Query;
+    response: language.plugin.CoverageResponse;
+  }
+
+  /** op `covered` が返すもの */
+  export model Covered {
+    answers: Reply[];
+    /** 診断（`Requirement.PLUGINHOST_REQ3`） */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /** リクエスト `coverage` の要求の JSON */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ6)
+  fn coverageRequest(request: language.plugin.CoverageRequest): string;
+
+  /** `coverage` の応答を読む */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ4)
+  fn coverageResponse(plugin: Plugin, ended: Ended): language.plugin.CoverageResponse throws MalformedOutput;
+
+  /** 終了コード 0 で終わった `coverage` の、応答 */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ6)
+  fn replied(query: Query, ended: Ended): Covered
+    throws MalformedOutput
+  {
+    val response = coverageResponse(query.plugin, ended);
+    val reply: Reply = { query: query, response: response };
+    return { answers: [reply], diagnostics: [] };
+  }
+
+  /** 相手一つに `coverage` を送る */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ3)
+  fn queried(query: Query): Covered
+    throws Crashed, MalformedOutput
+  {
+    val input = coverageRequest(query.request);
+    val ended = run(query.plugin, input);
+    val covered: Covered;
+    match (ended by Ending) {
+      Answered => {
+        covered = replied(query, ended);
+      };
+      Refused => {
+        val refused = refusal(query.plugin, ended);
+        covered = { answers: [], diagnostics: [refused] };
+      };
+      Broken => {
+        val reason = breakage(ended);
+        throw Crashed(query.plugin.name, reason);
+      };
+    }
+    return covered;
+  }
+
+  /**
+   * プラグインに、カバレッジのファイルを読んでもらう: `coverage` を送る
+   *
+   * @param queries 送る `coverage`
+   */
+  @prd.satisfies(Requirement.PLUGINHOST_REQ6)
+  export fn covered(queries: Query[]): Covered
+    throws Crashed, MalformedOutput
+  {
+    val answers: Reply[];
+    val found: hozo.common.Diagnostic[];
+    for (val query of queries) {
+      val one = queried(query);
       for (val answer of one.answers) {
         answers collect answer;
       }

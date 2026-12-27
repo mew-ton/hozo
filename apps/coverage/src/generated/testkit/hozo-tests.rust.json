@@ -1,0 +1,9 @@
+{
+  "tests": [
+    {"name": "hozo.coverage.wanted/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 94, "end": 101}},
+    {"name": "hozo.coverage.watched/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 104, "end": 111}},
+    {"name": "hozo.coverage.stale/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 114, "end": 121}},
+    {"name": "hozo.coverage.requests/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 124, "end": 131}},
+    {"name": "hozo.coverage.matched/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 134, "end": 141}}
+  ]
+}

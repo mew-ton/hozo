@@ -51,6 +51,7 @@ var decisionOwners = map[string]decisionOwner{
 	"lint":        {"LINT", "apps/lint"},
 	"plugin-host": {"PLUGINHOST", "apps/plugin-host"},
 	"transpile":   {"TRANSPILE", "apps/transpile"},
+	"coverage":    {"COVERAGE", "apps/coverage"},
 }
 
 var (

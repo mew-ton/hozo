@@ -1,0 +1,16 @@
+# Rust 版 hozoc のカバレッジのツールのクレート
+[package]
+name = "hozo-coverage"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hozo-common = { path = "../common" }
+# 生成コードが参照する IR とプラグインプロトコルの型
+hozo-ir = { path = "../../plugins/language/rust" }
+# 生成コードが参照するランタイムと serde
+hozo-runtime = { path = "../../plugins/rust/runtime" }
+serde = "1"
+# テストの対応表の JSON の読み取り
+serde_json = "1"

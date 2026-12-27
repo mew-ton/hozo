@@ -12,6 +12,12 @@ pub trait Ops {
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     /// Effects: hozo.cli.remove, hozo.cli.write
     fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error>;
+
+    /// coverage_analyze は仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせる。テストは、走らせない
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.CoverageUnusable, hozo.cli.TestsNotRun
+    /// Reads: hozo.cli.files, hozo.plugin_host.bodies
+    fn coverage_analyze(&self, input: &CoverageInput) -> Result<CoverageResult, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -163,6 +169,11 @@ pub trait Leaves {
     /// changes は消すファイルと、書くファイルを決める
     fn changes(&self, dirs: &Vec<String>, files: &Vec<hozo_transpile::generated::Written>, previous: &Vec<Record>) -> Result<Changes, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.changes"))
+    }
+
+    /// queries は要求ごとの、`Query`。`Query.plugin` は、`hosts` のうち、名前が `Request.plugin` のもの。並びは、`requests` の順。`hosts` に名前のない要求は、返さない
+    fn queries(&self, requests: &Vec<hozo_coverage::generated::Request>, hosts: &Vec<hozo_plugin_host::generated::Plugin>) -> Result<Vec<hozo_plugin_host::generated::Query>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.queries"))
     }
 }
 
@@ -345,6 +356,40 @@ pub trait HozoConfigOps {
     fn outputs(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>, scoped: &Vec<hozo_config::generated::Scoped>, declared: &Vec<hozo_config::generated::Declared>) -> Result<hozo_config::generated::Outputs, hozo_runtime::Error>;
 }
 
+/// HozoCoverageOps は名前空間 hozo.coverage の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_coverage に渡す。
+pub trait HozoCoverageOps {
+    /// wanted は op hozo.coverage.wanted: 求めるテスト。
+    ///
+    /// 引数:
+    ///   - views: すべての出力
+    ///   - files: 集めたファイル
+    fn wanted(&self, views: &Vec<hozo_ir::generated::OutputView>, files: &Vec<hozo_coverage::generated::Emitted>) -> Result<Vec<hozo_coverage::generated::Wanted>, hozo_runtime::Error>;
+
+    /// watched は op hozo.coverage.watched: 置き場と比べるファイルのパス
+    fn watched(&self, wanted: &Vec<hozo_coverage::generated::Wanted>) -> Result<Vec<String>, hozo_runtime::Error>;
+
+    /// stale は op hozo.coverage.stale: 置き場のファイルが、集めたものと違うことの診断。
+    ///
+    /// 引数:
+    ///   - files: 集めたファイル
+    ///   - placed: 置き場のファイル
+    fn stale(&self, wanted: &Vec<hozo_coverage::generated::Wanted>, files: &Vec<hozo_coverage::generated::Emitted>, placed: &Vec<hozo_coverage::generated::Placed>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// requests は op hozo.coverage.requests: プラグインごとの、リクエスト `coverage`。
+    ///
+    /// 引数:
+    ///   - protocol: IR の版
+    ///   - readers: 起動できるプラグイン
+    fn requests(&self, protocol: &String, wanted: &Vec<hozo_coverage::generated::Wanted>, readers: &Vec<hozo_coverage::generated::Reader>, source: &hozo_coverage::generated::Source) -> Result<hozo_coverage::generated::Asked, hozo_runtime::Error>;
+
+    /// matched は op hozo.coverage.matched: 求めるテストと、応答の突き合わせ。
+    ///
+    /// 引数:
+    ///   - readers: 起動できるプラグイン
+    ///   - shown: カバレッジのファイルの、渡されたとおりのパス
+    fn matched(&self, wanted: &Vec<hozo_coverage::generated::Wanted>, readers: &Vec<hozo_coverage::generated::Reader>, answers: &Vec<hozo_coverage::generated::Answer>, shown: &String) -> Result<hozo_coverage::generated::Matched, hozo_runtime::Error>;
+}
+
 /// HozoLintOps は名前空間 hozo.lint の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_lint に渡す。
 pub trait HozoLintOps {
     /// lint は op hozo.lint.lint: IR を確かめ、規則に反する所を、診断にして返す。並びは、宣言の段（配線 `declarationErrors`）、op の段（配線 `opErrors`）、
@@ -360,6 +405,15 @@ pub trait HozoLintOps {
 
 /// HozoPluginHostOps は名前空間 hozo.plugin_host の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_plugin_host に渡す。
 pub trait HozoPluginHostOps {
+    /// covered は op hozo.plugin_host.covered: プラグインに、カバレッジのファイルを読んでもらう: `coverage` を送る
+    ///
+    /// 引数:
+    ///   - queries: 送る `coverage`
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.plugin_host.bodies
+    fn covered(&self, queries: &Vec<hozo_plugin_host::generated::Query>) -> Result<hozo_plugin_host::generated::Covered, hozo_runtime::Error>;
+
     /// ask は op hozo.plugin_host.ask: プラグインに頼む: 語彙のプラグインに `read` を、トランスパイラのプラグインに `emit` を送る
     ///
     /// 引数:
@@ -397,10 +451,12 @@ pub trait HozoTranspileOps {
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
     pub(super) files: std::rc::Rc<dyn FilesState>,
+    pub(super) analysis: std::rc::Rc<dyn AnalysisCases>,
     pub(super) checks: std::rc::Rc<dyn ChecksCases>,
     pub(super) verdict: std::rc::Rc<dyn VerdictCases>,
     pub(super) hozo_analyzer: std::rc::Rc<dyn HozoAnalyzerOps>,
     pub(super) hozo_config: std::rc::Rc<dyn HozoConfigOps>,
+    pub(super) hozo_coverage: std::rc::Rc<dyn HozoCoverageOps>,
     pub(super) hozo_lint: std::rc::Rc<dyn HozoLintOps>,
     pub(super) hozo_plugin_host: std::rc::Rc<dyn HozoPluginHostOps>,
     pub(super) hozo_transpile: std::rc::Rc<dyn HozoTranspileOps>,
@@ -411,10 +467,12 @@ impl Impl {
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
         files: std::rc::Rc<dyn FilesState>,
+        analysis: std::rc::Rc<dyn AnalysisCases>,
         checks: std::rc::Rc<dyn ChecksCases>,
         verdict: std::rc::Rc<dyn VerdictCases>,
         hozo_analyzer: std::rc::Rc<dyn HozoAnalyzerOps>,
         hozo_config: std::rc::Rc<dyn HozoConfigOps>,
+        hozo_coverage: std::rc::Rc<dyn HozoCoverageOps>,
         hozo_lint: std::rc::Rc<dyn HozoLintOps>,
         hozo_plugin_host: std::rc::Rc<dyn HozoPluginHostOps>,
         hozo_transpile: std::rc::Rc<dyn HozoTranspileOps>,
@@ -422,10 +480,12 @@ impl Impl {
         Impl {
             leaves,
             files,
+            analysis,
             checks,
             verdict,
             hozo_analyzer,
             hozo_config,
+            hozo_coverage,
             hozo_lint,
             hozo_plugin_host,
             hozo_transpile,
@@ -578,11 +638,20 @@ impl Impl {
     pub(crate) fn changes(&self, dirs: &Vec<String>, files: &Vec<hozo_transpile::generated::Written>, previous: &Vec<Record>) -> Result<Changes, hozo_runtime::Error> {
         self.leaves.changes(dirs, files, previous)
     }
+
+    /// queries は要求ごとの、`Query`。`Query.plugin` は、`hosts` のうち、名前が `Request.plugin` のもの。並びは、`requests` の順。`hosts` に名前のない要求は、返さない
+    pub(crate) fn queries(&self, requests: &Vec<hozo_coverage::generated::Request>, hosts: &Vec<hozo_plugin_host::generated::Plugin>) -> Result<Vec<hozo_plugin_host::generated::Query>, hozo_runtime::Error> {
+        self.leaves.queries(requests, hosts)
+    }
 }
 
 impl Ops for Impl {
     fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error> {
         Impl::build(self, input)
+    }
+
+    fn coverage_analyze(&self, input: &CoverageInput) -> Result<CoverageResult, hozo_runtime::Error> {
+        Impl::coverage_analyze(self, input)
     }
 }
 

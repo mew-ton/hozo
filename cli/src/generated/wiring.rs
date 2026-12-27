@@ -309,18 +309,10 @@ impl Impl {
         });
     }
 
-    /// sent は要求を組み立てて、プラグインに送る
-    ///
-    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
-    /// Reads: hozo.plugin_host.bodies
-    pub(crate) fn sent(&self, examined: &Analyzed, spec: &hozo_ir::generated::Spec, plan: &Plan) -> Result<hozo_plugin_host::generated::Outcome, hozo_runtime::Error> {
-        let mut carriers: Vec<hozo_transpile::generated::Carrier> = Vec::new();
+    /// hosts_of は起動できるプラグインを、プラグインの実行に渡す形にする
+    pub(crate) fn hosts_of(&self, plugins: &Vec<hozo_config::generated::Launchable>) -> Result<Vec<hozo_plugin_host::generated::Plugin>, hozo_runtime::Error> {
         let mut hosts: Vec<hozo_plugin_host::generated::Plugin> = Vec::new();
-        for each in plan.plugins.iter() {
-            carriers.push(hozo_transpile::generated::Carrier {
-                plugin: <String>::clone(&each.name),
-                transpilers: <Vec<String>>::clone(&each.transpilers),
-            });
+        for each in plugins.iter() {
             hosts.push(hozo_plugin_host::generated::Plugin {
                 name: <String>::clone(&each.name),
                 manifest: <String>::clone(&each.manifest),
@@ -328,6 +320,22 @@ impl Impl {
                 namespaces: <Vec<String>>::clone(&each.namespaces),
             });
         }
+        return Ok(<Vec<hozo_plugin_host::generated::Plugin>>::clone(&hosts));
+    }
+
+    /// sent は要求を組み立てて、プラグインに送る
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.plugin_host.bodies
+    pub(crate) fn sent(&self, examined: &Analyzed, spec: &hozo_ir::generated::Spec, plan: &Plan) -> Result<hozo_plugin_host::generated::Outcome, hozo_runtime::Error> {
+        let mut carriers: Vec<hozo_transpile::generated::Carrier> = Vec::new();
+        for each in plan.plugins.iter() {
+            carriers.push(hozo_transpile::generated::Carrier {
+                plugin: <String>::clone(&each.name),
+                transpilers: <Vec<String>>::clone(&each.transpilers),
+            });
+        }
+        let hosts: Vec<hozo_plugin_host::generated::Plugin> = self.hosts_of(&plan.plugins)?;
         let requests: Vec<hozo_transpile::generated::Request> = self.hozo_transpile.requests(&spec, &plan.views, &carriers)?;
         let orders: Vec<hozo_plugin_host::generated::Order> = self.ordered(&requests, &hosts)?;
         let files: Vec<String> = self.read_paths(&examined)?;
@@ -350,13 +358,15 @@ impl Impl {
     }
 
     /// answered は診断を、設定と仕様、プラグイン、ファイルの重なりの順に並べて、選んだ出力と合わせる
-    pub(crate) fn answered(&self, checks: &Vec<hozo_common::generated::Diagnostic>, outcome: &hozo_plugin_host::generated::Outcome, collected: &hozo_transpile::generated::Collected, aim: &Aimed) -> Result<Transpiled, hozo_runtime::Error> {
+    pub(crate) fn answered(&self, checks: &Vec<hozo_common::generated::Diagnostic>, outcome: &hozo_plugin_host::generated::Outcome, collected: &hozo_transpile::generated::Collected, aim: &Aimed, plan: &Plan, spec: &hozo_ir::generated::Spec) -> Result<Transpiled, hozo_runtime::Error> {
         let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&checks, &outcome.diagnostics, &collected.diagnostics)?;
         return Ok(Transpiled {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics),
             files: <Vec<hozo_transpile::generated::Written>>::clone(&aim.files),
             views: <Vec<hozo_ir::generated::OutputView>>::clone(&aim.views),
             unknown: <Vec<String>>::clone(&aim.unknown),
+            plugins: <Vec<hozo_config::generated::Launchable>>::clone(&plan.plugins),
+            protocol: <String>::clone(&spec.version),
         });
     }
 
@@ -373,7 +383,7 @@ impl Impl {
         let outcome: hozo_plugin_host::generated::Outcome = self.sent(&examined, &spec, &plan)?;
         let collected: hozo_transpile::generated::Collected = self.gathered(&plan.views, &outcome)?;
         let aim: Aimed = self.aimed(&arguments, &plan, &collected.files, &selected.targets)?;
-        return self.answered(&checks, &outcome, &collected, &aim);
+        return self.answered(&checks, &outcome, &collected, &aim, &plan, &spec);
     }
 
     /// transpiled は解析して、設定と仕様の診断に、error がなければ、プラグインに頼む（配線 `asked`）
@@ -391,6 +401,8 @@ impl Impl {
                 files: Vec::new(),
                 views: Vec::new(),
                 unknown: Vec::new(),
+                plugins: Vec::new(),
+                protocol: String::from(""),
             },
             // Sound
             Checks::Sound => self.asked(&checks, &examined, &loaded, &selected, &arguments)?,
@@ -461,6 +473,131 @@ impl Impl {
             Verdict::Previewed => self.previewed(&result)?,
             // Emitted
             Verdict::Emitted => self.emitted(&result)?,
+        });
+    }
+
+    /// heard はリクエスト `coverage` を、プラグインに送る
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.plugin_host.bodies
+    pub(crate) fn heard(&self, requests: &Vec<hozo_coverage::generated::Request>, plugins: &Vec<hozo_config::generated::Launchable>) -> Result<Heard, hozo_runtime::Error> {
+        let hosts: Vec<hozo_plugin_host::generated::Plugin> = self.hosts_of(&plugins)?;
+        let sendable: Vec<hozo_plugin_host::generated::Query> = self.queries(&requests, &hosts)?;
+        let covered: hozo_plugin_host::generated::Covered = self.hozo_plugin_host.covered(&sendable)?;
+        let mut answers: Vec<hozo_coverage::generated::Answer> = Vec::new();
+        for reply in covered.answers.iter() {
+            answers.push(hozo_coverage::generated::Answer {
+                plugin: <String>::clone(&reply.query.plugin.name),
+                response: <hozo_ir::plugin::CoverageResponse>::clone(&reply.response),
+            });
+        }
+        return Ok(Heard {
+            answers: <Vec<hozo_coverage::generated::Answer>>::clone(&answers),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&covered.diagnostics),
+        });
+    }
+
+    /// compared は求めるテストの出力のファイルを、置き場のものと比べる
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn compared(&self, wanted: &Vec<hozo_coverage::generated::Wanted>, written: &Vec<hozo_transpile::generated::Written>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let files: Vec<hozo_coverage::generated::Emitted> = self.emitted_of(&written)?;
+        let paths: Vec<String> = self.hozo_coverage.watched(&wanted)?;
+        let found: Vec<hozo_coverage::generated::Placed> = self.files.placed(&paths)?;
+        return self.hozo_coverage.stale(&wanted, &files, &found);
+    }
+
+    /// tested はカバレッジのファイルを読んで、プラグインに頼み、求めるテストと突き合わせる
+    ///
+    /// 引数:
+    ///   - coverage: カバレッジのファイルの、渡されたとおりのパス
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.cli.files, hozo.plugin_host.bodies
+    pub(crate) fn tested(&self, wanted: &Vec<hozo_coverage::generated::Wanted>, result: &Transpiled, coverage: &String) -> Result<Tested, hozo_runtime::Error> {
+        let mut readers: Vec<hozo_coverage::generated::Reader> = Vec::new();
+        for each in result.plugins.iter() {
+            readers.push(hozo_coverage::generated::Reader {
+                plugin: <String>::clone(&each.name),
+                transpilers: <Vec<String>>::clone(&each.transpilers),
+                coverage: <bool>::clone(&each.coverage),
+            });
+        }
+        let source: hozo_coverage::generated::Source = self.files.coverage_source(&coverage)?;
+        let asked: hozo_coverage::generated::Asked = self.hozo_coverage.requests(&result.protocol, &wanted, &readers, &source)?;
+        let answered: Heard = self.heard(&asked.requests, &result.plugins)?;
+        let matched: hozo_coverage::generated::Matched = self.hozo_coverage.matched(&wanted, &readers, &answered.answers, &coverage)?;
+        return Ok(Tested {
+            ran: <Vec<String>>::clone(&matched.ran),
+            refused: <Vec<hozo_common::generated::Diagnostic>>::clone(&answered.diagnostics),
+            unread: <Vec<hozo_common::generated::Diagnostic>>::clone(&asked.diagnostics),
+            missed: <Vec<hozo_common::generated::Diagnostic>>::clone(&matched.diagnostics),
+        });
+    }
+
+    /// emitted_of はトランスパイラの返したファイルを、`hozo.coverage` に渡す形にする
+    pub(crate) fn emitted_of(&self, written: &Vec<hozo_transpile::generated::Written>) -> Result<Vec<hozo_coverage::generated::Emitted>, hozo_runtime::Error> {
+        let mut files: Vec<hozo_coverage::generated::Emitted> = Vec::new();
+        for file in written.iter() {
+            files.push(hozo_coverage::generated::Emitted {
+                path: <String>::clone(&file.path),
+                content: <String>::clone(&file.content),
+                dir: <String>::clone(&file.dir),
+            });
+        }
+        return Ok(<Vec<hozo_coverage::generated::Emitted>>::clone(&files));
+    }
+
+    /// sought は求めるテスト
+    pub(crate) fn sought(&self, result: &Transpiled) -> Result<Vec<hozo_coverage::generated::Wanted>, hozo_runtime::Error> {
+        let files: Vec<hozo_coverage::generated::Emitted> = self.emitted_of(&result.files)?;
+        return self.hozo_coverage.wanted(&result.views, &files);
+    }
+
+    /// measured は求めるテストが走ったかを、カバレッジと突き合わせる
+    ///
+    /// 引数:
+    ///   - coverage: カバレッジのファイルの、渡されたとおりのパス
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.cli.files, hozo.plugin_host.bodies
+    pub(crate) fn measured(&self, result: &Transpiled, coverage: &String) -> Result<Measured, hozo_runtime::Error> {
+        let wanted: Vec<hozo_coverage::generated::Wanted> = self.sought(&result)?;
+        let stale: Vec<hozo_common::generated::Diagnostic> = self.compared(&wanted, &result.files)?;
+        let tests: Tested = self.tested(&wanted, &result, &coverage)?;
+        let found: Vec<hozo_common::generated::Diagnostic> = self.in_order(&stale, &tests.unread, &tests.missed)?;
+        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&result.diagnostics, &tests.refused, &found)?;
+        return Ok(Measured {
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics),
+            ran: <Vec<String>>::clone(&tests.ran),
+        });
+    }
+
+    /// coverage_analyze は仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせる。テストは、走らせない
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.CoverageUnusable, hozo.cli.TestsNotRun
+    /// Reads: hozo.cli.files, hozo.plugin_host.bodies
+    pub fn coverage_analyze(&self, input: &CoverageInput) -> Result<CoverageResult, hozo_runtime::Error> {
+        let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
+        let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
+        let selected: Selection = self.selection(&file, &loaded, &input.plugin_path)?;
+        let result: Transpiled = self.transpiled(&loaded, &selected, &Vec::new())?;
+        let done: Measured = self.measured(&result, &input.coverage)?;
+        // match (done.diagnostics by hozo.cli.Analysis)
+        return Ok(match super::classify_analysis(&*self.analysis, &done.diagnostics)? {
+            // Misconfigured
+            Analysis::Misconfigured => return Err(ConfigInvalid { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&done.diagnostics) }.into()),
+            // Failed
+            Analysis::Failed => return Err(CheckFailed { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&done.diagnostics) }.into()),
+            // Unusable
+            Analysis::Unusable => return Err(CoverageUnusable { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&done.diagnostics) }.into()),
+            // NotRun
+            Analysis::NotRun => return Err(TestsNotRun { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&done.diagnostics) }.into()),
+            // Ran
+            Analysis::Ran => CoverageResult {
+                warnings: <Vec<hozo_common::generated::Diagnostic>>::clone(&done.diagnostics),
+                ran: <Vec<String>>::clone(&done.ran),
+            },
         });
     }
 }

@@ -119,6 +119,77 @@ impl Impl {
         });
     }
 
+    /// replied は終了コード 0 で終わった `coverage` の、応答
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput
+    pub(crate) fn replied(&self, query: &Query, ended: &Ended) -> Result<Covered, hozo_runtime::Error> {
+        let response: hozo_ir::plugin::CoverageResponse = self.coverage_response(&query.plugin, &ended)?;
+        let reply: Reply = Reply {
+            query: <Query>::clone(&query),
+            response: <hozo_ir::plugin::CoverageResponse>::clone(&response),
+        };
+        return Ok(Covered {
+            answers: vec![<Reply>::clone(&reply)],
+            diagnostics: Vec::new(),
+        });
+    }
+
+    /// queried は相手一つに `coverage` を送る
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.plugin_host.bodies
+    pub(crate) fn queried(&self, query: &Query) -> Result<Covered, hozo_runtime::Error> {
+        let input: String = self.coverage_request(&query.request)?;
+        let ended: Ended = self.bodies.run(&query.plugin, &input)?;
+        let covered: Covered;
+        // match (ended by hozo.plugin_host.Ending)
+        match super::classify_ending(&*self.ending, &ended)? {
+            // Answered
+            Ending::Answered => {
+                covered = self.replied(&query, &ended)?;
+            }
+            // Refused
+            Ending::Refused => {
+                let refused: hozo_common::generated::Diagnostic = self.refusal(&query.plugin, &ended)?;
+                covered = Covered {
+                    answers: Vec::new(),
+                    diagnostics: vec![<hozo_common::generated::Diagnostic>::clone(&refused)],
+                };
+            }
+            // Broken
+            Ending::Broken => {
+                let reason: String = self.breakage(&ended)?;
+                return Err(Crashed { plugin: <String>::clone(&query.plugin.name), reason: <String>::clone(&reason) }.into());
+            }
+        }
+        return Ok(<Covered>::clone(&covered));
+    }
+
+    /// covered はプラグインに、カバレッジのファイルを読んでもらう: `coverage` を送る
+    ///
+    /// 引数:
+    ///   - queries: 送る `coverage`
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed
+    /// Reads: hozo.plugin_host.bodies
+    pub fn covered(&self, queries: &Vec<Query>) -> Result<Covered, hozo_runtime::Error> {
+        let mut answers: Vec<Reply> = Vec::new();
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for query in queries.iter() {
+            let one: Covered = self.queried(&query)?;
+            for answer in one.answers.iter() {
+                answers.push(<Reply>::clone(&answer));
+            }
+            for mistake in one.diagnostics.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(Covered {
+            answers: <Vec<Reply>>::clone(&answers),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&found),
+        });
+    }
+
     /// ask はプラグインに頼む: 語彙のプラグインに `read` を、トランスパイラのプラグインに `emit` を送る
     ///
     /// 引数:

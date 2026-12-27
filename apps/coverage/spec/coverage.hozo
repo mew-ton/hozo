@@ -1,0 +1,192 @@
+/**
+ * カバレッジ: テストの対応表から、求めるテストを取り出し、カバレッジの「実行された行」と突き合わせる。
+ *
+ * 対応表と、リクエスト `coverage` の約束のオーナーは、`plugins/language/spec/plugin-protocol.hozo` の
+ * `hozo.language.PluginProtocol`。診断 `TESTS_REQ1`〜`TESTS_REQ3` のオーナーは、`main/spec/diagnostics/hozoc.hozo`。
+ */
+namespace hozo.coverage {
+  /** 要求: カバレッジが、満たし続けること */
+  classify Requirement of never {
+    /**
+     * op `wanted` は、求めるテストを返す。並びは、`views` の順、`view.config.transpilers` の順、`files` の順、対応表の
+     * `tests` の順。
+     *
+     * - 出力のトランスパイラの対応表は、`Emitted.dir` が `view.config.dir` で、`Emitted.path` の最後の要素が
+     *   `hozo-tests.<トランスパイラの名前>.json` のファイル。
+     * - `Wanted.file` は、対応表の `file` を畳んだもの: `\` を `/` に替え、空の要素と `.` を除き、`..` は、前の要素（`..` を除く）と消し合う。
+     * - 読むのは、`tests` の要素のうち、`name` と `file` が文字列で、`lines` の `start` と `end` が整数のもの。ほかの要素と、
+     *   `tests` が配列でない対応表は、飛ばす。
+     */
+    COVERAGE_REQ1;
+
+    /**
+     * op `watched` は、置き場と比べるファイルのパスを返す: 求めるテストの `map` と `file`。同じパスは、一つで、並びは、
+     * バイトの並びの小さい順。
+     *
+     * op `stale` は、`files` の順に、`watched` のパスのファイルを、`placed` の同じパスのものと比べ、次に当たれば、ファイルごとに、
+     * error の診断 `TESTS_REQ2` にする。診断の `file` は、そのパス。範囲は、持たない。
+     *
+     * | 置き場のファイル | メッセージ |
+     * |---|---|
+     * | `placed` にないか、`found` が偽 | `<path> が、置き場にない（hozoc build をやり直して、テストを走らせ直す）` |
+     * | `content` がないか、`Emitted.content` と違う | `置き場の <path> が、今の仕様から集めたものと違う（hozoc build をやり直して、テストを走らせ直す）` |
+     */
+    COVERAGE_REQ2;
+
+    /**
+     * op `requests` は、プラグインごとのリクエスト `coverage` を返す。プラグインは、求めるテストの出力のベース
+     * （`Wanted.config.base`）を提供するもの。並びは、`Wanted.config.index` の小さい順に見て、最初に現れた順。
+     *
+     * - カバレッジのファイルの中身（`Source.content`）がなければ、リクエストを作らず、error の診断 `TESTS_REQ3` 一つだけにする。
+     *   メッセージは、`Source.failure` があれば `カバレッジのファイル <shown> を読めない: <failure>`、なければ
+     *   `カバレッジのファイル <shown> が、UTF-8 の文字列でない`。求めるテストが一つもなければ、この診断も、ない。
+     * - `[coverage] enabled` でないプラグイン（`Reader.coverage` が偽）には、リクエストを作らず、プラグインごとに、error の診断
+     *   `TESTS_REQ3` にする。メッセージは、
+     *   `基底のプラグイン <名前> は、カバレッジを読めない（マニフェストの [coverage] enabled が true でない）`。
+     * - `protocol` は、渡されたもの。`coverage` は、`Source.path` と `Source.content`。`files` は、そのプラグインのテストの `file`。同じものは、一つで、バイトの並びの
+     *   小さい順。`outputs` は、そのプラグインのテストの `config`。`dir` の同じものは、一つで、`index` の小さい順
+     *   （同じ `index` は、求めるテストの順）。
+     * - ベースを提供するプラグインが `readers` にないテストは、見ない。
+     * - 診断の `file` は、`Source.shown`。範囲は、持たない。
+     */
+    COVERAGE_REQ3;
+
+    /**
+     * op `matched` は、求めるテストを、応答と突き合わせる。
+     *
+     * `recognized` が偽の応答があれば、応答ごとに、error の診断 `TESTS_REQ3` にする。メッセージは、
+     * `基底のプラグイン <名前> は、カバレッジのファイル <shown> を、読める形と認めなかった`。`file` は、`shown`。範囲は、持たない。
+     *
+     * どの応答も `recognized` が真で、どのテストにも、ベースを提供するプラグインの応答があれば、求めるテストごとに、その応答の
+     * `files` のうち、`path` が `Wanted.file` のものを見る。それ以外は、`ran` も、ほかの診断も、空。
+     *
+     * | 応答の、そのファイル | 結果 |
+     * |---|---|
+     * | `lines` のどれかが、`Wanted.lines` と、一行でも重なる | `ran` に、`<トランスパイラの名前>: <テストの名前>` |
+     * | あるが、重ならない | 診断 `TESTS_REQ1`。`求めるテスト <名前> が、走っていない（カバレッジが、<file> の <start>〜<end> 行目を、実行済みと言っていない）` |
+     * | ない | 診断 `TESTS_REQ1`。`求めるテスト <名前> が、走ったと確かめられない（カバレッジが、ファイル <file> を測っていない）` |
+     *
+     * - `<名前>` は、`<トランスパイラの名前>: <テストの名前>`。
+     * - 診断 `TESTS_REQ1` は、error。`file` は、`Wanted.file`。範囲は、始まりも終わりも、`Wanted.lines.start` の行の、1 列。
+     */
+    COVERAGE_REQ4;
+  }
+
+  /** 集めたファイル一つ */
+  export model Emitted {
+    /** プロジェクトのルートからの相対パス */
+    path: string;
+    content: string;
+    /** そのファイルを返した出力の置き場 */
+    dir: string;
+  }
+
+  /** 求めるテスト一つ */
+  export model Wanted {
+    transpiler: string;
+    /** テストの名前 */
+    name: string;
+    /** テストのあるファイル。プロジェクトのルートからの相対パス */
+    file: string;
+    lines: language.plugin.LineRange;
+    /** 対応表のファイルのパス */
+    map: string;
+    /** 対応表を返した出力の設定 */
+    config: language.ir.NamespaceConfig;
+  }
+
+  /** 置き場のファイル一つ */
+  export model Placed {
+    path: string;
+    /** ファイルがある */
+    found: boolean;
+    /** 中身。UTF-8 でなければ、ない */
+    content: string?;
+  }
+
+  /** プラグイン一つと、そのトランスパイラ */
+  export model Reader {
+    /** プラグインの名前 */
+    plugin: string;
+    transpilers: string[];
+    /** マニフェストの `[coverage] enabled` */
+    coverage: boolean;
+  }
+
+  /** カバレッジのファイル */
+  export model Source {
+    /** 渡されたとおりのパス */
+    shown: string;
+    /** 絶対パス */
+    path: string;
+    /** 中身。読めないか、UTF-8 でなければ、ない */
+    content: string?;
+    /** 読めなかった理由。読めたら、ない */
+    failure: string?;
+  }
+
+  /** プラグイン一つに送る、リクエスト `coverage` */
+  export model Request {
+    plugin: string;
+    request: language.plugin.CoverageRequest;
+  }
+
+  /** op `requests` が返すもの */
+  export model Asked {
+    requests: Request[];
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /** リクエスト `coverage` 一つと、その応答 */
+  export model Answer {
+    plugin: string;
+    response: language.plugin.CoverageResponse;
+  }
+
+  /** op `matched` が返すもの */
+  export model Matched {
+    /** 走ったテスト。求めるテストの順 */
+    ran: string[];
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /**
+   * 求めるテスト。
+   *
+   * @param views すべての出力
+   * @param files 集めたファイル
+   */
+  @prd.satisfies(Requirement.COVERAGE_REQ1)
+  export fn wanted(views: language.ir.OutputView[], files: Emitted[]): Wanted[];
+
+  /** 置き場と比べるファイルのパス */
+  @prd.satisfies(Requirement.COVERAGE_REQ2)
+  export fn watched(wanted: Wanted[]): string[];
+
+  /**
+   * 置き場のファイルが、集めたものと違うことの診断。
+   *
+   * @param files 集めたファイル
+   * @param placed 置き場のファイル
+   */
+  @prd.satisfies(Requirement.COVERAGE_REQ2)
+  export fn stale(wanted: Wanted[], files: Emitted[], placed: Placed[]): hozo.common.Diagnostic[];
+
+  /**
+   * プラグインごとの、リクエスト `coverage`。
+   *
+   * @param protocol IR の版
+   * @param readers 起動できるプラグイン
+   */
+  @prd.satisfies(Requirement.COVERAGE_REQ3)
+  export fn requests(protocol: string, wanted: Wanted[], readers: Reader[], source: Source): Asked;
+
+  /**
+   * 求めるテストと、応答の突き合わせ。
+   *
+   * @param readers 起動できるプラグイン
+   * @param shown カバレッジのファイルの、渡されたとおりのパス
+   */
+  @prd.satisfies(Requirement.COVERAGE_REQ4)
+  export fn matched(wanted: Wanted[], readers: Reader[], answers: Answer[], shown: string): Matched;
+}

@@ -12,6 +12,7 @@ const PROJECTS: &[&str] = &[
     "apps/analyzer",
     "apps/common",
     "apps/config",
+    "apps/coverage",
     "apps/lint",
     "apps/plugin-host",
     "apps/transpile",

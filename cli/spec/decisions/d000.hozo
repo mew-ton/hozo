@@ -421,7 +421,7 @@ namespace hozo.decisions.hozoc {
      * - 求めるテストの取り出しと、突き合わせは、ツール `apps/coverage`（名前空間 `hozo.coverage`）の op。
      * - ファイルを読むのは、コマンドラインの `read`。カバレッジのファイルは、絶対パスでも渡せ、UTF-8 でなければ、診断
      *   `TESTS_REQ3`: 状態 `hozo.cli.files` の今の読み方（相対パス、UTF-8）に、足す。
-     * - リクエスト `coverage` は、op `hozo.plugin_host.ask` の要求に足す（入口は、一つのまま: 決定 PLUGINHOST_ADR1）。
+     * - リクエスト `coverage` の送り方は、決定案 PLUGINHOST_ADR3（承認待ち）が言う: `ask` とは別の入口 `hozo.plugin_host.covered`。
      *   マニフェストの `[coverage] enabled` は、`apps/config` が、起動できるプラグイン（`Launchable`）に持たせる。
      * - 終わり方は、`build` の分類 `Verdict` とは別の分類にする: 対象が、違う（`--no-emit` も、`--dry-run` も、引数も、ない）。
      *

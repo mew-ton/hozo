@@ -224,6 +224,20 @@ pub struct ChangesCase {
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Changes, hozo_runtime::Error>)>>,
 }
 
+/// QueriesCases は、op hozo.cli.queries の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait QueriesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> QueriesCase;
+}
+
+/// QueriesCase は、op hozo.cli.queries の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct QueriesCase {
+    pub requests: Vec<hozo_coverage::generated::Request>,
+    pub hosts: Vec<hozo_plugin_host::generated::Plugin>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_plugin_host::generated::Query>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -242,6 +256,7 @@ pub trait LeafCases {
     fn project_configs(&self) -> &dyn ProjectConfigsCases;
     fn output_dirs(&self) -> &dyn OutputDirsCases;
     fn changes(&self) -> &dyn ChangesCases;
+    fn queries(&self) -> &dyn QueriesCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -391,6 +406,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.cli.changes/OK", || {
         let k = c.changes().ok();
         let got = leaves.changes(&k.dirs, &k.files, &k.previous);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.cli.queries/OK", || {
+        let k = c.queries().ok();
+        let got = leaves.queries(&k.requests, &k.hosts);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

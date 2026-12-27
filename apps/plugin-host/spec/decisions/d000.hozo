@@ -1,9 +1,9 @@
-// 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定の記録（PLUGINHOST_ADR1〜PLUGINHOST_ADR2）。名前空間 hozo.decisions.plugin_host。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定の記録（PLUGINHOST_ADR1〜PLUGINHOST_ADR3）。名前空間 hozo.decisions.plugin_host。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.plugin_host {
-  /** 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定。PLUGINHOST_ADR1〜PLUGINHOST_ADR2 */
+  /** 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定。PLUGINHOST_ADR1〜PLUGINHOST_ADR3 */
   export classify Decision000 of never {
     /**
      * `apps/plugin-host` は、プラグインとのやり取りだけを持ち、入口は op `hozo.plugin_host.ask` 一つにする。
@@ -42,5 +42,17 @@ namespace hozo.decisions.plugin_host {
      */
     @adr.accepted
     PLUGINHOST_ADR2;
+
+    /**
+     * リクエスト `coverage` は、op `ask` とは別の入口 `hozo.plugin_host.covered` で送る。
+     *
+     * @adr.context `coverage` の要求（実行された行を知りたいファイル）は、`emit` の応答の、テストの対応表から決まる。op `ask` は、
+     *   `emit` の要求を、`read` を送る前に受け取る（決定 PLUGINHOST_ADR1）ので、`coverage` の要求を、一緒には受け取れない。
+     * @adr.consequence 入口は、二つになる。`read` と `emit` を送る順の決まりは、`ask` で閉じたまま。
+     * @adr.alternative `ask` に、応答から `coverage` の要求を作る仕事を持たせる: テストの対応表を読むことが、`apps/plugin-host` に入る
+     */
+    @adr.proposed
+    @adr.amends(Decision000.PLUGINHOST_ADR1)
+    PLUGINHOST_ADR3;
   }
 }

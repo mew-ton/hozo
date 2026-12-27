@@ -1,4 +1,4 @@
-//! 結果と例外のテキスト表示（CLI_REQ13）。
+//! 結果と例外のテキスト表示（CLI_REQ13、CLI_REQ23）。
 
 use std::io::{Result, Write};
 
@@ -6,12 +6,15 @@ use hozo_common::generated::Diagnostic;
 use hozo_runtime::cli::{Failure, Presenter, Shown};
 
 use crate::diagnostics::is_error;
-use crate::generated::{BuildResult, CheckFailed, ConfigInvalid, UnknownNamespace};
+use crate::generated::{
+    BuildResult, CheckFailed, ConfigInvalid, CoverageResult, CoverageUnusable, TestsNotRun,
+    UnknownNamespace,
+};
 
 pub(crate) struct Text;
 
 impl Presenter for Text {
-    /// 成功結果の warning と件数行、書いたファイルと消したファイルの行を出す。
+    /// 成功結果の warning と件数行、その後ろに、結果ごとの行を出す。
     fn present(
         &self,
         w: &mut dyn Write,
@@ -19,7 +22,15 @@ impl Presenter for Text {
         _: Option<&dyn Shown>,
         result: Option<&dyn Shown>,
     ) -> Result<()> {
-        let Some(result) = result.and_then(|r| r.as_any().downcast_ref::<BuildResult>()) else {
+        let shown = result.map(|r| r.as_any());
+        if let Some(result) = shown.and_then(|r| r.downcast_ref::<CoverageResult>()) {
+            report(w, &result.warnings)?;
+            for name in &result.ran {
+                writeln!(w, "ran: {name}")?;
+            }
+            return Ok(());
+        }
+        let Some(result) = shown.and_then(|r| r.downcast_ref::<BuildResult>()) else {
             return Ok(());
         };
         report(w, &result.warnings)?;
@@ -43,6 +54,10 @@ impl Presenter for Text {
         if let Some(e) = failure.error.downcast_ref::<ConfigInvalid>() {
             report(w, &e.diagnostics)
         } else if let Some(e) = failure.error.downcast_ref::<CheckFailed>() {
+            report(w, &e.diagnostics)
+        } else if let Some(e) = failure.error.downcast_ref::<CoverageUnusable>() {
+            report(w, &e.diagnostics)
+        } else if let Some(e) = failure.error.downcast_ref::<TestsNotRun>() {
             report(w, &e.diagnostics)
         } else if let Some(e) = failure.error.downcast_ref::<UnknownNamespace>() {
             let names = e.names.join("、");

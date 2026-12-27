@@ -8,6 +8,7 @@ use std::path::{Component, Path, PathBuf};
 use glob::{MatchOptions, Pattern};
 use hozo_common::generated::SourceFile;
 use hozo_config::generated::{Imported, VocabularyFile};
+use hozo_coverage::generated::{Placed, Source};
 use hozo_runtime::Error;
 
 use crate::emitting::{beneath, RECORD};
@@ -176,7 +177,44 @@ fn walk(dir: &Path, prefix: &str, depth: Option<usize>, paths: &mut Vec<String>)
     Ok(())
 }
 
+/// 読めなかった理由の綴り。
+fn reason(e: &io::Error) -> String {
+    if e.kind() == io::ErrorKind::NotFound {
+        "no such file or directory".to_string()
+    } else {
+        e.to_string()
+    }
+}
+
 impl FilesState for Files {
+    fn placed(&self, paths: &Vec<String>) -> Result<Vec<Placed>, Error> {
+        let place = |path: &String| {
+            let at = self.root.join(path);
+            let found = fs::symlink_metadata(&at).is_ok_and(|meta| meta.is_file());
+            let bytes = if found { fs::read(&at).ok() } else { None };
+            Placed {
+                path: path.clone(),
+                found,
+                content: bytes.and_then(|bytes| String::from_utf8(bytes).ok()),
+            }
+        };
+        Ok(paths.iter().map(place).collect())
+    }
+
+    fn coverage_source(&self, path: &String) -> Result<Source, Error> {
+        let at = self.root.join(path);
+        let (content, failure) = match fs::read(&at) {
+            Ok(bytes) => (String::from_utf8(bytes).ok(), None),
+            Err(e) => (None, Some(reason(&e))),
+        };
+        Ok(Source {
+            shown: path.clone(),
+            path: at.to_string_lossy().into_owned(),
+            content,
+            failure,
+        })
+    }
+
     fn recorded(&self, dirs: &Vec<String>) -> Result<Vec<Record>, Error> {
         let record = |dir: &String| {
             let listed = fs::read_to_string(self.root.join(dir).join(RECORD)).ok();

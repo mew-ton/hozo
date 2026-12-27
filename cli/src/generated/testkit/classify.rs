@@ -97,3 +97,60 @@ pub fn run_verdict(cases: &dyn crate::generated::VerdictCases, x: &dyn VerdictEx
     });
     s.finish();
 }
+
+/// AnalysisExamples は、分類 hozo.cli.Analysis の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait AnalysisExamples {
+    /// misconfigured は、ケース Misconfigured に当たる値。
+    fn misconfigured(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    /// failed は、ケース Failed に当たる値。
+    fn failed(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    /// unusable は、ケース Unusable に当たる値。
+    fn unusable(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    /// not_run は、ケース NotRun に当たる値。
+    fn not_run(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    /// ran は、ケース Ran に当たる値。
+    fn ran(&self) -> Vec<hozo_common::generated::Diagnostic>;
+}
+
+/// run_analysis は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_analysis に渡し、そのケースになることを確かめる。
+pub fn run_analysis(cases: &dyn crate::generated::AnalysisCases, x: &dyn AnalysisExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.cli.Analysis/Misconfigured", || {
+        match crate::generated::classify_analysis(cases, &x.misconfigured()) {
+            Ok(crate::generated::Analysis::Misconfigured) => {}
+            Ok(kind) => panic!("want case Misconfigured, got {}", kind.name()),
+            Err(err) => panic!("want case Misconfigured, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Analysis/Failed", || {
+        match crate::generated::classify_analysis(cases, &x.failed()) {
+            Ok(crate::generated::Analysis::Failed) => {}
+            Ok(kind) => panic!("want case Failed, got {}", kind.name()),
+            Err(err) => panic!("want case Failed, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Analysis/Unusable", || {
+        match crate::generated::classify_analysis(cases, &x.unusable()) {
+            Ok(crate::generated::Analysis::Unusable) => {}
+            Ok(kind) => panic!("want case Unusable, got {}", kind.name()),
+            Err(err) => panic!("want case Unusable, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Analysis/NotRun", || {
+        match crate::generated::classify_analysis(cases, &x.not_run()) {
+            Ok(crate::generated::Analysis::NotRun) => {}
+            Ok(kind) => panic!("want case NotRun, got {}", kind.name()),
+            Err(err) => panic!("want case NotRun, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Analysis/Ran", || {
+        match crate::generated::classify_analysis(cases, &x.ran()) {
+            Ok(crate::generated::Analysis::Ran) => {}
+            Ok(kind) => panic!("want case Ran, got {}", kind.name()),
+            Err(err) => panic!("want case Ran, got error {}", err),
+        }
+    });
+    s.finish();
+}

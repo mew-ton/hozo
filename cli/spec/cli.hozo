@@ -174,6 +174,39 @@ namespace hozo.cli {
      * トランスパイラの返したファイルのパスを、辞書順に入れる。記録は、読まず、`removed` は、空。
      */
     CLI_REQ21;
+
+    /**
+     * `hozoc coverage-analyze --coverage <ファイル>` は、配線 `coverageAnalyze` の流れ（決定 CLI_ADR23）: `build` と同じに、診断と、
+     * すべての出力のファイルを得て（配線 `transpiled`。引数は、ない）、求めるテストが走ったかを、カバレッジと突き合わせる
+     * （配線 `measured`）。ファイルは、書かない。
+     *
+     * - 求めるテストは、`hozo.coverage.wanted` が、トランスパイラの返したファイルから取り出す。
+     * - 置き場と比べるファイル（`hozo.coverage.watched`）を読んで（read `placed`）、`hozo.coverage.stale` が、診断にする。
+     * - カバレッジのファイルを読んで（read `coverageSource`）、`hozo.coverage.requests` が、プラグインごとのリクエスト
+     *   `coverage` を作り、`hozo.plugin_host.covered` が、送る（葉 `queries`）。
+     * - 応答を、`hozo.coverage.matched` が、求めるテストと突き合わせる。
+     * - 診断は、`build` と同じ診断、プラグインが断った診断、ここまでの `hozo.coverage` の診断を、葉 `inOrder` で並べたもの。
+     * - 設定と仕様の診断に error があれば、プラグインに頼まない（`Requirement.CLI_REQ17`）ので、求めるテストは、ない。
+     */
+    CLI_REQ22;
+
+    /**
+     * `coverage-analyze` の終わり方は、診断で決まる。表の上の行が、先。
+     *
+     * | 分類 `Analysis` の対象 | ケース | 終わり方 |
+     * |---|---|---|
+     * | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
+     * | error の診断のうち、コードが `TESTS_REQ` で始まらないものがある | `Failed` | 例外 `CheckFailed` |
+     * | error の診断のうち、コードが `TESTS_REQ2` か `TESTS_REQ3` のものがある | `Unusable` | 例外 `CoverageUnusable` |
+     * | error の診断がある | `NotRun` | 例外 `TestsNotRun` |
+     * | 上のどれでもない | `Ran` | 成功 |
+     *
+     * フラグ `--coverage` がなければ、使い方の誤り（終了コード 64）。
+     *
+     * 診断の行と、件数の行は、`Requirement.CLI_REQ13` と同じ。成功なら、件数の行の後ろに、走ったテストごとに `ran: <名前>` の行を出す。例外
+     * `CoverageUnusable`、`TestsNotRun` の出す先は、標準エラー。
+     */
+    CLI_REQ23;
   }
 
   /** 設定に誤りがある */
@@ -187,6 +220,14 @@ namespace hozo.cli {
   /** 名前空間の引数に、出力を選ばないものがある */
   @cli.exitCode(64)
   export exception UnknownNamespace(names: string[]);
+
+  /** カバレッジを、求めるテストと突き合わせられない（`TESTS_REQ2`、`TESTS_REQ3`） */
+  @cli.exitCode(5)
+  export exception CoverageUnusable(diagnostics: hozo.common.Diagnostic[]);
+
+  /** 求めるテストのうち、走ったと確かめられないものがある（`TESTS_REQ1`） */
+  @cli.exitCode(4)
+  export exception TestsNotRun(diagnostics: hozo.common.Diagnostic[]);
 
   /** build の入力 */
   export model BuildInput {
@@ -248,6 +289,8 @@ namespace hozo.cli {
 
   /**
    * 作業ディレクトリから、相対パスで指す、普通のファイル。名前か中身が UTF-8 でないファイルは、未決: #732
+   *
+   * カバレッジのファイルと、置き場のファイルの読み方は、read `coverageSource` と `placed` が言う。
    */
   state files: list<hozo.common.SourceFile>;
 
@@ -345,7 +388,7 @@ namespace hozo.cli {
   /**
    * 三つの診断の並びを、この順につないで、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
    */
-  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ17)
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ17, Requirement.CLI_REQ22)
   fn inOrder(
     first: hozo.common.Diagnostic[],
     second: hozo.common.Diagnostic[],
@@ -779,6 +822,10 @@ namespace hozo.cli {
     views: language.ir.OutputView[];
     /** `Aimed.unknown` */
     unknown: string[];
+    /** `Plan.plugins`。プラグインに頼まなければ、空 */
+    plugins: hozo.config.Launchable[];
+    /** IR の版。プラグインに頼まなければ、空 */
+    protocol: string;
   }
 
   /**
@@ -892,17 +939,26 @@ namespace hozo.cli {
     return { version: program.version, namespaces: plan.namespaces, program: program };
   }
 
+  /** 起動できるプラグインを、プラグインの実行に渡す形にする */
+  @prd.satisfies(Requirement.CLI_REQ17, Requirement.CLI_REQ22)
+  fn hostsOf(plugins: hozo.config.Launchable[]): hozo.plugin_host.Plugin[] {
+    val hosts: hozo.plugin_host.Plugin[];
+    for (val each of plugins) {
+      hosts collect { name: each.name, manifest: each.manifest, wasm: each.wasm, namespaces: each.namespaces };
+    }
+    return hosts;
+  }
+
   /** 要求を組み立てて、プラグインに送る */
   @prd.satisfies(Requirement.CLI_REQ17)
   fn sent(examined: Analyzed, spec: language.ir.Spec, plan: Plan): hozo.plugin_host.Outcome
     throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput
   {
     val carriers: hozo.transpile.Carrier[];
-    val hosts: hozo.plugin_host.Plugin[];
     for (val each of plan.plugins) {
       carriers collect { plugin: each.name, transpilers: each.transpilers };
-      hosts collect { name: each.name, manifest: each.manifest, wasm: each.wasm, namespaces: each.namespaces };
     }
+    val hosts = hostsOf(plan.plugins);
     val requests = hozo.transpile.requests(spec, plan.views, carriers);
     val orders = ordered(requests, hosts);
     val files = readPaths(examined);
@@ -927,10 +983,19 @@ namespace hozo.cli {
     checks: hozo.common.Diagnostic[],
     outcome: hozo.plugin_host.Outcome,
     collected: hozo.transpile.Collected,
-    aim: Aimed
+    aim: Aimed,
+    plan: Plan,
+    spec: language.ir.Spec
   ): Transpiled {
     val diagnostics = inOrder(checks, outcome.diagnostics, collected.diagnostics);
-    return { diagnostics: diagnostics, files: aim.files, views: aim.views, unknown: aim.unknown };
+    return {
+      diagnostics: diagnostics,
+      files: aim.files,
+      views: aim.views,
+      unknown: aim.unknown,
+      plugins: plan.plugins,
+      protocol: spec.version
+    };
   }
 
   /**
@@ -953,7 +1018,7 @@ namespace hozo.cli {
     val outcome = sent(examined, spec, plan);
     val collected = gathered(plan.views, outcome);
     val aim = aimed(arguments, plan, collected.files, selected.targets);
-    return answered(checks, outcome, collected, aim);
+    return answered(checks, outcome, collected, aim, plan, spec);
   }
 
   /** 解析して、設定と仕様の診断に、error がなければ、プラグインに頼む（配線 `asked`） */
@@ -964,7 +1029,7 @@ namespace hozo.cli {
     val examined = analyzed(loaded, selected);
     val checks = inOrder(loaded.diagnostics, selected.diagnostics, examined.diagnostics);
     return match (checks by Checks) {
-      Broken => { diagnostics: checks, files: [], views: [], unknown: [] };
+      Broken => { diagnostics: checks, files: [], views: [], unknown: [], plugins: [], protocol: "" };
       Sound => asked(checks, examined, loaded, selected, arguments);
     };
   }
@@ -1077,6 +1142,184 @@ namespace hozo.cli {
       Checked => { warnings: result.diagnostics, written: [], removed: [] };
       Previewed => previewed(result);
       Emitted => emitted(result);
+    };
+  }
+
+  // ---- カバレッジと突き合わせる ----
+
+  /** coverage-analyze の入力 */
+  export model CoverageInput {
+    /** テストを走らせたときに取った、カバレッジのファイル（作業ディレクトリからの相対パスか、絶対パス） */
+    @cli.flag("coverage") @cli.required coverage: string;
+    /** プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける */
+    @cli.env("HOZO_PLUGIN_PATH") pluginPath: string?;
+  }
+
+  /** 求めるテストが、すべて走った coverage-analyze の結果 */
+  export model CoverageResult {
+    /** warning の診断 */
+    warnings: hozo.common.Diagnostic[];
+    /** 走ったテスト（`<トランスパイラの名前>: <テストの名前>`）。求めるテストの順 */
+    ran: string[];
+  }
+
+  /** `coverage-analyze` の診断の並びの、終わり方（`Requirement.CLI_REQ23`） */
+  classify Analysis of hozo.common.Diagnostic[] {
+    /** 設定か、マニフェストに、誤りがある */
+    Misconfigured;
+    /** 仕様に、誤りがある */
+    Failed;
+    /** カバレッジを、求めるテストと突き合わせられない */
+    Unusable;
+    /** 走ったと確かめられないテストがある */
+    NotRun;
+    /** 求めるテストが、すべて走った */
+    Ran;
+  }
+
+  /**
+   * 置き場のファイル。並びは、`paths` の順。普通のファイルがなければ、`found` が偽
+   *
+   * @param paths 作業ディレクトリからの相対パス
+   */
+  read fn placed(paths: string[]): hozo.coverage.Placed[] reads files;
+
+  /**
+   * カバレッジのファイル。`Source.path` は、絶対パス: `path` が相対パスなら、作業ディレクトリにつないだもの
+   *
+   * 読めなければ、`Source.failure` は、ファイルがなければ、`no such file or directory`。ほかは、OS の言う理由。
+   *
+   * @param path 作業ディレクトリからの相対パスか、絶対パス
+   */
+  read fn coverageSource(path: string): hozo.coverage.Source reads files;
+
+  /** 要求ごとの、`Query`。`Query.plugin` は、`hosts` のうち、名前が `Request.plugin` のもの。並びは、`requests` の順。`hosts` に名前のない要求は、返さない */
+  @prd.satisfies(Requirement.CLI_REQ22)
+  fn queries(requests: hozo.coverage.Request[], hosts: hozo.plugin_host.Plugin[]): hozo.plugin_host.Query[];
+
+  /** プラグインが、カバレッジのファイルから読んだもの */
+  model Heard {
+    answers: hozo.coverage.Answer[];
+    /** プラグインが断った診断 */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /** リクエスト `coverage` を、プラグインに送る */
+  @prd.satisfies(Requirement.CLI_REQ22)
+  fn heard(requests: hozo.coverage.Request[], plugins: hozo.config.Launchable[]): Heard
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput
+  {
+    val hosts = hostsOf(plugins);
+    val sendable = queries(requests, hosts);
+    val covered = hozo.plugin_host.covered(sendable);
+    val answers: hozo.coverage.Answer[];
+    for (val reply of covered.answers) {
+      answers collect { plugin: reply.query.plugin.name, response: reply.response };
+    }
+    return { answers: answers, diagnostics: covered.diagnostics };
+  }
+
+  /** 求めるテストの出力のファイルを、置き場のものと比べる */
+  @prd.satisfies(Requirement.CLI_REQ22)
+  fn compared(wanted: hozo.coverage.Wanted[], written: hozo.transpile.Written[]): hozo.common.Diagnostic[] {
+    val files = emittedOf(written);
+    val paths = hozo.coverage.watched(wanted);
+    val found = placed(paths);
+    return hozo.coverage.stale(wanted, files, found);
+  }
+
+  /** 配線 `tested` が返すもの */
+  model Tested {
+    /** 走ったテスト */
+    ran: string[];
+    /** プラグインが断った診断 */
+    refused: hozo.common.Diagnostic[];
+    /** `hozo.coverage.requests` の診断 */
+    unread: hozo.common.Diagnostic[];
+    /** `hozo.coverage.matched` の診断 */
+    missed: hozo.common.Diagnostic[];
+  }
+
+  /**
+   * カバレッジのファイルを読んで、プラグインに頼み、求めるテストと突き合わせる
+   *
+   * @param coverage カバレッジのファイルの、渡されたとおりのパス
+   */
+  @prd.satisfies(Requirement.CLI_REQ22)
+  fn tested(wanted: hozo.coverage.Wanted[], result: Transpiled, coverage: string): Tested
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput
+  {
+    val readers: hozo.coverage.Reader[];
+    for (val each of result.plugins) {
+      readers collect { plugin: each.name, transpilers: each.transpilers, coverage: each.coverage };
+    }
+    val source = coverageSource(coverage);
+    val asked = hozo.coverage.requests(result.protocol, wanted, readers, source);
+    val answered = heard(asked.requests, result.plugins);
+    val matched = hozo.coverage.matched(wanted, readers, answered.answers, coverage);
+    return { ran: matched.ran, refused: answered.diagnostics, unread: asked.diagnostics, missed: matched.diagnostics };
+  }
+
+  /** トランスパイラの返したファイルを、`hozo.coverage` に渡す形にする */
+  @prd.satisfies(Requirement.CLI_REQ22)
+  fn emittedOf(written: hozo.transpile.Written[]): hozo.coverage.Emitted[] {
+    val files: hozo.coverage.Emitted[];
+    for (val file of written) {
+      files collect { path: file.path, content: file.content, dir: file.dir };
+    }
+    return files;
+  }
+
+  /** 求めるテスト */
+  @prd.satisfies(Requirement.CLI_REQ22)
+  fn sought(result: Transpiled): hozo.coverage.Wanted[] {
+    val files = emittedOf(result.files);
+    return hozo.coverage.wanted(result.views, files);
+  }
+
+  /** 配線 `measured` が返すもの */
+  model Measured {
+    /** `build` と同じ診断、プラグインが断った診断、`hozo.coverage` の診断 */
+    diagnostics: hozo.common.Diagnostic[];
+    /** 走ったテスト */
+    ran: string[];
+  }
+
+  /**
+   * 求めるテストが走ったかを、カバレッジと突き合わせる
+   *
+   * @param coverage カバレッジのファイルの、渡されたとおりのパス
+   */
+  @prd.satisfies(Requirement.CLI_REQ22)
+  fn measured(result: Transpiled, coverage: string): Measured
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput
+  {
+    val wanted = sought(result);
+    val stale = compared(wanted, result.files);
+    val tests = tested(wanted, result, coverage);
+    val found = inOrder(stale, tests.unread, tests.missed);
+    val diagnostics = inOrder(result.diagnostics, tests.refused, found);
+    return { diagnostics: diagnostics, ran: tests.ran };
+  }
+
+  /** 仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせる。テストは、走らせない */
+  @cli.command("coverage-analyze")
+  @prd.satisfies(Requirement.CLI_REQ22, Requirement.CLI_REQ23)
+  export fn coverageAnalyze(input: CoverageInput): CoverageResult
+    throws ConfigInvalid, CheckFailed, CoverageUnusable, TestsNotRun
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput
+  {
+    val file = configFile();
+    val loaded = hozo.config.load(file);
+    val selected = selection(file, loaded, input.pluginPath);
+    val result = transpiled(loaded, selected, []);
+    val done = measured(result, input.coverage);
+    return match (done.diagnostics by Analysis) {
+      Misconfigured => throw ConfigInvalid(done.diagnostics);
+      Failed => throw CheckFailed(done.diagnostics);
+      Unusable => throw CoverageUnusable(done.diagnostics);
+      NotRun => throw TestsNotRun(done.diagnostics);
+      Ran => { warnings: done.diagnostics, ran: done.ran };
     };
   }
 }

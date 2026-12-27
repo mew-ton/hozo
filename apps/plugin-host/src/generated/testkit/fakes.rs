@@ -15,6 +15,8 @@ pub struct LeavesFake {
     pub emit_request: hozo_runtime::testing::Fake<(hozo_ir::plugin::EmitRequest,), String>,
     pub emit_response: hozo_runtime::testing::Fake<(crate::generated::Order, crate::generated::Ended), hozo_ir::plugin::EmitResponse>,
     pub emit_findings: hozo_runtime::testing::Fake<(crate::generated::Answer, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
+    pub coverage_request: hozo_runtime::testing::Fake<(hozo_ir::plugin::CoverageRequest,), String>,
+    pub coverage_response: hozo_runtime::testing::Fake<(crate::generated::Plugin, crate::generated::Ended), hozo_ir::plugin::CoverageResponse>,
     pub distinct: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::Diagnostic>), Vec<hozo_common::generated::Diagnostic>>,
 }
 
@@ -59,6 +61,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn emit_findings(&self, answer: &crate::generated::Answer, files: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.fake.emit_findings.call("LeavesFake.emit_findings", (<crate::generated::Answer>::clone(answer), <Vec<String>>::clone(files)), Some(&|| self.real.emit_findings(answer, files)))
+    }
+
+    fn coverage_request(&self, request: &hozo_ir::plugin::CoverageRequest) -> Result<String, hozo_runtime::Error> {
+        self.fake.coverage_request.call("LeavesFake.coverage_request", (<hozo_ir::plugin::CoverageRequest>::clone(request),), Some(&|| self.real.coverage_request(request)))
+    }
+
+    fn coverage_response(&self, plugin: &crate::generated::Plugin, ended: &crate::generated::Ended) -> Result<hozo_ir::plugin::CoverageResponse, hozo_runtime::Error> {
+        self.fake.coverage_response.call("LeavesFake.coverage_response", (<crate::generated::Plugin>::clone(plugin), <crate::generated::Ended>::clone(ended)), Some(&|| self.real.coverage_response(plugin, ended)))
     }
 
     fn distinct(&self, earlier: &Vec<hozo_common::generated::Diagnostic>, later: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
