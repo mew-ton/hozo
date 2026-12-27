@@ -84,13 +84,13 @@ namespace hozo.ide.core.patch {
 
 /** AI 提案（`YesNo` / `Choice`）の修正案選択・採択計画の正常系配線 */
 namespace hozo.ide.core.proposal {
-  /** 提案内から採択またはプレビュー対象の 1 修正案（`ProposalCandidate`）を取り出す（`YesNo` なら単一案、`Choice` なら指定 `candidateId` 必須）（葉） */
+  /** 提案内から採択またはプレビュー対象の 1 修正案（`ProposalCandidate`）を取り出す（葉） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   export fn selectCandidate(
     proposal: ProposalDocument,
-    candidateId: hozo.ide.core.types.CandidateId?
+    candidateId: hozo.ide.core.types.CandidateId
   ): ProposalCandidate
-    throws CandidateNotFound, CandidateChoiceRequired;
+    throws CandidateNotFound;
 
   /**
    * 保留中の AI 提案から指定した修正案（`ProposalCandidate`）を採択するための `PatchPlan` を生成する。
@@ -100,7 +100,7 @@ namespace hozo.ide.core.proposal {
   export fn planAcceptProposal(
     files: hozo.ide.core.types.SourceFile[],
     proposal: ProposalDocument,
-    candidateId: hozo.ide.core.types.CandidateId?
+    candidateId: hozo.ide.core.types.CandidateId
   ): hozo.ide.core.patch.PatchPlan {
     return match (proposal by ProposalLifecycle) {
       Pending => planCandidatePatch(files, proposal, candidateId);
@@ -115,7 +115,7 @@ namespace hozo.ide.core.proposal {
   fn planCandidatePatch(
     files: hozo.ide.core.types.SourceFile[],
     proposal: ProposalDocument,
-    candidateId: hozo.ide.core.types.CandidateId?
+    candidateId: hozo.ide.core.types.CandidateId
   ): hozo.ide.core.patch.PatchPlan {
     val candidate = selectCandidate(proposal, candidateId);
     return hozo.ide.core.patch.planSpecPatch(files, candidate.ops);

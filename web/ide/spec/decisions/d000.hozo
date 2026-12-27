@@ -501,5 +501,15 @@ namespace hozo.decisions.web_ide {
      */
     @adr.accepted
     WEBIDE_ADR28;
+
+    /**
+     * AI の提案の採択で書き込むのは、人に下描きで見せた仕様とする。見せていない案は採択できない。見せた後に仕様が変わったら、下描きを作り直して見せ、人がもう一度選ぶ。
+     *
+     * @adr.context 人が判断するのは、提案を受けると設計がどう変わるかである。下描きを見た後に別の編集で仕様が変わると、古い下描きを見た人の採択で、見ていない結果が書き込まれていた。
+     * @adr.consequence 採択は、見せている下描きの案だけを受け取る。決定 WEBIDE_ADR28 の `CandidateChoiceRequired` は要らなくなる。
+     */
+    @adr.amends(Decision000.WEBIDE_ADR28)
+    @adr.proposed
+    WEBIDE_ADR29;
   }
 }
