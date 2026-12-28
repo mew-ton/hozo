@@ -162,7 +162,7 @@ make generate && git diff --exit-code
 
 ### 生成物と自己生成（`make generate`）
 
-生成物はすべてコミットし、CI で `make generate && git diff --exit-code` と `tests/generated_test.go` により一致を検証します。
+生成物はすべてコミットし、CI で `make generate && git diff --exit-code` により一致を検証します。
 
 | 元 | 生成物 | 道具 |
 |---|---|---|

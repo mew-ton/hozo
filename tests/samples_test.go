@@ -891,7 +891,7 @@ func (s *sampleProject) testMaps() []string {
 
 // testTests は、求めるテストが走ったかを、カバレッジと突き合わせられること（main/spec/cli.hozo の confirmTests、tests/samples/README.md
 // 「テスト」）。サンプルのモジュールで、カバレッジを取りながらテストを走らせ、サンプルのディレクトリ（期待する出力が、置き場に
-// ある）で、突き合わせるコマンド（`hozoc-old tests`、`hozoc coverage-analyze`）を走らせる。hozoc は、何も書き出さない。
+// ある）で、突き合わせるコマンド（`hozoc coverage-analyze`）を走らせる。hozoc は、何も書き出さない。
 //
 //   - all: すべてのテストを走らせたカバレッジで、終了コード 0。ran が、期待する出力の対応表のテストのすべて。
 //   - missing: sample.json の tests.skip の Go のテストを除いて走らせたカバレッジ（口を渡す一行を、書かなかったのと同じ）で、
@@ -1152,28 +1152,18 @@ func (s *sampleProject) emit(t *testing.T) map[string][]byte {
 
 // coverageArgs は、カバレッジのファイル file を、求めるテストと突き合わせる引数。
 func (c *hozocCommand) coverageArgs(file string) []string {
-	if c.cargo {
-		return []string{"coverage-analyze", "--coverage", file}
-	}
-	return []string{"tests", "--coverage", file, "--format=json"}
+	return []string{"coverage-analyze", "--coverage", file}
 }
 
 // ranTests は、成功の標準出力から、走ったテストを読む。
 func (c *hozocCommand) ranTests(stdout []byte) ([]string, error) {
-	if c.cargo {
-		var ran []string
-		for _, line := range strings.Split(string(stdout), "\n") {
-			if name, ok := strings.CutPrefix(line, "ran: "); ok {
-				ran = append(ran, name)
-			}
+	var ran []string
+	for _, line := range strings.Split(string(stdout), "\n") {
+		if name, ok := strings.CutPrefix(line, "ran: "); ok {
+			ran = append(ran, name)
 		}
-		return ran, nil
 	}
-	var result struct {
-		Ran []string `json:"ran"`
-	}
-	err := json.Unmarshal(stdout, &result)
-	return result.Ran, err
+	return ran, nil
 }
 
 // testError は、error の診断の、エラーコードと、メッセージ。
@@ -1182,40 +1172,16 @@ type testError struct{ code, message string }
 // testErrors は、終了コード 4 の標準エラーから、error の診断を読む。
 func (c *hozocCommand) testErrors(stderr []byte) ([]testError, error) {
 	var errors []testError
-	if c.cargo {
-		for _, line := range strings.Split(string(stderr), "\n") {
-			_, rest, ok := strings.Cut(line, ": error[")
-			if !ok {
-				continue
-			}
-			code, message, ok := strings.Cut(rest, "]: ")
-			if !ok {
-				return nil, fmt.Errorf("診断の行でない: %s", line)
-			}
-			errors = append(errors, testError{code, message})
+	for _, line := range strings.Split(string(stderr), "\n") {
+		_, rest, ok := strings.Cut(line, ": error[")
+		if !ok {
+			continue
 		}
-		return errors, nil
-	}
-	var failure struct {
-		Error string `json:"error"`
-		Value struct {
-			Diagnostics []struct {
-				Severity string `json:"severity"`
-				Code     string `json:"code"`
-				Message  string `json:"message"`
-			} `json:"diagnostics"`
-		} `json:"value"`
-	}
-	if err := json.Unmarshal(stderr, &failure); err != nil {
-		return nil, err
-	}
-	if failure.Error != "hozo.compiler.TestsNotRun" {
-		return nil, fmt.Errorf("例外が hozo.compiler.TestsNotRun でない: %s", failure.Error)
-	}
-	for _, d := range failure.Value.Diagnostics {
-		if d.Severity == "error" {
-			errors = append(errors, testError{d.Code, d.Message})
+		code, message, ok := strings.Cut(rest, "]: ")
+		if !ok {
+			return nil, fmt.Errorf("診断の行でない: %s", line)
 		}
+		errors = append(errors, testError{code, message})
 	}
 	return errors, nil
 }
