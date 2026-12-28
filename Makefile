@@ -26,10 +26,14 @@ generate:
 vet:
 	for m in $(MODULES); do (cd $$m && go vet ./...) || exit 1; done
 	for c in $(CRATES); do (cd $$c && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings) || exit 1; done
-# 全 Go モジュールと Rust クレートのテスト（Rust は warning をエラー扱い）
+# 全 Go モジュールと Rust クレートのテスト（Rust は warning をエラー扱い）。workspace は、カバレッジを取って走らせ、
+# 要求のテストが走ったことを、プロジェクトごとに hozoc coverage-analyze で確かめる（plugin.wasm が要るので、make build の後）
 test:
 	for m in $(MODULES); do (cd $$m && go test ./...) || exit 1; done
-	for c in $(CRATES); do (cd $$c && RUSTFLAGS="-D warnings" cargo test --locked) || exit 1; done
+	cd plugins/rust/runtime && RUSTFLAGS="-D warnings" cargo test --locked
+	RUSTFLAGS="-D warnings" cargo llvm-cov --locked --workspace --lcov --output-path target/lcov.info
+	cargo build --locked -p hozoc
+	for t in apps/*/hozo.toml cli/hozo.toml; do (cd $$(dirname $$t) && HOZO_PLUGIN_PATH=$(CURDIR)/plugins $(CURDIR)/target/debug/hozoc coverage-analyze --coverage $(CURDIR)/target/lcov.info > /dev/null) || exit 1; done
 # 全 Go モジュールの go.mod / go.sum を整理する
 tidy:
 	for m in $(MODULES); do (cd $$m && go mod tidy) || exit 1; done
