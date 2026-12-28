@@ -1,5 +1,5 @@
-// Web IDE の WASM 純粋コア（`hozo.ide.core.patch`・`hozo.ide.core.proposal`・`hozo.ide.core.projection`）の配線（決定 WEBIDE_ADR24・WEBIDE_ADR26）。
-// OS I/O へ一切触れず（決定 REPO_ADR166）、ファイル集合から解析・`SourcePatch[]` 書き戻し計画・`ProposalCandidate` 選択・仮想適用後の作図 ViewModel 差分（`DiagramViewDiff`）・画面 View Model プロジェクションを純粋に計算する。
+// Web IDE の WASM 純粋コア（`hozo.ide.core.patch`・`hozo.ide.core.proposal`・`hozo.ide.core.projection`）の配線（決定 WEBIDE_ADR24・WEBIDE_ADR26・WEBIDE_ADR29・WEBIDE_ADR30）。
+// OS I/O へ一切触れず（決定 REPO_ADR166）、ファイル集合から解析・`SourcePatch[]` 書き戻し計画・単一案 `Proposal` 採否＆修正依頼＆コメント・新規ノードの決定的仮配置（`GhostPlacement`）・仮想適用後の作図 ViewModel 差分（`DiagramViewDiff`）・画面 View Model プロジェクションを純粋に計算する。
 
 /** `SpecOp[]` → `SourcePatch[]` 書き戻し計画の正常系配線 */
 namespace hozo.ide.core.patch {
@@ -75,28 +75,19 @@ namespace hozo.ide.core.patch {
   ): hozo.ide.core.types.SourceFile[];
 }
 
-/** AI 提案（`YesNo` / `Choice`）の修正案選択・採択計画の正常系配線 */
+/** AI 提案（単一案＋レビューコメント＋修正依頼）の採択・却下・修正依頼・コメント書込・MCP ポーリング結果導出・IDE 選択文脈書出の正常系配線 */
 namespace hozo.ide.core.proposal {
-  /** 提案内から採択またはプレビュー対象の 1 修正案（`ProposalCandidate`）を取り出す（葉） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export fn selectCandidate(
-    proposal: ProposalDocument,
-    candidateId: hozo.ide.core.types.CandidateId
-  ): ProposalCandidate
-    throws CandidateNotFound;
-
   /**
-   * 保留中の AI 提案から指定した修正案（`ProposalCandidate`）を採択するための `PatchPlan` を生成する。
+   * 保留中の AI 提案（単一案 `proposal.ops`）を採択するための `PatchPlan` を生成する。
    * 人の直接編集と同じ `hozo.ide.core.patch.planSpecPatch` を呼び出して墨入れ計画を作る。
    */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export fn planAcceptProposal(
     files: hozo.ide.core.types.SourceFile[],
-    proposal: ProposalDocument,
-    candidateId: hozo.ide.core.types.CandidateId
+    proposal: ProposalDocument
   ): hozo.ide.core.patch.PatchPlan {
     return match (proposal by ProposalLifecycle) {
-      Pending => planCandidatePatch(files, proposal, candidateId);
+      Pending => hozo.ide.core.patch.planSpecPatch(files, proposal.ops);
       Accepted => throw ProposalAlreadyResolved(proposal.id, proposal.status);
       Rejected => throw ProposalAlreadyResolved(proposal.id, proposal.status);
       Withdrawn => throw ProposalAlreadyResolved(proposal.id, proposal.status);
@@ -104,30 +95,128 @@ namespace hozo.ide.core.proposal {
     };
   }
 
-  /** `Pending` 状態の提案から案を取り出して `PatchPlan` を作る内部配線 */
-  fn planCandidatePatch(
-    files: hozo.ide.core.types.SourceFile[],
-    proposal: ProposalDocument,
-    candidateId: hozo.ide.core.types.CandidateId
-  ): hozo.ide.core.patch.PatchPlan {
-    val candidate = selectCandidate(proposal, candidateId);
-    return hozo.ide.core.patch.planSpecPatch(files, candidate.ops);
-  }
-
-  /** 提案ステータス更新（`Accepted` / `Rejected`）を `.hozo/local/proposals/<id>.json` 向けの書込操作へ変換する（葉） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export fn buildProposalStatusWrite(
+  /** 提案の採否確定（`Accepted` / `Rejected`・任意の最終返答コメント `decisionComment`・`resolvedAt`）を `.hozo/local/proposals/<id>.json` 向けの書込操作へ変換する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn buildProposalDecisionWrite(
     proposal: ProposalDocument,
     nextStatus: ProposalStatus,
-    chosenCandidateId: hozo.ide.core.types.CandidateId?
+    decisionComment: string?
   ): hozo.ide.bridge.WriteFileOp;
 
-  /** 修正依頼を書き込んだ提案を、`.hozo/local/proposals/<id>.json` 向けの書込操作へ変換する（葉） */
+  /**
+   * 保留中または競合中の提案を却下する書込操作を生成する（任意の返答コメント付き）。
+   * すでに採択・却下・取り下げ済みの提案には `ProposalAlreadyResolved` を送出する。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn planRejectProposalWrite(
+    proposal: ProposalDocument,
+    decisionComment: string?
+  ): hozo.ide.bridge.WriteFileOp {
+    return match (proposal by ProposalLifecycle) {
+      Pending => buildProposalDecisionWrite(proposal, "rejected", decisionComment);
+      Conflicted => buildProposalDecisionWrite(proposal, "rejected", decisionComment);
+      Accepted => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Rejected => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Withdrawn => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+    };
+  }
+
+  /** 修正依頼を書き込んだ提案を `.hozo/local/proposals/<id>.json` 向けの書込操作へ変換する（葉） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR29)
-  export fn buildRevisionRequestWrite(proposal: ProposalDocument, request: string): hozo.ide.bridge.WriteFileOp;
+  fn writeRevisionRequest(proposal: ProposalDocument, request: string): hozo.ide.bridge.WriteFileOp;
+
+  /**
+   * 保留中または競合中の提案へ修正依頼（`revisionRequest`）を書き込む操作を生成する（決定 WEBIDE_ADR29）。
+   * すでに採択・却下・取り下げ済みの提案には `ProposalAlreadyResolved` を送出する。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn buildRevisionRequestWrite(
+    proposal: ProposalDocument,
+    request: string
+  ): hozo.ide.bridge.WriteFileOp {
+    return match (proposal by ProposalLifecycle) {
+      Pending => writeRevisionRequest(proposal, request);
+      Conflicted => writeRevisionRequest(proposal, request);
+      Accepted => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Rejected => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Withdrawn => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+    };
+  }
+
+  /** `ProposalDocument.comments` へ新しい `ProposalComment` を追記した `.hozo/local/proposals/<id>.json` 向け書込操作を組み立てる（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  fn appendProposalCommentWrite(
+    proposal: ProposalDocument,
+    target: hozo.ide.core.types.ElementRef?,
+    body: string
+  ): hozo.ide.bridge.WriteFileOp;
+
+  /**
+   * 保留中または競合中の提案へレビューコメント（提案全体または特定ノード `ElementRef` 向け）を追記する書込操作を生成する。
+   * すでに採択・却下・取り下げ済みの提案には `ProposalAlreadyResolved` を送出する。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn buildProposalCommentWrite(
+    proposal: ProposalDocument,
+    target: hozo.ide.core.types.ElementRef?,
+    body: string
+  ): hozo.ide.bridge.WriteFileOp {
+    return match (proposal by ProposalLifecycle) {
+      Pending => appendProposalCommentWrite(proposal, target, body);
+      Conflicted => appendProposalCommentWrite(proposal, target, body);
+      Accepted => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Rejected => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+      Withdrawn => throw ProposalAlreadyResolved(proposal.id, proposal.status);
+    };
+  }
+
+  /** IDE の現在ボード・表示手法・選択中要素を `.hozo/local/context.json` 向け書込操作へ変換する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn buildIdeContextWrite(
+    boardId: hozo.ide.core.types.BoardId?,
+    method: hozo.ide.core.types.MethodKind?,
+    selectedElements: hozo.ide.core.types.ElementRef[]
+  ): hozo.ide.bridge.WriteFileOp;
+
+  /** `Pending` 状態の提案に修正依頼（`revisionRequest`）が記録されているかを分類する */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  classify PendingRevisionState of ProposalDocument {
+    /** 人の判断待ち（ポーリング継続） */
+    AwaitingHuman;
+    /** 修正依頼が書き込まれた（AI セッションへ `ProposalOutcome` を返却） */
+    RevisionRequested;
+  }
+
+  /** 終端状態または修正依頼ありの `ProposalDocument` から `ProposalOutcome` を組み立てる（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  fn toProposalOutcome(proposal: ProposalDocument): ProposalOutcome;
+
+  /** `Pending` 中の提案に修正依頼が入っているかを判定する内部配線 */
+  fn pollPendingProposal(proposal: ProposalDocument): ProposalOutcome? {
+    return match (proposal by PendingRevisionState) {
+      AwaitingHuman => none;
+      RevisionRequested => toProposalOutcome(proposal);
+    };
+  }
+
+  /**
+   * MCP プロトコル層（MCP Tasks）の定期ポーリング 1 回分の結果判定。
+   * 終端状態（`Accepted` / `Rejected` / `Withdrawn`）または `Pending` への修正依頼（`revisionRequest`）を検知したら
+   * 採否結果・修正依頼・レビューコメント・最終コメントを含む `ProposalOutcome` を返し、待機中は `none` を返す。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn pollProposalOutcome(proposal: ProposalDocument): ProposalOutcome? {
+    return match (proposal by ProposalLifecycle) {
+      Pending => pollPendingProposal(proposal);
+      Conflicted => none;
+      Accepted => toProposalOutcome(proposal);
+      Rejected => toProposalOutcome(proposal);
+      Withdrawn => toProposalOutcome(proposal);
+    };
+  }
 }
 
-/** ワークスペーススナップショットから作図 ViewModel・診断・ハーネスレベル・作図 ViewModel 差分を導出するプロジェクション */
+/** ワークスペーススナップショットから作図 ViewModel・診断・ハーネスレベル・作図 ViewModel 差分と仮配置を導出するプロジェクション */
 namespace hozo.ide.core.projection {
   /** 作図 ViewModel 上の 1 ノード表示要素（ソースコード解析結果から投影） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
@@ -206,15 +295,29 @@ namespace hozo.ide.core.projection {
   }
 
   /**
-   * 現在の作図 ViewModel（`base`）と提案仮適用後の作図 ViewModel（`proposed`）を比較した UI 差分。
-   * UI は生の `SourcePatch` や `SpecOp` を自前解釈せず、この ViewModel 差分をそのまま下描きオーバーレイとして描画する（決定 WEBIDE_ADR26）。
+   * AI 提案で新規追加（`Added`）されるノードに対する IDE 側の決定的仮配置。
+   * MCP は `(x, y)` 座標を持たず、`WasmCore` が「接続先エッジのアンカー → 同一 `namespace` 枠内空き領域 → ビューポート空き領域」と
+   * `FQN` 昇順の衝突回避で決定的に算出する。プレビュー中（`ShownSketch`）はメモリ上のみに保持し、採択（墨入れ）時にのみボード JSON へ確定する（決定 WEBIDE_ADR26・WEBIDE_ADR30）。
    */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export model GhostPlacement {
+    element: hozo.ide.core.types.ElementRef;
+    rect: hozo.ide.core.types.CanvasRect;
+    /** 仮配置の基準となった既存隣接ノードまたは所属境界（独立配置時は `none`） */
+    anchor: hozo.ide.core.types.ElementRef?;
+  }
+
+  /**
+   * 現在の作図 ViewModel（`base`）と提案仮適用後の作図 ViewModel（`proposed`）を比較した UI 差分。
+   * UI は生の `SourcePatch` や `SpecOp` を自前解釈せず、この ViewModel 差分と新規ノード仮配置（`ghostPlacements`）をそのまま下描きオーバーレイとして描画する（決定 WEBIDE_ADR26・WEBIDE_ADR30）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export model DiagramViewDiff {
     method: hozo.ide.core.types.MethodKind?;
     nodeDiffs: NodeViewDiff[];
     edgeDiffs: EdgeViewDiff[];
     rowDiffs: TableRowDiff[];
+    ghostPlacements: GhostPlacement[];
     diagnosticDiff: DiagnosticDiff;
   }
 
@@ -242,36 +345,55 @@ namespace hozo.ide.core.projection {
     patchedFiles: hozo.ide.core.types.SourceFile[]
   ): hozo.ide.bridge.WorkspaceSnapshot;
 
-  /** 2 つの `WorkspaceProjection`（現在 vs 提案仮適用後、または 2 版比較）から作図 ViewModel 差分と診断差分を算出する（葉） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  /** 2 つの `WorkspaceProjection`（現在 vs 提案仮適用後、または 2 版比較）から作図 ViewModel 差分・新規ノードの決定的仮配置（`GhostPlacement[]`）・診断差分を算出する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export fn diffProjections(
     base: WorkspaceProjection,
     proposed: WorkspaceProjection
   ): DiagramViewDiff;
 
-  /** `ProposalCandidate` 1 件をメモリ上へ仮適用して仮想スナップショットを作る内部配線 */
+  /** 提案の `hintBoardId` と現在開いている `activeBoardId` から下描き描画対象ボードを決定する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  fn resolveProposalBoardId(
+    activeBoardId: hozo.ide.core.types.BoardId?,
+    hintBoardId: hozo.ide.core.types.BoardId?
+  ): hozo.ide.core.types.BoardId?;
+
+  /**
+   * 採択時に確定する新規ノードの仮配置（`ShownSketch` 上で人がドラッグ微調整した結果を含む `GhostPlacement[]`）を
+   * 対象ボード（`.hozo/boards/<id>.json`）へ追加する書込操作を組み立てる（新規ノードなし時は `none`）（葉）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn buildAcceptedBoardPlacementWrite(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    boardId: hozo.ide.core.types.BoardId?,
+    ghostPlacements: GhostPlacement[]
+  ): hozo.ide.bridge.WriteFileOp?;
+
+  /** `ProposalDocument` 1 件の `ops` をメモリ上へ仮適用して仮想スナップショットを作る内部配線 */
   fn buildVirtualSnapshot(
     snapshot: hozo.ide.bridge.WorkspaceSnapshot,
-    candidate: hozo.ide.core.proposal.ProposalCandidate
+    proposal: hozo.ide.core.proposal.ProposalDocument
   ): hozo.ide.bridge.WorkspaceSnapshot {
-    val plan = hozo.ide.core.patch.planSpecPatch(snapshot.specFiles, candidate.ops);
+    val plan = hozo.ide.core.patch.planSpecPatch(snapshot.specFiles, proposal.ops);
     val patchedFiles = hozo.ide.core.patch.applyPatchesInMemory(snapshot.specFiles, plan);
     return withVirtualSpecFiles(snapshot, patchedFiles);
   }
 
   /**
-   * 修正案（`ProposalCandidate`）をメモリ上へ仮適用して再解析・再プロジェクションし、
-   * 現在の作図 ViewModel との差分（`DiagramViewDiff`：間接的な波及・到達例外・ハーネス変化も含む）を算出する。
+   * AI 提案（`ProposalDocument`）をメモリ上へ仮適用して再解析・再プロジェクションし、
+   * 現在の作図 ViewModel との差分（`DiagramViewDiff`：間接的な波及・到達例外・ハーネス変化・新規ノードの決定的仮配置 `ghostPlacements` を含む）を算出する。
    */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export fn previewCandidateViewDiff(
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn previewProposalViewDiff(
     snapshot: hozo.ide.bridge.WorkspaceSnapshot,
-    candidate: hozo.ide.core.proposal.ProposalCandidate,
+    proposal: hozo.ide.core.proposal.ProposalDocument,
     activeBoardId: hozo.ide.core.types.BoardId?
   ): DiagramViewDiff {
-    val baseProj = analyzeAndProject(snapshot, activeBoardId);
-    val virtualSnap = buildVirtualSnapshot(snapshot, candidate);
-    val proposedProj = analyzeAndProject(virtualSnap, activeBoardId);
+    val targetBoardId = resolveProposalBoardId(activeBoardId, proposal.hintBoardId);
+    val baseProj = analyzeAndProject(snapshot, targetBoardId);
+    val virtualSnap = buildVirtualSnapshot(snapshot, proposal);
+    val proposedProj = analyzeAndProject(virtualSnap, targetBoardId);
     return diffProjections(baseProj, proposedProj);
   }
 }

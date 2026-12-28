@@ -420,8 +420,8 @@ namespace hozo.decisions.web_ide {
     /**
      * Web IDE のアーキテクチャ構成（`web/ide/spec/design/`）は、**ブラウザ内 WASM ハイブリッド構成**・**`.hozo/` 2 層永続化**・**FQN 参照＋意味的操作 `SpecOp[]` 共通パイプライン**の 3 軸で構成し、将来の `apps/ide/` 切り出しに備えて名前空間境界（`architecture` / `core.*` / `ui.*` / `bridge.*`）を分離する。
      *
-     * - **C4 L2 コンテナ構成（ブラウザ内 WASM ハイブリッド型：決定 REPO_ADR166・REPO_ADR140）**: `apps/config`・`apps/analyzer`・`apps/lint`・`apps/ide` を `wasm32-unknown-unknown` としてブラウザ内で動かし、ファイル集合からの解析・診断・14 手法の図／表プロジェクション・書き戻し `SourcePatch[]` 計算・ハーネスレベル静的計算をブラウザ内で完結させる（`web/sandbox/` と同じ WASM コアを共有）。`cli/` の `hozoc ide` は静的配信・ファイル読み書き・ファイル監視イベント中継（WebSocket）だけを担う薄いステートレスプロキシとし、`cli/` の `hozoc mcp`（`apps/mcp`）は同じ純粋クレートをネイティブ呼び出しする。
-     * - **`.hozo/` の 2 層永続化境界と MCP 協働共有（決定 WEBIDE_ADR2・WEBIDE_ADR3・FS_ADR1）**: `.hozo` 正本（`hozo.toml`・`spec/` 配下の `.hozo`）へ UI 座標や一時メタデータを一切混ぜない。IDE 管理データは Git 共有層（`.hozo/boards/<id>.json` の 1 ボード 1 ファイル・`.hozo/boards/folders.json`・`.hozo/scopes.json`・`.hozo/comments.json`）とローカル専用層（`.gitignore` 対象の `.hozo/local/proposals/<id>.json` の 1 起案 1 ファイル・`.hozo/local/verification.json`）へ分離し、個人 UI 設定（テーマ等）はブラウザ `localStorage` に置く。これにより、`hozoc mcp` が `.hozo/local/proposals/*.json` へ書き出すだけで、`hozoc ide` のファイル監視経由でブラウザの下描きレイヤーとリアルタイム協働でき、`hozoc ide` 未起動時の起案も保持できる。
+     * - **C4 L2 コンテナ構成（ブラウザ内 WASM ハイブリッド型：決定 REPO_ADR166・REPO_ADR140）**: `apps/config`・`apps/analyzer`・`apps/lint`・`apps/ide` を `wasm32-unknown-unknown` としてブラウザ内で動かし、ファイル集合からの解析・診断・14 手法の図／表プロジェクション・書き戻し `SourcePatch[]` 計算・ハーネスレベル静的計算をブラウザ内で完結させる（`web/sandbox/` と同じ WASM コアを共有）。`cli/` の `hozoc ide` は静的配信・ファイル読み書き・ファイル監視イベント中継（WebSocket）だけを担う薄いステートレスプロキシとし、`cli/` の `hozoc mcp`（`apps/mcp`）は同じ純粋クレートをネイティブ呼び出しする。Web IDE 自体は AI チャット UI を内蔵せず、AI 連携は `hozoc mcp` へ統一する（決定 WEBIDE_ADR30）。
+     * - **`.hozo/` の 2 層永続化境界と MCP 双方向協働（決定 WEBIDE_ADR2・WEBIDE_ADR3・WEBIDE_ADR30・FS_ADR1）**: `.hozo` 正本（`hozo.toml`・`spec/` 配下の `.hozo`）へ UI 座標や一時メタデータを一切混ぜない。IDE 管理データは Git 共有層（`.hozo/boards/<id>.json` の 1 ボード 1 ファイル・`.hozo/boards/folders.json`・`.hozo/scopes.json`・`.hozo/comments.json`）とローカル専用層（`.gitignore` 対象の `.hozo/local/proposals/<id>.json` の 1 起案 1 ファイル・`.hozo/local/context.json`・`.hozo/local/verification.json`）へ分離し、個人 UI 設定（テーマ等）はブラウザ `localStorage` に置く。これにより、`hozoc mcp` が `.hozo/local/proposals/*.json` へ書き出すだけで、`hozoc ide` のファイル監視経由でブラウザの下描きレイヤーとリアルタイム協働でき、`hozoc ide` 未起動時の起案も保持できる。また IDE が `.hozo/local/context.json` へ現在のボード・選択要素を書き出すことで、外部 AI エージェントが画面の作業文脈をそのまま参照できる。
      * - **FQN＋種別参照と `SpecOp[]` 共通パイプライン（決定 REPO_ADR182）**: ボード配置・コメント・起案は `.hozo` へ UUID を埋め込まず完全修飾名（`ElementFqn`）＋宣言種別（`ElementKind`）で参照する。14 手法の編集と AI 起案（`propose*`）はすべて Hozo 言語に対する閉じた意味的操作列（`SpecOp[]`）へ正規化し、AI の下描き（未適用 `SpecOp[]`）と人の編集・採択による墨入れ（最新構文木から `SourcePatch[]` を生成して書き戻し）が同一パイプラインを共有する。行番号ズレによる保留中 `Proposal` の連鎖失効を防ぎ、図・表上の破線下描き描画と意味的競合検出を両立する。
      * - **仕様の配置**: 実装前の具体設計はまず `web/ide/spec/design/` 配下で一気通貫に検証・レビューし、`hozo.ide.core.*` 名前空間を実装着手時に `apps/ide/` クレートへ切り出せる形を保つ。
      *
@@ -451,17 +451,17 @@ namespace hozo.decisions.web_ide {
     WEBIDE_ADR25;
 
     /**
-     * Web IDE の書き戻し・AI 提案構造・UI 下描き差分・ローカルブリッジ通信契約（`bridge-api.hozo`・`wiring-core.hozo`・`ui-canvas.hozo`）では、**`Span` ベース部分置換パッチ `SourcePatch`**・**1 提案内の提案タイプ `ProposalKind`（`YesNo` / `Choice`）＋案単位 `ProposalCandidate`**・**仮想適用＋再プロジェクションによる作図 ViewModel 差分（`DiagramViewDiff`）**・**ローカルブリッジの薄い HTTP／WebSocket 契約**を採用する。
+     * Web IDE の書き戻し・AI 提案構造・UI 下描き差分・ローカルブリッジ通信契約（`bridge-api.hozo`・`wiring-core.hozo`・`ui-canvas.hozo`）では、**`Span` ベース部分置換パッチ `SourcePatch`**・**単一案＋レビューコメントの `ProposalDocument`**・**仮想適用＋再プロジェクションによる作図 ViewModel 差分（`DiagramViewDiff`）と IDE 側の決定的仮配置（`GhostPlacement`）**・**ローカルブリッジの薄い HTTP／WebSocket 契約**を採用する。
      *
      * - **`.hozo` 書き戻し方式（`SourcePatch`）**: `apps/analyzer` の解析木が保持する正確な位置範囲（`ANALYZER_REQ8`）を使い、変更対象箇所だけをピンポイント置換・挿入する `SourcePatch[]` を生成する（UI 入力欄との混同を避けるため旧 `TextEdit` から改名）。これにより人が書いた `//` コメント・空行・宣言順を保持して Git 差分を最小化し、`ANALYZER_REQ4` のエラー隔離下でも健全な単位を安全に編集できる。
-     * - **提案モデル（1 提案 1 `ProposalDocument` ＋ `ProposalKind` ＋ `ProposalCandidate`）**: 複数案の選択肢がある場合も複数ファイルへ分割せず 1 つの `ProposalDocument` として扱い、提案種別 `ProposalKind`（単一案の可否 `YesNo` / 複数案からの選択 `Choice`）と、その中に含まれる修正案単位 `ProposalCandidate`（`id`・見出し・理由・推奨印・`SpecOp[]`）で管理する。選んだ 1 案の採択（`acceptSelectedProposal`）で `.hozo` 正本と提案状態（`chosenCandidateId`・`Accepted`）を原子的に書き戻す。
-     * - **作図 ViewModel 差分（`DiagramViewDiff`）による UI 下描き表現**: UI は生の `SourcePatch` や `SpecOp` だけから下描きを自前構築しない。UI が描く対象はソースコード全体から解析・プロジェクションした作図 ViewModel（`DiagramViewModel`：ノード・エッジ・表行）であるため、`WasmCore` が「現在のスナップショットの ViewModel（`base`）」と「`ProposalCandidate` をメモリ上へ仮適用（`applyPatchesInMemory`）して再解析・再プロジェクションした ViewModel（`proposed`）」を比較し、**`DiagramViewDiff`**（`Added` / `Modified` / `Removed` のノード・エッジ・表行差分 ＋ `DiagnosticDiff`）を算出して UI の `previewDiff` 状態へ渡す（`previewCandidateViewDiff`）。これにより、1 行の配線変更に伴う到達例外の増加・Read/Effect セルの変化・ハーネスレベルの変化といった間接波及も含めて全作図へ一貫した破線下描きを描画でき、`Choice` 案どうしの視覚比較や 2 版差分比較（`diffDiagram`）にもそのまま共通利用できる。
+     * - **提案モデル（1 提案 1 単一案 `ProposalDocument` ＋ `ProposalComment[]`：決定 WEBIDE_ADR29・WEBIDE_ADR30）**: 複数択（`Choice` / `ProposalCandidate`）は持たず、1 件の `ProposalDocument` が単一の変更セット（`ops: SpecOp[]`・理由・任意 `hintBoardId`・再起案元 `supersedes`）と、提案全体または特定要素（`ElementRef`）へ残されたレビューコメント（`comments: ProposalComment[]`）・修正依頼（`revisionRequest`）・最終返答コメント（`decisionComment`）を直接持つ。下描き表示中（`ShownSketch`）の提案を採択（`acceptSelectedProposal`）すると、`.hozo` 正本・新規ノードのボード配置・提案状態（`Accepted`・`decisionComment`・`resolvedAt`）を原子的に書き戻す。
+     * - **作図 ViewModel 差分（`DiagramViewDiff`）と仮配置（`GhostPlacement`）による UI 下描き表現**: UI は生の `SourcePatch` や `SpecOp` だけから下描きを自前構築しない。`WasmCore` が「現在のスナップショットの ViewModel（`base`）」と「`ProposalDocument.ops` をメモリ上へ仮適用（`applyPatchesInMemory`）して再解析・再プロジェクションした ViewModel（`proposed`）」を比較し、**`DiagramViewDiff`**（`Added` / `Modified` / `Removed` のノード・エッジ・表行差分 ＋ 新規ノードの決定的仮配置 `ghostPlacements: GhostPlacement[]` ＋ `DiagnosticDiff`）を算出して UI の `previewDiff`（`ShownSketch`）状態へ渡す（`previewProposalViewDiff`）。これにより、1 行の配線変更に伴う到達例外の増加・Read/Effect セルの変化・ハーネスレベルの変化といった間接波及も含めて全作図へ一貫した破線下描きを描画でき、2 版差分比較（`diffDiagram`）にも共通利用できる。
      * - **ローカルブリッジ通信境界（`hozo.ide.bridge`）**: `@http.get("/api/workspace")`（全ファイル一括取得）・`@http.post("/api/files/batch")`（期待ハッシュ検証付きの原子的バッチ書込）・WebSocket `/ws/watch`（外部変更および `hozoc mcp` 起案の監視イベント配信）の 3 口に絞り、個人 UI 設定は `@browser.localStorage` へ分離する。
      *
-     * @adr.context 書き戻しでファイル全文を再出力すると `//` コメントや書式が消えて Git 差分が膨らむ一方、別パーサーで完全 CST を組むと実装負担が過大になる。また AI の提案は単純な Yes/No だけでなく「案 A / 案 B からの選択（Choice）」を伴い、さらに UI へ下描きを出すにはコード差分単体ではなく「ソースコードから導出した作図 ViewModel 同士の差分」が不可欠である。
+     * @adr.context 書き戻しでファイル全文を再出力すると `//` コメントや書式が消えて Git 差分が膨らむ一方、別パーサーで完全 CST を組むと実装負担が過大になる。また UI へ下描きを出すにはコード差分単体ではなく「ソースコードから導出した作図 ViewModel 同士の差分」と新規ノードの衝突しない仮配置が必要である。複数択よりも単一案に対するコメント付き差し戻し／修正依頼→再提案ループの方が設計レビューの実態に合い、データ構造と UI を大幅に簡素化できる（決定 WEBIDE_ADR30）。
      * @adr.consequence `WasmCore` の `planSpecPatch` と `analyzeAndProject` → `diffProjections` が人の編集・AI 下描きプレビュー・AI 採択・2 版比較のすべてを単一パイプラインで貫通し、UI 側で `SpecOp` やコード差分の意味解釈を重複実装せずに済む。
      * @adr.alternative IR / AST から `.hozo` ファイル全文を毎回プリティプリント再出力する: `//` コメントや人の並び順が失われ Git 差分が広がる
-     * @adr.alternative 複数案の選択肢を別々の `ProposalDocument` ファイルにして `ProposalGroup` と `Superseded` 状態で束ねる: ファイル結合と他案自動失効の整合管理が複雑化する
+     * @adr.alternative 1 提案内に複数択（`YesNo` / `Choice` ＋ `ProposalCandidate[]`）を持たせてラジオ選択させる: 実際には「この案のここだけ変えて」という修正要求が多く、選択肢切替 UI・案単位の整合管理が肥大化する（決定 WEBIDE_ADR30）
      * @adr.alternative UI 側が `SpecOp[]` や `SourcePatch[]` だけを受け取って直接キャンバス下描きを合成する: ソース全体から導出される到達例外・ハーネスレベル・ロバストネス分類等の波及差分を再現できず、UI 側に解析ロジックが重複する
      */
     @adr.accepted
@@ -491,13 +491,13 @@ namespace hozo.decisions.web_ide {
      * - **ユースケース軸（個別対処方針と正本優先フォールバック）**:
      *   - `InvalidJsonMetadata`（`.hozo/` 配下のボード／コメント／個別提案 JSON の破損）は `.hozo` 正本の閲覧・編集を止めず、破損ファイルだけ警告通知へ退避して正本と健全なボードをそのまま開く（`loadSpecOnlyFallback`）。
      *   - `FileWriteConflict` は上書き破壊せず競合バナー（`conflictBanner`）＋最新再読み込みへ誘導し、`SyntaxErrorBlocksPatch` は編集内容・提案を保持したまま構文エラー箇所を案内する。
-     *   - AI 提案まわりの意味的競合（`TargetElementNotFound` / `DuplicateSymbolConflict` / `ProposalConflict`）は `Conflicted` 表示へ倒し、`CandidateChoiceRequired` はドロワー内で案選択を促し、解決済み・消失済み提案は下描き消去＋再同期で整合を回復する。
+     *   - AI 提案まわりの意味的競合（`TargetElementNotFound` / `ProposalConflict`）は `Conflicted` 表示へ倒し、下描き未表示での採択時はプレビュー表示を促し（`SketchRequired`）、解決済み・消失済み提案は下描き消去＋再同期で整合を回復する。
      * - **通知状態の分離**: 通知・競合バナーは `activeNotice: nullable<UiNotice>` と `renderNoticeBanner(): ui.Simulate` として独立 `state` へ分離する（決定 UI_ADR2）。
      *
      * @adr.context ローカルブリッジ通信・ファイル整合・構文エラー・AI 提案競合など UI 境界へ到達する全例外の回復導線を定める必要があった。とくに `.hozo/` 管理 JSON が壊れただけで設計正本（`.hozo`）が開けなくなると SSOT の原則に反し、外部変更競合で無断上書きすると人の作業を破壊する恐れがある。
-     * @adr.consequence 全 UI 入口（`visitWorkspaceBoard` / `editSpecOnCanvas` / `previewProposalCandidate` / `acceptSelectedProposal` / `rejectSelectedProposal` / `reloadWorkspaceAfterConflict`）で未対処例外が 0 件となり、対処方針メモもすべて `.hozo` の doc コメントとして正本に残る。
+     * @adr.consequence 全 UI 入口（`visitWorkspaceBoard` / `editSpecOnCanvas` / `previewProposal` / `commentOnSelectedProposal` / `acceptSelectedProposal` / `rejectSelectedProposal` / `requestSelectedProposalRevision` / `syncIdeSelectionContext` / `reloadWorkspaceAfterConflict`）で未対処例外が 0 件となり、対処方針メモもすべて `.hozo` の doc コメントとして正本に残る。
      * @adr.alternative `.hozo/` メタデータ JSON が 1 件でも壊れていたらワークスペース全体の読み込みを失敗させる: UI メタデータの破損で設計正本（`.hozo`）の閲覧・修正まで止まってしまう
-     * @adr.alternative 全例外を単一の汎用エラー画面へ丸め込む: 外部変更競合の再読み込み誘導や `Choice` 提案の案選択促進・構文エラー位置案内といった文脈に応じた回復導線が失われる
+     * @adr.alternative 全例外を単一の汎用エラー画面へ丸め込む: 外部変更競合の再読み込み誘導や構文エラー位置案内・提案競合の再起案促進といった文脈に応じた回復導線が失われる
      */
     @adr.accepted
     WEBIDE_ADR28;
@@ -513,5 +513,24 @@ namespace hozo.decisions.web_ide {
     @adr.amends(Decision000.WEBIDE_ADR3, Decision000.WEBIDE_ADR28)
     @adr.accepted
     WEBIDE_ADR29;
+
+    /**
+     * Web IDE の AI 連携は **IDE 内に AI チャット UI を持たず `hozoc mcp` 1 本に統一**し、**座標の IDE 側決定的解決**・**複数択の廃止と単一案＋レビューコメントの `ProposalDocument`**・**MCP プロトコル層（MCP Tasks）による定期ポーリング応答回収**で外部 AI エージェントとシームレスに協働する。
+     *
+     * - **MCP 単独連携と双方向ローカル共有（`.hozo/local/`）**: Web IDE は AI チャット欄・LLM API キー管理・エージェントループを一切持たず、「外部 AI エージェント（Claude Code / Antigravity / Codex 等）が `hozoc mcp` 経由で起案した下描きを、人が図・表で視覚レビューしてコメント付きで承諾・修正依頼・却下する製図台」に徹する。`MCP → IDE` の `.hozo/local/proposals/*.json` と対称に、`IDE → MCP` の `.hozo/local/context.json`（現在開いているボード・表示手法・選択中 `ElementRef[]`）を IDE が書き出し、`hozoc mcp` から作業文脈を参照できるようにする。
+     * - **座標非保持と IDE 側の決定的仮配置（`GhostPlacement`）**: `ProposalDocument` には `(x, y)` 座標を一切含めず、意味的操作（`SpecOp[]`）と任意の表示先ボードヒント（`hintBoardId`）だけを持たせる。既存要素の変更・削除・エッジ差分・リネーム／移動は既存 `NodePlacement.rect` をそのまま引き継ぎ、新規ノード（`Added`）のみ IDE（`WasmCore`）が「接続先エッジのアンカー → 同一 `namespace` 枠内空き領域 → ビューポート空き領域」の優先順と `FQN` 昇順の衝突回避で決定的に仮配置する。仮座標はプレビュー中（`ShownSketch`）メモリ上のみに保持し、採択（墨入れ）時にのみ `.hozo/boards/<id>.json` へ確定する（プレビュー中に人がドラッグ微調整していればその座標を確定）。
+     * - **複数択の廃止とコメント駆動の反復レビュー**: `ProposalKind`（`YesNo` / `Choice`）と `ProposalCandidate[]` を廃止し、1 件の `ProposalDocument` が単一の変更セット（`ops: SpecOp[]`）と、提案全体または特定ノード（`ElementRef`）へ紐づくレビューコメント（`comments: ProposalComment[]`）・修正依頼（`revisionRequest`、決定 WEBIDE_ADR29）・最終返答コメント（`decisionComment`）・再起案元（`supersedes`）を持つ。
+     * - **MCP プロトコル層ポーリングによる応答回収**: AI が提案を出して画面上の判断を待つ場合、LLM 自身のツール呼び出しループではなく **MCP Tasks（`tasks/get` によるプロトコル層定期ポーリング）** で `.hozo/local/proposals/<id>.json` の終端遷移（`Accepted` / `Rejected` / `Withdrawn`）または修正依頼（`revisionRequest`）を監視し、人が IDE 上で承諾・修正依頼・却下を確定した瞬間に `ProposalOutcome`（採否状態・`revisionRequest`・`comments`・`decisionComment`）を AI セッションへ自動返却する。MCP Tasks 非対応クライアントでは非同期フォールバック（提案 ID を即返して次ターンで結果回収）へ切り替える。
+     *
+     * @adr.context Web IDE 内に AI チャットを内蔵すると認証・課金・モデル差分・外部コード／議事録コンテキストの統合で保守負担が膨らみ、Hozo 本来の価値（製図・レビュー・墨入れ）から逸れる。一方、MCP 単独連携では「選択要素の共有」「新規サジェストノードの座標整合」「画面上で承諾・修正依頼・却下した返答とコメントを AI セッションへどう返すか」の 3 課題を構造的に解く必要があり、あわせて複数択 UI よりも単一案＋コメント差し戻しループのほうが設計レビューと UI 簡潔性の双方で優れていると判断した。
+     * @adr.consequence Web IDE の UI からチャット欄と複数択切替 UI が消えて製図紙・提案コメント・採否／修正依頼操作へ集中でき、外部 AI エージェントのサブスクや他 MCP コンテキストを活かしたまま、画面操作だけで AI セッションへ返答とコメントが戻る協働体験を実現できる。
+     * @adr.alternative Web IDE 内に AI チャット欄と LLM クライアントを内蔵する: API キー管理・モデル追従・既存コードや他 MCP とのコンテキスト分断が発生し、製図 IDE の責務を超える
+     * @adr.alternative `ProposalDocument` に AI が推定した `(x, y)` 座標を持たせる: 多対多ボード配置（決定 WEBIDE_ADR2）や人の手動移動と矛盾し、ノード重なり・座標陳腐化が頻発する
+     * @adr.alternative LLM 自身に `get_proposal` を繰り返し呼ばせてポーリングさせる: 待機中にコンテキストウィンドウとトークン課金を浪費し、ツール呼び出し上限で停止する
+     * @adr.alternative MCP Elicitation（URL モード）のみで完了を待つ: ブラウザ側で操作した後にクライアント側でも完了確認操作が必要になり 2 度手間になる
+     */
+    @adr.amends(Decision000.WEBIDE_ADR29)
+    @adr.accepted
+    WEBIDE_ADR30;
   }
 }

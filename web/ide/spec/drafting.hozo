@@ -1,36 +1,67 @@
-// AI による起案（`Proposal`）の確認・採否・修正依頼・取り下げのユースケース（決定 WEBIDE_ADR3、WEBIDE_ADR8）。
+// AI による起案（`Proposal`）の確認・コメント・採否・修正依頼・取り下げ・応答待機のユースケース（決定 WEBIDE_ADR3、WEBIDE_ADR8、WEBIDE_ADR29、WEBIDE_ADR30）。
 // 各手法ごとの具体的な起案操作（`propose*`）は `methods/*.hozo` に定義する。
 
 namespace hozo.ide {
-  /** オーサリング（起案の一覧・採否・修正依頼・取り下げ） */
+  /** オーサリング（起案の一覧・コメント・採否・修正依頼・取り下げ・応答回収） */
   namespace authoring.drafting {
-    /** 設計に加える案の一つ: 要求、決定、アクター、ユースケース、業務フロー、イベント、状態遷移などの追加・変更・削除案 */
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    /** 設計に加える単一の変更案（要求・決定・アクター・ユースケース・業務フロー・イベント・状態遷移などの追加・変更・削除案） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
     export ambient scalar Proposal;
+
+    /** 提案に対するレビューコメント（提案全体または特定要素へのピン留め） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+    export ambient scalar ProposalComment;
+
+    /** 提案の採否・修正依頼結果と人からのコメント一式（MCP ポーリングで AI へ返す応答） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+    export ambient scalar ProposalOutcome;
+
+    /** IDE 上で現在開いているボード・選択中要素の作業文脈（`.hozo/local/context.json`） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+    export ambient scalar IdeContext;
 
     /** 保留中の案を一覧する */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn listProposals(scope: hozo.ide.review.Scope): Proposal[];
 
-    /** 案を採り、設計へ反映する */
+    /** 保留中の案（全体または特定の図形要素）へレビューコメントを残す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+    export fn commentOnProposal(
+      proposal: Proposal,
+      target: hozo.ide.authoring.DesignElement?,
+      body: string
+    ): ProposalComment;
+
+    /** 案を採り、設計へ反映する（任意の返答コメントを添えられる） */
     @prd.usecase.of(hozo.ide.Actor.Designer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-    export fn acceptProposal(proposal: Proposal);
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+    export fn acceptProposal(proposal: Proposal, comment: string?);
 
     /** 案の直してほしい所を、AI に伝える */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR29)
     export fn requestProposalRevision(proposal: Proposal, request: string);
 
-    /** 案を採らずに退ける */
+    /** 案を採らずに差し戻し・却下する（却下理由のコメントを添えられる） */
     @prd.usecase.of(hozo.ide.Actor.Designer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-    export fn rejectProposal(proposal: Proposal);
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+    export fn rejectProposal(proposal: Proposal, comment: string?);
 
     /** 保留中の案を取り下げる */
     @prd.usecase.of(hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn withdrawProposal(proposal: Proposal);
+
+    /** 人が IDE 上で承諾・修正依頼・却下するまで MCP プロトコル層（MCP Tasks）で定期ポーリングし、返答とコメントを得る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+    export fn awaitProposalOutcome(proposal: Proposal): ProposalOutcome;
+
+    /** IDE 上で現在開いているボードと選択中要素の文脈を MCP 経由で参照する */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+    export fn currentIdeContext(): IdeContext?;
   }
 }

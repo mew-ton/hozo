@@ -8,10 +8,11 @@ namespace hozo.ide.architecture {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export classify Container of never {
     /**
-     * ブラウザ UI 層（`web/ide/`）：製図キャンバス・表・レビュービュー・下描きオーバーレイ・UI 状態管理を担う。
+     * ブラウザ UI 層（`web/ide/`）：製図キャンバス・表・レビュービュー・下描きオーバーレイ・提案コメント＆採否／修正依頼・UI 状態管理を担う。
      *
      * @spec.rule デザイン判断は上位の大原則 5 条（`hozo.brand.DesignPrinciple` / 決定 REPO_ADR182）と `brand/` トークンに従う
      * @spec.rule 仕様の解析・診断・プロジェクション・`SourcePatch` 計算を UI 側で重複実装せず `WasmCore` へ委譲する
+     * @spec.rule AI チャット UI や LLM クライアントを内蔵せず、外部 AI エージェント（`McpServer`）が出した下描きの視覚レビュー・コメント・承諾／修正依頼／却下に専念する（決定 WEBIDE_ADR29・WEBIDE_ADR30）
      * @spec.scope `web/ide/` フロントエンド UI
      */
     WebUi;
@@ -19,7 +20,7 @@ namespace hozo.ide.architecture {
     /**
      * ブラウザ内 WASM エンジン（`apps/config`・`apps/analyzer`・`apps/lint`・`apps/ide` の `wasm32-unknown-unknown` ビルド）。
      *
-     * @spec.rule OS I/O（ファイル・ネットワーク・プロセス）へ一切触れず、ファイル集合を受け取って解析・診断・図／表プロジェクション・`SpecOp` 書き戻し計画・ハーネスレベル静的計算を純粋に返す（決定 REPO_ADR166）
+     * @spec.rule OS I/O（ファイル・ネットワーク・プロセス）へ一切触れず、ファイル集合を受け取って解析・診断・図／表プロジェクション・`SpecOp` 書き戻し計画・新規下描きノードの決定的仮配置・ハーネスレベル静的計算を純粋に返す（決定 REPO_ADR166・WEBIDE_ADR30）
      * @spec.rule `web/sandbox/` と同じ WASM コアを共有できる形を保つ
      * @spec.scope `hozo.ide.core.*`（将来の `apps/ide/` クレート）
      */
@@ -34,9 +35,11 @@ namespace hozo.ide.architecture {
     LocalBridge;
 
     /**
-     * MCP サーバー（`cli/` の `hozoc mcp` ＋ `apps/mcp`）：外部 AI エージェント向けに検索・照会・機械検出・`Proposal` 起案を提供する。
+     * MCP サーバー（`cli/` の `hozoc mcp` ＋ `apps/mcp`）：外部 AI エージェント向けに検索・照会・機械検出・単一案 `Proposal` 起案・MCP Tasks ポーリング応答回収・IDE 選択文脈参照・Skills over MCP を提供する唯一の AI 連携口。
      *
-     * @spec.rule `WasmCore` と同じ純粋クレート群をネイティブ呼び出しし、`Proposal` は `.hozo/local/proposals/*.json` へ書き出すことで `LocalBridge` のファイル監視経由で `WebUi` と共有する
+     * @spec.rule `WasmCore` と同じ純粋クレート群をネイティブ呼び出しし、座標を持たない単一案 `Proposal` を `.hozo/local/proposals/*.json` へ書き出すことで `LocalBridge` のファイル監視経由で `WebUi` と共有する
+     * @spec.rule 提案に対する人の承諾・修正依頼・却下とコメントは、MCP プロトコル層（MCP Tasks）の定期ポーリングで `.hozo/local/proposals/*.json` の更新を検知して AI セッションへ返す（決定 WEBIDE_ADR29・WEBIDE_ADR30）
+     * @spec.rule `.hozo/local/context.json` を読み、IDE 上で現在開いているボードと選択中要素を外部 AI エージェントへ提供する（決定 WEBIDE_ADR30）
      * @spec.scope `cli/` の `hozoc mcp`・`apps/mcp/`
      */
     McpServer;
@@ -60,11 +63,11 @@ namespace hozo.ide.architecture {
     CoreBoard;
     /** 意味的操作 `SpecOp[]` の検証・`SourcePatch[]` 書き戻し計画・仮想適用プレビュー（`hozo.ide.core.patch`） */
     CorePatch;
-    /** AI 起案 `Proposal` の状態遷移・競合検出・採択／修正依頼／却下／取り下げ（`hozo.ide.core.proposal`） */
+    /** AI 起案 `Proposal` の状態遷移・レビューコメント・競合検出・採択／修正依頼／却下／応答回収・IDE 選択文脈（`hozo.ide.core.proposal`） */
     CoreProposal;
-    /** IR からの全 14 手法プロジェクション・レビュー図／表・ハーネスレベル静的計算（`hozo.ide.core.projection`） */
+    /** IR からの全 14 手法プロジェクション・レビュー図／表・新規下描きノードの決定的仮配置・ハーネスレベル静的計算（`hozo.ide.core.projection`） */
     CoreProjection;
-    /** 自由製図紙キャンバス・下描き破線レイヤー・表／インスペクタ／レビュー UI（`hozo.ide.ui`） */
+    /** 自由製図紙キャンバス・下描き破線レイヤー・提案コメント＆採否ドロワー・表／インスペクタ／レビュー UI（`hozo.ide.ui`） */
     UiCanvas;
     /** ローカルブリッジ通信・ファイル監視反映・個人 UI 設定永続化（`hozo.ide.bridge`） */
     BridgeClient;
@@ -81,9 +84,9 @@ namespace hozo.ide.architecture {
     CiOrLocalTestRunner;
   }
 
-  /** `.hozo` 正本と IDE 管理データの永続化境界契約（2 層分離：決定 WEBIDE_ADR2・WEBIDE_ADR3・WEBIDE_ADR24） */
+  /** `.hozo` 正本と IDE 管理データの永続化境界契約（2 層分離：決定 WEBIDE_ADR2・WEBIDE_ADR3・WEBIDE_ADR24・WEBIDE_ADR30） */
   @spec.contract
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export classify StorageBoundary of never {
     /**
      * 設計の唯一の正本（Git 管理）：`hozo.toml`・`spec/` 配下の `.hozo`。
@@ -103,9 +106,10 @@ namespace hozo.ide.architecture {
     SharedIdeMetadata;
 
     /**
-     * ローカル専用の一時・協働データ（`.gitignore` 対象）：`.hozo/local/proposals/*.json`（1 起案 1 ファイル）・`.hozo/local/verification.json`。
+     * ローカル専用の一時・協働データ（`.gitignore` 対象）：`.hozo/local/proposals/*.json`（1 起案 1 ファイル）・`.hozo/local/context.json`・`.hozo/local/verification.json`。
      *
-     * @spec.rule `McpServer` と `WebUi`（`LocalBridge` 監視経由）の協働チャネルとして機能し、`hozoc ide` 未起動時の起案も保持する
+     * @spec.rule `McpServer` と `WebUi`（`LocalBridge` 監視経由）の双方向協働チャネルとして機能し、`hozoc ide` 未起動時の起案も保持する
+     * @spec.rule `proposals/*.json` は `MCP → IDE` の下描き起案と `IDE → MCP` の採否・修正依頼・コメント返却を担い、`context.json` は `IDE → MCP` の開いているボード・選択中要素を共有する（決定 WEBIDE_ADR30）
      * @spec.scope `.hozo/local/` 配下
      */
     LocalEphemeralData;
