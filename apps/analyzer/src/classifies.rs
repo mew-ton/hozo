@@ -206,6 +206,12 @@ impl<'a> Subjects<'a> {
             Type::Optional(inner) => &inner.of,
             other => other,
         };
+        if let (Type::Ref(named), Type::Literal(_)) = (present, to) {
+            let arms = self.arms(&named.target);
+            if arms.is_some_and(|arms| arms.iter().any(|arm| equal(arm, to))) {
+                return NarrowBy::Variant;
+            }
+        }
         let boolean = matches!(present, Type::Core(core) if core.name == CoreName::Boolean);
         let flag =
             matches!(to, Type::Literal(literal) if matches!(literal.literal, Literal::Boolean(_)));

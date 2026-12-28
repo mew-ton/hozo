@@ -1144,7 +1144,8 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 			absent = true
 		}
 	}
-	if by == ir.NarrowVariant {
+	// 省略可能な union は、アームをすべて覆っても、値がない側が残る
+	if _, optional := e.subjectType.(ir.OptionalType); by == ir.NarrowVariant && !optional {
 		remaining := a.remainingArms(e.subjectType, types)
 		if len(remaining) == 0 {
 			fail("ほかのケースが union のすべてのアームの型を覆っていて、残りのアームがない")

@@ -24,6 +24,11 @@ namespace a {
     Loud: Severity as "warning";
     Quiet: Severity as else;
   }
+  // 省略できる union も、アームのリテラルの型で分けられる
+  classify Loud of Severity? {
+    Fatal: Severity? as "error";
+    Other: Severity? as else;
+  }
   classify Kind of Shape {
     Page: Shape as M;
     Fixed: Shape as "fixed";

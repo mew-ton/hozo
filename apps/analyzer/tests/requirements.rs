@@ -11947,6 +11947,14 @@ impl Requirements for Analyzer {
                 vec![vec![(None, NarrowBy::Predicate, m())], vec![(None, NarrowBy::Presence, page())]],
             ),
             (
+                "`variant`: `OptionalType` の中が union で、`T` が、アームの型と等しいリテラルの型。残りの型は、`S`",
+                "union Lv { Lo: \"low\"; Hi: \"high\"; }\n  classify C of Lv? { A: Lv? as \"low\"; R: Lv? as else; }",
+                vec![
+                    vec![(None, NarrowBy::Variant, string_literal("low"))],
+                    vec![(None, NarrowBy::Else, optional_type(ref_type("a.Lv")))],
+                ],
+            ),
+            (
                 "`literal`: `S` が `boolean` で、`T` が `true` か `false`",
                 "classify C of boolean { A: boolean as true; B: boolean as false; D: boolean as \"x\"; }",
                 vec![
@@ -13170,6 +13178,7 @@ impl Requirements for Analyzer {
                     ("boolean", "true"),
                     ("boolean?", "false"),
                     ("Sev", "\"error\""),
+                    ("Sev?", "\"error\""),
                     ("Word", "\"x\""),
                     ("string", "Email"),
                 ];
