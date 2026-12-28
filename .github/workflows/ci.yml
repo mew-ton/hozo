@@ -17,7 +17,7 @@ jobs:
           cache-dependency-path: "**/go.sum"
       # ランナー既定の Rust ツールチェーン版をログに残す
       - run: cargo --version && cargo fmt --version && cargo clippy --version
-      # rust 基底テストのカバレッジ検証用
+      # rust 基底テストと、hozoc 自身の coverage-analyze のカバレッジ取得用
       - run: rustup component add llvm-tools-preview && cargo install cargo-llvm-cov --version 0.9.4 --locked && cargo llvm-cov --version
       # apps/* の WASM ビルド確認用
       - run: rustup target add wasm32-unknown-unknown

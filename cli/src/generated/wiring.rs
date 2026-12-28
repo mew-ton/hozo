@@ -461,16 +461,12 @@ impl Impl {
         return self.in_order(&diagnostics, &vec![<hozo_common::generated::Diagnostic>::clone(&absent)], &Vec::new());
     }
 
-    /// build は仕様を検査し、トランスパイラの返したファイルを書く
+    /// concluded はプラグインに頼んだ結果から、終わり方を決めて、そのとおりに終える
     ///
-    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace
-    /// Reads: hozo.cli.files, hozo.plugin_host.bodies
+    /// Throws: hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace
+    /// Reads: hozo.cli.files
     /// Effects: hozo.cli.remove, hozo.cli.write
-    pub fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error> {
-        let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
-        let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
-        let selected: Selection = self.selection(&file, &loaded, &input.plugin_path)?;
-        let result: Transpiled = self.transpiled(&loaded, &selected, &input.namespaces)?;
+    pub(crate) fn concluded(&self, file: &Option<hozo_common::generated::SourceFile>, result: &Transpiled, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error> {
         let ended: Ended = Ended {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics),
             config: <Option<hozo_common::generated::SourceFile>>::clone(&file),
@@ -500,6 +496,19 @@ impl Impl {
             // Emitted
             Verdict::Emitted => self.emitted(&result)?,
         });
+    }
+
+    /// build は仕様を検査し、トランスパイラの返したファイルを書く
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace
+    /// Reads: hozo.cli.files, hozo.plugin_host.bodies
+    /// Effects: hozo.cli.remove, hozo.cli.write
+    pub fn build(&self, input: &BuildInput) -> Result<BuildResult, hozo_runtime::Error> {
+        let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
+        let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
+        let selected: Selection = self.selection(&file, &loaded, &input.plugin_path)?;
+        let result: Transpiled = self.transpiled(&loaded, &selected, &input.namespaces)?;
+        return self.concluded(&file, &result, &input);
     }
 
     /// heard はリクエスト `coverage` を、プラグインに送る

@@ -43,7 +43,7 @@ pub trait Requirements {
     /// | 上のどれでもない | `Emitted` | ファイルを書いて（`Requirement.CLI_REQ19`）、成功 |
     ///
     /// - 同じ表の、例外 `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
-    /// 指している設計: hozo.cli.lacking、hozo.cli.build
+    /// 指している設計: hozo.cli.lacking、hozo.cli.concluded、hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
     ///
@@ -129,7 +129,7 @@ pub trait Requirements {
     /// - 例外は、どれも、ファイルに触れる前に起きる。途中で失敗したら、そこまでに書いたものは、残る。
     /// - 設定から消した単位と、`namespace` か `out` を変えた単位の、前の置き場は、分からないので、消さない。単位の `in` のせいで
     ///   出力でなくなった名前空間の置き場も、同じ。未決: #732
-    /// 指している設計: hozo.cli.outputDirs、hozo.cli.changes、hozo.cli.emitted、hozo.cli.build
+    /// 指している設計: hozo.cli.outputDirs、hozo.cli.changes、hozo.cli.emitted、hozo.cli.concluded、hozo.cli.build
     fn cli_req19(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req20 は、要求 hozo.cli.Requirement.CLI_REQ20: `hozoc build <名前空間>...` は、書いて消す出力を、選ぶ（葉 `aimed`）。引数がなければ、すべての出力。
     ///
@@ -145,7 +145,7 @@ pub trait Requirements {
     fn cli_req20(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req21 は、要求 hozo.cli.Requirement.CLI_REQ21: 分類 `Verdict` の `Previewed`（`--dry-run`）は、結果の `written` に、選んだ出力（`Requirement.CLI_REQ20`）の、
     /// トランスパイラの返したファイルのパスを、辞書順に入れる。記録は、読まず、`removed` は、空。
-    /// 指している設計: hozo.cli.previewed、hozo.cli.build
+    /// 指している設計: hozo.cli.previewed、hozo.cli.concluded、hozo.cli.build
     fn cli_req21(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req22 は、要求 hozo.cli.Requirement.CLI_REQ22: `hozoc coverage-analyze --coverage <ファイル>` は、配線 `coverageAnalyze` の流れ（決定 CLI_ADR23）: `build` と同じに、診断と、
     /// すべての出力のファイルを得て（配線 `transpiled`。引数は、ない）、求めるテストが走ったかを、カバレッジと突き合わせる
