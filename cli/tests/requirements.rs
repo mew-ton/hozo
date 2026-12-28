@@ -4050,6 +4050,30 @@ impl Requirements for Cli {
             );
             assert_eq!(answers[3], r#"{"jsonrpc":"2.0","id":4,"result":null}"#);
         });
+        t.case("Vocabulary: 設定の選ぶ語彙のファイルの中身を答える。なければ、null", || {
+            let p = Project::new();
+            p.file("hozo.toml", &reading(&["v"]))
+                .manifest("plugins/v/hozo-plugin.toml", SUPPLYING)
+                .file("plugins/v/spec/v.hozo", "namespace v { }\n");
+            let vocabulary = |id: i64, uri: &str| {
+                format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"hozo/vocabulary","params":{{"uri":"{uri}"}}}}"#)
+            };
+            let got = p.serve(&[
+                vocabulary(2, "hozo:plugin/v/spec/v.hozo"),
+                vocabulary(3, "hozo:plugin/v/spec/w.hozo"),
+            ]);
+            let want = vec![
+                r#"{"jsonrpc":"2.0","id":2,"result":{"content":"namespace v { }\n"}}"#,
+                r#"{"jsonrpc":"2.0","id":3,"result":null}"#,
+            ];
+            assert_eq!(got, want);
+        });
+        t.case("Vocabulary: 設定の選ぶファイルを読めなければ、null", || {
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nsources = [\"[\"]\n");
+            let body = r#"{"jsonrpc":"2.0","id":2,"method":"hozo/vocabulary","params":{"uri":"hozo:plugin/v/spec/v.hozo"}}"#;
+            assert_eq!(p.serve(&[body.to_string()]), vec![r#"{"jsonrpc":"2.0","id":2,"result":null}"#]);
+        });
         t.case("Definition: 設定の選ぶファイルを読めなければ、null", || {
             let p = Project::new();
             p.file("hozo.toml", "[hozo]\nsources = [\"[\"]\n");

@@ -28,8 +28,9 @@ namespace hozo.language_server {
      * | `workspace/didChangeWatchedFiles` | `Watched` | 読まない |
      * | `textDocument/documentSymbol` | `Symbols` | `DocumentSymbolParams` |
      * | `textDocument/definition` | `Definition` | `TextDocumentPositionParams` |
+     * | `hozo/vocabulary` | `Vocabulary` | `VocabularyParams` |
      *
-     * - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition` は、`id` がなければ、
+     * - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition`、`Vocabulary` は、`id` がなければ、
      *   `Unsupported`。
      * - 形に読めるのは、model の項目が、その型で読めるとき。model にない項目は、読まない。
      */
@@ -148,6 +149,12 @@ namespace hozo.language_server {
      * なければ、`character` に 1 を足したもの。
      */
     LANGUAGESERVER_REQ9;
+
+    /**
+     * op `vocabulary` は、語彙のファイルの中身を返す: `files` のうち、`path` が `params.uri` と同じものの、`content`。
+     * なければ、ない。語彙のファイルの URI は、そのパス（`hozo:` で始まる）と同じ（葉 `uriOf`）。
+     */
+    LANGUAGESERVER_REQ10;
   }
 
   // ---- LSP の形 ----
@@ -193,6 +200,9 @@ namespace hozo.language_server {
   export model TextDocumentPositionParams { textDocument: TextDocumentIdentifier; position: Position; }
   export model Location { uri: string; range: Range; }
 
+  export model VocabularyParams { uri: string; }
+  export model VocabularyResult { content: string; }
+
   export model DocumentSymbolParams { textDocument: TextDocumentIdentifier; }
   export model DocumentSymbol {
     name: string;
@@ -215,6 +225,7 @@ namespace hozo.language_server {
   export model Watched { kind: "watched"; }
   export model Symbols { kind: "symbols"; id: string; params: DocumentSymbolParams; }
   export model Definition { kind: "definition"; id: string; params: TextDocumentPositionParams; }
+  export model Vocabulary { kind: "vocabulary"; id: string; params: VocabularyParams; }
   /** 読まないメッセージ。`id` を持てば、答えを待つ要求 */
   export model Unsupported { kind: "unsupported"; id: string?; }
 
@@ -231,6 +242,7 @@ namespace hozo.language_server {
     Watched: Watched;
     Symbols: Symbols;
     Definition: Definition;
+    Vocabulary: Vocabulary;
     Unsupported: Unsupported;
   }
 
@@ -357,4 +369,10 @@ namespace hozo.language_server {
     references: hozo.analyzer.Reference[],
     files: hozo.common.SourceFile[]
   ): Location?;
+
+  // ---- 語彙のファイル ----
+
+  /** @param files 語彙のファイル */
+  @prd.satisfies(Requirement.LANGUAGESERVER_REQ10)
+  export fn vocabulary(params: VocabularyParams, files: hozo.common.SourceFile[]): VocabularyResult?;
 }

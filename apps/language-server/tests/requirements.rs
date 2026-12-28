@@ -10,7 +10,7 @@ use hozo_language_server::generated::{
     DidOpenTextDocumentParams, GeneralClientCapabilities, Incoming, InitializeParams, OpenDocument,
     Outbox, Position, PositionEncoding, PublishDiagnosticsParams, Range,
     TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem,
-    TextDocumentPositionParams, Unsupported, WorkspaceFolder,
+    TextDocumentPositionParams, Unsupported, VocabularyParams, WorkspaceFolder,
 };
 use hozo_language_server::ops;
 use hozo_runtime::testing::Suite;
@@ -190,7 +190,7 @@ impl Requirements for Cases {
             assert_eq!(ops().encoding(&got.params).unwrap(), PositionEncoding::Utf8);
         });
         t.case(
-            "id のない initialize、shutdown、documentSymbol、definition は、Unsupported",
+            "id のない initialize、shutdown、documentSymbol、definition、hozo/vocabulary は、Unsupported",
             || {
                 let body = r#"{"method":"initialize","params":{}}"#;
                 assert_eq!(received(body), unsupported(None));
@@ -212,6 +212,16 @@ impl Requirements for Cases {
             assert_eq!(received(&body), unsupported(None));
             let body = r#"{"id":6,"method":"textDocument/definition","params":{"position":{"line":3,"character":4}}}"#;
             assert_eq!(received(body), unsupported(Some("6")));
+        });
+        t.case("hozo/vocabulary は、id と、params", || {
+            let body = r#"{"id":8,"method":"hozo/vocabulary","params":{"uri":"hozo:plugin/v/spec/v.hozo"}}"#;
+            let Incoming::Vocabulary(got) = received(body) else {
+                panic!("want Vocabulary");
+            };
+            assert_eq!((got.id.as_str(), got.params.uri.as_str()), ("8", "hozo:plugin/v/spec/v.hozo"));
+            let body = r#"{"method":"hozo/vocabulary","params":{"uri":"hozo:plugin/v/spec/v.hozo"}}"#;
+            assert_eq!(received(body), unsupported(None));
+            assert_eq!(received(r#"{"id":8,"method":"hozo/vocabulary","params":{}}"#), unsupported(Some("8")));
         });
         t.case("documentSymbol は、id と、params", || {
             let body = r#"{"id":5,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file:///w/a.hozo"}}}"#;
@@ -735,6 +745,26 @@ impl Requirements for Cases {
                 assert_eq!((range.start.line, range.start.character), (0, 14));
             },
         );
+    }
+
+    fn languageserver_req10(&self, t: &mut Suite) {
+        let files = vec![
+            source("hozo:plugin/v/spec/a.hozo", "a"),
+            source("hozo:plugin/v/spec/b.hozo", "b"),
+        ];
+        let ask = |uri: &str| {
+            let params = VocabularyParams {
+                uri: uri.to_string(),
+            };
+            let got = ops().vocabulary(&params, &files).unwrap();
+            got.map(|found| found.content)
+        };
+        t.case("path が、uri と同じファイルの、中身", || {
+            assert_eq!(ask("hozo:plugin/v/spec/b.hozo").as_deref(), Some("b"));
+        });
+        t.case("なければ、ない", || {
+            assert_eq!(ask("hozo:plugin/v/spec/c.hozo"), None);
+        });
     }
 }
 

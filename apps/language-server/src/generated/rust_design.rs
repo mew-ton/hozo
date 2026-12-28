@@ -26,8 +26,9 @@ pub trait Requirements {
     /// | `workspace/didChangeWatchedFiles` | `Watched` | 読まない |
     /// | `textDocument/documentSymbol` | `Symbols` | `DocumentSymbolParams` |
     /// | `textDocument/definition` | `Definition` | `TextDocumentPositionParams` |
+    /// | `hozo/vocabulary` | `Vocabulary` | `VocabularyParams` |
     ///
-    /// - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition` は、`id` がなければ、
+    /// - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition`、`Vocabulary` は、`id` がなければ、
     ///   `Unsupported`。
     /// - 形に読めるのは、model の項目が、その型で読めるとき。model にない項目は、読まない。
     /// 指している設計: hozo.language_server.received
@@ -130,6 +131,10 @@ pub trait Requirements {
     /// なければ、`character` に 1 を足したもの。
     /// 指している設計: hozo.language_server.placed、hozo.language_server.definition
     fn languageserver_req9(&self, t: &mut hozo_runtime::testing::Suite);
+    /// languageserver_req10 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ10: op `vocabulary` は、語彙のファイルの中身を返す: `files` のうち、`path` が `params.uri` と同じものの、`content`。
+    /// なければ、ない。語彙のファイルの URI は、そのパス（`hozo:` で始まる）と同じ（葉 `uriOf`）。
+    /// 指している設計: hozo.language_server.vocabulary
+    fn languageserver_req10(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -179,6 +184,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ9", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.languageserver_req9(&mut t);
+        t.finish();
+    });
+    s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ10", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.languageserver_req10(&mut t);
         t.finish();
     });
     s.finish();

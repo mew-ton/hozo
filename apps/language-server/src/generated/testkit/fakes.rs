@@ -23,6 +23,7 @@ pub struct LeavesFake {
     pub symbols: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, String, Vec<hozo_analyzer::generated::Symbol>), Vec<crate::generated::DocumentSymbol>>,
     pub placed: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, String, crate::generated::Position), hozo_common::generated::Position>,
     pub definition: hozo_runtime::testing::Fake<(String, crate::generated::PositionEncoding, crate::generated::TextDocumentPositionParams, Vec<hozo_analyzer::generated::Reference>, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::Location>>,
+    pub vocabulary: hozo_runtime::testing::Fake<(crate::generated::VocabularyParams, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::VocabularyResult>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -98,6 +99,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn definition(&self, root: &String, encoding: &crate::generated::PositionEncoding, params: &crate::generated::TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<crate::generated::Location>, hozo_runtime::Error> {
         self.fake.definition.call("LeavesFake.definition", (<String>::clone(root), <crate::generated::PositionEncoding>::clone(encoding), <crate::generated::TextDocumentPositionParams>::clone(params), <Vec<hozo_analyzer::generated::Reference>>::clone(references), <Vec<hozo_common::generated::SourceFile>>::clone(files)), Some(&|| self.real.definition(root, encoding, params, references, files)))
+    }
+
+    fn vocabulary(&self, params: &crate::generated::VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<crate::generated::VocabularyResult>, hozo_runtime::Error> {
+        self.fake.vocabulary.call("LeavesFake.vocabulary", (<crate::generated::VocabularyParams>::clone(params), <Vec<hozo_common::generated::SourceFile>>::clone(files)), Some(&|| self.real.vocabulary(params, files)))
     }
 }
 
