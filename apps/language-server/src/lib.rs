@@ -4,14 +4,15 @@ use std::rc::Rc;
 
 use generated::{
     Changed, Closed, Definition, Diagnostic, DidChangeTextDocumentParams,
-    DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentSymbol, Exit, Incoming,
-    Initialize, InitializeParams, Initialized, Location, OpenDocument, Opened, Position,
-    PositionEncoding, PublishDiagnosticsParams, Range, Saved, Shutdown, Symbols,
-    TextDocumentPositionParams, Unsupported, Vocabulary, VocabularyParams, VocabularyResult,
-    Watched,
+    DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentSymbol, Exit, Hover,
+    HoverResult, Incoming, Initialize, InitializeParams, Initialized, Location, MarkupContent,
+    OpenDocument, Opened, Position, PositionEncoding, PublishDiagnosticsParams, Range, Saved,
+    Shutdown, Symbols, TextDocumentPositionParams, Unsupported, Vocabulary, VocabularyParams,
+    VocabularyResult, Watched,
 };
 use hozo_analyzer::generated::{Reference, Symbol, SymbolKind};
 use hozo_common::generated::{Diagnostic as Found, Position as At, Severity, SourceFile};
+use hozo_ir::generated::{Decl, Doc, EffectRef, EffectState, Operation, Program, Signature};
 use hozo_runtime::{json, Error};
 use serde_json::Value;
 
@@ -148,6 +149,18 @@ impl generated::Leaves for LanguageServer {
         Ok(definition(root, encoding, params, references, files))
     }
 
+    fn hover(
+        &self,
+        root: &String,
+        encoding: &PositionEncoding,
+        params: &TextDocumentPositionParams,
+        references: &Vec<Reference>,
+        program: &Program,
+        files: &Vec<SourceFile>,
+    ) -> Result<Option<HoverResult>, Error> {
+        Ok(hover(root, encoding, params, references, program, files))
+    }
+
     fn vocabulary(
         &self,
         params: &VocabularyParams,
@@ -249,6 +262,10 @@ fn read(method: &str, id: Option<String>, params: &str) -> Option<Incoming> {
         "textDocument/didSave" => Incoming::Saved(Saved {}),
         "workspace/didChangeWatchedFiles" => Incoming::Watched(Watched {}),
         "textDocument/definition" => Incoming::Definition(Definition {
+            id: id?,
+            params: json::from_str(params).ok()?,
+        }),
+        "textDocument/hover" => Incoming::Hover(Hover {
             id: id?,
             params: json::from_str(params).ok()?,
         }),
@@ -397,6 +414,145 @@ fn placed(encoding: &PositionEncoding, content: &str, position: &Position) -> At
     }
 }
 
+/// カーソルのあるファイルと、カーソルの位置の名前の参照。
+fn pointed<'a>(
+    root: &str,
+    encoding: &PositionEncoding,
+    params: &TextDocumentPositionParams,
+    references: &'a [Reference],
+    files: &'a [SourceFile],
+) -> Option<(&'a SourceFile, &'a Reference)> {
+    let path = path_of(root, &params.text_document.uri)?;
+    let file = files.iter().find(|file| file.path == path)?;
+    let at = placed(encoding, &file.content, &params.position);
+    let key = |at: &At| (at.line, at.col);
+    let under = |each: &&Reference| {
+        let range = &each.name.range;
+        each.file == file.path && key(&range.start) <= key(&at) && key(&at) <= key(&range.end)
+    };
+    Some((file, references.iter().find(under)?))
+}
+
+fn effect_name(effect: &EffectRef) -> String {
+    match effect {
+        EffectRef::Named(named) => named.effect.clone(),
+        EffectRef::Direct(direct) => {
+            let operation = match direct.operation {
+                Operation::Post => "post",
+                Operation::Put => "put",
+                Operation::Delete => "delete",
+            };
+            format!("{}.{operation}", direct.state)
+        }
+    }
+}
+
+/// op の `signature` の一覧（LANGUAGESERVER_REQ12）。
+fn signed(signature: &Signature) -> String {
+    let mut said = String::from("\nthrows:");
+    if signature.exceptions.is_empty() {
+        said.push_str(" なし");
+    }
+    said.push('\n');
+    for exception in &signature.exceptions {
+        let related = |state: EffectState, word: &str| {
+            let relations = signature.relations.iter();
+            let effects: Vec<String> = relations
+                .filter(|each| &each.exception == exception && each.state == state)
+                .map(|each| effect_name(&each.effect))
+                .collect();
+            (!effects.is_empty()).then(|| format!("{word} {}", effects.join(" | ")))
+        };
+        let notes = [
+            related(EffectState::Prevented, "prevents"),
+            related(EffectState::Kept, "keeps"),
+        ];
+        let notes: Vec<String> = notes.into_iter().flatten().collect();
+        said.push_str(&format!("- `{exception}`"));
+        if !notes.is_empty() {
+            said.push_str(&format!(" — {}", notes.join(", ")));
+        }
+        said.push('\n');
+    }
+    said.push_str("\neffects:");
+    if signature.effects.is_empty() {
+        said.push_str(" なし");
+    }
+    said.push('\n');
+    for effect in &signature.effects {
+        said.push_str(&format!("- `{}`\n", effect_name(effect)));
+    }
+    if !signature.reads.is_empty() {
+        said.push_str("\nreads:\n");
+        for state in &signature.reads {
+            said.push_str(&format!("- `{state}`\n"));
+        }
+    }
+    if signature.pure {
+        said.push_str("\n純粋\n");
+    }
+    said
+}
+
+/// 宣言の語と、名前と、説明。
+fn headed(decl: &Decl) -> (&'static str, &str, &Option<Doc>) {
+    match decl {
+        Decl::Model(decl) => ("model", &decl.name, &decl.description),
+        Decl::Scalar(decl) if decl.ambient == Some(true) => {
+            ("ambient scalar", &decl.name, &decl.description)
+        }
+        Decl::Scalar(decl) => ("scalar", &decl.name, &decl.description),
+        Decl::Union(decl) => ("union", &decl.name, &decl.description),
+        Decl::State(decl) => ("state", &decl.name, &decl.description),
+        Decl::Exception(decl) => ("exception", &decl.name, &decl.description),
+        Decl::Effect(decl) => ("effect fn", &decl.name, &decl.description),
+        Decl::Read(decl) => ("read fn", &decl.name, &decl.description),
+        Decl::Classify(decl) => ("classify", &decl.name, &decl.description),
+        Decl::Decorator(decl) if decl.fn_ => ("decorator fn", &decl.name, &decl.description),
+        Decl::Decorator(decl) => ("decorator", &decl.name, &decl.description),
+        Decl::Op(decl) => ("fn", &decl.name, &decl.description),
+        Decl::Ambient(decl) => ("ambient", &decl.name, &decl.description),
+    }
+}
+
+fn hover(
+    root: &str,
+    encoding: &PositionEncoding,
+    params: &TextDocumentPositionParams,
+    references: &[Reference],
+    program: &Program,
+    files: &[SourceFile],
+) -> Option<HoverResult> {
+    let (file, reference) = pointed(root, encoding, params, references, files)?;
+    let target = &reference.target;
+    let name = match target.namespace.as_str() {
+        "" => target.name.text.clone(),
+        namespace => format!("{namespace}.{}", target.name.text),
+    };
+    let spaces = program.namespaces.iter();
+    let mut decls = spaces
+        .filter(|space| space.name == target.namespace)
+        .flat_map(|space| &space.decls);
+    let decl = decls.find(|decl| headed(decl).1 == name)?;
+    let (word, _, description) = headed(decl);
+    let mut value = format!("```hozo\n{word} {name}\n```\n");
+    let body = description.as_ref().map(|doc| doc.body.as_str());
+    if let Some(body) = body.filter(|body| !body.is_empty()) {
+        value.push_str(&format!("\n{body}\n"));
+    }
+    if let Decl::Op(op) = decl {
+        value.push_str(&signed(&op.signature));
+    }
+    let lines = Some(file.content.as_str());
+    Some(HoverResult {
+        contents: MarkupContent { value },
+        range: Range {
+            start: counted(encoding, lines, &reference.name.range.start),
+            end: counted(encoding, lines, &reference.name.range.end),
+        },
+    })
+}
+
 fn definition(
     root: &str,
     encoding: &PositionEncoding,
@@ -404,16 +560,10 @@ fn definition(
     references: &[Reference],
     files: &[SourceFile],
 ) -> Option<Location> {
-    let content = |path: &str| files.iter().find(|file| file.path == path);
-    let file = content(&path_of(root, &params.text_document.uri)?)?;
-    let at = placed(encoding, &file.content, &params.position);
-    let key = |at: &At| (at.line, at.col);
-    let under = |each: &&Reference| {
-        let range = &each.name.range;
-        each.file == file.path && key(&range.start) <= key(&at) && key(&at) <= key(&range.end)
-    };
-    let target = &references.iter().find(under)?.target;
-    let lines = content(&target.file).map(|file| file.content.as_str());
+    let (_, reference) = pointed(root, encoding, params, references, files)?;
+    let target = &reference.target;
+    let lines = files.iter().find(|file| file.path == target.file);
+    let lines = lines.map(|file| file.content.as_str());
     Some(Location {
         uri: uri_of(root, &target.file),
         range: Range {

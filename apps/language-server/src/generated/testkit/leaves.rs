@@ -248,6 +248,24 @@ pub struct DefinitionCase {
     pub then: Option<Box<dyn Fn(&Result<Option<crate::generated::Location>, hozo_runtime::Error>)>>,
 }
 
+/// HoverCases は、op hozo.language_server.hover の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait HoverCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> HoverCase;
+}
+
+/// HoverCase は、op hozo.language_server.hover の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct HoverCase {
+    pub root: String,
+    pub encoding: crate::generated::PositionEncoding,
+    pub params: crate::generated::TextDocumentPositionParams,
+    pub references: Vec<hozo_analyzer::generated::Reference>,
+    pub program: hozo_ir::generated::Program,
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Option<crate::generated::HoverResult>, hozo_runtime::Error>)>>,
+}
+
 /// VocabularyCases は、op hozo.language_server.vocabulary の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait VocabularyCases {
     /// ok は、正常に終わるケース。
@@ -295,6 +313,7 @@ pub trait LeafCases {
     fn symbols(&self) -> &dyn SymbolsCases;
     fn placed(&self) -> &dyn PlacedCases;
     fn definition(&self) -> &dyn DefinitionCases;
+    fn hover(&self) -> &dyn HoverCases;
     fn vocabulary(&self) -> &dyn VocabularyCases;
     fn interrupted(&self) -> &dyn InterruptedCases;
 }
@@ -466,6 +485,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.language_server.definition/OK", || {
         let k = c.definition().ok();
         let got = leaves.definition(&k.root, &k.encoding, &k.params, &k.references, &k.files);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.language_server.hover/OK", || {
+        let k = c.hover().ok();
+        let got = leaves.hover(&k.root, &k.encoding, &k.params, &k.references, &k.program, &k.files);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -4,6 +4,10 @@ use hozo_analyzer::generated::{Declared, Reference, Symbol, SymbolKind, Token};
 use hozo_common::generated::{
     Diagnostic as Found, Position as At, Range as Span, Severity, SourceFile,
 };
+use hozo_ir::generated::{
+    Decl, DirectEffect, EffectRef, EffectState, NamedEffect, Operation, Program, Signature,
+    SignatureRelation,
+};
 use hozo_language_server::generated::rust_design::{run_requirements, Requirements};
 use hozo_language_server::generated::{
     ClientCapabilities, Diagnostic, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
@@ -112,6 +116,79 @@ fn source(path: &str, content: &str) -> SourceFile {
     }
 }
 
+/// op `hover` の答えの、`contents.value` と、`range` の始まりと終わり（行、文字）。
+type Hovered = (String, (i64, i64), (i64, i64));
+
+/// `a.hozo` 一つの仕様を解析したもの。
+struct Spec {
+    files: Vec<SourceFile>,
+    references: Vec<Reference>,
+    program: Program,
+}
+
+impl Spec {
+    fn new(content: &str) -> Spec {
+        let files = vec![source("a.hozo", content)];
+        let analyzer = hozo_analyzer::ops();
+        let references = analyzer
+            .references(&files, &Vec::new())
+            .expect("references");
+        let analysis = analyzer.analyze(&files, &Vec::new(), &Vec::new());
+        Spec {
+            references,
+            program: analysis.expect("an analysis").program,
+            files,
+        }
+    }
+
+    /// op `f` の `signature` を、`signature` にする。
+    fn sign(&mut self, signature: Signature) {
+        for decl in &mut self.program.namespaces[0].decls {
+            if let Decl::Op(op) = decl {
+                if op.name == "f" {
+                    op.signature = signature.clone();
+                }
+            }
+        }
+    }
+
+    fn hover_in(
+        &self,
+        encoding: PositionEncoding,
+        uri: &str,
+        line: i64,
+        character: i64,
+    ) -> Option<Hovered> {
+        let params = TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier {
+                uri: uri.to_string(),
+            },
+            position: Position { line, character },
+        };
+        let root = "/w".to_string();
+        let got = ops().hover(
+            &root,
+            &encoding,
+            &params,
+            &self.references,
+            &self.program,
+            &self.files,
+        );
+        got.expect("no error").map(|found| {
+            let Range { start, end } = found.range;
+            (
+                found.contents.value,
+                (start.line, start.character),
+                (end.line, end.character),
+            )
+        })
+    }
+
+    fn hover(&self, line: i64, character: i64) -> Option<Hovered> {
+        self.hover_in(PositionEncoding::Utf8, "file:///w/a.hozo", line, character)
+    }
+}
+
 fn published(
     encoding: PositionEncoding,
     found: &[Found],
@@ -199,6 +276,20 @@ impl Requirements for Cases {
                 assert_eq!(received(body), unsupported(None));
             },
         );
+        t.case("hover は、id と、params", || {
+            let params = r#"{"textDocument":{"uri":"file:///w/a.hozo"},"position":{"line":3,"character":4}}"#;
+            let body = format!(r#"{{"id":6,"method":"textDocument/hover","params":{params}}}"#);
+            let Incoming::Hover(got) = received(&body) else {
+                panic!("want Hover");
+            };
+            assert_eq!(got.id, "6");
+            assert_eq!(got.params.text_document.uri, "file:///w/a.hozo");
+            assert_eq!((got.params.position.line, got.params.position.character), (3, 4));
+            let body = format!(r#"{{"method":"textDocument/hover","params":{params}}}"#);
+            assert_eq!(received(&body), unsupported(None));
+            let body = r#"{"id":6,"method":"textDocument/hover","params":{"position":{"line":3,"character":4}}}"#;
+            assert_eq!(received(body), unsupported(Some("6")));
+        });
         t.case("definition は、id と、params", || {
             let params = r#"{"textDocument":{"uri":"file:///w/a.hozo"},"position":{"line":3,"character":4}}"#;
             let body = format!(r#"{{"id":6,"method":"textDocument/definition","params":{params}}}"#);
@@ -331,7 +422,7 @@ impl Requirements for Cases {
             let json = hozo_runtime::json::to_string(&got).unwrap();
             assert_eq!(
                 json,
-                r#"{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true,"definitionProvider":true}}"#
+                r#"{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true,"definitionProvider":true,"hoverProvider":true}}"#
             );
             let got = ops().capabilities(&PositionEncoding::Utf16).unwrap();
             assert_eq!(got.capabilities.position_encoding, PositionEncoding::Utf16);
@@ -764,6 +855,140 @@ impl Requirements for Cases {
         });
         t.case("なければ、ない", || {
             assert_eq!(ask("hozo:plugin/v/spec/c.hozo"), None);
+        });
+    }
+
+    fn languageserver_req12(&self, t: &mut Suite) {
+        t.case("見出しは、宣言の語と名前。説明は、`description.body`", || {
+            let spec = Spec::new("/**\n * M の説明。\n *\n * 二つ目の段落。\n */\nmodel M { id: string; }\nstate rows: list<M>;\n");
+            assert_eq!(
+                spec.hover(6, 18),
+                Some((
+                    "```hozo\nmodel M\n```\n\nM の説明。\n\n二つ目の段落。\n".to_string(),
+                    (6, 17),
+                    (6, 18)
+                ))
+            );
+        });
+        t.case("宣言ごとの語。説明のない宣言は、コードブロックだけ", || {
+            let spec = Spec::new("namespace a {\n  model M { id: string; }\n  scalar S extends string;\n  ambient scalar T;\n  union U { A: \"a\"; }\n  state rows: list<M>;\n  exception E;\n  classify K of M { One; Two; }\n  effect fn add(m: M): effects rows.post;\n  read fn all(): M[] reads rows;\n  ambient now: string;\n  decorator d for model;\n  decorator fn w(next: fn) { next(); }\n  @d\n  model N { s: S; t: T; u: U; }\n  @w\n  fn f(m: M) {\n    add(m);\n    val xs = all();\n    val l = [rows, now];\n    match (m by K) { One => add(m); else => throw E; };\n  }\n}\n");
+            let heading = |line: i64, character: i64| {
+                let (value, ..) = spec.hover(line, character).expect("a hover");
+                value
+            };
+            let block = |head: &str| format!("```hozo\n{head}\n```\n");
+            assert_eq!(heading(14, 15), block("scalar a.S"));
+            assert_eq!(heading(14, 21), block("ambient scalar a.T"));
+            assert_eq!(heading(14, 27), block("union a.U"));
+            assert_eq!(heading(13, 3), block("decorator a.d"));
+            assert_eq!(heading(15, 3), block("decorator fn a.w"));
+            assert_eq!(heading(16, 10), block("model a.M"));
+            assert_eq!(heading(17, 4), block("effect fn a.add"));
+            assert_eq!(heading(18, 13), block("read fn a.all"));
+            assert_eq!(heading(19, 13), block("state a.rows"));
+            assert_eq!(heading(19, 19), block("ambient a.now"));
+            assert_eq!(heading(20, 16), block("classify a.K"));
+            assert_eq!(heading(20, 50), block("exception a.E"));
+        });
+        t.case("op は、`signature` の一覧が続く", || {
+            let mut spec = Spec::new("/** f の説明 */\nfn f(): void;\nfn g() { f(); }\n");
+            let hover = |spec: &Spec| spec.hover(2, 9).expect("a hover").0;
+            let direct = |state: &str, operation: Operation| {
+                EffectRef::Direct(DirectEffect {
+                    state: state.to_string(),
+                    operation,
+                })
+            };
+            let named = |effect: &str| {
+                EffectRef::Named(NamedEffect {
+                    effect: effect.to_string(),
+                })
+            };
+            spec.sign(Signature {
+                exceptions: Vec::new(),
+                effects: Vec::new(),
+                relations: Vec::new(),
+                success_effects: Vec::new(),
+                reads: Vec::new(),
+                pure: true,
+            });
+            assert_eq!(
+                hover(&spec),
+                "```hozo\nfn f\n```\n\nf の説明\n\nthrows: なし\n\neffects: なし\n\n純粋\n"
+            );
+            let relation = |exception: &str, effect: EffectRef, state: EffectState| {
+                SignatureRelation {
+                    exception: exception.to_string(),
+                    effect,
+                    state,
+                }
+            };
+            spec.sign(Signature {
+                exceptions: vec!["a.E".to_string(), "F".to_string(), "G".to_string(), "H".to_string()],
+                effects: vec![named("a.add"), direct("rows", Operation::Post), direct("cur", Operation::Put), direct("cur", Operation::Delete)],
+                relations: vec![
+                    relation("a.E", named("a.add"), EffectState::Prevented),
+                    relation("F", named("a.add"), EffectState::Unknown),
+                    relation("a.E", direct("rows", Operation::Post), EffectState::Kept),
+                    relation("a.E", direct("cur", Operation::Put), EffectState::Prevented),
+                    relation("G", named("a.add"), EffectState::Kept),
+                    relation("G", direct("cur", Operation::Delete), EffectState::Kept),
+                    relation("H", named("a.add"), EffectState::Prevented),
+                ],
+                success_effects: Vec::new(),
+                reads: vec!["rows".to_string(), "a.cur".to_string()],
+                pure: false,
+            });
+            assert_eq!(
+                hover(&spec),
+                "```hozo\nfn f\n```\n\nf の説明\n\nthrows:\n- `a.E` — prevents a.add | cur.put, keeps rows.post\n- `F`\n- `G` — keeps a.add | cur.delete\n- `H` — prevents a.add\n\neffects:\n- `a.add`\n- `rows.post`\n- `cur.put`\n- `cur.delete`\n\nreads:\n- `rows`\n- `a.cur`\n"
+            );
+        });
+        t.case(
+            "`range` は、名前の範囲を、選んだ数え方で数えたもの。名前の終わりも、名前のうち",
+            || {
+                let spec = Spec::new("model M { }\n/* あ😀 */ model N { m: M; }\n");
+                let at = |encoding: PositionEncoding, character: i64| {
+                    spec.hover_in(encoding, "file:///w/a.hozo", 1, character)
+                        .map(|(_, start, end)| (start, end))
+                };
+                assert_eq!(at(PositionEncoding::Utf16, 23), Some(((1, 23), (1, 24))));
+                assert_eq!(at(PositionEncoding::Utf16, 24), Some(((1, 23), (1, 24))));
+                assert_eq!(at(PositionEncoding::Utf8, 27), Some(((1, 27), (1, 28))));
+                assert_eq!(at(PositionEncoding::Utf16, 22), None);
+                assert_eq!(at(PositionEncoding::Utf16, 25), None);
+            },
+        );
+        t.case(
+            "名前がないか、ファイルがないか、宣言が IR になければ、ない",
+            || {
+                let mut spec = Spec::new("model M { }\nmodel N { m: M; }\n");
+                assert_eq!(spec.hover(0, 6), None);
+                assert_eq!(
+                    spec.hover_in(PositionEncoding::Utf8, "file:///w/b.hozo", 1, 13),
+                    None
+                );
+                assert!(spec.hover(1, 13).is_some());
+                spec.program.namespaces[0].name = "a".to_string();
+                assert_eq!(spec.hover(1, 13), None);
+                spec.program.namespaces[0].name = String::new();
+                spec.program.namespaces[0].decls.remove(0);
+                assert_eq!(spec.hover(1, 13), None);
+            },
+        );
+        t.case(
+            "`description.body` が空の宣言は、説明を持たない",
+            || {
+                let spec =
+                    Spec::new("/**\n * @param m 引数\n */\nmodel M { }\nmodel N { m: M; }\n");
+                let (value, ..) = spec.hover(4, 13).expect("a hover");
+                assert_eq!(value, "```hozo\nmodel M\n```\n");
+            },
+        );
+        t.case("同じ名前の宣言は、最初のもの", || {
+            let spec = Spec::new("/** 一つ目 */\nfn h(one: int): void;\n/** 二つ目 */\nfn h(two: int, three: int): void;\nfn g() { h(1); }\n");
+            let (value, ..) = spec.hover(4, 9).expect("a hover");
+            assert!(value.starts_with("```hozo\nfn h\n```\n\n一つ目\n"), "{value}");
         });
     }
 

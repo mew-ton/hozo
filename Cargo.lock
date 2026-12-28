@@ -619,6 +619,7 @@ version = "0.0.0"
 dependencies = [
  "hozo-analyzer",
  "hozo-common",
+ "hozo-ir",
  "hozo-runtime",
  "serde",
  "serde_json",

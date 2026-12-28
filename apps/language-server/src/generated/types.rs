@@ -508,6 +508,7 @@ pub struct ServerCapabilities {
     pub text_document_sync: TextDocumentSyncOptions,
     pub document_symbol_provider: bool,
     pub definition_provider: bool,
+    pub hover_provider: bool,
 }
 
 impl hozo_runtime::Json for ServerCapabilities {
@@ -517,6 +518,7 @@ impl hozo_runtime::Json for ServerCapabilities {
         hozo_runtime::json::write_field(&mut m, "textDocumentSync", &self.text_document_sync)?;
         hozo_runtime::json::write_field(&mut m, "documentSymbolProvider", &self.document_symbol_provider)?;
         hozo_runtime::json::write_field(&mut m, "definitionProvider", &self.definition_provider)?;
+        hozo_runtime::json::write_field(&mut m, "hoverProvider", &self.hover_provider)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -533,12 +535,14 @@ impl hozo_runtime::json::Object for ServerCapabilities {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "positionEncoding" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "textDocumentSync" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "documentSymbolProvider" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "definitionProvider" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "hoverProvider" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -547,6 +551,7 @@ impl hozo_runtime::json::Object for ServerCapabilities {
             text_document_sync: hozo_runtime::json::required(f1, "textDocumentSync")?,
             document_symbol_provider: hozo_runtime::json::required(f2, "documentSymbolProvider")?,
             definition_provider: hozo_runtime::json::required(f3, "definitionProvider")?,
+            hover_provider: hozo_runtime::json::required(f4, "hoverProvider")?,
         })
     }
 }
@@ -559,6 +564,7 @@ pub struct ServerCapabilitiesDraft {
     pub text_document_sync: TextDocumentSyncOptions,
     pub document_symbol_provider: bool,
     pub definition_provider: bool,
+    pub hover_provider: bool,
 }
 
 impl ServerCapabilities {
@@ -569,6 +575,7 @@ impl ServerCapabilities {
             text_document_sync: draft.text_document_sync,
             document_symbol_provider: draft.document_symbol_provider,
             definition_provider: draft.definition_provider,
+            hover_provider: draft.hover_provider,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -2080,6 +2087,71 @@ impl Definition {
     }
 }
 
+/// Hover は model hozo.language_server.Hover。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hover {
+    // kind は、いつも "hover"（Rust のフィールドは、ない）
+    pub id: String,
+    pub params: TextDocumentPositionParams,
+}
+
+impl hozo_runtime::Json for Hover {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_literal(&mut m, "kind", "\"hover\"")?;
+        hozo_runtime::json::write_field(&mut m, "id", &self.id)?;
+        hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Hover {
+    const NAME: &'static str = "hozo.language_server.Hover";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = false;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"hover\"")?,
+                "id" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "params" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        hozo_runtime::json::required_literal(f0, "kind")?;
+        Ok(Self {
+            id: hozo_runtime::json::required(f1, "id")?,
+            params: hozo_runtime::json::required(f2, "params")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Hover {}
+
+/// Hover の下書き。値を入れてから、Hover::build で仕上げる。
+pub struct HoverDraft {
+    pub id: String,
+    pub params: TextDocumentPositionParams,
+}
+
+impl Hover {
+    /// 下書きから Hover を仕上げる。
+    pub fn build(draft: HoverDraft) -> Result<Hover, hozo_runtime::ValidationError> {
+        let value = Hover {
+            id: draft.id,
+            params: draft.params,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Vocabulary は model hozo.language_server.Vocabulary。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Vocabulary {
@@ -2217,6 +2289,7 @@ pub enum Incoming {
     Watched(Watched),
     Symbols(Symbols),
     Definition(Definition),
+    Hover(Hover),
     Vocabulary(Vocabulary),
     Unsupported(Unsupported),
 }
@@ -2235,6 +2308,7 @@ impl hozo_runtime::Json for Incoming {
             Self::Watched(v) => hozo_runtime::Json::write(v, s),
             Self::Symbols(v) => hozo_runtime::Json::write(v, s),
             Self::Definition(v) => hozo_runtime::Json::write(v, s),
+            Self::Hover(v) => hozo_runtime::Json::write(v, s),
             Self::Vocabulary(v) => hozo_runtime::Json::write(v, s),
             Self::Unsupported(v) => hozo_runtime::Json::write(v, s),
         }
@@ -2254,6 +2328,7 @@ impl hozo_runtime::Json for Incoming {
             hozo_runtime::json::Arm::Tag("kind", "\"watched\""),
             hozo_runtime::json::Arm::Tag("kind", "\"symbols\""),
             hozo_runtime::json::Arm::Tag("kind", "\"definition\""),
+            hozo_runtime::json::Arm::Tag("kind", "\"hover\""),
             hozo_runtime::json::Arm::Tag("kind", "\"vocabulary\""),
             hozo_runtime::json::Arm::Tag("kind", "\"unsupported\""),
         ])?;
@@ -2269,8 +2344,9 @@ impl hozo_runtime::Json for Incoming {
             8 => Ok(Self::Watched(v.read()?)),
             9 => Ok(Self::Symbols(v.read()?)),
             10 => Ok(Self::Definition(v.read()?)),
-            11 => Ok(Self::Vocabulary(v.read()?)),
-            12 => Ok(Self::Unsupported(v.read()?)),
+            11 => Ok(Self::Hover(v.read()?)),
+            12 => Ok(Self::Vocabulary(v.read()?)),
+            13 => Ok(Self::Unsupported(v.read()?)),
             _ => Err(v.unreadable("hozo.language_server.Incoming")),
         }
     }
@@ -2394,6 +2470,124 @@ impl Outbox {
         let value = Outbox {
             send: draft.send,
             current: draft.current,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// MarkupContent は model hozo.language_server.MarkupContent。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarkupContent {
+    // kind は、いつも "markdown"（Rust のフィールドは、ない）
+    pub value: String,
+}
+
+impl hozo_runtime::Json for MarkupContent {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_literal(&mut m, "kind", "\"markdown\"")?;
+        hozo_runtime::json::write_field(&mut m, "value", &self.value)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for MarkupContent {
+    const NAME: &'static str = "hozo.language_server.MarkupContent";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = false;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"markdown\"")?,
+                "value" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        hozo_runtime::json::required_literal(f0, "kind")?;
+        Ok(Self {
+            value: hozo_runtime::json::required(f1, "value")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for MarkupContent {}
+
+/// MarkupContent の下書き。値を入れてから、MarkupContent::build で仕上げる。
+pub struct MarkupContentDraft {
+    pub value: String,
+}
+
+impl MarkupContent {
+    /// 下書きから MarkupContent を仕上げる。
+    pub fn build(draft: MarkupContentDraft) -> Result<MarkupContent, hozo_runtime::ValidationError> {
+        let value = MarkupContent {
+            value: draft.value,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// HoverResult は model hozo.language_server.HoverResult。
+#[derive(Debug, Clone, PartialEq)]
+pub struct HoverResult {
+    pub contents: MarkupContent,
+    pub range: Range,
+}
+
+impl hozo_runtime::Json for HoverResult {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "contents", &self.contents)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for HoverResult {
+    const NAME: &'static str = "hozo.language_server.HoverResult";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "contents" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            contents: hozo_runtime::json::required(f0, "contents")?,
+            range: hozo_runtime::json::required(f1, "range")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for HoverResult {}
+
+/// HoverResult の下書き。値を入れてから、HoverResult::build で仕上げる。
+pub struct HoverResultDraft {
+    pub contents: MarkupContent,
+    pub range: Range,
+}
+
+impl HoverResult {
+    /// 下書きから HoverResult を仕上げる。
+    pub fn build(draft: HoverResultDraft) -> Result<HoverResult, hozo_runtime::ValidationError> {
+        let value = HoverResult {
+            contents: draft.contents,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

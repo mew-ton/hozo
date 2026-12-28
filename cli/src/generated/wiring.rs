@@ -694,6 +694,18 @@ impl Impl {
         return self.named(&loaded, &selected);
     }
 
+    /// explained は設定の選ぶ、仕様と語彙のファイルの、名前が指す宣言と、IR を求める
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn explained(&self, plugin_path: &Option<String>) -> Result<Explained, hozo_runtime::Error> {
+        let known: Referenced = self.referenced(&plugin_path)?;
+        let analysis: hozo_analyzer::generated::Analysis = self.hozo_analyzer.analyze(&known.sources, &known.vocabulary, &Vec::new())?;
+        return Ok(Explained {
+            known: <Referenced>::clone(&known),
+            program: <hozo_ir::generated::Program>::clone(&analysis.program),
+        });
+    }
+
     /// lsp は言語サーバーとして動く
     ///
     /// Effects: hozo.cli.serve

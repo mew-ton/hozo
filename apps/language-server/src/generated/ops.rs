@@ -50,6 +50,15 @@ pub trait Ops {
     ///   - files: `references` の指すファイルの中身
     fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error>;
 
+    /// hover は op hozo.language_server.hover。
+    ///
+    /// 引数:
+    ///   - root: ワークスペースのディレクトリ
+    ///   - references: 名前と、それが指す宣言
+    ///   - program: `references` の指す宣言の IR
+    ///   - files: `references` の指すファイルの中身
+    fn hover(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, program: &hozo_ir::generated::Program, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<HoverResult>, hozo_runtime::Error>;
+
     /// vocabulary は op hozo.language_server.vocabulary。
     ///
     /// 引数:
@@ -155,6 +164,17 @@ pub trait Leaves {
     ///   - files: `references` の指すファイルの中身
     fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.language_server.definition"))
+    }
+
+    /// hover は op hozo.language_server.hover。
+    ///
+    /// 引数:
+    ///   - root: ワークスペースのディレクトリ
+    ///   - references: 名前と、それが指す宣言
+    ///   - program: `references` の指す宣言の IR
+    ///   - files: `references` の指すファイルの中身
+    fn hover(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, program: &hozo_ir::generated::Program, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<HoverResult>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.language_server.hover"))
     }
 
     /// vocabulary は op hozo.language_server.vocabulary。
@@ -265,6 +285,10 @@ impl Impl {
         self.leaves.definition(root, encoding, params, references, files)
     }
 
+    pub fn hover(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, program: &hozo_ir::generated::Program, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<HoverResult>, hozo_runtime::Error> {
+        self.leaves.hover(root, encoding, params, references, program, files)
+    }
+
     pub fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error> {
         self.leaves.vocabulary(params, files)
     }
@@ -317,6 +341,10 @@ impl Ops for Impl {
 
     fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error> {
         Impl::definition(self, root, encoding, params, references, files)
+    }
+
+    fn hover(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, program: &hozo_ir::generated::Program, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<HoverResult>, hozo_runtime::Error> {
+        Impl::hover(self, root, encoding, params, references, program, files)
     }
 
     fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error> {

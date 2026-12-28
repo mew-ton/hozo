@@ -194,12 +194,13 @@ pub trait Requirements {
     /// | `Shutdown` | 結果 `null` を答える |
     /// | `Symbols` | `params.textDocument.uri` の、`hozo.language_server.openAt` の文書があれば、その文書の、配線 `outlined` の木を、`hozo.language_server.symbols` で写したものを答える。なければ、空の並びを答える |
     /// | `Definition` | 配線 `referenced` の、参照とファイル（仕様のファイルと、語彙のファイル）を、`hozo.language_server.definition` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
+    /// | `Hover` | 配線 `explained` の、参照と、IR と、ファイル（仕様のファイルと、語彙のファイル）を、`hozo.language_server.hover` に渡した結果を答える。結果がないか、配線 `explained` が、誤りで終われば、`null` を答える |
     /// | `Vocabulary` | 配線 `referenced` の、語彙のファイルを、`hozo.language_server.vocabulary` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
     /// | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |
     /// | `id` を持たない `Unsupported` | 何もしない |
     ///
     /// - `Initialize` を読むまでと、`rootOf` が、ないときのルートは、作業ディレクトリ。位置の数え方は、`Utf16`。
-    /// 指している設計: hozo.cli.serve、hozo.cli.outlined、hozo.cli.named、hozo.cli.referenced、hozo.cli.lsp
+    /// 指している設計: hozo.cli.serve、hozo.cli.outlined、hozo.cli.named、hozo.cli.referenced、hozo.cli.explained、hozo.cli.lsp
     fn cli_req24(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req25 は、要求 hozo.cli.Requirement.CLI_REQ25: `hozoc lsp` が、診断を出し直すときは、診断（`Requirement.CLI_REQ26`）を、`hozo.language_server.published` に渡して、その
     /// `send` の要素ごとに、通知 `{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":<要素>}` を書く。
