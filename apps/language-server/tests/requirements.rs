@@ -766,6 +766,20 @@ impl Requirements for Cases {
             assert_eq!(ask("hozo:plugin/v/spec/c.hozo"), None);
         });
     }
+
+    fn languageserver_req11(&self, t: &mut Suite) {
+        t.case("warning LSP_REQ2。メッセージの後ろに、reason。ファイルと位置は、持たない", || {
+            let got = ops().interrupted(&"p: 止まった".to_string()).unwrap();
+            let want = Found {
+                severity: Severity::Warning,
+                code: "LSP_REQ2".to_string(),
+                message: "プラグインの check が、最後まで走らなかった（プラグインの診断は、出ていない）: p: 止まった".to_string(),
+                file: None,
+                range: None,
+            };
+            assert_eq!(got, want);
+        });
+    }
 }
 
 #[test]

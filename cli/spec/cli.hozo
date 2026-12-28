@@ -236,19 +236,38 @@ namespace hozo.cli {
     CLI_REQ24;
 
     /**
-     * `hozoc lsp` が、診断を出し直すときは、配線 `inspected` の診断を、`hozo.language_server.published` に渡して、その
+     * `hozoc lsp` が、診断を出し直すときは、診断（`Requirement.CLI_REQ26`）を、`hozo.language_server.published` に渡して、その
      * `send` の要素ごとに、通知 `{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":<要素>}` を書く。
      * `files` は、配線 `inspected` の、仕様のファイルと、語彙のファイル。`previous` は、前に出し直したときの `current`
      * （初めは、空）。
      *
      * - 配線 `inspected` の診断は、`hozoc build --no-emit` が、プラグインに頼む前に持つ、設定と仕様の診断
-     *   （`Requirement.CLI_REQ11`）。プラグインは、起動しない。
+     *   （`Requirement.CLI_REQ11`）。
      * - 作業ディレクトリの代わりに、ルートを使う。
      * - 開いている文書と同じファイルを読むときは、中身は、文書の `content`（ディスクの中身より、優先する）。ディスクにない
      *   ファイルは、足さない。
      * - 配線 `inspected` が、誤りで終われば（ファイルを読めない、など）、出し直さない。
      */
     CLI_REQ25;
+
+    /**
+     * `hozoc lsp` が出し直す診断は、配線 `inspected` の診断か、プラグインに頼んだ診断（配線 `diagnosed`:
+     * `hozoc build --no-emit` と同じ診断）。「中身」は、配線 `inspected` の、`hozo.toml` と、仕様のファイルと、語彙のファイル。
+     * 表の上の行が、先。
+     *
+     * | 診断を出し直す、きっかけ | 診断 |
+     * |---|---|
+     * | `Saved` | プラグインに頼む |
+     * | 覚えている診断の中身が、今の中身と同じ | 覚えている診断 |
+     * | `Opened`、`Watched` | プラグインに頼む |
+     * | ほか（`Initialized`、`Changed`、`Closed`） | 配線 `inspected` の診断 |
+     *
+     * - プラグインに頼んだら、その診断を、今の中身と一緒に、覚える（覚えるのは、最後の一つ）。
+     * - 配線 `diagnosed` が、誤りで終われば（プラグインの異常終了、形の違う応答）、診断は、配線 `inspected` の診断の後ろに、
+     *   `hozo.language_server.interrupted` の診断（`reason` は、誤りの文）を足したもの。
+     * - プラグインに頼んでいる間は、次のメッセージを、読まない。
+     */
+    CLI_REQ26;
   }
 
   /** 設定に誤りがある */
@@ -1443,12 +1462,14 @@ namespace hozo.cli {
   /** 言語サーバーのクライアントとの通信: 標準入力と、標準出力。メッセージは、覚えない */
   state editor: list<string>;
 
-  @prd.satisfies(Requirement.CLI_REQ24, Requirement.CLI_REQ25)
+  @prd.satisfies(Requirement.CLI_REQ24, Requirement.CLI_REQ25, Requirement.CLI_REQ26)
   effect fn serve(pluginPath: string?): effects editor.post;
 
   /** 設定と仕様の診断と、その診断の指すファイル */
   model Inspection {
     diagnostics: hozo.common.Diagnostic[];
+    /** `hozo.toml` */
+    config: hozo.common.SourceFile?;
     /** 仕様のファイル */
     sources: hozo.common.SourceFile[];
     /** 語彙のファイル */
@@ -1463,7 +1484,19 @@ namespace hozo.cli {
     val selected = selection(file, loaded, pluginPath);
     val examined = analyzed(loaded, selected);
     val checks = inOrder(loaded.diagnostics, selected.diagnostics, examined.diagnostics);
-    return { diagnostics: checks, sources: examined.sources, vocabulary: examined.vocabulary };
+    return { diagnostics: checks, config: file, sources: examined.sources, vocabulary: examined.vocabulary };
+  }
+
+  /** `hozoc build --no-emit` と同じ診断を求める。プラグインにも、頼む */
+  @prd.satisfies(Requirement.CLI_REQ26)
+  fn diagnosed(pluginPath: string?): hozo.common.Diagnostic[]
+    throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput
+  {
+    val file = configFile();
+    val loaded = hozo.config.load(file);
+    val selected = selection(file, loaded, pluginPath);
+    val result = transpiled(loaded, selected, []);
+    return result.diagnostics;
   }
 
   /** 開いている文書の、宣言の木 */
@@ -1500,7 +1533,7 @@ namespace hozo.cli {
 
   /** 言語サーバーとして動く */
   @cli.command("lsp")
-  @prd.satisfies(Requirement.CLI_REQ24, Requirement.CLI_REQ25)
+  @prd.satisfies(Requirement.CLI_REQ24, Requirement.CLI_REQ25, Requirement.CLI_REQ26)
   export fn lsp(input: LspInput): effects serve {
     serve(input.pluginPath);
   }

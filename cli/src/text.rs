@@ -62,17 +62,14 @@ impl Presenter for Text {
         } else if let Some(e) = failure.error.downcast_ref::<UnknownNamespace>() {
             let names = e.names.join("、");
             writeln!(w, "hozoc: 名前空間 {names} も、その子孫も、hozo.toml のどの単位の対象でもない（仕様にない名前空間も同じ）")
-        } else if let Some((plugin, reason)) = blamed(failure) {
-            writeln!(w, "hozoc: {}: {plugin}: {reason}", failure.error)
         } else {
-            writeln!(w, "hozoc: {}", failure.error)
+            writeln!(w, "hozoc: {}", told(failure.error))
         }
     }
 }
 
 /// プラグインのせいの例外の、プラグインの名前と、理由。
-fn blamed<'a>(failure: &'a Failure<'_>) -> Option<(&'a str, &'a str)> {
-    let error = &failure.error;
+fn blamed(error: &hozo_runtime::Error) -> Option<(&str, &str)> {
     if let Some(e) = error.downcast_ref::<hozo_plugin_host::generated::Crashed>() {
         Some((&e.plugin, &e.reason))
     } else if let Some(e) = error.downcast_ref::<hozo_plugin_host::generated::MalformedOutput>() {
@@ -81,6 +78,14 @@ fn blamed<'a>(failure: &'a Failure<'_>) -> Option<(&'a str, &'a str)> {
         Some((&e.plugin, &e.reason))
     } else {
         None
+    }
+}
+
+/// 例外の文。プラグインのせいの例外は、後ろに、プラグインの名前と、理由。
+pub(crate) fn told(error: &hozo_runtime::Error) -> String {
+    match blamed(error) {
+        Some((plugin, reason)) => format!("{error}: {plugin}: {reason}"),
+        None => error.to_string(),
     }
 }
 

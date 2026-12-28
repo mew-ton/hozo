@@ -647,9 +647,22 @@ impl Impl {
         let checks: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &examined.diagnostics)?;
         return Ok(Inspection {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&checks),
+            config: <Option<hozo_common::generated::SourceFile>>::clone(&file),
             sources: <Vec<hozo_common::generated::SourceFile>>::clone(&examined.sources),
             vocabulary: <Vec<hozo_common::generated::SourceFile>>::clone(&examined.vocabulary),
         });
+    }
+
+    /// diagnosed は `hozoc build --no-emit` と同じ診断を求める。プラグインにも、頼む
+    ///
+    /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput
+    /// Reads: hozo.cli.files, hozo.plugin_host.bodies
+    pub(crate) fn diagnosed(&self, plugin_path: &Option<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
+        let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
+        let selected: Selection = self.selection(&file, &loaded, &plugin_path)?;
+        let result: Transpiled = self.transpiled(&loaded, &selected, &Vec::new())?;
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics));
     }
 
     /// outlined は開いている文書の、宣言の木

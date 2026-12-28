@@ -270,6 +270,15 @@ impl VocabularyCases for Cases {
     }
 }
 
+impl InterruptedCases for Cases {
+    fn ok(&self) -> InterruptedCase {
+        InterruptedCase {
+            reason: "x".to_string(),
+            then: then(|got: &Found| assert_eq!(got.code, "LSP_REQ2")),
+        }
+    }
+}
+
 impl UriOfCases for Cases {
     fn ok(&self) -> UriOfCase {
         UriOfCase {
@@ -368,6 +377,9 @@ impl LeafCases for Cases {
         self
     }
     fn vocabulary(&self) -> &dyn VocabularyCases {
+        self
+    }
+    fn interrupted(&self) -> &dyn InterruptedCases {
         self
     }
     fn uri_of(&self) -> &dyn UriOfCases {

@@ -155,6 +155,13 @@ namespace hozo.language_server {
      * なければ、ない。語彙のファイルの URI は、そのパス（`hozo:` で始まる）と同じ（葉 `uriOf`）。
      */
     LANGUAGESERVER_REQ10;
+
+    /**
+     * op `interrupted` は、プラグインに頼んだ検査が、最後まで走らなかったことの診断（`LSP_REQ2`）を返す: 重要度は
+     * warning、コードは `LSP_REQ2`、メッセージは、`プラグインの check が、最後まで走らなかった（プラグインの診断は、出ていない）: `
+     * の後ろに、`reason`。ファイルと位置は、持たない（葉 `grouped` が、`hozo.toml` の先頭にする）。
+     */
+    LANGUAGESERVER_REQ11;
   }
 
   // ---- LSP の形 ----
@@ -375,4 +382,8 @@ namespace hozo.language_server {
   /** @param files 語彙のファイル */
   @prd.satisfies(Requirement.LANGUAGESERVER_REQ10)
   export fn vocabulary(params: VocabularyParams, files: hozo.common.SourceFile[]): VocabularyResult?;
+
+  /** @param reason 走らなかった訳 */
+  @prd.satisfies(Requirement.LANGUAGESERVER_REQ11)
+  export fn interrupted(reason: string): hozo.common.Diagnostic;
 }

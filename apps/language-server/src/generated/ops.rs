@@ -55,6 +55,12 @@ pub trait Ops {
     /// 引数:
     ///   - files: 語彙のファイル
     fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error>;
+
+    /// interrupted は op hozo.language_server.interrupted。
+    ///
+    /// 引数:
+    ///   - reason: 走らなかった訳
+    fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -158,6 +164,14 @@ pub trait Leaves {
     fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.language_server.vocabulary"))
     }
+
+    /// interrupted は op hozo.language_server.interrupted。
+    ///
+    /// 引数:
+    ///   - reason: 走らなかった訳
+    fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.language_server.interrupted"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -254,6 +268,10 @@ impl Impl {
     pub fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error> {
         self.leaves.vocabulary(params, files)
     }
+
+    pub fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        self.leaves.interrupted(reason)
+    }
 }
 
 impl Ops for Impl {
@@ -303,5 +321,9 @@ impl Ops for Impl {
 
     fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error> {
         Impl::vocabulary(self, params, files)
+    }
+
+    fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        Impl::interrupted(self, reason)
     }
 }
