@@ -63,8 +63,8 @@ namespace hozo.ide.bridge {
     };
   }
 
-  /** 複数ファイル（`.hozo` 正本＋ボード配置＋`Proposal` 状態等）をまとめて書き戻すバッチ本体 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  /** 複数ファイル（`.hozo` 正本＋ボード配置＋`Proposal` 状態／コメント／修正依頼＋`.hozo/local/context.json` 等）をまとめて書き戻すバッチ本体 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export model FileBatchPayload {
     operations: WriteFileOp[];
   }
@@ -120,7 +120,7 @@ namespace hozo.ide.bridge {
     SpecChanged: "spec_changed";
     /** `.hozo/boards/*.json`・`folders.json`・`scopes.json`・`comments.json` の変更 */
     BoardMetadataChanged: "board_metadata_changed";
-    /** `hozoc mcp` 等による `.hozo/local/proposals/*.json` の追加・更新・取り下げ */
+    /** `hozoc mcp` や IDE による `.hozo/local/proposals/*.json` の追加・コメント更新・修正依頼・採否確定・取り下げ */
     ProposalChanged: "proposal_changed";
     /** `.hozo/local/verification.json` の更新 */
     VerificationChanged: "verification_changed";

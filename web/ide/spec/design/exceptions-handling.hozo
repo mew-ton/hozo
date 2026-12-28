@@ -16,8 +16,8 @@ namespace hozo.ide.ui {
     SyntaxBlocked: "syntax_blocked";
     /** AI 提案が正本の先行変更と意味的競合（`Conflicted` 表示＋再起案／却下案内） */
     ProposalConflicted: "proposal_conflicted";
-    /** 採択しようとしたが、下描きを見せている案がない */
-    ChoiceRequired: "choice_required";
+    /** 採択しようとしたが、下描きを見せている提案がない（決定 WEBIDE_ADR29） */
+    SketchRequired: "sketch_required";
     /** 別操作や `hozoc mcp` 取り下げ等により提案状態が変化済み */
     StaleProposal: "stale_proposal";
     /** `.hozo/` 配下の JSON メタデータ破損警告（`.hozo` 正本はそのまま開き続ける） */
@@ -59,9 +59,9 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
   effect fn showProposalConflictedNotice(): effects activeNotice.put;
 
-  /** 対処方針：下描きを見せずに採択しようとした場合はドロワー内で案選択を促す */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
-  effect fn showChoiceRequiredNotice(): effects activeNotice.put;
+  /** 対処方針：下描きを見せずに採択しようとした場合はドロワー内で提案のプレビュー表示を促す（決定 WEBIDE_ADR29） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29)
+  effect fn showSketchRequiredNotice(): effects activeNotice.put;
 
   /** 対処方針：すでに別操作や `hozoc mcp` で状態が変わった提案は下描きを消去し通知して最新へ再同期する */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
@@ -119,7 +119,7 @@ namespace hozo.ide.ui {
     InvalidMetadata: any exception as hozo.ide.core.workspace.InvalidJsonMetadata;
     /** ワークスペース不在・正本読込失敗：エラー画面＋再試行を表示 */
     FatalLoad: any exception as hozo.ide.core.workspace.WorkspaceNotFound | hozo.ide.core.workspace.FileReadFailed;
-    /** 通信障害・切断等：上位の `@onBridgeFailure` へ委譲 */
+    /** 通信障害・切断等：上位の境界デコレータへ委譲 */
     Other: any exception as else;
   }
 
@@ -136,21 +136,32 @@ namespace hozo.ide.ui {
     Other: any exception as else;
   }
 
-  /** AI 提案の下描きプレビュー（`previewProposalCandidate`）時の例外分類 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  /** AI 提案の下描きプレビュー（`previewProposal`）時の例外分類 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   classify ProposalPreviewFailure of any exception {
     /** 構文エラーにより仮想パッチ適用不可：対象ファイルと位置を案内 */
     SyntaxBlocked: any exception as hozo.ide.core.patch.SyntaxErrorBlocksPatch;
     /** 正本の先行変更と意味的競合：`Conflicted` 表示へ倒して再起案／却下を促す */
     Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.workspace.FileWriteConflict;
-    /** 提案または修正案が存在しない・未選択：下描きを消去して通知 */
-    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.CandidateNotFound;
-    /** 通信・切断：上位の `@onBridgeFailure` へ委譲 */
+    /** 提案が存在しない：下描きを消去して通知 */
+    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound;
+    /** 通信・切断：上位の境界デコレータへ委譲 */
+    Other: any exception as else;
+  }
+
+  /** AI 提案へのレビューコメント追記（`commentOnSelectedProposal`）時の例外分類 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  classify ProposalCommentFailure of any exception {
+    /** 書き戻しハッシュ競合：競合バナー＋最新再読み込みへ誘導 */
+    WriteConflict: any exception as hozo.ide.core.workspace.FileWriteConflict;
+    /** 提案がすでに解決済み・消失：下描き消去＋通知＋再同期 */
+    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.ProposalAlreadyResolved;
+    /** 通信・権限障害：上位の境界デコレータへ委譲 */
     Other: any exception as else;
   }
 
   /** AI 提案の墨入れ採択（`acceptSelectedProposal`）時の例外分類 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   classify ProposalAcceptFailure of any exception {
     /** 書き戻しハッシュ競合：競合バナー＋最新再読み込みへ誘導 */
     WriteConflict: any exception as hozo.ide.core.workspace.FileWriteConflict;
@@ -159,18 +170,18 @@ namespace hozo.ide.ui {
     /** 正本の先行変更と意味的競合：`Conflicted` 通知＋再起案／却下を促す */
     Conflicted: any exception as hozo.ide.core.patch.TargetElementNotFound | hozo.ide.core.proposal.ProposalConflict;
     /** 提案がすでに解決済み・消失：下描き消去＋通知＋再同期 */
-    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.ProposalAlreadyResolved | hozo.ide.core.proposal.CandidateNotFound;
+    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.ProposalAlreadyResolved;
     /** 通信・権限障害：上位の境界デコレータへ委譲 */
     Other: any exception as else;
   }
 
   /** AI 提案の却下（`rejectSelectedProposal`）と修正依頼（`requestSelectedProposalRevision`）時の例外分類 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   classify ProposalRejectFailure of any exception {
     /** 書き戻しハッシュ競合：競合バナー＋最新再読み込みへ誘導 */
     WriteConflict: any exception as hozo.ide.core.workspace.FileWriteConflict;
-    /** 提案がすでに消失：下描き消去＋通知＋再同期 */
-    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound;
+    /** 提案がすでに解決済み・消失：下描き消去＋通知＋再同期 */
+    StaleProposal: any exception as hozo.ide.core.proposal.ProposalNotFound | hozo.ide.core.proposal.ProposalAlreadyResolved;
     /** 通信・権限障害：上位の境界デコレータへ委譲 */
     Other: any exception as else;
   }

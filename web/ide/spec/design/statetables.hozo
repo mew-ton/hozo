@@ -1,4 +1,4 @@
-// Web IDE の状態遷移表（`Proposal` のライフサイクル・ローカルブリッジのワークスペース同期状態）（決定 WEBIDE_ADR3・WEBIDE_ADR24・WEBIDE_ADR25）。
+// Web IDE の状態遷移表（`Proposal` のライフサイクル・ローカルブリッジのワークスペース同期状態）（決定 WEBIDE_ADR3・WEBIDE_ADR24・WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30）。
 
 /** AI 起案（`Proposal`）のライフサイクル状態遷移表 */
 namespace hozo.ide.core.proposal {
@@ -7,15 +7,15 @@ namespace hozo.ide.core.proposal {
    *
    * - `Pending` -> `Accepted` / `Rejected` / `Withdrawn` / `Conflicted`
    * - `Conflicted` -> `Pending`（正本側が元に戻った／再照合で解消した場合の復帰）/ `Rejected` / `Withdrawn`
-   * - `Accepted`・`Rejected`・`Withdrawn` は終端状態
+   * - `Accepted`・`Rejected`・`Withdrawn` は終端状態（終端遷移または `Pending` への `revisionRequest` 記録を MCP Tasks 定期ポーリングが検知して `ProposalOutcome` とコメントを AI セッションへ返す：決定 WEBIDE_ADR29・WEBIDE_ADR30）
    */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export classify ProposalLifecycle of ProposalDocument {
-    /** 保留中（ボード・表上に破線・藍紫の下描きとして表示） */
+    /** 保留中（ボード・表上に破線・藍紫の下描きとして表示。レビューコメント追記・修正依頼が可能） */
     Pending;
-    /** 人が採択して `.hozo` 正本へ墨入れ完了（終端） */
+    /** 人が承諾して `.hozo` 正本と新規ボード配置へ墨入れ完了（終端） */
     Accepted;
-    /** 人が却下（終端） */
+    /** 人が却下・差し戻し（コメントを添えて AI へ返答・終端） */
     Rejected;
     /** 起案元 AI が取り下げ（終端） */
     Withdrawn;

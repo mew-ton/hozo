@@ -1,4 +1,4 @@
-// Web IDE の人の編集と AI の下描き（`Proposal`）が共有する意味的操作 `SpecOp[]`・`SourcePatch[]` 書き戻し計画、および `ProposalKind`（`YesNo` / `Choice`）＋案単位 `ProposalCandidate` モデル（決定 WEBIDE_ADR3・WEBIDE_ADR8・WEBIDE_ADR24・WEBIDE_ADR26・REPO_ADR182）。
+// Web IDE の人の編集と AI の下描き（`Proposal`）が共有する意味的操作 `SpecOp[]`・`SourcePatch[]` 書き戻し計画、および単一案＋レビューコメントの `ProposalDocument`・`ProposalOutcome`・`IdeSelectionContext` モデル（決定 WEBIDE_ADR3・WEBIDE_ADR8・WEBIDE_ADR24・WEBIDE_ADR26・WEBIDE_ADR29・WEBIDE_ADR30・REPO_ADR182）。
 
 /** 人の UI 編集と AI 起案採択で共有する意味的操作と書き戻し計画 */
 namespace hozo.ide.core.patch {
@@ -122,40 +122,16 @@ namespace hozo.ide.core.patch {
   export exception SyntaxErrorBlocksPatch(path: fs.Path);
 }
 
-/** AI 起案（`Proposal`）の永続化モデルとローカル共有状態（`.hozo/local/proposals/*.json`） */
+/** AI 起案（`Proposal`）の永続化モデルとローカル双方向共有状態（`.hozo/local/proposals/*.json`・`.hozo/local/context.json`） */
 namespace hozo.ide.core.proposal {
-  /** 提案の種別（単一案の可否か、複数案からの選択か：決定 WEBIDE_ADR26） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export union ProposalKind {
-    /** 単一の修正案（`candidates` 1 件）を受け入れるか却下するか（Yes / No） */
-    YesNo: "yes_no";
-    /** 同じ論点に対する複数の修正案（`candidates` 複数件）を見比べて 1 案を選ぶ、または全却下する（Choice） */
-    Choice: "choice";
-  }
-
-  /** 1 つの提案（`ProposalDocument`）に含まれる修正案 1 件の単位 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export model ProposalCandidate {
-    id: hozo.ide.core.types.CandidateId;
-    /** 案の見出し（例：「案 A：境界デコレータで一括対処」） */
-    label: string;
-    /** この案の理由・トレードオフ */
-    rationale: string;
-    /** AI の推奨案か */
-    recommended: boolean;
-    targetRefs: hozo.ide.core.types.ElementRef[];
-    ops: hozo.ide.core.patch.SpecOp[];
-    baseSpecHashes: hozo.ide.core.types.ContentHash[];
-  }
-
   /** `Proposal` のライフサイクル状態 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export union ProposalStatus {
-    /** 保留中（ボード・表上に破線の下描きとして表示） */
+    /** 保留中（ボード・表上に破線の下描きとして表示。MCP Tasks が終端遷移または修正依頼を定期ポーリング） */
     Pending: "pending";
-    /** 人が採択し `.hozo` 正本へ墨入れ完了 */
+    /** 人が承諾し `.hozo` 正本と新規ボード配置へ墨入れ完了 */
     Accepted: "accepted";
-    /** 人が却下 */
+    /** 人が却下・差し戻し（コメントを添えて AI へ返答可能） */
     Rejected: "rejected";
     /** 起案元 AI が取り下げ */
     Withdrawn: "withdrawn";
@@ -164,29 +140,81 @@ namespace hozo.ide.core.proposal {
   }
 
   /**
-   * AI の提案 1 件（`.hozo/local/proposals/<id>.json`、1 提案 1 ファイル・ローカル専用）。
-   * 複数選択肢がある場合も 1 つの `ProposalDocument`（`kind: Choice`）として束ね、修正案を `candidates` で持つ（決定 WEBIDE_ADR26）。
+   * 提案に対するレビューコメント 1 件。
+   * `target` が `none` なら提案全体へのコメント、指定されていれば特定ノード（`ElementRef`）へのピン留めコメントとして表示する。
    */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export model ProposalDocument {
-    id: hozo.ide.core.types.ProposalId;
-    kind: ProposalKind;
-    summary: string;
-    rationale: string;
-    sourceMethod: hozo.ide.core.types.MethodKind?;
-    candidates: ProposalCandidate[];
-    chosenCandidateId: hozo.ide.core.types.CandidateId?;
-    status: ProposalStatus;
-    /** 人の修正依頼。AI は、直した提案を新しく出し、この提案を取り下げる */
-    revisionRequest: string?;
-    createdBy: string;
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export model ProposalComment {
+    id: hozo.ide.core.types.CommentId;
+    target: hozo.ide.core.types.ElementRef?;
+    author: string;
+    body: string;
     createdAt: datetime;
   }
 
-  /** 保留中および履歴 `Proposal` ファイル群（`hozoc mcp` が書き、`hozoc ide` 監視経由で `WebUi` が即時反映する） */
+  /**
+   * AI の提案 1 件（`.hozo/local/proposals/<id>.json`、1 提案 1 ファイル・ローカル専用）。
+   * 複数択は持たず、単一の変更セット（`ops`）とレビューコメント（`comments`）・修正依頼（`revisionRequest`、決定 WEBIDE_ADR29）・最終返答コメント（`decisionComment`）で反復レビューする。
+   * 座標（`x`, `y`）は一切持たず、任意の表示先ボードヒント（`hintBoardId`）のみを保持する（決定 WEBIDE_ADR26・WEBIDE_ADR30）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export model ProposalDocument {
+    id: hozo.ide.core.types.ProposalId;
+    summary: string;
+    rationale: string;
+    sourceMethod: hozo.ide.core.types.MethodKind?;
+    /** 独立した新規追加をどのボードへ仮配置するかのヒント（座標は含めない） */
+    hintBoardId: hozo.ide.core.types.BoardId?;
+    /** 修正依頼・差し戻しを受けて再起案した場合の前回提案 ID */
+    supersedes: hozo.ide.core.types.ProposalId?;
+    targetRefs: hozo.ide.core.types.ElementRef[];
+    ops: hozo.ide.core.patch.SpecOp[];
+    baseSpecHashes: hozo.ide.core.types.ContentHash[];
+    comments: ProposalComment[];
+    /** 人の修正依頼。AI は、直した提案を新しく出し、この提案を取り下げる（決定 WEBIDE_ADR29） */
+    revisionRequest: string?;
+    /** 承諾・却下時に添えた最終コメント（MCP ポーリングで AI へ返却） */
+    decisionComment: string?;
+    status: ProposalStatus;
+    createdBy: string;
+    createdAt: datetime;
+    resolvedAt: datetime?;
+  }
+
+  /**
+   * MCP プロトコル層（MCP Tasks）の定期ポーリング完了時に AI セッションへ返す採否・修正依頼結果とコメント一式（決定 WEBIDE_ADR29・WEBIDE_ADR30）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export model ProposalOutcome {
+    proposalId: hozo.ide.core.types.ProposalId;
+    status: ProposalStatus;
+    revisionRequest: string?;
+    comments: ProposalComment[];
+    decisionComment: string?;
+    resolvedAt: datetime?;
+  }
+
+  /**
+   * IDE 側で現在開いているボードと選択中要素の作業文脈（`.hozo/local/context.json`、ローカル専用）。
+   * `IDE → MCP` の一方向共有として書き出し、外部 AI エージェントが画面の選択状態を参照できるようにする（決定 WEBIDE_ADR30）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export model IdeSelectionContext {
+    activeBoardId: hozo.ide.core.types.BoardId?;
+    activeMethod: hozo.ide.core.types.MethodKind?;
+    selectedElements: hozo.ide.core.types.ElementRef[];
+    updatedAt: datetime;
+  }
+
+  /** 保留中および履歴 `Proposal` ファイル群（`hozoc mcp` が書き、`hozoc ide` 監視経由で `WebUi` が即時反映・採否／修正依頼／コメントを書き戻す） */
   @fs.globs([".hozo/local/proposals/*.json"], format: "json")
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   state proposals: list<ProposalDocument>;
+
+  /** IDE の現在ボード・選択中要素の作業文脈（`WebUi` が書き出し、`hozoc mcp` が読む） */
+  @fs.file(".hozo/local/context.json", format: "json")
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  state ideContext: nullable<IdeSelectionContext>;
 
   /** 指定された起案が見つからない */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
@@ -197,13 +225,6 @@ namespace hozo.ide.core.proposal {
   export exception ProposalAlreadyResolved(
     id: hozo.ide.core.types.ProposalId,
     current: ProposalStatus
-  );
-
-  /** 指定された修正案（`CandidateId`）が提案内に存在しない */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export exception CandidateNotFound(
-    proposalId: hozo.ide.core.types.ProposalId,
-    candidateId: hozo.ide.core.types.CandidateId
   );
 
   /** 正本との意味的競合により起案をそのまま適用できない */

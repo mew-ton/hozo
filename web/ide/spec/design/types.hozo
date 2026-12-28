@@ -18,11 +18,7 @@ namespace hozo.ide.core.types {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export scalar ProposalId extends string;
 
-  /** AI 提案内の 1 修正案単位（`ProposalCandidate`）の識別子 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  export scalar CandidateId extends string;
-
-  /** 図上コメント識別子 */
+  /** 図上・提案コメント識別子 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
   export scalar CommentId extends string;
 
