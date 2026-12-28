@@ -227,6 +227,7 @@ namespace hozo.cli {
      * | `Shutdown` | 結果 `null` を答える |
      * | `Symbols` | `params.textDocument.uri` の、`hozo.language_server.openAt` の文書があれば、その文書の、配線 `outlined` の木を、`hozo.language_server.symbols` で写したものを答える。なければ、空の並びを答える |
      * | `Definition` | 配線 `referenced` の、参照とファイル（仕様のファイルと、語彙のファイル）を、`hozo.language_server.definition` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
+     * | `Hover` | 配線 `explained` の、参照と、IR と、ファイル（仕様のファイルと、語彙のファイル）を、`hozo.language_server.hover` に渡した結果を答える。結果がないか、配線 `explained` が、誤りで終われば、`null` を答える |
      * | `Vocabulary` | 配線 `referenced` の、語彙のファイルを、`hozo.language_server.vocabulary` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
      * | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |
      * | `id` を持たない `Unsupported` | 何もしない |
@@ -1529,6 +1530,20 @@ namespace hozo.cli {
     val loaded = hozo.config.load(file);
     val selected = selection(file, loaded, pluginPath);
     return named(loaded, selected);
+  }
+
+  /** 名前が指す宣言と、その宣言の IR */
+  model Explained {
+    known: Referenced;
+    program: language.ir.Program;
+  }
+
+  /** 設定の選ぶ、仕様と語彙のファイルの、名前が指す宣言と、IR を求める */
+  @prd.satisfies(Requirement.CLI_REQ24)
+  fn explained(pluginPath: string?): Explained {
+    val known = referenced(pluginPath);
+    val analysis = hozo.analyzer.analyze(known.sources, known.vocabulary, []);
+    return { known: known, program: analysis.program };
   }
 
   /** 言語サーバーとして動く */

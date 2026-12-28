@@ -28,9 +28,10 @@ namespace hozo.language_server {
      * | `workspace/didChangeWatchedFiles` | `Watched` | 読まない |
      * | `textDocument/documentSymbol` | `Symbols` | `DocumentSymbolParams` |
      * | `textDocument/definition` | `Definition` | `TextDocumentPositionParams` |
+     * | `textDocument/hover` | `Hover` | `TextDocumentPositionParams` |
      * | `hozo/vocabulary` | `Vocabulary` | `VocabularyParams` |
      *
-     * - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition`、`Vocabulary` は、`id` がなければ、
+     * - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition`、`Hover`、`Vocabulary` は、`id` がなければ、
      *   `Unsupported`。
      * - 形に読めるのは、model の項目が、その型で読めるとき。model にない項目は、読まない。
      */
@@ -53,7 +54,7 @@ namespace hozo.language_server {
 
     /**
      * op `capabilities` は、`initialize` の結果を返す: `positionEncoding` は、選んだ数え方。`textDocumentSync` は、
-     * `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider` と `definitionProvider` は、真。
+     * `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider`、`definitionProvider`、`hoverProvider` は、真。
      */
     LANGUAGESERVER_REQ4;
 
@@ -162,6 +163,39 @@ namespace hozo.language_server {
      * の後ろに、`reason`。ファイルと位置は、持たない（葉 `grouped` が、`hozo.toml` の先頭にする）。
      */
     LANGUAGESERVER_REQ11;
+
+    /**
+     * op `hover` は、カーソルの位置の名前が指す宣言の、説明を返す。
+     *
+     * 1. 名前は、op `definition` と同じに探す（`Requirement.LANGUAGESERVER_REQ9` の 1 から 3）。なければ、結果は、ない。
+     * 2. 宣言は、`program.namespaces` のうち、`name` が `target.namespace` のものの `decls` で、`name` が、`target.namespace` と
+     *    `target.name.text` を `.` でつないだもの（`target.namespace` が空なら、`target.name.text`）の、最初のもの。
+     *    なければ、結果は、ない。
+     * 3. `contents.kind` は、`markdown`。`contents.value` は、次を、順につないだもの。
+     *    - 言語 `hozo` のコードブロック一つ: 中身は、表の語、空白、宣言の `name` の一行。
+     *    - 宣言の `description.body` が、空でなければ、空の行と、それと、改行。
+     *    - op なら、`signature` の一覧。
+     * 4. `range` は、名前の `name.range` の始まりと終わりを、葉 `counted` で、LSP の位置にしたもの。
+     *
+     * | 宣言 | 語 |
+     * |---|---|
+     * | model、union、state、exception、classify | `model`、`union`、`state`、`exception`、`classify` |
+     * | scalar | `ambient` が真なら `ambient scalar`、ほかは `scalar` |
+     * | effect、read、op | `effect fn`、`read fn`、`fn` |
+     * | decorator | `fn` が真なら `decorator fn`、ほかは `decorator` |
+     * | ambient の値 | `ambient` |
+     *
+     * `signature` の一覧は、次を、順につないだもの。効果の名前は、`NamedEffect` なら `effect`、`DirectEffect` なら、`state`、
+     * `.`、操作（`post`、`put`、`delete`）。
+     *
+     * - 空の行と、`exceptions` が空なら `throws: なし` の一行。ほかは、`throws:` の一行と、例外ごとに、`` - `例外` `` の一行。
+     *   その例外の `relations` のうち、`state` が `prevented` のものがあれば、行の後ろに ` — prevents ` と、その効果の名前を
+     *   ` | ` でつないだもの。`kept` のものがあれば、`keeps ` と、同じつなぎ方。両方あれば、`prevents` が先で、間は `, `。
+     * - 空の行と、`effects` が空なら `effects: なし` の一行。ほかは、`effects:` の一行と、効果ごとに、`` - `効果の名前` `` の一行。
+     * - `reads` が空でなければ、空の行と、`reads:` の一行と、状態ごとに、`` - `状態` `` の一行。
+     * - `pure` が真なら、空の行と、`純粋` の一行。
+     */
+    LANGUAGESERVER_REQ12;
   }
 
   // ---- LSP の形 ----
@@ -188,6 +222,7 @@ namespace hozo.language_server {
     textDocumentSync: TextDocumentSyncOptions;
     documentSymbolProvider: boolean;
     definitionProvider: boolean;
+    hoverProvider: boolean;
   }
   export model InitializeResult { capabilities: ServerCapabilities; }
 
@@ -232,6 +267,7 @@ namespace hozo.language_server {
   export model Watched { kind: "watched"; }
   export model Symbols { kind: "symbols"; id: string; params: DocumentSymbolParams; }
   export model Definition { kind: "definition"; id: string; params: TextDocumentPositionParams; }
+  export model Hover { kind: "hover"; id: string; params: TextDocumentPositionParams; }
   export model Vocabulary { kind: "vocabulary"; id: string; params: VocabularyParams; }
   /** 読まないメッセージ。`id` を持てば、答えを待つ要求 */
   export model Unsupported { kind: "unsupported"; id: string?; }
@@ -249,6 +285,7 @@ namespace hozo.language_server {
     Watched: Watched;
     Symbols: Symbols;
     Definition: Definition;
+    Hover: Hover;
     Vocabulary: Vocabulary;
     Unsupported: Unsupported;
   }
@@ -274,7 +311,8 @@ namespace hozo.language_server {
         positionEncoding: encoding,
         textDocumentSync: { openClose: true, change: 1, save: { includeText: false } },
         documentSymbolProvider: true,
-        definitionProvider: true
+        definitionProvider: true,
+        hoverProvider: true
       }
     };
   }
@@ -376,6 +414,27 @@ namespace hozo.language_server {
     references: hozo.analyzer.Reference[],
     files: hozo.common.SourceFile[]
   ): Location?;
+
+  // ---- ホバー ----
+
+  export model MarkupContent { kind: "markdown"; value: string; }
+  export model HoverResult { contents: MarkupContent; range: Range; }
+
+  /**
+   * @param root ワークスペースのディレクトリ
+   * @param references 名前と、それが指す宣言
+   * @param program `references` の指す宣言の IR
+   * @param files `references` の指すファイルの中身
+   */
+  @prd.satisfies(Requirement.LANGUAGESERVER_REQ12)
+  export fn hover(
+    root: string,
+    encoding: PositionEncoding,
+    params: TextDocumentPositionParams,
+    references: hozo.analyzer.Reference[],
+    program: language.ir.Program,
+    files: hozo.common.SourceFile[]
+  ): HoverResult?;
 
   // ---- 語彙のファイル ----
 

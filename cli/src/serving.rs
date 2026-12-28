@@ -158,6 +158,26 @@ impl EditorState for Editor {
                     answer(output, &message.id, "result", &result)?;
                     continue;
                 }
+                Incoming::Hover(message) => {
+                    let found = self.tools(&session).explained(plugin_path).ok();
+                    let found = match found {
+                        Some(found) => server.hover(
+                            &root,
+                            &session.encoding,
+                            &message.params,
+                            &found.known.references,
+                            &found.program,
+                            &[found.known.sources, found.known.vocabulary].concat(),
+                        )?,
+                        None => None,
+                    };
+                    let result = match found {
+                        Some(hover) => text(&hover)?,
+                        None => "null".to_string(),
+                    };
+                    answer(output, &message.id, "result", &result)?;
+                    continue;
+                }
                 Incoming::Vocabulary(message) => {
                     let found = self.tools(&session).referenced(plugin_path).ok();
                     let found = match found {

@@ -3991,7 +3991,7 @@ impl Requirements for Cli {
         t.case("Initialize: 能力を答える。数え方は、クライアントが utf-8 を挙げれば、utf-8", || {
             let p = Project::new();
             let got = p.serve(&[p.initialize()]);
-            assert_eq!(got, vec![r#"{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true,"definitionProvider":true}}}"#]);
+            assert_eq!(got, vec![r#"{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true,"definitionProvider":true,"hoverProvider":true}}}"#]);
         });
         t.case("Shutdown は、null を答える。id を持つ Unsupported は、誤りを答え、持たなければ、何もしない", || {
             let got = Project::new().serve(&[
@@ -4054,6 +4054,41 @@ impl Requirements for Cli {
                 )
             );
             assert_eq!(answers[3], r#"{"jsonrpc":"2.0","id":4,"result":null}"#);
+        });
+        t.case("Hover: 名前が指す宣言の説明を答える。開いている文書の中身で、求める。なければ、null", || {
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nsources = [\"spec/**/*.hozo\"]\n");
+            p.file("spec/a.hozo", "namespace a {\n  /** M の説明 */\n  model M { id: string; }\n}\n");
+            p.file("spec/b.hozo", "namespace a {\n}\n");
+            let hover = |id: i64, line: i64, character: i64| {
+                format!(
+                    r#"{{"jsonrpc":"2.0","id":{id},"method":"textDocument/hover","params":{{"textDocument":{{"uri":"{}"}},"position":{{"line":{line},"character":{character}}}}}}}"#,
+                    p.uri("spec/b.hozo")
+                )
+            };
+            let got = p.serve(&[
+                p.initialize(),
+                hover(2, 1, 22),
+                did_open(&p.uri("spec/b.hozo"), "namespace a {\n  /** あ */ state s: M?;\n}\n"),
+                hover(3, 1, 22),
+                hover(4, 1, 8),
+            ]);
+            let answers: Vec<&String> = got.iter().filter(|body| !body.contains("method")).collect();
+            assert_eq!(answers[1], r#"{"jsonrpc":"2.0","id":2,"result":null}"#);
+            assert_eq!(
+                answers[2],
+                r#"{"jsonrpc":"2.0","id":3,"result":{"contents":{"kind":"markdown","value":"```hozo\nmodel a.M\n```\n\nM の説明\n"},"range":{"start":{"line":1,"character":22},"end":{"line":1,"character":23}}}}"#
+            );
+            assert_eq!(answers[3], r#"{"jsonrpc":"2.0","id":4,"result":null}"#);
+        });
+        t.case("Hover: 設定の選ぶファイルを読めなければ、null", || {
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nsources = [\"[\"]\n");
+            let body = format!(
+                r#"{{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{{"textDocument":{{"uri":"{}"}},"position":{{"line":0,"character":0}}}}}}"#,
+                p.uri("spec/b.hozo")
+            );
+            assert_eq!(p.serve(&[body]), vec![r#"{"jsonrpc":"2.0","id":2,"result":null}"#]);
         });
         t.case("Vocabulary: 設定の選ぶ語彙のファイルの中身を答える。なければ、null", || {
             let p = Project::new();

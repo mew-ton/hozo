@@ -9,6 +9,7 @@ publish = false
 # 宣言の木の型
 hozo-analyzer = { path = "../analyzer" }
 hozo-common = { path = "../common" }
+hozo-ir = { path = "../../plugins/language/rust" }
 # 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../../plugins/rust/runtime" }
 serde = "1"

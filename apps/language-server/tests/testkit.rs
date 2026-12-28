@@ -7,9 +7,10 @@ use hozo_common::generated::{
 use hozo_language_server::generated::testkit::*;
 use hozo_language_server::generated::{
     DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
-    DocumentSymbol, Incoming, InitializeParams, Location, OpenDocument, Position, PositionEncoding,
-    PublishDiagnosticsParams, TextDocumentContentChangeEvent, TextDocumentIdentifier,
-    TextDocumentItem, TextDocumentPositionParams, VocabularyParams, VocabularyResult,
+    DocumentSymbol, HoverResult, Incoming, InitializeParams, Location, OpenDocument, Position,
+    PositionEncoding, PublishDiagnosticsParams, TextDocumentContentChangeEvent,
+    TextDocumentIdentifier, TextDocumentItem, TextDocumentPositionParams, VocabularyParams,
+    VocabularyResult,
 };
 use hozo_language_server::LanguageServer;
 use hozo_runtime::Error;
@@ -254,6 +255,40 @@ impl DefinitionCases for Cases {
     }
 }
 
+impl HoverCases for Cases {
+    /// 解析のツールの答えを、そのまま渡す: 型の名前のホバーは、その model の見出し。
+    fn ok(&self) -> HoverCase {
+        let files = vec![SourceFile {
+            path: "a.hozo".to_string(),
+            content: "model M { }\nmodel N { m: M; }\n".to_string(),
+        }];
+        let analyzer = hozo_analyzer::ops();
+        let analysis = analyzer.analyze(&files, &Vec::new(), &Vec::new());
+        HoverCase {
+            root: "/w".to_string(),
+            encoding: PositionEncoding::Utf8,
+            params: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: "file:///w/a.hozo".to_string(),
+                },
+                position: Position {
+                    line: 1,
+                    character: 13,
+                },
+            },
+            references: analyzer
+                .references(&files, &Vec::new())
+                .expect("references"),
+            program: analysis.expect("an analysis").program,
+            files,
+            then: then(|got: &Option<HoverResult>| {
+                let found = got.as_ref().expect("want a hover");
+                assert_eq!(found.contents.value, "```hozo\nmodel M\n```\n");
+            }),
+        }
+    }
+}
+
 impl VocabularyCases for Cases {
     fn ok(&self) -> VocabularyCase {
         let path = "hozo:plugin/v/spec/v.hozo".to_string();
@@ -374,6 +409,9 @@ impl LeafCases for Cases {
         self
     }
     fn definition(&self) -> &dyn DefinitionCases {
+        self
+    }
+    fn hover(&self) -> &dyn HoverCases {
         self
     }
     fn vocabulary(&self) -> &dyn VocabularyCases {

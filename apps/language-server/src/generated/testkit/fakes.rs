@@ -23,6 +23,7 @@ pub struct LeavesFake {
     pub symbols: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, String, Vec<hozo_analyzer::generated::Symbol>), Vec<crate::generated::DocumentSymbol>>,
     pub placed: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, String, crate::generated::Position), hozo_common::generated::Position>,
     pub definition: hozo_runtime::testing::Fake<(String, crate::generated::PositionEncoding, crate::generated::TextDocumentPositionParams, Vec<hozo_analyzer::generated::Reference>, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::Location>>,
+    pub hover: hozo_runtime::testing::Fake<(String, crate::generated::PositionEncoding, crate::generated::TextDocumentPositionParams, Vec<hozo_analyzer::generated::Reference>, hozo_ir::generated::Program, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::HoverResult>>,
     pub vocabulary: hozo_runtime::testing::Fake<(crate::generated::VocabularyParams, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::VocabularyResult>>,
     pub interrupted: hozo_runtime::testing::Fake<(String,), hozo_common::generated::Diagnostic>,
 }
@@ -100,6 +101,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn definition(&self, root: &String, encoding: &crate::generated::PositionEncoding, params: &crate::generated::TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<crate::generated::Location>, hozo_runtime::Error> {
         self.fake.definition.call("LeavesFake.definition", (<String>::clone(root), <crate::generated::PositionEncoding>::clone(encoding), <crate::generated::TextDocumentPositionParams>::clone(params), <Vec<hozo_analyzer::generated::Reference>>::clone(references), <Vec<hozo_common::generated::SourceFile>>::clone(files)), Some(&|| self.real.definition(root, encoding, params, references, files)))
+    }
+
+    fn hover(&self, root: &String, encoding: &crate::generated::PositionEncoding, params: &crate::generated::TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, program: &hozo_ir::generated::Program, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<crate::generated::HoverResult>, hozo_runtime::Error> {
+        self.fake.hover.call("LeavesFake.hover", (<String>::clone(root), <crate::generated::PositionEncoding>::clone(encoding), <crate::generated::TextDocumentPositionParams>::clone(params), <Vec<hozo_analyzer::generated::Reference>>::clone(references), <hozo_ir::generated::Program>::clone(program), <Vec<hozo_common::generated::SourceFile>>::clone(files)), Some(&|| self.real.hover(root, encoding, params, references, program, files)))
     }
 
     fn vocabulary(&self, params: &crate::generated::VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<crate::generated::VocabularyResult>, hozo_runtime::Error> {

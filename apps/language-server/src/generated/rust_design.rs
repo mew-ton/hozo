@@ -26,9 +26,10 @@ pub trait Requirements {
     /// | `workspace/didChangeWatchedFiles` | `Watched` | 読まない |
     /// | `textDocument/documentSymbol` | `Symbols` | `DocumentSymbolParams` |
     /// | `textDocument/definition` | `Definition` | `TextDocumentPositionParams` |
+    /// | `textDocument/hover` | `Hover` | `TextDocumentPositionParams` |
     /// | `hozo/vocabulary` | `Vocabulary` | `VocabularyParams` |
     ///
-    /// - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition`、`Vocabulary` は、`id` がなければ、
+    /// - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition`、`Hover`、`Vocabulary` は、`id` がなければ、
     ///   `Unsupported`。
     /// - 形に読めるのは、model の項目が、その型で読めるとき。model にない項目は、読まない。
     /// 指している設計: hozo.language_server.received
@@ -45,7 +46,7 @@ pub trait Requirements {
     /// 指している設計: hozo.language_server.filePath、hozo.language_server.rootOf
     fn languageserver_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// languageserver_req4 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ4: op `capabilities` は、`initialize` の結果を返す: `positionEncoding` は、選んだ数え方。`textDocumentSync` は、
-    /// `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider` と `definitionProvider` は、真。
+    /// `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider`、`definitionProvider`、`hoverProvider` は、真。
     /// 指している設計: hozo.language_server.capabilities
     fn languageserver_req4(&self, t: &mut hozo_runtime::testing::Suite);
     /// languageserver_req5 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ5: 開いている文書の並びは、op `opened`、`changed`、`closed` が、新しい並びを返す。文書の `path` は、URI を、葉 `pathOf`
@@ -140,6 +141,37 @@ pub trait Requirements {
     /// の後ろに、`reason`。ファイルと位置は、持たない（葉 `grouped` が、`hozo.toml` の先頭にする）。
     /// 指している設計: hozo.language_server.interrupted
     fn languageserver_req11(&self, t: &mut hozo_runtime::testing::Suite);
+    /// languageserver_req12 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ12: op `hover` は、カーソルの位置の名前が指す宣言の、説明を返す。
+    ///
+    /// 1. 名前は、op `definition` と同じに探す（`Requirement.LANGUAGESERVER_REQ9` の 1 から 3）。なければ、結果は、ない。
+    /// 2. 宣言は、`program.namespaces` のうち、`name` が `target.namespace` のものの `decls` で、`name` が、`target.namespace` と
+    ///    `target.name.text` を `.` でつないだもの（`target.namespace` が空なら、`target.name.text`）の、最初のもの。
+    ///    なければ、結果は、ない。
+    /// 3. `contents.kind` は、`markdown`。`contents.value` は、次を、順につないだもの。
+    ///    - 言語 `hozo` のコードブロック一つ: 中身は、表の語、空白、宣言の `name` の一行。
+    ///    - 宣言の `description.body` が、空でなければ、空の行と、それと、改行。
+    ///    - op なら、`signature` の一覧。
+    /// 4. `range` は、名前の `name.range` の始まりと終わりを、葉 `counted` で、LSP の位置にしたもの。
+    ///
+    /// | 宣言 | 語 |
+    /// |---|---|
+    /// | model、union、state、exception、classify | `model`、`union`、`state`、`exception`、`classify` |
+    /// | scalar | `ambient` が真なら `ambient scalar`、ほかは `scalar` |
+    /// | effect、read、op | `effect fn`、`read fn`、`fn` |
+    /// | decorator | `fn` が真なら `decorator fn`、ほかは `decorator` |
+    /// | ambient の値 | `ambient` |
+    ///
+    /// `signature` の一覧は、次を、順につないだもの。効果の名前は、`NamedEffect` なら `effect`、`DirectEffect` なら、`state`、
+    /// `.`、操作（`post`、`put`、`delete`）。
+    ///
+    /// - 空の行と、`exceptions` が空なら `throws: なし` の一行。ほかは、`throws:` の一行と、例外ごとに、`` - `例外` `` の一行。
+    ///   その例外の `relations` のうち、`state` が `prevented` のものがあれば、行の後ろに ` — prevents ` と、その効果の名前を
+    ///   ` | ` でつないだもの。`kept` のものがあれば、`keeps ` と、同じつなぎ方。両方あれば、`prevents` が先で、間は `, `。
+    /// - 空の行と、`effects` が空なら `effects: なし` の一行。ほかは、`effects:` の一行と、効果ごとに、`` - `効果の名前` `` の一行。
+    /// - `reads` が空でなければ、空の行と、`reads:` の一行と、状態ごとに、`` - `状態` `` の一行。
+    /// - `pure` が真なら、空の行と、`純粋` の一行。
+    /// 指している設計: hozo.language_server.hover
+    fn languageserver_req12(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -199,6 +231,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ11", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.languageserver_req11(&mut t);
+        t.finish();
+    });
+    s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ12", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.languageserver_req12(&mut t);
         t.finish();
     });
     s.finish();

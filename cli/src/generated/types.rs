@@ -1717,3 +1717,63 @@ impl Referenced {
         Ok(value)
     }
 }
+
+/// Explained は名前が指す宣言と、その宣言の IR
+#[derive(Debug, Clone, PartialEq)]
+pub struct Explained {
+    pub known: Referenced,
+    pub program: hozo_ir::generated::Program,
+}
+
+impl hozo_runtime::Json for Explained {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "known", &self.known)?;
+        hozo_runtime::json::write_field(&mut m, "program", &self.program)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Explained {
+    const NAME: &'static str = "hozo.cli.Explained";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "known" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "program" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            known: hozo_runtime::json::required(f0, "known")?,
+            program: hozo_runtime::json::required(f1, "program")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Explained {}
+
+/// Explained の下書き。値を入れてから、Explained::build で仕上げる。
+pub struct ExplainedDraft {
+    pub known: Referenced,
+    pub program: hozo_ir::generated::Program,
+}
+
+impl Explained {
+    /// 下書きから Explained を仕上げる。
+    pub fn build(draft: ExplainedDraft) -> Result<Explained, hozo_runtime::ValidationError> {
+        let value = Explained {
+            known: draft.known,
+            program: draft.program,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
