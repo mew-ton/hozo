@@ -34,3 +34,5 @@ pub mod testkit;
 pub mod rust_cli;
 #[rustfmt::skip]
 pub mod rust_design;
+#[rustfmt::skip]
+pub mod rust_valid;

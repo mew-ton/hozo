@@ -5,6 +5,7 @@
   "src/generated/ops.rs",
   "src/generated/rust_cli.rs",
   "src/generated/rust_design.rs",
+  "src/generated/rust_valid.rs",
   "src/generated/states.rs",
   "src/generated/testkit/classify.rs",
   "src/generated/testkit/fakes.rs",
