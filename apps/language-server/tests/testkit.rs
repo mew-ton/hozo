@@ -1,11 +1,15 @@
 //! 葉の、単体テスト。
 
-use hozo_common::generated::{Diagnostic as Found, Position as At, Severity, SourceFile};
+use hozo_analyzer::generated::{Symbol, SymbolKind};
+use hozo_common::generated::{
+    Diagnostic as Found, Position as At, Range as Span, Severity, SourceFile,
+};
 use hozo_language_server::generated::testkit::*;
 use hozo_language_server::generated::{
-    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, Incoming,
-    InitializeParams, OpenDocument, Position, PositionEncoding, PublishDiagnosticsParams,
-    TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem,
+    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
+    DocumentSymbol, Incoming, InitializeParams, OpenDocument, Position, PositionEncoding,
+    PublishDiagnosticsParams, TextDocumentContentChangeEvent, TextDocumentIdentifier,
+    TextDocumentItem,
 };
 use hozo_language_server::LanguageServer;
 use hozo_runtime::Error;
@@ -149,6 +153,45 @@ impl ClosedCases for Cases {
     }
 }
 
+impl OpenAtCases for Cases {
+    fn ok(&self) -> OpenAtCase {
+        OpenAtCase {
+            documents: vec![document("a.hozo", "1")],
+            root: "/w".to_string(),
+            uri: "file:///w/a.hozo".to_string(),
+            then: then(|got: &Option<OpenDocument>| {
+                assert_eq!(got, &Some(document("a.hozo", "1")))
+            }),
+        }
+    }
+}
+
+impl SymbolsCases for Cases {
+    fn ok(&self) -> SymbolsCase {
+        let at = |col: i64| At { line: 1, col };
+        SymbolsCase {
+            encoding: PositionEncoding::Utf8,
+            content: "fn f();".to_string(),
+            outline: vec![Symbol {
+                name: "f".to_string(),
+                kind: SymbolKind::Op,
+                range: Span {
+                    start: at(1),
+                    end: at(8),
+                },
+                selection: Span {
+                    start: at(4),
+                    end: at(5),
+                },
+                children: Vec::new(),
+            }],
+            then: then(|got: &Vec<DocumentSymbol>| {
+                assert_eq!((got[0].kind, got[0].range.end.character), (12, 7));
+            }),
+        }
+    }
+}
+
 impl UriOfCases for Cases {
     fn ok(&self) -> UriOfCase {
         UriOfCase {
@@ -232,6 +275,12 @@ impl LeafCases for Cases {
         self
     }
     fn closed(&self) -> &dyn ClosedCases {
+        self
+    }
+    fn open_at(&self) -> &dyn OpenAtCases {
+        self
+    }
+    fn symbols(&self) -> &dyn SymbolsCases {
         self
     }
     fn uri_of(&self) -> &dyn UriOfCases {

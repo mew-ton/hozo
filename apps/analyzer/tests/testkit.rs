@@ -18,7 +18,7 @@ use std::rc::Rc;
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, Output, ParseError,
-    ProjectFiles, Reference, Scoped, ScopedCalls, Token, Tree, ValidAppliedValuesCalls,
+    ProjectFiles, Reference, Scoped, ScopedCalls, Symbol, Token, Tree, ValidAppliedValuesCalls,
     ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls,
     ValidRelationsCalls, Viewed, Wired, WiredCalls,
 };
@@ -366,6 +366,20 @@ impl TreesOfCases for Cases {
         TreesOfCase {
             wired: wired("model M { id: string; }\nfn f();\n"),
             then: then(|got: &Got<Vec<Tree>>| assert_eq!(value(got).len(), 2)),
+        }
+    }
+}
+
+impl OutlinedCases for Cases {
+    /// 名前空間のブロックの中の宣言一つ: ブロックが、宣言を、子に持つ。
+    fn ok(&self) -> OutlinedCase {
+        OutlinedCase {
+            wired: wired("namespace a {\n  fn f();\n}\n"),
+            then: then(|got: &Got<Vec<Symbol>>| {
+                let found = value(got);
+                assert_eq!(found.len(), 1);
+                assert_eq!(found[0].children.len(), 1);
+            }),
         }
     }
 }
@@ -1302,6 +1316,9 @@ impl LeafCases for Cases {
         self
     }
     fn trees_of(&self) -> &dyn TreesOfCases {
+        self
+    }
+    fn outlined(&self) -> &dyn OutlinedCases {
         self
     }
     fn indexed(&self) -> &dyn IndexedCases {

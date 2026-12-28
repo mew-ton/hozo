@@ -27,6 +27,9 @@ pub trait Ops {
     /// closed は op hozo.language_server.closed。
     fn closed(&self, documents: &Vec<OpenDocument>, root: &String, params: &DidCloseTextDocumentParams) -> Result<Vec<OpenDocument>, hozo_runtime::Error>;
 
+    /// open_at は op hozo.language_server.openAt。
+    fn open_at(&self, documents: &Vec<OpenDocument>, root: &String, uri: &String) -> Result<Option<OpenDocument>, hozo_runtime::Error>;
+
     /// published は op hozo.language_server.published。
     ///
     /// 引数:
@@ -35,6 +38,9 @@ pub trait Ops {
     ///   - files: 診断の指すファイルの中身（位置を数えるのに使う）
     ///   - previous: 前の `Outbox.current`
     fn published(&self, root: &String, encoding: &PositionEncoding, found: &Vec<hozo_common::generated::Diagnostic>, files: &Vec<hozo_common::generated::SourceFile>, previous: &Vec<PublishDiagnosticsParams>) -> Result<Outbox, hozo_runtime::Error>;
+
+    /// symbols は op hozo.language_server.symbols。
+    fn symbols(&self, encoding: &PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<DocumentSymbol>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -86,6 +92,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.language_server.closed"))
     }
 
+    /// open_at は op hozo.language_server.openAt。
+    fn open_at(&self, documents: &Vec<OpenDocument>, root: &String, uri: &String) -> Result<Option<OpenDocument>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.language_server.openAt"))
+    }
+
     /// uri_of はファイルのパスの URI。パスは、`OpenDocument.path` と同じ書き方
     fn uri_of(&self, root: &String, path: &String) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.language_server.uriOf"))
@@ -104,6 +115,11 @@ pub trait Leaves {
     /// changed_since は op hozo.language_server.changedSince。
     fn changed_since(&self, current: &Vec<PublishDiagnosticsParams>, previous: &Vec<PublishDiagnosticsParams>) -> Result<Vec<PublishDiagnosticsParams>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.language_server.changedSince"))
+    }
+
+    /// symbols は op hozo.language_server.symbols。
+    fn symbols(&self, encoding: &PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<DocumentSymbol>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.language_server.symbols"))
     }
 }
 
@@ -161,6 +177,10 @@ impl Impl {
         self.leaves.closed(documents, root, params)
     }
 
+    pub fn open_at(&self, documents: &Vec<OpenDocument>, root: &String, uri: &String) -> Result<Option<OpenDocument>, hozo_runtime::Error> {
+        self.leaves.open_at(documents, root, uri)
+    }
+
     /// uri_of はファイルのパスの URI。パスは、`OpenDocument.path` と同じ書き方
     pub(crate) fn uri_of(&self, root: &String, path: &String) -> Result<String, hozo_runtime::Error> {
         self.leaves.uri_of(root, path)
@@ -179,6 +199,10 @@ impl Impl {
     /// changed_since は op hozo.language_server.changedSince。
     pub(crate) fn changed_since(&self, current: &Vec<PublishDiagnosticsParams>, previous: &Vec<PublishDiagnosticsParams>) -> Result<Vec<PublishDiagnosticsParams>, hozo_runtime::Error> {
         self.leaves.changed_since(current, previous)
+    }
+
+    pub fn symbols(&self, encoding: &PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<DocumentSymbol>, hozo_runtime::Error> {
+        self.leaves.symbols(encoding, content, outline)
     }
 }
 
@@ -211,7 +235,15 @@ impl Ops for Impl {
         Impl::closed(self, documents, root, params)
     }
 
+    fn open_at(&self, documents: &Vec<OpenDocument>, root: &String, uri: &String) -> Result<Option<OpenDocument>, hozo_runtime::Error> {
+        Impl::open_at(self, documents, root, uri)
+    }
+
     fn published(&self, root: &String, encoding: &PositionEncoding, found: &Vec<hozo_common::generated::Diagnostic>, files: &Vec<hozo_common::generated::SourceFile>, previous: &Vec<PublishDiagnosticsParams>) -> Result<Outbox, hozo_runtime::Error> {
         Impl::published(self, root, encoding, found, files, previous)
+    }
+
+    fn symbols(&self, encoding: &PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<DocumentSymbol>, hozo_runtime::Error> {
+        Impl::symbols(self, encoding, content, outline)
     }
 }

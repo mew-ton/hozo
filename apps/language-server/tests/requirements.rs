@@ -1,5 +1,6 @@
 //! 要求（`hozo.language_server.Requirement`）ごとのテスト。
 
+use hozo_analyzer::generated::{Symbol, SymbolKind};
 use hozo_common::generated::{
     Diagnostic as Found, Position as At, Range as Span, Severity, SourceFile,
 };
@@ -189,13 +190,25 @@ impl Requirements for Cases {
             assert_eq!(ops().encoding(&got.params).unwrap(), PositionEncoding::Utf8);
         });
         t.case(
-            "id のない initialize と shutdown は、Unsupported",
+            "id のない initialize、shutdown、documentSymbol は、Unsupported",
             || {
                 let body = r#"{"method":"initialize","params":{}}"#;
                 assert_eq!(received(body), unsupported(None));
                 assert_eq!(received(r#"{"method":"shutdown"}"#), unsupported(None));
+                let body = r#"{"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file:///w/a.hozo"}}}"#;
+                assert_eq!(received(body), unsupported(None));
             },
         );
+        t.case("documentSymbol は、id と、params", || {
+            let body = r#"{"id":5,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file:///w/a.hozo"}}}"#;
+            let Incoming::Symbols(got) = received(body) else {
+                panic!("want Symbols");
+            };
+            assert_eq!(got.id, "5");
+            assert_eq!(got.params.text_document.uri, "file:///w/a.hozo");
+            let body = r#"{"id":5,"method":"textDocument/documentSymbol","params":{}}"#;
+            assert_eq!(received(body), unsupported(Some("5")));
+        });
         t.case("params が形に読めなければ、Unsupported。id は、あれば、それ", || {
             let body = r#"{"id":2,"method":"initialize","params":{"rootUri":5}}"#;
             assert_eq!(received(body), unsupported(Some("2")));
@@ -294,7 +307,7 @@ impl Requirements for Cases {
             let json = hozo_runtime::json::to_string(&got).unwrap();
             assert_eq!(
                 json,
-                r#"{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}}}}"#
+                r#"{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true}}"#
             );
             let got = ops().capabilities(&PositionEncoding::Utf16).unwrap();
             assert_eq!(got.capabilities.position_encoding, PositionEncoding::Utf16);
@@ -527,6 +540,75 @@ impl Requirements for Cases {
             assert_eq!(uris(&cleared.send), vec![("file:///w/a.hozo", 0)]);
             let got = published(Utf8, &[], &[], &cleared.current);
             assert_eq!(got.send.len(), 0);
+        });
+    }
+
+    fn languageserver_req8(&self, t: &mut Suite) {
+        let root = "/w".to_string();
+        let open = vec![document("a.hozo", "1"), document("/x/b.hozo", "2")];
+        let at = |uri: &str| ops().open_at(&open, &root, &uri.to_string()).unwrap();
+        t.case("openAt: URI のパスと、同じ path の文書", || {
+            assert_eq!(at("file:///w/a.hozo"), Some(document("a.hozo", "1")));
+            assert_eq!(at("file:///x/b.hozo"), Some(document("/x/b.hozo", "2")));
+        });
+        t.case(
+            "openAt: 開いていない文書と、パスにならない URI は、ない",
+            || {
+                assert_eq!(at("file:///w/c.hozo"), None);
+                assert_eq!(at("untitled:a.hozo"), None);
+            },
+        );
+        let span = |line: i64, from: i64, to: i64| Span {
+            start: At { line, col: from },
+            end: At { line, col: to },
+        };
+        let symbol = |name: &str, kind: SymbolKind, children: Vec<Symbol>| Symbol {
+            name: name.to_string(),
+            kind,
+            range: span(2, 1, 9),
+            selection: span(2, 3, 4),
+            children,
+        };
+        t.case("symbols: 種類ごとの、LSP の数", || {
+            use SymbolKind::*;
+            let kinds = [
+                (Namespace, 3),
+                (Exception, 5),
+                (Bind, 7),
+                (Field, 8),
+                (Union, 10),
+                (Classify, 10),
+                (Decorator, 11),
+                (Op, 12),
+                (State, 13),
+                (Read, 20),
+                (Arm, 22),
+                (Case, 22),
+                (Model, 23),
+                (Effect, 24),
+                (Scalar, 26),
+            ];
+            for (kind, want) in kinds {
+                let outline = vec![symbol("n", kind.clone(), Vec::new())];
+                let got = ops().symbols(&PositionEncoding::Utf8, &String::new(), &outline);
+                assert_eq!(got.unwrap()[0].kind, want, "{kind:?}");
+            }
+        });
+        t.case("symbols: 同じ形の木。位置は、content の行で数える", || {
+            let outline = vec![
+                symbol("a", SymbolKind::Model, vec![symbol("f", SymbolKind::Field, Vec::new())]),
+                symbol("b", SymbolKind::Op, Vec::new()),
+            ];
+            let content = "x\n😀😀😀😀😀😀😀😀\n".to_string();
+            let got = ops().symbols(&PositionEncoding::Utf16, &content, &outline).unwrap();
+            let json = hozo_runtime::json::to_string(&got).unwrap();
+            let range = r#""range":{"start":{"line":1,"character":0},"end":{"line":1,"character":16}},"selectionRange":{"start":{"line":1,"character":4},"end":{"line":1,"character":6}}"#;
+            assert_eq!(
+                json,
+                format!(
+                    r#"[{{"name":"a","kind":23,{range},"children":[{{"name":"f","kind":8,{range},"children":[]}}]}},{{"name":"b","kind":12,{range},"children":[]}}]"#
+                )
+            );
         });
     }
 }

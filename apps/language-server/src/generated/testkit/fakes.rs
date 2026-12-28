@@ -15,10 +15,12 @@ pub struct LeavesFake {
     pub opened: hozo_runtime::testing::Fake<(Vec<crate::generated::OpenDocument>, String, crate::generated::DidOpenTextDocumentParams), Vec<crate::generated::OpenDocument>>,
     pub changed: hozo_runtime::testing::Fake<(Vec<crate::generated::OpenDocument>, String, crate::generated::DidChangeTextDocumentParams), Vec<crate::generated::OpenDocument>>,
     pub closed: hozo_runtime::testing::Fake<(Vec<crate::generated::OpenDocument>, String, crate::generated::DidCloseTextDocumentParams), Vec<crate::generated::OpenDocument>>,
+    pub open_at: hozo_runtime::testing::Fake<(Vec<crate::generated::OpenDocument>, String, String), Option<crate::generated::OpenDocument>>,
     pub uri_of: hozo_runtime::testing::Fake<(String, String), String>,
     pub counted: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, Option<String>, hozo_common::generated::Position), crate::generated::Position>,
     pub grouped: hozo_runtime::testing::Fake<(String, crate::generated::PositionEncoding, Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::SourceFile>), Vec<crate::generated::PublishDiagnosticsParams>>,
     pub changed_since: hozo_runtime::testing::Fake<(Vec<crate::generated::PublishDiagnosticsParams>, Vec<crate::generated::PublishDiagnosticsParams>), Vec<crate::generated::PublishDiagnosticsParams>>,
+    pub symbols: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, String, Vec<hozo_analyzer::generated::Symbol>), Vec<crate::generated::DocumentSymbol>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -64,6 +66,10 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.closed.call("LeavesFake.closed", (<Vec<crate::generated::OpenDocument>>::clone(documents), <String>::clone(root), <crate::generated::DidCloseTextDocumentParams>::clone(params)), Some(&|| self.real.closed(documents, root, params)))
     }
 
+    fn open_at(&self, documents: &Vec<crate::generated::OpenDocument>, root: &String, uri: &String) -> Result<Option<crate::generated::OpenDocument>, hozo_runtime::Error> {
+        self.fake.open_at.call("LeavesFake.open_at", (<Vec<crate::generated::OpenDocument>>::clone(documents), <String>::clone(root), <String>::clone(uri)), Some(&|| self.real.open_at(documents, root, uri)))
+    }
+
     fn uri_of(&self, root: &String, path: &String) -> Result<String, hozo_runtime::Error> {
         self.fake.uri_of.call("LeavesFake.uri_of", (<String>::clone(root), <String>::clone(path)), Some(&|| self.real.uri_of(root, path)))
     }
@@ -78,6 +84,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn changed_since(&self, current: &Vec<crate::generated::PublishDiagnosticsParams>, previous: &Vec<crate::generated::PublishDiagnosticsParams>) -> Result<Vec<crate::generated::PublishDiagnosticsParams>, hozo_runtime::Error> {
         self.fake.changed_since.call("LeavesFake.changed_since", (<Vec<crate::generated::PublishDiagnosticsParams>>::clone(current), <Vec<crate::generated::PublishDiagnosticsParams>>::clone(previous)), Some(&|| self.real.changed_since(current, previous)))
+    }
+
+    fn symbols(&self, encoding: &crate::generated::PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<crate::generated::DocumentSymbol>, hozo_runtime::Error> {
+        self.fake.symbols.call("LeavesFake.symbols", (<crate::generated::PositionEncoding>::clone(encoding), <String>::clone(content), <Vec<hozo_analyzer::generated::Symbol>>::clone(outline)), Some(&|| self.real.symbols(encoding, content, outline)))
     }
 }
 

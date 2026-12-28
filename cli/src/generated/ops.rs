@@ -271,6 +271,12 @@ pub trait HozoAnalyzerOps {
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
     ///   - projects: 別のプロジェクト
     fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<hozo_analyzer::generated::ProjectFiles>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error>;
+
+    /// outline は op hozo.analyzer.outline: 仕様のファイル一つの宣言を、名前と位置の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
+    ///
+    /// 引数:
+    ///   - file: 仕様のファイル
+    fn outline(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<hozo_analyzer::generated::Symbol>, hozo_runtime::Error>;
 }
 
 /// HozoConfigOps は名前空間 hozo.config の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_config に渡す。

@@ -24,8 +24,9 @@ pub trait Requirements {
     /// | `textDocument/didClose` | `Closed` | `DidCloseTextDocumentParams` |
     /// | `textDocument/didSave` | `Saved` | 読まない |
     /// | `workspace/didChangeWatchedFiles` | `Watched` | 読まない |
+    /// | `textDocument/documentSymbol` | `Symbols` | `DocumentSymbolParams` |
     ///
-    /// - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize` と `Shutdown` は、`id` がなければ、
+    /// - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols` は、`id` がなければ、
     ///   `Unsupported`。
     /// - 形に読めるのは、model の項目が、その型で読めるとき。model にない項目は、読まない。
     /// 指している設計: hozo.language_server.received
@@ -42,7 +43,7 @@ pub trait Requirements {
     /// 指している設計: hozo.language_server.filePath、hozo.language_server.rootOf
     fn languageserver_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// languageserver_req4 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ4: op `capabilities` は、`initialize` の結果を返す: `positionEncoding` は、選んだ数え方。`textDocumentSync` は、
-    /// `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。
+    /// `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider` は、真。
     /// 指している設計: hozo.language_server.capabilities
     fn languageserver_req4(&self, t: &mut hozo_runtime::testing::Suite);
     /// languageserver_req5 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ5: 開いている文書の並びは、op `opened`、`changed`、`closed` が、新しい並びを返す。文書の `path` は、URI を、葉 `pathOf`
@@ -89,6 +90,30 @@ pub trait Requirements {
     /// | `previous` にあり、`current` にない | `diagnostics` が空のもの |
     /// 指している設計: hozo.language_server.changedSince、hozo.language_server.published
     fn languageserver_req7(&self, t: &mut hozo_runtime::testing::Suite);
+    /// languageserver_req8 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ8: op `openAt` は、開いている文書の並びから、`path` が、URI を、葉 `pathOf` でパスにしたものと同じ文書を返す。パスに
+    /// ならない URI と、開いていない文書は、ない。
+    ///
+    /// op `symbols` は、`hozo.analyzer.Symbol` の木を、同じ形の、`DocumentSymbol` の木にする。`name` は、同じ。`range` と
+    /// `selectionRange` は、`range` と `selection` の、始まりと終わりを、葉 `counted` で、LSP の位置にしたもの（行は、
+    /// `content` を分けたもの）。
+    ///
+    /// | `hozo.analyzer.SymbolKind` | `kind`（LSP の `SymbolKind` の数） |
+    /// |---|---|
+    /// | `Namespace` | 3（`Namespace`） |
+    /// | `Exception` | 5（`Class`） |
+    /// | `Bind` | 7（`Property`） |
+    /// | `Field` | 8（`Field`） |
+    /// | `Union`、`Classify` | 10（`Enum`） |
+    /// | `Decorator` | 11（`Interface`） |
+    /// | `Op` | 12（`Function`） |
+    /// | `State` | 13（`Variable`） |
+    /// | `Read` | 20（`Key`） |
+    /// | `Arm`、`Case` | 22（`EnumMember`） |
+    /// | `Model` | 23（`Struct`） |
+    /// | `Effect` | 24（`Event`） |
+    /// | `Scalar` | 26（`TypeParameter`） |
+    /// 指している設計: hozo.language_server.openAt、hozo.language_server.symbols
+    fn languageserver_req8(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -128,6 +153,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ7", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.languageserver_req7(&mut t);
+        t.finish();
+    });
+    s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ8", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.languageserver_req8(&mut t);
         t.finish();
     });
     s.finish();

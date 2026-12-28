@@ -503,4 +503,13 @@ impl Impl {
         let all: Wired = self.read_files(&vec![<hozo_common::generated::SourceFile>::clone(&file)])?;
         return self.trees_of(&all);
     }
+
+    /// outline は仕様のファイル一つの宣言を、名前と位置の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
+    ///
+    /// 引数:
+    ///   - file: 仕様のファイル
+    pub fn outline(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Symbol>, hozo_runtime::Error> {
+        let all: Wired = self.read_files(&vec![<hozo_common::generated::SourceFile>::clone(&file)])?;
+        return self.outlined(&all);
+    }
 }

@@ -5,6 +5,7 @@ use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use hozo_common::generated::SourceFile;
 use hozo_language_server::generated::{
     Incoming, OpenDocument, PositionEncoding, PublishDiagnosticsParams,
 };
@@ -105,6 +106,22 @@ impl EditorState for Editor {
                     }
                     continue;
                 }
+                Incoming::Symbols(message) => {
+                    let uri = &message.params.text_document.uri;
+                    let found = match server.open_at(&session.documents, &root, uri)? {
+                        Some(open) => {
+                            let file = SourceFile {
+                                path: open.path,
+                                content: open.content,
+                            };
+                            let outline = self.tools(&session).outlined(&file)?;
+                            server.symbols(&session.encoding, &file.content, &outline)?
+                        }
+                        None => Vec::new(),
+                    };
+                    answer(output, &message.id, "result", &text(&found)?)?;
+                    continue;
+                }
                 Incoming::Exit(_) => break,
                 Incoming::Initialized(_) | Incoming::Saved(_) | Incoming::Watched(_) => {}
                 Incoming::Opened(message) => {
@@ -127,19 +144,13 @@ impl EditorState for Editor {
 }
 
 impl Editor {
-    /// 診断を出し直す（CLI_REQ25）。
-    fn republish(
-        &self,
-        server: &hozo_language_server::generated::Impl,
-        session: &mut Session,
-        plugin_path: &Option<String>,
-        output: &mut dyn Write,
-    ) -> Result<(), Error> {
+    /// 開いている文書を、ディスクより優先して読む op。
+    fn tools(&self, session: &Session) -> generated::Impl {
         let open = session.documents.iter();
         let open: Vec<(String, String)> = open
             .map(|each| (each.path.clone(), each.content.clone()))
             .collect();
-        let ops = generated::Impl::new(
+        generated::Impl::new(
             Rc::new(Cli),
             Rc::new(Files::overlaid(&PathBuf::from(&session.root), &open)),
             Rc::new(Silent),
@@ -152,8 +163,18 @@ impl Editor {
             self.linter.clone(),
             self.host.clone(),
             Rc::new(hozo_transpile::ops()),
-        );
-        let Ok(inspection) = ops.inspected(plugin_path) else {
+        )
+    }
+
+    /// 診断を出し直す（CLI_REQ25）。
+    fn republish(
+        &self,
+        server: &hozo_language_server::generated::Impl,
+        session: &mut Session,
+        plugin_path: &Option<String>,
+        output: &mut dyn Write,
+    ) -> Result<(), Error> {
+        let Ok(inspection) = self.tools(session).inspected(plugin_path) else {
             return Ok(());
         };
         let files = [inspection.sources, inspection.vocabulary].concat();

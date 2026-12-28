@@ -75,6 +75,170 @@ const _: fn() = || {
     ambient::<Tree>();
 };
 
+/// SymbolKind は union hozo.analyzer.SymbolKind。
+#[derive(Debug, Clone, PartialEq)]
+pub enum SymbolKind {
+    Namespace,
+    Model,
+    Field,
+    Scalar,
+    Union,
+    Arm,
+    State,
+    Op,
+    Exception,
+    Effect,
+    Read,
+    Classify,
+    Case,
+    Decorator,
+    Bind,
+}
+
+impl hozo_runtime::Json for SymbolKind {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Namespace => hozo_runtime::json::write_literal_value(s, "\"namespace\""),
+            Self::Model => hozo_runtime::json::write_literal_value(s, "\"model\""),
+            Self::Field => hozo_runtime::json::write_literal_value(s, "\"field\""),
+            Self::Scalar => hozo_runtime::json::write_literal_value(s, "\"scalar\""),
+            Self::Union => hozo_runtime::json::write_literal_value(s, "\"union\""),
+            Self::Arm => hozo_runtime::json::write_literal_value(s, "\"arm\""),
+            Self::State => hozo_runtime::json::write_literal_value(s, "\"state\""),
+            Self::Op => hozo_runtime::json::write_literal_value(s, "\"op\""),
+            Self::Exception => hozo_runtime::json::write_literal_value(s, "\"exception\""),
+            Self::Effect => hozo_runtime::json::write_literal_value(s, "\"effect\""),
+            Self::Read => hozo_runtime::json::write_literal_value(s, "\"read\""),
+            Self::Classify => hozo_runtime::json::write_literal_value(s, "\"classify\""),
+            Self::Case => hozo_runtime::json::write_literal_value(s, "\"case\""),
+            Self::Decorator => hozo_runtime::json::write_literal_value(s, "\"decorator\""),
+            Self::Bind => hozo_runtime::json::write_literal_value(s, "\"bind\""),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("hozo.analyzer.SymbolKind", &[
+            hozo_runtime::json::Arm::Literal("\"namespace\""),
+            hozo_runtime::json::Arm::Literal("\"model\""),
+            hozo_runtime::json::Arm::Literal("\"field\""),
+            hozo_runtime::json::Arm::Literal("\"scalar\""),
+            hozo_runtime::json::Arm::Literal("\"union\""),
+            hozo_runtime::json::Arm::Literal("\"arm\""),
+            hozo_runtime::json::Arm::Literal("\"state\""),
+            hozo_runtime::json::Arm::Literal("\"op\""),
+            hozo_runtime::json::Arm::Literal("\"exception\""),
+            hozo_runtime::json::Arm::Literal("\"effect\""),
+            hozo_runtime::json::Arm::Literal("\"read\""),
+            hozo_runtime::json::Arm::Literal("\"classify\""),
+            hozo_runtime::json::Arm::Literal("\"case\""),
+            hozo_runtime::json::Arm::Literal("\"decorator\""),
+            hozo_runtime::json::Arm::Literal("\"bind\""),
+        ])?;
+        match arm {
+            0 => Ok(Self::Namespace),
+            1 => Ok(Self::Model),
+            2 => Ok(Self::Field),
+            3 => Ok(Self::Scalar),
+            4 => Ok(Self::Union),
+            5 => Ok(Self::Arm),
+            6 => Ok(Self::State),
+            7 => Ok(Self::Op),
+            8 => Ok(Self::Exception),
+            9 => Ok(Self::Effect),
+            10 => Ok(Self::Read),
+            11 => Ok(Self::Classify),
+            12 => Ok(Self::Case),
+            13 => Ok(Self::Decorator),
+            14 => Ok(Self::Bind),
+            _ => Err(v.unreadable("hozo.analyzer.SymbolKind")),
+        }
+    }
+}
+
+impl hozo_runtime::Validate for SymbolKind {}
+
+/// Symbol はファイルの中の宣言一つ（`Requirement.ANALYZER_REQ109`）
+#[derive(Debug, Clone, PartialEq)]
+pub struct Symbol {
+    pub name: String,
+    pub kind: SymbolKind,
+    pub range: hozo_common::generated::Range,
+    pub selection: hozo_common::generated::Range,
+    pub children: Vec<Symbol>,
+}
+
+impl hozo_runtime::Json for Symbol {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "kind", &self.kind)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
+        hozo_runtime::json::write_field(&mut m, "selection", &self.selection)?;
+        hozo_runtime::json::write_field(&mut m, "children", &self.children)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Symbol {
+    const NAME: &'static str = "hozo.analyzer.Symbol";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "kind" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "selection" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "children" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            kind: hozo_runtime::json::required(f1, "kind")?,
+            range: hozo_runtime::json::required(f2, "range")?,
+            selection: hozo_runtime::json::required(f3, "selection")?,
+            children: hozo_runtime::json::required(f4, "children")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Symbol {}
+
+/// Symbol の下書き。値を入れてから、Symbol::build で仕上げる。
+pub struct SymbolDraft {
+    pub name: String,
+    pub kind: SymbolKind,
+    pub range: hozo_common::generated::Range,
+    pub selection: hozo_common::generated::Range,
+    pub children: Vec<Symbol>,
+}
+
+impl Symbol {
+    /// 下書きから Symbol を仕上げる。
+    pub fn build(draft: SymbolDraft) -> Result<Symbol, hozo_runtime::ValidationError> {
+        let value = Symbol {
+            name: draft.name,
+            kind: draft.kind,
+            range: draft.range,
+            selection: draft.selection,
+            children: draft.children,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Declared は名前が指す宣言: 宣言のあるファイル、名前空間、宣言の名前の字句
 #[derive(Debug, Clone, PartialEq)]
 pub struct Declared {

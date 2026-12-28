@@ -17,6 +17,7 @@ impl Impl {
                         include_text: false,
                     },
                 },
+                document_symbol_provider: true,
             },
         });
     }

@@ -652,6 +652,11 @@ impl Impl {
         });
     }
 
+    /// outlined は開いている文書の、宣言の木
+    pub(crate) fn outlined(&self, document: &hozo_common::generated::SourceFile) -> Result<Vec<hozo_analyzer::generated::Symbol>, hozo_runtime::Error> {
+        return self.hozo_analyzer.outline(&document);
+    }
+
     /// lsp は言語サーバーとして動く
     ///
     /// Effects: hozo.cli.serve

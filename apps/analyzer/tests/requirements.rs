@@ -18,7 +18,7 @@ use common::{no_range, shown, unranged};
 use hozo_analyzer::ambient::hozo::analyzer::{ShapedType, TypeExpr, TypePrefix};
 use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{
-    Analysis, Declared, Output, ProjectFiles, Reference, Token, Tree, Viewed,
+    Analysis, Declared, Output, ProjectFiles, Reference, Symbol, Token, Tree, Viewed,
 };
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
@@ -1750,6 +1750,49 @@ fn parse_with(files: &[(&str, &str)], vocabulary: &[(&str, &str)]) -> Vec<Diagno
 /// 語彙のファイル `hozo:…` は、`spec/…` より前）であることを確かめる。`wants` の位置は、行と列で書く。
 fn assert_with(files: &[(&str, &str)], vocabulary: &[(&str, &str)], wants: &[Want]) {
     assert_matches("", parse_with(files, vocabulary), wants);
+}
+
+/// op `outline` が、`source` から返す木が、`want`（`種類 名前 <selection の文字> range の文字`。子は、字下げ二つ）であることを確かめる。
+fn assert_outline(source: &str, want: &[&str]) {
+    fn text<'a>(source: &'a str, range: &Range) -> &'a str {
+        let offset = |at: &Position| {
+            let line = source
+                .split_inclusive('\n')
+                .take(usize::try_from(at.line).unwrap() - 1);
+            let start: usize = line.map(str::len).sum();
+            let column = source[start..]
+                .char_indices()
+                .nth(usize::try_from(at.col).unwrap() - 1);
+            start + column.map_or(source.len() - start, |(at, _)| at)
+        };
+        &source[offset(&range.start)..offset(&range.end)]
+    }
+    fn lines(source: &str, symbols: &[Symbol], depth: usize, out: &mut Vec<String>) {
+        for symbol in symbols {
+            let kind = hozo_runtime::json::to_string(&symbol.kind).unwrap();
+            out.push(format!(
+                "{}{} {} <{}> {}",
+                "  ".repeat(depth),
+                kind.trim_matches('"'),
+                symbol.name,
+                text(source, &symbol.selection),
+                text(source, &symbol.range)
+            ));
+            lines(source, &symbol.children, depth + 1, out);
+        }
+    }
+    let file = SourceFile {
+        path: PATH.to_string(),
+        content: source.to_string(),
+    };
+    let mut got = Vec::new();
+    lines(
+        source,
+        &hozo_analyzer::ops().outline(&file).unwrap(),
+        0,
+        &mut got,
+    );
+    assert_eq!(got, want, "source: {source:?}");
 }
 
 /// `content` の中の、ちょうど一度だけ現れる `needle` の範囲。
@@ -20790,6 +20833,66 @@ impl Requirements for Analyzer {
             assert_eq!(entries.len(), 1);
             assert_eq!(got.entries, entries);
         });
+    }
+
+    fn analyzer_req109(&self, t: &mut Suite) {
+        t.case("宣言の種類ごとの kind と、子", || {
+            assert_outline(
+                "/** d */\nmodel M { a: int; override b; }\nmodel I { [k: string]: int; }\nscalar S extends string;\nunion U { A: M; B: { x: int; }; N; }\nstate s: list<M>;\nfn f();\nexception E;\neffect fn add(): effects s.post;\nread fn all(): M[] reads s;\nclassify K of M { One; Two; }\ndecorator d for state;\nbind s to a.*;\nambient v: string;\n",
+                &[
+                    "model M <M> /** d */\nmodel M { a: int; override b; }",
+                    "  field a <a> a: int;",
+                    "  field b <b> override b;",
+                    "model I <I> model I { [k: string]: int; }",
+                    "scalar S <S> scalar S extends string;",
+                    "union U <U> union U { A: M; B: { x: int; }; N; }",
+                    "  arm A <A> A: M;",
+                    "  arm B <B> B: { x: int; };",
+                    "    field x <x> x: int;",
+                    "  arm N <N> N;",
+                    "state s <s> state s: list<M>;",
+                    "op f <f> fn f();",
+                    "exception E <E> exception E;",
+                    "effect add <add> effect fn add(): effects s.post;",
+                    "read all <all> read fn all(): M[] reads s;",
+                    "classify K <K> classify K of M { One; Two; }",
+                    "  case One <One> One;",
+                    "  case Two <Two> Two;",
+                    "decorator d <d> decorator d for state;",
+                    "bind s <s> bind s to a.*;",
+                ],
+            );
+        });
+        t.case("名前空間のブロックは、中の宣言と、中のブロックを、書いた順に持つ", || {
+            assert_outline(
+                "fn top();\n/** n */\nnamespace a.b {\n  fn f();\n  namespace c { fn g(); }\n  fn h();\n}\nnamespace a.b { }\nfn last();\n",
+                &[
+                    "op top <top> fn top();",
+                    "namespace a.b <a.b> /** n */\nnamespace a.b {\n  fn f();\n  namespace c { fn g(); }\n  fn h();\n}",
+                    "  op f <f> fn f();",
+                    "  namespace c <c> namespace c { fn g(); }",
+                    "    op g <g> fn g();",
+                    "  op h <h> fn h();",
+                    "namespace a.b <a.b> namespace a.b { }",
+                    "op last <last> fn last();",
+                ],
+            );
+        });
+        t.case(
+            "ブロックの `}` に続けて書いた宣言は、ブロックの外",
+            || {
+                assert_outline(
+                    "namespace a { }fn g();\n",
+                    &["namespace a <a> namespace a { }", "op g <g> fn g();"],
+                );
+            },
+        );
+        t.case(
+            "頭に誤りのある名前空間のブロックと、その中の宣言は、ない",
+            || {
+                assert_outline("namespace { fn f(); }\nfn g();\n", &["op g <g> fn g();"]);
+            },
+        );
     }
 
     fn analyzer_req105(&self, t: &mut Suite) {

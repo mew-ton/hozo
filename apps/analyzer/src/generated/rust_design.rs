@@ -2816,6 +2816,30 @@ pub trait Requirements {
     /// `ops` と `synthesized` は、op `viewed` の、`entries` は、op `entries` の返したもの。
     /// 指している設計: hozo.analyzer.view
     fn analyzer_req108(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req109 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ109: op `outline` は、ファイル一つの宣言を、`Symbol` の木にして返す。表の宣言は、op `trees` の木
+    /// （`Requirement.ANALYZER_REQ8`）ごとに、`Symbol` 一つ。並びは、書いた順。
+    ///
+    /// | 宣言 | `kind` | `children` |
+    /// |---|---|---|
+    /// | 名前空間のブロック | `Namespace` | 中の宣言と、中の名前空間のブロック |
+    /// | `model` | `Model` | フィールドと `override`（`Field`）。インデックスは、子にならない |
+    /// | `scalar` | `Scalar` | |
+    /// | `union` | `Union` | メンバー（`Arm`）。その場で書いた model のメンバーは、その model の、`model` と同じ子を持つ |
+    /// | `state` | `State` | |
+    /// | op | `Op` | |
+    /// | `exception` | `Exception` | |
+    /// | `effect` | `Effect` | |
+    /// | `read` | `Read` | |
+    /// | `classify` | `Classify` | ケース（`Case`） |
+    /// | `decorator` | `Decorator` | |
+    /// | `bind` | `Bind` | |
+    ///
+    /// - `name` は、名前の字句の文字。`selection` は、その字句の位置。`range` は、木の、その所の位置。
+    /// - 名前空間のブロックは、頭に誤りのないものだけ。`name` は、ブロックに書いた名前（`namespace a.b {` なら `a.b`）。
+    ///   `range` は、ブロックの最初の字句（説明のコメントも）の始まりから、閉じる `}` の終わりまで。
+    /// - `ambient` の値の宣言は、`Symbol` にならない。
+    /// 指している設計: hozo.analyzer.outlined、hozo.analyzer.outline
+    fn analyzer_req109(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3330,6 +3354,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ108", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req108(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ109", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req109(&mut t);
         t.finish();
     });
     s.finish();
