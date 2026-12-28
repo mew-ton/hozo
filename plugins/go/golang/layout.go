@@ -1,8 +1,10 @@
 package golang
 
 import (
+	"fmt"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
@@ -58,7 +60,8 @@ func HasFuncs(p *ir.Program, namespace string) bool {
 	return false
 }
 
-// HomeOf は view の単位から見た名前空間 namespace の型置き場を返す（自単位優先、なければ同基底の最初の単位）。
+// HomeOf は view の単位から見た名前空間 namespace の型置き場を返す（自単位優先、なければ同基底の最初の単位、それもなければ
+// 別のプロジェクト、語彙のオーナーの順）。
 // 別単位の in は View にないため、HasInner / Def* は in 省略前提の値になる（入口 import には影響しない）。
 func HomeOf(view *ir.View, namespace string) (*Layout, bool, error) {
 	if namespace == view.Viewer {
@@ -79,7 +82,11 @@ func HomeOf(view *ir.View, namespace string) (*Layout, bool, error) {
 		}
 	}
 	if home == nil {
-		return nil, false, nil
+		outside, found, err := outsideHome(view, namespace)
+		if !found || err != nil {
+			return nil, false, err
+		}
+		home = &outside
 	}
 	inUnit := func(*ir.Op) bool { return true }
 	if int(home.Index) == int(view.Config.Index) {
@@ -91,6 +98,36 @@ func HomeOf(view *ir.View, namespace string) (*Layout, bool, error) {
 	}
 	l, err := layout(namespace, *home, hasInner, HasFuncs(&view.Program, namespace))
 	return l, err == nil, err
+}
+
+// outsideHome は別のプロジェクト、なければ語彙のオーナーの、基底が同じ最初の単位を返す。import パスは相手の module から
+// 組むので、Dir を相手のルートからの相対パスに直す。
+func outsideHome(view *ir.View, namespace string) (ir.NamespaceConfig, bool, error) {
+	type root struct {
+		dir        string
+		namespaces ir.NamespaceConfigs
+	}
+	var roots []root
+	for _, p := range view.Program.Projects {
+		roots = append(roots, root{p.Dir, p.Namespaces})
+	}
+	for _, o := range view.Program.VocabularyOwners {
+		roots = append(roots, root{o.Dir, o.Namespaces})
+	}
+	for _, r := range roots {
+		for _, c := range r.namespaces[namespace] {
+			if c.Base != view.Config.Base {
+				continue
+			}
+			rel, err := filepath.Rel(filepath.FromSlash(r.dir), filepath.FromSlash(c.Dir))
+			if err != nil || rel == ".." || strings.HasPrefix(filepath.ToSlash(rel), "../") {
+				return c, true, fmt.Errorf("出力先 %s が、プロジェクト %s の下にない", c.Dir, r.dir)
+			}
+			c.Dir = filepath.ToSlash(rel)
+			return c, true, nil
+		}
+	}
+	return ir.NamespaceConfig{}, false, nil
 }
 
 func layout(namespace string, cfg ir.NamespaceConfig, hasInner, hasTypes bool) (*Layout, error) {
