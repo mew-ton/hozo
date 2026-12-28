@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {"name": "hozo.language_server.Requirement.LANGUAGESERVER_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 99, "end": 101}},
+    {"name": "hozo.language_server.Requirement.LANGUAGESERVER_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 104, "end": 106}},
+    {"name": "hozo.language_server.Requirement.LANGUAGESERVER_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 109, "end": 111}},
+    {"name": "hozo.language_server.Requirement.LANGUAGESERVER_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 114, "end": 116}},
+    {"name": "hozo.language_server.Requirement.LANGUAGESERVER_REQ5", "file": "src/generated/rust_design.rs", "lines": {"start": 119, "end": 121}},
+    {"name": "hozo.language_server.Requirement.LANGUAGESERVER_REQ6", "file": "src/generated/rust_design.rs", "lines": {"start": 124, "end": 126}},
+    {"name": "hozo.language_server.Requirement.LANGUAGESERVER_REQ7", "file": "src/generated/rust_design.rs", "lines": {"start": 129, "end": 131}}
+  ]
+}

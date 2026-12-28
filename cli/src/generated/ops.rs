@@ -18,6 +18,11 @@ pub trait Ops {
     /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.CoverageUnusable, hozo.cli.TestsNotRun
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     fn coverage_analyze(&self, input: &CoverageInput) -> Result<CoverageResult, hozo_runtime::Error>;
+
+    /// lsp は言語サーバーとして動く
+    ///
+    /// Effects: hozo.cli.serve
+    fn lsp(&self, input: &LspInput) -> Result<(), hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -484,6 +489,7 @@ pub trait HozoTranspileOps {
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
     pub(super) files: std::rc::Rc<dyn FilesState>,
+    pub(super) editor: std::rc::Rc<dyn EditorState>,
     pub(super) analysis: std::rc::Rc<dyn AnalysisCases>,
     pub(super) checks: std::rc::Rc<dyn ChecksCases>,
     pub(super) verdict: std::rc::Rc<dyn VerdictCases>,
@@ -500,6 +506,7 @@ impl Impl {
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
         files: std::rc::Rc<dyn FilesState>,
+        editor: std::rc::Rc<dyn EditorState>,
         analysis: std::rc::Rc<dyn AnalysisCases>,
         checks: std::rc::Rc<dyn ChecksCases>,
         verdict: std::rc::Rc<dyn VerdictCases>,
@@ -513,6 +520,7 @@ impl Impl {
         Impl {
             leaves,
             files,
+            editor,
             analysis,
             checks,
             verdict,
@@ -702,6 +710,10 @@ impl Ops for Impl {
 
     fn coverage_analyze(&self, input: &CoverageInput) -> Result<CoverageResult, hozo_runtime::Error> {
         Impl::coverage_analyze(self, input)
+    }
+
+    fn lsp(&self, input: &LspInput) -> Result<(), hozo_runtime::Error> {
+        Impl::lsp(self, input)
     }
 }
 

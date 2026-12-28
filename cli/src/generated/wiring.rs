@@ -635,4 +635,28 @@ impl Impl {
             },
         });
     }
+
+    /// inspected は設定と仕様の診断を求める。プラグインには、頼まない
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn inspected(&self, plugin_path: &Option<String>) -> Result<Inspection, hozo_runtime::Error> {
+        let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
+        let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
+        let selected: Selection = self.selection(&file, &loaded, &plugin_path)?;
+        let examined: Analyzed = self.analyzed(&loaded, &selected)?;
+        let checks: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &examined.diagnostics)?;
+        return Ok(Inspection {
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&checks),
+            sources: <Vec<hozo_common::generated::SourceFile>>::clone(&examined.sources),
+            vocabulary: <Vec<hozo_common::generated::SourceFile>>::clone(&examined.vocabulary),
+        });
+    }
+
+    /// lsp は言語サーバーとして動く
+    ///
+    /// Effects: hozo.cli.serve
+    pub fn lsp(&self, input: &LspInput) -> Result<(), hozo_runtime::Error> {
+        self.editor.serve(&input.plugin_path)?;
+        Ok(())
+    }
 }

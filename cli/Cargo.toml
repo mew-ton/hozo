@@ -12,6 +12,7 @@ hozo-config = { path = "../apps/config" }
 hozo-coverage = { path = "../apps/coverage" }
 # 生成コードが参照する IR の型
 hozo-ir = { path = "../plugins/language/rust" }
+hozo-language-server = { path = "../apps/language-server" }
 hozo-lint = { path = "../apps/lint" }
 hozo-plugin-host = { path = "../apps/plugin-host" }
 hozo-transpile = { path = "../apps/transpile" }

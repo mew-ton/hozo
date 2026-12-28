@@ -197,6 +197,7 @@ impl Project {
                 analyzer: Rc::new(hozo_analyzer::ops()),
                 linter: Rc::new(hozo_lint::ops()),
                 host: host.clone(),
+                channel: hozoc::Channel::closed(),
             },
             &args,
             &|name| match name {
@@ -222,6 +223,80 @@ impl Project {
                 .map(|(sent,)| sent)
                 .collect(),
         }
+    }
+
+    /// `hozoc lsp` を、ほんものの解析と、リンターで走らせ、標準入力に `input` を渡す。返すのは、終了コードと、標準出力に書いた
+    /// バイト列と、プラグインの実行が呼ばれた回数。
+    fn serve_raw(&self, input: Vec<u8>) -> (i32, Vec<u8>, usize) {
+        struct Shared(Rc<RefCell<Vec<u8>>>);
+        impl std::io::Write for Shared {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                self.0.borrow_mut().extend_from_slice(bytes);
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let written = Rc::new(RefCell::new(Vec::new()));
+        let host = self.host();
+        let code = hozoc::run(
+            &self.root,
+            hozoc::Tools {
+                analyzer: Rc::new(hozo_analyzer::ops()),
+                linter: Rc::new(hozo_lint::ops()),
+                host: host.clone(),
+                channel: hozoc::Channel {
+                    input: Box::new(std::io::Cursor::new(input)),
+                    output: Box::new(Shared(written.clone())),
+                },
+            },
+            &["lsp".to_string()],
+            &|name| match name {
+                "HOZO_PLUGIN_PATH" => self.plugin_path.borrow().clone(),
+                _ => None,
+            },
+            &mut Vec::new(),
+            &mut Vec::new(),
+        );
+        let written = written.borrow().clone();
+        (code, written, host.ask.calls().len())
+    }
+
+    /// `hozoc lsp` に、本文 `bodies` を、順に送る。返すのは、書かれた本文。終了コードが 0 で、書かれたものが、
+    /// `Content-Length: <本文のバイト数>\r\n\r\n<本文>` の並びであることも、確かめる。
+    fn serve(&self, bodies: &[String]) -> Vec<String> {
+        let (code, written, _) =
+            self.serve_raw(bodies.iter().flat_map(|body| framed(body)).collect());
+        assert_eq!(code, 0);
+        let mut rest = written.as_slice();
+        let mut got = Vec::new();
+        while !rest.is_empty() {
+            let end = rest.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+            let header = std::str::from_utf8(&rest[..end]).unwrap();
+            let length: usize = header
+                .strip_prefix("Content-Length: ")
+                .unwrap()
+                .parse()
+                .unwrap();
+            let body = &rest[end + 4..end + 4 + length];
+            got.push(String::from_utf8(body.to_vec()).unwrap());
+            rest = &rest[end + 4 + length..];
+        }
+        got
+    }
+
+    /// ルートからの相対パス `path` の URI。
+    fn uri(&self, path: &str) -> String {
+        format!("file://{}/{path}", self.root.to_string_lossy())
+    }
+
+    /// ルートを、作業ディレクトリにする `initialize`（`id` は 1）。
+    fn initialize(&self) -> String {
+        let root = format!("file://{}", self.root.to_string_lossy());
+        format!(
+            r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"rootUri":"{root}","capabilities":{{"general":{{"positionEncodings":["utf-8"]}}}}}}}}"#
+        )
     }
 
     /// `hozoc build --no-emit` を走らせる。解析は、診断を返さず、別のプロジェクトのうち、`unreadable` を、読めないと返す。
@@ -273,6 +348,7 @@ impl Project {
                 analyzer: analyzer.clone(),
                 linter: linter.clone(),
                 host: host.clone(),
+                channel: hozoc::Channel::closed(),
             },
             &args,
             &|name| match name {
@@ -328,6 +404,90 @@ struct Outcome {
     /// `hozo.plugin_host.covered` が呼ばれるたびに受け取ったもの。
     queried: Vec<Vec<Query>>,
 }
+
+/// 本文 `body` のメッセージ。
+fn framed(body: &str) -> Vec<u8> {
+    format!("Content-Length: {}\r\n\r\n{body}", body.len()).into_bytes()
+}
+
+/// 通知 `method`（`params` は、JSON の字句）の本文。
+fn notice(method: &str, params: &str) -> String {
+    format!(r#"{{"jsonrpc":"2.0","method":"{method}","params":{params}}}"#)
+}
+
+/// 文書を開く通知の本文。
+fn did_open(uri: &str, text: &str) -> String {
+    let text = serde_json::to_string(text).unwrap();
+    notice(
+        "textDocument/didOpen",
+        &format!(r#"{{"textDocument":{{"uri":"{uri}","text":{text}}}}}"#),
+    )
+}
+
+/// 文書を変える通知の本文。
+fn did_change(uri: &str, text: &str) -> String {
+    let text = serde_json::to_string(text).unwrap();
+    let params =
+        format!(r#"{{"textDocument":{{"uri":"{uri}"}},"contentChanges":[{{"text":{text}}}]}}"#);
+    notice("textDocument/didChange", &params)
+}
+
+/// 文書を閉じる通知の本文。
+fn did_close(uri: &str) -> String {
+    notice(
+        "textDocument/didClose",
+        &format!(r#"{{"textDocument":{{"uri":"{uri}"}}}}"#),
+    )
+}
+
+/// 通知 `textDocument/publishDiagnostics` 一つの、URI と、診断（コード、始まりの行、始まりの文字）。
+type Published = (String, Vec<(String, i64, i64)>);
+
+/// 通知 `textDocument/publishDiagnostics` の本文。診断は、`(コード, 始まりの行, 始まりの文字)`。
+fn publish(uri: &str, diagnostics: &[(&str, i64, i64)]) -> Published {
+    let diagnostics = diagnostics
+        .iter()
+        .map(|(code, line, character)| (code.to_string(), *line, *character));
+    (uri.to_string(), diagnostics.collect())
+}
+
+/// 書かれた本文のうち、通知 `textDocument/publishDiagnostics` を、`publish` の形にしたもの。
+fn published(bodies: &[String]) -> Vec<Published> {
+    let mut all = Vec::new();
+    for body in bodies {
+        let message: serde_json::Value = serde_json::from_str(body).unwrap();
+        if message["method"] != "textDocument/publishDiagnostics" {
+            continue;
+        }
+        assert_eq!(message["jsonrpc"], "2.0");
+        let diagnostics = message["params"]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|each| {
+                let start = &each["range"]["start"];
+                let code = each["code"].as_str().unwrap().to_string();
+                (
+                    code,
+                    start["line"].as_i64().unwrap(),
+                    start["character"].as_i64().unwrap(),
+                )
+            });
+        all.push((
+            message["params"]["uri"].as_str().unwrap().to_string(),
+            diagnostics.collect(),
+        ));
+    }
+    all
+}
+
+const INITIALIZED: &str = r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#;
+
+/// 型 `Nope` が見つからない（`RES_REQ1`。1 行目の、始まりは、前に、UTF-8 で 48 バイト、UTF-16 で 46 文字）仕様。
+const BROKEN_SPEC: &str = "namespace a { /** あ */ model M { /** i */ id: Nope; } }\n";
+
+/// 誤りのない仕様。
+const SOUND_SPEC: &str = "namespace a { /** あ */ model M { /** i */ id: string; } }\n";
 
 /// 単位（名前空間と `out`）を並べた設定と、トランスパイラ `go` のプラグイン `golang` と、名前空間 `a`、`b` の仕様のファイル。
 fn emitting(units: &[(&str, &str)]) -> Project {
@@ -3803,6 +3963,263 @@ impl Requirements for Cli {
                 );
                 let got = p.build_whole();
                 assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
+            },
+        );
+    }
+
+    fn cli_req24(&self, t: &mut Suite) {
+        t.case("Initialize: 能力を答える。数え方は、クライアントが utf-8 を挙げれば、utf-8", || {
+            let p = Project::new();
+            let got = p.serve(&[p.initialize()]);
+            assert_eq!(got, vec![r#"{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}}}}}"#]);
+        });
+        t.case("Shutdown は、null を答える。id を持つ Unsupported は、誤りを答え、持たなければ、何もしない", || {
+            let got = Project::new().serve(&[
+                r#"{"jsonrpc":"2.0","id":"a","method":"textDocument/hover","params":{}}"#.to_string(),
+                notice("$/cancelRequest", r#"{"id":1}"#),
+                "[]".to_string(),
+                r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#.to_string(),
+            ]);
+            let want = vec![
+                r#"{"jsonrpc":"2.0","id":"a","error":{"code":-32601,"message":"method not found"}}"#,
+                r#"{"jsonrpc":"2.0","id":2,"result":null}"#,
+            ];
+            assert_eq!(got, want);
+        });
+        t.case(
+            "Exit を読んだら、終わる。後ろのメッセージは、読まない",
+            || {
+                let got = Project::new().serve(&[
+                    notice("exit", "null"),
+                    r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#.to_string(),
+                ]);
+                assert_eq!(got, Vec::<String>::new());
+            },
+        );
+        t.case("標準入力が、空でも、終了コードは 0", || {
+            let (code, written, _) = Project::new().serve_raw(Vec::new());
+            assert_eq!((code, written.len()), (0, 0));
+        });
+        t.case("ほかのヘッダは、読まない。本文のバイト数は、Content-Length のもの", || {
+            let body = r#"{"jsonrpc":"2.0","id":"あ","method":"x"}"#;
+            let input = format!("Content-Type: application/vscode-jsonrpc; charset=utf-8\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            let (code, written, _) = Project::new().serve_raw(input.into_bytes());
+            let want = framed(r#"{"jsonrpc":"2.0","id":"あ","error":{"code":-32601,"message":"method not found"}}"#);
+            assert_eq!((code, written), (0, want));
+        });
+        let shutdown = r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#;
+        let broken: &[(&str, Vec<u8>)] = &[
+            (
+                "Content-Length がない",
+                format!("Content-Type: x\r\n\r\n{shutdown}").into_bytes(),
+            ),
+            (
+                "Content-Length が、数でない",
+                format!("Content-Length: many\r\n\r\n{shutdown}").into_bytes(),
+            ),
+        ];
+        for (name, input) in broken {
+            t.case(
+                &format!("{name}なら、終わる。終了コードは 0"),
+                || {
+                    let mut all = framed(shutdown);
+                    all.extend_from_slice(input);
+                    all.extend_from_slice(&framed(shutdown));
+                    let (code, written, _) = Project::new().serve_raw(all);
+                    assert_eq!(
+                        (code, written),
+                        (0, framed(r#"{"jsonrpc":"2.0","id":2,"result":null}"#))
+                    );
+                },
+            );
+        }
+        t.case(
+            "本文が、足りなければ、終わる。終了コードは 0",
+            || {
+                let mut all = framed(shutdown);
+                let short = format!("Content-Length: {}\r\n\r\n{shutdown}", shutdown.len() + 1);
+                all.extend_from_slice(short.as_bytes());
+                let (code, written, _) = Project::new().serve_raw(all);
+                assert_eq!(
+                    (code, written),
+                    (0, framed(r#"{"jsonrpc":"2.0","id":2,"result":null}"#))
+                );
+            },
+        );
+        t.case(
+            "Initialize を読むまでのルートは、作業ディレクトリ。数え方は、Utf16",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", BROKEN_SPEC);
+                let got = p.serve(&[INITIALIZED.to_string()]);
+                assert_eq!(
+                    published(&got),
+                    vec![publish(&p.uri("a.hozo"), &[("RES_REQ1", 0, 46)])]
+                );
+            },
+        );
+        t.case("rootOf が、なければ、ルートは、作業ディレクトリ", || {
+            let p = Project::new();
+            p.file("a.hozo", BROKEN_SPEC);
+            let initialize = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#;
+            let got = p.serve(&[initialize.to_string(), INITIALIZED.to_string()]);
+            assert_eq!(published(&got[1..]), vec![publish(&p.uri("a.hozo"), &[("RES_REQ1", 0, 46)])]);
+        });
+        t.case("二度目の Initialize で、rootOf が、なければ、ルートは、作業ディレクトリに戻る", || {
+            let p = Project::new();
+            p.file("a.hozo", BROKEN_SPEC).file("sub/b.hozo", "");
+            let root = p.uri("sub");
+            let first = format!(r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"rootUri":"{root}"}}}}"#);
+            let second = r#"{"jsonrpc":"2.0","id":2,"method":"initialize","params":{}}"#;
+            let got = p.serve(&[first, second.to_string(), INITIALIZED.to_string()]);
+            assert_eq!(published(&got[2..]), vec![publish(&p.uri("a.hozo"), &[("RES_REQ1", 0, 46)])]);
+        });
+        t.case("Initialize の後のルートは、rootUri のディレクトリ", || {
+            let p = Project::new();
+            p.file("a.hozo", SOUND_SPEC).file("sub/b.hozo", BROKEN_SPEC);
+            let root = p.uri("sub");
+            let initialize = format!(r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"rootUri":"{root}"}}}}"#);
+            let got = p.serve(&[initialize, INITIALIZED.to_string()]);
+            assert_eq!(published(&got[1..]), vec![publish(&p.uri("sub/b.hozo"), &[("RES_REQ1", 0, 46)])]);
+        });
+    }
+
+    fn cli_req25(&self, t: &mut Suite) {
+        let saved = || notice("textDocument/didSave", r#"{"textDocument":{"uri":"x"}}"#);
+        let watched = || notice("workspace/didChangeWatchedFiles", r#"{"changes":[]}"#);
+        t.case(
+            "Initialized で、診断を送る。位置は、選んだ数え方",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", BROKEN_SPEC);
+                let got = p.serve(&[p.initialize(), INITIALIZED.to_string()]);
+                assert_eq!(
+                    published(&got[1..]),
+                    vec![publish(&p.uri("a.hozo"), &[("RES_REQ1", 0, 48)])]
+                );
+                let message: serde_json::Value = serde_json::from_str(&got[1]).unwrap();
+                let diagnostic = &message["params"]["diagnostics"][0];
+                assert_eq!(diagnostic["severity"], 1);
+                assert_eq!(diagnostic["source"], "hozoc");
+                assert_eq!(diagnostic["range"]["end"]["character"], 52);
+            },
+        );
+        t.case(
+            "診断がなければ、何も送らない。同じ診断は、送り直さない",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", SOUND_SPEC);
+                let got = p.serve(&[p.initialize(), INITIALIZED.to_string(), saved(), watched()]);
+                assert_eq!(got.len(), 1);
+                p.file("a.hozo", BROKEN_SPEC);
+                let got = p.serve(&[p.initialize(), INITIALIZED.to_string(), saved(), watched()]);
+                assert_eq!(got.len(), 2);
+            },
+        );
+        t.case(
+            "開いている文書の中身は、ディスクの中身より、優先する。閉じたら、ディスクの中身に戻る",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", BROKEN_SPEC);
+                let uri = p.uri("a.hozo");
+                let got = p.serve(&[
+                    p.initialize(),
+                    did_open(&uri, SOUND_SPEC),
+                    did_change(&uri, &format!("\n{BROKEN_SPEC}")),
+                    did_close(&uri),
+                ]);
+                let want = [
+                    publish(&uri, &[]),
+                    publish(&uri, &[("RES_REQ1", 1, 48)]),
+                    publish(&uri, &[("RES_REQ1", 0, 48)]),
+                ];
+                // 開く前に、送っていないので、誤りのない中身で開いても、空の通知は、送らない。
+                assert_eq!(published(&got[1..]), want[1..]);
+                let got = p.serve(&[
+                    p.initialize(),
+                    INITIALIZED.to_string(),
+                    did_open(&uri, SOUND_SPEC),
+                ]);
+                assert_eq!(
+                    published(&got[1..]),
+                    vec![publish(&uri, &[("RES_REQ1", 0, 48)]), want[0].clone()]
+                );
+            },
+        );
+        t.case(
+            "ディスクにないファイルは、開いていても、足さない",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", SOUND_SPEC);
+                let got = p.serve(&[p.initialize(), did_open(&p.uri("b.hozo"), BROKEN_SPEC)]);
+                assert_eq!(got.len(), 1);
+            },
+        );
+        t.case(
+            "ルートの外の、別のプロジェクトのファイルも、開いている中身で読む",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nprojects = [\"../lib\"]\n");
+                p.file(
+                    "a.hozo",
+                    "namespace a { /** m */ model M { /** i */ id: lib.T; } }\n",
+                );
+                p.file("../lib/hozo.toml", "");
+                p.file(
+                    "../lib/t.hozo",
+                    "namespace lib { /** t */ export model T { /** i */ id: string; } }\n",
+                );
+                let got = p.serve(&[p.initialize(), INITIALIZED.to_string()]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                let outside = format!("file://{}", p.outside("lib/t.hozo"));
+                let got = p.serve(&[p.initialize(), did_open(&outside, "namespace lib { }\n")]);
+                let sent = published(&got[1..]);
+                assert_eq!(sent.len(), 1, "{got:?}");
+                assert_eq!(sent[0].0, p.uri("a.hozo"));
+            },
+        );
+        t.case(
+            "設定の診断も、送る。位置のない診断は、0 行 0 文字",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", BROKEN_TOML);
+                let got = p.serve(&[p.initialize(), INITIALIZED.to_string()]);
+                let sent = published(&got[1..]);
+                assert_eq!(sent.len(), 1, "{got:?}");
+                assert_eq!(sent[0].0, p.uri("hozo.toml"));
+                assert_eq!((sent[0].1[0].1, sent[0].1[0].2), (0, 0));
+            },
+        );
+        t.case(
+            "開いている hozo.toml の中身も、優先する",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "");
+                let got = p.serve(&[p.initialize(), did_open(&p.uri("hozo.toml"), BROKEN_TOML)]);
+                assert_eq!(published(&got[1..]).len(), 1, "{got:?}");
+            },
+        );
+        t.case("プラグインは、起動しない", || {
+            let p = emitting(&[("a", "gen/a")]);
+            let mut input = framed(&p.initialize());
+            input.extend_from_slice(&framed(INITIALIZED));
+            input.extend_from_slice(&framed(&saved()));
+            let (code, _, asked) = p.serve_raw(input);
+            assert_eq!((code, asked), (0, 0));
+            assert_eq!(p.build_whole().asked.len(), 1);
+        });
+        t.case(
+            "配線 inspected が、誤りで終われば、出し直さず、続ける",
+            || {
+                let p = Project::new();
+                fs::write(p.root.join("a.hozo"), [0xff, 0xfe]).unwrap();
+                let got = p.serve(&[
+                    p.initialize(),
+                    INITIALIZED.to_string(),
+                    r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#.to_string(),
+                ]);
+                assert_eq!(got.len(), 2, "{got:?}");
+                assert_eq!(got[1], r#"{"jsonrpc":"2.0","id":2,"result":null}"#);
             },
         );
     }

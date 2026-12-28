@@ -1,0 +1,17 @@
+# Rust 版 hozoc の言語サーバーのツール
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../plugins"]
+vocabularies = ["design", "language"]
+projects     = ["../common"]
+
+[options.rust]
+crate = "hozo_language_server"
+
+[[emit]]
+namespace   = "hozo.language_server"
+transpilers = ["rust", "rust-design"]
+out         = "src/generated"
+
+[emit.options.rust-design]
+requirements = ["hozo.language_server.Requirement"]

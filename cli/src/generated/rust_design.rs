@@ -176,6 +176,41 @@ pub trait Requirements {
     /// `CoverageUnusable`、`TestsNotRun` の出す先は、標準エラー。
     /// 指している設計: hozo.cli.coverageAnalyze
     fn cli_req23(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req24 は、要求 hozo.cli.Requirement.CLI_REQ24: `hozoc lsp` は、標準入力から、JSON-RPC のメッセージを、一つずつ読んで、標準出力に、答えと通知を書く（効果 `serve`）。
+    /// 標準入力が終わるか、`Exit` を読んだら、終わる。終了コードは、0。
+    ///
+    /// メッセージは、ヘッダの行（行の終わりは `\r\n`）、空の行、本文の順。読むヘッダは、`Content-Length: <本文のバイト数>`
+    /// だけ。書くメッセージも、同じ形で、ヘッダは、`Content-Length` 一つ。`Content-Length` が、なかったり、数でなかったり、
+    /// 本文が、そのバイト数に足りなければ、終わる。
+    ///
+    /// 本文は、`hozo.language_server.received` で読む。答えの本文は、`{"jsonrpc":"2.0","id":<id>,"result":<結果>}` か、
+    /// `{"jsonrpc":"2.0","id":<id>,"error":{"code":<数>,"message":<文>}}`。
+    ///
+    /// | 読んだもの | すること |
+    /// |---|---|
+    /// | `Initialize` | ルートを、`hozo.language_server.rootOf` のディレクトリに、位置の数え方を、`hozo.language_server.encoding` のものにして、`hozo.language_server.capabilities` の結果を答える |
+    /// | `Initialized`、`Saved`、`Watched` | 診断を出し直す（`Requirement.CLI_REQ25`） |
+    /// | `Opened`、`Changed`、`Closed` | 開いている文書の並びを、`hozo.language_server` の `opened`、`changed`、`closed` のものにして、診断を出し直す |
+    /// | `Shutdown` | 結果 `null` を答える |
+    /// | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |
+    /// | `id` を持たない `Unsupported` | 何もしない |
+    ///
+    /// - `Initialize` を読むまでと、`rootOf` が、ないときのルートは、作業ディレクトリ。位置の数え方は、`Utf16`。
+    /// 指している設計: hozo.cli.serve、hozo.cli.lsp
+    fn cli_req24(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req25 は、要求 hozo.cli.Requirement.CLI_REQ25: `hozoc lsp` が、診断を出し直すときは、配線 `inspected` の診断を、`hozo.language_server.published` に渡して、その
+    /// `send` の要素ごとに、通知 `{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":<要素>}` を書く。
+    /// `files` は、配線 `inspected` の、仕様のファイルと、語彙のファイル。`previous` は、前に出し直したときの `current`
+    /// （初めは、空）。
+    ///
+    /// - 配線 `inspected` の診断は、`hozoc build --no-emit` が、プラグインに頼む前に持つ、設定と仕様の診断
+    ///   （`Requirement.CLI_REQ11`）。プラグインは、起動しない。
+    /// - 作業ディレクトリの代わりに、ルートを使う。
+    /// - 開いている文書と同じファイルを読むときは、中身は、文書の `content`（ディスクの中身より、優先する）。ディスクにない
+    ///   ファイルは、足さない。
+    /// - 配線 `inspected` が、誤りで終われば（ファイルを読めない、など）、出し直さない。
+    /// 指している設計: hozo.cli.serve、hozo.cli.inspected、hozo.cli.lsp
+    fn cli_req25(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -245,6 +280,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ23", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req23(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ24", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req24(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ25", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req25(&mut t);
         t.finish();
     });
     s.finish();
