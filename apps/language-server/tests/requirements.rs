@@ -1,6 +1,6 @@
 //! 要求（`hozo.language_server.Requirement`）ごとのテスト。
 
-use hozo_analyzer::generated::{Symbol, SymbolKind};
+use hozo_analyzer::generated::{Declared, Reference, Symbol, SymbolKind, Token};
 use hozo_common::generated::{
     Diagnostic as Found, Position as At, Range as Span, Severity, SourceFile,
 };
@@ -9,8 +9,8 @@ use hozo_language_server::generated::{
     ClientCapabilities, Diagnostic, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
     DidOpenTextDocumentParams, GeneralClientCapabilities, Incoming, InitializeParams, OpenDocument,
     Outbox, Position, PositionEncoding, PublishDiagnosticsParams, Range,
-    TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem, Unsupported,
-    WorkspaceFolder,
+    TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem,
+    TextDocumentPositionParams, Unsupported, WorkspaceFolder,
 };
 use hozo_language_server::ops;
 use hozo_runtime::testing::Suite;
@@ -190,7 +190,7 @@ impl Requirements for Cases {
             assert_eq!(ops().encoding(&got.params).unwrap(), PositionEncoding::Utf8);
         });
         t.case(
-            "id のない initialize、shutdown、documentSymbol は、Unsupported",
+            "id のない initialize、shutdown、documentSymbol、definition は、Unsupported",
             || {
                 let body = r#"{"method":"initialize","params":{}}"#;
                 assert_eq!(received(body), unsupported(None));
@@ -199,6 +199,20 @@ impl Requirements for Cases {
                 assert_eq!(received(body), unsupported(None));
             },
         );
+        t.case("definition は、id と、params", || {
+            let params = r#"{"textDocument":{"uri":"file:///w/a.hozo"},"position":{"line":3,"character":4}}"#;
+            let body = format!(r#"{{"id":6,"method":"textDocument/definition","params":{params}}}"#);
+            let Incoming::Definition(got) = received(&body) else {
+                panic!("want Definition");
+            };
+            assert_eq!(got.id, "6");
+            assert_eq!(got.params.text_document.uri, "file:///w/a.hozo");
+            assert_eq!((got.params.position.line, got.params.position.character), (3, 4));
+            let body = format!(r#"{{"method":"textDocument/definition","params":{params}}}"#);
+            assert_eq!(received(&body), unsupported(None));
+            let body = r#"{"id":6,"method":"textDocument/definition","params":{"position":{"line":3,"character":4}}}"#;
+            assert_eq!(received(body), unsupported(Some("6")));
+        });
         t.case("documentSymbol は、id と、params", || {
             let body = r#"{"id":5,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file:///w/a.hozo"}}}"#;
             let Incoming::Symbols(got) = received(body) else {
@@ -307,7 +321,7 @@ impl Requirements for Cases {
             let json = hozo_runtime::json::to_string(&got).unwrap();
             assert_eq!(
                 json,
-                r#"{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true}}"#
+                r#"{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true,"definitionProvider":true}}"#
             );
             let got = ops().capabilities(&PositionEncoding::Utf16).unwrap();
             assert_eq!(got.capabilities.position_encoding, PositionEncoding::Utf16);
@@ -610,6 +624,117 @@ impl Requirements for Cases {
                 )
             );
         });
+    }
+
+    fn languageserver_req9(&self, t: &mut Suite) {
+        use PositionEncoding::{Utf16, Utf8};
+        let token = |text: &str, line: i64, from: i64| Token {
+            text: text.to_string(),
+            range: Span {
+                start: At { line, col: from },
+                end: At {
+                    line,
+                    col: from + i64::try_from(text.chars().count()).unwrap(),
+                },
+            },
+        };
+        let reference = |name: Token, file: &str, target: Token| Reference {
+            file: "a.hozo".to_string(),
+            name,
+            target: Declared {
+                file: file.to_string(),
+                namespace: String::new(),
+                name: target,
+            },
+        };
+        // a.hozo の 2 行目: `😀 x: M | あ.N;`。M は 6 列目、あ.N は 10〜12 列目。
+        let files = vec![
+            source("a.hozo", "\n😀 x: M | あ.N;\n"),
+            source("b.hozo", "/* 😀 */ model M {}\n// 6 列目より長い行\n"),
+            source("hozo:plugin/v/spec/v.hozo", "namespace あ { model N {} }\n"),
+        ];
+        let references = vec![
+            reference(token("M", 2, 6), "b.hozo", token("M", 1, 15)),
+            reference(
+                token("あ.N", 2, 10),
+                "hozo:plugin/v/spec/v.hozo",
+                token("N", 1, 21),
+            ),
+        ];
+        let ask = |encoding: PositionEncoding, uri: &str, line: i64, character: i64| {
+            let params = TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: uri.to_string(),
+                },
+                position: Position { line, character },
+            };
+            let got = ops().definition(&"/w".to_string(), &encoding, &params, &references, &files);
+            got.unwrap().map(|found| {
+                let Range { start, end } = found.range;
+                (
+                    found.uri,
+                    (start.line, start.character),
+                    (end.line, end.character),
+                )
+            })
+        };
+        let m = Some(("file:///w/b.hozo".to_string(), (0, 17), (0, 18)));
+        t.case(
+            "名前の、始まりから終わりまで（終わりも含む）にあれば、指す宣言の、名前の位置",
+            || {
+                // Utf8: 😀 は 4 バイト。M は、文字 8 から 9。
+                assert_eq!(ask(Utf8, "file:///w/a.hozo", 1, 8), m);
+                assert_eq!(ask(Utf8, "file:///w/a.hozo", 1, 9), m);
+                assert_eq!(ask(Utf8, "file:///w/a.hozo", 1, 7), None);
+                assert_eq!(ask(Utf8, "file:///w/a.hozo", 1, 10), None);
+            },
+        );
+        t.case(
+            "位置は、選んだ数え方で数える。結果の位置も",
+            || {
+                // Utf16: 😀 は 2 単位。M は、文字 6 から 7。指す先の M は、文字 15。
+                let m16 = Some(("file:///w/b.hozo".to_string(), (0, 15), (0, 16)));
+                assert_eq!(ask(Utf16, "file:///w/a.hozo", 1, 6), m16);
+                assert_eq!(ask(Utf16, "file:///w/a.hozo", 1, 5), None);
+            },
+        );
+        t.case(
+            "コードポイントの途中の文字は、そのコードポイントの前",
+            || {
+                // Utf8: あ は、文字 12 から 15。13 は、あ の途中で、あ.N の始まりと同じ。11 は、手前の空白。
+                let n = Some(("hozo:plugin/v/spec/v.hozo".to_string(), (0, 22), (0, 23)));
+                assert_eq!(ask(Utf8, "file:///w/a.hozo", 1, 13), n);
+                assert_eq!(ask(Utf8, "file:///w/a.hozo", 1, 11), None);
+            },
+        );
+        t.case(
+            "ほかの行、ほかのファイル、files にないファイル、パスにならない URI は、ない",
+            || {
+                assert_eq!(ask(Utf8, "file:///w/a.hozo", 5, 5), None);
+                assert_eq!(ask(Utf8, "file:///w/b.hozo", 1, 5), None);
+                assert_eq!(ask(Utf8, "file:///w/c.hozo", 1, 8), None);
+                assert_eq!(ask(Utf8, "untitled:a.hozo", 1, 8), None);
+            },
+        );
+        t.case(
+            "行がなければ、列は、character に 1 を足したもの",
+            || {
+                let files = vec![source("a.hozo", "")];
+                let references = vec![reference(token("M", 2, 7), "b.hozo", token("M", 1, 15))];
+                let params = TextDocumentPositionParams {
+                    text_document: TextDocumentIdentifier {
+                        uri: "file:///w/a.hozo".to_string(),
+                    },
+                    position: Position {
+                        line: 1,
+                        character: 6,
+                    },
+                };
+                let got = ops().definition(&"/w".to_string(), &Utf8, &params, &references, &files);
+                let range = got.unwrap().unwrap().range;
+                assert_eq!((range.start.line, range.start.character), (0, 14));
+            },
+        );
     }
 }
 

@@ -657,6 +657,30 @@ impl Impl {
         return self.hozo_analyzer.outline(&document);
     }
 
+    /// named は op hozo.cli.named。
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn named(&self, loaded: &hozo_config::generated::Loaded, selected: &Selection) -> Result<Referenced, hozo_runtime::Error> {
+        let spec: SpecFiles = self.spec_files(&String::from("."), &loaded)?;
+        let vocabulary: Vec<hozo_common::generated::SourceFile> = self.files.vocabulary_files(&selected.files)?;
+        let references: Vec<hozo_analyzer::generated::Reference> = self.hozo_analyzer.references(&spec.files, &vocabulary)?;
+        return Ok(Referenced {
+            references: <Vec<hozo_analyzer::generated::Reference>>::clone(&references),
+            sources: <Vec<hozo_common::generated::SourceFile>>::clone(&spec.files),
+            vocabulary: <Vec<hozo_common::generated::SourceFile>>::clone(&vocabulary),
+        });
+    }
+
+    /// referenced は設定の選ぶ、仕様と語彙のファイルの、名前が指す宣言を求める
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn referenced(&self, plugin_path: &Option<String>) -> Result<Referenced, hozo_runtime::Error> {
+        let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
+        let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
+        let selected: Selection = self.selection(&file, &loaded, &plugin_path)?;
+        return self.named(&loaded, &selected);
+    }
+
     /// lsp は言語サーバーとして動く
     ///
     /// Effects: hozo.cli.serve

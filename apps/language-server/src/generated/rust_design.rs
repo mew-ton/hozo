@@ -25,8 +25,9 @@ pub trait Requirements {
     /// | `textDocument/didSave` | `Saved` | 読まない |
     /// | `workspace/didChangeWatchedFiles` | `Watched` | 読まない |
     /// | `textDocument/documentSymbol` | `Symbols` | `DocumentSymbolParams` |
+    /// | `textDocument/definition` | `Definition` | `TextDocumentPositionParams` |
     ///
-    /// - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols` は、`id` がなければ、
+    /// - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition` は、`id` がなければ、
     ///   `Unsupported`。
     /// - 形に読めるのは、model の項目が、その型で読めるとき。model にない項目は、読まない。
     /// 指している設計: hozo.language_server.received
@@ -43,7 +44,7 @@ pub trait Requirements {
     /// 指している設計: hozo.language_server.filePath、hozo.language_server.rootOf
     fn languageserver_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// languageserver_req4 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ4: op `capabilities` は、`initialize` の結果を返す: `positionEncoding` は、選んだ数え方。`textDocumentSync` は、
-    /// `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider` は、真。
+    /// `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider` と `definitionProvider` は、真。
     /// 指している設計: hozo.language_server.capabilities
     fn languageserver_req4(&self, t: &mut hozo_runtime::testing::Suite);
     /// languageserver_req5 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ5: 開いている文書の並びは、op `opened`、`changed`、`closed` が、新しい並びを返す。文書の `path` は、URI を、葉 `pathOf`
@@ -114,6 +115,21 @@ pub trait Requirements {
     /// | `Scalar` | 26（`TypeParameter`） |
     /// 指している設計: hozo.language_server.openAt、hozo.language_server.symbols
     fn languageserver_req8(&self, t: &mut hozo_runtime::testing::Suite);
+    /// languageserver_req9 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ9: op `definition` は、カーソルの位置の名前が指す宣言の、名前の位置を返す。
+    ///
+    /// 1. カーソルのあるファイルは、`files` のうち、`path` が、`params.textDocument.uri` を、葉 `pathOf` でパスにしたものと
+    ///    同じもの。なければ、結果は、ない。
+    /// 2. カーソルの位置は、`params.position` を、葉 `placed` で、hozoc の位置にしたもの（行は、そのファイルの中身を分けたもの）。
+    /// 3. 名前は、`references` のうち、`file` が、そのファイルの `path` で、`name.range` の始まりから終わりまで（終わりも含む）に、
+    ///    カーソルの位置があるものの、最初のもの。なければ、結果は、ない。
+    /// 4. 結果の `uri` は、`target.file` を、葉 `uriOf` で URI にしたもの。`range` は、`target.name.range` の始まりと終わりを、
+    ///    葉 `counted` で、LSP の位置にしたもの（行は、`files` の、`path` が `target.file` のファイルの中身を分けたもの）。
+    ///
+    /// 葉 `placed` は、葉 `counted` の逆: `line` に 1 を足す。列は、その行の先頭から、`Utf8` なら UTF-8 のバイトで、`Utf16` なら
+    /// UTF-16 の符号単位で数えた長さが、`character` を超えない、いちばん長いコードポイントの並びの長さに、1 を足したもの。行が
+    /// なければ、`character` に 1 を足したもの。
+    /// 指している設計: hozo.language_server.placed、hozo.language_server.definition
+    fn languageserver_req9(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -158,6 +174,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ8", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.languageserver_req8(&mut t);
+        t.finish();
+    });
+    s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ9", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.languageserver_req9(&mut t);
         t.finish();
     });
     s.finish();

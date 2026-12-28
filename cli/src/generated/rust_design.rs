@@ -193,11 +193,12 @@ pub trait Requirements {
     /// | `Opened`、`Changed`、`Closed` | 開いている文書の並びを、`hozo.language_server` の `opened`、`changed`、`closed` のものにして、診断を出し直す |
     /// | `Shutdown` | 結果 `null` を答える |
     /// | `Symbols` | `params.textDocument.uri` の、`hozo.language_server.openAt` の文書があれば、その文書の、配線 `outlined` の木を、`hozo.language_server.symbols` で写したものを答える。なければ、空の並びを答える |
+    /// | `Definition` | 配線 `referenced` の、参照とファイル（仕様のファイルと、語彙のファイル）を、`hozo.language_server.definition` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
     /// | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |
     /// | `id` を持たない `Unsupported` | 何もしない |
     ///
     /// - `Initialize` を読むまでと、`rootOf` が、ないときのルートは、作業ディレクトリ。位置の数え方は、`Utf16`。
-    /// 指している設計: hozo.cli.serve、hozo.cli.outlined、hozo.cli.lsp
+    /// 指している設計: hozo.cli.serve、hozo.cli.outlined、hozo.cli.named、hozo.cli.referenced、hozo.cli.lsp
     fn cli_req24(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req25 は、要求 hozo.cli.Requirement.CLI_REQ25: `hozoc lsp` が、診断を出し直すときは、配線 `inspected` の診断を、`hozo.language_server.published` に渡して、その
     /// `send` の要素ごとに、通知 `{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":<要素>}` を書く。

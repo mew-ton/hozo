@@ -67,6 +67,14 @@ impl HozoAnalyzerOps for Analyzer {
     ) -> Result<Vec<hozo_analyzer::generated::Symbol>, hozo_runtime::Error> {
         hozo_analyzer::ops().outline(file)
     }
+
+    fn references(
+        &self,
+        files: &Vec<SourceFile>,
+        vocabulary: &Vec<SourceFile>,
+    ) -> Result<Vec<hozo_analyzer::generated::Reference>, hozo_runtime::Error> {
+        hozo_analyzer::ops().references(files, vocabulary)
+    }
 }
 
 /// 一時のプロジェクト: 作業ディレクトリ `root` と、その親 `top`（作業ディレクトリの外に、ファイルを置くため）。捨てるときに、消す。
@@ -3978,7 +3986,7 @@ impl Requirements for Cli {
         t.case("Initialize: 能力を答える。数え方は、クライアントが utf-8 を挙げれば、utf-8", || {
             let p = Project::new();
             let got = p.serve(&[p.initialize()]);
-            assert_eq!(got, vec![r#"{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true}}}"#]);
+            assert_eq!(got, vec![r#"{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true,"definitionProvider":true}}}"#]);
         });
         t.case("Shutdown は、null を答える。id を持つ Unsupported は、誤りを答え、持たなければ、何もしない", || {
             let got = Project::new().serve(&[
@@ -4012,6 +4020,44 @@ impl Requirements for Cli {
                 answers[2],
                 r#"{"jsonrpc":"2.0","id":3,"result":[{"name":"f","kind":12,"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":18}},"selectionRange":{"start":{"line":0,"character":14},"end":{"line":0,"character":15}},"children":[]}]}"#
             );
+        });
+        t.case("Definition: 名前が指す宣言の位置を答える。開いている文書の中身で、求める。なければ、null", || {
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nsources = [\"spec/**/*.hozo\"]\n");
+            p.file("spec/a.hozo", "namespace a {\n  model M { id: string; }\n}\n");
+            p.file("spec/b.hozo", "namespace a {\n}\n");
+            let definition = |id: i64, line: i64, character: i64| {
+                format!(
+                    r#"{{"jsonrpc":"2.0","id":{id},"method":"textDocument/definition","params":{{"textDocument":{{"uri":"{}"}},"position":{{"line":{line},"character":{character}}}}}}}"#,
+                    p.uri("spec/b.hozo")
+                )
+            };
+            let got = p.serve(&[
+                p.initialize(),
+                definition(2, 1, 22),
+                did_open(&p.uri("spec/b.hozo"), "namespace a {\n  /** あ */ state s: M?;\n}\n"),
+                definition(3, 1, 22),
+                definition(4, 1, 8),
+            ]);
+            let answers: Vec<&String> = got.iter().filter(|body| !body.contains("method")).collect();
+            assert_eq!(answers[1], r#"{"jsonrpc":"2.0","id":2,"result":null}"#);
+            assert_eq!(
+                answers[2],
+                &format!(
+                    r#"{{"jsonrpc":"2.0","id":3,"result":{{"uri":"{}","range":{{"start":{{"line":1,"character":8}},"end":{{"line":1,"character":9}}}}}}}}"#,
+                    p.uri("spec/a.hozo")
+                )
+            );
+            assert_eq!(answers[3], r#"{"jsonrpc":"2.0","id":4,"result":null}"#);
+        });
+        t.case("Definition: 設定の選ぶファイルを読めなければ、null", || {
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nsources = [\"[\"]\n");
+            let body = format!(
+                r#"{{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{{"textDocument":{{"uri":"{}"}},"position":{{"line":0,"character":0}}}}}}"#,
+                p.uri("spec/b.hozo")
+            );
+            assert_eq!(p.serve(&[body]), vec![r#"{"jsonrpc":"2.0","id":2,"result":null}"#]);
         });
         t.case(
             "Exit を読んだら、終わる。後ろのメッセージは、読まない",

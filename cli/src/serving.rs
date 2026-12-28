@@ -122,6 +122,25 @@ impl EditorState for Editor {
                     answer(output, &message.id, "result", &text(&found)?)?;
                     continue;
                 }
+                Incoming::Definition(message) => {
+                    let found = self.tools(&session).referenced(plugin_path).ok();
+                    let found = match found {
+                        Some(found) => server.definition(
+                            &root,
+                            &session.encoding,
+                            &message.params,
+                            &found.references,
+                            &[found.sources, found.vocabulary].concat(),
+                        )?,
+                        None => None,
+                    };
+                    let result = match found {
+                        Some(location) => text(&location)?,
+                        None => "null".to_string(),
+                    };
+                    answer(output, &message.id, "result", &result)?;
+                    continue;
+                }
                 Incoming::Exit(_) => break,
                 Incoming::Initialized(_) | Incoming::Saved(_) | Incoming::Watched(_) => {}
                 Incoming::Opened(message) => {

@@ -1640,3 +1640,72 @@ impl Inspection {
         Ok(value)
     }
 }
+
+/// Referenced は仕様と語彙のファイルと、そこに書いた名前が指す宣言
+#[derive(Debug, Clone, PartialEq)]
+pub struct Referenced {
+    pub references: Vec<hozo_analyzer::generated::Reference>,
+    /// 仕様のファイル
+    pub sources: Vec<hozo_common::generated::SourceFile>,
+    /// 語彙のファイル
+    pub vocabulary: Vec<hozo_common::generated::SourceFile>,
+}
+
+impl hozo_runtime::Json for Referenced {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "references", &self.references)?;
+        hozo_runtime::json::write_field(&mut m, "sources", &self.sources)?;
+        hozo_runtime::json::write_field(&mut m, "vocabulary", &self.vocabulary)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Referenced {
+    const NAME: &'static str = "hozo.cli.Referenced";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "references" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "sources" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "vocabulary" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            references: hozo_runtime::json::required(f0, "references")?,
+            sources: hozo_runtime::json::required(f1, "sources")?,
+            vocabulary: hozo_runtime::json::required(f2, "vocabulary")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Referenced {}
+
+/// Referenced の下書き。値を入れてから、Referenced::build で仕上げる。
+pub struct ReferencedDraft {
+    pub references: Vec<hozo_analyzer::generated::Reference>,
+    pub sources: Vec<hozo_common::generated::SourceFile>,
+    pub vocabulary: Vec<hozo_common::generated::SourceFile>,
+}
+
+impl Referenced {
+    /// 下書きから Referenced を仕上げる。
+    pub fn build(draft: ReferencedDraft) -> Result<Referenced, hozo_runtime::ValidationError> {
+        let value = Referenced {
+            references: draft.references,
+            sources: draft.sources,
+            vocabulary: draft.vocabulary,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

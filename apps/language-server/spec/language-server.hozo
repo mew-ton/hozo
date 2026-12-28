@@ -27,8 +27,9 @@ namespace hozo.language_server {
      * | `textDocument/didSave` | `Saved` | 読まない |
      * | `workspace/didChangeWatchedFiles` | `Watched` | 読まない |
      * | `textDocument/documentSymbol` | `Symbols` | `DocumentSymbolParams` |
+     * | `textDocument/definition` | `Definition` | `TextDocumentPositionParams` |
      *
-     * - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols` は、`id` がなければ、
+     * - `id` は、本文の `id` の、JSON の字句（数なら `7`、文字列なら `"a"`）。`null` は、ないのと同じ。`Initialize`、`Shutdown`、`Symbols`、`Definition` は、`id` がなければ、
      *   `Unsupported`。
      * - 形に読めるのは、model の項目が、その型で読めるとき。model にない項目は、読まない。
      */
@@ -51,7 +52,7 @@ namespace hozo.language_server {
 
     /**
      * op `capabilities` は、`initialize` の結果を返す: `positionEncoding` は、選んだ数え方。`textDocumentSync` は、
-     * `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider` は、真。
+     * `openClose` が真、`change` が 1（全文）、`save.includeText` が偽。`documentSymbolProvider` と `definitionProvider` は、真。
      */
     LANGUAGESERVER_REQ4;
 
@@ -130,6 +131,23 @@ namespace hozo.language_server {
      * | `Scalar` | 26（`TypeParameter`） |
      */
     LANGUAGESERVER_REQ8;
+
+    /**
+     * op `definition` は、カーソルの位置の名前が指す宣言の、名前の位置を返す。
+     *
+     * 1. カーソルのあるファイルは、`files` のうち、`path` が、`params.textDocument.uri` を、葉 `pathOf` でパスにしたものと
+     *    同じもの。なければ、結果は、ない。
+     * 2. カーソルの位置は、`params.position` を、葉 `placed` で、hozoc の位置にしたもの（行は、そのファイルの中身を分けたもの）。
+     * 3. 名前は、`references` のうち、`file` が、そのファイルの `path` で、`name.range` の始まりから終わりまで（終わりも含む）に、
+     *    カーソルの位置があるものの、最初のもの。なければ、結果は、ない。
+     * 4. 結果の `uri` は、`target.file` を、葉 `uriOf` で URI にしたもの。`range` は、`target.name.range` の始まりと終わりを、
+     *    葉 `counted` で、LSP の位置にしたもの（行は、`files` の、`path` が `target.file` のファイルの中身を分けたもの）。
+     *
+     * 葉 `placed` は、葉 `counted` の逆: `line` に 1 を足す。列は、その行の先頭から、`Utf8` なら UTF-8 のバイトで、`Utf16` なら
+     * UTF-16 の符号単位で数えた長さが、`character` を超えない、いちばん長いコードポイントの並びの長さに、1 を足したもの。行が
+     * なければ、`character` に 1 を足したもの。
+     */
+    LANGUAGESERVER_REQ9;
   }
 
   // ---- LSP の形 ----
@@ -155,6 +173,7 @@ namespace hozo.language_server {
     positionEncoding: PositionEncoding;
     textDocumentSync: TextDocumentSyncOptions;
     documentSymbolProvider: boolean;
+    definitionProvider: boolean;
   }
   export model InitializeResult { capabilities: ServerCapabilities; }
 
@@ -170,6 +189,9 @@ namespace hozo.language_server {
 
   export model Diagnostic { range: Range; severity: int; code: string; source: string; message: string; }
   export model PublishDiagnosticsParams { uri: string; diagnostics: Diagnostic[]; }
+
+  export model TextDocumentPositionParams { textDocument: TextDocumentIdentifier; position: Position; }
+  export model Location { uri: string; range: Range; }
 
   export model DocumentSymbolParams { textDocument: TextDocumentIdentifier; }
   export model DocumentSymbol {
@@ -192,6 +214,7 @@ namespace hozo.language_server {
   export model Saved { kind: "saved"; }
   export model Watched { kind: "watched"; }
   export model Symbols { kind: "symbols"; id: string; params: DocumentSymbolParams; }
+  export model Definition { kind: "definition"; id: string; params: TextDocumentPositionParams; }
   /** 読まないメッセージ。`id` を持てば、答えを待つ要求 */
   export model Unsupported { kind: "unsupported"; id: string?; }
 
@@ -207,6 +230,7 @@ namespace hozo.language_server {
     Saved: Saved;
     Watched: Watched;
     Symbols: Symbols;
+    Definition: Definition;
     Unsupported: Unsupported;
   }
 
@@ -230,7 +254,8 @@ namespace hozo.language_server {
       capabilities: {
         positionEncoding: encoding,
         textDocumentSync: { openClose: true, change: 1, save: { includeText: false } },
-        documentSymbolProvider: true
+        documentSymbolProvider: true,
+        definitionProvider: true
       }
     };
   }
@@ -313,4 +338,23 @@ namespace hozo.language_server {
 
   @prd.satisfies(Requirement.LANGUAGESERVER_REQ8)
   export fn symbols(encoding: PositionEncoding, content: string, outline: hozo.analyzer.Symbol[]): DocumentSymbol[];
+
+  // ---- 定義へ移る ----
+
+  @prd.satisfies(Requirement.LANGUAGESERVER_REQ9)
+  fn placed(encoding: PositionEncoding, content: string, position: Position): hozo.common.Position;
+
+  /**
+   * @param root ワークスペースのディレクトリ
+   * @param references 名前と、それが指す宣言
+   * @param files `references` の指すファイルの中身
+   */
+  @prd.satisfies(Requirement.LANGUAGESERVER_REQ9)
+  export fn definition(
+    root: string,
+    encoding: PositionEncoding,
+    params: TextDocumentPositionParams,
+    references: hozo.analyzer.Reference[],
+    files: hozo.common.SourceFile[]
+  ): Location?;
 }

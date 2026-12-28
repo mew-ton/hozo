@@ -89,6 +89,14 @@ impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {
     ) -> Result<Vec<hozo_analyzer::generated::Symbol>, hozo_runtime::Error> {
         hozo_analyzer::generated::Impl::outline(self, file)
     }
+
+    fn references(
+        &self,
+        files: &Vec<SourceFile>,
+        vocabulary: &Vec<SourceFile>,
+    ) -> Result<Vec<hozo_analyzer::generated::Reference>, hozo_runtime::Error> {
+        hozo_analyzer::generated::Impl::references(self, files, vocabulary)
+    }
 }
 
 impl generated::HozoPluginHostOps for hozo_plugin_host::generated::Impl {

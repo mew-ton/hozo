@@ -226,6 +226,7 @@ namespace hozo.cli {
      * | `Opened`、`Changed`、`Closed` | 開いている文書の並びを、`hozo.language_server` の `opened`、`changed`、`closed` のものにして、診断を出し直す |
      * | `Shutdown` | 結果 `null` を答える |
      * | `Symbols` | `params.textDocument.uri` の、`hozo.language_server.openAt` の文書があれば、その文書の、配線 `outlined` の木を、`hozo.language_server.symbols` で写したものを答える。なければ、空の並びを答える |
+     * | `Definition` | 配線 `referenced` の、参照とファイル（仕様のファイルと、語彙のファイル）を、`hozo.language_server.definition` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
      * | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |
      * | `id` を持たない `Unsupported` | 何もしない |
      *
@@ -1468,6 +1469,32 @@ namespace hozo.cli {
   @prd.satisfies(Requirement.CLI_REQ24)
   fn outlined(document: hozo.common.SourceFile): hozo.analyzer.Symbol[] {
     return hozo.analyzer.outline(document);
+  }
+
+  /** 仕様と語彙のファイルと、そこに書いた名前が指す宣言 */
+  model Referenced {
+    references: hozo.analyzer.Reference[];
+    /** 仕様のファイル */
+    sources: hozo.common.SourceFile[];
+    /** 語彙のファイル */
+    vocabulary: hozo.common.SourceFile[];
+  }
+
+  @prd.satisfies(Requirement.CLI_REQ24)
+  fn named(loaded: hozo.config.Loaded, selected: Selection): Referenced {
+    val spec = specFiles(".", loaded);
+    val vocabulary = vocabularyFiles(selected.files);
+    val references = hozo.analyzer.references(spec.files, vocabulary);
+    return { references: references, sources: spec.files, vocabulary: vocabulary };
+  }
+
+  /** 設定の選ぶ、仕様と語彙のファイルの、名前が指す宣言を求める */
+  @prd.satisfies(Requirement.CLI_REQ24)
+  fn referenced(pluginPath: string?): Referenced {
+    val file = configFile();
+    val loaded = hozo.config.load(file);
+    val selected = selection(file, loaded, pluginPath);
+    return named(loaded, selected);
   }
 
   /** 言語サーバーとして動く */

@@ -272,6 +272,13 @@ pub trait HozoAnalyzerOps {
     ///   - projects: 別のプロジェクト
     fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<hozo_analyzer::generated::ProjectFiles>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error>;
 
+    /// references は op hozo.analyzer.references: 仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - vocabulary: 語彙のファイル
+    fn references(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_analyzer::generated::Reference>, hozo_runtime::Error>;
+
     /// outline は op hozo.analyzer.outline: 仕様のファイル一つの宣言を、名前と位置の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
     /// 引数:

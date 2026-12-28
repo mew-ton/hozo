@@ -21,6 +21,8 @@ pub struct LeavesFake {
     pub grouped: hozo_runtime::testing::Fake<(String, crate::generated::PositionEncoding, Vec<hozo_common::generated::Diagnostic>, Vec<hozo_common::generated::SourceFile>), Vec<crate::generated::PublishDiagnosticsParams>>,
     pub changed_since: hozo_runtime::testing::Fake<(Vec<crate::generated::PublishDiagnosticsParams>, Vec<crate::generated::PublishDiagnosticsParams>), Vec<crate::generated::PublishDiagnosticsParams>>,
     pub symbols: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, String, Vec<hozo_analyzer::generated::Symbol>), Vec<crate::generated::DocumentSymbol>>,
+    pub placed: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, String, crate::generated::Position), hozo_common::generated::Position>,
+    pub definition: hozo_runtime::testing::Fake<(String, crate::generated::PositionEncoding, crate::generated::TextDocumentPositionParams, Vec<hozo_analyzer::generated::Reference>, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::Location>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -88,6 +90,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn symbols(&self, encoding: &crate::generated::PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<crate::generated::DocumentSymbol>, hozo_runtime::Error> {
         self.fake.symbols.call("LeavesFake.symbols", (<crate::generated::PositionEncoding>::clone(encoding), <String>::clone(content), <Vec<hozo_analyzer::generated::Symbol>>::clone(outline)), Some(&|| self.real.symbols(encoding, content, outline)))
+    }
+
+    fn placed(&self, encoding: &crate::generated::PositionEncoding, content: &String, position: &crate::generated::Position) -> Result<hozo_common::generated::Position, hozo_runtime::Error> {
+        self.fake.placed.call("LeavesFake.placed", (<crate::generated::PositionEncoding>::clone(encoding), <String>::clone(content), <crate::generated::Position>::clone(position)), Some(&|| self.real.placed(encoding, content, position)))
+    }
+
+    fn definition(&self, root: &String, encoding: &crate::generated::PositionEncoding, params: &crate::generated::TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<crate::generated::Location>, hozo_runtime::Error> {
+        self.fake.definition.call("LeavesFake.definition", (<String>::clone(root), <crate::generated::PositionEncoding>::clone(encoding), <crate::generated::TextDocumentPositionParams>::clone(params), <Vec<hozo_analyzer::generated::Reference>>::clone(references), <Vec<hozo_common::generated::SourceFile>>::clone(files)), Some(&|| self.real.definition(root, encoding, params, references, files)))
     }
 }
 

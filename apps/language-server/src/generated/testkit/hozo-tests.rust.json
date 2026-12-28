@@ -1,19 +1,21 @@
 {
   "tests": [
-    {"name": "hozo.language_server.received/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 244, "end": 251}},
-    {"name": "hozo.language_server.encoding/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 254, "end": 261}},
-    {"name": "hozo.language_server.filePath/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 264, "end": 271}},
-    {"name": "hozo.language_server.rootOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 274, "end": 281}},
-    {"name": "hozo.language_server.pathOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 284, "end": 291}},
-    {"name": "hozo.language_server.replaced/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 294, "end": 301}},
-    {"name": "hozo.language_server.opened/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 304, "end": 311}},
-    {"name": "hozo.language_server.changed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 314, "end": 321}},
-    {"name": "hozo.language_server.closed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 324, "end": 331}},
-    {"name": "hozo.language_server.openAt/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 334, "end": 341}},
-    {"name": "hozo.language_server.uriOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 344, "end": 351}},
-    {"name": "hozo.language_server.counted/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 354, "end": 361}},
-    {"name": "hozo.language_server.grouped/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 364, "end": 371}},
-    {"name": "hozo.language_server.changedSince/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 374, "end": 381}},
-    {"name": "hozo.language_server.symbols/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 384, "end": 391}}
+    {"name": "hozo.language_server.received/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 278, "end": 285}},
+    {"name": "hozo.language_server.encoding/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 288, "end": 295}},
+    {"name": "hozo.language_server.filePath/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 298, "end": 305}},
+    {"name": "hozo.language_server.rootOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 308, "end": 315}},
+    {"name": "hozo.language_server.pathOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 318, "end": 325}},
+    {"name": "hozo.language_server.replaced/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 328, "end": 335}},
+    {"name": "hozo.language_server.opened/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 338, "end": 345}},
+    {"name": "hozo.language_server.changed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 348, "end": 355}},
+    {"name": "hozo.language_server.closed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 358, "end": 365}},
+    {"name": "hozo.language_server.openAt/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 368, "end": 375}},
+    {"name": "hozo.language_server.uriOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 378, "end": 385}},
+    {"name": "hozo.language_server.counted/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 388, "end": 395}},
+    {"name": "hozo.language_server.grouped/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 398, "end": 405}},
+    {"name": "hozo.language_server.changedSince/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 408, "end": 415}},
+    {"name": "hozo.language_server.symbols/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 418, "end": 425}},
+    {"name": "hozo.language_server.placed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 428, "end": 435}},
+    {"name": "hozo.language_server.definition/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 438, "end": 445}}
   ]
 }
