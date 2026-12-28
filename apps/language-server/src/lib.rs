@@ -159,6 +159,18 @@ impl generated::Leaves for LanguageServer {
         }))
     }
 
+    fn interrupted(&self, reason: &String) -> Result<Found, Error> {
+        Ok(Found {
+            severity: Severity::Warning,
+            code: "LSP_REQ2".to_string(),
+            message: format!(
+                "プラグインの check が、最後まで走らなかった（プラグインの診断は、出ていない）: {reason}"
+            ),
+            file: None,
+            range: None,
+        })
+    }
+
     fn uri_of(&self, root: &String, path: &String) -> Result<String, Error> {
         Ok(uri_of(root, path))
     }

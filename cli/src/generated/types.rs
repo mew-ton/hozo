@@ -1576,6 +1576,8 @@ pub const EFFECT_SERVE: hozo_runtime::Effect = hozo_runtime::Effect("hozo.cli.se
 #[derive(Debug, Clone, PartialEq)]
 pub struct Inspection {
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// `hozo.toml`
+    pub config: Option<hozo_common::generated::SourceFile>,
     /// 仕様のファイル
     pub sources: Vec<hozo_common::generated::SourceFile>,
     /// 語彙のファイル
@@ -1586,6 +1588,7 @@ impl hozo_runtime::Json for Inspection {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_optional(&mut m, "config", &self.config)?;
         hozo_runtime::json::write_field(&mut m, "sources", &self.sources)?;
         hozo_runtime::json::write_field(&mut m, "vocabulary", &self.vocabulary)?;
         hozo_runtime::json::end_object(m)
@@ -1603,18 +1606,21 @@ impl hozo_runtime::json::Object for Inspection {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "sources" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "vocabulary" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "config" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "sources" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "vocabulary" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
-            sources: hozo_runtime::json::required(f1, "sources")?,
-            vocabulary: hozo_runtime::json::required(f2, "vocabulary")?,
+            config: f1,
+            sources: hozo_runtime::json::required(f2, "sources")?,
+            vocabulary: hozo_runtime::json::required(f3, "vocabulary")?,
         })
     }
 }
@@ -1624,6 +1630,7 @@ impl hozo_runtime::Validate for Inspection {}
 /// Inspection の下書き。値を入れてから、Inspection::build で仕上げる。
 pub struct InspectionDraft {
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub config: Option<hozo_common::generated::SourceFile>,
     pub sources: Vec<hozo_common::generated::SourceFile>,
     pub vocabulary: Vec<hozo_common::generated::SourceFile>,
 }
@@ -1633,6 +1640,7 @@ impl Inspection {
     pub fn build(draft: InspectionDraft) -> Result<Inspection, hozo_runtime::ValidationError> {
         let value = Inspection {
             diagnostics: draft.diagnostics,
+            config: draft.config,
             sources: draft.sources,
             vocabulary: draft.vocabulary,
         };

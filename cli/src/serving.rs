@@ -1,11 +1,11 @@
-//! 言語サーバーの通信（状態 `hozo.cli.editor`。CLI_REQ24、CLI_REQ25）。
+//! 言語サーバーの通信（状態 `hozo.cli.editor`。CLI_REQ24、CLI_REQ25、CLI_REQ26）。
 
 use std::cell::RefCell;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use hozo_common::generated::SourceFile;
+use hozo_common::generated::{Diagnostic, SourceFile};
 use hozo_language_server::generated::{
     Incoming, OpenDocument, PositionEncoding, PublishDiagnosticsParams,
 };
@@ -57,7 +57,23 @@ impl EditorState for Silent {
     }
 }
 
+/// 診断を出し直すときに、プラグインに頼むか（CLI_REQ26）。
+#[derive(PartialEq)]
+enum Plugins {
+    /// いつも頼む。
+    Asked,
+    /// 今の中身の診断を、覚えていなければ、頼む。
+    Missing,
+    /// 頼まない。今の中身の診断を、覚えていれば、使う。
+    Remembered,
+}
+
+/// `hozo.toml` と、仕様のファイルと、語彙のファイル。
+type Content = (Option<SourceFile>, Vec<SourceFile>, Vec<SourceFile>);
+
 struct Session {
+    /// プラグインに頼んだ診断と、そのときの中身。
+    checked: Option<(Content, Vec<Diagnostic>)>,
     root: String,
     encoding: PositionEncoding,
     documents: Vec<OpenDocument>,
@@ -84,10 +100,11 @@ impl EditorState for Editor {
             encoding: PositionEncoding::Utf16,
             documents: Vec::new(),
             published: Vec::new(),
+            checked: None,
         };
         while let Some(body) = frame(&mut input).map_err(Error::other)? {
             let root = session.root.clone();
-            match server.received(&body)? {
+            let plugins = match server.received(&body)? {
                 Incoming::Initialize(message) => {
                     session.root = server.root_of(&message.params)?.unwrap_or(cwd.clone());
                     session.encoding = server.encoding(&message.params)?;
@@ -155,21 +172,26 @@ impl EditorState for Editor {
                     continue;
                 }
                 Incoming::Exit(_) => break,
-                Incoming::Initialized(_) | Incoming::Saved(_) | Incoming::Watched(_) => {}
+                Incoming::Initialized(_) => Plugins::Remembered,
+                Incoming::Saved(_) => Plugins::Asked,
+                Incoming::Watched(_) => Plugins::Missing,
                 Incoming::Opened(message) => {
                     session.documents =
                         server.opened(&session.documents, &root, &message.params)?;
+                    Plugins::Missing
                 }
                 Incoming::Changed(message) => {
                     session.documents =
                         server.changed(&session.documents, &root, &message.params)?;
+                    Plugins::Remembered
                 }
                 Incoming::Closed(message) => {
                     session.documents =
                         server.closed(&session.documents, &root, &message.params)?;
+                    Plugins::Remembered
                 }
-            }
-            self.republish(&server, &mut session, plugin_path, output)?;
+            };
+            self.republish(&server, &mut session, plugin_path, plugins, output)?;
         }
         Ok(())
     }
@@ -204,16 +226,37 @@ impl Editor {
         server: &hozo_language_server::generated::Impl,
         session: &mut Session,
         plugin_path: &Option<String>,
+        plugins: Plugins,
         output: &mut dyn Write,
     ) -> Result<(), Error> {
-        let Ok(inspection) = self.tools(session).inspected(plugin_path) else {
+        let tools = self.tools(session);
+        let Ok(inspection) = tools.inspected(plugin_path) else {
             return Ok(());
         };
-        let files = [inspection.sources, inspection.vocabulary].concat();
+        let content = (inspection.config, inspection.sources, inspection.vocabulary);
+        let remembered = session.checked.as_ref();
+        let remembered = remembered.filter(|(checked, _)| *checked == content);
+        let diagnostics = match (plugins, remembered) {
+            (Plugins::Asked, _) | (Plugins::Missing, None) => {
+                let found = match tools.diagnosed(plugin_path) {
+                    Ok(found) => found,
+                    Err(error) => {
+                        let mut own = inspection.diagnostics;
+                        own.push(server.interrupted(&crate::text::told(&error))?);
+                        own
+                    }
+                };
+                session.checked = Some((content.clone(), found.clone()));
+                found
+            }
+            (_, Some((_, found))) => found.clone(),
+            (Plugins::Remembered, None) => inspection.diagnostics,
+        };
+        let files = [content.1, content.2].concat();
         let outbox = server.published(
             &session.root,
             &session.encoding,
-            &inspection.diagnostics,
+            &diagnostics,
             &files,
             &session.published,
         )?;

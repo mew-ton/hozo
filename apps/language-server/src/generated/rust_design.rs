@@ -135,6 +135,11 @@ pub trait Requirements {
     /// なければ、ない。語彙のファイルの URI は、そのパス（`hozo:` で始まる）と同じ（葉 `uriOf`）。
     /// 指している設計: hozo.language_server.vocabulary
     fn languageserver_req10(&self, t: &mut hozo_runtime::testing::Suite);
+    /// languageserver_req11 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ11: op `interrupted` は、プラグインに頼んだ検査が、最後まで走らなかったことの診断（`LSP_REQ2`）を返す: 重要度は
+    /// warning、コードは `LSP_REQ2`、メッセージは、`プラグインの check が、最後まで走らなかった（プラグインの診断は、出ていない）: `
+    /// の後ろに、`reason`。ファイルと位置は、持たない（葉 `grouped` が、`hozo.toml` の先頭にする）。
+    /// 指している設計: hozo.language_server.interrupted
+    fn languageserver_req11(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -189,6 +194,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ10", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.languageserver_req10(&mut t);
+        t.finish();
+    });
+    s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ11", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.languageserver_req11(&mut t);
         t.finish();
     });
     s.finish();

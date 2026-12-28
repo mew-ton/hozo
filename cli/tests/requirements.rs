@@ -281,7 +281,12 @@ impl Project {
     /// `hozoc lsp` に、本文 `bodies` を、順に送る。返すのは、書かれた本文。終了コードが 0 で、書かれたものが、
     /// `Content-Length: <本文のバイト数>\r\n\r\n<本文>` の並びであることも、確かめる。
     fn serve(&self, bodies: &[String]) -> Vec<String> {
-        let (code, written, _) =
+        self.serve_asking(bodies).0
+    }
+
+    /// `serve` と同じ。プラグインの実行に頼んだ回数も、返す。
+    fn serve_asking(&self, bodies: &[String]) -> (Vec<String>, usize) {
+        let (code, written, asked) =
             self.serve_raw(bodies.iter().flat_map(|body| framed(body)).collect());
         assert_eq!(code, 0);
         let mut rest = written.as_slice();
@@ -298,7 +303,7 @@ impl Project {
             got.push(String::from_utf8(body.to_vec()).unwrap());
             rest = &rest[end + 4 + length..];
         }
-        got
+        (got, asked)
     }
 
     /// ルートからの相対パス `path` の URI。
@@ -4296,15 +4301,6 @@ impl Requirements for Cli {
                 assert_eq!(published(&got[1..]).len(), 1, "{got:?}");
             },
         );
-        t.case("プラグインは、起動しない", || {
-            let p = emitting(&[("a", "gen/a")]);
-            let mut input = framed(&p.initialize());
-            input.extend_from_slice(&framed(INITIALIZED));
-            input.extend_from_slice(&framed(&saved()));
-            let (code, _, asked) = p.serve_raw(input);
-            assert_eq!((code, asked), (0, 0));
-            assert_eq!(p.build_whole().asked.len(), 1);
-        });
         t.case(
             "配線 inspected が、誤りで終われば、出し直さず、続ける",
             || {
@@ -4319,6 +4315,128 @@ impl Requirements for Cli {
                 assert_eq!(got[1], r#"{"jsonrpc":"2.0","id":2,"result":null}"#);
             },
         );
+    }
+
+    fn cli_req26(&self, t: &mut Suite) {
+        const DISK: &str = "namespace a {\n  /** m */\n  export model M { x: string; }\n}\n";
+        const EDITED: &str = "namespace a {\n  /** m */\n  export model M { y: string; }\n}\n";
+        let saved = || notice("textDocument/didSave", r#"{"textDocument":{"uri":"x"}}"#);
+        let watched = || notice("workspace/didChangeWatchedFiles", r#"{"changes":[]}"#);
+        // プラグインが、a.hozo に、warning PLG を返す。
+        let complaining = || {
+            let p = emitting(&[("a", "gen/a")]);
+            let found = diagnostic(Severity::Warning, "PLG", "p", Some("a.hozo"), None);
+            p.asked.borrow_mut().diagnostics = vec![found];
+            p
+        };
+        t.case(
+            "Saved は、プラグインに頼む。同じ中身でも、頼む",
+            || {
+                let p = complaining();
+                let (got, asked) = p.serve_asking(&[p.initialize(), saved(), saved()]);
+                assert_eq!(asked, 2);
+                assert_eq!(
+                    published(&got[1..]),
+                    vec![publish(&p.uri("a.hozo"), &[("PLG", 0, 0)])]
+                );
+            },
+        );
+        t.case("Initialized は、頼まない", || {
+            let p = complaining();
+            let (got, asked) = p.serve_asking(&[p.initialize(), INITIALIZED.to_string()]);
+            assert_eq!((got.len(), asked), (1, 0));
+        });
+        t.case(
+            "Opened と Watched は、覚えている診断の中身が、今の中身と同じなら、頼まない",
+            || {
+                let p = complaining();
+                let uri = p.uri("a.hozo");
+                let (got, asked) = p.serve_asking(&[
+                    p.initialize(),
+                    did_open(&uri, DISK),
+                    watched(),
+                    did_open(&uri, DISK),
+                    INITIALIZED.to_string(),
+                ]);
+                assert_eq!(asked, 1);
+                assert_eq!(published(&got[1..]), vec![publish(&uri, &[("PLG", 0, 0)])]);
+                let (_, asked) =
+                    p.serve_asking(&[p.initialize(), watched(), did_open(&uri, EDITED)]);
+                assert_eq!(asked, 2);
+            },
+        );
+        t.case(
+            "中身は、hozo.toml と、語彙のファイルも",
+            || {
+                let p = complaining();
+                let config = fs::read_to_string(p.root.join("hozo.toml")).unwrap();
+                let (_, asked) = p.serve_asking(&[p.initialize(), watched(), watched()]);
+                assert_eq!(asked, 1);
+                let (_, asked) = p.serve_asking(&[
+                    p.initialize(),
+                    watched(),
+                    did_open(&p.uri("hozo.toml"), &format!("{config}\n")),
+                ]);
+                assert_eq!(asked, 2);
+                let (_, asked) = p.serve_asking(&[
+                    p.initialize(),
+                    watched(),
+                    did_open(&p.uri("plugins/golang/spec/v.hozo"), "namespace go { }\n"),
+                ]);
+                assert_eq!(asked, 2);
+            },
+        );
+        t.case("Changed と Closed は、頼まない。中身が変われば、配線 inspected の診断に戻り、中身が戻れば、覚えている診断", || {
+            let p = complaining();
+            let uri = p.uri("a.hozo");
+            let (got, asked) = p.serve_asking(&[
+                p.initialize(),
+                did_open(&uri, EDITED),
+                did_close(&uri),
+                did_open(&uri, DISK),
+                did_change(&uri, EDITED),
+            ]);
+            assert_eq!(asked, 2);
+            let plg = publish(&uri, &[("PLG", 0, 0)]);
+            let none = publish(&uri, &[]);
+            // 開く（頼む）、閉じる（戻る）、開く（頼む。覚えるのは、これ一つ）、変える（最初の中身は、覚えていない）。
+            assert_eq!(published(&got[1..]), vec![plg.clone(), none.clone(), plg, none]);
+            let (got, asked) = p.serve_asking(&[
+                p.initialize(),
+                did_open(&uri, DISK),
+                did_change(&uri, EDITED),
+                did_change(&uri, DISK),
+            ]);
+            assert_eq!(asked, 1);
+            assert_eq!(published(&got[1..]).len(), 3);
+        });
+        t.case("配線 diagnosed が、誤りで終われば、配線 inspected の診断と、LSP_REQ2。覚えて、続ける", || {
+            let p = complaining();
+            // 名前の書き方に合わない model: 配線 inspected の診断（warning）が、一つ。
+            p.file("a.hozo", "namespace a {\n  /** m */\n  export model bad_name { x: string; }\n}\n");
+            *p.crashed.borrow_mut() = Some(Crashed {
+                plugin: "golang".to_string(),
+                reason: "止まった".to_string(),
+            });
+            let (got, asked) = p.serve_asking(&[
+                p.initialize(),
+                saved(),
+                watched(),
+                r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#.to_string(),
+            ]);
+            assert_eq!(asked, 1);
+            assert_eq!(got.len(), 4, "{got:?}");
+            let sent = published(&got[1..]);
+            assert_eq!(sent[0].0, p.uri("a.hozo"));
+            assert_eq!(sent[1], publish(&p.uri("hozo.toml"), &[("LSP_REQ2", 0, 0)]));
+            let message: serde_json::Value = serde_json::from_str(&got[2]).unwrap();
+            let last = &message["params"]["diagnostics"][0];
+            assert_eq!(last["severity"], 2);
+            assert_eq!(
+                last["message"],
+                "プラグインの check が、最後まで走らなかった（プラグインの診断は、出ていない）: hozo.plugin_host.Crashed: golang: 止まった"
+            );
+        });
     }
 }
 

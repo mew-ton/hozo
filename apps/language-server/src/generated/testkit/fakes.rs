@@ -24,6 +24,7 @@ pub struct LeavesFake {
     pub placed: hozo_runtime::testing::Fake<(crate::generated::PositionEncoding, String, crate::generated::Position), hozo_common::generated::Position>,
     pub definition: hozo_runtime::testing::Fake<(String, crate::generated::PositionEncoding, crate::generated::TextDocumentPositionParams, Vec<hozo_analyzer::generated::Reference>, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::Location>>,
     pub vocabulary: hozo_runtime::testing::Fake<(crate::generated::VocabularyParams, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::VocabularyResult>>,
+    pub interrupted: hozo_runtime::testing::Fake<(String,), hozo_common::generated::Diagnostic>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -103,6 +104,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn vocabulary(&self, params: &crate::generated::VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<crate::generated::VocabularyResult>, hozo_runtime::Error> {
         self.fake.vocabulary.call("LeavesFake.vocabulary", (<crate::generated::VocabularyParams>::clone(params), <Vec<hozo_common::generated::SourceFile>>::clone(files)), Some(&|| self.real.vocabulary(params, files)))
+    }
+
+    fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        self.fake.interrupted.call("LeavesFake.interrupted", (<String>::clone(reason),), Some(&|| self.real.interrupted(reason)))
     }
 }
 
