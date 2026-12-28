@@ -25,6 +25,10 @@ fn main() {
                 analyzer: Rc::new(hozo_analyzer::ops()),
                 linter: Rc::new(hozo_lint::ops()),
                 host: Rc::new(hozo_plugin_host::ops(Rc::new(sandbox(&cwd, &env)))),
+                channel: hozoc::Channel {
+                    input: Box::new(std::io::stdin()),
+                    output: Box::new(std::io::stdout()),
+                },
             },
             &args,
             &env,

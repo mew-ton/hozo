@@ -74,3 +74,13 @@ pub trait FilesState {
     /// write は命令（効果 hozo.cli.write、effects hozo.cli.files.put）: ファイルを書く
     fn write(&self, written: &Vec<hozo_common::generated::SourceFile>) -> Result<(), hozo_runtime::Error>;
 }
+
+/// EditorState は状態 hozo.cli.editor（list<string>）の単位。実装は Impl::new の引数 editor に渡す。
+pub trait EditorState {
+    /// is_empty は問い合わせ（形 list で決まる）: hozo.cli.editor に要素が一つもなければ true。
+    fn is_empty(&self) -> Result<bool, hozo_runtime::Error>;
+    /// get は問い合わせ（形 list で決まる）: hozo.cli.editor の値。すべての要素を、足した順に。
+    fn get(&self) -> Result<Vec<String>, hozo_runtime::Error>;
+    /// serve は命令（効果 hozo.cli.serve、effects hozo.cli.editor.post）。
+    fn serve(&self, plugin_path: &Option<String>) -> Result<(), hozo_runtime::Error>;
+}

@@ -1,0 +1,221 @@
+//! 言語サーバーの通信（状態 `hozo.cli.editor`。CLI_REQ24、CLI_REQ25）。
+
+use std::cell::RefCell;
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use hozo_language_server::generated::{
+    Incoming, OpenDocument, PositionEncoding, PublishDiagnosticsParams,
+};
+use hozo_runtime::{json, Error, Json};
+
+use crate::files::Files;
+use crate::generated::{self, EditorState};
+use crate::Cli;
+
+/// クライアントとの通信の、読む側と、書く側。
+pub struct Channel {
+    pub input: Box<dyn Read>,
+    pub output: Box<dyn Write>,
+}
+
+impl Channel {
+    /// 読むものがなく、書いたものを捨てる通信。
+    pub fn closed() -> Channel {
+        Channel {
+            input: Box::new(io::empty()),
+            output: Box::new(io::sink()),
+        }
+    }
+}
+
+/// クライアントとの通信と、診断を求めるのに使うツール。
+pub(crate) struct Editor {
+    pub(crate) cwd: PathBuf,
+    pub(crate) analyzer: Rc<dyn generated::HozoAnalyzerOps>,
+    pub(crate) linter: Rc<dyn generated::HozoLintOps>,
+    pub(crate) host: Rc<dyn generated::HozoPluginHostOps>,
+    pub(crate) channel: RefCell<Channel>,
+}
+
+/// 通信をしない `editor`。診断を求めるための op に持たせる。
+struct Silent;
+
+impl EditorState for Silent {
+    fn is_empty(&self) -> Result<bool, Error> {
+        Ok(true)
+    }
+
+    fn get(&self) -> Result<Vec<String>, Error> {
+        Ok(Vec::new())
+    }
+
+    fn serve(&self, _: &Option<String>) -> Result<(), Error> {
+        Ok(())
+    }
+}
+
+struct Session {
+    root: String,
+    encoding: PositionEncoding,
+    documents: Vec<OpenDocument>,
+    published: Vec<PublishDiagnosticsParams>,
+}
+
+impl EditorState for Editor {
+    fn is_empty(&self) -> Result<bool, Error> {
+        Ok(true)
+    }
+
+    fn get(&self) -> Result<Vec<String>, Error> {
+        Ok(Vec::new())
+    }
+
+    fn serve(&self, plugin_path: &Option<String>) -> Result<(), Error> {
+        let mut channel = self.channel.borrow_mut();
+        let Channel { input, output } = &mut *channel;
+        let mut input = BufReader::new(input);
+        let server = hozo_language_server::ops();
+        let cwd = self.cwd.to_string_lossy().into_owned();
+        let mut session = Session {
+            root: cwd.clone(),
+            encoding: PositionEncoding::Utf16,
+            documents: Vec::new(),
+            published: Vec::new(),
+        };
+        while let Some(body) = frame(&mut input).map_err(Error::other)? {
+            let root = session.root.clone();
+            match server.received(&body)? {
+                Incoming::Initialize(message) => {
+                    session.root = server.root_of(&message.params)?.unwrap_or(cwd.clone());
+                    session.encoding = server.encoding(&message.params)?;
+                    let result = server.capabilities(&session.encoding)?;
+                    answer(output, &message.id, "result", &text(&result)?)?;
+                    continue;
+                }
+                Incoming::Shutdown(message) => {
+                    answer(output, &message.id, "result", "null")?;
+                    continue;
+                }
+                Incoming::Unsupported(message) => {
+                    if let Some(id) = message.id {
+                        let error = r#"{"code":-32601,"message":"method not found"}"#;
+                        answer(output, &id, "error", error)?;
+                    }
+                    continue;
+                }
+                Incoming::Exit(_) => break,
+                Incoming::Initialized(_) | Incoming::Saved(_) | Incoming::Watched(_) => {}
+                Incoming::Opened(message) => {
+                    session.documents =
+                        server.opened(&session.documents, &root, &message.params)?;
+                }
+                Incoming::Changed(message) => {
+                    session.documents =
+                        server.changed(&session.documents, &root, &message.params)?;
+                }
+                Incoming::Closed(message) => {
+                    session.documents =
+                        server.closed(&session.documents, &root, &message.params)?;
+                }
+            }
+            self.republish(&server, &mut session, plugin_path, output)?;
+        }
+        Ok(())
+    }
+}
+
+impl Editor {
+    /// 診断を出し直す（CLI_REQ25）。
+    fn republish(
+        &self,
+        server: &hozo_language_server::generated::Impl,
+        session: &mut Session,
+        plugin_path: &Option<String>,
+        output: &mut dyn Write,
+    ) -> Result<(), Error> {
+        let open = session.documents.iter();
+        let open: Vec<(String, String)> = open
+            .map(|each| (each.path.clone(), each.content.clone()))
+            .collect();
+        let ops = generated::Impl::new(
+            Rc::new(Cli),
+            Rc::new(Files::overlaid(&PathBuf::from(&session.root), &open)),
+            Rc::new(Silent),
+            Rc::new(Cli),
+            Rc::new(Cli),
+            Rc::new(Cli),
+            self.analyzer.clone(),
+            Rc::new(hozo_config::ops()),
+            Rc::new(hozo_coverage::ops()),
+            self.linter.clone(),
+            self.host.clone(),
+            Rc::new(hozo_transpile::ops()),
+        );
+        let Ok(inspection) = ops.inspected(plugin_path) else {
+            return Ok(());
+        };
+        let files = [inspection.sources, inspection.vocabulary].concat();
+        let outbox = server.published(
+            &session.root,
+            &session.encoding,
+            &inspection.diagnostics,
+            &files,
+            &session.published,
+        )?;
+        for params in &outbox.send {
+            let params = text(params)?;
+            let body = format!(
+                r#"{{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{params}}}"#
+            );
+            write(output, &body)?;
+        }
+        session.published = outbox.current;
+        Ok(())
+    }
+}
+
+/// メッセージ一つの本文。入力が終わったか、`Content-Length` を読めなければ、ない。
+fn frame(input: &mut dyn BufRead) -> io::Result<Option<String>> {
+    let mut length: Option<usize> = None;
+    loop {
+        let mut line = String::new();
+        if input.read_line(&mut line)? == 0 {
+            return Ok(None);
+        }
+        let line = line.trim_end_matches(['\r', '\n']);
+        if line.is_empty() {
+            break;
+        }
+        if let Some(value) = line.strip_prefix("Content-Length:") {
+            length = value.trim().parse().ok();
+        }
+    }
+    let Some(length) = length else {
+        return Ok(None);
+    };
+    let mut body = vec![0; length];
+    match input.read_exact(&mut body) {
+        Ok(()) => Ok(Some(String::from_utf8_lossy(&body).into_owned())),
+        Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn text<T: Json>(value: &T) -> Result<String, Error> {
+    json::to_string(value).map_err(Error::other)
+}
+
+/// 要求 `id` への答えを書く。`key` は `result` か `error`。
+fn answer(output: &mut dyn Write, id: &str, key: &str, value: &str) -> Result<(), Error> {
+    write(
+        output,
+        &format!(r#"{{"jsonrpc":"2.0","id":{id},"{key}":{value}}}"#),
+    )
+}
+
+fn write(output: &mut dyn Write, body: &str) -> Result<(), Error> {
+    let sent = write!(output, "Content-Length: {}\r\n\r\n{body}", body.len());
+    sent.and_then(|()| output.flush()).map_err(Error::other)
+}

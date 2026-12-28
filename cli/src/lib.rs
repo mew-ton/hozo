@@ -12,20 +12,23 @@ mod files;
 mod homes;
 mod leaves;
 mod sandbox;
+mod serving;
 #[rustfmt::skip]
 pub mod generated;
 mod text;
 
 pub use sandbox::{cache_dir, Sandbox};
+pub use serving::Channel;
 
 /// 葉と、分類の述語の実装。
 pub struct Cli;
 
-/// 差し替えられるツール: 解析、リンター、プラグインの実行。
+/// 差し替えられるツール: 解析、リンター、プラグインの実行、言語サーバーのクライアントとの通信。
 pub struct Tools {
     pub analyzer: Rc<dyn generated::HozoAnalyzerOps>,
     pub linter: Rc<dyn generated::HozoLintOps>,
     pub host: Rc<dyn generated::HozoPluginHostOps>,
+    pub channel: Channel,
 }
 
 /// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は `env` からだけ読む）。
@@ -37,9 +40,17 @@ pub fn run(
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> i32 {
+    let editor = serving::Editor {
+        cwd: cwd.to_path_buf(),
+        analyzer: tools.analyzer.clone(),
+        linter: tools.linter.clone(),
+        host: tools.host.clone(),
+        channel: std::cell::RefCell::new(tools.channel),
+    };
     let ops = generated::Impl::new(
         Rc::new(Cli),
         Rc::new(files::Files::new(cwd)),
+        Rc::new(editor),
         Rc::new(Cli),
         Rc::new(Cli),
         Rc::new(Cli),

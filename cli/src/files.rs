@@ -1,9 +1,11 @@
 //! 作業ディレクトリから相対パスで指す通常ファイルの読み書き（状態 `hozo.cli.files`）。
 
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
+use std::rc::Rc;
 
 use glob::{MatchOptions, Pattern};
 use hozo_common::generated::SourceFile;
@@ -21,12 +23,25 @@ const MANIFEST: &str = "hozo-plugin.toml";
 /// 作業ディレクトリから相対パスで指す通常ファイル（問い合わせごとに読み直す）。
 pub(crate) struct Files {
     root: PathBuf,
+    /// ディスクの中身より優先する中身（絶対パスの要素の並びごと）。
+    overlay: Rc<HashMap<Vec<OsString>, String>>,
 }
 
 impl Files {
     pub(crate) fn new(root: &Path) -> Files {
+        Files::overlaid(root, &[])
+    }
+
+    /// `documents`（起点からの相対パスか、絶対パスと、中身）を、ディスクの中身より優先して読む。
+    pub(crate) fn overlaid(root: &Path, documents: &[(String, String)]) -> Files {
+        let place = |path: &String| std::path::absolute(root.join(path)).ok();
+        let overlay = documents
+            .iter()
+            .filter_map(|(path, content)| Some((collapsed(&place(path)?), content.clone())))
+            .collect();
         Files {
             root: root.to_path_buf(),
+            overlay: Rc::new(overlay),
         }
     }
 
@@ -74,7 +89,10 @@ impl Files {
     }
 
     fn read(&self, path: String) -> io::Result<SourceFile> {
-        let content = fs::read_to_string(self.root.join(&path))?;
+        let place = self.root.join(&path);
+        let disk = fs::read_to_string(&place)?;
+        let open = self.overlay.get(&collapsed(&std::path::absolute(&place)?));
+        let content = open.cloned().unwrap_or(disk);
         Ok(SourceFile { path, content })
     }
 
@@ -124,7 +142,10 @@ impl Files {
 
     /// 起点を、今の起点からの相対パス `root` にした読み取り。
     fn rooted(&self, root: &str) -> Files {
-        Files::new(&self.root.join(root))
+        Files {
+            root: self.root.join(root),
+            overlay: self.overlay.clone(),
+        }
     }
 
     /// 起点の絶対パスを、`.` と `..` を畳んだ要素の並びにする。
@@ -400,9 +421,10 @@ impl FilesState for Files {
         for file in chosen {
             let location = self.root.join(&file.location);
             if is_file(&location).map_err(Error::other)? {
+                let read = self.read(file.location.clone()).map_err(Error::other)?;
                 files.push(SourceFile {
                     path: file.path.clone(),
-                    content: fs::read_to_string(location).map_err(Error::other)?,
+                    content: read.content,
                 });
             }
         }

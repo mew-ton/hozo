@@ -179,6 +179,29 @@ impl crate::generated::FilesState for FilesStateFake {
     }
 }
 
+/// EditorStateFake は、状態 hozo.cli.editor の単位（crate::generated::EditorState）のにせもの。メソッドごとに、フィールド一つ。
+/// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
+#[derive(Default)]
+pub struct EditorStateFake {
+    pub is_empty: hozo_runtime::testing::Fake<(), bool>,
+    pub get: hozo_runtime::testing::Fake<(), Vec<String>>,
+    pub serve: hozo_runtime::testing::FakeVoid<(Option<String>,)>,
+}
+
+impl crate::generated::EditorState for EditorStateFake {
+    fn is_empty(&self) -> Result<bool, hozo_runtime::Error> {
+        self.is_empty.call("EditorStateFake.is_empty", (), None)
+    }
+
+    fn get(&self) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.get.call("EditorStateFake.get", (), None)
+    }
+
+    fn serve(&self, plugin_path: &Option<String>) -> Result<(), hozo_runtime::Error> {
+        self.serve.call("EditorStateFake.serve", (<Option<String>>::clone(plugin_path),), None)
+    }
+}
+
 /// AnalysisCasesFake は、分類 hozo.cli.Analysis の述語（crate::generated::AnalysisCases）のにせもの。メソッド is で、判定のケースを決める。
 /// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
 #[derive(Default)]
@@ -528,6 +551,8 @@ pub struct Fakes {
     pub leaves: std::rc::Rc<LeavesFake>,
     /// files は、状態 hozo.cli.files の単位のにせもの。
     pub files: std::rc::Rc<FilesStateFake>,
+    /// editor は、状態 hozo.cli.editor の単位のにせもの。
+    pub editor: std::rc::Rc<EditorStateFake>,
     /// analysis は、分類 hozo.cli.Analysis の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub analysis: std::rc::Rc<AnalysisCasesFake>,
     /// checks は、分類 hozo.cli.Checks の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -563,6 +588,7 @@ pub fn new_ops(
             real: leaves,
         }),
         f.files.clone(),
+        f.editor.clone(),
         std::rc::Rc::new(WithAnalysisCasesFake {
             fake: f.analysis.clone(),
             real: analysis,
