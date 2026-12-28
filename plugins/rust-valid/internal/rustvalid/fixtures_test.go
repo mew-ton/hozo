@@ -19,7 +19,7 @@ import (
 
 // このファイルは、統合テストの入力と、ゴールデンの比べ方（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/rust-valid`）。
 //
-// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
+// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない: テストの補助
 // （plugins/language/go/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。期待する出力は
 // testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。置き直すのは `cd plugins/rust-valid && go test ./... -update`。
 // 置き直した差分は、plugins/rust-valid/spec/rust-valid.hozo に照らして読む。

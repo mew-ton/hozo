@@ -12,7 +12,7 @@ import (
 // このファイルと requirements_test.go は、cli の語彙の、使い方の決まり（plugins/cli/spec/requirements.hozo の要求 hozo.cli.Requirement）の
 // 統合テスト（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/cli/clivocab`）。
 //
-// 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
+// 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: テストの補助
 // （plugins/language/go/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/spec/plugin-protocol.hozo「read」の spec）を得る（loadSpec）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 

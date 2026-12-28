@@ -24,7 +24,7 @@ import (
 // バイト単位の比較（ブラックボックスのテスト）は、リポジトリの TestSamples の transpilers/go-ratelimit が、サンプルの
 // gen/go/server/ratelimit.go で行う。ここは、サンプルが使わない場合を、小さな入力とゴールデンで確かめる。
 //
-// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: 本体の、テストの補助
+// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: テストの補助
 // （plugins/language/go/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（CONTRIBUTING.md「プラグインの統合テスト」）。
 // 期待する出力は testdata/<名前>/expected/。置き直すのは、このディレクトリで `GOTOOLCHAIN=local go test . -update`。
 //
