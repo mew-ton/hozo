@@ -209,15 +209,6 @@ func RunHTTP(t *testing.T, leaves flow.Leaves, hours flow.HoursCases, size flow.
 				k.Then(t, res, f)
 			}
 		})
-		t.Run("Jammed", func(t *testing.T) {
-			t.Run("flow.checkDoor", func(t *testing.T) {
-				k := cases.OK()
-				res, _ := send(t, k, func(f *Fakes) {
-					f.Leaves.CheckDoor.Throws(flow.Jammed{})
-				})
-				httpWantThrown[flow.Jammed](t, res, 502)
-			})
-		})
 		t.Run("Taken", func(t *testing.T) {
 			t.Run("flow.addItem", func(t *testing.T) {
 				k := cases.OK()
@@ -225,6 +216,15 @@ func RunHTTP(t *testing.T, leaves flow.Leaves, hours flow.HoursCases, size flow.
 					f.Items.AddItem.Throws(flow.Taken{})
 				})
 				httpWantThrown[flow.Taken](t, res, 409)
+			})
+		})
+		t.Run("Jammed", func(t *testing.T) {
+			t.Run("flow.checkDoor", func(t *testing.T) {
+				k := cases.OK()
+				res, _ := send(t, k, func(f *Fakes) {
+					f.Leaves.CheckDoor.Throws(flow.Jammed{})
+				})
+				httpWantThrown[flow.Jammed](t, res, 502)
 			})
 		})
 		t.Run("Shut", func(t *testing.T) {

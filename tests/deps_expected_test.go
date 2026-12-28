@@ -79,6 +79,7 @@ var expectedImports = map[string][]string{
 	"plugins/http/httpvocab":                           {"plugins/language/go/ir", "plugins/language/go/languagevocab", "plugins/language/go/plugin", "plugins/valid/validvocab"},
 	"plugins/http/internal/spec":                       {"plugins/go/runtime"},
 	"plugins/http/internal/spec/httptest":              {},
+	"plugins/language/go/hozotest":                     {"plugins/language/go/ir"},
 	"plugins/language/go/ir":                           {"plugins/go/runtime"},
 	"plugins/language/go/languagevocab":                {"plugins/language/go/ir"},
 	"plugins/language/go/plugin":                       {"plugins/language/go/plugin/types"},

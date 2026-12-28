@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/hozotest"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
@@ -24,7 +24,7 @@ import (
 // このファイルは、統合テストの入力と、ゴールデンの比べ方（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/go`）。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない:
-// 本体の、テストの補助（main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。
+// テストの補助（plugins/language/go/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。
 // 期待する出力は testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。置き直すのは
 // `cd plugins/go && go test ./... -update`。
 

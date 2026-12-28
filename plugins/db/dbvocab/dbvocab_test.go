@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/hozotest"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
@@ -13,8 +13,8 @@ import (
 // このファイルと requirements_test.go は、db の語彙の、使い方の決まり（plugins/db/spec/requirements.hozo の要求 hozo.db.Requirement）と、読み解きの結果
 // （plugins/db/spec/requirements.hozo）の統合テスト（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/db/dbvocab`）。
 //
-// 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/spec/plugin-protocol.hozo「read」の spec）を得る（loadSpec）。
+// 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: テストの補助
+// （plugins/language/go/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/spec/plugin-protocol.hozo「read」の spec）を得る（loadSpec）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 
 // loadSpec は、入力 name（testdata/<name>/ の .hozo）を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ
