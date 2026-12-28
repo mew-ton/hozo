@@ -217,6 +217,8 @@ impl BuildResult {
 pub struct Ended {
     /// 設定と仕様の診断、プラグインの診断、ファイルの重なりの診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 作業ディレクトリの `hozo.toml`（read `configFile`）
+    pub config: Option<hozo_common::generated::SourceFile>,
     /// 出力を選ばない引数
     pub unknown: Vec<String>,
     /// フラグ `--no-emit`
@@ -229,6 +231,7 @@ impl hozo_runtime::Json for Ended {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_optional(&mut m, "config", &self.config)?;
         hozo_runtime::json::write_field(&mut m, "unknown", &self.unknown)?;
         hozo_runtime::json::write_field(&mut m, "noEmit", &self.no_emit)?;
         hozo_runtime::json::write_field(&mut m, "dryRun", &self.dry_run)?;
@@ -248,20 +251,23 @@ impl hozo_runtime::json::Object for Ended {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "unknown" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "noEmit" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "dryRun" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "config" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "unknown" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "noEmit" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "dryRun" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
-            unknown: hozo_runtime::json::required(f1, "unknown")?,
-            no_emit: hozo_runtime::json::required(f2, "noEmit")?,
-            dry_run: hozo_runtime::json::required(f3, "dryRun")?,
+            config: f1,
+            unknown: hozo_runtime::json::required(f2, "unknown")?,
+            no_emit: hozo_runtime::json::required(f3, "noEmit")?,
+            dry_run: hozo_runtime::json::required(f4, "dryRun")?,
         })
     }
 }
@@ -271,6 +277,7 @@ impl hozo_runtime::Validate for Ended {}
 /// Ended の下書き。値を入れてから、Ended::build で仕上げる。
 pub struct EndedDraft {
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub config: Option<hozo_common::generated::SourceFile>,
     pub unknown: Vec<String>,
     pub no_emit: bool,
     pub dry_run: bool,
@@ -281,6 +288,7 @@ impl Ended {
     pub fn build(draft: EndedDraft) -> Result<Ended, hozo_runtime::ValidationError> {
         let value = Ended {
             diagnostics: draft.diagnostics,
+            config: draft.config,
             unknown: draft.unknown,
             no_emit: draft.no_emit,
             dry_run: draft.dry_run,

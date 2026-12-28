@@ -185,6 +185,10 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         hozo_config::generated::Impl::barren(self, loaded, imported)
     }
 
+    fn absent(&self, file: &String) -> Result<Diagnostic, hozo_runtime::Error> {
+        hozo_config::generated::Impl::absent(self, file)
+    }
+
     fn missing(
         &self,
         chosen: &Vec<hozo_config::generated::VocabularyFile>,

@@ -19,16 +19,17 @@
     {"name": "hozo.cli.queries/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 445, "end": 452}},
     {"name": "hozo.cli.Checks/Broken", "file": "src/generated/testkit/classify.rs", "lines": {"start": 19, "end": 23}},
     {"name": "hozo.cli.Checks/Sound", "file": "src/generated/testkit/classify.rs", "lines": {"start": 26, "end": 30}},
-    {"name": "hozo.cli.Verdict/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 57, "end": 61}},
-    {"name": "hozo.cli.Verdict/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 64, "end": 68}},
-    {"name": "hozo.cli.Verdict/Unknown", "file": "src/generated/testkit/classify.rs", "lines": {"start": 71, "end": 75}},
-    {"name": "hozo.cli.Verdict/Checked", "file": "src/generated/testkit/classify.rs", "lines": {"start": 78, "end": 82}},
-    {"name": "hozo.cli.Verdict/Previewed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 85, "end": 89}},
-    {"name": "hozo.cli.Verdict/Emitted", "file": "src/generated/testkit/classify.rs", "lines": {"start": 92, "end": 96}},
-    {"name": "hozo.cli.Analysis/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 121, "end": 125}},
-    {"name": "hozo.cli.Analysis/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 128, "end": 132}},
-    {"name": "hozo.cli.Analysis/Unusable", "file": "src/generated/testkit/classify.rs", "lines": {"start": 135, "end": 139}},
-    {"name": "hozo.cli.Analysis/NotRun", "file": "src/generated/testkit/classify.rs", "lines": {"start": 142, "end": 146}},
-    {"name": "hozo.cli.Analysis/Ran", "file": "src/generated/testkit/classify.rs", "lines": {"start": 149, "end": 153}}
+    {"name": "hozo.cli.Verdict/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 59, "end": 63}},
+    {"name": "hozo.cli.Verdict/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 66, "end": 70}},
+    {"name": "hozo.cli.Verdict/Unconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 73, "end": 77}},
+    {"name": "hozo.cli.Verdict/Unknown", "file": "src/generated/testkit/classify.rs", "lines": {"start": 80, "end": 84}},
+    {"name": "hozo.cli.Verdict/Checked", "file": "src/generated/testkit/classify.rs", "lines": {"start": 87, "end": 91}},
+    {"name": "hozo.cli.Verdict/Previewed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 94, "end": 98}},
+    {"name": "hozo.cli.Verdict/Emitted", "file": "src/generated/testkit/classify.rs", "lines": {"start": 101, "end": 105}},
+    {"name": "hozo.cli.Analysis/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 130, "end": 134}},
+    {"name": "hozo.cli.Analysis/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 137, "end": 141}},
+    {"name": "hozo.cli.Analysis/Unusable", "file": "src/generated/testkit/classify.rs", "lines": {"start": 144, "end": 148}},
+    {"name": "hozo.cli.Analysis/NotRun", "file": "src/generated/testkit/classify.rs", "lines": {"start": 151, "end": 155}},
+    {"name": "hozo.cli.Analysis/Ran", "file": "src/generated/testkit/classify.rs", "lines": {"start": 158, "end": 162}}
   ]
 }

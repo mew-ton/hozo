@@ -1300,6 +1300,10 @@ struct Examples;
 fn ended(diagnostics: Vec<Diagnostic>, no_emit: bool) -> Ended {
     Ended {
         diagnostics,
+        config: Some(SourceFile {
+            path: "hozo.toml".to_string(),
+            content: String::new(),
+        }),
         unknown: vec![],
         no_emit,
         dry_run: false,
@@ -1321,6 +1325,14 @@ impl VerdictExamples for Examples {
             error("RES_REQ1", Some("a.hozo"), Some((1, 1))),
         ];
         ended(found, false)
+    }
+
+    fn unconfigured(&self) -> Ended {
+        Ended {
+            config: None,
+            unknown: strings(&["x"]),
+            ..ended(vec![warning("WIRE_REQ18")], false)
+        }
     }
 
     fn unknown(&self) -> Ended {

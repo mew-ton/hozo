@@ -455,6 +455,12 @@ impl Impl {
         });
     }
 
+    /// lacking は診断の並びに、作業ディレクトリに `hozo.toml` がないことの診断を足して、表示する順に並べる
+    pub(crate) fn lacking(&self, diagnostics: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let absent: hozo_common::generated::Diagnostic = self.hozo_config.absent(&String::from("hozo.toml"))?;
+        return self.in_order(&diagnostics, &vec![<hozo_common::generated::Diagnostic>::clone(&absent)], &Vec::new());
+    }
+
     /// build は仕様を検査し、トランスパイラの返したファイルを書く
     ///
     /// Throws: hozo.plugin_host.MalformedOutput, hozo.plugin_host.Crashed, hozo.transpile.MalformedOutput, hozo.cli.ConfigInvalid, hozo.cli.CheckFailed, hozo.cli.UnknownNamespace
@@ -467,16 +473,20 @@ impl Impl {
         let result: Transpiled = self.transpiled(&loaded, &selected, &input.namespaces)?;
         let ended: Ended = Ended {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics),
+            config: <Option<hozo_common::generated::SourceFile>>::clone(&file),
             unknown: <Vec<String>>::clone(&result.unknown),
             no_emit: <bool>::clone(&input.no_emit),
             dry_run: <bool>::clone(&input.dry_run),
         };
+        let unconfigured: Vec<hozo_common::generated::Diagnostic> = self.lacking(&result.diagnostics)?;
         // match (ended by hozo.cli.Verdict)
         return Ok(match super::classify_verdict(&*self.verdict, &ended)? {
             // Misconfigured
             Verdict::Misconfigured => return Err(ConfigInvalid { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
             // Failed
             Verdict::Failed => return Err(CheckFailed { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&result.diagnostics) }.into()),
+            // Unconfigured
+            Verdict::Unconfigured => return Err(ConfigInvalid { diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&unconfigured) }.into()),
             // Unknown
             Verdict::Unknown => return Err(UnknownNamespace { names: <Vec<String>>::clone(&result.unknown) }.into()),
             // Checked

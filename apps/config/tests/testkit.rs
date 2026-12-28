@@ -782,6 +782,15 @@ impl UnmatchedCases for Cases {
     }
 }
 
+impl AbsentMessageCases for Cases {
+    fn ok(&self) -> AbsentMessageCase {
+        AbsentMessageCase {
+            file: "hozo.toml".to_string(),
+            then: not_empty(),
+        }
+    }
+}
+
 impl UnmatchedMessageCases for Cases {
     fn ok(&self) -> UnmatchedMessageCase {
         UnmatchedMessageCase {
@@ -1717,6 +1726,9 @@ impl LeafCases for Cases {
         self
     }
     fn unmatched_message(&self) -> &dyn UnmatchedMessageCases {
+        self
+    }
+    fn absent_message(&self) -> &dyn AbsentMessageCases {
         self
     }
     fn rings(&self) -> &dyn RingsCases {

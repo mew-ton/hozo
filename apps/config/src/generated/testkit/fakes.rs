@@ -31,6 +31,7 @@ pub struct LeavesFake {
     pub unread_message: hozo_runtime::testing::Fake<(crate::generated::VocabularyFile,), String>,
     pub unmatched: hozo_runtime::testing::Fake<(Vec<crate::generated::Imported>,), Vec<String>>,
     pub unmatched_message: hozo_runtime::testing::Fake<(String,), String>,
+    pub absent_message: hozo_runtime::testing::Fake<(String,), String>,
     pub rings: hozo_runtime::testing::Fake<(crate::generated::Reach,), Vec<crate::generated::Ring>>,
     pub faulty: hozo_runtime::testing::Fake<(crate::generated::Reach,), Vec<String>>,
     pub blocked: hozo_runtime::testing::Fake<(crate::generated::Reach, Vec<String>), Vec<crate::generated::Blocked>>,
@@ -176,6 +177,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
         self.fake.unmatched_message.call("LeavesFake.unmatched_message", (<String>::clone(pattern),), Some(&|| self.real.unmatched_message(pattern)))
+    }
+
+    fn absent_message(&self, file: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.absent_message.call("LeavesFake.absent_message", (<String>::clone(file),), Some(&|| self.real.absent_message(file)))
     }
 
     fn rings(&self, reach: &crate::generated::Reach) -> Result<Vec<crate::generated::Ring>, hozo_runtime::Error> {

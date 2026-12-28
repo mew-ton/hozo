@@ -39,6 +39,8 @@ pub trait VerdictExamples {
     fn misconfigured(&self) -> crate::generated::Ended;
     /// failed は、ケース Failed に当たる値。
     fn failed(&self) -> crate::generated::Ended;
+    /// unconfigured は、ケース Unconfigured に当たる値。
+    fn unconfigured(&self) -> crate::generated::Ended;
     /// unknown は、ケース Unknown に当たる値。
     fn unknown(&self) -> crate::generated::Ended;
     /// checked は、ケース Checked に当たる値。
@@ -65,6 +67,13 @@ pub fn run_verdict(cases: &dyn crate::generated::VerdictCases, x: &dyn VerdictEx
             Ok(crate::generated::Verdict::Failed) => {}
             Ok(kind) => panic!("want case Failed, got {}", kind.name()),
             Err(err) => panic!("want case Failed, got error {}", err),
+        }
+    });
+    s.case("hozo.cli.Verdict/Unconfigured", || {
+        match crate::generated::classify_verdict(cases, &x.unconfigured()) {
+            Ok(crate::generated::Verdict::Unconfigured) => {}
+            Ok(kind) => panic!("want case Unconfigured, got {}", kind.name()),
+            Err(err) => panic!("want case Unconfigured, got error {}", err),
         }
     });
     s.case("hozo.cli.Verdict/Unknown", || {

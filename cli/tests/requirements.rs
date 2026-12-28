@@ -2156,6 +2156,49 @@ impl Requirements for Cli {
             );
         }
 
+        const ABSENT: &str = "hozo.toml: error[CFG_REQ3]: ";
+        for args in [
+            &["build"][..],
+            &["build", "--dry-run"],
+            &["build", "nowhere"],
+        ] {
+            t.case(
+                &format!("Unconfigured（例外 ConfigInvalid、2）: hozo.toml がなく、{args:?}"),
+                || {
+                    let p = Project::new();
+                    let got = p.run_linted(args, vec![coded(Warning, "SYN_REQ3")], vec![]);
+                    assert_eq!((got.code, got.stdout.as_str()), (2, ""), "{got:?}");
+                    assert!(got.stderr.contains(ABSENT), "{got:?}");
+                    assert!(got.stderr.ends_with("1 error, 1 warning\n"), "{got:?}");
+                },
+            );
+        }
+        t.case(
+            "hozo.toml がなくても、--no-emit なら、Checked",
+            || {
+                let got = Project::new().build(vec![]);
+                assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
+            },
+        );
+        t.case(
+            "hozo.toml がなくても、error があれば、Failed で、CFG_REQ3 は、出ない",
+            || {
+                let got =
+                    Project::new().run_linted(&["build"], vec![coded(Error, "SYN_REQ3")], vec![]);
+                assert_eq!(got.code, 1, "{got:?}");
+                assert!(!got.stderr.contains("CFG_REQ3"), "{got:?}");
+            },
+        );
+        t.case(
+            "hozo.toml があれば、単位がなくても、Emitted",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "");
+                let got = p.run_linted(&["build"], vec![], vec![]);
+                assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{got:?}");
+            },
+        );
+
         t.case(
             "Misconfigured: 設定のファイルが、TOML として読めない",
             || {
