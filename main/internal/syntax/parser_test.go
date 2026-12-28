@@ -2221,7 +2221,7 @@ model Order {}`
 	}
 	first, second, third := m.Decorators[0], m.Decorators[1], m.Decorators[2]
 	if !first.FromDoc || first.Name.String() != "note.context" || len(first.Args) != 1 || first.Args[0].Name != nil ||
-		first.Args[0].Value.Terms[0].Literal.Kind != ast.StringLit || first.Args[0].Value.Terms[0].Literal.Str != "二つの画面で、\n同じ形を使う" {
+		first.Args[0].Value.Terms[0].Literal.Kind != ast.StringLit || first.Args[0].Value.Terms[0].Literal.Str != "二つの画面で、\n  同じ形を使う" {
 		t.Errorf("一つ目 = %+v（引数 %+v）", first, first.Args)
 	}
 	if got := src[first.Name.Span.Start:first.Name.Span.End]; got != "note.context" || src[first.Name.Span.Start-1] != '@' {
@@ -2268,6 +2268,9 @@ func TestDocComment(t *testing.T) {
  *
  * @param email 再設定するアカウントのメールアドレス
  *   説明の続き
+ *
+ * 次の段落
+ *
  * @throws server.RateLimited 同じアドレスに短時間で送りすぎた
  * @throws Other
  * @see login
@@ -2286,7 +2289,7 @@ fn requestPasswordReset(email: Email);`
 		t.Fatalf("Tags = %d: %+v", len(d.Tags), d.Tags)
 	}
 	p := d.Tags[0]
-	if p.Kind != ast.DocParam || p.Name.String() != "email" || p.Text != "再設定するアカウントのメールアドレス\n説明の続き" {
+	if p.Kind != ast.DocParam || p.Name.String() != "email" || p.Text != "再設定するアカウントのメールアドレス\n  説明の続き\n\n次の段落" {
 		t.Errorf("Tag 0 = %+v", p)
 	}
 	th := d.Tags[1]

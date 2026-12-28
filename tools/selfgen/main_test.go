@@ -140,38 +140,37 @@ func TestVerifyAndReplace(t *testing.T) {
 	}
 }
 
-// TestMirror は、写したプロジェクトが、仕様の置き場を、すべて、普通のファイルとして持ち（hozo.toml の sources の glob は、
-// シンボリックリンクに合わない）、置き場そのものを持たず、ほかを、シンボリックリンクで持つこと（CONTRIBUTING.md「自己生成の手順」の 2）。
+// TestMirror は、写した先が、ファイルを普通のファイルとして持ち、出力先・`.git`・シンボリックリンクを持たないこと。
 func TestMirror(t *testing.T) {
 	repo := t.TempDir()
-	for _, name := range []string{"main/spec/cli.hozo", "main/spec/decisions/adr.hozo", "main/spec/decisions/note.md", "main/hozo.toml", "main/internal/gen/old.go", "main/internal/app/app.go", "plugins/go/main.go"} {
+	for _, name := range []string{"main/spec/cli.hozo", "main/hozo.toml", "main/internal/gen/old.go", "main/internal/app/app.go", ".git/HEAD", "target/debug/hozoc"} {
 		writeFile(t, filepath.Join(repo, name), name)
 	}
+	linked := os.Symlink(filepath.Join(repo, "main", "hozo.toml"), filepath.Join(repo, "main", "link.toml")) == nil
 	work := filepath.Join(t.TempDir(), "work")
-	if err := mirror(repo, work, ".", []string{filepath.Join("main", "internal", "gen")}, []string{filepath.Join("main", "spec")}); err != nil {
-		t.Skipf("シンボリックリンクを作れない: %v", err)
+	if err := mirror(repo, work, []string{filepath.Join("main", "internal", "gen")}); err != nil {
+		t.Fatal(err)
 	}
-	for name, want := range map[string]os.FileMode{
-		"main/spec/cli.hozo":           0,
-		"main/spec/decisions/adr.hozo": 0,
-		"main/spec/decisions/note.md":  0,
-		"main/hozo.toml":               os.ModeSymlink,
-		"main/internal/app":            os.ModeSymlink,
-		"plugins":                      os.ModeSymlink,
-	} {
+	for _, name := range []string{"main/spec/cli.hozo", "main/hozo.toml", "main/internal/app/app.go"} {
 		info, err := os.Lstat(filepath.Join(work, filepath.FromSlash(name)))
 		if err != nil {
 			t.Errorf("%s がない: %v", name, err)
 			continue
 		}
-		if got := info.Mode() & os.ModeSymlink; got != want {
-			t.Errorf("%s の種類 = %v, want %v", name, got, want)
+		if !info.Mode().IsRegular() {
+			t.Errorf("%s が普通のファイルでない: %v", name, info.Mode())
+		}
+		if data, err := os.ReadFile(filepath.Join(work, filepath.FromSlash(name))); err != nil || string(data) != name {
+			t.Errorf("%s の中身 = %q %v", name, data, err)
 		}
 	}
-	if _, err := os.Lstat(filepath.Join(work, "main", "internal", "gen")); !os.IsNotExist(err) {
-		t.Errorf("置き場 main/internal/gen を写した: %v", err)
+	absent := []string{"main/internal/gen", ".git", "target"}
+	if linked {
+		absent = append(absent, "main/link.toml")
 	}
-	if data, err := os.ReadFile(filepath.Join(work, "main", "internal", "app", "app.go")); err != nil || string(data) != "main/internal/app/app.go" {
-		t.Errorf("シンボリックリンクの先を読めない: %q %v", data, err)
+	for _, name := range absent {
+		if _, err := os.Lstat(filepath.Join(work, filepath.FromSlash(name))); !os.IsNotExist(err) {
+			t.Errorf("%s を写した: %v", name, err)
+		}
 	}
 }

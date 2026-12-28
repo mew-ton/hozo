@@ -66,7 +66,7 @@ pub trait Ops {
     ///
     /// 引数:
     ///   - loaded: 読んだ設定
-    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `Loaded.pluginDirs` の綴りのまま）
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、   `Loaded.pluginDirs` の綴りのまま）
     fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error>;
 
     /// units は単位（`[[emit]]`）と、オプション（`[options]`）を確かめる。

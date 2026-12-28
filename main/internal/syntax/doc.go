@@ -26,14 +26,17 @@ func (p *parser) parseDocComment(tok token.Token) *ast.DocComment {
 			continue
 		}
 		if len(dc.Tags) > 0 {
-			if strings.TrimSpace(text) != "" {
-				last := &dc.Tags[len(dc.Tags)-1]
-				last.Text = strings.TrimSpace(last.Text + "\n" + strings.TrimSpace(text))
+			last := &dc.Tags[len(dc.Tags)-1]
+			last.Text += "\n" + text
+			if text != "" {
 				last.Span.End = span.End
 			}
 			continue
 		}
 		body = append(body, text)
+	}
+	for i := range dc.Tags {
+		dc.Tags[i].Text = strings.TrimSpace(dc.Tags[i].Text)
 	}
 	dc.Body = strings.Trim(strings.Join(body, "\n"), "\n")
 	return dc

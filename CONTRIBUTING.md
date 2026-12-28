@@ -171,8 +171,8 @@ make generate && git diff --exit-code
 | 各 `plugins/<名前>/spec/*.hozo` | `plugins/<名前>/internal/spec/**` | `tools/selfgen`（`make generate`） |
 | `cli/spec/cli.hozo`、`apps/*/spec/*.hozo` | `<クレート>/src/generated/**`（Rust） | `tools/selfgen`（`make generate`） |
 
-- **`tools/selfgen` の安全な上書き手順**: 現在のソースで一時 `hozoc` と必要プラグイン WASM をビルドし、一時ディレクトリへ生成 → Go プロジェクトは `go vet` と `go build -overlay` でコンパイル成功を検証してから実出力先へ反映します（手書き混在ディレクトリ `plugins/language/go/ir` は `.hozoc-outputs.json` 記載分のみ更新）。Rust 再構築クレート（`src/generated`）は `hozoc-old` 自身が import しないためそのまま反映し、`make build` でコンパイルを検証します。
-- **生成は不動点**: `make generate` を 2 回続けて実行しても差分は出ません。出力形式が変わる変更で `make generate` が止まった場合は issue #735 を参照してください。`main/internal/gen/` が壊れた場合は git で戻してからやり直します。
+- **`tools/selfgen` の安全な上書き手順**: 現在のソースで一時 `hozoc` と必要プラグイン WASM をビルドし、一時ディレクトリへ生成 → Go プロジェクトは `go vet` と `go build -overlay` でコンパイル成功を検証してから実出力先へ反映します（手書き混在ディレクトリ `plugins/language/go/ir` は `.hozoc-outputs.json` 記載分のみ更新）。Rust 再構築クレート（`src/generated`）はそのまま反映し、`make build` でコンパイルを検証します。
+- **生成は不動点**: `make generate` を 2 回続けて実行しても差分は出ません。出力形式が変わる変更で `make generate` が止まった場合は issue #735 を参照してください。`hozoc` の `src/generated/` が壊れた場合は git で戻してからやり直します。
 
 ### CI（`.github/workflows/ci.yml`）
 

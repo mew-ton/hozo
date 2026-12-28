@@ -1,9 +1,8 @@
 // Command selfgen はプロジェクトの自己生成物を再生成する（`make generate`）。
 //
-// Go 向けの生成先は hozoc 自身が import するため、一時ディレクトリへ生成して
-// `go vet` と `-overlay` ビルドを通した後にのみリポジトリへ反映する（生成器の不具合で
-// 再生成不能になるのを防ぐ）。Rust 向けの生成先は hozoc から import しないため検証を省略する。
-// 生成物が壊れていても動作するよう、独立した Go モジュールにしている。
+// Go 向けの生成先は、一時ディレクトリへ生成して `go vet` と `-overlay` ビルドを通した後にのみ
+// リポジトリへ反映する。Rust 向けの生成先は検証せずに反映する（hozoc 自身が使うので、壊れたら
+// git で戻す）。生成物が壊れていても動作するよう、独立した Go モジュールにしている。
 package main
 
 import (
@@ -50,7 +49,6 @@ type project struct {
 	dirs []string
 	// plain は dirs と同じく反映するが、Go のコンパイル検証はしない出力先。
 	plain []string
-	specs []string
 	users []user
 	work  string
 }
@@ -89,9 +87,9 @@ func run(repo string, stdout, stderr io.Writer) error {
 		}
 	}()
 
-	hozoc := filepath.Join(tmp, "hozoc")
-	if err := command(filepath.Join(repo, mainDir), stdout, stderr, "go", "build", "-o", hozoc, "./cmd/hozoc-old"); err != nil {
-		return fmt.Errorf("hozoc をビルドできない（main/internal/gen/ が壊れているなら、git で元に戻してからやり直す）: %w", err)
+	hozoc := filepath.Join(repo, "target", "debug", "hozoc")
+	if err := command(repo, stdout, stderr, "cargo", "build", "--locked", "-p", "hozoc"); err != nil {
+		return fmt.Errorf("hozoc をビルドできない（src/generated/ が壊れているなら、git で元に戻してからやり直す）: %w", err)
 	}
 
 	for _, name := range plugins {
@@ -106,30 +104,30 @@ func run(repo string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	sets := []project{{root: mainDir, dirs: genDirs, specs: []string{"spec", filepath.Join("plugins", "design", "spec"), filepath.Join("plugins", "language", "spec"), filepath.Join(mainDir, "spec")}, users: []user{{mainDir, mainUsers}}}}
+	sets := []project{{root: mainDir, dirs: genDirs, users: []user{{mainDir, mainUsers}}}}
 	for _, name := range pluginProjects {
 		root := filepath.Join("plugins", name)
-		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "internal", "spec")}, specs: []string{filepath.Join(root, "spec")}, users: []user{{root, []string{"./..."}}}})
+		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "internal", "spec")}, users: []user{{root, []string{"./..."}}}})
 	}
-	language := project{root: filepath.Join("plugins", "language"), dirs: languageDirs, plain: languageRust, specs: []string{"spec", filepath.Join("plugins", "design", "spec"), filepath.Join("plugins", "language", "spec")}}
+	language := project{root: filepath.Join("plugins", "language"), dirs: languageDirs, plain: languageRust}
 	for _, dir := range languageUsers {
 		language.users = append(language.users, user{dir, []string{"./..."}})
 	}
 	sets = append(sets, language)
-	// 各 Rust プロジェクトはルート仕様と互いの仕様を参照するため対象仕様ディレクトリを複製する。
-	rustSpecs := []string{"spec"}
 	for _, root := range rustProjects {
-		rustSpecs = append(rustSpecs, filepath.Join(root, "spec"))
+		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "src", "generated")}})
 	}
-	for _, root := range rustProjects {
-		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "src", "generated")}, specs: rustSpecs})
+	work := filepath.Join(tmp, "work")
+	var outs []string
+	for _, set := range sets {
+		outs = append(outs, set.places()...)
+	}
+	if err := mirror(repo, work, outs); err != nil {
+		return fmt.Errorf("一時ディレクトリに写せない: %w", err)
 	}
 	for i := range sets {
 		set := &sets[i]
-		set.work = filepath.Join(tmp, "work-"+strings.ReplaceAll(filepath.ToSlash(set.root), "/", "-"))
-		if err := mirror(repo, set.work, ".", set.places(), set.specs); err != nil {
-			return fmt.Errorf("一時ディレクトリに写せない: %w", err)
-		}
+		set.work = work
 		if err := commandEnv(filepath.Join(set.work, set.root), env, io.Discard, stderr, hozoc, "build"); err != nil {
 			return fmt.Errorf("%s で hozoc build が失敗した: %w", filepath.ToSlash(set.root), err)
 		}
@@ -174,56 +172,26 @@ func run(repo string, stdout, stderr io.Writer) error {
 	return nil
 }
 
-// mirror は repo を work に構築する。出力先への経路は実ディレクトリ、仕様ディレクトリは実コピー
-// （glob がシンボリックリンクに一致しないため）、出力先自体は除外し、それ以外はシンボリックリンクにする。
-func mirror(repo, work, dir string, outs, copies []string) error {
-	onPath := dir == "."
-	for _, c := range copies {
-		if c == dir {
-			return copyTree(filepath.Join(repo, dir), filepath.Join(work, dir))
-		}
-		if strings.HasPrefix(c, dir+string(filepath.Separator)) {
-			onPath = true
-		}
-	}
+// mirror は repo を work に写す。出力先・`.git`・ビルドの置き場は写さず、シンボリックリンクも写さない
+// （hozoc は、シンボリックリンクの hozo.toml・仕様・プラグインを読まない）。
+func mirror(repo, work string, outs []string) error {
+	skipped := map[string]bool{".git": true, "target": true, "node_modules": true}
 	for _, out := range outs {
-		if out == dir {
-			return nil
-		}
-		if strings.HasPrefix(out, dir+string(filepath.Separator)) {
-			onPath = true
-		}
+		skipped[out] = true
 	}
-	if !onPath {
-		return os.Symlink(filepath.Join(repo, dir), filepath.Join(work, dir))
-	}
-	if err := os.MkdirAll(filepath.Join(work, dir), 0o755); err != nil {
-		return err
-	}
-	entries, err := os.ReadDir(filepath.Join(repo, dir))
-	if err != nil {
-		return err
-	}
-	for _, e := range entries {
-		if err := mirror(repo, work, filepath.Join(dir, e.Name()), outs, copies); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// copyTree はディレクトリと通常ファイルのみを複製する（シンボリックリンクは辿らない）。
-func copyTree(src, dst string) error {
-	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+	return filepath.WalkDir(repo, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		rel, err := filepath.Rel(src, p)
+		rel, err := filepath.Rel(repo, p)
 		if err != nil {
 			return err
 		}
-		target := filepath.Join(dst, rel)
+		target := filepath.Join(work, rel)
 		if d.IsDir() {
+			if skipped[rel] || skipped[d.Name()] {
+				return filepath.SkipDir
+			}
 			return os.MkdirAll(target, 0o755)
 		}
 		if !d.Type().IsRegular() {
