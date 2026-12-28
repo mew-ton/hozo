@@ -225,6 +225,7 @@ namespace hozo.cli {
      * | `Initialized`、`Saved`、`Watched` | 診断を出し直す（`Requirement.CLI_REQ25`） |
      * | `Opened`、`Changed`、`Closed` | 開いている文書の並びを、`hozo.language_server` の `opened`、`changed`、`closed` のものにして、診断を出し直す |
      * | `Shutdown` | 結果 `null` を答える |
+     * | `Symbols` | `params.textDocument.uri` の、`hozo.language_server.openAt` の文書があれば、その文書の、配線 `outlined` の木を、`hozo.language_server.symbols` で写したものを答える。なければ、空の並びを答える |
      * | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |
      * | `id` を持たない `Unsupported` | 何もしない |
      *
@@ -1461,6 +1462,12 @@ namespace hozo.cli {
     val examined = analyzed(loaded, selected);
     val checks = inOrder(loaded.diagnostics, selected.diagnostics, examined.diagnostics);
     return { diagnostics: checks, sources: examined.sources, vocabulary: examined.vocabulary };
+  }
+
+  /** 開いている文書の、宣言の木 */
+  @prd.satisfies(Requirement.CLI_REQ24)
+  fn outlined(document: hozo.common.SourceFile): hozo.analyzer.Symbol[] {
+    return hozo.analyzer.outline(document);
   }
 
   /** 言語サーバーとして動く */

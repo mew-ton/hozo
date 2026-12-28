@@ -82,6 +82,13 @@ impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {
     ) -> Result<hozo_ir::generated::OutputView, hozo_runtime::Error> {
         hozo_analyzer::generated::Impl::view(self, program, namespaces, output)
     }
+
+    fn outline(
+        &self,
+        file: &SourceFile,
+    ) -> Result<Vec<hozo_analyzer::generated::Symbol>, hozo_runtime::Error> {
+        hozo_analyzer::generated::Impl::outline(self, file)
+    }
 }
 
 impl generated::HozoPluginHostOps for hozo_plugin_host::generated::Impl {

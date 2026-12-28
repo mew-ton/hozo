@@ -3058,6 +3058,32 @@ namespace hozo.analyzer {
      * `ops` と `synthesized` は、op `viewed` の、`entries` は、op `entries` の返したもの。
      */
     ANALYZER_REQ108;
+
+    /**
+     * op `outline` は、ファイル一つの宣言を、`Symbol` の木にして返す。表の宣言は、op `trees` の木
+     * （`Requirement.ANALYZER_REQ8`）ごとに、`Symbol` 一つ。並びは、書いた順。
+     *
+     * | 宣言 | `kind` | `children` |
+     * |---|---|---|
+     * | 名前空間のブロック | `Namespace` | 中の宣言と、中の名前空間のブロック |
+     * | `model` | `Model` | フィールドと `override`（`Field`）。インデックスは、子にならない |
+     * | `scalar` | `Scalar` | |
+     * | `union` | `Union` | メンバー（`Arm`）。その場で書いた model のメンバーは、その model の、`model` と同じ子を持つ |
+     * | `state` | `State` | |
+     * | op | `Op` | |
+     * | `exception` | `Exception` | |
+     * | `effect` | `Effect` | |
+     * | `read` | `Read` | |
+     * | `classify` | `Classify` | ケース（`Case`） |
+     * | `decorator` | `Decorator` | |
+     * | `bind` | `Bind` | |
+     *
+     * - `name` は、名前の字句の文字。`selection` は、その字句の位置。`range` は、木の、その所の位置。
+     * - 名前空間のブロックは、頭に誤りのないものだけ。`name` は、ブロックに書いた名前（`namespace a.b {` なら `a.b`）。
+     *   `range` は、ブロックの最初の字句（説明のコメントも）の始まりから、閉じる `}` の終わりまで。
+     * - `ambient` の値の宣言は、`Symbol` にならない。
+     */
+    ANALYZER_REQ109;
   }
 
   // ---- 外に見せる値 ----
@@ -3075,6 +3101,21 @@ namespace hozo.analyzer {
    * 実装する型が持つ。
    */
   export ambient scalar Tree;
+
+  export union SymbolKind {
+    Namespace: "namespace"; Model: "model"; Field: "field"; Scalar: "scalar"; Union: "union"; Arm: "arm";
+    State: "state"; Op: "op"; Exception: "exception"; Effect: "effect"; Read: "read"; Classify: "classify";
+    Case: "case"; Decorator: "decorator"; Bind: "bind";
+  }
+
+  /** ファイルの中の宣言一つ（`Requirement.ANALYZER_REQ109`） */
+  export model Symbol {
+    name: string;
+    kind: SymbolKind;
+    range: hozo.common.Range;
+    selection: hozo.common.Range;
+    children: Symbol[];
+  }
 
   /** 名前が指す宣言: 宣言のあるファイル、名前空間、宣言の名前の字句 */
   export model Declared {
@@ -3380,6 +3421,9 @@ namespace hozo.analyzer {
 
   /** 宣言の木の並び: ファイルの順、その中は `Requirement.ANALYZER_REQ8` の並び */
   fn treesOf(wired: Wired): Tree[];
+
+  @prd.satisfies(Requirement.ANALYZER_REQ109)
+  fn outlined(wired: Wired): Symbol[];
 
   /** ファイルの並びを、三つの段で読む */
   fn readFiles(files: hozo.common.SourceFile[]): Wired {
@@ -4386,5 +4430,16 @@ namespace hozo.analyzer {
   export fn trees(file: hozo.common.SourceFile): Tree[] {
     val all = readFiles([file]);
     return treesOf(all);
+  }
+
+  /**
+   * 仕様のファイル一つの宣言を、名前と位置の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
+   *
+   * @param file 仕様のファイル
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ109)
+  export fn outline(file: hozo.common.SourceFile): Symbol[] {
+    val all = readFiles([file]);
+    return outlined(all);
   }
 }

@@ -127,6 +127,21 @@ pub struct ClosedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::OpenDocument>, hozo_runtime::Error>)>>,
 }
 
+/// OpenAtCases は、op hozo.language_server.openAt の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OpenAtCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OpenAtCase;
+}
+
+/// OpenAtCase は、op hozo.language_server.openAt の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OpenAtCase {
+    pub documents: Vec<crate::generated::OpenDocument>,
+    pub root: String,
+    pub uri: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Option<crate::generated::OpenDocument>, hozo_runtime::Error>)>>,
+}
+
 /// UriOfCases は、op hozo.language_server.uriOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait UriOfCases {
     /// ok は、正常に終わるケース。
@@ -186,6 +201,21 @@ pub struct ChangedSinceCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::PublishDiagnosticsParams>, hozo_runtime::Error>)>>,
 }
 
+/// SymbolsCases は、op hozo.language_server.symbols の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SymbolsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SymbolsCase;
+}
+
+/// SymbolsCase は、op hozo.language_server.symbols の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SymbolsCase {
+    pub encoding: crate::generated::PositionEncoding,
+    pub content: String,
+    pub outline: Vec<hozo_analyzer::generated::Symbol>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::DocumentSymbol>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -198,10 +228,12 @@ pub trait LeafCases {
     fn opened(&self) -> &dyn OpenedCases;
     fn changed(&self) -> &dyn ChangedCases;
     fn closed(&self) -> &dyn ClosedCases;
+    fn open_at(&self) -> &dyn OpenAtCases;
     fn uri_of(&self) -> &dyn UriOfCases;
     fn counted(&self) -> &dyn CountedCases;
     fn grouped(&self) -> &dyn GroupedCases;
     fn changed_since(&self) -> &dyn ChangedSinceCases;
+    fn symbols(&self) -> &dyn SymbolsCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -298,6 +330,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
+    s.case("hozo.language_server.openAt/OK", || {
+        let k = c.open_at().ok();
+        let got = leaves.open_at(&k.documents, &k.root, &k.uri);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
     s.case("hozo.language_server.uriOf/OK", || {
         let k = c.uri_of().ok();
         let got = leaves.uri_of(&k.root, &k.path);
@@ -331,6 +373,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.language_server.changedSince/OK", || {
         let k = c.changed_since().ok();
         let got = leaves.changed_since(&k.current, &k.previous);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.language_server.symbols/OK", || {
+        let k = c.symbols().ok();
+        let got = leaves.symbols(&k.encoding, &k.content, &k.outline);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

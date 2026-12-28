@@ -54,6 +54,12 @@ pub trait Ops {
     /// 引数:
     ///   - file: 仕様のファイル
     fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error>;
+
+    /// outline は仕様のファイル一つの宣言を、名前と位置の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
+    ///
+    /// 引数:
+    ///   - file: 仕様のファイル
+    fn outline(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Symbol>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -118,6 +124,11 @@ pub trait Leaves {
     /// trees_of は宣言の木の並び: ファイルの順、その中は `Requirement.ANALYZER_REQ8` の並び
     fn trees_of(&self, wired: &Wired) -> Result<Vec<Tree>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.treesOf"))
+    }
+
+    /// outlined は op hozo.analyzer.outlined。
+    fn outlined(&self, wired: &Wired) -> Result<Vec<Symbol>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.outlined"))
     }
 
     /// indexed は仕様のファイルと、語彙のファイルを読んだものから、名前の段の材料を作る。
@@ -554,6 +565,11 @@ impl Impl {
         self.leaves.trees_of(wired)
     }
 
+    /// outlined は op hozo.analyzer.outlined。
+    pub(crate) fn outlined(&self, wired: &Wired) -> Result<Vec<Symbol>, hozo_runtime::Error> {
+        self.leaves.outlined(wired)
+    }
+
     /// indexed は仕様のファイルと、語彙のファイルを読んだものから、名前の段の材料を作る。
     ///
     /// 引数:
@@ -870,6 +886,10 @@ impl Ops for Impl {
 
     fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error> {
         Impl::trees(self, file)
+    }
+
+    fn outline(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Symbol>, hozo_runtime::Error> {
+        Impl::outline(self, file)
     }
 }
 

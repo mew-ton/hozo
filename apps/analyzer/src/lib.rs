@@ -9,7 +9,7 @@ use hozo_runtime::Error;
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
     BuiltCalls, HeadedCalls, Mistakes, Output, ParseError, ProjectFiles, Reference, Rule,
-    ScopedCalls, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
+    ScopedCalls, Symbol, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
     ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, WiredCalls,
 };
 use hozo_ir::generated::Type;
@@ -48,6 +48,7 @@ mod models;
 mod names;
 mod narrowings;
 mod ops;
+mod outline;
 mod positions;
 mod ranges;
 mod reads;
@@ -120,6 +121,10 @@ impl generated::Leaves for Analyzer {
             .iter()
             .flat_map(|file| file.trees.iter().map(|placed| placed.tree.clone()))
             .collect())
+    }
+
+    fn outlined(&self, wired: &Wired) -> Result<Vec<Symbol>, Error> {
+        Ok(outline::outlined(wired))
     }
 
     fn indexed(&self, spec: &Wired, vocabulary: &Wired) -> Result<Names, Error> {

@@ -60,6 +60,13 @@ impl HozoAnalyzerOps for Analyzer {
     ) -> Result<OutputView, hozo_runtime::Error> {
         hozo_analyzer::ops().view(program, namespaces, output)
     }
+
+    fn outline(
+        &self,
+        file: &SourceFile,
+    ) -> Result<Vec<hozo_analyzer::generated::Symbol>, hozo_runtime::Error> {
+        hozo_analyzer::ops().outline(file)
+    }
 }
 
 /// 一時のプロジェクト: 作業ディレクトリ `root` と、その親 `top`（作業ディレクトリの外に、ファイルを置くため）。捨てるときに、消す。
@@ -3971,7 +3978,7 @@ impl Requirements for Cli {
         t.case("Initialize: 能力を答える。数え方は、クライアントが utf-8 を挙げれば、utf-8", || {
             let p = Project::new();
             let got = p.serve(&[p.initialize()]);
-            assert_eq!(got, vec![r#"{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}}}}}"#]);
+            assert_eq!(got, vec![r#"{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true}}}"#]);
         });
         t.case("Shutdown は、null を答える。id を持つ Unsupported は、誤りを答え、持たなければ、何もしない", || {
             let got = Project::new().serve(&[
@@ -3985,6 +3992,26 @@ impl Requirements for Cli {
                 r#"{"jsonrpc":"2.0","id":2,"result":null}"#,
             ];
             assert_eq!(got, want);
+        });
+        t.case("Symbols: 開いている文書の、宣言の木を答える。開いていなければ、空の並び", || {
+            let p = Project::new();
+            let symbols = |id: i64, uri: &str| {
+                format!(
+                    r#"{{"jsonrpc":"2.0","id":{id},"method":"textDocument/documentSymbol","params":{{"textDocument":{{"uri":"{uri}"}}}}}}"#
+                )
+            };
+            let got = p.serve(&[
+                p.initialize(),
+                symbols(2, &p.uri("spec/a.hozo")),
+                did_open(&p.uri("spec/a.hozo"), "/** あ */ fn f();\n"),
+                symbols(3, &p.uri("spec/a.hozo")),
+            ]);
+            let answers: Vec<&String> = got.iter().filter(|body| !body.contains("method")).collect();
+            assert_eq!(answers[1], r#"{"jsonrpc":"2.0","id":2,"result":[]}"#);
+            assert_eq!(
+                answers[2],
+                r#"{"jsonrpc":"2.0","id":3,"result":[{"name":"f","kind":12,"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":18}},"selectionRange":{"start":{"line":0,"character":14},"end":{"line":0,"character":15}},"children":[]}]}"#
+            );
         });
         t.case(
             "Exit を読んだら、終わる。後ろのメッセージは、読まない",

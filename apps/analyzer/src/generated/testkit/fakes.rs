@@ -14,6 +14,7 @@ pub struct LeavesFake {
     pub wired: hozo_runtime::testing::Fake<(crate::generated::Headed,), crate::generated::Wired>,
     pub mistakes: hozo_runtime::testing::Fake<(crate::generated::Wired,), crate::generated::Mistakes>,
     pub trees_of: hozo_runtime::testing::Fake<(crate::generated::Wired,), Vec<crate::generated::Tree>>,
+    pub outlined: hozo_runtime::testing::Fake<(crate::generated::Wired,), Vec<crate::generated::Symbol>>,
     pub indexed: hozo_runtime::testing::Fake<(crate::generated::Wired, crate::generated::Wired), crate::generated::Names>,
     pub foreign_files: hozo_runtime::testing::Fake<(Vec<crate::generated::ProjectFiles>,), Vec<hozo_common::generated::SourceFile>>,
     pub joined: hozo_runtime::testing::Fake<(crate::generated::Names, crate::generated::Wired, Vec<crate::generated::ProjectFiles>), crate::generated::Names>,
@@ -109,6 +110,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn trees_of(&self, wired: &crate::generated::Wired) -> Result<Vec<crate::generated::Tree>, hozo_runtime::Error> {
         self.fake.trees_of.call("LeavesFake.trees_of", (<crate::generated::Wired>::clone(wired),), Some(&|| self.real.trees_of(wired)))
+    }
+
+    fn outlined(&self, wired: &crate::generated::Wired) -> Result<Vec<crate::generated::Symbol>, hozo_runtime::Error> {
+        self.fake.outlined.call("LeavesFake.outlined", (<crate::generated::Wired>::clone(wired),), Some(&|| self.real.outlined(wired)))
     }
 
     fn indexed(&self, spec: &crate::generated::Wired, vocabulary: &crate::generated::Wired) -> Result<crate::generated::Names, hozo_runtime::Error> {

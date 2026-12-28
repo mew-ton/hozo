@@ -4,10 +4,11 @@ use std::rc::Rc;
 
 use generated::{
     Changed, Closed, Diagnostic, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
-    DidOpenTextDocumentParams, Exit, Incoming, Initialize, InitializeParams, Initialized,
-    OpenDocument, Opened, Position, PositionEncoding, PublishDiagnosticsParams, Range, Saved,
-    Shutdown, Unsupported, Watched,
+    DidOpenTextDocumentParams, DocumentSymbol, Exit, Incoming, Initialize, InitializeParams,
+    Initialized, OpenDocument, Opened, Position, PositionEncoding, PublishDiagnosticsParams, Range,
+    Saved, Shutdown, Symbols, Unsupported, Watched,
 };
+use hozo_analyzer::generated::{Symbol, SymbolKind};
 use hozo_common::generated::{Diagnostic as Found, Position as At, Severity, SourceFile};
 use hozo_runtime::{json, Error};
 use serde_json::Value;
@@ -105,6 +106,26 @@ impl generated::Leaves for LanguageServer {
         Ok(kept.cloned().collect())
     }
 
+    fn open_at(
+        &self,
+        documents: &Vec<OpenDocument>,
+        root: &String,
+        uri: &String,
+    ) -> Result<Option<OpenDocument>, Error> {
+        let path = path_of(root, uri);
+        let open = |path| documents.iter().find(|each| each.path == path);
+        Ok(path.and_then(open).cloned())
+    }
+
+    fn symbols(
+        &self,
+        encoding: &PositionEncoding,
+        content: &String,
+        outline: &Vec<Symbol>,
+    ) -> Result<Vec<DocumentSymbol>, Error> {
+        Ok(symbols(encoding, content, outline))
+    }
+
     fn uri_of(&self, root: &String, path: &String) -> Result<String, Error> {
         Ok(uri_of(root, path))
     }
@@ -182,6 +203,10 @@ fn read(method: &str, id: Option<String>, params: &str) -> Option<Incoming> {
         }),
         "textDocument/didSave" => Incoming::Saved(Saved {}),
         "workspace/didChangeWatchedFiles" => Incoming::Watched(Watched {}),
+        "textDocument/documentSymbol" => Incoming::Symbols(Symbols {
+            id: id?,
+            params: json::from_str(params).ok()?,
+        }),
         _ => return None,
     })
 }
@@ -292,6 +317,35 @@ fn counted(encoding: &PositionEncoding, content: Option<&str>, at: &At) -> Posit
         line: at.line - 1,
         character: i64::try_from(character).unwrap_or(i64::MAX),
     }
+}
+
+fn symbols(encoding: &PositionEncoding, content: &str, outline: &[Symbol]) -> Vec<DocumentSymbol> {
+    let range = |range: &hozo_common::generated::Range| Range {
+        start: counted(encoding, Some(content), &range.start),
+        end: counted(encoding, Some(content), &range.end),
+    };
+    let symbol = |each: &Symbol| DocumentSymbol {
+        name: each.name.clone(),
+        kind: match each.kind {
+            SymbolKind::Namespace => 3,
+            SymbolKind::Exception => 5,
+            SymbolKind::Bind => 7,
+            SymbolKind::Field => 8,
+            SymbolKind::Union | SymbolKind::Classify => 10,
+            SymbolKind::Decorator => 11,
+            SymbolKind::Op => 12,
+            SymbolKind::State => 13,
+            SymbolKind::Read => 20,
+            SymbolKind::Arm | SymbolKind::Case => 22,
+            SymbolKind::Model => 23,
+            SymbolKind::Effect => 24,
+            SymbolKind::Scalar => 26,
+        },
+        range: range(&each.range),
+        selection_range: range(&each.selection),
+        children: symbols(encoding, content, &each.children),
+    };
+    outline.iter().map(symbol).collect()
 }
 
 fn grouped(

@@ -109,6 +109,19 @@ pub struct TreesOfCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Tree>, hozo_runtime::Error>)>>,
 }
 
+/// OutlinedCases は、op hozo.analyzer.outlined の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OutlinedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OutlinedCase;
+}
+
+/// OutlinedCase は、op hozo.analyzer.outlined の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OutlinedCase {
+    pub wired: crate::generated::Wired,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Symbol>, hozo_runtime::Error>)>>,
+}
+
 /// IndexedCases は、op hozo.analyzer.indexed の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait IndexedCases {
     /// ok は、正常に終わるケース。
@@ -865,6 +878,7 @@ pub trait LeafCases {
     fn wired(&self) -> &dyn WiredCases;
     fn mistakes(&self) -> &dyn MistakesCases;
     fn trees_of(&self) -> &dyn TreesOfCases;
+    fn outlined(&self) -> &dyn OutlinedCases;
     fn indexed(&self) -> &dyn IndexedCases;
     fn foreign_files(&self) -> &dyn ForeignFilesCases;
     fn joined(&self) -> &dyn JoinedCases;
@@ -1000,6 +1014,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.treesOf/OK", || {
         let k = c.trees_of().ok();
         let got = leaves.trees_of(&k.wired);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.outlined/OK", || {
+        let k = c.outlined().ok();
+        let got = leaves.outlined(&k.wired);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -372,6 +372,7 @@ impl crate::generated::VerdictCases for WithVerdictCasesFake {
 pub struct HozoAnalyzerOpsFake {
     pub view: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::NamespaceConfigs, hozo_analyzer::generated::Output), hozo_ir::generated::OutputView>,
     pub analyze: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>, Vec<hozo_common::generated::SourceFile>, Vec<hozo_analyzer::generated::ProjectFiles>), hozo_analyzer::generated::Analysis>,
+    pub outline: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), Vec<hozo_analyzer::generated::Symbol>>,
 }
 
 impl crate::generated::HozoAnalyzerOps for HozoAnalyzerOpsFake {
@@ -381,6 +382,10 @@ impl crate::generated::HozoAnalyzerOps for HozoAnalyzerOpsFake {
 
     fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<hozo_analyzer::generated::ProjectFiles>) -> Result<hozo_analyzer::generated::Analysis, hozo_runtime::Error> {
         self.analyze.call("HozoAnalyzerOpsFake.analyze", (<Vec<hozo_common::generated::SourceFile>>::clone(files), <Vec<hozo_common::generated::SourceFile>>::clone(vocabulary), <Vec<hozo_analyzer::generated::ProjectFiles>>::clone(projects)), None)
+    }
+
+    fn outline(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<hozo_analyzer::generated::Symbol>, hozo_runtime::Error> {
+        self.outline.call("HozoAnalyzerOpsFake.outline", (<hozo_common::generated::SourceFile>::clone(file),), None)
     }
 }
 

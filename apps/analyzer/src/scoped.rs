@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use hozo_common::generated::SourceFile;
+use hozo_common::generated::{Range, SourceFile};
 use hozo_runtime::Error;
 
 use crate::cursor::{Cursor, Listing};
@@ -47,6 +47,8 @@ pub(crate) struct Heading {
     pub(crate) label: Token,
     /// ブロックの前の説明コメント。
     pub(crate) doc: Option<Token>,
+    /// ブロックの最初の字句から、閉じ `}` まで。
+    pub(crate) range: Range,
 }
 
 fn is(token: &Token, text: &str) -> bool {
@@ -169,6 +171,7 @@ impl Scoper<'_> {
             outer: outer.to_string(),
             label,
             doc,
+            range: self.tokens[from].range.clone(),
         });
         let close = self.level(open + 1, &full, slot);
         if close == self.tokens.len() {
@@ -178,6 +181,7 @@ impl Scoper<'_> {
             self.violations.truncate(violations);
             return close;
         }
+        self.headings[slot - 1].range.end = self.tokens[close].range.end.clone();
         close + 1
     }
 
