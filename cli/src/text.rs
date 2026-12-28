@@ -1,27 +1,41 @@
-//! 結果と例外のテキスト表示（CLI_REQ13、CLI_REQ23）。
+//! 結果と例外の表示（CLI_REQ13、CLI_REQ23、CLI_REQ27）。
 
 use std::io::{Result, Write};
 
 use hozo_common::generated::Diagnostic;
-use hozo_runtime::cli::{Failure, Presenter, Shown};
+use hozo_runtime::cli::{Failure, JsonPresenter, Presenter, Shown};
 
 use crate::diagnostics::is_error;
 use crate::generated::{
-    BuildResult, CheckFailed, ConfigInvalid, CoverageResult, CoverageUnusable, TestsNotRun,
-    UnknownNamespace,
+    BuildInput, BuildResult, CheckFailed, ConfigInvalid, CoverageInput, CoverageResult,
+    CoverageUnusable, TestsNotRun, UnknownNamespace,
 };
 
 pub(crate) struct Text;
+
+/// 入力のフラグ `--format` が `json` か（CLI_REQ27）。
+fn wants_json(input: Option<&dyn Shown>) -> bool {
+    let input = input.map(|i| i.as_any());
+    let build = input.and_then(|i| i.downcast_ref::<BuildInput>());
+    let coverage = input.and_then(|i| i.downcast_ref::<CoverageInput>());
+    let format = build
+        .and_then(|i| i.format.as_ref())
+        .or(coverage.and_then(|i| i.format.as_ref()));
+    format.is_some_and(|format| format.0 == "json")
+}
 
 impl Presenter for Text {
     /// 成功結果の warning と件数行、その後ろに、結果ごとの行を出す。
     fn present(
         &self,
         w: &mut dyn Write,
-        _: &str,
-        _: Option<&dyn Shown>,
+        command: &str,
+        input: Option<&dyn Shown>,
         result: Option<&dyn Shown>,
     ) -> Result<()> {
+        if wants_json(input) {
+            return JsonPresenter.present(w, command, input, result);
+        }
         let shown = result.map(|r| r.as_any());
         if let Some(result) = shown.and_then(|r| r.downcast_ref::<CoverageResult>()) {
             report(w, &result.warnings)?;
@@ -47,10 +61,13 @@ impl Presenter for Text {
     fn present_error(
         &self,
         w: &mut dyn Write,
-        _: &str,
-        _: Option<&dyn Shown>,
+        command: &str,
+        input: Option<&dyn Shown>,
         failure: &Failure<'_>,
     ) -> Result<()> {
+        if wants_json(input) {
+            return JsonPresenter.present_error(w, command, input, failure);
+        }
         if let Some(e) = failure.error.downcast_ref::<ConfigInvalid>() {
             report(w, &e.diagnostics)
         } else if let Some(e) = failure.error.downcast_ref::<CheckFailed>() {

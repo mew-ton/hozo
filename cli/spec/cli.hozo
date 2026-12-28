@@ -269,7 +269,18 @@ namespace hozo.cli {
      * - プラグインに頼んでいる間は、次のメッセージを、読まない。
      */
     CLI_REQ26;
+
+    /**
+     * `build` と `coverage-analyze` は、フラグ `--format` が `json` なら、結果と例外を、行（`Requirement.CLI_REQ13`、
+     * `Requirement.CLI_REQ23`）でなく、語彙 `cli` の既定の表示（`cli.contracts.Run.Outcome`）で出す。出す先は、同じ。
+     * `text` か、フラグがなければ、行で出す。
+     */
+    CLI_REQ27;
   }
+
+  /** 表示の形式 */
+  @valid.pattern("^(text|json)$")
+  export scalar OutputFormat extends string;
 
   /** 設定に誤りがある */
   @cli.exitCode(2)
@@ -299,6 +310,8 @@ namespace hozo.cli {
     @cli.flag("dry-run") dryRun: boolean;
     /** 書いて消す出力を選ぶ、名前空間 */
     @cli.arg(1) namespaces: string[];
+    /** 表示の形式。`text`（既定）か、`json` */
+    @cli.flag("format") format: OutputFormat?;
     /** プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける */
     @cli.env("HOZO_PLUGIN_PATH") pluginPath: string?;
   }
@@ -1260,6 +1273,7 @@ namespace hozo.cli {
     Requirement.CLI_REQ11,
     Requirement.CLI_REQ12,
     Requirement.CLI_REQ13,
+    Requirement.CLI_REQ27,
     Requirement.CLI_REQ15,
     Requirement.CLI_REQ16,
     Requirement.CLI_REQ17,
@@ -1286,6 +1300,8 @@ namespace hozo.cli {
   export model CoverageInput {
     /** テストを走らせたときに取った、カバレッジのファイル（作業ディレクトリからの相対パスか、絶対パス） */
     @cli.flag("coverage") @cli.required coverage: string;
+    /** 表示の形式。`BuildInput.format` と同じ */
+    @cli.flag("format") format: OutputFormat?;
     /** プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける */
     @cli.env("HOZO_PLUGIN_PATH") pluginPath: string?;
   }
@@ -1439,7 +1455,7 @@ namespace hozo.cli {
 
   /** 仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせる。テストは、走らせない */
   @cli.command("coverage-analyze")
-  @prd.satisfies(Requirement.CLI_REQ22, Requirement.CLI_REQ23)
+  @prd.satisfies(Requirement.CLI_REQ22, Requirement.CLI_REQ23, Requirement.CLI_REQ27)
   export fn coverageAnalyze(input: CoverageInput): CoverageResult
     throws ConfigInvalid, CheckFailed, CoverageUnusable, TestsNotRun
     throws hozo.plugin_host.Crashed, hozo.plugin_host.MalformedOutput, hozo.transpile.MalformedOutput

@@ -17,8 +17,10 @@ fn run_build(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
     line.flag(f1, "dry-run");
     let f2 = line.field("namespaces", "書いて消す出力を選ぶ、名前空間", "string");
     line.arg(f2, 1);
-    let f3 = line.field("pluginPath", "プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける", "string");
-    line.env(f3, "HOZO_PLUGIN_PATH");
+    let f3 = line.field("format", "表示の形式。`text`（既定）か、`json`", "OutputFormat");
+    line.flag(f3, "format");
+    let f4 = line.field("pluginPath", "プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける", "string");
+    line.env(f4, "HOZO_PLUGIN_PATH");
     let mut read = match line.read(io) {
         Ok(read) => read,
         Err(code) => return code,
@@ -27,7 +29,8 @@ fn run_build(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
         no_emit: read.take(f0),
         dry_run: read.take(f1),
         namespaces: read.take(f2),
-        plugin_path: read.take(f3),
+        format: read.take(f3),
+        plugin_path: read.take(f4),
     })) {
         Ok(v) => v,
         Err(code) => return code,
@@ -50,15 +53,18 @@ fn run_coverage_analyze(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Present
     let f0 = line.field("coverage", "テストを走らせたときに取った、カバレッジのファイル（作業ディレクトリからの相対パスか、絶対パス）", "string");
     line.flag(f0, "coverage");
     line.required(f0);
-    let f1 = line.field("pluginPath", "プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける", "string");
-    line.env(f1, "HOZO_PLUGIN_PATH");
+    let f1 = line.field("format", "表示の形式。`BuildInput.format` と同じ", "OutputFormat");
+    line.flag(f1, "format");
+    let f2 = line.field("pluginPath", "プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける", "string");
+    line.env(f2, "HOZO_PLUGIN_PATH");
     let mut read = match line.read(io) {
         Ok(read) => read,
         Err(code) => return code,
     };
     let in_ = match io.validate(super::CoverageInput::build(super::CoverageInputDraft {
         coverage: read.take(f0),
-        plugin_path: read.take(f1),
+        format: read.take(f1),
+        plugin_path: read.take(f2),
     })) {
         Ok(v) => v,
         Err(code) => return code,

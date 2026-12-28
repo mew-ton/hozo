@@ -232,6 +232,11 @@ pub trait Requirements {
     /// - プラグインに頼んでいる間は、次のメッセージを、読まない。
     /// 指している設計: hozo.cli.serve、hozo.cli.diagnosed、hozo.cli.lsp
     fn cli_req26(&self, t: &mut hozo_runtime::testing::Suite);
+    /// cli_req27 は、要求 hozo.cli.Requirement.CLI_REQ27: `build` と `coverage-analyze` は、フラグ `--format` が `json` なら、結果と例外を、行（`Requirement.CLI_REQ13`、
+    /// `Requirement.CLI_REQ23`）でなく、語彙 `cli` の既定の表示（`cli.contracts.Run.Outcome`）で出す。出す先は、同じ。
+    /// `text` か、フラグがなければ、行で出す。
+    /// 指している設計: hozo.cli.build、hozo.cli.coverageAnalyze
+    fn cli_req27(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -316,6 +321,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.cli.Requirement.CLI_REQ26", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.cli_req26(&mut t);
+        t.finish();
+    });
+    s.case("hozo.cli.Requirement.CLI_REQ27", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.cli_req27(&mut t);
         t.finish();
     });
     s.finish();

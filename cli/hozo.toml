@@ -2,12 +2,12 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../plugins"]
-vocabularies = ["cli", "design", "l10n", "language"]
+vocabularies = ["cli", "design", "l10n", "language", "valid"]
 projects     = ["..", "../apps/common", "../apps/config", "../apps/analyzer", "../apps/lint", "../apps/plugin-host", "../apps/transpile", "../apps/coverage"]
 
 [[emit]]
 namespace   = "hozo.cli"
-transpilers = ["rust", "rust-cli", "rust-design"]
+transpilers = ["rust", "rust-valid", "rust-cli", "rust-design"]
 out         = "src/generated"
 
 [emit.options.rust-design]

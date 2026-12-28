@@ -4,6 +4,26 @@
 
 use super::*;
 
+/// OutputFormat は表示の形式
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct OutputFormat(pub String);
+
+impl hozo_runtime::Json for OutputFormat {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        hozo_runtime::Json::write(&self.0, s)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(Self(hozo_runtime::Json::read(d)?))
+    }
+}
+
+impl hozo_runtime::Validate for OutputFormat {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
+
 /// ConfigInvalid: 設定に誤りがある
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConfigInvalid {
@@ -73,6 +93,8 @@ pub struct BuildInput {
     pub dry_run: bool,
     /// 書いて消す出力を選ぶ、名前空間
     pub namespaces: Vec<String>,
+    /// 表示の形式。`text`（既定）か、`json`
+    pub format: Option<OutputFormat>,
     /// プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける
     pub plugin_path: Option<String>,
 }
@@ -83,6 +105,7 @@ impl hozo_runtime::Json for BuildInput {
         hozo_runtime::json::write_field(&mut m, "noEmit", &self.no_emit)?;
         hozo_runtime::json::write_field(&mut m, "dryRun", &self.dry_run)?;
         hozo_runtime::json::write_field(&mut m, "namespaces", &self.namespaces)?;
+        hozo_runtime::json::write_optional(&mut m, "format", &self.format)?;
         hozo_runtime::json::write_optional(&mut m, "pluginPath", &self.plugin_path)?;
         hozo_runtime::json::end_object(m)
     }
@@ -100,12 +123,14 @@ impl hozo_runtime::json::Object for BuildInput {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "noEmit" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "dryRun" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "namespaces" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "pluginPath" => f3 = hozo_runtime::json::read_field(&mut a)?,
+                "format" => f3 = hozo_runtime::json::read_field(&mut a)?,
+                "pluginPath" => f4 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -113,18 +138,24 @@ impl hozo_runtime::json::Object for BuildInput {
             no_emit: hozo_runtime::json::required(f0, "noEmit")?,
             dry_run: hozo_runtime::json::required(f1, "dryRun")?,
             namespaces: hozo_runtime::json::required(f2, "namespaces")?,
-            plugin_path: f3,
+            format: f3,
+            plugin_path: f4,
         })
     }
 }
 
-impl hozo_runtime::Validate for BuildInput {}
+impl hozo_runtime::Validate for BuildInput {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// BuildInput の下書き。値を入れてから、BuildInput::build で仕上げる。
 pub struct BuildInputDraft {
     pub no_emit: bool,
     pub dry_run: bool,
     pub namespaces: Vec<String>,
+    pub format: Option<OutputFormat>,
     pub plugin_path: Option<String>,
 }
 
@@ -135,6 +166,7 @@ impl BuildInput {
             no_emit: draft.no_emit,
             dry_run: draft.dry_run,
             namespaces: draft.namespaces,
+            format: draft.format,
             plugin_path: draft.plugin_path,
         };
         hozo_runtime::Validate::validate(&value)?;
@@ -178,7 +210,11 @@ impl hozo_runtime::json::Object for LspInput {
     }
 }
 
-impl hozo_runtime::Validate for LspInput {}
+impl hozo_runtime::Validate for LspInput {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// LspInput の下書き。値を入れてから、LspInput::build で仕上げる。
 pub struct LspInputDraft {
@@ -244,7 +280,11 @@ impl hozo_runtime::json::Object for BuildResult {
     }
 }
 
-impl hozo_runtime::Validate for BuildResult {}
+impl hozo_runtime::Validate for BuildResult {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// BuildResult の下書き。値を入れてから、BuildResult::build で仕上げる。
 pub struct BuildResultDraft {
@@ -326,7 +366,11 @@ impl hozo_runtime::json::Object for Ended {
     }
 }
 
-impl hozo_runtime::Validate for Ended {}
+impl hozo_runtime::Validate for Ended {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Ended の下書き。値を入れてから、Ended::build で仕上げる。
 pub struct EndedDraft {
@@ -394,7 +438,11 @@ impl hozo_runtime::json::Object for Located {
     }
 }
 
-impl hozo_runtime::Validate for Located {}
+impl hozo_runtime::Validate for Located {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Located の下書き。値を入れてから、Located::build で仕上げる。
 pub struct LocatedDraft {
@@ -456,7 +504,11 @@ impl hozo_runtime::json::Object for SpecFiles {
     }
 }
 
-impl hozo_runtime::Validate for SpecFiles {}
+impl hozo_runtime::Validate for SpecFiles {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// SpecFiles の下書き。値を入れてから、SpecFiles::build で仕上げる。
 pub struct SpecFilesDraft {
@@ -542,7 +594,11 @@ impl hozo_runtime::json::Object for Selection {
     }
 }
 
-impl hozo_runtime::Validate for Selection {}
+impl hozo_runtime::Validate for Selection {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Selection の下書き。値を入れてから、Selection::build で仕上げる。
 pub struct SelectionDraft {
@@ -618,7 +674,11 @@ impl hozo_runtime::json::Object for Opening {
     }
 }
 
-impl hozo_runtime::Validate for Opening {}
+impl hozo_runtime::Validate for Opening {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Opening の下書き。値を入れてから、Opening::build で仕上げる。
 pub struct OpeningDraft {
@@ -687,7 +747,11 @@ impl hozo_runtime::json::Object for Examined {
     }
 }
 
-impl hozo_runtime::Validate for Examined {}
+impl hozo_runtime::Validate for Examined {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Examined の下書き。値を入れてから、Examined::build で仕上げる。
 pub struct ExaminedDraft {
@@ -768,7 +832,11 @@ impl hozo_runtime::json::Object for Analyzed {
     }
 }
 
-impl hozo_runtime::Validate for Analyzed {}
+impl hozo_runtime::Validate for Analyzed {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Analyzed の下書き。値を入れてから、Analyzed::build で仕上げる。
 pub struct AnalyzedDraft {
@@ -848,7 +916,11 @@ impl hozo_runtime::json::Object for Plan {
     }
 }
 
-impl hozo_runtime::Validate for Plan {}
+impl hozo_runtime::Validate for Plan {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Plan の下書き。値を入れてから、Plan::build で仕上げる。
 pub struct PlanDraft {
@@ -920,7 +992,11 @@ impl hozo_runtime::json::Object for Aimed {
     }
 }
 
-impl hozo_runtime::Validate for Aimed {}
+impl hozo_runtime::Validate for Aimed {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Aimed の下書き。値を入れてから、Aimed::build で仕上げる。
 pub struct AimedDraft {
@@ -1008,7 +1084,11 @@ impl hozo_runtime::json::Object for Transpiled {
     }
 }
 
-impl hozo_runtime::Validate for Transpiled {}
+impl hozo_runtime::Validate for Transpiled {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Transpiled の下書き。値を入れてから、Transpiled::build で仕上げる。
 pub struct TranspiledDraft {
@@ -1078,7 +1158,11 @@ impl hozo_runtime::json::Object for Record {
     }
 }
 
-impl hozo_runtime::Validate for Record {}
+impl hozo_runtime::Validate for Record {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Record の下書き。値を入れてから、Record::build で仕上げる。
 pub struct RecordDraft {
@@ -1140,7 +1224,11 @@ impl hozo_runtime::json::Object for Stale {
     }
 }
 
-impl hozo_runtime::Validate for Stale {}
+impl hozo_runtime::Validate for Stale {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Stale の下書き。値を入れてから、Stale::build で仕上げる。
 pub struct StaleDraft {
@@ -1214,7 +1302,11 @@ impl hozo_runtime::json::Object for Changes {
     }
 }
 
-impl hozo_runtime::Validate for Changes {}
+impl hozo_runtime::Validate for Changes {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Changes の下書き。値を入れてから、Changes::build で仕上げる。
 pub struct ChangesDraft {
@@ -1249,6 +1341,8 @@ pub const EFFECT_WRITE: hozo_runtime::Effect = hozo_runtime::Effect("hozo.cli.wr
 pub struct CoverageInput {
     /// テストを走らせたときに取った、カバレッジのファイル（作業ディレクトリからの相対パスか、絶対パス）
     pub coverage: String,
+    /// 表示の形式。`BuildInput.format` と同じ
+    pub format: Option<OutputFormat>,
     /// プラグインを探すディレクトリ（作業ディレクトリからの相対パスか、絶対パス）。OS の、パスの並びの区切り（Unix では `:`）で分けて、いくつも書ける
     pub plugin_path: Option<String>,
 }
@@ -1257,6 +1351,7 @@ impl hozo_runtime::Json for CoverageInput {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "coverage", &self.coverage)?;
+        hozo_runtime::json::write_optional(&mut m, "format", &self.format)?;
         hozo_runtime::json::write_optional(&mut m, "pluginPath", &self.plugin_path)?;
         hozo_runtime::json::end_object(m)
     }
@@ -1272,25 +1367,33 @@ impl hozo_runtime::json::Object for CoverageInput {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "coverage" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "pluginPath" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "format" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "pluginPath" => f2 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             coverage: hozo_runtime::json::required(f0, "coverage")?,
-            plugin_path: f1,
+            format: f1,
+            plugin_path: f2,
         })
     }
 }
 
-impl hozo_runtime::Validate for CoverageInput {}
+impl hozo_runtime::Validate for CoverageInput {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// CoverageInput の下書き。値を入れてから、CoverageInput::build で仕上げる。
 pub struct CoverageInputDraft {
     pub coverage: String,
+    pub format: Option<OutputFormat>,
     pub plugin_path: Option<String>,
 }
 
@@ -1299,6 +1402,7 @@ impl CoverageInput {
     pub fn build(draft: CoverageInputDraft) -> Result<CoverageInput, hozo_runtime::ValidationError> {
         let value = CoverageInput {
             coverage: draft.coverage,
+            format: draft.format,
             plugin_path: draft.plugin_path,
         };
         hozo_runtime::Validate::validate(&value)?;
@@ -1348,7 +1452,11 @@ impl hozo_runtime::json::Object for CoverageResult {
     }
 }
 
-impl hozo_runtime::Validate for CoverageResult {}
+impl hozo_runtime::Validate for CoverageResult {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// CoverageResult の下書き。値を入れてから、CoverageResult::build で仕上げる。
 pub struct CoverageResultDraft {
@@ -1409,7 +1517,11 @@ impl hozo_runtime::json::Object for Heard {
     }
 }
 
-impl hozo_runtime::Validate for Heard {}
+impl hozo_runtime::Validate for Heard {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Heard の下書き。値を入れてから、Heard::build で仕上げる。
 pub struct HeardDraft {
@@ -1483,7 +1595,11 @@ impl hozo_runtime::json::Object for Tested {
     }
 }
 
-impl hozo_runtime::Validate for Tested {}
+impl hozo_runtime::Validate for Tested {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Tested の下書き。値を入れてから、Tested::build で仕上げる。
 pub struct TestedDraft {
@@ -1549,7 +1665,11 @@ impl hozo_runtime::json::Object for Measured {
     }
 }
 
-impl hozo_runtime::Validate for Measured {}
+impl hozo_runtime::Validate for Measured {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Measured の下書き。値を入れてから、Measured::build で仕上げる。
 pub struct MeasuredDraft {
@@ -1625,7 +1745,11 @@ impl hozo_runtime::json::Object for Inspection {
     }
 }
 
-impl hozo_runtime::Validate for Inspection {}
+impl hozo_runtime::Validate for Inspection {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Inspection の下書き。値を入れてから、Inspection::build で仕上げる。
 pub struct InspectionDraft {
@@ -1696,7 +1820,11 @@ impl hozo_runtime::json::Object for Referenced {
     }
 }
 
-impl hozo_runtime::Validate for Referenced {}
+impl hozo_runtime::Validate for Referenced {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Referenced の下書き。値を入れてから、Referenced::build で仕上げる。
 pub struct ReferencedDraft {
@@ -1758,7 +1886,11 @@ impl hozo_runtime::json::Object for Explained {
     }
 }
 
-impl hozo_runtime::Validate for Explained {}
+impl hozo_runtime::Validate for Explained {
+    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        self.rust_valid_validate()
+    }
+}
 
 /// Explained の下書き。値を入れてから、Explained::build で仕上げる。
 pub struct ExplainedDraft {
