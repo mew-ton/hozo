@@ -13,26 +13,19 @@ import (
 // hozocCommand は、テストが走らせる hozoc のコマンド一つ。
 type hozocCommand struct {
 	name    string // コマンドの名前。ハーネスのテストの、サブテストの名前の頭
-	module  string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）
-	pkg     string // main パッケージ（module からの相対パス）
+	pkg     string // Rust のワークスペースのパッケージの名前
 	samples bool   // サンプル（TestSamples）を当てるか
 	tests   bool   // カバレッジを、求めるテストと突き合わせるコマンドを持つか
-	cargo   bool   // Rust のクレート（module は使わず、pkg がパッケージの名前）。突き合わせるコマンドは coverage-analyze で、表示は text
 	bin     string // TestMain がビルドした実行ファイル
 }
 
-// hozocOld は、今の実装のコマンド hozoc-old。
-var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", samples: true, tests: true}
-
-// hozocNew は、作り直した hozoc。
-var hozocNew = &hozocCommand{name: "hozoc", pkg: "hozoc", samples: true, tests: true, cargo: true}
+// hozocNew は、hozoc。
+var hozocNew = &hozocCommand{name: "hozoc", pkg: "hozoc", samples: true, tests: true}
 
 // hozocCommands は、当てるハーネスのあるコマンド。
-var hozocCommands = []*hozocCommand{hozocOld, hozocNew}
+var hozocCommands = []*hozocCommand{hozocNew}
 
-// hozocBin は、コマンドごとのサブテストを持たないテスト（生成物の一致、プラグインの診断）が走らせる、hozoc-old の実行ファイル。このパッケージは、
-// 本体（main/）とは別の Go のモジュールで、本体の中
-// （main/internal）を import できない: 本体を使うときは、利用者と同じく、実行ファイルを通す（CONTRIBUTING.md「テストの置き場」）。
+// hozocBin は、コマンドごとのサブテストを持たないテスト（プラグインの診断、決定、語彙）が走らせる、hozoc の実行ファイル。
 var hozocBin string
 
 // TestMain は、テストの初めに、hozocCommands のコマンドを実行ファイルに、このリポジトリのプラグインを WASM に、ビルドする
@@ -58,16 +51,12 @@ func run(m *testing.M) int {
 	defer os.RemoveAll(tmp)
 	for _, c := range hozocCommands {
 		c.bin = filepath.Join(tmp, c.name)
-		build := func() ([]byte, error) { return goBuild(filepath.Join(repo, c.module), nil, c.bin, c.pkg) }
-		if c.cargo {
-			build = func() ([]byte, error) { return cargoBuild(repo, c) }
-		}
-		if out, err := build(); err != nil {
+		if out, err := cargoBuild(repo, c); err != nil {
 			fmt.Fprintf(os.Stderr, "%s をビルドできない: %v\n%s", c.name, err, out)
 			return 1
 		}
 	}
-	hozocBin = hozocOld.bin
+	hozocBin = hozocNew.bin
 	// リポジトリのプラグインと、サンプルの中のプラグイン（tests/samples/<名前>/<plugin_dirs>/<プラグイン>）
 	manifests, err := filepath.Glob(filepath.Join(repo, "plugins", "*", "hozo-plugin.toml"))
 	if err != nil || len(manifests) == 0 {

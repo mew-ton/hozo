@@ -3,10 +3,13 @@ package tests
 import (
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strings"
 	"testing"
 )
 
@@ -43,7 +46,7 @@ func repoPlugins(t *testing.T) string {
 	return plugins
 }
 
-// hozocCorpus は、ディレクトリ dir のプロジェクトで hozoc-old を走らせる。リポジトリの plugins/ を HOZO_PLUGIN_PATH として渡す。
+// hozocCorpus は、ディレクトリ dir のプロジェクトで hozoc を走らせる。リポジトリの plugins/ を HOZO_PLUGIN_PATH として渡す。
 // ほかの環境は渡さない。
 func hozocCorpus(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
@@ -56,4 +59,62 @@ func requireGo(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go がない")
 	}
+}
+
+// readTree は dir の下の普通のファイルを、dir からの相対パス（"/" 区切り）→ 内容で返す。dir がなければ空。
+func readTree(t *testing.T, dir string) map[string][]byte {
+	t.Helper()
+	out := map[string][]byte{}
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		if !d.Type().IsRegular() { // シンボリックリンク（main/tests/corpus_emit_test.go の copyCorpusAsModule）は読まない
+			return nil
+		}
+		rel, err := filepath.Rel(dir, p)
+		if err != nil {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		out[filepath.ToSlash(rel)] = b
+		return err
+	})
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func sortedKeys(maps ...map[string][]byte) []string {
+	seen := map[string]bool{}
+	var keys []string
+	for _, m := range maps {
+		for k := range m {
+			if !seen[k] {
+				seen[k] = true
+				keys = append(keys, k)
+			}
+		}
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// firstDiff は最初に違う行の前後を示す。
+func firstDiff(want, got string) string {
+	wl, gl := strings.Split(want, "\n"), strings.Split(got, "\n")
+	for i := 0; i < len(wl) || i < len(gl); i++ {
+		var w, g string
+		if i < len(wl) {
+			w = wl[i]
+		}
+		if i < len(gl) {
+			g = gl[i]
+		}
+		if w != g {
+			return fmt.Sprintf("line %d\n  want: %q\n  got:  %q", i+1, w, g)
+		}
+	}
+	return "(no difference)"
 }
