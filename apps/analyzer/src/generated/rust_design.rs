@@ -685,6 +685,7 @@ pub trait Requirements {
     /// | `as none` | `none` | 残りの型 |
     /// | `as T` で、`S` が `OptionalType` で、その中の型が、`T` と等しい | `presence` | `T` を写した型 |
     /// | `as T` で、`S` が、アームを持つ union（`Requirement.ANALYZER_REQ34`）を指す `RefType` で、`T` が、そのアームのどれかの型と等しい | `variant` | `T` を写した型 |
+    /// | `as T` で、`S` が `OptionalType` で、その中の型が、アームを持つ union を指す `RefType` で、`T` が、そのアームのどれかの型と等しい `LiteralType` | `variant` | `T` を写した型 |
     /// | `as T` で、`S` か、`S` が `OptionalType` なら、その中の型が、`boolean` の `CoreType` で、`T` が、`true` か `false` の `LiteralType` | `literal` | `T` を写した型 |
     /// | ほかの `as T` | `predicate` | `T` を写した型 |
     ///
