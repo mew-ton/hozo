@@ -2853,9 +2853,23 @@ pub trait Requirements {
     /// | `throw` の名前 | `exception` が、例外の `name` | 名前の全体 | その例外 |
     /// | `by` の後ろの名前 | `classify` が、宣言の `name` | 名前の全体 | その分類の宣言 |
     ///
-    /// 本体の中の、ほかの名前（見えている名前、フィールド、ケース、操作）は、参照にならない。
+    /// 見えている名前は、`Requirement.ANALYZER_REQ111`。本体の中の、ほかの名前（フィールド、ケース、操作）は、参照にならない。
     /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req110(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req111 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ111: 配線の本体の中の名前のうち、見えている名前（`Requirement.ANALYZER_REQ64`）を指すものも、参照一つになる。並びは、
+    /// `Requirement.ANALYZER_REQ110` の参照と合わせて、書いた順。
+    ///
+    /// | 名前 | 参照の `name` |
+    /// |---|---|
+    /// | 値の位置の名前と、呼び出しの名前で、最初の要素が、見えている名前 | 最初の要素 |
+    /// | 値を入れる文と、集める文の、左の名前で、見えている名前 | その名前 |
+    /// | `throw` の名前で、要素一つの、見えている `catch` の名前 | その名前 |
+    ///
+    /// - `local` は、真。`target.name` は、その名前を宣言した字句: 引数の名前、`val` の名前、`for` の変数、`catch` の名前。
+    ///   `target.file` と `target.namespace` は、名前を書いた所のもの。
+    /// - `decorator fn` の、包む相手を受ける引数は、見えている名前でないので、参照にならない。
+    /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
+    fn analyzer_req111(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3380,6 +3394,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ110", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req110(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ111", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req111(&mut t);
         t.finish();
     });
     s.finish();

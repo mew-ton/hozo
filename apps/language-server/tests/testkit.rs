@@ -239,6 +239,7 @@ impl DefinitionCases for Cases {
                     namespace: String::new(),
                     name: token(7),
                 },
+                local: false,
             }],
             files: vec![SourceFile {
                 path: "a.hozo".to_string(),

@@ -315,6 +315,8 @@ pub struct Reference {
     /// 書いた名前の字句。配線の本体の中の名前は、`Requirement.ANALYZER_REQ110` の表の部分
     pub name: Token,
     pub target: Declared,
+    /// 指す先が、宣言でなく、配線の本体で見えている名前か（`Requirement.ANALYZER_REQ111`）
+    pub local: bool,
 }
 
 impl hozo_runtime::Json for Reference {
@@ -323,6 +325,7 @@ impl hozo_runtime::Json for Reference {
         hozo_runtime::json::write_field(&mut m, "file", &self.file)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "target", &self.target)?;
+        hozo_runtime::json::write_field(&mut m, "local", &self.local)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -338,11 +341,13 @@ impl hozo_runtime::json::Object for Reference {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "file" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "target" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "local" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -350,6 +355,7 @@ impl hozo_runtime::json::Object for Reference {
             file: hozo_runtime::json::required(f0, "file")?,
             name: hozo_runtime::json::required(f1, "name")?,
             target: hozo_runtime::json::required(f2, "target")?,
+            local: hozo_runtime::json::required(f3, "local")?,
         })
     }
 }
@@ -361,6 +367,7 @@ pub struct ReferenceDraft {
     pub file: String,
     pub name: Token,
     pub target: Declared,
+    pub local: bool,
 }
 
 impl Reference {
@@ -370,6 +377,7 @@ impl Reference {
             file: draft.file,
             name: draft.name,
             target: draft.target,
+            local: draft.local,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
