@@ -67,7 +67,7 @@
 
 Go パッケージ間の実際の import 一覧と以下の境界ルールは、`tests/deps_test.go`（`TestDocumentedDependencies`・`TestDependencyRules`・`TestModuleRequires`）で自動検証します。新しい import を追加する際は、以下の境界に違反しないことを確認したうえで `tests/deps_test.go` の `expectedImports` を更新してください。
 
-- **本体内部の隔離**: `main/internal/` は `main/` 配下からのみ参照します。外部モジュール（ルート `tests/`）が `main/` から import してよいのはテストファイルからの `main/hozotest` のみです。
+- **本体内部の隔離**: `main/internal/` は `main/` 配下からのみ参照します。`main/` の外からは import しません。
 - **プラグイン公開パッケージ**: `plugins/<名前>/` 配下で `internal/` 外に置いたパッケージ（`plugins/language/go/*`、`plugins/go/{golang,runtime}`、`plugins/rust/{rustlang,rusttest}`、`plugins/go-valid/govalid`、`plugins/{http,valid,db,cli}/*vocab`）は他プラグインから参照可能ですが、互換性保証のない見本 SDK 扱いです（外部契約はプロトコルと `ir.schema.json` のみ）。
 - **プラグイン間の `requires` 境界**: プラグインが別プラグインの公開パッケージを import / `require` してよいのは、マニフェストの `requires` に記載した相手、および `plugins/language/go/*`・`plugins/go/runtime` のみです（残存例外は `tests/deps_test.go` の `knownUnrequired`、作業: #739）。
 - **本体の言語・語彙非依存**: `hozoc` 本体（`main/cmd/hozoc-old`・`main/internal/`、生成物 `main/internal/gen/` を除く）が `plugins/` から import してよいのは `plugins/language/go/*` のみです。

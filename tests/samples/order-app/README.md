@@ -38,5 +38,5 @@ psp, carriergw ─▶ hooks ┘     │                 ├─▶ payment  ─�
 ## 確かめ方
 
 ```bash
-(cd tests && go test . -run TestSamples/hozoc-old/order-app -count=1 -v)
+(cd tests && go test . -run TestSamples/hozoc/order-app -count=1 -v)
 ```

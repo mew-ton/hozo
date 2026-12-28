@@ -57,6 +57,11 @@ func run(m *testing.M) int {
 		}
 	}
 	hozocBin = hozocNew.bin
+	standInBin = filepath.Join(tmp, standInWasm)
+	if out, err := goBuild(filepath.Join(repo, "tests"), []string{"GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0"}, standInBin, "./standin"); err != nil {
+		fmt.Fprintf(os.Stderr, "代役のプラグインを WASM にビルドできない: %v\n%s", err, out)
+		return 1
+	}
 	// リポジトリのプラグインと、サンプルの中のプラグイン（tests/samples/<名前>/<plugin_dirs>/<プラグイン>）
 	manifests, err := filepath.Glob(filepath.Join(repo, "plugins", "*", "hozo-plugin.toml"))
 	if err != nil || len(manifests) == 0 {

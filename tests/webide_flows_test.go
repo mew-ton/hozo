@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
@@ -44,7 +44,7 @@ func TestWebIDEFlowSnapshots(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if !d.IsDir() && d.Name() == hozotest.ConfigFile {
+			if !d.IsDir() && d.Name() == configFile {
 				rel, err := filepath.Rel(webIDEFlowsDir, filepath.Dir(path))
 				if err != nil {
 					return err
