@@ -1,12 +1,12 @@
 // 語彙の形: プラグインのランタイムが本物を持つ関数（implicit fn、implicit read fn、implicit effect fn）と、それを implicit calls に書く
-// デコレータ。implicit の付いた関数は、別の名前空間の、デコレータの implicit calls からだけ呼ぶ（main/spec/resolve.hozo「位置ごとに受け付ける種類」）
+// デコレータ。implicit の付いた関数は、別の名前空間の、デコレータの implicit calls からだけ呼ぶ（plugins/language/spec/resolve.hozo「位置ごとに受け付ける種類」）
 
 /** 表を読み書きする道具 */
 namespace sql {
   /** 書く権限がない */
   export exception Denied;
 
-  // main/spec/grammar.hozo「decorator の宣言」の Target の param、plugins/language/spec/ir-spec.hozo「デコレータの適用」（同じ FQN の Decorator が、
+  // plugins/language/spec/grammar.hozo「decorator の宣言」の Target の param、plugins/language/spec/ir-spec.hozo「デコレータの適用」（同じ FQN の Decorator が、
   // 付け先ごとに並ぶ）、plugins/language/spec/ir-spec.hozo「decorator」の implicitCalls
   /** 条件を足す（read に付ける形） */
   @repeatable decorator where(column: string, value: string | boolean) for read fn: implicit calls sql.internal.where;
@@ -14,7 +14,7 @@ namespace sql {
   decorator where(column: string) for param: implicit calls sql.internal.where;
 
   // plugins/language/spec/ir-spec.hozo「op」の CarriedCall の state（implicit read fn に、付けた先の Read.state を当てはめる）
-  // @fakeable は、Decorator.fakeable（main/spec/grammar.hozo「decorator の宣言」の CoreMark）
+  // @fakeable は、Decorator.fakeable（plugins/language/spec/grammar.hozo「decorator の宣言」の CoreMark）
   /** 行を並べる */
   @fakeable decorator list for read fn: implicit calls sql.internal.list;
 
@@ -22,7 +22,7 @@ namespace sql {
   /** 行を足す */
   decorator insert for effect fn: implicit calls sql.internal.insert;
 
-  // main/spec/check.hozo「デコレータが運ぶ `implicit calls`」: op に付いたときは、相手の例外が Sig に加わる
+  // plugins/language/spec/check.hozo「デコレータが運ぶ `implicit calls`」: op に付いたときは、相手の例外が Sig に加わる
   /** 権限を確かめる */
   decorator fn guarded(): implicit calls sql.internal.guard;
 
@@ -36,7 +36,7 @@ namespace sql.internal {
   /** 条件 */
   export model Cond { column: string; }
 
-  // main/spec/grammar.hozo「関数の宣言」の implicit fn、implicit read fn、implicit effect fn。ir.md の Op.implicit、Read.implicit、Effect.implicit
+  // plugins/language/spec/grammar.hozo「関数の宣言」の implicit fn、implicit read fn、implicit effect fn。ir.md の Op.implicit、Read.implicit、Effect.implicit
   /** 列の条件を作る */
   implicit fn where(column: string): Cond;
   /** 条件に合う行を並べる */

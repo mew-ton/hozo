@@ -8,7 +8,7 @@ pub trait Requirements {
     /// cli_req11 は、要求 hozo.cli.Requirement.CLI_REQ11: `hozoc build` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
     /// 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
     /// （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
-    /// 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
+    /// 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`plugins/language/spec/diagnostics.hozo`「順序」の順に
     /// 並べたものが、設定と仕様の診断。
     ///
     /// - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
@@ -29,7 +29,7 @@ pub trait Requirements {
     /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopedPaths、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.transpiled、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20、CLI_ADR22）。
-    /// `main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行と、64 の行の `UnknownNamespace` を持つ。
+    /// `plugins/language/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行と、64 の行の `UnknownNamespace` を持つ。
     /// 表の上の行が、先。
     ///
     /// | 分類 `Verdict` の対象 | ケース | 終わり方 |
@@ -45,7 +45,7 @@ pub trait Requirements {
     /// - 同じ表の、例外 `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
     /// 指している設計: hozo.cli.lacking、hozo.cli.concluded、hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
+    /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`plugins/language/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
     ///
     /// 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed` なら標準エラー。
     ///

@@ -111,7 +111,7 @@ func (p *parser) parseDocApply(text, head string, span source.Span) (*ast.DocTag
 	}
 	rest := strings.TrimSpace(text[at+len(head):])
 	if rest == "" {
-		p.errorAt(span, head+" の後ろに文章がない（説明のコメントの中のタグは、文章を一つ渡す。引数のないデコレータは、宣言の前に "+head+" と書く。main/spec/grammar.hozo「ドキュメンテーションコメント」）")
+		p.errorAt(span, head+" の後ろに文章がない（説明のコメントの中のタグは、文章を一つ渡す。引数のないデコレータは、宣言の前に "+head+" と書く。plugins/language/spec/grammar.hozo「ドキュメンテーションコメント」）")
 		return nil, false
 	}
 	return &ast.DocTag{Span: span, Kind: ast.DocApply, Name: name, Text: rest}, true

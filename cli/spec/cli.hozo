@@ -6,7 +6,7 @@
  * - プロジェクトのルートは、作業ディレクトリ。読む側の設定のファイルは、作業ディレクトリの `hozo.toml` だけ: 親のディレクトリは、探さず、
  *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。別のプロジェクトの `hozo.toml` は、設定の `projects` を、たどって読む
  *   （`Requirement.CLI_REQ14`）。
- * - 表示の形式は、text だけ（`main/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
+ * - 表示の形式は、text だけ（`plugins/language/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
  */
 namespace hozo.cli {
   /** 要求: コマンドラインが、満たし続けること */
@@ -15,7 +15,7 @@ namespace hozo.cli {
      * `hozoc build` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
      * 仕様のファイルと、語彙のファイルと、別のプロジェクトの仕様のファイル（`Requirement.CLI_REQ14`）を読んで、解析し
      * （`hozo.analyzer.analyze`）、解析が返した IR を、リンターで確かめ（`hozo.lint.lint`。配線 `checked`）、設定の診断、語彙を
-     * 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`main/spec/diagnostics.hozo`「順序」の順に
+     * 選ぶときの診断、別のプロジェクトを読むときの診断、解析の診断、リンターの診断を、`plugins/language/spec/diagnostics.hozo`「順序」の順に
      * 並べたものが、設定と仕様の診断。
      *
      * - 仕様のファイルは、設定の `sources` に合うファイルと、`imports` に合うファイルを、合わせたもの（配線 `specFiles`）。
@@ -38,7 +38,7 @@ namespace hozo.cli {
 
     /**
      * 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20、CLI_ADR22）。
-     * `main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行と、64 の行の `UnknownNamespace` を持つ。
+     * `plugins/language/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行と、64 の行の `UnknownNamespace` を持つ。
      * 表の上の行が、先。
      *
      * | 分類 `Verdict` の対象 | ケース | 終わり方 |
@@ -56,7 +56,7 @@ namespace hozo.cli {
     CLI_REQ12;
 
     /**
-     * 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
+     * 診断は、一つを一行で、`plugins/language/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
      *
      * 出す先は、成功なら標準出力、例外 `ConfigInvalid`、`CheckFailed` なら標準エラー。
      *
@@ -471,7 +471,7 @@ namespace hozo.cli {
   read fn vocabularyFiles(chosen: hozo.config.VocabularyFile[]): hozo.common.SourceFile[] reads files;
 
   /**
-   * 三つの診断の並びを、この順につないで、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
+   * 三つの診断の並びを、この順につないで、表示する順（`plugins/language/spec/diagnostics.hozo`「順序」）に並べる。
    */
   @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ17, Requirement.CLI_REQ22)
   fn inOrder(

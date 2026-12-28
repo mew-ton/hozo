@@ -2,7 +2,7 @@
 //!
 //! 相乗り `rust-design` が出す口 `Requirements` を実装し、`run_requirements` で走らせる。期待する値は、仕様から、手で書く:
 //!
-//! - 既定の `sources` は、`main/spec/config.hozo`「形」の鍵 `sources` の既定（`["**/*.hozo"]`）。
+//! - 既定の `sources` は、`plugins/language/spec/config.hozo`「形」の鍵 `sources` の既定（`["**/*.hozo"]`）。
 //! - 返す診断は、どれも、重さが error で、位置を持たない（`spec/config.hozo` の頭のコメント）。メッセージの文面は、仕様が決めていないので、空でないことだけを確かめる。
 //! - 上限の既定の値（5 と 3）は、`Requirement.CONFIG_REQ11`。
 //! - op `vocabulary` に渡す設定（`Loaded`）は、手で組み立てる: op `load` の結果に、頼らない。
@@ -23,7 +23,7 @@ use serde_json::json;
 /// 受け取ったファイルのパス。診断のファイルが、決まった名前（`hozo.toml`）でなく、受け取ったパスであることが分かる値にする。
 const PATH: &str = "conf/project.toml";
 
-/// 既定の `sources`（`main/spec/config.hozo`「形」の鍵 `sources`）。
+/// 既定の `sources`（`plugins/language/spec/config.hozo`「形」の鍵 `sources`）。
 fn default_sources() -> Vec<String> {
     vec!["**/*.hozo".to_string()]
 }

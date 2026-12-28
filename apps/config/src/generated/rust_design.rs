@@ -7,7 +7,7 @@
 pub trait Requirements {
     /// config_req1 は、要求 hozo.config.Requirement.CONFIG_REQ1: 設定のファイルがなければ、設定は、既定の値。診断は、返さない。
     ///
-    /// `sources` の既定の値のオーナーは、`main/spec/config.hozo`「形」の鍵 `sources`。
+    /// `sources` の既定の値のオーナーは、`plugins/language/spec/config.hozo`「形」の鍵 `sources`。
     /// 指している設計: hozo.config.load
     fn config_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req2 は、要求 hozo.config.Requirement.CONFIG_REQ2: `[hozo].sources` は、文字列の配列で、書いた並びが、そのまま、設定の `sources` になる。
@@ -269,7 +269,7 @@ pub trait Requirements {
     /// config_req36 は、要求 hozo.config.Requirement.CONFIG_REQ36: op `contracts` は、契約の名前空間を返す: 語彙を読むプラグイン（配線 `reading`）の、マニフェストの `contracts` に書いた
     /// 名前を、プラグインの順、書いた順に。
     ///
-    /// - 契約の名前空間と、その下の名前空間は、どの単位の対象にもならない（`main/spec/config.hozo` の `UnitTargetsAndIn`）:
+    /// - 契約の名前空間と、その下の名前空間は、どの単位の対象にもならない（`plugins/language/spec/config.hozo` の `UnitTargetsAndIn`）:
     ///   呼ぶ側が、その宣言を、渡さない（model `Declared`）。
     /// 指している設計: hozo.config.contracts
     fn config_req36(&self, t: &mut hozo_runtime::testing::Suite);

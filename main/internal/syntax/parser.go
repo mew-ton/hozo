@@ -268,7 +268,7 @@ func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorat
 		p.checkImplicitDecorator(d, implicit)
 		return d
 	}
-	p.fail(export, "export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar（ambient scalar も）、union、exception、classify）、デコレータの宣言の前だけで、宣言の頭の語の直前に書く（main/spec/grammar.hozo「ファイルと宣言」）")
+	p.fail(export, "export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar（ambient scalar も）、union、exception、classify）、デコレータの宣言の前だけで、宣言の頭の語の直前に書く（plugins/language/spec/grammar.hozo「ファイルと宣言」）")
 	return nil
 }
 
@@ -289,10 +289,10 @@ func (p *parser) parseDecl() ast.Decl {
 	switch p.tok().Kind {
 	case token.Namespace:
 		if len(decorators) > 0 {
-			p.fail(decorators[0].Span, "namespace にデコレータは付けられない（main/spec/grammar.hozo「決めたこと」）")
+			p.fail(decorators[0].Span, "namespace にデコレータは付けられない（plugins/language/spec/grammar.hozo「決めたこと」）")
 		}
 		if tag := firstDocApply(doc); tag != nil {
-			p.errorAt(tag.Span, "namespace にデコレータは付けられない（説明のコメントの中の、デコレータのタグも、同じ。main/spec/grammar.hozo「ドキュメンテーションコメント」）")
+			p.errorAt(tag.Span, "namespace にデコレータは付けられない（説明のコメントの中の、デコレータのタグも、同じ。plugins/language/spec/grammar.hozo「ドキュメンテーションコメント」）")
 		}
 		return p.parseNamespace(start, doc)
 	case token.Bind:
@@ -340,10 +340,10 @@ func (p *parser) parseDecl() ast.Decl {
 		}
 	}
 	if p.atContextual("condition") {
-		p.fail(p.tok().Span, "condition の宣言は書けない。両側に名前を付けた classify で書く（classify C of T { <成り立つ側>; <成り立たない側>; }。main/spec/grammar.hozo「classify」）")
+		p.fail(p.tok().Span, "condition の宣言は書けない。両側に名前を付けた classify で書く（classify C of T { <成り立つ側>; <成り立たない側>; }。plugins/language/spec/grammar.hozo「classify」）")
 	}
 	if doc != nil && len(decorators) == 0 {
-		p.fail(doc.Span, "付く先のないドキュメンテーションコメント（main/spec/grammar.hozo「決めたこと」）")
+		p.fail(doc.Span, "付く先のないドキュメンテーションコメント（plugins/language/spec/grammar.hozo「決めたこと」）")
 	}
 	p.failExpected("宣言")
 	return nil
@@ -365,11 +365,11 @@ func (p *parser) parseImplicit(start source.Offset, doc *ast.DocComment, decorat
 	o.Implicit, o.ImplicitSpan = true, implicit
 	for _, c := range o.Clauses {
 		if _, ok := c.(*ast.ThrowsClause); !ok {
-			p.errorAt(c.NodeSpan(), fmt.Sprintf("implicit fn %s に書ける節は throws だけ（reads、effects、calls は書けない。main/spec/grammar.hozo「op」）", o.Name.Name))
+			p.errorAt(c.NodeSpan(), fmt.Sprintf("implicit fn %s に書ける節は throws だけ（reads、effects、calls は書けない。plugins/language/spec/grammar.hozo「op」）", o.Name.Name))
 		}
 	}
 	if o.Body != nil {
-		p.errorAt(o.Body.Span, fmt.Sprintf("implicit fn %s は本体を持てない（本物は、プラグインのランタイムが持つ。main/spec/grammar.hozo「op」）", o.Name.Name))
+		p.errorAt(o.Body.Span, fmt.Sprintf("implicit fn %s は本体を持てない（本物は、プラグインのランタイムが持つ。plugins/language/spec/grammar.hozo「op」）", o.Name.Name))
 		o.Body = nil
 	}
 	return o
@@ -379,11 +379,11 @@ func (p *parser) checkImplicitDecorator(d *ast.DecoratorDecl, implicit source.Sp
 	d.Implicit = true
 	switch {
 	case !d.Fn || d.Alias != nil:
-		p.errorAt(implicit, "implicit を付けられるデコレータの宣言は decorator fn だけ（implicit decorator fn 名前(…); と書く。main/spec/grammar.hozo「decorator の宣言」）")
+		p.errorAt(implicit, "implicit を付けられるデコレータの宣言は decorator fn だけ（implicit decorator fn 名前(…); と書く。plugins/language/spec/grammar.hozo「decorator の宣言」）")
 	case d.Body != nil:
-		p.errorAt(d.Body.Span, "implicit decorator fn は本体を持てない（main/spec/grammar.hozo「decorator の宣言」）")
+		p.errorAt(d.Body.Span, "implicit decorator fn は本体を持てない（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 	case d.Wrapped != nil:
-		p.errorAt(d.Wrapped.Span, "implicit decorator fn は包んだ関数の引数を持てない（main/spec/grammar.hozo「decorator の宣言」）")
+		p.errorAt(d.Wrapped.Span, "implicit decorator fn は包んだ関数の引数を持てない（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 	}
 }
 
@@ -398,7 +398,7 @@ func (p *parser) parseImplicitRead(start source.Offset, doc *ast.DocComment, dec
 	}
 	switch p.tok().Kind {
 	case token.Reads, token.Throws, token.Effects, token.Catches, token.Calls:
-		p.fail(p.tok().Span, fmt.Sprintf("implicit read fn %s に %s の節は書けない（読む状態は、付けた先の read fn から引き継ぐ。main/spec/grammar.hozo「関数の宣言」）", r.Name.Name, p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("implicit read fn %s に %s の節は書けない（読む状態は、付けた先の read fn から引き継ぐ。plugins/language/spec/grammar.hozo「関数の宣言」）", r.Name.Name, p.tok().Text))
 	}
 	p.expect(token.Semicolon)
 	r.Span = p.spanFrom(start)
@@ -416,7 +416,7 @@ func (p *parser) parseImplicitEffect(start source.Offset, doc *ast.DocComment, d
 	}
 	switch p.tok().Kind {
 	case token.Reads, token.Effects, token.Catches, token.Calls:
-		p.fail(p.tok().Span, fmt.Sprintf("implicit effect fn %s に %s の節は書けない（宛先は、付けた先の effect fn から引き継ぐ。main/spec/grammar.hozo「関数の宣言」）", e.Name.Name, p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("implicit effect fn %s に %s の節は書けない（宛先は、付けた先の effect fn から引き継ぐ。plugins/language/spec/grammar.hozo「関数の宣言」）", e.Name.Name, p.tok().Text))
 	}
 	p.expect(token.Semicolon)
 	e.Span = p.spanFrom(start)
@@ -430,7 +430,7 @@ func (p *parser) expectFn(kind string) {
 	}
 	if p.atIdent() {
 		name := p.tok().Text
-		p.fail(p.tok().Span, fmt.Sprintf("%s %s(…) という書き方はなくなった。関数の宣言の頭は fn で、種類は、その前に書く（%s fn %s(…) と書く。main/spec/grammar.hozo「関数の宣言」）", kind, name, kind, name))
+		p.fail(p.tok().Span, fmt.Sprintf("%s %s(…) という書き方はなくなった。関数の宣言の頭は fn で、種類は、その前に書く（%s fn %s(…) と書く。plugins/language/spec/grammar.hozo「関数の宣言」）", kind, name, kind, name))
 	}
 	p.failExpected("fn（" + kind + " fn 名前(…) と書く）")
 }
@@ -438,13 +438,13 @@ func (p *parser) expectFn(kind string) {
 func (p *parser) failOldFnHead() {
 	op := p.tok().Span
 	if p.peek(1).Kind == token.Fn {
-		p.fail(op, "op fn とは書かない。種類を書かない fn が op（fn 名前(…) と書く。main/spec/grammar.hozo「関数の宣言」）")
+		p.fail(op, "op fn とは書かない。種類を書かない fn が op（fn 名前(…) と書く。plugins/language/spec/grammar.hozo「関数の宣言」）")
 	}
 	name := "名前"
 	if n := p.peek(1); n.Kind == token.Ident {
 		name = n.Text
 	}
-	p.fail(op, fmt.Sprintf("op %s(…) という書き方はなくなった。関数の宣言の頭は fn（fn %s(…) と書く。main/spec/grammar.hozo「関数の宣言」）", name, name))
+	p.fail(op, fmt.Sprintf("op %s(…) という書き方はなくなった。関数の宣言の頭は fn（fn %s(…) と書く。plugins/language/spec/grammar.hozo「関数の宣言」）", name, name))
 }
 
 // parseLeadingDoc は先頭の DocComment を読む（連続した場合は最後の 1 つ以外を誤りにする）。
@@ -452,7 +452,7 @@ func (p *parser) parseLeadingDoc() *ast.DocComment {
 	var doc *ast.DocComment
 	for p.at(token.DocComment) {
 		if doc != nil {
-			p.errorAt(doc.Span, "付く先のないドキュメンテーションコメント（main/spec/grammar.hozo「決めたこと」）")
+			p.errorAt(doc.Span, "付く先のないドキュメンテーションコメント（plugins/language/spec/grammar.hozo「決めたこと」）")
 		}
 		doc = p.parseDocComment(p.advance())
 	}
@@ -521,10 +521,10 @@ func (p *parser) parseDecorators() ([]*ast.Decorator, coreMarks) {
 			s := p.spanFrom(start)
 			slot := marks.slot(mark)
 			if *slot != nil {
-				p.fail(s, "@"+mark+" を二度書いている（main/spec/grammar.hozo「decorator の宣言」）")
+				p.fail(s, "@"+mark+" を二度書いている（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 			}
 			if !p.at(token.Decorator) && !p.atCoreMark() && !(p.at(token.Export) && p.peek(1).Kind == token.Decorator) {
-				p.fail(s, "@"+mark+" はデコレータの宣言の直前にだけ書ける（main/spec/grammar.hozo「decorator の宣言」）")
+				p.fail(s, "@"+mark+" はデコレータの宣言の直前にだけ書ける（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 			}
 			*slot = &s
 			continue
@@ -541,14 +541,14 @@ func (p *parser) parseDecorators() ([]*ast.Decorator, coreMarks) {
 
 func (p *parser) opMarks(marks coreMarks) *ast.ExternMark {
 	marks.each(func(mark string, span source.Span) {
-		p.errorAt(span, "@"+mark+" はデコレータの宣言の直前にだけ書ける（main/spec/grammar.hozo「decorator の宣言」）")
+		p.errorAt(span, "@"+mark+" はデコレータの宣言の直前にだけ書ける（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 	})
 	return marks.extern
 }
 
 func (p *parser) parseExternMark(start source.Offset, marks *coreMarks) {
 	if !p.at(token.LParen) {
-		p.fail(p.tok().Span, "@extern は、既存のコードの場所を、文字列一つで取る（@extern(\"legacy/orders.go:Save\") と書く。main/spec/grammar.hozo「op」）")
+		p.fail(p.tok().Span, "@extern は、既存のコードの場所を、文字列一つで取る（@extern(\"legacy/orders.go:Save\") と書く。plugins/language/spec/grammar.hozo「op」）")
 	}
 	p.advance()
 	if !p.at(token.String) {
@@ -558,13 +558,13 @@ func (p *parser) parseExternMark(start source.Offset, marks *coreMarks) {
 	p.expect(token.RParen)
 	m := &ast.ExternMark{Span: p.spanFrom(start), Value: lit.Str}
 	if marks.extern != nil {
-		p.fail(m.Span, "@extern を二度書いている（main/spec/grammar.hozo「op」）")
+		p.fail(m.Span, "@extern を二度書いている（plugins/language/spec/grammar.hozo「op」）")
 	}
 	if p.at(token.At) && !p.atCoreMark() {
-		p.fail(p.tok().Span, "デコレータの適用は、@extern の前に書く（main/spec/grammar.hozo「op」）")
+		p.fail(p.tok().Span, "デコレータの適用は、@extern の前に書く（plugins/language/spec/grammar.hozo「op」）")
 	}
 	if !p.at(token.Fn) && !(p.at(token.Export) && p.peek(1).Kind == token.Fn) {
-		p.fail(m.Span, "@extern は op の宣言（fn か export fn）の直前にだけ書ける（デコレータの適用は、その前に書く。main/spec/grammar.hozo「op」）")
+		p.fail(m.Span, "@extern は op の宣言（fn か export fn）の直前にだけ書ける（デコレータの適用は、その前に書く。plugins/language/spec/grammar.hozo「op」）")
 	}
 	marks.extern = m
 }
@@ -586,7 +586,7 @@ func (p *parser) parseArgs() []*ast.Arg {
 		if a.Name != nil {
 			named = true
 		} else if named {
-			p.errorAt(a.Span, "名前で渡す引数の後ろに位置で渡す引数は書けない（main/spec/grammar.hozo「決めたこと」）")
+			p.errorAt(a.Span, "名前で渡す引数の後ろに位置で渡す引数は書けない（plugins/language/spec/grammar.hozo「決めたこと」）")
 		}
 		args = append(args, a)
 		if !p.got(token.Comma) {
@@ -688,7 +688,7 @@ func (p *parser) parseModel(start source.Offset, doc *ast.DocComment, decorators
 	p.expect(token.Model)
 	m := &ast.ModelDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
 	if p.atContextual("is") {
-		p.fail(p.tok().Span, fmt.Sprintf("model %s is ... omit ... は書けない。model %s extends 元の model { override フィールド: never; } と書く（main/spec/grammar.hozo「model」）", m.Name.Name, m.Name.Name))
+		p.fail(p.tok().Span, fmt.Sprintf("model %s is ... omit ... は書けない。model %s extends 元の model { override フィールド: never; } と書く（plugins/language/spec/grammar.hozo「model」）", m.Name.Name, m.Name.Name))
 	}
 	if p.got(token.Extends) {
 		base := p.parseQualifiedName()
@@ -702,7 +702,7 @@ func (p *parser) parseModel(start source.Offset, doc *ast.DocComment, decorators
 	}
 	m.Body = p.parseModelBody(indexDeclared)
 	if idx := m.Body.Index; idx != nil && m.Extends != nil {
-		p.errorAt(idx.Span, "extends を持つ model に、インデックスは書けない（インデックスの model は、継承できない。main/spec/grammar.hozo「model」）")
+		p.errorAt(idx.Span, "extends を持つ model に、インデックスは書けない（インデックスの model は、継承できない。plugins/language/spec/grammar.hozo「model」）")
 	}
 	m.Span = p.spanFrom(start)
 	return m
@@ -731,15 +731,15 @@ func (p *parser) parseModelBody(place indexPlace) *ast.ModelBody {
 		switch {
 		case idx == nil:
 		case place == indexInline:
-			p.errorAt(idx.Span, "その場で書く model に、インデックスは書けない。インデックスの model は、名前を付けて宣言する（main/spec/grammar.hozo「model」）")
+			p.errorAt(idx.Span, "その場で書く model に、インデックスは書けない。インデックスの model は、名前を付けて宣言する（plugins/language/spec/grammar.hozo「model」）")
 		case body.Index != nil:
-			p.errorAt(idx.Span, "インデックスは、一つの model に一つだけ（main/spec/grammar.hozo「model」）")
+			p.errorAt(idx.Span, "インデックスは、一つの model に一つだけ（plugins/language/spec/grammar.hozo「model」）")
 		default:
 			body.Index = idx
 		}
 		if !mixed && body.Index != nil && len(body.Fields)+len(body.Overrides) > 0 {
 			mixed = true
-			p.errorAt(body.Index.Span, "インデックスと、フィールドは、一つの model に混ぜられない。本体は、フィールドの並びか、インデックス一つ（main/spec/grammar.hozo「model」）")
+			p.errorAt(body.Index.Span, "インデックスと、フィールドは、一つの model に混ぜられない。本体は、フィールドの並びか、インデックス一つ（plugins/language/spec/grammar.hozo「model」）")
 		}
 	})
 	p.expect(token.RBrace)
@@ -769,14 +769,14 @@ func (p *parser) parseMember() (*ast.Field, *ast.Override, *ast.Index) {
 	decorators = docDecorators(doc, decorators)
 	// parseDecorators は直後が decorator なら核の印を通すが、ここではフィールド名として扱う。
 	marks.each(func(mark string, span source.Span) {
-		p.fail(span, "@"+mark+" はデコレータの宣言の直前にだけ書ける（main/spec/grammar.hozo「decorator の宣言」）")
+		p.fail(span, "@"+mark+" はデコレータの宣言の直前にだけ書ける（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 	})
 	if doc != nil && p.at(token.RBrace) {
-		p.fail(doc.Span, "付く先のないドキュメンテーションコメント（main/spec/grammar.hozo「決めたこと」）")
+		p.fail(doc.Span, "付く先のないドキュメンテーションコメント（plugins/language/spec/grammar.hozo「決めたこと」）")
 	}
 	if p.at(token.LBracket) {
 		if doc != nil || len(decorators) > 0 {
-			p.errorAt(p.tok().Span, "インデックスには、デコレータも、説明も、付けられない。model の宣言に付ける（main/spec/grammar.hozo「model」）")
+			p.errorAt(p.tok().Span, "インデックスには、デコレータも、説明も、付けられない。model の宣言に付ける（plugins/language/spec/grammar.hozo「model」）")
 		}
 		p.advance()
 		idx := &ast.Index{Name: p.parseFieldName()}
@@ -818,7 +818,7 @@ func (p *parser) parseMember() (*ast.Field, *ast.Override, *ast.Index) {
 }
 
 func (p *parser) failFieldDefault(name ast.Ident) {
-	p.fail(p.tok().Span, fmt.Sprintf("フィールド %s に既定値は書けない。値がないときに何を入れるかは、境界のデコレータで言う（@http.default(値)、@cli.default(値)。main/spec/grammar.hozo「model」）", name.Name))
+	p.fail(p.tok().Span, fmt.Sprintf("フィールド %s に既定値は書けない。値がないときに何を入れるかは、境界のデコレータで言う（@http.default(値)、@cli.default(値)。plugins/language/spec/grammar.hozo「model」）", name.Name))
 }
 
 func (p *parser) parseScalar(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ScalarDecl {
@@ -854,11 +854,11 @@ func (p *parser) parseUnion(start source.Offset, doc *ast.DocComment, decorators
 func (p *parser) parseUnionMember() *ast.UnionMember {
 	m := &ast.UnionMember{Doc: p.parseLeadingDoc()}
 	if tag := firstDocApply(m.Doc); tag != nil {
-		p.errorAt(tag.Span, "union のアームにデコレータは付けられない（説明のコメントの中の、デコレータのタグも、同じ。main/spec/grammar.hozo「ドキュメンテーションコメント」）")
+		p.errorAt(tag.Span, "union のアームにデコレータは付けられない（説明のコメントの中の、デコレータのタグも、同じ。plugins/language/spec/grammar.hozo「ドキュメンテーションコメント」）")
 	}
 	start := p.tok().Span.Start
 	if m.Doc != nil && p.at(token.RBrace) {
-		p.fail(m.Doc.Span, "付く先のないドキュメンテーションコメント（main/spec/grammar.hozo「決めたこと」）")
+		p.fail(m.Doc.Span, "付く先のないドキュメンテーションコメント（plugins/language/spec/grammar.hozo「決めたこと」）")
 	}
 	if p.atIdent() && p.peek(1).Kind == token.Colon {
 		arm := p.parseIdent()
@@ -906,17 +906,17 @@ func (p *parser) parseException(start source.Offset, doc *ast.DocComment, decora
 		open := p.tok().Span
 		e.Params = p.parseOpParams()
 		if len(e.Params) == 0 {
-			p.errorAt(source.Span{File: open.File, Start: open.Start, End: p.prevEnd()}, fmt.Sprintf("引数のない例外は括弧を書かない（exception %s; と書く。main/spec/grammar.hozo「exception / effect / read」）", e.Name.Name))
+			p.errorAt(source.Span{File: open.File, Start: open.Start, End: p.prevEnd()}, fmt.Sprintf("引数のない例外は括弧を書かない（exception %s; と書く。plugins/language/spec/grammar.hozo「exception / effect / read」）", e.Name.Name))
 		}
 	}
 	if p.at(token.Colon) {
 		colon := p.advance().Span
 		if p.at(token.LBrace) {
-			p.fail(p.tok().Span, fmt.Sprintf("例外の形には、その場で書く model は書けない。model を宣言して、その名前を書く（exception %s: T { return …; }。main/spec/grammar.hozo「exception / effect / read」）", e.Name.Name))
+			p.fail(p.tok().Span, fmt.Sprintf("例外の形には、その場で書く model は書けない。model を宣言して、その名前を書く（exception %s: T { return …; }。plugins/language/spec/grammar.hozo「exception / effect / read」）", e.Name.Name))
 		}
 		e.Shape = p.parseType()
 		if !p.at(token.LBrace) {
-			p.fail(colon, fmt.Sprintf("exception %s: T; という書き方はなくなった。運ぶ値は引数で書く（exception %s(value: T);）か、形の値を作る本体を書く（exception %s: T { return …; }。main/spec/grammar.hozo「exception / effect / read」）", e.Name.Name, e.Name.Name, e.Name.Name))
+			p.fail(colon, fmt.Sprintf("exception %s: T; という書き方はなくなった。運ぶ値は引数で書く（exception %s(value: T);）か、形の値を作る本体を書く（exception %s: T { return …; }。plugins/language/spec/grammar.hozo「exception / effect / read」）", e.Name.Name, e.Name.Name, e.Name.Name))
 		}
 		e.Body = p.parseBlock()
 		e.Span = p.spanFrom(start)
@@ -933,7 +933,7 @@ func (p *parser) parseAmbient(start source.Offset, doc *ast.DocComment, decorato
 	p.expect(token.Colon)
 	a.Type = p.parseType()
 	if p.at(token.Assign) {
-		p.fail(p.tok().Span, fmt.Sprintf("ambient %s に、値は書けない。値は、実装が与える（main/spec/grammar.hozo「ambient」）", a.Name.Name))
+		p.fail(p.tok().Span, fmt.Sprintf("ambient %s に、値は書けない。値は、実装が与える（plugins/language/spec/grammar.hozo「ambient」）", a.Name.Name))
 	}
 	p.expect(token.Semicolon)
 	a.Span = p.spanFrom(start)
@@ -946,7 +946,7 @@ func (p *parser) parseFnType(head string) *ast.ReturnType {
 		switch p.tok().Kind {
 		case token.Throws, token.Reads, token.Effects, token.Calls:
 			clause := p.tok().Text
-			p.fail(p.tok().Span, fmt.Sprintf("「)」の後ろに、戻り値か節を書くなら、「:」で始める（%s(…): %s … と書く。main/spec/grammar.hozo「関数の宣言」）", head, clause))
+			p.fail(p.tok().Span, fmt.Sprintf("「)」の後ろに、戻り値か節を書くなら、「:」で始める（%s(…): %s … と書く。plugins/language/spec/grammar.hozo「関数の宣言」）", head, clause))
 		}
 		return nil
 	}
@@ -955,7 +955,7 @@ func (p *parser) parseFnType(head string) *ast.ReturnType {
 	case token.Throws, token.Reads, token.Effects, token.Calls, token.Catches, token.On:
 		return nil
 	case token.Semicolon, token.LBrace:
-		p.fail(colon, fmt.Sprintf("「:」の後ろに、戻り値か節が要る。何も書かないなら、「:」も書かない（%s(…); か %s(…) { … } と書く。main/spec/grammar.hozo「関数の宣言」）", head, head))
+		p.fail(colon, fmt.Sprintf("「:」の後ろに、戻り値か節が要る。何も書かないなら、「:」も書かない（%s(…); か %s(…) { … } と書く。plugins/language/spec/grammar.hozo「関数の宣言」）", head, head))
 	}
 	p.noOnType = true
 	defer func() { p.noOnType = false }()
@@ -969,11 +969,11 @@ func (p *parser) failStateTouchingClause(kind, name, want string) {
 			return // effect fn は effects の前に throws を書ける
 		}
 		if kind == "effect" {
-			p.fail(p.tok().Span, fmt.Sprintf("effect fn %s に %s の節は書けない（効果に書ける節は、throws と effects。main/spec/grammar.hozo「関数の宣言」）", name, p.tok().Text))
+			p.fail(p.tok().Span, fmt.Sprintf("effect fn %s に %s の節は書けない（効果に書ける節は、throws と effects。plugins/language/spec/grammar.hozo「関数の宣言」）", name, p.tok().Text))
 		}
-		p.fail(p.tok().Span, fmt.Sprintf("read fn %s に %s の節は書けない（read は、例外を投げない。main/spec/check.hozo「状態に触れるもの」）", name, p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("read fn %s に %s の節は書けない（read は、例外を投げない。plugins/language/spec/check.hozo「状態に触れるもの」）", name, p.tok().Text))
 	case token.On:
-		p.fail(p.tok().Span, fmt.Sprintf("%s fn %s(…) on … という書き方はなくなった。状態との関係は、%s で書く（%s fn %s(…): … %s … と書く。main/spec/grammar.hozo「exception / effect / read」）", kind, name, want, kind, name, want))
+		p.fail(p.tok().Span, fmt.Sprintf("%s fn %s(…) on … という書き方はなくなった。状態との関係は、%s で書く（%s fn %s(…): … %s … と書く。plugins/language/spec/grammar.hozo「exception / effect / read」）", kind, name, want, kind, name, want))
 	}
 }
 
@@ -983,7 +983,7 @@ func (p *parser) parseEffect(start source.Offset, doc *ast.DocComment, decorator
 	p.expectFn("effect")
 	e := &ast.EffectDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
 	if !p.at(token.LParen) {
-		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の名前の後ろに、引数の括弧が要る（引数がなくても effect fn %s(): effects … と書く。main/spec/grammar.hozo「exception / effect / read」）", e.Name.Name, e.Name.Name))
+		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の名前の後ろに、引数の括弧が要る（引数がなくても effect fn %s(): effects … と書く。plugins/language/spec/grammar.hozo「exception / effect / read」）", e.Name.Name, e.Name.Name))
 	}
 	e.Params = p.parseOpParams()
 	p.failStateTouchingClause("effect", e.Name.Name, "effects")
@@ -997,7 +997,7 @@ func (p *parser) parseEffect(start source.Offset, doc *ast.DocComment, decorator
 	}
 	p.advance()
 	if p.atName() && p.peek(1).Kind == token.Colon {
-		p.fail(p.peek(1).Span, "状態の遷移を、宛先の後ろの「:」で書く形はなくなった。as で書く（effects C as A -> B と書く。main/spec/grammar.hozo「exception / effect / read」）")
+		p.fail(p.peek(1).Span, "状態の遷移を、宛先の後ろの「:」で書く形はなくなった。as で書く（effects C as A -> B と書く。plugins/language/spec/grammar.hozo「exception / effect / read」）")
 	}
 	if p.atTransitionTarget() {
 		e.Transition = p.parseTransition()
@@ -1009,10 +1009,10 @@ func (p *parser) parseEffect(start source.Offset, doc *ast.DocComment, decorator
 		}
 	}
 	if p.at(token.Comma) {
-		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の宛先は、一つだけ（main/spec/grammar.hozo「exception / effect / read」）", e.Name.Name))
+		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の宛先は、一つだけ（plugins/language/spec/grammar.hozo「exception / effect / read」）", e.Name.Name))
 	}
 	if p.at(token.Throws) {
-		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws は、effects の前に書く（effect fn %s(…): throws E effects 宛先; と書く。main/spec/grammar.hozo「関数の宣言」）", e.Name.Name, e.Name.Name))
+		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws は、effects の前に書く（effect fn %s(…): throws E effects 宛先; と書く。plugins/language/spec/grammar.hozo「関数の宣言」）", e.Name.Name, e.Name.Name))
 	}
 	p.expect(token.Semicolon)
 	e.Span = p.spanFrom(start)
@@ -1025,9 +1025,9 @@ func (p *parser) parseEffectThrows(name string) *ast.ThrowsClause {
 	c.Span = p.spanFrom(start)
 	switch p.tok().Kind {
 	case token.Prevents, token.Keeps:
-		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws に、%s の節は書けない（効果が例外を投げたとき、その効果は、いつも、起きていない。main/spec/check.hozo「状態に触れるもの」）", name, p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws に、%s の節は書けない（効果が例外を投げたとき、その効果は、いつも、起きていない。plugins/language/spec/check.hozo「状態に触れるもの」）", name, p.tok().Text))
 	case token.Throws:
-		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws は、一つだけ（例外は「,」で並べる: throws A, B。main/spec/grammar.hozo「関数の宣言」）", name))
+		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws は、一つだけ（例外は「,」で並べる: throws A, B。plugins/language/spec/grammar.hozo「関数の宣言」）", name))
 	}
 	return c
 }
@@ -1048,7 +1048,7 @@ func (p *parser) atTransitionTarget() bool {
 }
 
 func (p *parser) parseRowClause() *ast.RowClause {
-	const removed = "行の遷移の、前のケースは、行の引数の型で言い（order: Order on C.A | C.B）、as には、後のケースだけを書く（effects s.put as C.D。main/spec/grammar.hozo「exception / effect / read」）"
+	const removed = "行の遷移の、前のケースは、行の引数の型で言い（order: Order on C.A | C.B）、as には、後のケースだけを書く（effects s.put as C.D。plugins/language/spec/grammar.hozo「exception / effect / read」）"
 	start := p.tok().Span.Start
 	r := &ast.RowClause{AsSpan: p.expect(token.As).Span}
 	afterStart := p.tok().Span.Start
@@ -1074,7 +1074,7 @@ func (p *parser) parseRowClause() *ast.RowClause {
 
 func (p *parser) parseRowCase() ast.QualifiedName {
 	if p.atIdent() {
-		p.fail(p.tok().Span, fmt.Sprintf("行の遷移のケースは、分類の名前から書く（<分類>.%s。main/spec/grammar.hozo「exception / effect / read」）", p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("行の遷移のケースは、分類の名前から書く（<分類>.%s。plugins/language/spec/grammar.hozo「exception / effect / read」）", p.tok().Text))
 	}
 	if !p.at(token.QualifiedName) {
 		p.failExpected("行の遷移のケース（<分類>.<ケース> か、else）")
@@ -1088,7 +1088,7 @@ func (p *parser) parseRead(start source.Offset, doc *ast.DocComment, decorators 
 	p.expectFn("read")
 	r := &ast.ReadDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
 	if !p.at(token.LParen) {
-		p.fail(p.tok().Span, fmt.Sprintf("read fn %s の名前の後ろに、引数の括弧が要る（read fn %s(…): T reads 状態; と書く。main/spec/grammar.hozo「exception / effect / read」）", r.Name.Name, r.Name.Name))
+		p.fail(p.tok().Span, fmt.Sprintf("read fn %s の名前の後ろに、引数の括弧が要る（read fn %s(…): T reads 状態; と書く。plugins/language/spec/grammar.hozo「exception / effect / read」）", r.Name.Name, r.Name.Name))
 	}
 	r.Params = p.parseOpParams()
 	p.failStateTouchingClause("read", r.Name.Name, "reads")
@@ -1106,7 +1106,7 @@ func (p *parser) parseRead(start source.Offset, doc *ast.DocComment, decorators 
 	}
 	r.On = p.parseQualifiedName()
 	if p.at(token.Comma) {
-		p.fail(p.tok().Span, fmt.Sprintf("read fn %s が読む状態は、一つだけ（main/spec/grammar.hozo「exception / effect / read」）", r.Name.Name))
+		p.fail(p.tok().Span, fmt.Sprintf("read fn %s が読む状態は、一つだけ（plugins/language/spec/grammar.hozo「exception / effect / read」）", r.Name.Name))
 	}
 	p.expect(token.Semicolon)
 	r.Span = p.spanFrom(start)
@@ -1144,7 +1144,7 @@ func (p *parser) parseCaseList(what, example, section string) []ast.Ident {
 	cases := []ast.Ident{p.parseIdent()}
 	for {
 		if p.at(token.Pipe) {
-			p.errorAt(p.tok().Span, fmt.Sprintf("%sの並びの区切りは「,」で、「|」ではない（%s と書く。main/spec/grammar.hozo「%s」）", what, example, section))
+			p.errorAt(p.tok().Span, fmt.Sprintf("%sの並びの区切りは「,」で、「|」ではない（%s と書く。plugins/language/spec/grammar.hozo「%s」）", what, example, section))
 			p.advance()
 		} else if !p.got(token.Comma) {
 			return cases
@@ -1185,7 +1185,7 @@ func (p *parser) parseClassify(start source.Offset, doc *ast.DocComment, decorat
 	if p.atTypeWord(token.NeverName) {
 		c.Never, c.NeverSpan = true, p.advance().Span
 		if p.at(token.Comma) {
-			p.fail(p.tok().Span, "never は、ほかの対象と並べられない（対象のない分類は of never だけ。main/spec/grammar.hozo「classify」）")
+			p.fail(p.tok().Span, "never は、ほかの対象と並べられない（対象のない分類は of never だけ。plugins/language/spec/grammar.hozo「classify」）")
 		}
 	} else if p.at(token.Any) && p.peek(1).Kind == token.Exception {
 		start := p.advance().Span.Start
@@ -1207,15 +1207,15 @@ func (p *parser) parseClassifyCase() *ast.ClassifyCase {
 	c := &ast.ClassifyCase{Doc: p.parseLeadingDoc()}
 	start := p.tok().Span.Start
 	if c.Doc != nil && p.at(token.RBrace) {
-		p.fail(c.Doc.Span, "付く先のないドキュメンテーションコメント（main/spec/grammar.hozo「決めたこと」）")
+		p.fail(c.Doc.Span, "付く先のないドキュメンテーションコメント（plugins/language/spec/grammar.hozo「決めたこと」）")
 	}
 	c.Decorators, _ = p.parseDecorators()
 	c.Decorators = docDecorators(c.Doc, c.Decorators)
 	if p.at(token.DocComment) {
-		p.fail(p.tok().Span, "ドキュメンテーションコメントは、デコレータより上に書く（main/spec/grammar.hozo「ファイルと宣言」）")
+		p.fail(p.tok().Span, "ドキュメンテーションコメントは、デコレータより上に書く（plugins/language/spec/grammar.hozo「ファイルと宣言」）")
 	}
 	if p.at(token.Default) {
-		p.fail(p.tok().Span, "名前のないケース default は書けない。ケースには名前を付ける（値がない側や、union の残りのアームなら <名前>: <対象> as else;。仕様が使わない場合は、宣言しない。main/spec/grammar.hozo「classify」）")
+		p.fail(p.tok().Span, "名前のないケース default は書けない。ケースには名前を付ける（値がない側や、union の残りのアームなら <名前>: <対象> as else;。仕様が使わない場合は、宣言しない。plugins/language/spec/grammar.hozo「classify」）")
 	}
 	c.Name = p.parseIdent()
 	if p.got(token.Colon) {
@@ -1240,7 +1240,7 @@ func (p *parser) parseCaseTyping() *ast.CaseTyping {
 		case p.at(token.Else):
 			t.Else, t.ElseSpan = true, p.advance().Span
 		case p.at(token.None):
-			p.fail(p.tok().Span, "例外の分類のケースに、as none は書けない（受けた例外に、「値がない」は、ない。main/spec/grammar.hozo「classify」）")
+			p.fail(p.tok().Span, "例外の分類のケースに、as none は書けない（受けた例外に、「値がない」は、ない。plugins/language/spec/grammar.hozo「classify」）")
 		default:
 			t.Exceptions = append(t.Exceptions, p.parseQualifiedName())
 			for p.got(token.Pipe) {
@@ -1291,7 +1291,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 		d.Hint, d.HintSpan = true, *marks.hint
 	}
 	if marks.external != nil {
-		p.errorAt(*marks.external, "@external はなくなった。fn の外で起きる例外は、節 outer throws で書く（decorator fn "+d.Name.Name+"(…): outer throws …。境界の入口なら、印 @entry を付ける。main/spec/grammar.hozo「decorator の宣言」）")
+		p.errorAt(*marks.external, "@external はなくなった。fn の外で起きる例外は、節 outer throws で書く（decorator fn "+d.Name.Name+"(…): outer throws …。境界の入口なら、印 @entry を付ける。plugins/language/spec/grammar.hozo「decorator の宣言」）")
 	}
 	outerOld := func() {
 		if marks.external == nil {
@@ -1310,12 +1310,12 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 	d.Fakeable = marks.fakeable != nil
 	if p.at(token.Assign) {
 		if d.Fn {
-			p.errorAt(d.FnSpan, "名前付きのデコレータに fn は書かない（decorator 名前 = 元(…); と書く。main/spec/grammar.hozo「decorator の宣言」）")
+			p.errorAt(d.FnSpan, "名前付きのデコレータに fn は書かない（decorator 名前 = 元(…); と書く。plugins/language/spec/grammar.hozo「decorator の宣言」）")
 			d.Fn, d.FnSpan = false, source.Span{}
 		}
 		for _, mark := range decoratorMarks {
 			if sp := *marks.slot(mark); sp != nil {
-				p.errorAt(*sp, "名前付きのデコレータに @"+mark+" は付けられない（main/spec/grammar.hozo「decorator の宣言」）")
+				p.errorAt(*sp, "名前付きのデコレータに @"+mark+" は付けられない（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 			}
 		}
 		d.Entry, d.EntrySpan, d.Hint, d.HintSpan, d.Fakeable = false, source.Span{}, false, source.Span{}, false
@@ -1331,7 +1331,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 	name := d.Name.Name
 	if d.Fn {
 		if !p.at(token.LParen) {
-			p.fail(p.tok().Span, fmt.Sprintf("decorator fn の引数の「(」が要る。引数がなくても書く（decorator fn %s() と書く。main/spec/grammar.hozo「decorator の宣言」）", name))
+			p.fail(p.tok().Span, fmt.Sprintf("decorator fn の引数の「(」が要る。引数がなくても書く（decorator fn %s() と書く。plugins/language/spec/grammar.hozo「decorator の宣言」）", name))
 		}
 		d.Params, d.Wrapped = p.parseParams(true)
 		p.parseDecoratorFnTail(d)
@@ -1340,14 +1340,14 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 		return d
 	}
 	if d.Entry {
-		p.errorAt(d.EntrySpan, "@entry を付けられるのは、関数に付けるデコレータ（decorator fn "+d.Name.Name+"(…)）だけ（main/spec/grammar.hozo「decorator の宣言」）")
+		p.errorAt(d.EntrySpan, "@entry を付けられるのは、関数に付けるデコレータ（decorator fn "+d.Name.Name+"(…)）だけ（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 		d.Entry, d.EntrySpan = false, source.Span{}
 	}
 	if p.at(token.LParen) {
 		d.Params, _ = p.parseParams(false)
 	}
 	if !p.at(token.For) {
-		p.errorAt(d.Name.Span, fmt.Sprintf("付ける先を書かない decorator %s … という書き方はなくなった。関数に付けるデコレータは decorator fn %s(…) と書き、そのほかは for で付ける先を書く（main/spec/grammar.hozo「decorator の宣言」）", name, name))
+		p.errorAt(d.Name.Span, fmt.Sprintf("付ける先を書かない decorator %s … という書き方はなくなった。関数に付けるデコレータは decorator fn %s(…) と書き、そのほかは for で付ける先を書く（plugins/language/spec/grammar.hozo「decorator の宣言」）", name, name))
 		d.Fn = true
 		p.parseOldDecoratorClauses(d)
 		outerOld()
@@ -1359,7 +1359,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 	d.For = append(d.For, p.parseTarget())
 	for {
 		if p.at(token.Pipe) {
-			p.errorAt(p.tok().Span, "for の対象の並びの区切りは「,」で、「|」ではない（for model, state, op と書く。main/spec/grammar.hozo「decorator の宣言」）")
+			p.errorAt(p.tok().Span, "for の対象の並びの区切りは「,」で、「|」ではない（for model, state, op と書く。plugins/language/spec/grammar.hozo「decorator の宣言」）")
 			p.advance()
 		} else if !p.got(token.Comma) {
 			break
@@ -1367,7 +1367,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 		d.For = append(d.For, p.parseTarget())
 	}
 	if len(d.For) == 1 && d.For[0] != nil && d.For[0].Kind == ast.TargetOp {
-		p.errorAt(p.spanFrom(forSpan.Start), fmt.Sprintf("decorator %s for op … という書き方はなくなった。関数に付けるデコレータは decorator fn %s(…) と書く（節は「:」の後ろ。main/spec/grammar.hozo「decorator の宣言」）", name, name))
+		p.errorAt(p.spanFrom(forSpan.Start), fmt.Sprintf("decorator %s for op … という書き方はなくなった。関数に付けるデコレータは decorator fn %s(…) と書く（節は「:」の後ろ。plugins/language/spec/grammar.hozo「decorator の宣言」）", name, name))
 		d.Fn, d.For = true, nil
 		if p.at(token.Colon) && p.peek(1).Kind == token.Ident && p.peek(1).Text == "implicit" && p.peek(2).Kind == token.Calls {
 			p.advance()
@@ -1379,7 +1379,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 		return d
 	}
 	if p.atOuterThrows() {
-		p.fail(p.tok().Span, fmt.Sprintf("for で付ける先を書いたデコレータは、節も本体も持てない。節と本体を書けるのは、関数に付けるデコレータ（decorator fn %s(…): 節 { … }）だけ（main/spec/grammar.hozo「decorator の宣言」）", name))
+		p.fail(p.tok().Span, fmt.Sprintf("for で付ける先を書いたデコレータは、節も本体も持てない。節と本体を書けるのは、関数に付けるデコレータ（decorator fn %s(…): 節 { … }）だけ（plugins/language/spec/grammar.hozo「decorator の宣言」）", name))
 	}
 	if p.at(token.Colon) && p.peek(1).Kind == token.Ident && p.peek(1).Text == "implicit" && p.peek(2).Kind == token.Calls {
 		p.advance()
@@ -1389,7 +1389,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 	}
 	switch p.tok().Kind {
 	case token.Throws, token.Catches, token.Reads, token.Effects, token.Colon, token.LBrace:
-		p.fail(p.tok().Span, fmt.Sprintf("for で付ける先を書いたデコレータは、節も本体も持てない（書ける節は : implicit calls … だけ）。節と本体を書けるのは、関数に付けるデコレータ（decorator fn %s(…): 節 { … }）だけ（main/spec/grammar.hozo「decorator の宣言」）", name))
+		p.fail(p.tok().Span, fmt.Sprintf("for で付ける先を書いたデコレータは、節も本体も持てない（書ける節は : implicit calls … だけ）。節と本体を書けるのは、関数に付けるデコレータ（decorator fn %s(…): 節 { … }）だけ（plugins/language/spec/grammar.hozo「decorator の宣言」）", name))
 	}
 	p.expect(token.Semicolon)
 	d.Span = p.spanFrom(start)
@@ -1411,14 +1411,14 @@ func (p *parser) parseDecoratorFnTail(d *ast.DecoratorDecl) {
 		if !atClause() {
 			switch p.tok().Kind {
 			case token.Semicolon, token.LBrace:
-				p.fail(colon, fmt.Sprintf("「:」の後ろに、節が要る。何も書かないなら、「:」も書かない（decorator fn %s(…); か decorator fn %s(…) { … } と書く。main/spec/grammar.hozo「decorator の宣言」）", name, name))
+				p.fail(colon, fmt.Sprintf("「:」の後ろに、節が要る。何も書かないなら、「:」も書かない（decorator fn %s(…); か decorator fn %s(…) { … } と書く。plugins/language/spec/grammar.hozo「decorator の宣言」）", name, name))
 			}
-			p.fail(p.tok().Span, "decorator fn に、戻り値は書かない。「:」の後ろは、節（throws / outer throws / catches / reads / effects）だけ（包んだ op の結果が、そのまま返る。main/spec/grammar.hozo「decorator の宣言」）")
+			p.fail(p.tok().Span, "decorator fn に、戻り値は書かない。「:」の後ろは、節（throws / outer throws / catches / reads / effects）だけ（包んだ op の結果が、そのまま返る。plugins/language/spec/grammar.hozo「decorator の宣言」）")
 		}
 	case atClause():
-		p.fail(p.tok().Span, fmt.Sprintf("「)」の後ろに、節を書くなら、「:」で始める（decorator fn %s(…): %s … と書く。main/spec/grammar.hozo「decorator の宣言」）", name, p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("「)」の後ろに、節を書くなら、「:」で始める（decorator fn %s(…): %s … と書く。plugins/language/spec/grammar.hozo「decorator の宣言」）", name, p.tok().Text))
 	case p.at(token.For):
-		p.fail(p.tok().Span, "decorator fn に for は書かない。fn が、付ける先（op）を言う（main/spec/grammar.hozo「decorator の宣言」）")
+		p.fail(p.tok().Span, "decorator fn に for は書かない。fn が、付ける先（op）を言う（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 	}
 	p.parseOldDecoratorClauses(d)
 	switch p.tok().Kind {
@@ -1427,7 +1427,7 @@ func (p *parser) parseDecoratorFnTail(d *ast.DecoratorDecl) {
 	case token.LBrace:
 		d.Body = p.parseBlock()
 	case token.For:
-		p.fail(p.tok().Span, "decorator fn に for は書かない。fn が、付ける先（op）を言う（main/spec/grammar.hozo「decorator の宣言」）")
+		p.fail(p.tok().Span, "decorator fn に for は書かない。fn が、付ける先（op）を言う（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 	default:
 		p.failExpected("「;」かデコレータの本体の「{」")
 	}
@@ -1485,11 +1485,11 @@ func (p *parser) parseParams(fnParams bool) ([]*ast.Param, *ast.WrappedParam) {
 			fnSpan := p.advance().Span
 			switch {
 			case !fnParams:
-				p.fail(fnSpan, "for で付ける先を書いたデコレータは、包んだ関数の引数（"+param.Name.Name+": fn）を持てない。持てるのは、本体のある、関数に付けるデコレータ（decorator fn 名前("+param.Name.Name+": fn) { … }）だけ（main/spec/grammar.hozo「デコレータの本体」）")
+				p.fail(fnSpan, "for で付ける先を書いたデコレータは、包んだ関数の引数（"+param.Name.Name+": fn）を持てない。持てるのは、本体のある、関数に付けるデコレータ（decorator fn 名前("+param.Name.Name+": fn) { … }）だけ（plugins/language/spec/grammar.hozo「デコレータの本体」）")
 			case param.Rest || !first:
-				p.fail(fnSpan, "包んだ関数の引数（"+param.Name.Name+": fn）は、decorator fn の、最初の引数に、一つだけ書ける（main/spec/grammar.hozo「デコレータの本体」）")
+				p.fail(fnSpan, "包んだ関数の引数（"+param.Name.Name+": fn）は、decorator fn の、最初の引数に、一つだけ書ける（plugins/language/spec/grammar.hozo「デコレータの本体」）")
 			case p.at(token.Question) || p.at(token.LBracket):
-				p.fail(p.tok().Span, "包んだ関数の引数の型 fn に、? も [] も付けられない（main/spec/grammar.hozo「デコレータの本体」）")
+				p.fail(p.tok().Span, "包んだ関数の引数の型 fn に、? も [] も付けられない（plugins/language/spec/grammar.hozo「デコレータの本体」）")
 			}
 			wrapped = &ast.WrappedParam{Span: p.spanFrom(start), Name: param.Name, FnSpan: fnSpan}
 			first = false
@@ -1509,7 +1509,7 @@ func (p *parser) parseParams(fnParams bool) ([]*ast.Param, *ast.WrappedParam) {
 			break
 		}
 		if param.Rest {
-			p.fail(param.Span, fmt.Sprintf("残りの引数 ...%s は引数の並びの最後に一つだけ書ける（main/spec/grammar.hozo「decorator の宣言」）", param.Name.Name))
+			p.fail(param.Span, fmt.Sprintf("残りの引数 ...%s は引数の並びの最後に一つだけ書ける（plugins/language/spec/grammar.hozo「decorator の宣言」）", param.Name.Name))
 		}
 	}
 	p.expect(token.RParen)
@@ -1520,7 +1520,7 @@ func (p *parser) checkRestType(param *ast.Param) {
 	t := param.Type
 	if t.Any != nil {
 		if t.Optional {
-			p.errorAt(t.Span, fmt.Sprintf("残りの引数 ...%s は省略可能にできない（0 個でも渡せる。main/spec/grammar.hozo「decorator の宣言」）", param.Name.Name))
+			p.errorAt(t.Span, fmt.Sprintf("残りの引数 ...%s は省略可能にできない（0 個でも渡せる。plugins/language/spec/grammar.hozo「decorator の宣言」）", param.Name.Name))
 			t.Optional = false
 		}
 		return
@@ -1528,10 +1528,10 @@ func (p *parser) checkRestType(param *ast.Param) {
 	for i, typ := range t.Types {
 		switch x := typ.(type) {
 		case *ast.OptionalType:
-			p.errorAt(x.Span, fmt.Sprintf("残りの引数 ...%s は省略可能にできない（0 個でも渡せる。main/spec/grammar.hozo「decorator の宣言」）", param.Name.Name))
+			p.errorAt(x.Span, fmt.Sprintf("残りの引数 ...%s は省略可能にできない（0 個でも渡せる。plugins/language/spec/grammar.hozo「decorator の宣言」）", param.Name.Name))
 			t.Types[i] = x.Elem
 		case *ast.ArrayType:
-			p.errorAt(x.Span, fmt.Sprintf("残りの引数 ...%s の型には、渡す値一つの型を書く（[] は付けない。main/spec/grammar.hozo「decorator の宣言」）", param.Name.Name))
+			p.errorAt(x.Span, fmt.Sprintf("残りの引数 ...%s の型には、渡す値一つの型を書く（[] は付けない。plugins/language/spec/grammar.hozo「decorator の宣言」）", param.Name.Name))
 			t.Types[i] = x.Elem
 		}
 	}
@@ -1660,7 +1660,7 @@ func (p *parser) parseCaseKind(param bool) *ast.CaseKind {
 				end = source.Span{File: end.File, Start: start, End: opt.Elem.NodeSpan().End}
 			}
 			if optionalAtTop(k.Of) {
-				p.fail(k.Of.NodeSpan(), "型で絞る形（case of 型）の対象に、省略可能な型は書けない。省略可能な型を対象にする分類のケースは、名前で絞る（case of 分類の名前）と書く（main/spec/grammar.hozo「decorator の宣言」）")
+				p.fail(k.Of.NodeSpan(), "型で絞る形（case of 型）の対象に、省略可能な型は書けない。省略可能な型を対象にする分類のケースは、名前で絞る（case of 分類の名前）と書く（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 			}
 		}
 		if !k.Optional {
@@ -1682,7 +1682,7 @@ func optionalAtTop(t ast.Type) bool {
 }
 
 func (p *parser) failClassifyKind() {
-	p.fail(p.tok().Span, "分類そのもの（classify）を、引数の種類（any classify）には、まだ、書けない。分類のケースは、case of any（省略して case）、case of never、case of 分類の名前 と書く（classify … case は、なくした書き方。main/spec/grammar.hozo「decorator の宣言」）")
+	p.fail(p.tok().Span, "分類そのもの（classify）を、引数の種類（any classify）には、まだ、書けない。分類のケースは、case of any（省略して case）、case of never、case of 分類の名前 と書く（classify … case は、なくした書き方。plugins/language/spec/grammar.hozo「decorator の宣言」）")
 }
 
 func (p *parser) parseThrowsClause() *ast.ThrowsClause {
@@ -1706,7 +1706,7 @@ func (p *parser) parseRelation() *ast.Relation {
 	}
 	if !p.at(token.Effects) {
 		if p.atName() {
-			p.fail(p.tok().Span, fmt.Sprintf("%s の目的語は「effects」だけ。効果の名前は書けない（main/spec/grammar.hozo「決めたこと」）", r.Kind))
+			p.fail(p.tok().Span, fmt.Sprintf("%s の目的語は「effects」だけ。効果の名前は書けない（plugins/language/spec/grammar.hozo「決めたこと」）", r.Kind))
 		}
 		p.failExpected("「effects」")
 	}
@@ -1742,7 +1742,7 @@ func (p *parser) parseNameList(clause string) []ast.QualifiedName {
 	names := []ast.QualifiedName{p.parseQualifiedName()}
 	for {
 		if p.at(token.Pipe) {
-			p.errorAt(p.tok().Span, fmt.Sprintf("%s の並びの区切りは「,」で、「|」ではない（%s A, B と書く。main/spec/grammar.hozo「op」）", clause, clause))
+			p.errorAt(p.tok().Span, fmt.Sprintf("%s の並びの区切りは「,」で、「|」ではない（%s A, B と書く。plugins/language/spec/grammar.hozo「op」）", clause, clause))
 			p.advance()
 		} else if !p.got(token.Comma) {
 			return names
@@ -1771,9 +1771,9 @@ func (p *parser) parseOp(start source.Offset, doc *ast.DocComment, decorators []
 			o.Clauses = append(o.Clauses, p.parseCallsClause())
 			continue
 		case token.Catches:
-			p.fail(p.tok().Span, "catches はデコレータの宣言にだけ書ける（main/spec/grammar.hozo「op」）")
+			p.fail(p.tok().Span, "catches はデコレータの宣言にだけ書ける（plugins/language/spec/grammar.hozo「op」）")
 		case token.On:
-			p.fail(p.tok().Span, fmt.Sprintf("種類を書かない fn に on は書けない。状態を読み書きするのは、read fn と effect fn（read fn %s(…): T reads 状態;、effect fn %s(…): effects 状態.操作;。main/spec/grammar.hozo「関数の宣言」）", o.Name.Name, o.Name.Name))
+			p.fail(p.tok().Span, fmt.Sprintf("種類を書かない fn に on は書けない。状態を読み書きするのは、read fn と effect fn（read fn %s(…): T reads 状態;、effect fn %s(…): effects 状態.操作;。plugins/language/spec/grammar.hozo「関数の宣言」）", o.Name.Name, o.Name.Name))
 		}
 		break
 	}
@@ -1829,7 +1829,7 @@ func (p *parser) parseOpParams() []*ast.OpParam {
 		start := p.tok().Span.Start
 		decorators, marks := p.parseDecorators()
 		marks.each(func(mark string, span source.Span) {
-			p.errorAt(span, "@"+mark+" は引数には書けない（main/spec/grammar.hozo「decorator の宣言」）")
+			p.errorAt(span, "@"+mark+" は引数には書けない（plugins/language/spec/grammar.hozo「decorator の宣言」）")
 		})
 		param := &ast.OpParam{Decorators: decorators, Name: p.parseIdent()}
 		p.expect(token.Colon)
@@ -1875,16 +1875,16 @@ func (p *parser) parseType() ast.Type {
 		st.Span = p.spanFrom(start)
 		t = st
 	case word == token.VoidName:
-		p.fail(p.tok().Span, "void は op の戻り値の型にだけ書ける（main/spec/grammar.hozo「型」）")
+		p.fail(p.tok().Span, "void は op の戻り値の型にだけ書ける（plugins/language/spec/grammar.hozo「型」）")
 	case word == token.NeverName:
-		p.fail(p.tok().Span, "never は op の戻り値の型と、override のなくす印にだけ書ける（main/spec/grammar.hozo「型」）")
+		p.fail(p.tok().Span, "never は op の戻り値の型と、override のなくす印にだけ書ける（plugins/language/spec/grammar.hozo「型」）")
 	case p.at(token.Ident), p.at(token.QualifiedName):
 		if p.tok().Kind == token.Ident && p.tok().Text == "Record" && p.peek(1).Kind == token.Less {
-			p.fail(p.tok().Span, "Record<K, V> という書き方はなくなった。キーが決まっていない構造は、インデックスの model を宣言して、その名前を書く（model 名前 { [キーの名前: K]: V; }。main/spec/grammar.hozo「model」）")
+			p.fail(p.tok().Span, "Record<K, V> という書き方はなくなった。キーが決まっていない構造は、インデックスの model を宣言して、その名前を書く（model 名前 { [キーの名前: K]: V; }。plugins/language/spec/grammar.hozo「model」）")
 		}
 		n := &ast.NamedType{Name: p.parseQualifiedName()}
 		if p.at(token.Less) {
-			p.fail(p.tok().Span, fmt.Sprintf("%s<T> という書き方はなくなった。分類のケースで絞り込んだ型は、T on %s と書く（<> は、list<T>、nullable<T>、single<T> だけのもの。main/spec/grammar.hozo「型」）", n.Name.String(), n.Name.String()))
+			p.fail(p.tok().Span, fmt.Sprintf("%s<T> という書き方はなくなった。分類のケースで絞り込んだ型は、T on %s と書く（<> は、list<T>、nullable<T>、single<T> だけのもの。plugins/language/spec/grammar.hozo「型」）", n.Name.String(), n.Name.String()))
 		}
 		n.Span = p.spanFrom(start)
 		t = n
@@ -1892,11 +1892,11 @@ func (p *parser) parseType() ast.Type {
 		lit := p.parseLiteral()
 		t = &ast.LiteralType{Span: lit.Span, Lit: lit}
 	case p.at(token.Duration):
-		p.fail(p.tok().Span, "期間のリテラルは、型の位置には書けない（リテラルの型は、文字列、整数、小数、真偽だけ。main/spec/grammar.hozo「型」）")
+		p.fail(p.tok().Span, "期間のリテラルは、型の位置には書けない（リテラルの型は、文字列、整数、小数、真偽だけ。plugins/language/spec/grammar.hozo「型」）")
 	case p.at(token.LBrace):
-		p.fail(p.tok().Span, "その場で書く model はユニオンのアームと例外の値にだけ置ける（main/spec/grammar.hozo「決めたこと」）")
+		p.fail(p.tok().Span, "その場で書く model はユニオンのアームと例外の値にだけ置ける（plugins/language/spec/grammar.hozo「決めたこと」）")
 	case p.at(token.Fn):
-		p.fail(p.tok().Span, "fn は、型ではない（関数を、値として渡す書き方は、ない）。型の位置に書けるのは、decorator fn の、最初の引数（包んだ関数の引数）だけ（main/spec/grammar.hozo「デコレータの本体」）")
+		p.fail(p.tok().Span, "fn は、型ではない（関数を、値として渡す書き方は、ない）。型の位置に書けるのは、decorator fn の、最初の引数（包んだ関数の引数）だけ（plugins/language/spec/grammar.hozo「デコレータの本体」）")
 	default:
 		p.failExpected("型")
 	}
@@ -1925,14 +1925,14 @@ func (p *parser) parseOnType(start source.Offset, of ast.Type) ast.Type {
 	t := &ast.OnType{Of: of, OnSpan: p.expect(token.On).Span}
 	for {
 		if p.atIdent() {
-			p.fail(p.tok().Span, fmt.Sprintf("絞り込んだ型のケースは、分類の名前から書く（T on <分類>.%s。main/spec/grammar.hozo「型」）", p.tok().Text))
+			p.fail(p.tok().Span, fmt.Sprintf("絞り込んだ型のケースは、分類の名前から書く（T on <分類>.%s。plugins/language/spec/grammar.hozo「型」）", p.tok().Text))
 		}
 		if !p.at(token.QualifiedName) {
 			p.failExpected("絞り込んだ型のケース（T on <分類>.<ケース>）")
 		}
 		t.Cases = append(t.Cases, p.parseQualifiedName())
 		if p.at(token.Comma) && p.peek(1).Kind == token.QualifiedName && p.peek(2).Kind != token.Colon && onTypeListEnd(p.peek(2).Kind) {
-			p.fail(p.tok().Span, "絞り込んだ型の、いくつかのケースの区切りは「|」で、「,」ではない（T on C.A | C.B と書く。main/spec/grammar.hozo「型」）")
+			p.fail(p.tok().Span, "絞り込んだ型の、いくつかのケースの区切りは「|」で、「,」ではない（T on C.A | C.B と書く。plugins/language/spec/grammar.hozo「型」）")
 		}
 		if !p.got(token.Pipe) {
 			break
@@ -1940,9 +1940,9 @@ func (p *parser) parseOnType(start source.Offset, of ast.Type) ast.Type {
 	}
 	switch p.tok().Kind {
 	case token.LBracket, token.Question:
-		p.fail(p.tok().Span, "on の後ろに [] と ? は続けられない。絞り込んだ型の並びは list<T on C.K>、省略可能は nullable<T on C.K> と書く（main/spec/grammar.hozo「型」）")
+		p.fail(p.tok().Span, "on の後ろに [] と ? は続けられない。絞り込んだ型の並びは list<T on C.K>、省略可能は nullable<T on C.K> と書く（plugins/language/spec/grammar.hozo「型」）")
 	case token.On:
-		p.fail(p.tok().Span, "on は、一つの型に、一度だけ書ける（二つの分類の絞り込みを、同時に持つ型は、ない。main/spec/types.hozo「アームの中の対象の型」）")
+		p.fail(p.tok().Span, "on は、一つの型に、一度だけ書ける（二つの分類の絞り込みを、同時に持つ型は、ない。plugins/language/spec/types.hozo「アームの中の対象の型」）")
 	}
 	t.Span = p.spanFrom(start)
 	return t
@@ -1985,12 +1985,12 @@ func (p *parser) parseStmt(arm bool) []ast.Stmt {
 	switch p.tok().Kind {
 	case token.Val:
 		if arm {
-			p.fail(p.tok().Span, "disjoint の、文の一つのアームに、val の宣言は書けない（宣言は、ブロックのアーム { … } の中に書く。main/spec/grammar.hozo「配線」）")
+			p.fail(p.tok().Span, "disjoint の、文の一つのアームに、val の宣言は書けない（宣言は、ブロックのアーム { … } の中に書く。plugins/language/spec/grammar.hozo「配線」）")
 		}
 		return p.parseVal()
 	case token.Return:
 		if arm {
-			p.fail(p.tok().Span, "disjoint のアームに、return は書けない（main/spec/grammar.hozo「配線」）")
+			p.fail(p.tok().Span, "disjoint のアームに、return は書けない（plugins/language/spec/grammar.hozo「配線」）")
 		}
 		p.advance()
 		s := &ast.ReturnStmt{Value: p.parseExpr()}
@@ -2011,16 +2011,16 @@ func (p *parser) parseStmt(arm bool) []ast.Stmt {
 		return []ast.Stmt{p.parseFor()}
 	case token.Try:
 		if arm {
-			p.fail(p.tok().Span, "disjoint のアームに、try は書けない（main/spec/grammar.hozo「配線」）")
+			p.fail(p.tok().Span, "disjoint のアームに、try は書けない（plugins/language/spec/grammar.hozo「配線」）")
 		}
 		return []ast.Stmt{p.parseTry()}
 	case token.Catch:
-		p.fail(p.tok().Span, "catch は、try のブロックの直後にだけ書ける（try { … } catch (e) { … }。main/spec/grammar.hozo「配線」）")
+		p.fail(p.tok().Span, "catch は、try のブロックの直後にだけ書ける（try { … } catch (e) { … }。plugins/language/spec/grammar.hozo「配線」）")
 	case token.Ident, token.QualifiedName:
 		if p.at(token.Ident) {
 			switch {
 			case p.tok().Text == "const" && p.peek(1).Kind == token.Ident:
-				p.fail(p.tok().Span, "const は、なくした書き方。val と書く: val 名前 = 式;（main/spec/grammar.hozo「配線」）")
+				p.fail(p.tok().Span, "const は、なくした書き方。val と書く: val 名前 = 式;（plugins/language/spec/grammar.hozo「配線」）")
 			case p.peek(1).Kind == token.Assign:
 				s := &ast.AssignStmt{Name: p.parseIdent()}
 				p.expect(token.Assign)
@@ -2042,11 +2042,11 @@ func (p *parser) parseStmt(arm bool) []ast.Stmt {
 		s.Span = p.spanFrom(start)
 		return []ast.Stmt{s}
 	case token.DocComment:
-		p.fail(p.tok().Span, "付く先のないドキュメンテーションコメント（main/spec/grammar.hozo「決めたこと」）")
+		p.fail(p.tok().Span, "付く先のないドキュメンテーションコメント（plugins/language/spec/grammar.hozo「決めたこと」）")
 	case token.Throw:
-		p.fail(p.tok().Span, "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ（main/spec/grammar.hozo「配線」）")
+		p.fail(p.tok().Span, "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ（plugins/language/spec/grammar.hozo「配線」）")
 	case token.Semicolon:
-		p.fail(p.tok().Span, "「何もしない文」は、ない。; は、文の終わりに、一つだけ書く（main/spec/grammar.hozo「配線」）")
+		p.fail(p.tok().Span, "「何もしない文」は、ない。; は、文の終わりに、一つだけ書く（plugins/language/spec/grammar.hozo「配線」）")
 	}
 	if arm {
 		p.failExpected("disjoint のアーム（ブロック { … } か、文の一つ: 値を入れる / 集める / 呼び出し / match / disjoint / for）")
@@ -2069,12 +2069,12 @@ func (p *parser) parseVal() []ast.Stmt {
 		}
 		if p.at(token.Assign) {
 			if len(out) > 0 {
-				p.fail(p.tok().Span, "値と一緒に宣言する val は、一つの文に、一つ（val a = …; val b = …; と分ける。名前を並べられるのは、空の宣言だけ。main/spec/grammar.hozo「配線」）")
+				p.fail(p.tok().Span, "値と一緒に宣言する val は、一つの文に、一つ（val a = …; val b = …; と分ける。名前を並べられるのは、空の宣言だけ。plugins/language/spec/grammar.hozo「配線」）")
 			}
 			p.advance()
 			s.Value = p.parseExpr()
 			if p.at(token.Comma) {
-				p.fail(p.tok().Span, "値と一緒に宣言する val は、一つの文に、一つ（val a = …; val b = …; と分ける。名前を並べられるのは、空の宣言だけ。main/spec/grammar.hozo「配線」）")
+				p.fail(p.tok().Span, "値と一緒に宣言する val は、一つの文に、一つ（val a = …; val b = …; と分ける。名前を並べられるのは、空の宣言だけ。plugins/language/spec/grammar.hozo「配線」）")
 			}
 			p.end()
 			s.Span = p.spanFrom(start)
@@ -2114,7 +2114,7 @@ func (p *parser) parseDisjoint() ast.Stmt {
 	})
 	p.expect(token.RBrace)
 	if len(s.Arms) < 2 {
-		p.errorAt(kw.Span, "disjoint には、アームが二つ以上要る（main/spec/grammar.hozo「配線」）")
+		p.errorAt(kw.Span, "disjoint には、アームが二つ以上要る（plugins/language/spec/grammar.hozo「配線」）")
 	}
 	p.end()
 	s.Span = p.spanFrom(kw.Span.Start)
@@ -2130,13 +2130,13 @@ func (p *parser) parseFor() ast.Stmt {
 	p.expect(token.For)
 	p.expect(token.LParen)
 	if !p.at(token.Val) {
-		p.fail(p.tok().Span, "for の頭は (val 名前 of 並び) の形だけ（数を増やしながら回す形は、ない。main/spec/grammar.hozo「配線」）")
+		p.fail(p.tok().Span, "for の頭は (val 名前 of 並び) の形だけ（数を増やしながら回す形は、ない。plugins/language/spec/grammar.hozo「配線」）")
 	}
 	p.advance()
 	s.Var = p.parseIdent()
 	p.expect(token.Of)
 	if p.atName() && p.peek(1).Kind == token.LParen {
-		p.fail(p.tok().Span, "for の並びに、呼び出しは書けない（先に val に受ける: val xs = f(…); for (val x of xs) { … }。main/spec/grammar.hozo「配線」）")
+		p.fail(p.tok().Span, "for の並びに、呼び出しは書けない（先に val に受ける: val xs = f(…); for (val x of xs) { … }。plugins/language/spec/grammar.hozo「配線」）")
 	}
 	s.Seq = p.parseAtom()
 	p.expect(token.RParen)
@@ -2154,7 +2154,7 @@ func (p *parser) parseExpr() ast.Expr {
 		return p.parseCall()
 	}
 	if p.at(token.Throw) {
-		p.fail(p.tok().Span, "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ（main/spec/grammar.hozo「配線」）")
+		p.fail(p.tok().Span, "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ（plugins/language/spec/grammar.hozo「配線」）")
 	}
 	return p.parseAtom()
 }
@@ -2241,7 +2241,7 @@ func (p *parser) parseRecordLit() *ast.RecordLit {
 	for !p.at(token.RBrace) {
 		fstart := p.tok().Span.Start
 		if p.tok().Kind.IsKeyword() && p.peek(1).Kind != token.Colon {
-			p.fail(p.tok().Span, fmt.Sprintf("%s は予約語なので、値を省いた形（{ %s }）では書けない。その名前の束縛や引数は作れないので、{ %s: 値 } と書く（main/spec/grammar.hozo「配線」）", p.tok().Text, p.tok().Text, p.tok().Text))
+			p.fail(p.tok().Span, fmt.Sprintf("%s は予約語なので、値を省いた形（{ %s }）では書けない。その名前の束縛や引数は作れないので、{ %s: 値 } と書く（plugins/language/spec/grammar.hozo「配線」）", p.tok().Text, p.tok().Text, p.tok().Text))
 		}
 		f := &ast.RecordField{Name: p.parseFieldName()}
 		if p.got(token.Colon) {
@@ -2265,7 +2265,7 @@ func (p *parser) parseMatch() *ast.Match {
 	start := p.expect(token.Match).Span.Start
 	m := &ast.Match{}
 	if !p.at(token.LParen) {
-		p.fail(p.tok().Span, "match の頭は、全体を、丸括弧で囲む: match (x by C) { … }（丸括弧のない頭は、なくした書き方。main/spec/grammar.hozo「配線」）")
+		p.fail(p.tok().Span, "match の頭は、全体を、丸括弧で囲む: match (x by C) { … }（丸括弧のない頭は、なくした書き方。plugins/language/spec/grammar.hozo「配線」）")
 	}
 	p.advance()
 	if !p.at(token.By) {
@@ -2279,7 +2279,7 @@ func (p *parser) parseMatch() *ast.Match {
 		m.Classifier = ast.QualifiedName{Span: t.Span, Segments: []ast.Ident{{Span: t.Span, Name: t.Text}}}
 		m.Builtin = true
 	case p.atTypeWord("single"):
-		p.fail(p.tok().Span, "single は標準の分類ではないので、match の by には書けない（標準の分類は list と nullable。main/spec/check.hozo「標準の分類」）")
+		p.fail(p.tok().Span, "single は標準の分類ではないので、match の by には書けない（標準の分類は list と nullable。plugins/language/spec/check.hozo「標準の分類」）")
 	default:
 		m.Classifier = p.parseQualifiedName()
 	}
@@ -2292,17 +2292,17 @@ func (p *parser) parseMatch() *ast.Match {
 		switch {
 		case sawElse:
 			head.End = p.armHeadEnd(arm)
-			p.errorAt(head, "else のアームの後ろに、アームは書けない（else は、最後に一つだけ。main/spec/grammar.hozo「配線」）")
+			p.errorAt(head, "else のアームの後ろに、アームは書けない（else は、最後に一つだけ。plugins/language/spec/grammar.hozo「配線」）")
 			return
 		case arm.Else && len(m.Arms) == 0:
-			p.errorAt(arm.ElseSpan, "else のアームは、ケースを名前で並べたアームの後ろに書く（else は「ほかのケースのすべて」。main/spec/grammar.hozo「配線」）")
+			p.errorAt(arm.ElseSpan, "else のアームは、ケースを名前で並べたアームの後ろに書く（else は「ほかのケースのすべて」。plugins/language/spec/grammar.hozo「配線」）")
 		}
 		sawElse = sawElse || arm.Else
 		m.Arms = append(m.Arms, arm)
 	})
 	closing := p.expect(token.RBrace)
 	if len(m.Arms) == 0 && !m.Dropped {
-		p.errorAt(closing.Span, "match にはアームが一つ以上要る（main/spec/grammar.hozo「配線」）")
+		p.errorAt(closing.Span, "match にはアームが一つ以上要る（plugins/language/spec/grammar.hozo「配線」）")
 	}
 	m.Span = p.spanFrom(start)
 	return m
@@ -2325,7 +2325,7 @@ func (p *parser) parseThrow() *ast.Throw {
 		open := p.tok().Span
 		t.Args = p.parseCallArgs()
 		if len(t.Args) == 0 {
-			p.errorAt(source.Span{File: open.File, Start: open.Start, End: p.prevEnd()}, fmt.Sprintf("引数のない例外は括弧を書かない（throw %s と書く。main/spec/grammar.hozo「配線」）", t.Exception.String()))
+			p.errorAt(source.Span{File: open.File, Start: open.Start, End: p.prevEnd()}, fmt.Sprintf("引数のない例外は括弧を書かない（throw %s と書く。plugins/language/spec/grammar.hozo「配線」）", t.Exception.String()))
 		}
 	}
 	t.Span = p.spanFrom(tstart)
@@ -2337,14 +2337,14 @@ func (p *parser) parseTry() ast.Stmt {
 	s := &ast.TryStmt{Keyword: kw.Span}
 	s.Body = p.parseBlock()
 	if !p.at(token.Catch) {
-		p.failExpected("catch（try のブロックの後ろには、catch (e) { … } が要る。main/spec/grammar.hozo「配線」）")
+		p.failExpected("catch（try のブロックの後ろには、catch (e) { … } が要る。plugins/language/spec/grammar.hozo「配線」）")
 	}
 	cstart := p.advance().Span.Start
 	p.expect(token.LParen)
 	s.Name = p.parseIdent()
 	if p.got(token.By) {
 		if p.atTypeWord("list") || p.atTypeWord("nullable") {
-			p.fail(p.tok().Span, "catch (e by …) の分類は、例外の分類（classify … of any exception）。標準の分類は書けない（main/spec/grammar.hozo「配線」）")
+			p.fail(p.tok().Span, "catch (e by …) の分類は、例外の分類（classify … of any exception）。標準の分類は書けない（plugins/language/spec/grammar.hozo「配線」）")
 		}
 		name := p.parseQualifiedName()
 		s.By = &name
@@ -2358,17 +2358,17 @@ func (p *parser) parseTry() ast.Stmt {
 			switch {
 			case sawElse:
 				head := source.Span{File: arm.Span.File, Start: arm.Span.Start, End: p.armHeadEnd(arm)}
-				p.errorAt(head, "else のアームの後ろに、アームは書けない（else は、最後に一つだけ。main/spec/grammar.hozo「配線」）")
+				p.errorAt(head, "else のアームの後ろに、アームは書けない（else は、最後に一つだけ。plugins/language/spec/grammar.hozo「配線」）")
 				return
 			case arm.Else && len(s.Arms) == 0:
-				p.errorAt(arm.ElseSpan, "else のアームは、ケースを名前で並べたアームの後ろに書く（else は「ほかのケースのすべて」。main/spec/grammar.hozo「配線」）")
+				p.errorAt(arm.ElseSpan, "else のアームは、ケースを名前で並べたアームの後ろに書く（else は「ほかのケースのすべて」。plugins/language/spec/grammar.hozo「配線」）")
 			}
 			sawElse = sawElse || arm.Else
 			s.Arms = append(s.Arms, arm)
 		})
 		closing := p.expect(token.RBrace)
 		if len(s.Arms) == 0 && !s.Dropped {
-			p.errorAt(closing.Span, "catch (e by 分類) にはアームが一つ以上要る（main/spec/grammar.hozo「配線」）")
+			p.errorAt(closing.Span, "catch (e by 分類) にはアームが一つ以上要る（plugins/language/spec/grammar.hozo「配線」）")
 		}
 	} else {
 		s.Catch = p.parseThrowingBlock("catch のブロック")
@@ -2390,7 +2390,7 @@ func (p *parser) parseThrowingBlock(what string) *ast.Block {
 			p.expect(token.Semicolon)
 			t.Span = p.spanFrom(tstart)
 			if !p.at(token.RBrace) {
-				p.fail(t.Span, fmt.Sprintf("throw の文は、%sの最後にだけ書ける（下の文が、評価されない。main/spec/grammar.hozo「配線」）", what))
+				p.fail(t.Span, fmt.Sprintf("throw の文は、%sの最後にだけ書ける（下の文が、評価されない。plugins/language/spec/grammar.hozo「配線」）", what))
 			}
 			b.Stmts = append(b.Stmts, t)
 			return
@@ -2423,7 +2423,7 @@ func (p *parser) parseMatchArm() *ast.MatchArm {
 	a := &ast.MatchArm{}
 	switch {
 	case p.at(token.Default):
-		p.errorAt(p.tok().Span, "default のアームは書けない。受けるケースを名前で並べるか、最後のアームを else => … と書く（else は、並べなかったケースのすべてを受ける。main/spec/grammar.hozo「配線」）")
+		p.errorAt(p.tok().Span, "default のアームは書けない。受けるケースを名前で並べるか、最後のアームを else => … と書く（else は、並べなかったケースのすべてを受ける。plugins/language/spec/grammar.hozo「配線」）")
 		a.Else, a.ElseSpan = true, p.advance().Span
 	case p.at(token.Else):
 		a.Else, a.ElseSpan = true, p.advance().Span
@@ -2444,7 +2444,7 @@ func (p *parser) parseMatchArm() *ast.MatchArm {
 	case p.atName(), p.tok().Kind.IsLiteral(), p.at(token.None), p.at(token.LBrace):
 		a.Body = p.parseAtom()
 	case p.at(token.Match), p.at(token.For), p.at(token.Disjoint), p.at(token.Try):
-		p.fail(p.tok().Span, fmt.Sprintf("アームの本体に、ブロックで囲まずに %s は書けない（{ … } で囲む。main/spec/grammar.hozo「配線」）", p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("アームの本体に、ブロックで囲まずに %s は書けない（{ … } で囲む。plugins/language/spec/grammar.hozo「配線」）", p.tok().Text))
 	default:
 		p.failExpected("アームの本体（呼び出しか値か throw かブロック）")
 	}
@@ -2458,7 +2458,7 @@ func (p *parser) parseIdent() ast.Ident {
 		p.fail(p.tok().Span, fmt.Sprintf("ここには修飾しない識別子を書く: %s", p.tok().Text))
 	}
 	if p.tok().Kind.IsKeyword() {
-		p.fail(p.tok().Span, fmt.Sprintf("%s は予約語で、識別子には使えない（main/spec/grammar.hozo「予約語」）", p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("%s は予約語で、識別子には使えない（plugins/language/spec/grammar.hozo「予約語」）", p.tok().Text))
 	}
 	t := p.expect(token.Ident)
 	return ast.Ident{Span: t.Span, Name: t.Text}
@@ -2483,14 +2483,14 @@ func (p *parser) parseFieldName() ast.Ident {
 func (p *parser) parseQualifiedName() ast.QualifiedName {
 	if !p.atName() {
 		if p.tok().Kind.IsKeyword() {
-			p.fail(p.tok().Span, fmt.Sprintf("%s は予約語で、名前には使えない（main/spec/grammar.hozo「予約語」）", p.tok().Text))
+			p.fail(p.tok().Span, fmt.Sprintf("%s は予約語で、名前には使えない（plugins/language/spec/grammar.hozo「予約語」）", p.tok().Text))
 		}
 		p.failExpected("名前")
 	}
 	qn := splitName(p.tok(), p.file)
 	for _, seg := range qn.Segments[1:] {
 		if _, isKeyword := token.Keywords[seg.Name]; isKeyword {
-			p.fail(seg.Span, fmt.Sprintf("%s は予約語で、名前には使えない（予約語を書けるのはフィールド名の位置だけ。main/spec/grammar.hozo「予約語」）", seg.Name))
+			p.fail(seg.Span, fmt.Sprintf("%s は予約語で、名前には使えない（予約語を書けるのはフィールド名の位置だけ。plugins/language/spec/grammar.hozo「予約語」）", seg.Name))
 		}
 	}
 	p.advance()
@@ -2527,7 +2527,7 @@ func (p *parser) parseDecoratorRef() ast.QualifiedName {
 			continue
 		}
 		if _, isKeyword := token.Keywords[seg.Name]; isKeyword {
-			p.fail(seg.Span, fmt.Sprintf("%s は予約語で、名前には使えない（デコレータを指す名前で予約語を書けるのは、最後の要素だけ。main/spec/grammar.hozo「識別子」）", seg.Name))
+			p.fail(seg.Span, fmt.Sprintf("%s は予約語で、名前には使えない（デコレータを指す名前で予約語を書けるのは、最後の要素だけ。plugins/language/spec/grammar.hozo「識別子」）", seg.Name))
 		}
 	}
 	p.advance()
@@ -2538,7 +2538,7 @@ func (p *parser) parseDecoratorRef() ast.QualifiedName {
 func (p *parser) parsePath() ast.QualifiedName {
 	if !p.atName() {
 		if p.tok().Kind.IsKeyword() {
-			p.fail(p.tok().Span, fmt.Sprintf("%s は予約語で、名前には使えない（main/spec/grammar.hozo「予約語」）", p.tok().Text))
+			p.fail(p.tok().Span, fmt.Sprintf("%s は予約語で、名前には使えない（plugins/language/spec/grammar.hozo「予約語」）", p.tok().Text))
 		}
 		p.failExpected("名前")
 	}

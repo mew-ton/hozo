@@ -9,7 +9,7 @@ namespace hozo.decisions.analyzer {
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
      * 診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
      *
-     * - 構文の決まりの持ち主は、`main/spec/grammar.hozo`。
+     * - 構文の決まりの持ち主は、`plugins/language/spec/grammar.hozo`。
      * - 診断のコードは、今の実装と同じ、分野のコード（`SYN_REQ3` など）。
      *
      * @adr.context 作り直す hozoc の、IR 生成のツールの、最初の op の形を、決める必要があった。受け入れのハーネスの、規則ごとの
@@ -43,14 +43,14 @@ namespace hozo.decisions.analyzer {
      *   | 3 | `wired` | `Wired` | 段 2 が木にした宣言の、配線の本体（op、例外、`decorator fn` の本体）を読み、木に入れる |
      *   | 名前 | `indexed` | `Names` | 宣言の頭の木と、宣言の表と、名前空間のブロックから、名前の索引を作る。配線の本体の中の名前は、読まない |
      *
-     * - **段の間を流れる値と、宣言の木は、`ambient` の型**（`main/spec/types.hozo`「ambient の型」）: `Scoped`、`Headed`、`Wired`、
+     * - **段の間を流れる値と、宣言の木は、`ambient` の型**（`plugins/language/spec/types.hozo`「ambient の型」）: `Scoped`、`Headed`、`Wired`、
      *   `Names`、`export` の `Tree`。中の形（字句の並び、範囲、宣言の木の型）は、葉の実装が持つ。`ambient` の型は、model のフィールドに
      *   書けない（TYPE_REQ24）ので、段の結果から値を取り出すのは、葉（`mistakes`、`treesOf`）。
      * - **構文の誤りは、例外にせず、段の結果に入れる。** 段 3 の結果は、前の段の結果を含み、葉 `mistakes` が、三つの段の誤りを、
      *   段ごとのフィールドを持つ model `Mistakes`（`scopes`、`heads`、`bodies`）で返す。
      * - **名前の誤りの問い**（同じ名前、核の型と形の名前、語彙の名前空間、似た名前、宣言の中の名前の重なり、見つからない名前、
      *   曖昧な名前）は、問いごとの判定の葉が、葉 `indexed` の作った索引（`Names`）を読んで返す。
-     * - **宣言の木の形**（`main/spec/grammar.hozo` の生成規則の写し方）の持ち主は、`ambient` の型 `Tree` を実装する Rust の型。仕様は、
+     * - **宣言の木の形**（`plugins/language/spec/grammar.hozo` の生成規則の写し方）の持ち主は、`ambient` の型 `Tree` を実装する Rust の型。仕様は、
      *   op `trees` の振る舞い（並び、範囲、誤りのある単位が木から欠けること、文と式の読み方）を、要求 ANALYZER_REQ8、
      *   ANALYZER_REQ13〜ANALYZER_REQ15 で言う。
      * - **宣言の表に入る宣言**は、宣言の頭の、名前までが読めた宣言（`bind` を除く）。名前の後ろの頭や、修飾や、本体に誤りがあっても、
@@ -71,7 +71,7 @@ namespace hozo.decisions.analyzer {
      * @adr.alternative 段の間を流れる値を、フィールドのない model にする: model は、JSON に書き出せる値で、基底が、読み書きと、
      *   確かめる口を出す。中身を持つ値を、中身のない型で言うことになる
      * @adr.alternative 宣言の木の型を、仕様に残す: 木の型は、生成規則の写しで、約 70 の型と、それを説明する要求の表が、
-     *   `main/spec/grammar.hozo` と同じことを、もう一度言う
+     *   `plugins/language/spec/grammar.hozo` と同じことを、もう一度言う
      * @adr.alternative 段ごとに、誤りを取り出す葉を置く（例: 段 1 の結果を受け取る `scopedMistakes`）: 配線は、`ambient` の値と、
      *   診断の並びを、一緒に返せない（`ambient` の型は、model のフィールドに書けない）ので、op `parse` が、二つのファイルの並びの、
      *   三つの段の結果を、すべて持つことになる
@@ -89,7 +89,7 @@ namespace hozo.decisions.analyzer {
      *   この型で返す。
      * - **規則は、`ParseError` の値の分類 `Rule`。** ケース名がエラーコード（`SYN_REQ3`、`RES_REQ6` など）で、ケースの中身は、誤りの
      *   コードがそのケース名かを見る、人が書く述語。
-     * - **判定の葉は、名前を `valid` で始め、見つけた誤りを、出しうる規則で絞り込んだ並びで返す**（`main/spec/types.hozo` の
+     * - **判定の葉は、名前を `valid` で始め、見つけた誤りを、出しうる規則で絞り込んだ並びで返す**（`plugins/language/spec/types.hozo` の
      *   絞り込み型）。誤りがなければ、空の並び。
      *
      *   | 段 | 判定の葉 | 戻り値 |
@@ -217,7 +217,7 @@ namespace hozo.decisions.analyzer {
      * 出力（単位と名前空間の組）ごとの `language.ir.OutputView` は、`apps/analyzer` の op が返す。IR（`language.ir.Program`）と、
      * すべての出力の設定（`language.ir.NamespaceConfigs`）と、出力ごとの `viewer`、`config`、`files` を受け取る。
      *
-     * @adr.context `OutputView` の `ops`、`synthesized`、`entries` は、仕様から計算する: 決まりは、`main/spec/check.hozo` の
+     * @adr.context `OutputView` の `ops`、`synthesized`、`entries` は、仕様から計算する: 決まりは、`plugins/language/spec/check.hozo` の
      *   `hozo.check.CheckSpec.SignatureCalculation`、`BindAndRequiredInputs`、`EntryCases`。IR 生成は、同じ `SignatureCalculation` で
      *   `Op.signature` を、同じ `BindAndRequiredInputs` で `Call.bound` を、IR の宣言から求める。`entries` は、ほかの名前空間を
      *   出力する単位の数にも依る（`EntryCases`）。

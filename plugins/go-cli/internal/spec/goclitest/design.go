@@ -132,7 +132,7 @@ type Requirements interface {
 	// GOCLI_REQ14 は、要求 hozo.gocli.Requirement.GOCLI_REQ14: `Validate` を持つ、別の名前空間の入力の model を使うなら、その型の定義元の単位は、go-valid を並べている。
 	//
 	// 入力の model（plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ1（コマンドの op の引数））が、別の名前空間 M のもので、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の
-	// `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の型の定義元（`main/spec/config.hozo`「型の定義元」）の単位が、`transpilers` に
+	// `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の型の定義元（`plugins/language/spec/config.hozo`「型の定義元」）の単位が、`transpilers` に
 	// `go-valid` を並べていない仕様は、拒否する: `Validate` のメソッドが出ないので、入力が、確かめられないまま op に渡る（`cli.go` は、どの入力
 	// にも同じ補助を呼び、補助は、入力が `Validate` を持つかを実行時に見るので、コンパイルはできてしまう。`Requirement.GOCLI_REQ2`
 	// （引数の解釈の、Go での書き方））。確かめ方は、go-valid と同じ `govalid.Unlisted`。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。

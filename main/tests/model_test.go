@@ -25,7 +25,7 @@ const designCorpus = "../../cli/tests/corpus/design"
 func loadClean(t *testing.T, root string) *project.Project {
 	t.Helper()
 	p := project.LoadWith(project.Options{Root: root, Stderr: io.Discard, PluginPath: repoPlugins(t)})
-	// CFG_REQ19（解釈するトランスパイラがいないデコレータ。main/spec/config.hozo「解釈するトランスパイラ」）は、コーパスの想定のうち: 単位の
+	// CFG_REQ19（解釈するトランスパイラがいないデコレータ。plugins/language/spec/config.hozo「解釈するトランスパイラ」）は、コーパスの想定のうち: 単位の
 	// トランスパイラは、基底だけで、語彙のデコレータを解釈しない。その一覧は、ゴールデン testdata/expected/check.txt が持つ
 	var b strings.Builder
 	for _, d := range p.Diags {
@@ -132,7 +132,7 @@ func TestModelCorpus(t *testing.T) {
 
 	t.Run("config.md 単位の対象", func(t *testing.T) {
 		// View を持つ（出力する）のは、単位の対象の名前空間: shop と、shop が使う型の置き場の carrier と marks
-		// （main/spec/config.hozo「型の置き場」）。View.namespaces にも、どの単位の対象でもない名前空間（customer）は入らない
+		// （plugins/language/spec/config.hozo「型の置き場」）。View.namespaces にも、どの単位の対象でもない名前空間（customer）は入らない
 		views := viewsOf(p)
 		expect(t, "単位の数", len(p.Views()), 3)
 		expect(t, "View を持つ名前空間", keysOf(views), []string{"carrier", "marks", "shop"})
@@ -280,7 +280,7 @@ func TestModelCorpus(t *testing.T) {
 // 書くが、葉の op が直に持つ効果は一つまで（決定 LANG_ADR187）で、prevents / keeps の目的語は effects だけ（LANG_ADR272）なので、
 // 効果ごとの葉の op（saveOrder、sendOrderNotice）を配線でつないだ。原文が手で書いていた関係
 // （NotificationFailed のとき createOrder は起きていて、notifyUser は起きていない）が、本体から計算した
-// Signature.relations にそのまま現れることを確かめる（main/spec/check.hozo「計算」手順 0 の配線）。
+// Signature.relations にそのまま現れることを確かめる（plugins/language/spec/check.hozo「計算」手順 0 の配線）。
 func TestDesignPlaceOrderRelations(t *testing.T) {
 	p := loadClean(t, designCorpus)
 	prog := p.Sema.Program

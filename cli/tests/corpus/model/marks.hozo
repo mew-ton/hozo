@@ -4,9 +4,9 @@
 // spec/requirements.hozo「モデルが先」決まったこと: どのプラグインも読まないデコレータは印で、何も生成しない
 /** 設計の印。どのプラグインも読まない */
 namespace marks {
-  // main/spec/grammar.hozo「ファイルと宣言」: デコレータは名前空間には付けられないので、文脈の印は宣言（model / state / op）に付ける
-  // main/spec/grammar.hozo「decorator の宣言」Target、plugins/language/spec/ir-spec.hozo「decorator」: targets は ["model", "state", "op"]（書いた順）
-  // main/spec/grammar.hozo「decorator の宣言」の @hint: 解釈されなくてよい印（どのトランスパイラも解釈しなくても、CFG_REQ19 は出ない）
+  // plugins/language/spec/grammar.hozo「ファイルと宣言」: デコレータは名前空間には付けられないので、文脈の印は宣言（model / state / op）に付ける
+  // plugins/language/spec/grammar.hozo「decorator の宣言」Target、plugins/language/spec/ir-spec.hozo「decorator」: targets は ["model", "state", "op"]（書いた順）
+  // plugins/language/spec/grammar.hozo「decorator の宣言」の @hint: 解釈されなくてよい印（どのトランスパイラも解釈しなくても、CFG_REQ19 は出ない）
   /** 分かれた文脈（境界づけられたコンテキスト）に属する宣言 */
   @hint
   decorator context(name: string) for model, state, op;
@@ -19,9 +19,9 @@ namespace marks {
   /** 要求の承認がまだ下りていない */
   export exception NotApproved;
 
-  // main/spec/check.hozo「計算」手順 i の throws: 印でも、throws を宣言していれば付けた op の Signature に効く
+  // plugins/language/spec/check.hozo「計算」手順 i の throws: 印でも、throws を宣言していれば付けた op の Signature に効く
   // （external ではないので、op の名前空間から見ても投げる）。節を持つので、@hint は付けられない（DEC_REQ22）: 解釈するトランスパイラが
-  // いないことを、付けた所の CFG_REQ19（warning）が知らせる（main/spec/config.hozo「解釈するトランスパイラ」）
+  // いないことを、付けた所の CFG_REQ19（warning）が知らせる（plugins/language/spec/config.hozo「解釈するトランスパイラ」）
   /** 要求（PRD）の項目に対応する op。承認されるまで始めない */
   decorator fn requirement(id: string): throws NotApproved prevents effects;
 }

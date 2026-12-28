@@ -1,9 +1,9 @@
-# 語彙プラグイン language の自己生成プロジェクト（配布仕様は vocabularies で読むため sources は ADR のみ）
+# 語彙プラグイン language の自己生成プロジェクト（配布仕様は vocabularies で読むため sources は非配布仕様と ADR のみ）
 [hozo]
-sources      = ["spec/test-conventions.hozo", "spec/ir-spec.hozo", "spec/plugin-requirements.hozo", "spec/plugin-protocol.hozo", "spec/decisions/**/*.hozo"]
+sources      = ["spec/grammar.hozo", "spec/resolve.hozo", "spec/types.hozo", "spec/check.hozo", "spec/vocab.hozo", "spec/config.hozo", "spec/diagnostics.hozo", "spec/diagnostics/**/*.hozo", "spec/test-conventions.hozo", "spec/ir-spec.hozo", "spec/plugin-requirements.hozo", "spec/plugin-protocol.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
-projects     = ["../..", "../design"]
-vocabularies = ["design", "l10n", "language"]
+projects     = ["../..", "../design", "../../main"]
+vocabularies = ["browser", "cli", "design", "fs", "l10n", "language", "valid"]
 
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/language"

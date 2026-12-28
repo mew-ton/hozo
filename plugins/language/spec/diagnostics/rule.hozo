@@ -1569,7 +1569,7 @@ namespace hozo.diagnostics {
 
     /**
      * 出力が使う宣言の名前空間は、その単位のベースの出力を持つ。語彙の名前空間なら、語彙のオーナーのプロジェクトの出力でもよい
-     * （`main/spec/config.hozo`「型の定義元」）。
+     * （`plugins/language/spec/config.hozo`「型の定義元」）。
      *
      * 持たない設定は、拒否する。単位と、足りない名前空間の組ごとに一つ。
      *

@@ -9,7 +9,7 @@
 //! - プロジェクトのルートは、作業ディレクトリ。読む側の設定のファイルは、作業ディレクトリの `hozo.toml` だけ: 親のディレクトリは、探さず、
 //!   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。別のプロジェクトの `hozo.toml` は、設定の `projects` を、たどって読む
 //!   （`Requirement.CLI_REQ14`）。
-//! - 表示の形式は、text だけ（`main/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
+//! - 表示の形式は、text だけ（`plugins/language/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
 
 #[rustfmt::skip]
 mod classify;

@@ -22,7 +22,7 @@ import (
 
 var update = flag.Bool("update", false, "ゴールデンを更新する")
 
-// 終了コード（main/spec/diagnostics.hozo「終了コード」、main/spec/cli.hozo の @cli.exitCode）。
+// 終了コード（plugins/language/spec/diagnostics.hozo「終了コード」、main/spec/cli.hozo の @cli.exitCode）。
 const (
 	exitCheckFailed     = 1  // CheckFailed
 	exitConfigInvalid   = 2  // ConfigInvalid / LanguageMismatch
@@ -45,7 +45,7 @@ func write(t *testing.T, path, content string) {
 // warnFile は copyCorpus が足すファイル。設計書のコーパスには warning がない（error も warning もない。
 // cli/tests/corpus/design/README.md の想定）ので、warning の表示と受け渡し（check の text / json、
 // 例外の値、EmitResult.warnings）を確かめるために、意図した warning を一つ持たせる: 効果を持たない op の
-// prevents effects（REL_REQ2。main/spec/check.hozo「throws」）。
+// prevents effects（REL_REQ2。plugins/language/spec/check.hozo「throws」）。
 const warnFile = `// main/internal/app のテストが足すファイル: 意図した warning（REL_REQ2）を一つ出す
 namespace server {
   /** 手が空いている */
@@ -72,7 +72,7 @@ func unit(namespace, out, transpilers string) string {
 }
 
 // corpusConfig は copyCorpus が置く hozo.toml: server、client と、使う型の置き場の http、page の四つの単位
-// （main/spec/config.hozo「型の置き場」）。out は gen/<名前空間>。serverTranspilers は server の単位の transpilers の中身
+// （plugins/language/spec/config.hozo「型の置き場」）。out は gen/<名前空間>。serverTranspilers は server の単位の transpilers の中身
 // （`"base"`、`"base", "fake"` など）。ほかの三つは基底 base だけ。
 func corpusConfig(serverTranspilers string) string {
 	return corpusDirs + unit("server", "gen/server", serverTranspilers) + unit("client", "gen/client", `"base"`) +
@@ -221,7 +221,7 @@ func TestCheckFailed(t *testing.T) {
 	}
 }
 
-// TestCheckWithoutConfig は main/spec/config.hozo「置き場と探し方」の「設定なし」: hozo.toml が見つからず、--config も
+// TestCheckWithoutConfig は plugins/language/spec/config.hozo「置き場と探し方」の「設定なし」: hozo.toml が見つからず、--config も
 // HOZO_CONFIG もなければ、check は作業ディレクトリをルートに既定の sources で検査し、CFG_REQ* を出さない。
 // 終了コードは診断だけで決まる。emit は書き出すものがないので CFG_REQ3（ConfigInvalid、2）。
 // 指定したファイルが読めないのは設定なしではなく CFG_REQ3。
@@ -328,7 +328,7 @@ func TestCheckInvalidConfig(t *testing.T) {
 	}
 }
 
-// TestCheckLanguageMismatch は CFG_REQ9（main/spec/config.hozo「基底と相乗り」「診断」）: 一つの単位のトランスパイラの language がそろって
+// TestCheckLanguageMismatch は CFG_REQ9（plugins/language/spec/config.hozo「基底と相乗り」「診断」）: 一つの単位のトランスパイラの language がそろって
 // いなければ LanguageMismatch（終了コード 2）。ほかの設定の誤りと一緒なら ConfigInvalid。
 func TestCheckLanguageMismatch(t *testing.T) {
 	dir := copyCorpus(t)
@@ -788,7 +788,7 @@ func TestEmitNothing(t *testing.T) {
 	if code, _, stderr := run(t, dir, nil, "build"); code != 0 {
 		t.Fatalf("emit: code=%d stderr=%q", code, stderr)
 	}
-	// （client は server の型を使うので、server の単位を消すなら、client の単位も消す。main/spec/config.hozo「型の置き場」）
+	// （client は server の型を使うので、server の単位を消すなら、client の単位も消す。plugins/language/spec/config.hozo「型の置き場」）
 	write(t, filepath.Join(dir, "hozo.toml"), corpusDirs+unit("http", "gen/http", `"base"`)+unit("browser.page", "gen/page", `"base"`))
 	code, stdout, stderr = run(t, dir, nil, "build")
 	if code != 0 || strings.Contains(stdout, "removed: ") || strings.Contains(stdout, "gen/server/") {
@@ -1330,7 +1330,7 @@ func userFiles(files []string) string {
 	return strings.Join(out, ",")
 }
 
-// 単位のテストのプロジェクト（main/spec/config.hozo「単位」「単位の対象」「in」）。名前空間 shop は二つのファイルに分かれ、
+// 単位のテストのプロジェクト（plugins/language/spec/config.hozo「単位」「単位の対象」「in」）。名前空間 shop は二つのファイルに分かれ、
 // 子の名前空間 shop.admin を持つ。
 const (
 	shopAPI = `/** 店（API の側） */
@@ -1404,7 +1404,7 @@ func emitAll(t *testing.T, dir string, args ...string) map[string]string {
 	return readAll(t, filepath.Join(dir, "gen"))
 }
 
-// TestEmitUnits は main/spec/config.hozo「単位」「単位の対象」: 同じ名前空間の二つの単位が、それぞれの out に独立に出力する。
+// TestEmitUnits は plugins/language/spec/config.hozo「単位」「単位の対象」: 同じ名前空間の二つの単位が、それぞれの out に独立に出力する。
 // 別の単位が名指しした子孫は、祖先の単位の対象から外れる。トランスパイラへの要求は、起動するトランスパイラの名前と、
 // その単位での設定を持つ（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func TestEmitUnits(t *testing.T) {
@@ -1460,7 +1460,7 @@ func TestEmitUnits(t *testing.T) {
 				userFiles(r.View.Files) != c.files {
 				t.Errorf("%s: 要求 = %+v", c.name, r)
 			}
-			// オプションと継ぎ目は、単位のすべてのトランスパイラに同じものが渡る（main/spec/config.hozo「オプション」「継ぎ目」）
+			// オプションと継ぎ目は、単位のすべてのトランスパイラに同じものが渡る（plugins/language/spec/config.hozo「オプション」「継ぎ目」）
 			if c.index == 1 && (cfg.Options["rider"]["validate"] != true || len(cfg.Options) != 1 || cfg.Seams["shop.dec"] != "rider") {
 				t.Errorf("%s: options = %v, seams = %v", c.name, cfg.Options, cfg.Seams)
 			}
@@ -1611,7 +1611,7 @@ func TestEmitArgumentDescendantOnly(t *testing.T) {
 	}
 }
 
-// TestEmitIn は main/spec/config.hozo「in」: in は単位が出力する範囲だけを絞る。View.files は、in に合ったファイル（と語彙のファイル）。
+// TestEmitIn は plugins/language/spec/config.hozo「in」: in は単位が出力する範囲だけを絞る。View.files は、in に合ったファイル（と語彙のファイル）。
 // in に合うファイルに宣言を持たなくなった名前空間は、その単位では出力せず、トランスパイラも起動しない。前回の出力は消える。
 func TestEmitIn(t *testing.T) {
 	dir := unitsProject(t)

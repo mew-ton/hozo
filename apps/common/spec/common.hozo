@@ -34,7 +34,7 @@ namespace hozo.common {
     end: Position;
   }
 
-  /** 診断一つ。位置の数え方のオーナーは、`main/spec/diagnostics.hozo`「位置」 */
+  /** 診断一つ。位置の数え方のオーナーは、`plugins/language/spec/diagnostics.hozo`「位置」 */
   export model Diagnostic {
     /** 重要度 */
     severity: Severity;

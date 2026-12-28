@@ -22,7 +22,7 @@ namespace hozo.decisions.hozoc {
 
     /**
      * コマンドライン `hozoc` は、プロジェクトのルートを、作業ディレクトリにし、設定のファイルは、作業ディレクトリの `hozo.toml`
-     * だけを見る。表示の形式は、text（`main/spec/diagnostics.hozo`「表示」の「text」）だけ。
+     * だけを見る。表示の形式は、text（`plugins/language/spec/diagnostics.hozo`「表示」の「text」）だけ。
      *
      * - 親のディレクトリの `hozo.toml` は、探さない。
      * - 設定のファイルの場所を変えるフラグ（`--config`）と環境変数（`HOZO_CONFIG`）、表示の形式を選ぶフラグ（`--format`）は、
@@ -208,7 +208,7 @@ namespace hozo.decisions.hozoc {
      * - 終わり方は、`build` の分類 `Verdict` とは別の分類にする: 対象が、違う（`--no-emit` も、`--dry-run` も、引数も、ない）。
      *
      * @adr.context 決まり（手順と、診断 `TESTS_REQ1`〜`TESTS_REQ3`、終了コード）は、今の実装のもの（`main/spec/cli.hozo` の
-     *   `confirmTests`、`main/spec/diagnostics.hozo`）。このコマンドは、作り直しの段 3（決定 REPO_ADR152 の `hozoc tests`）。ツールの置き場
+     *   `confirmTests`、`plugins/language/spec/diagnostics.hozo`）。このコマンドは、作り直しの段 3（決定 REPO_ADR152 の `hozoc tests`）。ツールの置き場
      *   `apps/coverage` と、呼び出しの向き（`cli/` から `apps/`）は、決定 REPO_ADR140。OS に触れるのは、コマンドラインだけ
      *   （決定 REPO_ADR166）。
      * @adr.consequence サンプルのテストは、今の実装に `hozoc tests --coverage <ファイル> --format=json` を走らせる。作り直した

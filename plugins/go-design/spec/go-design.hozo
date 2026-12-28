@@ -192,7 +192,7 @@ namespace hozo.godesign {
      *
      * 一つの `<Op>FlowCase` の、フィールドの名前どうしは、当たらない: `Given`、`Then` と同じになる引数のフィールドは、末尾に `_` を付け
      * （`Requirement.GODESIGN_REQ3`（E2E テストの枠））、フィールドの名前が同じになる二つの引数（`id` と `Id`、`given` と `given_`）を持つ
-     * 仕様は、ここに届く前に、言語の検査が拒否する（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と
+     * 仕様は、ここに届く前に、言語の検査が拒否する（`plugins/language/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と
      * `_` だけが違う名前）。
      */
     GODESIGN_REQ11;

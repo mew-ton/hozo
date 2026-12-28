@@ -201,7 +201,7 @@ namespace hozo.gohttp {
      *
      * ### 補助の設計
      *
-     * **設計の段**（決定 GOHTTP_ADR1。まだコードにならない）: 補助は、今は、生成するファイルごとに、同じテキストを写している（「補助」）。これを、Hozo で設計した、生成したコードが import する Go のパッケージ `runtime/gohttp` に移す。設計は、go-http のプラグインのプロジェクトの `plugins/go-http/spec/runtime.hozo`（名前空間 `hozo.gohttp.runtime`）。同じプロジェクトの単位の `in`（`main/spec/config.hozo`「in」）に入れないので、単位の対象にならず、コードにならない（「仕様と、口の置き場」）。今、書いてあるのは、request body の読み方だけ。
+     * **設計の段**（決定 GOHTTP_ADR1。まだコードにならない）: 補助は、今は、生成するファイルごとに、同じテキストを写している（「補助」）。これを、Hozo で設計した、生成したコードが import する Go のパッケージ `runtime/gohttp` に移す。設計は、go-http のプラグインのプロジェクトの `plugins/go-http/spec/runtime.hozo`（名前空間 `hozo.gohttp.runtime`）。同じプロジェクトの単位の `in`（`plugins/language/spec/config.hozo`「in」）に入れないので、単位の対象にならず、コードにならない（「仕様と、口の置き場」）。今、書いてあるのは、request body の読み方だけ。
      *
      * - **何が変わるか**: 補助の振る舞いは、op と分類と例外で、仕様に書かれる。ベース go が、その枠（`Ops`、`Leaves`、`New`）と、単体テストの枠（葉ごと、例外ごとのケース。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`（単体テストの枠））を作り、人が葉を実装する。例外を一つ足せば、テストのケースが要り、書くまでコンパイルできない。`plugins/go-http/spec/go-http.hozo` の要求は、これらの op に結べる。
      * - **書いた op**: `readBody`（葉。request body を上限まで読み、JSON のオブジェクトにする。`TooLarge`、`InvalidJSON` を投げる）、`bodyItem`（葉。キーの値。キーがないか、値が `null` なら、ない）、分類 `Sent`（送られたか）、`readRequiredItem`（配線。`@http.required` の項目を読み、送られていなければ `Missing`）。
@@ -219,7 +219,7 @@ namespace hozo.gohttp {
      * - 確かめるのは、単位のオプション `validate = true` のときだけ。確かめる相手は、入力。結果は確かめない。
      * - **入力が `Validate` を持つかどうかで、出すコードを変えない。** 入力を持つどの経路にも、同じ `httpValidate(w, r, o, in, …)` を出し、補助が、実行時に、`in` が `Validate() error` を持つかを見る（持たなければ、確かめるものがない）。
      * - 入力の model が**別の名前空間のもの**のときの、型の定義元の単位の決まりは、`Requirement.GOHTTP_REQ12`（別の名前空間の入力の model の、型の定義元の単位は、go-valid を並べている）。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
-     * - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。main/spec/vocab.hozo「語彙のプラグインが配る語彙」）。
+     * - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。plugins/language/spec/vocab.hozo「語彙のプラグインが配る語彙」）。
      */
     GOHTTP_REQ3;
 
@@ -352,7 +352,7 @@ namespace hozo.gohttp {
      *
      * ### 必要なケース
      *
-     * 入口ごとに、次のテストを、この順に走らせる。数えるのは、ハンドラが、その経路から返しうる応答の種類（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）と Wire.HTTP_REQ5（失敗の応答））で、例外は、発生源ごと（`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」）。発生源と、受ける道は、本体が求めたもの（`View.entries`。`main/spec/check.hozo`「入口ごとの、求めるケース」）を読む。
+     * 入口ごとに、次のテストを、この順に走らせる。数えるのは、ハンドラが、その経路から返しうる応答の種類（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）と Wire.HTTP_REQ5（失敗の応答））で、例外は、発生源ごと（`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」）。発生源と、受ける道は、本体が求めたもの（`View.entries`。`plugins/language/spec/check.hozo`「入口ごとの、求めるケース」）を読む。
      *
      * | 結果 | テストの名前 | ある op | ケースを書くのは | 走らせる側が確かめること |
      * |---|---|---|---|---|
@@ -362,9 +362,9 @@ namespace hozo.gohttp {
      * | 例外（発生源が、見つからない） | `<op>/<例外の名前>` | 流れを辿っても、投げるものが見つからない例外（読む者のないデコレータが運ぶ例外など） | 人か AI（口のメソッド `<例外の名前>`） | 同じ |
      * | 受ける道（発生源ごと） | `<op>/caught/<例外の名前>/<出どころ>` | 正常のケースがある op の、受ける道ごと（`Entry.caught`。同じ例外の名前のものを、続けて並べ、その中は、`Entry.caught` の順） | Hozo が作れる道: Hozo。作れない道: 人か AI（口のメソッド `Caught<例外の名前><出どころの名前>`） | 成功の応答（「正常」の行と同じ） |
      *
-     * - **発生源**と、**Hozo が作れるか**は、`golang.ThrowSources` と `golang.CaughtSources`（`plugins/go/golang`）で読む。発生源の決まりのオーナーは、`main/spec/check.hozo`「入口ごとの、求めるケース」。Hozo が作れるかの決まりのオーナーは、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、フェイクに当てる」。
+     * - **発生源**と、**Hozo が作れるか**は、`golang.ThrowSources` と `golang.CaughtSources`（`plugins/go/golang`）で読む。発生源の決まりのオーナーは、`plugins/language/spec/check.hozo`「入口ごとの、求めるケース」。Hozo が作れるかの決まりのオーナーは、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、フェイクに当てる」。
      * - **Hozo が作るのは**、作れる発生源（`ThrowSource.Made`）で、op に、正常のケースがあり、フェイクに言うことがあるなら、その出力が `fakes.go` を持つもの。
-     * - **テストの名前の `<出どころ>`** は、発生源の名前（`EntrySource.label`。`main/spec/check.hozo`「入口ごとの、求めるケース」の「発生源」）。
+     * - **テストの名前の `<出どころ>`** は、発生源の名前（`EntrySource.label`。`plugins/language/spec/check.hozo`「入口ごとの、求めるケース」の「発生源」）。
      * - **口のメソッドの `<出どころの名前>`**（`ThrowSource.Ident`）:
      *
      * | 発生源の種類（`EntrySource.kind`） | 口のメソッドの `<出どころの名前>` |
@@ -491,7 +491,7 @@ namespace hozo.gohttp {
      *
      * `validate = true`（`Requirement.GOHTTP_REQ3`（制約の検査））で、経路の op の入力の model が、別の名前空間 M のもので、`Validate` を
      * 持つ型（`govalid.HasValidate`。`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の
-     * 型の定義元（`main/spec/config.hozo`「型の定義元」）の単位が、`transpilers` に `go-valid` を並べていない仕様は、拒否する: `Validate` は、
+     * 型の定義元（`plugins/language/spec/config.hozo`「型の定義元」）の単位が、`transpilers` に `go-valid` を並べていない仕様は、拒否する: `Validate` は、
      * M の型の定義のパッケージのメソッドなので、その単位が出さなければ、ない。生成したコードはコンパイルできるが、`validate = true` と
      * 書いたのに、その入力は、確かめられないまま op に渡る。書いたものの食い違いなので、出力を型に合わせて変えずに、error にする
      * （`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
@@ -505,7 +505,7 @@ namespace hozo.gohttp {
      * 経路の op の結果の型は、省略可能な配列でも、省略可能な、インデックスの model でもない。
      *
      * 経路の op（`plugins/go-http/spec/go-http.hozo`）の結果の型が、省略可能な配列（`T[]?`）か、省略可能な、インデックスの
-     * model（`Attrs?`。`main/spec/types.hozo`「インデックスの model」）の仕様は、拒否する: Go では、どちらも `nil` が「値がない」を表すので、
+     * model（`Attrs?`。`plugins/language/spec/types.hozo`「インデックスの model」）の仕様は、拒否する: Go では、どちらも `nil` が「値がない」を表すので、
      * 補助 `httpWriteResult`（`Requirement.GOHTTP_REQ2`（出力）の「補助」）は、実行時に、値がない（204）ことと、空である（200）ことを
      * 見分けられない（二つの応答のオーナーは `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ4`（成功の応答））。書いたものの食い違いなので、出力を型に
      * 合わせて変えずに、error にする（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。省略可能な model と scalar

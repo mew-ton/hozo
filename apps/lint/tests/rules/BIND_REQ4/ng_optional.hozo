@@ -1,4 +1,4 @@
-// BIND_REQ4（main/spec/check.hozo「必須の入力（BIND_REQ4）」）: 書いていない省略可能な引数とフィールドも、中を bind が埋めるなら、残りの必須の
+// BIND_REQ4（plugins/language/spec/check.hozo「必須の入力（BIND_REQ4）」）: 書いていない省略可能な引数とフィールドも、中を bind が埋めるなら、残りの必須の
 // フィールドが要る。埋めないなら、none を書く
 namespace a {
   export scalar Token extends string;

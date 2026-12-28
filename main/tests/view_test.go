@@ -146,7 +146,7 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "api.getUser の Span.file（hozo.toml からの相対パス）", opOf(t, prog, "api.getUser").Span.File, "api.hozo")
 		expect(t, "web.openUser の Span.file", opOf(t, prog, "web.openUser").Span.File, "web.hozo")
 		expect(t, "browser.page.Route の Span.file（プラグインの語彙）", ir.Base(declOf(t, prog, "browser.page.Route")).Span.File, "hozo:plugin/browser/spec/browser.hozo")
-		// 宣言の位置はデコレータから（main/spec/grammar.hozo「ファイルと宣言」の Decl = [DocComment] {Decorator} Declaration。DocComment は含まない）
+		// 宣言の位置はデコレータから（plugins/language/spec/grammar.hozo「ファイルと宣言」の Decl = [DocComment] {Decorator} Declaration。DocComment は含まない）
 		expect(t, "web.openUser の Span の行は最初のデコレータの行", int(opOf(t, prog, "web.openUser").Span.Start.Line), lineOf(t, "web.hozo", "@t.entry"))
 		expect(t, "web.greet の Span の行は op の行", int(opOf(t, prog, "web.greet").Span.Start.Line), lineOf(t, "web.hozo", "fn greet("))
 		expect(t, "位置は 1 始まり", int(opOf(t, prog, "web.openUser").Span.Start.Col), 3)
@@ -172,10 +172,10 @@ func TestViewFromEntry(t *testing.T) {
 			See:    []string{"api.getUser"},
 		})
 		expect(t, "api.getUser の @see", opOf(t, prog, "api.getUser").Description.See, []string{"api.PublicUser"})
-		// main/spec/check.hozo「名前空間」DOC_REQ1、決定 LANG_ADR272: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
+		// plugins/language/spec/check.hozo「名前空間」DOC_REQ1、決定 LANG_ADR272: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
 		expect(t, "api.getUser の @throws（external の Timeout を含む）", opOf(t, prog, "api.getUser").Description.Throws, []ir.DocThrows{
 			{Exception: "api.NotFound", Text: "識別子のユーザーがいない"},
-			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。main/spec/check.hozo DOC_REQ1）"},
+			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。plugins/language/spec/check.hozo DOC_REQ1）"},
 		})
 		expect(t, "フィールドの説明", docOf(fieldOf(t, prog, "api.User", "secret").Description), "表に出さない")
 		expect(t, "ユニオンのアームの説明", docOf(ir.Must[ir.Union](declOf(t, prog, "web.UserPage")).Arms[0].Description), "表示できる")
@@ -285,7 +285,7 @@ func TestViewFromEntry(t *testing.T) {
 			}
 			return out
 		}
-		// 値の分類と op の分類のアームは、いつも case(C, Ks, B)（main/spec/types.hozo「アームの中の対象の型」の 3）
+		// 値の分類と op の分類のアームは、いつも case(C, Ks, B)（plugins/language/spec/types.hozo「アームの中の対象の型」の 3）
 		expect(t, "as のケースのアームでは、対象は、書いた型を、そのケースに絞り込んだ型", narrowed(arms("api.currentName")[0].Narrowed), []string{"api.User on api.Lookup.Found"})
 		expect(t, "値がない側の残りのケースを受ける else のアームは、もとの型が外のまま", narrowed(arms("api.currentName")[1].Narrowed), []string{"api.User? on api.Lookup.Missing"})
 		expect(t, "by nullable の Some だけのアームで T", narrowed(arms("api.tokenOrNone")[0].Narrowed), []string{"api.Token"})
@@ -427,13 +427,13 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("ir.md classify/閉じた分類", func(t *testing.T) {
-		// 二つに分かれる分類も、両側がケース（main/spec/check.hozo「閉じた分類」）
+		// 二つに分かれる分類も、両側がケース（plugins/language/spec/check.hozo「閉じた分類」）
 		c := ir.Must[ir.Classify](declOf(t, prog, "web.Verified"))
 		expect(t, "二つに分かれる分類の cases", caseNames(c), []string{"Verified", "Unverified"})
 		expect(t, "二つに分かれる分類の subject", c.Subject, ir.ClassifySubject(ir.TypeSubject{Type: ir.Ref("api.PublicUser")}))
 		k := ir.Must[ir.Classify](declOf(t, prog, "web.UserKind"))
 		expect(t, "classify の cases", caseNames(k), []string{"Admin", "Member"})
-		// 残りのケースを書かない分類も、型で決まる（main/spec/check.hozo「ケースの判定」）
+		// 残りのケースを書かない分類も、型で決まる（plugins/language/spec/check.hozo「ケースの判定」）
 		a := ir.Must[ir.Classify](declOf(t, prog, "api.Arrival"))
 		expect(t, "Arrival の cases と decidedBy", []any{caseNames(a), a.DecidedBy}, []any{[]string{"Arrived"}, ir.DecidedType})
 	})
@@ -454,7 +454,7 @@ func TestViewFromEntry(t *testing.T) {
 		s := armsOf("api.standingName")
 		expect(t, "standingName のアーム", []any{s[0].Cases, s[0].Else, s[1].Cases, s[1].Else},
 			[]any{[]string{"Closed"}, false, []string{"Fresh", "Active", "Idle", "Dormant"}, true})
-		// 受けるケースが二つ以上の else のアームは、受けるケースに絞り込んだ型で、もとの型は変えない（main/spec/types.hozo「アームの中の対象の型」の 3.1）
+		// 受けるケースが二つ以上の else のアームは、受けるケースに絞り込んだ型で、もとの型は変えない（plugins/language/spec/types.hozo「アームの中の対象の型」の 3.1）
 		expect(t, "standingName の else のアームの narrowed", narrowed(s[1]), []string{"api.User on api.Standing.Fresh | api.Standing.Active | api.Standing.Idle | api.Standing.Dormant"})
 		expect(t, "standingName の本体", renderBody(opOf(t, prog, "api.standingName").Body), []string{
 			"return match (user by api.Standing) { Closed => throw api.NotFound; else(Fresh, Active, Idle, Dormant) => api.nameOf(user: user) }",
@@ -513,7 +513,7 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("ir.md 正規化/リテラル", func(t *testing.T) {
-		// フィールドの既定値は書けない（main/spec/grammar.hozo「model」）ので、リテラルはデコレータの引数で確かめる
+		// フィールドの既定値は書けない（plugins/language/spec/grammar.hozo「model」）ので、リテラルはデコレータの引数で確かめる
 		expect(t, "Query に付けたデコレータの引数（int、duration はナノ秒、boolean）", renderApplications(ir.Base(declOf(t, prog, "web.Query")).Decorators), []string{
 			"@web.limits(page: 1, timeout: 30000000000ns, strict: false)",
 		})
@@ -916,7 +916,7 @@ func TestStateCorpusIR(t *testing.T) {
 		// 状態の分類: 基底の状態の FQN（書かれた順）
 		expect(t, "Checkout の subject", classify("shop.Checkout").Subject, ir.ClassifySubject(ir.StatesSubject{States: []string{"shop.carts", "shop.orders"}}))
 		expect(t, "Checkout の cases", caseNames(classify("shop.Checkout")), []string{"Shopping", "Ordered"})
-		// 二つに分かれる状態の分類も、両側がケース（main/spec/check.hozo「閉じた分類」）
+		// 二つに分かれる状態の分類も、両側がケース（plugins/language/spec/check.hozo「閉じた分類」）
 		loggedIn := classify("shop.LoggedIn")
 		expect(t, "LoggedIn の subject", loggedIn.Subject, ir.ClassifySubject(ir.StatesSubject{States: []string{"shop.token"}}))
 		expect(t, "LoggedIn の cases と decidedBy", []any{caseNames(loggedIn), loggedIn.DecidedBy}, []any{[]string{"LoggedIn", "LoggedOut"}, ir.DecidedPredicate})
@@ -925,7 +925,7 @@ func TestStateCorpusIR(t *testing.T) {
 	})
 
 	t.Run("ir.md state / exception / effect/Effect.target builtin", func(t *testing.T) {
-		// 組み込みの効果: 書き込むのはその基底の状態（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）
+		// 組み込みの効果: 書き込むのはその基底の状態（plugins/language/spec/check.hozo「状態の形」の「効果が書き込む状態」）
 		for _, tt := range []struct {
 			name, state string
 			op          ir.Operation
@@ -1043,7 +1043,7 @@ func TestStateCorpusIR(t *testing.T) {
 		expect(t, "openCart の Signature", sigOf(opOf(t, prog, "shop.openCart").Signature), sig{
 			E: []string{}, F: []string{"shop.clearCart"}, Rel: []string{}, Succ: []string{"shop.clearCart = unknown"},
 		})
-		// 遷移の効果も、組み込みの効果と同じく伝播する（検査器は遷移を行をまたいで追わない。main/spec/check.hozo「状態の形」）
+		// 遷移の効果も、組み込みの効果と同じく伝播する（検査器は遷移を行をまたいで追わない。plugins/language/spec/check.hozo「状態の形」）
 		expect(t, "checkout の Signature", sigOf(opOf(t, prog, "shop.checkout").Signature), sig{
 			E: []string{"shop.EmptyCart"}, F: []string{"shop.placeOrder"},
 			Rel:  []string{"shop.EmptyCart / shop.placeOrder = prevented"},
@@ -1215,7 +1215,7 @@ func show(v any) string {
 	return string(b)
 }
 
-// sig は Signature を読みやすい形にしたもの（main/spec/check.hozo「Sig(O, v)」の E / F / rel / succ）。
+// sig は Signature を読みやすい形にしたもの（plugins/language/spec/check.hozo「Sig(O, v)」の E / F / rel / succ）。
 type sig struct {
 	E, F []string
 	Rel  []string // "X / e = state"（E の順、F の順）

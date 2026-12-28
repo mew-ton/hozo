@@ -12,7 +12,7 @@ import (
 )
 
 // このファイルは、本体の規則の持ち主（仕様の名前空間 hozo.diagnostics の、要求の分類のケースと、断り方の例外。
-// main/spec/diagnostics.hozo と main/spec/diagnostics/ の下。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）を
+// plugins/language/spec/diagnostics.hozo と plugins/language/spec/diagnostics/ の下。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）を
 // 読む。main/tests/codes_test.go と main/tests/rules_test.go が、ここからエラーコードと重さを引く。
 
 // diagnosticsNamespace は、本体の規則を、要求として持つ名前空間。
@@ -36,15 +36,15 @@ var (
 	specDiagnosticsErr  string
 )
 
-// specDiagnostics は、main/ の仕様を読んで、hozo.diagnostics の要求の分類のケースを、宣言順に返す。途中で、書き方の決まりを確かめる:
+// specDiagnostics は、plugins/language/ の仕様を読んで、hozo.diagnostics の要求の分類のケースを、宣言順に返す。途中で、書き方の決まりを確かめる:
 // ケースの名前は <接頭語>_REQ<番号> の形で、分類をまたいで重ならない。例外は、どれも、デコレータ prd.satisfies と error を一つずつ持ち、
 // 二つは、同じ要求のケースを指す。一つのケースを指す例外は、一つまで。
 func specDiagnostics(t *testing.T) []specDiagnostic {
 	t.Helper()
 	specDiagnosticsOnce.Do(func() {
-		p := project.Load("..", "", nil)
+		p := project.Load("../../plugins/language", "", nil)
 		if p.Sema == nil || p.Sema.Program == nil {
-			specDiagnosticsErr = "main/ の仕様を読めない"
+			specDiagnosticsErr = "plugins/language/ の仕様を読めない"
 			return
 		}
 		var problems []string
@@ -152,6 +152,6 @@ var requirementNameRE = regexp.MustCompile(`^[A-Z]+_REQ[1-9][0-9]*$`)
 func TestDocsHaveNoDiagnosticTables(t *testing.T) {
 	_, noSeverity, withSeverity := docTables(t)
 	for _, at := range append(withSeverity, noSeverity...) {
-		t.Errorf("docs/%s に、診断の ID の表がある。条件と重さは、spec/diagnostics/ のケースに書く", at)
+		t.Errorf("docs/%s に、診断の ID の表がある。条件と重さは、plugins/language/spec/diagnostics/ のケースに書く", at)
 	}
 }

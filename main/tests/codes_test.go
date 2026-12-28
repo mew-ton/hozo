@@ -374,7 +374,7 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 		var msg string
 		switch {
 		case !ok:
-			msg = "は、仕様（main/spec/diagnostics/）のどの分類のケースにもない"
+			msg = "は、仕様（plugins/language/spec/diagnostics/）のどの分類のケースにもない"
 		case u.sev == "message" && d.sev != "—":
 			msg = "は、実行の失敗のメッセージに書くコードで、診断にならないのに、分類 " + d.doc + " のケースを指す例外（重さ " + d.sev + "）がある"
 		case (u.sev == "error" || u.sev == "warning") && d.sev != u.sev:

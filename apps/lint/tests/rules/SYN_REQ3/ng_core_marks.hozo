@@ -1,4 +1,4 @@
-// SYN_REQ3（main/spec/grammar.hozo「decorator の宣言」の CoreMark）: 核の印は、デコレータの宣言の直前にだけ書け、
+// SYN_REQ3（plugins/language/spec/grammar.hozo「decorator の宣言」の CoreMark）: 核の印は、デコレータの宣言の直前にだけ書け、
 // 引数を取らず、同じ印は一度まで。別名の形、export の後ろ、デコレータの適用の前には書けない。@entry は、decorator fn にだけ。なくした @external は、新しい書き方を示す
 namespace a {
   model M { id: string; }

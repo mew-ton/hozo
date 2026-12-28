@@ -83,7 +83,7 @@ namespace hozo.decisions.config {
      *
      * - 単位が名前空間を出力する決まりは、op `homes` のもの。ベースの決まった単位ごとに、数える。受け取るものも、op `homes` と
      *   同じ: 単位ごとの対象のファイルと、IR の宣言。
-     * - `[options.<名前>]` と `[emit.options.<名前>]` の値を合わせるのも、`apps/config`（決まりは、`main/spec/config.hozo` の
+     * - `[options.<名前>]` と `[emit.options.<名前>]` の値を合わせるのも、`apps/config`（決まりは、`plugins/language/spec/config.hozo` の
      *   `hozo.config.ConfigSpec.Options`）。
      * - 起動できるプラグインを、`hozo.plugin_host.Plugin` に写すのは、コマンドライン。
      *

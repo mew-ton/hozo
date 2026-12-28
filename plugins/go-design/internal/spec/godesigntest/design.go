@@ -153,7 +153,7 @@ type Requirements interface {
 	//
 	// 一つの `<Op>FlowCase` の、フィールドの名前どうしは、当たらない: `Given`、`Then` と同じになる引数のフィールドは、末尾に `_` を付け
 	// （`Requirement.GODESIGN_REQ3`（E2E テストの枠））、フィールドの名前が同じになる二つの引数（`id` と `Id`、`given` と `given_`）を持つ
-	// 仕様は、ここに届く前に、言語の検査が拒否する（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と
+	// 仕様は、ここに届く前に、言語の検査が拒否する（`plugins/language/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と
 	// `_` だけが違う名前）。
 	// 指している設計: hozo.godesign.UnusableTestName
 	GODESIGN_REQ11(t *testing.T)
@@ -186,7 +186,7 @@ type Requirements interface {
 	// Selection は、要求 prd.contracts.RequirementTests.Selection: どのケースが要求か。
 	//
 	//   - 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類
-	//     （`classify … of never`。main/spec/check.hozo「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
+	//     （`classify … of never`。plugins/language/spec/check.hozo「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
 	//   - 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、アクター（`prd.actor` の付いたケース）は、要求で
 	//     ないから: `prd.satisfies` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
 	//     出力の話なので、出力の設定に置く。
@@ -227,7 +227,7 @@ type Requirements interface {
 	Unreferenced(t *testing.T)
 	// Flows は、要求 prd.contracts.FlowTests.Flows: どの op がフローか。
 	//
-	// フローは、N の、単位の対象の op（main/spec/config.hozo「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
+	// フローは、N の、単位の対象の op（plugins/language/spec/config.hozo「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
 	// warning の扱いは、契約 `RequirementTests.Empty`。
 	// 指している設計: なし
 	Flows(t *testing.T)

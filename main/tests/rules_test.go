@@ -49,13 +49,13 @@ var rulesDir = filepath.Join(repoRoot, "apps", "lint", "tests", "rules")
 // （別のファイルの行。注釈を書けない語彙のファイルに出る診断のため）。hozo.toml では `#` で始める。
 var annotRE = regexp.MustCompile(`(?://|#)\s*(ERROR|WARN)(?:\(([+-]\d+)\)|\(([^()\s]+):(\d+)\))?:\s*([A-Z0-9_-]+(?:\s*,\s*[A-Z0-9_-]+)*)`)
 
-// 診断の重さ（main/spec/diagnostics.hozo「json」の severity）。
+// 診断の重さ（plugins/language/spec/diagnostics.hozo「json」の severity）。
 const (
 	sevError   = "error"
 	sevWarning = "warning"
 )
 
-// configFile は、設定ファイルの名前（main/spec/config.hozo）。
+// configFile は、設定ファイルの名前（plugins/language/spec/config.hozo）。
 const configFile = "hozo.toml"
 
 // expectation は注釈一つ分の期待: ファイル（ルートからの相対パス）、行（hozo.toml は 0）、重さ、エラーコード。
@@ -110,7 +110,7 @@ func (s *sample) expectations() map[expectation]bool {
 	return out
 }
 
-// diagnostic は、hozoc が json で書く診断一つ（main/spec/diagnostics.hozo「json」）のうち、このテストが読むもの。
+// diagnostic は、hozoc が json で書く診断一つ（plugins/language/spec/diagnostics.hozo「json」）のうち、このテストが読むもの。
 type diagnostic struct {
 	Severity string `json:"severity"`
 	Code     string `json:"code"`
@@ -131,7 +131,7 @@ func (d diagnostic) String() string {
 }
 
 // diagnose は、例 s のプロジェクトで、コマンド h に `build --no-emit --format json` を渡して走らせ、診断を返す。診断を持つ終わり方は、終了コード
-// 0、1、2（main/spec/diagnostics.hozo「終了コード」。出力の形は、同「json」）。ほかの終わり方は、テストの失敗。
+// 0、1、2（plugins/language/spec/diagnostics.hozo「終了コード」。出力の形は、同「json」）。ほかの終わり方は、テストの失敗。
 // プロジェクトの外の場所のプラグインは、渡さない（CONTRIBUTING.md「環境からの独立」）。
 func diagnose(t *testing.T, h *hozocCommand, s *sample) []diagnostic {
 	t.Helper()
@@ -146,7 +146,7 @@ func diagnose(t *testing.T, h *hozocCommand, s *sample) []diagnostic {
 	if code < 0 || code > 2 {
 		t.Fatalf("hozoc build --no-emit --format json の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
-	// 成功の出力は標準出力、例外は標準エラー（main/spec/diagnostics.hozo「json」）
+	// 成功の出力は標準出力、例外は標準エラー（plugins/language/spec/diagnostics.hozo「json」）
 	text := stdout.Bytes()
 	if code != 0 {
 		text = stderr.Bytes()
@@ -312,7 +312,7 @@ var grammarClosed = map[string]bool{
 	"WIRE_REQ1": true, "WIRE_REQ5": true, "MATCH_REQ1": true, "MATCH_REQ3": true,
 }
 
-// reportedAs は、反した仕様を、別の要求が断るもの（main/spec/diagnostics/rule.hozo の NS_REQ1 の「反した仕様は、Rule.RES_REQ1 が断る」など）。
+// reportedAs は、反した仕様を、別の要求が断るもの（plugins/language/spec/diagnostics/rule.hozo の NS_REQ1 の「反した仕様は、Rule.RES_REQ1 が断る」など）。
 var reportedAs = map[string]string{
 	"NS_REQ1": "RES_REQ1", // 解決の手続きそのもの
 }
@@ -441,21 +441,21 @@ func TestRules(t *testing.T) {
 // CONTRIBUTING.md「テストの種類とルール」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
 // 文法で閉じる規則はここに入れず、SYN_REQ3 の例を置く。
 var notTestable = map[string]string{
-	"PAGE_REQ1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/spec/check.hozo「語彙に固有の規則」）。診断なし",
-	"PAGE_REQ2":   "同じく、hozoc は検査しない（main/spec/check.hozo「語彙に固有の規則」）。診断なし",
-	"NS_REQ2":     "正規化で行う。診断なし（main/spec/check.hozo「名前空間」）",
-	"EFF_REQ1":    "計算（Sig の F）で行う。診断なし（main/spec/check.hozo「状態と効果」）",
-	"THROWS_REQ2": "計算（Sig の E）で行う。診断なし（main/spec/check.hozo「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL_REQ3 の ok の例（ok_4）で確かめる",
+	"PAGE_REQ1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（plugins/language/spec/check.hozo「語彙に固有の規則」）。診断なし",
+	"PAGE_REQ2":   "同じく、hozoc は検査しない（plugins/language/spec/check.hozo「語彙に固有の規則」）。診断なし",
+	"NS_REQ2":     "正規化で行う。診断なし（plugins/language/spec/check.hozo「名前空間」）",
+	"EFF_REQ1":    "計算（Sig の F）で行う。診断なし（plugins/language/spec/check.hozo「状態と効果」）",
+	"THROWS_REQ2": "計算（Sig の E）で行う。診断なし（plugins/language/spec/check.hozo「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL_REQ3 の ok の例（ok_4）で確かめる",
 	"DEC_REQ9":    "正規化（plugins/language/spec/ir-spec.hozo「デコレータの適用」）。診断なし",
 	"DEC_REQ10":   "計算（手順 i の throws）。診断なし。DEC_REQ10 の意味は DOC_REQ1 の external の例で確かめる",
 	"BIND_REQ3":   "計算（Call.bound）。診断なし。BIND_REQ4 の ok の例で確かめる",
-	"CFG_REQ6":    "対象の手続き。診断なし（main/spec/config.hozo「単位の対象」）。CFG_REQ4 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG_REQ10 の例、internal/config の TestCovering で確かめる",
-	"TYPE_REQ2":   "DEC_REQ1 で検出される。要求は索引として残す（main/spec/types.hozo「診断」）",
-	"MATCH_REQ5":  "WIRE_REQ2 と同じ条件。要求は索引として残す（main/spec/check.hozo「classify / match」）",
+	"CFG_REQ6":    "対象の手続き。診断なし（plugins/language/spec/config.hozo「単位の対象」）。CFG_REQ4 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG_REQ10 の例、internal/config の TestCovering で確かめる",
+	"TYPE_REQ2":   "DEC_REQ1 で検出される。要求は索引として残す（plugins/language/spec/types.hozo「診断」）",
+	"MATCH_REQ5":  "WIRE_REQ2 と同じ条件。要求は索引として残す（plugins/language/spec/check.hozo「classify / match」）",
 	"CFG_REQ1":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
 }
 
-// ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。CONTRIBUTING.md「テストの種類とルール」の対象。
+// ruleClass は、言語と設定の規則の分類（plugins/language/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。CONTRIBUTING.md「テストの種類とルール」の対象。
 const ruleClass = "Rule"
 
 // specRuleIDs は、仕様の分類 Rule の、要求のケースの名前（エラーコード）を集める: live は、なくした要求（印 prd.retired を付けたケース）を
@@ -517,7 +517,7 @@ func TestRulesCoverDocs(t *testing.T) {
 		}
 	}
 	// 逆向き: ディレクトリの名前は、分類 Rule のケースにあること
-	known := map[string]bool{"SYN_REQ3": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（main/spec/check.hozo「この文書が決めること」）
+	known := map[string]bool{"SYN_REQ3": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（plugins/language/spec/check.hozo「この文書が決めること」）
 	for id := range all {
 		known[id] = true
 	}

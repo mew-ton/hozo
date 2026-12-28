@@ -418,7 +418,7 @@
     },
     "BoundPosition": {
       "additionalProperties": false,
-      "description": "bind で埋まる位置（plugins/language/spec/ir-spec.hozo「配線」、main/spec/check.hozo「bind」）。",
+      "description": "bind で埋まる位置（plugins/language/spec/ir-spec.hozo「配線」、plugins/language/spec/check.hozo「bind」）。",
       "properties": {
         "path": {
           "items": {
@@ -1148,7 +1148,7 @@
       "type": "object"
     },
     "DecidedBy": {
-      "description": "分類のケースが何で決まるか（plugins/language/spec/ir-spec.hozo「classify」の decidedBy、main/spec/check.hozo「ケースの判定」）。type なら述語を持たない。",
+      "description": "分類のケースが何で決まるか（plugins/language/spec/ir-spec.hozo「classify」の decidedBy、plugins/language/spec/check.hozo「ケースの判定」）。type なら述語を持たない。",
       "enum": [
         "type",
         "predicate",
@@ -1746,7 +1746,7 @@
     },
     "Entry": {
       "additionalProperties": false,
-      "description": "入口の op 一つの、求めるケース（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の Entry、main/spec/check.hozo「入口ごとの、求めるケース」）。",
+      "description": "入口の op 一つの、求めるケース（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の Entry、plugins/language/spec/check.hozo「入口ごとの、求めるケース」）。",
       "properties": {
         "blocked": {
           "type": "string"
@@ -1831,7 +1831,7 @@
       "type": "object"
     },
     "EntrySourceKind": {
-      "description": "出どころの種類（main/spec/check.hozo「入口ごとの、求めるケース」の「出どころ」の表）。",
+      "description": "出どころの種類（plugins/language/spec/check.hozo「入口ごとの、求めるケース」の「出どころ」の表）。",
       "enum": [
         "leaf",
         "effect",
@@ -2717,7 +2717,7 @@
       "type": "object"
     },
     "NarrowBy": {
-      "description": "絞り込みの種類（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping の by、main/spec/types.hozo「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
+      "description": "絞り込みの種類（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping の by、plugins/language/spec/types.hozo「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
       "enum": [
         "presence",
         "variant",
@@ -3518,7 +3518,7 @@
     },
     "RowTransition": {
       "additionalProperties": false,
-      "description": "行の遷移（plugins/language/spec/ir-spec.hozo「state / exception / effect」の RowTransition、main/spec/check.hozo「行の遷移」）。param は行の引数の名前。classify は行の分類の FQN（名指ししない形では持たない）。from は効果の前のケース（\"any\" かケース名の列）。to は効果の後のケース（決まっていなければ持たない）。",
+      "description": "行の遷移（plugins/language/spec/ir-spec.hozo「state / exception / effect」の RowTransition、plugins/language/spec/check.hozo「行の遷移」）。param は行の引数の名前。classify は行の分類の FQN（名指ししない形では持たない）。from は効果の前のケース（\"any\" かケース名の列）。to は効果の後のケース（決まっていなければ持たない）。",
       "properties": {
         "classify": {
           "type": "string"
@@ -3588,7 +3588,7 @@
     },
     "Signature": {
       "additionalProperties": false,
-      "description": "計算結果の関数の型 Sig(O, v)（plugins/language/spec/ir-spec.hozo「op」、main/spec/check.hozo「計算」）。",
+      "description": "計算結果の関数の型 Sig(O, v)（plugins/language/spec/ir-spec.hozo「op」、plugins/language/spec/check.hozo「計算」）。",
       "properties": {
         "effects": {
           "items": {
@@ -3785,7 +3785,7 @@
       "type": "object"
     },
     "StateShape": {
-      "description": "状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲: list は 0 以上、nullable は 0 か 1、single はちょうど 1。状態の型の最も外側から決まる（main/spec/check.hozo「状態の形」）。",
+      "description": "状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲: list は 0 以上、nullable は 0 か 1、single はちょうど 1。状態の型の最も外側から決まる（plugins/language/spec/check.hozo「状態の形」）。",
       "enum": [
         "list",
         "nullable",

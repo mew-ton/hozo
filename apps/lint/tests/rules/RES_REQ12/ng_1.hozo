@@ -1,4 +1,4 @@
-// RES_REQ12（main/spec/diagnostics/rule.hozo の Rule.RES_REQ12）: 一つの model のフィールドどうし。位置は、後に書いた方
+// RES_REQ12（plugins/language/spec/diagnostics/rule.hozo の Rule.RES_REQ12）: 一つの model のフィールドどうし。位置は、後に書いた方
 namespace a {
   model User {
     userId: string;

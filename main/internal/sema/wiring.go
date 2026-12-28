@@ -1283,7 +1283,7 @@ func (a *analyzer) directEffect(ns *namespace, r resolved, callee ast.QualifiedN
 		return out, true
 	}
 	if st.Shape == ir.StateList && r.op != ir.OpPost {
-		a.errorf("STATE_REQ6", opSpan, "list の状態 %s の %s は、直には呼べない（どの列かを、引数から決める規則がない。名前を付けた effect を宣言して呼ぶ: effect fn 名前(…): effects %s.%s;。main/spec/check.hozo「直に呼ぶ組み込みの効果」）", st.Name, r.op, lastSegment(st.Name), r.op)
+		a.errorf("STATE_REQ6", opSpan, "list の状態 %s の %s は、直には呼べない（どの列かを、引数から決める規則がない。名前を付けた effect を宣言して呼ぶ: effect fn 名前(…): effects %s.%s;。plugins/language/spec/check.hozo「直に呼ぶ組み込みの効果」）", st.Name, r.op, lastSegment(st.Name), r.op)
 		return out, true
 	}
 	if r.op != ir.OpDelete && st.Element != nil {

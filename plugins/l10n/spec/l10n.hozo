@@ -1,5 +1,5 @@
 // 語彙 l10n（多言語ラベル・ローカライズの語彙。決定 L10N_ADR1）。
-// 語彙プラグイン l10n がマニフェストの vocabulary で配る（読み込みの規則は main/spec/vocab.hozo）。
+// 語彙プラグイン l10n がマニフェストの vocabulary で配る（読み込みの規則は plugins/language/spec/vocab.hozo）。
 // 実行本体（wasm）は持たず、ambient 値宣言に対する多言語ラベルの注記（@hint）を提供する。
 
 /** 多言語ラベル・ローカライズの語彙 */

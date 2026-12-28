@@ -29,7 +29,7 @@ pub trait Ops {
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// in_order は三つの診断の並びを、この順につないで、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
+    /// in_order は三つの診断の並びを、この順につないで、表示する順（`plugins/language/spec/diagnostics.hozo`「順序」）に並べる。
     fn in_order(&self, first: &Vec<hozo_common::generated::Diagnostic>, second: &Vec<hozo_common::generated::Diagnostic>, third: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.inOrder"))
     }
@@ -546,7 +546,7 @@ impl Impl {
         }
     }
 
-    /// in_order は三つの診断の並びを、この順につないで、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
+    /// in_order は三つの診断の並びを、この順につないで、表示する順（`plugins/language/spec/diagnostics.hozo`「順序」）に並べる。
     pub(crate) fn in_order(&self, first: &Vec<hozo_common::generated::Diagnostic>, second: &Vec<hozo_common::generated::Diagnostic>, third: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.leaves.in_order(first, second, third)
     }
