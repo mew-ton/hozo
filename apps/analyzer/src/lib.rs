@@ -8,8 +8,8 @@ use hozo_runtime::Error;
 
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
-    BuiltCalls, HeadedCalls, Mistakes, Output, ParseError, ProjectFiles, Reference, Rule,
-    ScopedCalls, Symbol, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
+    BuiltCalls, HeadedCalls, Mistakes, Output, ParseError, ProjectFiles, Reference, ResolvedCalls,
+    Rule, ScopedCalls, Symbol, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
     ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, WiredCalls,
 };
 use hozo_ir::generated::Type;
@@ -213,8 +213,8 @@ impl generated::Leaves for Analyzer {
         Ok(names::valid_reached(names))
     }
 
-    fn resolved(&self, names: &Names) -> Result<Vec<Reference>, Error> {
-        Ok(names::resolved(names))
+    fn resolved(&self, calls: &dyn ResolvedCalls, names: &Names) -> Result<Vec<Reference>, Error> {
+        built::resolved(calls, names)
     }
 
     fn valid_scalar_bases(&self, names: &Names) -> Result<Vec<ParseError>, Error> {

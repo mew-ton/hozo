@@ -3084,6 +3084,24 @@ namespace hozo.analyzer {
      * - `ambient` の値の宣言は、`Symbol` にならない。
      */
     ANALYZER_REQ109;
+
+    /**
+     * 配線の本体の中の名前（`Requirement.ANALYZER_REQ64`）のうち、次の表の名前も、名前ごとに、参照（`Reference`）一つになる。
+     * op `references` が、`Requirement.ANALYZER_REQ23` の参照の後ろに、`Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で、
+     * 本体の中では、書いた順で返す。
+     *
+     * | 名前 | 写した IR | 参照の `name` | 指す宣言 |
+     * |---|---|---|---|
+     * | 呼び出しの名前 | `callee` が、`OpCallee`、`ReadCallee`、`NamedEffect` の `EffectCallee` | 名前の全体 | その op、read、効果 |
+     * | 呼び出しの名前 | `callee` が、`DirectEffect` の `EffectCallee` | 最後の要素（操作）の前まで | その state |
+     * | 値の位置の名前 | `StateAtom`、`AmbientAtom` | 宣言の部分 | その state、ambient の値 |
+     * | 値の位置の名前 | union のアームの `LiteralAtom` | 宣言の部分 | その union |
+     * | `throw` の名前 | `exception` が、例外の `name` | 名前の全体 | その例外 |
+     * | `by` の後ろの名前 | `classify` が、宣言の `name` | 名前の全体 | その分類の宣言 |
+     *
+     * 本体の中の、ほかの名前（見えている名前、フィールド、ケース、操作）は、参照にならない。
+     */
+    ANALYZER_REQ110;
   }
 
   // ---- 外に見せる値 ----
@@ -3129,7 +3147,7 @@ namespace hozo.analyzer {
   export model Reference {
     /** 名前を書いたファイル */
     file: string;
-    /** 書いた名前の字句 */
+    /** 書いた名前の字句。配線の本体の中の名前は、`Requirement.ANALYZER_REQ110` の表の部分 */
     name: Token;
     target: Declared;
   }
@@ -3527,9 +3545,9 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ82)
   fn validReached(names: Names): list<ParseError on Rule.RES_REQ3 | Rule.RES_REQ4 | Rule.RES_REQ5>;
 
-  /** 木に書いた名前を解決する */
-  @prd.satisfies(Requirement.ANALYZER_REQ23)
-  fn resolved(names: Names): Reference[];
+  /** 木に書いた名前と、配線の本体の中の名前を解決する */
+  @prd.satisfies(Requirement.ANALYZER_REQ23, Requirement.ANALYZER_REQ110)
+  fn resolved(names: Names): Reference[] calls subset;
 
   // ---- 診断 ----
 
@@ -4408,12 +4426,12 @@ namespace hozo.analyzer {
   }
 
   /**
-   * 仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+   * 仕様のファイルと、語彙のファイルの、木に書いた名前と、配線の本体の中の名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
    *
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル
    */
-  @prd.satisfies(Requirement.ANALYZER_REQ23)
+  @prd.satisfies(Requirement.ANALYZER_REQ23, Requirement.ANALYZER_REQ110)
   export fn references(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Reference[] {
     val spec = readFiles(files);
     val supplied = readFiles(vocabulary);

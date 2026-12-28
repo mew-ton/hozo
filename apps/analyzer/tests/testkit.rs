@@ -18,9 +18,9 @@ use std::rc::Rc;
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, Output, ParseError,
-    ProjectFiles, Reference, Scoped, ScopedCalls, Symbol, Token, Tree, ValidAppliedValuesCalls,
-    ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls,
-    ValidRelationsCalls, Viewed, Wired, WiredCalls,
+    ProjectFiles, Reference, ResolvedCalls, Scoped, ScopedCalls, Symbol, Token, Tree,
+    ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls,
+    ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
@@ -392,7 +392,7 @@ impl IndexedCases for Cases {
             vocabulary: vocabulary("namespace v {\n  model X { id: string; }\n}\n"),
             then: then(|got: &Got<Names>| {
                 let names = value(got);
-                let references = Analyzer.resolved(names).expect("resolved");
+                let references = Analyzer.resolved(&Disjoint, names).expect("resolved");
                 assert_eq!(references.len(), 1, "{references:?}");
                 assert_eq!(references[0].file, PATH);
                 assert_eq!(references[0].name.text, "v.X");
@@ -479,7 +479,7 @@ impl JoinedCases for Cases {
             projects,
             then: then(|got: &Got<Names>| {
                 let names = value(got);
-                let references = Analyzer.resolved(names).expect("resolved");
+                let references = Analyzer.resolved(&Disjoint, names).expect("resolved");
                 assert_eq!(references.len(), 1, "{references:?}");
                 assert_eq!(references[0].file, PATH);
                 assert_eq!(references[0].target.file, FOREIGN);
@@ -673,6 +673,7 @@ impl ResolvedCases for Cases {
     /// 同じファイルの宣言を指す名前と、見つからない名前: 参照は、見つかった名前の一つだけ。
     fn ok(&self) -> ResolvedCase {
         ResolvedCase {
+            calls: Box::new(Disjoint),
             names: names("model A { id: string; }\nmodel B { a: A; n: Nope; }\n", ""),
             then: then(|got: &Got<Vec<Reference>>| {
                 let references = value(got);
@@ -942,6 +943,12 @@ impl ValidCaseTypesCases for Cases {
 }
 
 impl ValidNarrowedTypesCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
+impl ResolvedCalls for Disjoint {
     fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
         Ok(false)
     }
@@ -1769,11 +1776,18 @@ impl BuiltCalls for Refusing {
     }
 }
 
-/// 部分集合の口が誤りを返したら、IR を組む葉は、その誤りを返す。
+impl ResolvedCalls for Refusing {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Err(Error::unwritten("subset"))
+    }
+}
+
+/// 部分集合の口が誤りを返したら、IR を組む葉と、名前を解決する葉は、その誤りを返す。
 #[test]
 fn subset_errors_are_returned() {
     let content = "model M { }\nclassify K of M { A: M as M; B; }\nfn nothing(m: M): void;\nfn f(m: M): void {\n  match (m by K) { A => nothing(m); else => nothing(m); };\n}\n";
     assert!(Analyzer.built(&Refusing, &names(content, "")).is_err());
+    assert!(Analyzer.resolved(&Refusing, &names(content, "")).is_err());
 }
 
 /// 状態の分類のアームは、`as` の型が、state の型と等しければ、部分集合の口の答えによらず、絞り込みを持たない。

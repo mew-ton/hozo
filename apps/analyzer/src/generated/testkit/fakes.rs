@@ -172,8 +172,8 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.valid_reached.call("LeavesFake.valid_reached", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_reached(names)))
     }
 
-    fn resolved(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::Reference>, hozo_runtime::Error> {
-        self.fake.resolved.call("LeavesFake.resolved", (<crate::generated::Names>::clone(names),), Some(&|| self.real.resolved(names)))
+    fn resolved(&self, calls: &dyn crate::generated::ResolvedCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::Reference>, hozo_runtime::Error> {
+        self.fake.resolved.call("LeavesFake.resolved", (<crate::generated::Names>::clone(names),), Some(&|| self.real.resolved(calls, names)))
     }
 
     fn valid_scalar_bases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {

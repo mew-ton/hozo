@@ -2840,6 +2840,22 @@ pub trait Requirements {
     /// - `ambient` の値の宣言は、`Symbol` にならない。
     /// 指している設計: hozo.analyzer.outlined、hozo.analyzer.outline
     fn analyzer_req109(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req110 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ110: 配線の本体の中の名前（`Requirement.ANALYZER_REQ64`）のうち、次の表の名前も、名前ごとに、参照（`Reference`）一つになる。
+    /// op `references` が、`Requirement.ANALYZER_REQ23` の参照の後ろに、`Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で、
+    /// 本体の中では、書いた順で返す。
+    ///
+    /// | 名前 | 写した IR | 参照の `name` | 指す宣言 |
+    /// |---|---|---|---|
+    /// | 呼び出しの名前 | `callee` が、`OpCallee`、`ReadCallee`、`NamedEffect` の `EffectCallee` | 名前の全体 | その op、read、効果 |
+    /// | 呼び出しの名前 | `callee` が、`DirectEffect` の `EffectCallee` | 最後の要素（操作）の前まで | その state |
+    /// | 値の位置の名前 | `StateAtom`、`AmbientAtom` | 宣言の部分 | その state、ambient の値 |
+    /// | 値の位置の名前 | union のアームの `LiteralAtom` | 宣言の部分 | その union |
+    /// | `throw` の名前 | `exception` が、例外の `name` | 名前の全体 | その例外 |
+    /// | `by` の後ろの名前 | `classify` が、宣言の `name` | 名前の全体 | その分類の宣言 |
+    ///
+    /// 本体の中の、ほかの名前（見えている名前、フィールド、ケース、操作）は、参照にならない。
+    /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
+    fn analyzer_req110(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3359,6 +3375,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ109", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req109(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ110", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req110(&mut t);
         t.finish();
     });
     s.finish();
