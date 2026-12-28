@@ -1221,6 +1221,112 @@ impl Location {
     }
 }
 
+/// VocabularyParams は model hozo.language_server.VocabularyParams。
+#[derive(Debug, Clone, PartialEq)]
+pub struct VocabularyParams {
+    pub uri: String,
+}
+
+impl hozo_runtime::Json for VocabularyParams {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "uri", &self.uri)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for VocabularyParams {
+    const NAME: &'static str = "hozo.language_server.VocabularyParams";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "uri" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            uri: hozo_runtime::json::required(f0, "uri")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for VocabularyParams {}
+
+/// VocabularyParams の下書き。値を入れてから、VocabularyParams::build で仕上げる。
+pub struct VocabularyParamsDraft {
+    pub uri: String,
+}
+
+impl VocabularyParams {
+    /// 下書きから VocabularyParams を仕上げる。
+    pub fn build(draft: VocabularyParamsDraft) -> Result<VocabularyParams, hozo_runtime::ValidationError> {
+        let value = VocabularyParams {
+            uri: draft.uri,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// VocabularyResult は model hozo.language_server.VocabularyResult。
+#[derive(Debug, Clone, PartialEq)]
+pub struct VocabularyResult {
+    pub content: String,
+}
+
+impl hozo_runtime::Json for VocabularyResult {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "content", &self.content)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for VocabularyResult {
+    const NAME: &'static str = "hozo.language_server.VocabularyResult";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "content" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            content: hozo_runtime::json::required(f0, "content")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for VocabularyResult {}
+
+/// VocabularyResult の下書き。値を入れてから、VocabularyResult::build で仕上げる。
+pub struct VocabularyResultDraft {
+    pub content: String,
+}
+
+impl VocabularyResult {
+    /// 下書きから VocabularyResult を仕上げる。
+    pub fn build(draft: VocabularyResultDraft) -> Result<VocabularyResult, hozo_runtime::ValidationError> {
+        let value = VocabularyResult {
+            content: draft.content,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// DocumentSymbolParams は model hozo.language_server.DocumentSymbolParams。
 #[derive(Debug, Clone, PartialEq)]
 pub struct DocumentSymbolParams {
@@ -1974,6 +2080,71 @@ impl Definition {
     }
 }
 
+/// Vocabulary は model hozo.language_server.Vocabulary。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Vocabulary {
+    // kind は、いつも "vocabulary"（Rust のフィールドは、ない）
+    pub id: String,
+    pub params: VocabularyParams,
+}
+
+impl hozo_runtime::Json for Vocabulary {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_literal(&mut m, "kind", "\"vocabulary\"")?;
+        hozo_runtime::json::write_field(&mut m, "id", &self.id)?;
+        hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Vocabulary {
+    const NAME: &'static str = "hozo.language_server.Vocabulary";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = false;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"vocabulary\"")?,
+                "id" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "params" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        hozo_runtime::json::required_literal(f0, "kind")?;
+        Ok(Self {
+            id: hozo_runtime::json::required(f1, "id")?,
+            params: hozo_runtime::json::required(f2, "params")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Vocabulary {}
+
+/// Vocabulary の下書き。値を入れてから、Vocabulary::build で仕上げる。
+pub struct VocabularyDraft {
+    pub id: String,
+    pub params: VocabularyParams,
+}
+
+impl Vocabulary {
+    /// 下書きから Vocabulary を仕上げる。
+    pub fn build(draft: VocabularyDraft) -> Result<Vocabulary, hozo_runtime::ValidationError> {
+        let value = Vocabulary {
+            id: draft.id,
+            params: draft.params,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Unsupported は読まないメッセージ。`id` を持てば、答えを待つ要求
 #[derive(Debug, Clone, PartialEq)]
 pub struct Unsupported {
@@ -2046,6 +2217,7 @@ pub enum Incoming {
     Watched(Watched),
     Symbols(Symbols),
     Definition(Definition),
+    Vocabulary(Vocabulary),
     Unsupported(Unsupported),
 }
 
@@ -2063,6 +2235,7 @@ impl hozo_runtime::Json for Incoming {
             Self::Watched(v) => hozo_runtime::Json::write(v, s),
             Self::Symbols(v) => hozo_runtime::Json::write(v, s),
             Self::Definition(v) => hozo_runtime::Json::write(v, s),
+            Self::Vocabulary(v) => hozo_runtime::Json::write(v, s),
             Self::Unsupported(v) => hozo_runtime::Json::write(v, s),
         }
     }
@@ -2081,6 +2254,7 @@ impl hozo_runtime::Json for Incoming {
             hozo_runtime::json::Arm::Tag("kind", "\"watched\""),
             hozo_runtime::json::Arm::Tag("kind", "\"symbols\""),
             hozo_runtime::json::Arm::Tag("kind", "\"definition\""),
+            hozo_runtime::json::Arm::Tag("kind", "\"vocabulary\""),
             hozo_runtime::json::Arm::Tag("kind", "\"unsupported\""),
         ])?;
         match arm {
@@ -2095,7 +2269,8 @@ impl hozo_runtime::Json for Incoming {
             8 => Ok(Self::Watched(v.read()?)),
             9 => Ok(Self::Symbols(v.read()?)),
             10 => Ok(Self::Definition(v.read()?)),
-            11 => Ok(Self::Unsupported(v.read()?)),
+            11 => Ok(Self::Vocabulary(v.read()?)),
+            12 => Ok(Self::Unsupported(v.read()?)),
             _ => Err(v.unreadable("hozo.language_server.Incoming")),
         }
     }

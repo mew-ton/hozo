@@ -7,7 +7,8 @@ use generated::{
     DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentSymbol, Exit, Incoming,
     Initialize, InitializeParams, Initialized, Location, OpenDocument, Opened, Position,
     PositionEncoding, PublishDiagnosticsParams, Range, Saved, Shutdown, Symbols,
-    TextDocumentPositionParams, Unsupported, Watched,
+    TextDocumentPositionParams, Unsupported, Vocabulary, VocabularyParams, VocabularyResult,
+    Watched,
 };
 use hozo_analyzer::generated::{Reference, Symbol, SymbolKind};
 use hozo_common::generated::{Diagnostic as Found, Position as At, Severity, SourceFile};
@@ -147,6 +148,17 @@ impl generated::Leaves for LanguageServer {
         Ok(definition(root, encoding, params, references, files))
     }
 
+    fn vocabulary(
+        &self,
+        params: &VocabularyParams,
+        files: &Vec<SourceFile>,
+    ) -> Result<Option<VocabularyResult>, Error> {
+        let found = files.iter().find(|file| file.path == params.uri);
+        Ok(found.map(|file| VocabularyResult {
+            content: file.content.clone(),
+        }))
+    }
+
     fn uri_of(&self, root: &String, path: &String) -> Result<String, Error> {
         Ok(uri_of(root, path))
     }
@@ -225,6 +237,10 @@ fn read(method: &str, id: Option<String>, params: &str) -> Option<Incoming> {
         "textDocument/didSave" => Incoming::Saved(Saved {}),
         "workspace/didChangeWatchedFiles" => Incoming::Watched(Watched {}),
         "textDocument/definition" => Incoming::Definition(Definition {
+            id: id?,
+            params: json::from_str(params).ok()?,
+        }),
+        "hozo/vocabulary" => Incoming::Vocabulary(Vocabulary {
             id: id?,
             params: json::from_str(params).ok()?,
         }),

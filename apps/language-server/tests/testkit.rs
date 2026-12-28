@@ -9,7 +9,7 @@ use hozo_language_server::generated::{
     DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
     DocumentSymbol, Incoming, InitializeParams, Location, OpenDocument, Position, PositionEncoding,
     PublishDiagnosticsParams, TextDocumentContentChangeEvent, TextDocumentIdentifier,
-    TextDocumentItem, TextDocumentPositionParams,
+    TextDocumentItem, TextDocumentPositionParams, VocabularyParams, VocabularyResult,
 };
 use hozo_language_server::LanguageServer;
 use hozo_runtime::Error;
@@ -254,6 +254,22 @@ impl DefinitionCases for Cases {
     }
 }
 
+impl VocabularyCases for Cases {
+    fn ok(&self) -> VocabularyCase {
+        let path = "hozo:plugin/v/spec/v.hozo".to_string();
+        VocabularyCase {
+            params: VocabularyParams { uri: path.clone() },
+            files: vec![SourceFile {
+                path,
+                content: "x".to_string(),
+            }],
+            then: then(|got: &Option<VocabularyResult>| {
+                assert_eq!(got.as_ref().map(|found| found.content.as_str()), Some("x"));
+            }),
+        }
+    }
+}
+
 impl UriOfCases for Cases {
     fn ok(&self) -> UriOfCase {
         UriOfCase {
@@ -349,6 +365,9 @@ impl LeafCases for Cases {
         self
     }
     fn definition(&self) -> &dyn DefinitionCases {
+        self
+    }
+    fn vocabulary(&self) -> &dyn VocabularyCases {
         self
     }
     fn uri_of(&self) -> &dyn UriOfCases {

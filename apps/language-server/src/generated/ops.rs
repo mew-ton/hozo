@@ -49,6 +49,12 @@ pub trait Ops {
     ///   - references: 名前と、それが指す宣言
     ///   - files: `references` の指すファイルの中身
     fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error>;
+
+    /// vocabulary は op hozo.language_server.vocabulary。
+    ///
+    /// 引数:
+    ///   - files: 語彙のファイル
+    fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -144,6 +150,14 @@ pub trait Leaves {
     fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.language_server.definition"))
     }
+
+    /// vocabulary は op hozo.language_server.vocabulary。
+    ///
+    /// 引数:
+    ///   - files: 語彙のファイル
+    fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.language_server.vocabulary"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -236,6 +250,10 @@ impl Impl {
     pub fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error> {
         self.leaves.definition(root, encoding, params, references, files)
     }
+
+    pub fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error> {
+        self.leaves.vocabulary(params, files)
+    }
 }
 
 impl Ops for Impl {
@@ -281,5 +299,9 @@ impl Ops for Impl {
 
     fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error> {
         Impl::definition(self, root, encoding, params, references, files)
+    }
+
+    fn vocabulary(&self, params: &VocabularyParams, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<VocabularyResult>, hozo_runtime::Error> {
+        Impl::vocabulary(self, params, files)
     }
 }

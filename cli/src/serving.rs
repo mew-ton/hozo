@@ -141,6 +141,19 @@ impl EditorState for Editor {
                     answer(output, &message.id, "result", &result)?;
                     continue;
                 }
+                Incoming::Vocabulary(message) => {
+                    let found = self.tools(&session).referenced(plugin_path).ok();
+                    let found = match found {
+                        Some(found) => server.vocabulary(&message.params, &found.vocabulary)?,
+                        None => None,
+                    };
+                    let result = match found {
+                        Some(result) => text(&result)?,
+                        None => "null".to_string(),
+                    };
+                    answer(output, &message.id, "result", &result)?;
+                    continue;
+                }
                 Incoming::Exit(_) => break,
                 Incoming::Initialized(_) | Incoming::Saved(_) | Incoming::Watched(_) => {}
                 Incoming::Opened(message) => {
