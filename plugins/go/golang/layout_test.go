@@ -142,3 +142,45 @@ func TestHomeOf(t *testing.T) {
 		t.Errorf("HomeOf(viewer) = %+v, want %+v", self, want)
 	}
 }
+
+// main/spec/config.hozo「型の定義元」: このプロジェクトに出力がなければ、別のプロジェクトの、基底が同じ最初の単位。それもなければ、
+// 語彙のオーナーの、同じ単位。import パスは、相手の module と、相手のルートからの出力先。
+func TestHomeOfOutsideProject(t *testing.T) {
+	v := viewOf("server",
+		namespace("server", *op("server.f", ir.Ref("type.User"))),
+		namespace("type", *model("type.User")),
+		namespace("vocab", *model("vocab.Word")),
+	)
+	outside := func(index int, base, module, dir string) ir.NamespaceConfig {
+		c := conf(index, dir)
+		c.Base = base
+		c.Options = ir.TranspilerOptions{base: {"module": module}}
+		return c
+	}
+	v.Program.Projects = []ir.Project{
+		{Dir: "../first", Namespaces: ir.NamespaceConfigs{"type": {outside(1, "ts", "example.com/first", "../first/ts")}}},
+		{Dir: "../second", Namespaces: ir.NamespaceConfigs{"type": {outside(1, "go", "example.com/second", "../second/gen/type"), outside(2, "go", "example.com/second", "../second/gen/type2")}}},
+	}
+	v.Program.VocabularyOwners = []ir.VocabularyOwner{
+		{Plugin: "vocab", Dir: "plugins/vocab", Namespaces: ir.NamespaceConfigs{"vocab": {outside(1, "go", "example.com/vocab", "plugins/vocab/gen")}, "type": {outside(1, "go", "example.com/vocab", "plugins/vocab/type")}}},
+	}
+	l, ok, err := HomeOf(v, "type")
+	if err != nil || !ok || l.EntryPath != "example.com/second/gen/type" {
+		t.Errorf("別のプロジェクトの、基底が同じ最初の単位: %+v, %v, %v", l, ok, err)
+	}
+	l, ok, err = HomeOf(v, "vocab")
+	if err != nil || !ok || l.EntryPath != "example.com/vocab/gen" {
+		t.Errorf("語彙のオーナーの単位: %+v, %v, %v", l, ok, err)
+	}
+	// このプロジェクトの単位が出力していれば、そちら
+	v.Namespaces["type"] = []ir.NamespaceConfig{conf(2, "gen/type")}
+	if l, ok, _ = HomeOf(v, "type"); !ok || l.EntryPath != "example.com/app/gen/type" {
+		t.Errorf("このプロジェクトの単位の出力: %+v", l)
+	}
+	// 相手のルートの外を指す出力先からは、import パスを作れない
+	delete(v.Namespaces, "type")
+	v.Program.Projects[1].Namespaces["type"][0].Dir = "../elsewhere/gen"
+	if _, _, err = HomeOf(v, "type"); err == nil {
+		t.Error("相手のルートの外の出力先が、通った")
+	}
+}
