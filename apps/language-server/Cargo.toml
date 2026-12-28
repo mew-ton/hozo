@@ -1,0 +1,14 @@
+# Rust 版 hozoc の言語サーバーのツールのクレート
+[package]
+name = "hozo-language-server"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hozo-common = { path = "../common" }
+# 生成コードが参照するランタイムと serde
+hozo-runtime = { path = "../../plugins/rust/runtime" }
+serde = "1"
+# JSON-RPC のメッセージの読み取り
+serde_json = "1"

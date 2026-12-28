@@ -614,6 +614,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hozo-language-server"
+version = "0.0.0"
+dependencies = [
+ "hozo-common",
+ "hozo-runtime",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hozo-lint"
 version = "0.0.0"
 dependencies = [
@@ -666,6 +676,7 @@ dependencies = [
  "hozo-config",
  "hozo-coverage",
  "hozo-ir",
+ "hozo-language-server",
  "hozo-lint",
  "hozo-plugin-host",
  "hozo-runtime",

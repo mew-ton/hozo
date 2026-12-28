@@ -1,0 +1,17 @@
+{
+  "tests": [
+    {"name": "hozo.language_server.received/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 212, "end": 219}},
+    {"name": "hozo.language_server.encoding/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 222, "end": 229}},
+    {"name": "hozo.language_server.filePath/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 232, "end": 239}},
+    {"name": "hozo.language_server.rootOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 242, "end": 249}},
+    {"name": "hozo.language_server.pathOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 252, "end": 259}},
+    {"name": "hozo.language_server.replaced/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 262, "end": 269}},
+    {"name": "hozo.language_server.opened/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 272, "end": 279}},
+    {"name": "hozo.language_server.changed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 282, "end": 289}},
+    {"name": "hozo.language_server.closed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 292, "end": 299}},
+    {"name": "hozo.language_server.uriOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 302, "end": 309}},
+    {"name": "hozo.language_server.counted/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 312, "end": 319}},
+    {"name": "hozo.language_server.grouped/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 322, "end": 329}},
+    {"name": "hozo.language_server.changedSince/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 332, "end": 339}}
+  ]
+}

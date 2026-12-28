@@ -55,6 +55,7 @@
 | `apps/plugin-host` | `hozo-plugin-host` | プラグインの実行: 要求の送り先、終わり方と応答の形の検査、応答の診断化（WASM は動かさない） |
 | `apps/transpile` | `hozo-transpile` | トランスパイル: リクエスト `emit` の組み立て、応答のファイルの置き場と重なりと、テストの対応表の検査 |
 | `apps/coverage` | `hozo-coverage` | カバレッジ: テストの対応表から、求めるテストを取り出し、カバレッジの「実行された行」と突き合わせる |
+| `apps/language-server` | `hozo-language-server` | 言語サーバー: LSP の形と、hozoc の形の写し合い（通信とファイルには触れない） |
 
 - `apps/*` と `plugins/language/rust` のクレートは単体で `wasm32-unknown-unknown` へビルドできる状態を保ちます（`make build` で検証）。
 - `target/` はコミットしません。サンプルの `Cargo.toml` は `TestSamples` で検証します。
@@ -244,7 +245,7 @@ make generate && git diff --exit-code
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
 | `web-ide` | Web IDE フロントエンド設計 | `web/ide/spec/decisions/` |
 | `hozoc` | 作り直す Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
-| `common`、`config`、`analyzer`、`lint`、`plugin-host`、`transpile`、`coverage` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
+| `common`、`config`、`analyzer`、`lint`、`plugin-host`、`transpile`、`coverage`、`language-server` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
 
 - 複数領域にまたがる決定は、決まりの本体がある側（言語＋出力なら `language`、語彙＋アドオンなら語彙側）に置きます。
 - オーナーを移すときは、移動先に次の番号で同じ本文・状態・タグのケースを足し（承認し直さない）、元のケースは抜け殻を残さず削除して全参照を新しい名前に書き換えます。
@@ -273,7 +274,7 @@ make generate && git diff --exit-code
 | `lint` | `LINT` | `ui` | `UI` |
 | `fs` | `FS` | `l10n` | `L10N` |
 | `plugin-host` | `PLUGINHOST` | `transpile` | `TRANSPILE` |
-| `coverage` | `COVERAGE` | | |
+| `coverage` | `COVERAGE` | `language-server` | `LANGUAGESERVER` |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 

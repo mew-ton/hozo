@@ -1,0 +1,254 @@
+//! 葉の、単体テスト。
+
+use hozo_common::generated::{Diagnostic as Found, Position as At, Severity, SourceFile};
+use hozo_language_server::generated::testkit::*;
+use hozo_language_server::generated::{
+    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, Incoming,
+    InitializeParams, OpenDocument, Position, PositionEncoding, PublishDiagnosticsParams,
+    TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem,
+};
+use hozo_language_server::LanguageServer;
+use hozo_runtime::Error;
+
+type Got<T> = Result<T, Error>;
+
+struct Cases;
+
+type Then<T> = Option<Box<dyn Fn(&Got<T>)>>;
+
+fn then<T: 'static>(check: impl Fn(&T) + 'static) -> Then<T> {
+    Some(Box::new(move |got: &Got<T>| check(got.as_ref().unwrap())))
+}
+
+fn rooted(uri: &str) -> InitializeParams {
+    InitializeParams {
+        root_uri: Some(uri.to_string()),
+        workspace_folders: None,
+        capabilities: None,
+    }
+}
+
+fn document(path: &str, content: &str) -> OpenDocument {
+    OpenDocument {
+        path: path.to_string(),
+        content: content.to_string(),
+    }
+}
+
+fn identifier() -> TextDocumentIdentifier {
+    TextDocumentIdentifier {
+        uri: "file:///w/a.hozo".to_string(),
+    }
+}
+
+fn notice(uri: &str) -> PublishDiagnosticsParams {
+    PublishDiagnosticsParams {
+        uri: uri.to_string(),
+        diagnostics: vec![],
+    }
+}
+
+impl ReceivedCases for Cases {
+    fn ok(&self) -> ReceivedCase {
+        ReceivedCase {
+            body: r#"{"method":"exit"}"#.to_string(),
+            then: then(|got: &Incoming| assert!(matches!(got, Incoming::Exit(_)))),
+        }
+    }
+}
+
+impl EncodingCases for Cases {
+    fn ok(&self) -> EncodingCase {
+        EncodingCase {
+            params: rooted("file:///w"),
+            then: then(|got: &PositionEncoding| assert_eq!(*got, PositionEncoding::Utf16)),
+        }
+    }
+}
+
+impl FilePathCases for Cases {
+    fn ok(&self) -> FilePathCase {
+        FilePathCase {
+            uri: "file://host/a%2Fb/c%zz".to_string(),
+            then: then(|got: &Option<String>| assert_eq!(got.as_deref(), Some("/a/b/c%zz"))),
+        }
+    }
+}
+
+impl RootOfCases for Cases {
+    fn ok(&self) -> RootOfCase {
+        RootOfCase {
+            params: rooted("file:///w"),
+            then: then(|got: &Option<String>| assert_eq!(got.as_deref(), Some("/w"))),
+        }
+    }
+}
+
+impl PathOfCases for Cases {
+    fn ok(&self) -> PathOfCase {
+        PathOfCase {
+            root: "/w/".to_string(),
+            uri: "file:///w/a/b.hozo".to_string(),
+            then: then(|got: &Option<String>| assert_eq!(got.as_deref(), Some("a/b.hozo"))),
+        }
+    }
+}
+
+impl ReplacedCases for Cases {
+    fn ok(&self) -> ReplacedCase {
+        ReplacedCase {
+            documents: vec![document("a.hozo", "1")],
+            document: document("a.hozo", "2"),
+            then: then(|got: &Vec<OpenDocument>| assert_eq!(*got, vec![document("a.hozo", "2")])),
+        }
+    }
+}
+
+impl OpenedCases for Cases {
+    fn ok(&self) -> OpenedCase {
+        OpenedCase {
+            documents: vec![],
+            root: "/w".to_string(),
+            params: DidOpenTextDocumentParams {
+                text_document: TextDocumentItem {
+                    uri: "file:///w/a.hozo".to_string(),
+                    text: "1".to_string(),
+                },
+            },
+            then: then(|got: &Vec<OpenDocument>| assert_eq!(*got, vec![document("a.hozo", "1")])),
+        }
+    }
+}
+
+impl ChangedCases for Cases {
+    fn ok(&self) -> ChangedCase {
+        ChangedCase {
+            documents: vec![document("a.hozo", "1")],
+            root: "/w".to_string(),
+            params: DidChangeTextDocumentParams {
+                text_document: identifier(),
+                content_changes: vec![TextDocumentContentChangeEvent {
+                    text: "2".to_string(),
+                }],
+            },
+            then: then(|got: &Vec<OpenDocument>| assert_eq!(*got, vec![document("a.hozo", "2")])),
+        }
+    }
+}
+
+impl ClosedCases for Cases {
+    fn ok(&self) -> ClosedCase {
+        ClosedCase {
+            documents: vec![document("a.hozo", "1")],
+            root: "/w".to_string(),
+            params: DidCloseTextDocumentParams {
+                text_document: identifier(),
+            },
+            then: then(|got: &Vec<OpenDocument>| assert_eq!(*got, vec![])),
+        }
+    }
+}
+
+impl UriOfCases for Cases {
+    fn ok(&self) -> UriOfCase {
+        UriOfCase {
+            root: "/w/".to_string(),
+            path: "a b.hozo".to_string(),
+            then: then(|got: &String| assert_eq!(got, "file:///w/a%20b.hozo")),
+        }
+    }
+}
+
+impl CountedCases for Cases {
+    fn ok(&self) -> CountedCase {
+        CountedCase {
+            encoding: PositionEncoding::Utf16,
+            content: Some("x\n😀y".to_string()),
+            at: At { line: 2, col: 2 },
+            then: then(|got: &Position| assert_eq!((got.line, got.character), (1, 2))),
+        }
+    }
+}
+
+impl GroupedCases for Cases {
+    fn ok(&self) -> GroupedCase {
+        GroupedCase {
+            root: "/w".to_string(),
+            encoding: PositionEncoding::Utf8,
+            found: vec![Found {
+                severity: Severity::Warning,
+                code: "DOC_REQ1".to_string(),
+                message: "説明がない".to_string(),
+                file: Some("a.hozo".to_string()),
+                range: None,
+            }],
+            files: vec![SourceFile {
+                path: "a.hozo".to_string(),
+                content: String::new(),
+            }],
+            then: then(|got: &Vec<PublishDiagnosticsParams>| {
+                assert_eq!(got[0].uri, "file:///w/a.hozo");
+                assert_eq!(got[0].diagnostics[0].severity, 2);
+            }),
+        }
+    }
+}
+
+impl ChangedSinceCases for Cases {
+    fn ok(&self) -> ChangedSinceCase {
+        ChangedSinceCase {
+            current: vec![],
+            previous: vec![notice("file:///w/a.hozo")],
+            then: then(|got: &Vec<PublishDiagnosticsParams>| {
+                assert_eq!(*got, vec![notice("file:///w/a.hozo")]);
+            }),
+        }
+    }
+}
+
+impl LeafCases for Cases {
+    fn received(&self) -> &dyn ReceivedCases {
+        self
+    }
+    fn encoding(&self) -> &dyn EncodingCases {
+        self
+    }
+    fn file_path(&self) -> &dyn FilePathCases {
+        self
+    }
+    fn root_of(&self) -> &dyn RootOfCases {
+        self
+    }
+    fn path_of(&self) -> &dyn PathOfCases {
+        self
+    }
+    fn replaced(&self) -> &dyn ReplacedCases {
+        self
+    }
+    fn opened(&self) -> &dyn OpenedCases {
+        self
+    }
+    fn changed(&self) -> &dyn ChangedCases {
+        self
+    }
+    fn closed(&self) -> &dyn ClosedCases {
+        self
+    }
+    fn uri_of(&self) -> &dyn UriOfCases {
+        self
+    }
+    fn counted(&self) -> &dyn CountedCases {
+        self
+    }
+    fn grouped(&self) -> &dyn GroupedCases {
+        self
+    }
+    fn changed_since(&self) -> &dyn ChangedSinceCases {
+        self
+    }
+}
+
+#[test]
+fn leaves() {
+    run_leaves(&LanguageServer, &Cases);
+}
