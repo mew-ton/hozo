@@ -664,7 +664,7 @@ namespace a {
 	}
 	got := string(b)
 	for _, want := range []string{
-		`"decorator":"note.context","args":[{"param":"text","value":{"kind":"literal","literal":{"kind":"string","value":"二つの画面で、\n同じ形を使う"}}}]`,
+		`"decorator":"note.context","args":[{"param":"text","value":{"kind":"literal","literal":{"kind":"string","value":"二つの画面で、\n  同じ形を使う"}}}]`,
 		`"decorator":"note.weight"`,
 		`"value":"宣言の前"`,
 	} {

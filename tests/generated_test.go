@@ -224,7 +224,7 @@ func compareMixed(t *testing.T, repo, root, project, in, source string) {
 // mirrorDir は、repo の dir（"/" 区切りの相対パス）を、root に足す: 置き場（outs）への道の上のディレクトリは、本物の
 // ディレクトリにして中を同じに足し、置き場そのものは足さない（hozoc build が書く）。仕様のファイルの置き場（copies）は、
 // 中のファイルを複製する（hozo.toml の sources の glob は、シンボリックリンクに合わない）。ほかは、シンボリックリンク
-// （CONTRIBUTING.md「自己生成の手順」の 2。tools/selfgen の mirror と同じ）。
+// （CONTRIBUTING.md「自己生成の手順」の 2）。
 func mirrorDir(repo, root, dir string, outs, copies []string) error {
 	onPath := dir == "."
 	for _, c := range copies {
@@ -265,7 +265,7 @@ func mirrorDir(repo, root, dir string, outs, copies []string) error {
 	return nil
 }
 
-// copyDir は、ディレクトリ src の下を、dst に複製する（ディレクトリと普通のファイルだけ。tools/selfgen の copyTree と同じ）。
+// copyDir は、ディレクトリ src の下を、dst に複製する（ディレクトリと普通のファイルだけ）。
 func copyDir(src, dst string) error {
 	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
