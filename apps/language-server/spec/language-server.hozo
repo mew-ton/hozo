@@ -168,7 +168,7 @@ namespace hozo.language_server {
      * op `hover` は、カーソルの位置の名前が指す宣言の、説明を返す。
      *
      * 1. 名前は、op `definition` と同じに探す（`Requirement.LANGUAGESERVER_REQ9` の 1 から 3）。なければ、結果は、ない。
-     * 2. 宣言は、`program.namespaces` のうち、`name` が `target.namespace` のものの `decls` で、`name` が、`target.namespace` と
+     * 2. 参照の `local` が真なら、結果は、ない。宣言は、`program.namespaces` のうち、`name` が `target.namespace` のものの `decls` で、`name` が、`target.namespace` と
      *    `target.name.text` を `.` でつないだもの（`target.namespace` が空なら、`target.name.text`）の、最初のもの。
      *    なければ、結果は、ない。
      * 3. `contents.kind` は、`markdown`。`contents.value` は、次を、順につないだもの。

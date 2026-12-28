@@ -523,6 +523,7 @@ pub(crate) fn resolved(names: &Names) -> Vec<Reference> {
                     namespace: entry.namespace.clone(),
                     name: entry.name.clone(),
                 },
+                local: false,
             }),
             _ => None,
         })

@@ -3099,9 +3099,25 @@ namespace hozo.analyzer {
      * | `throw` の名前 | `exception` が、例外の `name` | 名前の全体 | その例外 |
      * | `by` の後ろの名前 | `classify` が、宣言の `name` | 名前の全体 | その分類の宣言 |
      *
-     * 本体の中の、ほかの名前（見えている名前、フィールド、ケース、操作）は、参照にならない。
+     * 見えている名前は、`Requirement.ANALYZER_REQ111`。本体の中の、ほかの名前（フィールド、ケース、操作）は、参照にならない。
      */
     ANALYZER_REQ110;
+
+    /**
+     * 配線の本体の中の名前のうち、見えている名前（`Requirement.ANALYZER_REQ64`）を指すものも、参照一つになる。並びは、
+     * `Requirement.ANALYZER_REQ110` の参照と合わせて、書いた順。
+     *
+     * | 名前 | 参照の `name` |
+     * |---|---|
+     * | 値の位置の名前と、呼び出しの名前で、最初の要素が、見えている名前 | 最初の要素 |
+     * | 値を入れる文と、集める文の、左の名前で、見えている名前 | その名前 |
+     * | `throw` の名前で、要素一つの、見えている `catch` の名前 | その名前 |
+     *
+     * - `local` は、真。`target.name` は、その名前を宣言した字句: 引数の名前、`val` の名前、`for` の変数、`catch` の名前。
+     *   `target.file` と `target.namespace` は、名前を書いた所のもの。
+     * - `decorator fn` の、包む相手を受ける引数は、見えている名前でないので、参照にならない。
+     */
+    ANALYZER_REQ111;
   }
 
   // ---- 外に見せる値 ----
@@ -3150,6 +3166,8 @@ namespace hozo.analyzer {
     /** 書いた名前の字句。配線の本体の中の名前は、`Requirement.ANALYZER_REQ110` の表の部分 */
     name: Token;
     target: Declared;
+    /** 指す先が、宣言でなく、配線の本体で見えている名前か（`Requirement.ANALYZER_REQ111`） */
+    local: boolean;
   }
 
   // ---- 誤りと規則 ----
@@ -3546,7 +3564,7 @@ namespace hozo.analyzer {
   fn validReached(names: Names): list<ParseError on Rule.RES_REQ3 | Rule.RES_REQ4 | Rule.RES_REQ5>;
 
   /** 木に書いた名前と、配線の本体の中の名前を解決する */
-  @prd.satisfies(Requirement.ANALYZER_REQ23, Requirement.ANALYZER_REQ110)
+  @prd.satisfies(Requirement.ANALYZER_REQ23, Requirement.ANALYZER_REQ110, Requirement.ANALYZER_REQ111)
   fn resolved(names: Names): Reference[] calls subset;
 
   // ---- 診断 ----
@@ -4431,7 +4449,7 @@ namespace hozo.analyzer {
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル
    */
-  @prd.satisfies(Requirement.ANALYZER_REQ23, Requirement.ANALYZER_REQ110)
+  @prd.satisfies(Requirement.ANALYZER_REQ23, Requirement.ANALYZER_REQ110, Requirement.ANALYZER_REQ111)
   export fn references(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Reference[] {
     val spec = readFiles(files);
     val supplied = readFiles(vocabulary);

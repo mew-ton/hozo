@@ -524,6 +524,9 @@ fn hover(
     files: &[SourceFile],
 ) -> Option<HoverResult> {
     let (file, reference) = pointed(root, encoding, params, references, files)?;
+    if reference.local {
+        return None;
+    }
     let target = &reference.target;
     let name = match target.namespace.as_str() {
         "" => target.name.text.clone(),

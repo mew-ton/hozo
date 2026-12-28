@@ -21,7 +21,6 @@ use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
-use crate::applied::owned;
 use crate::binds::Binding;
 use crate::built::{
     fqn, literal, lowered, missing, same, span, target, MISSING_MODEL, MISSING_TYPE,
@@ -313,6 +312,8 @@ struct Local {
     written: bool,
     /// 型を書かない `val` に入れる式のうち、比べる型を持つ、最初のものの、比べる型。
     first: Option<Type>,
+    /// その名前を宣言した字句。
+    declared: Option<Token>,
 }
 
 /// 名前の指す宣言。
@@ -512,6 +513,7 @@ impl<'a> Body<'a> {
             mixed: false,
             written: false,
             first: None,
+            declared: None,
         });
         Body {
             names,
@@ -1658,7 +1660,25 @@ impl Body<'_> {
                 namespace: entry.namespace.clone(),
                 name: entry.name.clone(),
             },
+            local: false,
         });
+    }
+
+    /// 見えている名前 `name` を、それを宣言した字句への参照にする（ANALYZER_REQ111）。
+    fn refer_local(&self, name: Token) {
+        let local = self.at(&name.text).map(|at| &self.locals[at]);
+        if let Some(declared) = local.and_then(|local| local.declared.clone()) {
+            self.referred.borrow_mut().push(Reference {
+                file: self.file.to_string(),
+                name,
+                target: Declared {
+                    file: self.file.to_string(),
+                    namespace: self.namespace.to_string(),
+                    name: declared,
+                },
+                local: true,
+            });
+        }
     }
 
     /// 名前 `name` の全体が指す宣言を、参照にする。
@@ -1910,6 +1930,9 @@ impl Body<'_> {
                 span: span.clone(),
             })
         };
+        if self.local(&path[0]).is_some() {
+            self.refer_local(piece(token, 0, 1));
+        }
         match self.local(&path[0]) {
             Some(true) if path.len() > 1 => {
                 let inner = self.caught.iter().rev().find(|each| each.name == path[0]);
@@ -2236,6 +2259,7 @@ impl Body<'_> {
     fn throw(&self, throw: &tree::Throw) -> ThrowBody {
         let name = &throw.exception;
         let (exception, caught, params) = if self.local(&name.text) == Some(true) {
+            self.refer_local(name.clone());
             (String::new(), Some(name.text.clone()), Vec::new())
         } else {
             match self.looked(name) {
@@ -2560,6 +2584,7 @@ impl Body<'_> {
         let caught = match &written.subject {
             Some(tree::Atom { terms }) => match terms.as_slice() {
                 [tree::Primary::Path(name)] if self.local(&name.text) == Some(true) => {
+                    self.refer_local(name.clone());
                     Some(name.text.clone())
                 }
                 _ => None,
@@ -2886,6 +2911,7 @@ impl Body<'_> {
                         mixed: false,
                         written: typed,
                         first: first.clone().filter(|_| !typed),
+                        declared: Some(each.name.clone()),
                     });
                     found.push(Statement::Val(ValStmt {
                         name: each.name.text.clone(),
@@ -2902,6 +2928,7 @@ impl Body<'_> {
                 if self.at(&assign.name.text).is_none() {
                     self.unfound(&assign.name);
                 }
+                self.refer_local(assign.name.clone());
                 let plain = self.plain(&assign.name.text);
                 let to = self.named(&assign.name.text).filter(|_| plain.is_none());
                 let (expr, arm, type_) = self.expr(&assign.value, to.as_ref());
@@ -2928,6 +2955,7 @@ impl Body<'_> {
                 if self.at(&collect.name.text).is_none() {
                     self.unfound(&collect.name);
                 }
+                self.refer_local(collect.name.clone());
                 let plain = self.plain(&collect.name.text);
                 let target = self.named(&collect.name.text).filter(|_| plain.is_none());
                 let to = match &target {
@@ -3047,6 +3075,7 @@ impl Body<'_> {
                     mixed: false,
                     written: false,
                     first: None,
+                    declared: Some(looped.variable.clone()),
                 });
                 self.confined += 1;
                 let body = self.statements(&looped.body);
@@ -3079,6 +3108,7 @@ impl Body<'_> {
                     mixed: false,
                     written: false,
                     first: None,
+                    declared: Some(tried.caught.clone()),
                 });
                 self.caught.push(Caught {
                     name: name.clone(),
@@ -3128,6 +3158,10 @@ impl Body<'_> {
     }
 }
 
+fn named(params: &[tree::Param]) -> Vec<&Token> {
+    params.iter().map(|param| &param.name).collect()
+}
+
 /// 本体を書いた op、例外、`decorator fn` の宣言に、本体の IR を入れる。返すのは、引数と `return` の、型の誤り。
 pub(crate) fn wire(
     subset: Subset<'_>,
@@ -3167,16 +3201,17 @@ fn wired(
         .collect();
     for (order, namespace, decl) in decls.iter_mut() {
         let (file, tree) = trees[*order];
-        let (block, own, wrapped): (_, Vec<String>, _) = match tree {
-            Tree::Op(written) => (&written.body, owned(&written.params), None),
-            Tree::Exception(written) => (&written.body, owned(&written.params), None),
+        let (block, tokens, wrapped): (_, Vec<&Token>, _) = match tree {
+            Tree::Op(written) => (&written.body, named(&written.params), None),
+            Tree::Exception(written) => (&written.body, named(&written.params), None),
             Tree::Decorator(DecoratorDecl::Fn(written)) => {
                 let params = written.params.iter().chain(&written.rest);
-                let own = params.map(|param| param.name.text.clone()).collect();
+                let own = params.map(|param| &param.name).collect();
                 (&written.body, own, written.wrapped.as_ref())
             }
             _ => continue,
         };
+        let own: Vec<String> = tokens.iter().map(|token| token.text.clone()).collect();
         let Some(block) = block else { continue };
         let typed = |params: &[OpParam], name: &str| {
             let found = params.iter().find(|param| param.name == name);
@@ -3213,6 +3248,9 @@ fn wired(
             subset,
             typed.clone(),
         );
+        for (local, token) in body.locals.iter_mut().zip(tokens) {
+            local.declared = Some(token.clone());
+        }
         body.wrapped = wrapped.map(|name| name.text.as_str());
         if let Decl::Decorator(_) = &*decl {
             body.untyped = typed

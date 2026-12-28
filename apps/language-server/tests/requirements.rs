@@ -747,6 +747,7 @@ impl Requirements for Cases {
                 namespace: String::new(),
                 name: target,
             },
+            local: false,
         };
         // a.hozo の 2 行目: `😀 x: M | あ.N;`。M は 6 列目、あ.N は 10〜12 列目。
         let files = vec![
@@ -960,7 +961,7 @@ impl Requirements for Cases {
             },
         );
         t.case(
-            "名前がないか、ファイルがないか、宣言が IR になければ、ない",
+            "名前がないか、ファイルがないか、見えている名前か、宣言が IR になければ、ない",
             || {
                 let mut spec = Spec::new("model M { }\nmodel N { m: M; }\n");
                 assert_eq!(spec.hover(0, 6), None);
@@ -969,6 +970,9 @@ impl Requirements for Cases {
                     None
                 );
                 assert!(spec.hover(1, 13).is_some());
+                spec.references[0].local = true;
+                assert_eq!(spec.hover(1, 13), None);
+                spec.references[0].local = false;
                 spec.program.namespaces[0].name = "a".to_string();
                 assert_eq!(spec.hover(1, 13), None);
                 spec.program.namespaces[0].name = String::new();
