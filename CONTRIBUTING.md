@@ -67,7 +67,7 @@
 
 Go パッケージ間の実際の import 一覧と以下の境界ルールは、`tests/deps_test.go`（`TestDocumentedDependencies`・`TestDependencyRules`・`TestModuleRequires`）で自動検証します。新しい import を追加する際は、以下の境界に違反しないことを確認したうえで `tests/deps_test.go` の `expectedImports` を更新してください。
 
-- **本体内部の隔離**: `main/internal/` は `main/` 配下からのみ参照します。外部モジュール（プラグイン・ルート `tests/`）が `main/` から import してよいのはテストファイルからの `main/hozotest` のみです。
+- **本体内部の隔離**: `main/internal/` は `main/` 配下からのみ参照します。外部モジュール（ルート `tests/`）が `main/` から import してよいのはテストファイルからの `main/hozotest` のみです。
 - **プラグイン公開パッケージ**: `plugins/<名前>/` 配下で `internal/` 外に置いたパッケージ（`plugins/language/go/*`、`plugins/go/{golang,runtime}`、`plugins/rust/{rustlang,rusttest}`、`plugins/go-valid/govalid`、`plugins/{http,valid,db,cli}/*vocab`）は他プラグインから参照可能ですが、互換性保証のない見本 SDK 扱いです（外部契約はプロトコルと `ir.schema.json` のみ）。
 - **プラグイン間の `requires` 境界**: プラグインが別プラグインの公開パッケージを import / `require` してよいのは、マニフェストの `requires` に記載した相手、および `plugins/language/go/*`・`plugins/go/runtime` のみです（残存例外は `tests/deps_test.go` の `knownUnrequired`、作業: #739）。
 - **本体の言語・語彙非依存**: `hozoc` 本体（`main/cmd/hozoc-old`・`main/internal/`、生成物 `main/internal/gen/` を除く）が `plugins/` から import してよいのは `plugins/language/go/*` のみです。
@@ -194,7 +194,7 @@ make generate && git diff --exit-code
 |---|---|
 | `main/internal/<パッケージ>/` | 本体パッケージ単体（構文・意味解析・検査・プラグイン・LSP 等） |
 | `main/tests/` | 本体の振る舞い（規則テスト、コーパスのテスト、自己検査、`View`、診断コード一致） |
-| `plugins/<名前>/` | プラグイン単体・統合テスト（`requirements_test.go`、テストファイルのみ `main/hozotest` を import 可） |
+| `plugins/<名前>/` | プラグイン単体・統合テスト（`requirements_test.go`、テストファイルのみ `plugins/language/go/hozotest` を import 可） |
 | `tests/`（ルート） | リポジトリ横断規約（依存表・`go.mod`・生成物・ADR・サンプル・プラグイン診断 E2E） |
 | `cli/tests/`、`apps/<ツール>/tests/` | Rust 再構築クレートの要求テスト（`requirements.rs`）・葉の単体テスト（`testkit.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`、`apps/lint/tests/rules.rs`、`cli/tests/rules.rs`）・コーパスのテスト（`cli/tests/corpus.rs`）・リポジトリのプロジェクトのテスト（`cli/tests/projects.rs`）。規則テストの例は `apps/lint/tests/rules/` にあり、Go の `TestRules` もそこを読む。コーパスは `cli/tests/corpus/` にあり、Go のテスト（`main/tests/`）もそこを読む。Rust 移行に伴い `fakeplugin` は該当クレート配下へ段階移行する |
 
@@ -222,7 +222,7 @@ make generate && git diff --exit-code
   - ADR 全オーナー検査・番号・参照整合（`tests/decisions_test.go`）
   - 未自動化: `README.md` / `README.ja.md` のコード検査と日英一致（未決: #742）
 - **環境からの独立と WASM ビルド**: 実行ファイル起動テストでは `HOME` と `HOZO_PLUGIN_PATH` を明示分離します。`app` / `project` / `lsp` のテストは WASM フェイクプラグイン（`main/internal/fakeplugin`、サンドボックス越しの設定読込はテスト専用の `plugin.MountForTest` のみ許可）を使います。`.wasm` はコミットせず、テストの `TestMain` や `make generate` が `GOOS=wasip1 GOARCH=wasm go build` でオンデマンドビルドします（手動ビルドは `make plugins`）。
-- **プラグイン統合テスト**: 各プラグインは `main/hozotest` で `View` / `Spec` を生成し、`requirements_test.go` で自身の要求と言語非依存契約の全ケースを網羅します（全 fixture / 振る舞いテストの紐づけを `TestEveryFixtureIsRequired` / `TestEveryBehaviorIsRequired` で検証）。
+- **プラグイン統合テスト**: 各プラグインは `plugins/language/go/hozotest`（`hozoc` のクレートの example `ir` を走らせ、プラグインへ渡す IR を受け取る）で `View` / `Spec` を生成し、`requirements_test.go` で自身の要求と言語非依存契約の全ケースを網羅します（全 fixture / 振る舞いテストの紐づけを `TestEveryFixtureIsRequired` / `TestEveryBehaviorIsRequired` で検証）。
 - **トランスパイラのテスト先行とサンプル（`tests/samples/`）**: 実装前に仕様と手書き期待出力のバイト一致テストを用意し、実装出力で期待出力を機械上書きしません。サンプルの配置・`sample.json`・スキップ条件の詳細は `tests/samples/README.md` を参照してください。
 
 ---

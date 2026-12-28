@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/hozotest"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
@@ -25,7 +25,7 @@ import (
 // gen/go/server/ratelimit.go で行う。ここは、サンプルが使わない場合を、小さな入力とゴールデンで確かめる。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（CONTRIBUTING.md「プラグインの統合テスト」）。
+// （plugins/language/go/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（CONTRIBUTING.md「プラグインの統合テスト」）。
 // 期待する出力は testdata/<名前>/expected/。置き直すのは、このディレクトリで `GOTOOLCHAIN=local go test . -update`。
 //
 // ゴールデンとの比較は、基底を起動せず、View だけを入力にする。生成したコードをコンパイルして動かすテストだけは、基底の

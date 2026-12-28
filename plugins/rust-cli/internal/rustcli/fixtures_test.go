@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/hozotest"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
@@ -24,7 +24,7 @@ import (
 // テスト（plugins/rust-valid/internal/rustvalid/fixtures_test.go）と同じ。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。期待する出力は
+// （plugins/language/go/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。期待する出力は
 // testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。置き直すのは `cd plugins/rust-cli && go test ./... -update`。
 // 置き直した差分は、plugins/rust-cli/spec/rust-cli.hozo に照らして読む。
 //

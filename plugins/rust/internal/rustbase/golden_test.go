@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 	"github.com/mew-ton/hozo/plugins/rust/rusttest"
