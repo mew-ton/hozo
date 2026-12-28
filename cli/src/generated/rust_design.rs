@@ -36,13 +36,14 @@ pub trait Requirements {
     /// |---|---|---|
     /// | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
     /// | error の診断がある | `Failed` | 例外 `CheckFailed` |
+    /// | 設定のファイル（read `configFile`）がなく、`--no-emit` を付けていない | `Unconfigured` | 例外 `ConfigInvalid`。診断に、`hozo.config.absent` の診断（`CFG_REQ3`）を足す（配線 `lacking`） |
     /// | 出力を選ばない引数がある（`Requirement.CLI_REQ20`） | `Unknown` | 例外 `UnknownNamespace` |
     /// | `--no-emit` を付けた | `Checked` | 成功。ファイルに、触れない |
     /// | `--dry-run` を付けた | `Previewed` | 成功。書く予定のパスを返して、ファイルに、触れない（`Requirement.CLI_REQ21`） |
     /// | 上のどれでもない | `Emitted` | ファイルを書いて（`Requirement.CLI_REQ19`）、成功 |
     ///
     /// - 同じ表の、例外 `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ9`）は、`Misconfigured` に当たる。
-    /// 指している設計: hozo.cli.build
+    /// 指している設計: hozo.cli.lacking、hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
     ///

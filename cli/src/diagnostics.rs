@@ -57,8 +57,12 @@ impl generated::VerdictCases for crate::Cli {
         Ok(!has_config_error(&v.diagnostics) && has_error(&v.diagnostics))
     }
 
+    fn unconfigured(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Ok(!has_error(&v.diagnostics) && unconfigured(v))
+    }
+
     fn unknown(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
-        Ok(!has_error(&v.diagnostics) && !v.unknown.is_empty())
+        Ok(!has_error(&v.diagnostics) && !unconfigured(v) && !v.unknown.is_empty())
     }
 
     fn checked(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
@@ -122,9 +126,14 @@ fn has_error(v: &[Diagnostic]) -> bool {
     v.iter().any(is_error)
 }
 
-/// error 診断も、出力を選ばない引数も、ないか。
+/// 設定のファイルがないのに、書くか、書く予定を見ようとしたか。
+fn unconfigured(v: &Ended) -> bool {
+    v.config.is_none() && !v.no_emit
+}
+
+/// error 診断も、設定のファイルがないことも、出力を選ばない引数も、ないか。
 fn passed(v: &Ended) -> bool {
-    !has_error(&v.diagnostics) && v.unknown.is_empty()
+    !has_error(&v.diagnostics) && !unconfigured(v) && v.unknown.is_empty()
 }
 
 /// `CFG_REQ` か、`MAN_REQ` の error 診断が含まれるか。

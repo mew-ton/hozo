@@ -363,6 +363,12 @@ namespace hozo.config {
      *   呼ぶ側が、その宣言を、渡さない（model `Declared`）。
      */
     CONFIG_REQ36;
+
+    /**
+     * 設定のファイルがないことは、呼ぶ側が op `absent` で求めたときだけ、診断（`CFG_REQ3`）にする。診断のファイルは、呼ぶ側が
+     * 探したパス。
+     */
+    CONFIG_REQ37;
   }
 
   /** 単位（`[[emit]]`）一つ: `hozo.toml` に書いたとおり。拒否した鍵（`rejected`）の値は、鍵がないときと同じ（`Requirement.CONFIG_REQ18`） */
@@ -939,6 +945,20 @@ namespace hozo.config {
       mistakes collect { severity: hozo.common.Severity.Error, code: "CFG_REQ24", message: text, file: loaded.file };
     }
     return mistakes;
+  }
+
+  /** 設定のファイルがないことのメッセージ。文は、この op の実装が決める */
+  fn absentMessage(file: string): string;
+
+  /**
+   * 設定のファイルがないことを、診断にする。
+   *
+   * @param file 呼ぶ側が探した、設定のファイルのパス
+   */
+  @prd.satisfies(Requirement.CONFIG_REQ37)
+  export fn absent(file: string): hozo.common.Diagnostic {
+    val text = absentMessage(file);
+    return { severity: hozo.common.Severity.Error, code: "CFG_REQ3", message: text, file: file };
   }
 
   // ---- 別のプロジェクト ----

@@ -334,6 +334,19 @@ pub struct UnmatchedMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// AbsentMessageCases は、op hozo.config.absentMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait AbsentMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> AbsentMessageCase;
+}
+
+/// AbsentMessageCase は、op hozo.config.absentMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct AbsentMessageCase {
+    pub file: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// RingsCases は、op hozo.config.rings の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait RingsCases {
     /// ok は、正常に終わるケース。
@@ -878,6 +891,7 @@ pub trait LeafCases {
     fn unread_message(&self) -> &dyn UnreadMessageCases;
     fn unmatched(&self) -> &dyn UnmatchedCases;
     fn unmatched_message(&self) -> &dyn UnmatchedMessageCases;
+    fn absent_message(&self) -> &dyn AbsentMessageCases;
     fn rings(&self) -> &dyn RingsCases;
     fn faulty(&self) -> &dyn FaultyCases;
     fn blocked(&self) -> &dyn BlockedCases;
@@ -1165,6 +1179,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.unmatchedMessage/OK", || {
         let k = c.unmatched_message().ok();
         let got = leaves.unmatched_message(&k.pattern);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.absentMessage/OK", || {
+        let k = c.absent_message().ok();
+        let got = leaves.absent_message(&k.file);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -41,6 +41,12 @@ pub trait Ops {
     ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
     fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
+    /// absent は設定のファイルがないことを、診断にする。
+    ///
+    /// 引数:
+    ///   - file: 呼ぶ側が探した、設定のファイルのパス
+    fn absent(&self, file: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error>;
+
     /// misread は解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
     ///
     /// 引数:
@@ -291,6 +297,11 @@ pub trait Leaves {
     /// unmatched_message はどのファイルにも合わない glob のメッセージ。文は、この op の実装が決める
     fn unmatched_message(&self, pattern: &String) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.unmatchedMessage"))
+    }
+
+    /// absent_message は設定のファイルがないことのメッセージ。文は、この op の実装が決める
+    fn absent_message(&self, file: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.absentMessage"))
     }
 
     /// rings は読む側に戻る輪。直接の相手ごとに（`Reach.direct` の順）、その相手が、読む側のプロジェクトか、その相手から、読む側に届けば、一つ。
@@ -760,6 +771,11 @@ impl Impl {
         self.leaves.unmatched_message(pattern)
     }
 
+    /// absent_message は設定のファイルがないことのメッセージ。文は、この op の実装が決める
+    pub(crate) fn absent_message(&self, file: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.absent_message(file)
+    }
+
     /// rings は読む側に戻る輪。直接の相手ごとに（`Reach.direct` の順）、その相手が、読む側のプロジェクトか、その相手から、読む側に届けば、一つ。
     ///
     /// - `Ring.dirs` は、読む側、その相手、その相手から読む側までの道。道は、最も短いもので、同じ長さなら、`reads` の順で、
@@ -1015,6 +1031,10 @@ impl Ops for Impl {
 
     fn barren(&self, loaded: &Loaded, imported: &Vec<Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::barren(self, loaded, imported)
+    }
+
+    fn absent(&self, file: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        Impl::absent(self, file)
     }
 
     fn misread(&self, loaded: &Loaded, reach: &Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {

@@ -305,6 +305,12 @@ pub trait HozoConfigOps {
     ///   - imported: `Loaded.imports` の glob ごとの、呼ぶ側が見つけたファイル
     fn barren(&self, loaded: &hozo_config::generated::Loaded, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
+    /// absent は op hozo.config.absent: 設定のファイルがないことを、診断にする。
+    ///
+    /// 引数:
+    ///   - file: 呼ぶ側が探した、設定のファイルのパス
+    fn absent(&self, file: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error>;
+
     /// misread は op hozo.config.misread: 解析のあとで、読めないと分かった、直接の相手（葉 `newlyBlocked`）を、診断にする。
     ///
     /// 引数:

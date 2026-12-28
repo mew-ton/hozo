@@ -316,6 +316,21 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
+    /// absent は設定のファイルがないことを、診断にする。
+    ///
+    /// 引数:
+    ///   - file: 呼ぶ側が探した、設定のファイルのパス
+    pub fn absent(&self, file: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        let text: String = self.absent_message(&file)?;
+        return Ok(hozo_common::generated::Diagnostic {
+            severity: hozo_common::generated::Severity::Error,
+            code: String::from("CFG_REQ3"),
+            message: <String>::clone(&text),
+            file: Some(<String>::clone(&file)),
+            range: None,
+        });
+    }
+
     /// ringed は輪を、診断にする
     pub(crate) fn ringed(&self, loaded: &Loaded, reach: &Reach) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let round: Vec<Ring> = self.rings(&reach)?;

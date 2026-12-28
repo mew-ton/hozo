@@ -45,6 +45,7 @@ namespace hozo.cli {
      * |---|---|---|
      * | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
      * | error の診断がある | `Failed` | 例外 `CheckFailed` |
+     * | 設定のファイル（read `configFile`）がなく、`--no-emit` を付けていない | `Unconfigured` | 例外 `ConfigInvalid`。診断に、`hozo.config.absent` の診断（`CFG_REQ3`）を足す（配線 `lacking`） |
      * | 出力を選ばない引数がある（`Requirement.CLI_REQ20`） | `Unknown` | 例外 `UnknownNamespace` |
      * | `--no-emit` を付けた | `Checked` | 成功。ファイルに、触れない |
      * | `--dry-run` を付けた | `Previewed` | 成功。書く予定のパスを返して、ファイルに、触れない（`Requirement.CLI_REQ21`） |
@@ -262,6 +263,8 @@ namespace hozo.cli {
   model Ended {
     /** 設定と仕様の診断、プラグインの診断、ファイルの重なりの診断 */
     diagnostics: hozo.common.Diagnostic[];
+    /** 作業ディレクトリの `hozo.toml`（read `configFile`） */
+    config: hozo.common.SourceFile?;
     /** 出力を選ばない引数 */
     unknown: string[];
     /** フラグ `--no-emit` */
@@ -276,6 +279,8 @@ namespace hozo.cli {
     Misconfigured;
     /** 仕様に、誤りがある */
     Failed;
+    /** 設定のファイルがないのに、書くか、書く予定を見ようとした */
+    Unconfigured;
     /** 出力を選ばない引数がある */
     Unknown;
     /** 誤りがなく、検査だけ */
@@ -1149,6 +1154,13 @@ namespace hozo.cli {
     return { warnings: result.diagnostics, written: written, removed: [] };
   }
 
+  /** 診断の並びに、作業ディレクトリに `hozo.toml` がないことの診断を足して、表示する順に並べる */
+  @prd.satisfies(Requirement.CLI_REQ12)
+  fn lacking(diagnostics: hozo.common.Diagnostic[]): hozo.common.Diagnostic[] {
+    val absent = hozo.config.absent("hozo.toml");
+    return inOrder(diagnostics, [absent], []);
+  }
+
   /** 仕様を検査し、トランスパイラの返したファイルを書く */
   @cli.command("build")
   @prd.satisfies(
@@ -1174,13 +1186,16 @@ namespace hozo.cli {
     val result = transpiled(loaded, selected, input.namespaces);
     val ended: Ended = {
       diagnostics: result.diagnostics,
+      config: file,
       unknown: result.unknown,
       noEmit: input.noEmit,
       dryRun: input.dryRun
     };
+    val unconfigured = lacking(result.diagnostics);
     return match (ended by Verdict) {
       Misconfigured => throw ConfigInvalid(result.diagnostics);
       Failed => throw CheckFailed(result.diagnostics);
+      Unconfigured => throw ConfigInvalid(unconfigured);
       Unknown => throw UnknownNamespace(result.unknown);
       Checked => { warnings: result.diagnostics, written: [], removed: [] };
       Previewed => previewed(result);

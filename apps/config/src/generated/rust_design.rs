@@ -273,6 +273,10 @@ pub trait Requirements {
     ///   呼ぶ側が、その宣言を、渡さない（model `Declared`）。
     /// 指している設計: hozo.config.contracts
     fn config_req36(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req37 は、要求 hozo.config.Requirement.CONFIG_REQ37: 設定のファイルがないことは、呼ぶ側が op `absent` で求めたときだけ、診断（`CFG_REQ3`）にする。診断のファイルは、呼ぶ側が
+    /// 探したパス。
+    /// 指している設計: hozo.config.absent
+    fn config_req37(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -452,6 +456,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ36", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req36(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ37", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req37(&mut t);
         t.finish();
     });
     s.finish();

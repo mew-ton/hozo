@@ -55,6 +55,8 @@ pub enum Verdict {
     Misconfigured,
     /// 仕様に、誤りがある
     Failed,
+    /// 設定のファイルがないのに、書くか、書く予定を見ようとした
+    Unconfigured,
     /// 出力を選ばない引数がある
     Unknown,
     /// 誤りがなく、検査だけ
@@ -71,6 +73,7 @@ impl Verdict {
         match self {
             Verdict::Misconfigured => "Misconfigured",
             Verdict::Failed => "Failed",
+            Verdict::Unconfigured => "Unconfigured",
             Verdict::Unknown => "Unknown",
             Verdict::Checked => "Checked",
             Verdict::Previewed => "Previewed",
@@ -90,6 +93,10 @@ pub trait VerdictCases {
     /// failed はケース Failed の述語。
     fn failed(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Failed"))
+    }
+    /// unconfigured はケース Unconfigured の述語。
+    fn unconfigured(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.Verdict.Unconfigured"))
     }
     /// unknown はケース Unknown の述語。
     fn unknown(&self, v: &Ended) -> Result<bool, hozo_runtime::Error> {
@@ -116,6 +123,7 @@ pub fn classify_verdict(c: &dyn VerdictCases, v: &Ended) -> Result<Verdict, hozo
         [
             ("Misconfigured", Verdict::Misconfigured, c.misconfigured(v)),
             ("Failed", Verdict::Failed, c.failed(v)),
+            ("Unconfigured", Verdict::Unconfigured, c.unconfigured(v)),
             ("Unknown", Verdict::Unknown, c.unknown(v)),
             ("Checked", Verdict::Checked, c.checked(v)),
             ("Previewed", Verdict::Previewed, c.previewed(v)),

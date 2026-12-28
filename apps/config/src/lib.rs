@@ -379,6 +379,10 @@ impl generated::Leaves for Config {
         ))
     }
 
+    fn absent_message(&self, file: &String) -> Result<String, Error> {
+        Ok(format!("{file} が見つからないので、書き出す単位がない"))
+    }
+
     fn straying_message(&self, plugin: &Manifest) -> Result<String, Error> {
         Ok(format!(
             "マニフェストの `vocabulary` に、プラグインのディレクトリ（{}）の下のファイルを指さないパスがある",

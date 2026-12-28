@@ -307,6 +307,13 @@ impl crate::generated::VerdictCases for WithVerdictCasesFake {
         }
     }
 
+    fn unconfigured(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Verdict::Unconfigured),
+            None => self.real.unconfigured(v),
+        }
+    }
+
     fn unknown(&self, v: &crate::generated::Ended) -> Result<bool, hozo_runtime::Error> {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Verdict::Unknown),
@@ -363,6 +370,7 @@ pub struct HozoConfigOpsFake {
     pub contracts: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), Vec<String>>,
     pub missing: hozo_runtime::testing::Fake<(Vec<hozo_config::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::Diagnostic>>,
     pub barren: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_config::generated::Imported>), Vec<hozo_common::generated::Diagnostic>>,
+    pub absent: hozo_runtime::testing::Fake<(String,), hozo_common::generated::Diagnostic>,
     pub misread: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach, Vec<String>), Vec<hozo_common::generated::Diagnostic>>,
     pub others: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, hozo_config::generated::Reach), hozo_config::generated::Others>,
     pub vocabulary: hozo_runtime::testing::Fake<(hozo_config::generated::Loaded, Vec<hozo_common::generated::SourceFile>), hozo_config::generated::Selected>,
@@ -392,6 +400,10 @@ impl crate::generated::HozoConfigOps for HozoConfigOpsFake {
 
     fn barren(&self, loaded: &hozo_config::generated::Loaded, imported: &Vec<hozo_config::generated::Imported>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.barren.call("HozoConfigOpsFake.barren", (<hozo_config::generated::Loaded>::clone(loaded), <Vec<hozo_config::generated::Imported>>::clone(imported)), None)
+    }
+
+    fn absent(&self, file: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        self.absent.call("HozoConfigOpsFake.absent", (<String>::clone(file),), None)
     }
 
     fn misread(&self, loaded: &hozo_config::generated::Loaded, reach: &hozo_config::generated::Reach, faults: &Vec<String>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
