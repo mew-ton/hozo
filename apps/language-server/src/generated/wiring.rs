@@ -18,6 +18,7 @@ impl Impl {
                     },
                 },
                 document_symbol_provider: true,
+                definition_provider: true,
             },
         });
     }

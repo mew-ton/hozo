@@ -507,6 +507,7 @@ pub struct ServerCapabilities {
     pub position_encoding: PositionEncoding,
     pub text_document_sync: TextDocumentSyncOptions,
     pub document_symbol_provider: bool,
+    pub definition_provider: bool,
 }
 
 impl hozo_runtime::Json for ServerCapabilities {
@@ -515,6 +516,7 @@ impl hozo_runtime::Json for ServerCapabilities {
         hozo_runtime::json::write_field(&mut m, "positionEncoding", &self.position_encoding)?;
         hozo_runtime::json::write_field(&mut m, "textDocumentSync", &self.text_document_sync)?;
         hozo_runtime::json::write_field(&mut m, "documentSymbolProvider", &self.document_symbol_provider)?;
+        hozo_runtime::json::write_field(&mut m, "definitionProvider", &self.definition_provider)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -530,11 +532,13 @@ impl hozo_runtime::json::Object for ServerCapabilities {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "positionEncoding" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "textDocumentSync" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "documentSymbolProvider" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "definitionProvider" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -542,6 +546,7 @@ impl hozo_runtime::json::Object for ServerCapabilities {
             position_encoding: hozo_runtime::json::required(f0, "positionEncoding")?,
             text_document_sync: hozo_runtime::json::required(f1, "textDocumentSync")?,
             document_symbol_provider: hozo_runtime::json::required(f2, "documentSymbolProvider")?,
+            definition_provider: hozo_runtime::json::required(f3, "definitionProvider")?,
         })
     }
 }
@@ -553,6 +558,7 @@ pub struct ServerCapabilitiesDraft {
     pub position_encoding: PositionEncoding,
     pub text_document_sync: TextDocumentSyncOptions,
     pub document_symbol_provider: bool,
+    pub definition_provider: bool,
 }
 
 impl ServerCapabilities {
@@ -562,6 +568,7 @@ impl ServerCapabilities {
             position_encoding: draft.position_encoding,
             text_document_sync: draft.text_document_sync,
             document_symbol_provider: draft.document_symbol_provider,
+            definition_provider: draft.definition_provider,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1088,6 +1095,126 @@ impl PublishDiagnosticsParams {
         let value = PublishDiagnosticsParams {
             uri: draft.uri,
             diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// TextDocumentPositionParams は model hozo.language_server.TextDocumentPositionParams。
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextDocumentPositionParams {
+    pub text_document: TextDocumentIdentifier,
+    pub position: Position,
+}
+
+impl hozo_runtime::Json for TextDocumentPositionParams {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "textDocument", &self.text_document)?;
+        hozo_runtime::json::write_field(&mut m, "position", &self.position)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for TextDocumentPositionParams {
+    const NAME: &'static str = "hozo.language_server.TextDocumentPositionParams";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "textDocument" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "position" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            text_document: hozo_runtime::json::required(f0, "textDocument")?,
+            position: hozo_runtime::json::required(f1, "position")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for TextDocumentPositionParams {}
+
+/// TextDocumentPositionParams の下書き。値を入れてから、TextDocumentPositionParams::build で仕上げる。
+pub struct TextDocumentPositionParamsDraft {
+    pub text_document: TextDocumentIdentifier,
+    pub position: Position,
+}
+
+impl TextDocumentPositionParams {
+    /// 下書きから TextDocumentPositionParams を仕上げる。
+    pub fn build(draft: TextDocumentPositionParamsDraft) -> Result<TextDocumentPositionParams, hozo_runtime::ValidationError> {
+        let value = TextDocumentPositionParams {
+            text_document: draft.text_document,
+            position: draft.position,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Location は model hozo.language_server.Location。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Location {
+    pub uri: String,
+    pub range: Range,
+}
+
+impl hozo_runtime::Json for Location {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "uri", &self.uri)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Location {
+    const NAME: &'static str = "hozo.language_server.Location";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "uri" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            uri: hozo_runtime::json::required(f0, "uri")?,
+            range: hozo_runtime::json::required(f1, "range")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Location {}
+
+/// Location の下書き。値を入れてから、Location::build で仕上げる。
+pub struct LocationDraft {
+    pub uri: String,
+    pub range: Range,
+}
+
+impl Location {
+    /// 下書きから Location を仕上げる。
+    pub fn build(draft: LocationDraft) -> Result<Location, hozo_runtime::ValidationError> {
+        let value = Location {
+            uri: draft.uri,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1782,6 +1909,71 @@ impl Symbols {
     }
 }
 
+/// Definition は model hozo.language_server.Definition。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Definition {
+    // kind は、いつも "definition"（Rust のフィールドは、ない）
+    pub id: String,
+    pub params: TextDocumentPositionParams,
+}
+
+impl hozo_runtime::Json for Definition {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_literal(&mut m, "kind", "\"definition\"")?;
+        hozo_runtime::json::write_field(&mut m, "id", &self.id)?;
+        hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Definition {
+    const NAME: &'static str = "hozo.language_server.Definition";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = false;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"definition\"")?,
+                "id" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "params" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        hozo_runtime::json::required_literal(f0, "kind")?;
+        Ok(Self {
+            id: hozo_runtime::json::required(f1, "id")?,
+            params: hozo_runtime::json::required(f2, "params")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Definition {}
+
+/// Definition の下書き。値を入れてから、Definition::build で仕上げる。
+pub struct DefinitionDraft {
+    pub id: String,
+    pub params: TextDocumentPositionParams,
+}
+
+impl Definition {
+    /// 下書きから Definition を仕上げる。
+    pub fn build(draft: DefinitionDraft) -> Result<Definition, hozo_runtime::ValidationError> {
+        let value = Definition {
+            id: draft.id,
+            params: draft.params,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Unsupported は読まないメッセージ。`id` を持てば、答えを待つ要求
 #[derive(Debug, Clone, PartialEq)]
 pub struct Unsupported {
@@ -1853,6 +2045,7 @@ pub enum Incoming {
     Saved(Saved),
     Watched(Watched),
     Symbols(Symbols),
+    Definition(Definition),
     Unsupported(Unsupported),
 }
 
@@ -1869,6 +2062,7 @@ impl hozo_runtime::Json for Incoming {
             Self::Saved(v) => hozo_runtime::Json::write(v, s),
             Self::Watched(v) => hozo_runtime::Json::write(v, s),
             Self::Symbols(v) => hozo_runtime::Json::write(v, s),
+            Self::Definition(v) => hozo_runtime::Json::write(v, s),
             Self::Unsupported(v) => hozo_runtime::Json::write(v, s),
         }
     }
@@ -1886,6 +2080,7 @@ impl hozo_runtime::Json for Incoming {
             hozo_runtime::json::Arm::Tag("kind", "\"saved\""),
             hozo_runtime::json::Arm::Tag("kind", "\"watched\""),
             hozo_runtime::json::Arm::Tag("kind", "\"symbols\""),
+            hozo_runtime::json::Arm::Tag("kind", "\"definition\""),
             hozo_runtime::json::Arm::Tag("kind", "\"unsupported\""),
         ])?;
         match arm {
@@ -1899,7 +2094,8 @@ impl hozo_runtime::Json for Incoming {
             7 => Ok(Self::Saved(v.read()?)),
             8 => Ok(Self::Watched(v.read()?)),
             9 => Ok(Self::Symbols(v.read()?)),
-            10 => Ok(Self::Unsupported(v.read()?)),
+            10 => Ok(Self::Definition(v.read()?)),
+            11 => Ok(Self::Unsupported(v.read()?)),
             _ => Err(v.unreadable("hozo.language_server.Incoming")),
         }
     }

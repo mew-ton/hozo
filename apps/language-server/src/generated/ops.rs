@@ -41,6 +41,14 @@ pub trait Ops {
 
     /// symbols は op hozo.language_server.symbols。
     fn symbols(&self, encoding: &PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<DocumentSymbol>, hozo_runtime::Error>;
+
+    /// definition は op hozo.language_server.definition。
+    ///
+    /// 引数:
+    ///   - root: ワークスペースのディレクトリ
+    ///   - references: 名前と、それが指す宣言
+    ///   - files: `references` の指すファイルの中身
+    fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -120,6 +128,21 @@ pub trait Leaves {
     /// symbols は op hozo.language_server.symbols。
     fn symbols(&self, encoding: &PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<DocumentSymbol>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.language_server.symbols"))
+    }
+
+    /// placed は op hozo.language_server.placed。
+    fn placed(&self, encoding: &PositionEncoding, content: &String, position: &Position) -> Result<hozo_common::generated::Position, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.language_server.placed"))
+    }
+
+    /// definition は op hozo.language_server.definition。
+    ///
+    /// 引数:
+    ///   - root: ワークスペースのディレクトリ
+    ///   - references: 名前と、それが指す宣言
+    ///   - files: `references` の指すファイルの中身
+    fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.language_server.definition"))
     }
 }
 
@@ -204,6 +227,15 @@ impl Impl {
     pub fn symbols(&self, encoding: &PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<DocumentSymbol>, hozo_runtime::Error> {
         self.leaves.symbols(encoding, content, outline)
     }
+
+    /// placed は op hozo.language_server.placed。
+    pub(crate) fn placed(&self, encoding: &PositionEncoding, content: &String, position: &Position) -> Result<hozo_common::generated::Position, hozo_runtime::Error> {
+        self.leaves.placed(encoding, content, position)
+    }
+
+    pub fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error> {
+        self.leaves.definition(root, encoding, params, references, files)
+    }
 }
 
 impl Ops for Impl {
@@ -245,5 +277,9 @@ impl Ops for Impl {
 
     fn symbols(&self, encoding: &PositionEncoding, content: &String, outline: &Vec<hozo_analyzer::generated::Symbol>) -> Result<Vec<DocumentSymbol>, hozo_runtime::Error> {
         Impl::symbols(self, encoding, content, outline)
+    }
+
+    fn definition(&self, root: &String, encoding: &PositionEncoding, params: &TextDocumentPositionParams, references: &Vec<hozo_analyzer::generated::Reference>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Option<Location>, hozo_runtime::Error> {
+        Impl::definition(self, root, encoding, params, references, files)
     }
 }

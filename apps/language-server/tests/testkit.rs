@@ -1,15 +1,15 @@
 //! 葉の、単体テスト。
 
-use hozo_analyzer::generated::{Symbol, SymbolKind};
+use hozo_analyzer::generated::{Declared, Reference, Symbol, SymbolKind, Token};
 use hozo_common::generated::{
     Diagnostic as Found, Position as At, Range as Span, Severity, SourceFile,
 };
 use hozo_language_server::generated::testkit::*;
 use hozo_language_server::generated::{
     DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
-    DocumentSymbol, Incoming, InitializeParams, OpenDocument, Position, PositionEncoding,
+    DocumentSymbol, Incoming, InitializeParams, Location, OpenDocument, Position, PositionEncoding,
     PublishDiagnosticsParams, TextDocumentContentChangeEvent, TextDocumentIdentifier,
-    TextDocumentItem,
+    TextDocumentItem, TextDocumentPositionParams,
 };
 use hozo_language_server::LanguageServer;
 use hozo_runtime::Error;
@@ -192,6 +192,68 @@ impl SymbolsCases for Cases {
     }
 }
 
+impl PlacedCases for Cases {
+    fn ok(&self) -> PlacedCase {
+        PlacedCase {
+            encoding: PositionEncoding::Utf16,
+            content: "x\n😀y".to_string(),
+            position: Position {
+                line: 1,
+                character: 2,
+            },
+            then: then(|got: &At| assert_eq!((got.line, got.col), (2, 2))),
+        }
+    }
+}
+
+impl DefinitionCases for Cases {
+    fn ok(&self) -> DefinitionCase {
+        let token = |from: i64| Token {
+            text: "M".to_string(),
+            range: Span {
+                start: At { line: 1, col: from },
+                end: At {
+                    line: 1,
+                    col: from + 1,
+                },
+            },
+        };
+        DefinitionCase {
+            root: "/w".to_string(),
+            encoding: PositionEncoding::Utf8,
+            params: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier {
+                    uri: "file:///w/a.hozo".to_string(),
+                },
+                position: Position {
+                    line: 0,
+                    character: 3,
+                },
+            },
+            references: vec![Reference {
+                file: "a.hozo".to_string(),
+                name: token(4),
+                target: Declared {
+                    file: "b.hozo".to_string(),
+                    namespace: String::new(),
+                    name: token(7),
+                },
+            }],
+            files: vec![SourceFile {
+                path: "a.hozo".to_string(),
+                content: "x: M;".to_string(),
+            }],
+            then: then(|got: &Option<Location>| {
+                let found = got.as_ref().expect("want a location");
+                assert_eq!(
+                    (found.uri.as_str(), found.range.start.character),
+                    ("file:///w/b.hozo", 6)
+                );
+            }),
+        }
+    }
+}
+
 impl UriOfCases for Cases {
     fn ok(&self) -> UriOfCase {
         UriOfCase {
@@ -281,6 +343,12 @@ impl LeafCases for Cases {
         self
     }
     fn symbols(&self) -> &dyn SymbolsCases {
+        self
+    }
+    fn placed(&self) -> &dyn PlacedCases {
+        self
+    }
+    fn definition(&self) -> &dyn DefinitionCases {
         self
     }
     fn uri_of(&self) -> &dyn UriOfCases {

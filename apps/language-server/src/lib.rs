@@ -3,12 +3,13 @@
 use std::rc::Rc;
 
 use generated::{
-    Changed, Closed, Diagnostic, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
-    DidOpenTextDocumentParams, DocumentSymbol, Exit, Incoming, Initialize, InitializeParams,
-    Initialized, OpenDocument, Opened, Position, PositionEncoding, PublishDiagnosticsParams, Range,
-    Saved, Shutdown, Symbols, Unsupported, Watched,
+    Changed, Closed, Definition, Diagnostic, DidChangeTextDocumentParams,
+    DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentSymbol, Exit, Incoming,
+    Initialize, InitializeParams, Initialized, Location, OpenDocument, Opened, Position,
+    PositionEncoding, PublishDiagnosticsParams, Range, Saved, Shutdown, Symbols,
+    TextDocumentPositionParams, Unsupported, Watched,
 };
-use hozo_analyzer::generated::{Symbol, SymbolKind};
+use hozo_analyzer::generated::{Reference, Symbol, SymbolKind};
 use hozo_common::generated::{Diagnostic as Found, Position as At, Severity, SourceFile};
 use hozo_runtime::{json, Error};
 use serde_json::Value;
@@ -126,6 +127,26 @@ impl generated::Leaves for LanguageServer {
         Ok(symbols(encoding, content, outline))
     }
 
+    fn placed(
+        &self,
+        encoding: &PositionEncoding,
+        content: &String,
+        position: &Position,
+    ) -> Result<At, Error> {
+        Ok(placed(encoding, content, position))
+    }
+
+    fn definition(
+        &self,
+        root: &String,
+        encoding: &PositionEncoding,
+        params: &TextDocumentPositionParams,
+        references: &Vec<Reference>,
+        files: &Vec<SourceFile>,
+    ) -> Result<Option<Location>, Error> {
+        Ok(definition(root, encoding, params, references, files))
+    }
+
     fn uri_of(&self, root: &String, path: &String) -> Result<String, Error> {
         Ok(uri_of(root, path))
     }
@@ -203,6 +224,10 @@ fn read(method: &str, id: Option<String>, params: &str) -> Option<Incoming> {
         }),
         "textDocument/didSave" => Incoming::Saved(Saved {}),
         "workspace/didChangeWatchedFiles" => Incoming::Watched(Watched {}),
+        "textDocument/definition" => Incoming::Definition(Definition {
+            id: id?,
+            params: json::from_str(params).ok()?,
+        }),
         "textDocument/documentSymbol" => Incoming::Symbols(Symbols {
             id: id?,
             params: json::from_str(params).ok()?,
@@ -305,10 +330,7 @@ fn counted(encoding: &PositionEncoding, content: Option<&str>, at: &At) -> Posit
     let character = match line {
         Some(line) => {
             let line = line.strip_suffix('\r').unwrap_or(line);
-            let width = |c: char| match encoding {
-                PositionEncoding::Utf8 => c.len_utf8(),
-                PositionEncoding::Utf16 => c.len_utf16(),
-            };
+            let width = |c: char| width(encoding, c);
             line.chars().take(before).map(width).sum()
         }
         None => before,
@@ -317,6 +339,60 @@ fn counted(encoding: &PositionEncoding, content: Option<&str>, at: &At) -> Posit
         line: at.line - 1,
         character: i64::try_from(character).unwrap_or(i64::MAX),
     }
+}
+
+fn width(encoding: &PositionEncoding, c: char) -> usize {
+    match encoding {
+        PositionEncoding::Utf8 => c.len_utf8(),
+        PositionEncoding::Utf16 => c.len_utf16(),
+    }
+}
+
+fn placed(encoding: &PositionEncoding, content: &str, position: &Position) -> At {
+    let character = usize::try_from(position.character).unwrap_or(0);
+    let row = usize::try_from(position.line).ok();
+    let line = row.and_then(|row| content.split('\n').nth(row));
+    let before = match line {
+        Some(line) => {
+            let mut length = 0;
+            let fits = |c: &char| {
+                length += width(encoding, *c);
+                length <= character
+            };
+            line.chars().take_while(fits).count()
+        }
+        None => character,
+    };
+    At {
+        line: position.line + 1,
+        col: i64::try_from(before).unwrap_or(i64::MAX - 1) + 1,
+    }
+}
+
+fn definition(
+    root: &str,
+    encoding: &PositionEncoding,
+    params: &TextDocumentPositionParams,
+    references: &[Reference],
+    files: &[SourceFile],
+) -> Option<Location> {
+    let content = |path: &str| files.iter().find(|file| file.path == path);
+    let file = content(&path_of(root, &params.text_document.uri)?)?;
+    let at = placed(encoding, &file.content, &params.position);
+    let key = |at: &At| (at.line, at.col);
+    let under = |each: &&Reference| {
+        let range = &each.name.range;
+        each.file == file.path && key(&range.start) <= key(&at) && key(&at) <= key(&range.end)
+    };
+    let target = &references.iter().find(under)?.target;
+    let lines = content(&target.file).map(|file| file.content.as_str());
+    Some(Location {
+        uri: uri_of(root, &target.file),
+        range: Range {
+            start: counted(encoding, lines, &target.name.range.start),
+            end: counted(encoding, lines, &target.name.range.end),
+        },
+    })
 }
 
 fn symbols(encoding: &PositionEncoding, content: &str, outline: &[Symbol]) -> Vec<DocumentSymbol> {
