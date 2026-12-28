@@ -1161,6 +1161,31 @@ namespace hozo.cli {
     return inOrder(diagnostics, [absent], []);
   }
 
+  /** プラグインに頼んだ結果から、終わり方を決めて、そのとおりに終える */
+  @prd.satisfies(Requirement.CLI_REQ12, Requirement.CLI_REQ19, Requirement.CLI_REQ21)
+  fn concluded(file: hozo.common.SourceFile?, result: Transpiled, input: BuildInput): BuildResult
+    effects remove, write
+    throws ConfigInvalid, CheckFailed, UnknownNamespace prevents effects
+  {
+    val ended: Ended = {
+      diagnostics: result.diagnostics,
+      config: file,
+      unknown: result.unknown,
+      noEmit: input.noEmit,
+      dryRun: input.dryRun
+    };
+    val unconfigured = lacking(result.diagnostics);
+    return match (ended by Verdict) {
+      Misconfigured => throw ConfigInvalid(result.diagnostics);
+      Failed => throw CheckFailed(result.diagnostics);
+      Unconfigured => throw ConfigInvalid(unconfigured);
+      Unknown => throw UnknownNamespace(result.unknown);
+      Checked => { warnings: result.diagnostics, written: [], removed: [] };
+      Previewed => previewed(result);
+      Emitted => emitted(result);
+    };
+  }
+
   /** 仕様を検査し、トランスパイラの返したファイルを書く */
   @cli.command("build")
   @prd.satisfies(
@@ -1184,23 +1209,7 @@ namespace hozo.cli {
     val loaded = hozo.config.load(file);
     val selected = selection(file, loaded, input.pluginPath);
     val result = transpiled(loaded, selected, input.namespaces);
-    val ended: Ended = {
-      diagnostics: result.diagnostics,
-      config: file,
-      unknown: result.unknown,
-      noEmit: input.noEmit,
-      dryRun: input.dryRun
-    };
-    val unconfigured = lacking(result.diagnostics);
-    return match (ended by Verdict) {
-      Misconfigured => throw ConfigInvalid(result.diagnostics);
-      Failed => throw CheckFailed(result.diagnostics);
-      Unconfigured => throw ConfigInvalid(unconfigured);
-      Unknown => throw UnknownNamespace(result.unknown);
-      Checked => { warnings: result.diagnostics, written: [], removed: [] };
-      Previewed => previewed(result);
-      Emitted => emitted(result);
-    };
+    return concluded(file, result, input);
   }
 
   // ---- カバレッジと突き合わせる ----
