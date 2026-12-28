@@ -111,5 +111,6 @@ var expectedImports = map[string][]string{
 	"plugins/valid/internal/spec/validtest":            {},
 	"plugins/valid/validvocab":                         {"plugins/go/runtime", "plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk"},
 	"tests":                                            {},
+	"tests/standin":                                    {"plugins/language/go/plugin", "plugins/language/go/sdk"},
 	"tools/selfgen":                                    {},
 }

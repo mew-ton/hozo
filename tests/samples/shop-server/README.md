@@ -43,7 +43,7 @@
 
 ```bash
 # リポジトリルートからサンプル全検証
-(cd tests && go test . -run TestSamples/hozoc-old/shop-server -count=1 -v)
+(cd tests && go test . -run TestSamples/hozoc/shop-server -count=1 -v)
 
 # サンプル単体での Go / Rust 検証
 (cd tests/samples/shop-server && GOTOOLCHAIN=local go vet ./... && GOTOOLCHAIN=local go test ./...)
