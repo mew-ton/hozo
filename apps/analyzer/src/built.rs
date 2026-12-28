@@ -26,8 +26,8 @@ use crate::docs::{described, doc_of};
 use crate::effects::{self, MISSING_CLASSIFY};
 use crate::exceptions;
 use crate::generated::{
-    BuiltCalls, ParseError, Rule, Token, ValidAppliedValuesCalls, ValidCommentTagsCalls,
-    ValidPlacedValuesCalls, ValidRelationsCalls,
+    BuiltCalls, ParseError, Reference, ResolvedCalls, Rule, Token, ValidAppliedValuesCalls,
+    ValidCommentTagsCalls, ValidPlacedValuesCalls, ValidRelationsCalls,
 };
 use crate::headed::{Entry, Sort};
 use crate::lexeme::elements;
@@ -703,6 +703,15 @@ pub(crate) fn valid_applied_values(
 ) -> Result<Vec<ParseError>, Error> {
     let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
     arguments::wrongly_applied(&subset, names, &declared(names))
+}
+
+/// ANALYZER_REQ23、ANALYZER_REQ110
+pub(crate) fn resolved(calls: &dyn ResolvedCalls, names: &Names) -> Result<Vec<Reference>, Error> {
+    let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
+    let mut found = crate::names::resolved(names);
+    let (binds, mut decls) = (decorators::binds(names), declared(names));
+    found.append(&mut bodies::referred(&subset, names, &binds, &mut decls)?);
+    Ok(found)
 }
 
 /// ANALYZER_REQ27

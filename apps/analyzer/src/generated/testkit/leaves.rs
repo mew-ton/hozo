@@ -315,6 +315,7 @@ pub trait ResolvedCases {
 
 /// ResolvedCase は、op hozo.analyzer.resolved の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ResolvedCase {
+    pub calls: Box<dyn crate::generated::ResolvedCalls>,
     pub names: crate::generated::Names,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Reference>, hozo_runtime::Error>)>>,
@@ -1173,7 +1174,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.resolved/OK", || {
         let k = c.resolved().ok();
-        let got = leaves.resolved(&k.names);
+        let got = leaves.resolved(&*k.calls, &k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

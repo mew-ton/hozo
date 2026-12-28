@@ -312,7 +312,7 @@ impl Declared {
 pub struct Reference {
     /// 名前を書いたファイル
     pub file: String,
-    /// 書いた名前の字句
+    /// 書いた名前の字句。配線の本体の中の名前は、`Requirement.ANALYZER_REQ110` の表の部分
     pub name: Token,
     pub target: Declared,
 }

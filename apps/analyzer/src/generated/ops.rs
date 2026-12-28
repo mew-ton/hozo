@@ -42,7 +42,7 @@ pub trait Ops {
     ///   - projects: 別のプロジェクト
     fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>, projects: &Vec<ProjectFiles>) -> Result<Analysis, hozo_runtime::Error>;
 
-    /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+    /// references は仕様のファイルと、語彙のファイルの、木に書いた名前と、配線の本体の中の名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -210,8 +210,8 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validReached"))
     }
 
-    /// resolved は木に書いた名前を解決する
-    fn resolved(&self, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
+    /// resolved は木に書いた名前と、配線の本体の中の名前を解決する
+    fn resolved(&self, calls: &dyn ResolvedCalls, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.resolved"))
     }
 
@@ -448,6 +448,12 @@ pub trait WiredCalls {
     fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error>;
 }
 
+/// ResolvedCalls は、op hozo.analyzer.resolved の calls に書いた相手。Leaves::resolved の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ResolvedCalls {
+    /// subset は op hozo.analyzer.subset を呼ぶ。
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
+}
+
 /// BuiltCalls は、op hozo.analyzer.built の calls に書いた相手。Leaves::built の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait BuiltCalls {
     /// subset は op hozo.analyzer.subset を呼ぶ。
@@ -649,9 +655,9 @@ impl Impl {
         self.leaves.valid_reached(names)
     }
 
-    /// resolved は木に書いた名前を解決する
+    /// resolved は木に書いた名前と、配線の本体の中の名前を解決する
     pub(crate) fn resolved(&self, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
-        self.leaves.resolved(names)
+        self.leaves.resolved(self, names)
     }
 
     /// valid_scalar_bases は scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式の、最初の字句
@@ -908,6 +914,12 @@ impl HeadedCalls for Impl {
 impl WiredCalls for Impl {
     fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.valid_body(code)
+    }
+}
+
+impl ResolvedCalls for Impl {
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.subset(names, part, whole)
     }
 }
 

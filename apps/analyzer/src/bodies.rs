@@ -27,8 +27,8 @@ use crate::built::{
     fqn, literal, lowered, missing, same, span, target, MISSING_MODEL, MISSING_TYPE,
 };
 use crate::effects::{operated, MISSING_CLASSIFY};
-use crate::generated::{ParseError, Rule, Token};
-use crate::headed::Sort;
+use crate::generated::{Declared, ParseError, Reference, Rule, Token};
+use crate::headed::{Entry, Sort};
 use crate::lexeme::{duration_nanos, elements, lexeme, piece, Lexeme};
 use crate::message::error;
 use crate::names::Names;
@@ -489,6 +489,8 @@ pub(crate) struct Body<'a> {
     subject: Option<Key>,
     /// 型の誤り。
     mistakes: RefCell<Vec<ParseError>>,
+    /// 宣言を指した名前（ANALYZER_REQ110）。同じ名前を、二度写すことがある。
+    referred: RefCell<Vec<Reference>>,
 }
 
 impl<'a> Body<'a> {
@@ -530,6 +532,7 @@ impl<'a> Body<'a> {
             binding: None,
             subject: None,
             mistakes: RefCell::new(Vec::new()),
+            referred: RefCell::new(Vec::new()),
         }
     }
 
@@ -1645,6 +1648,35 @@ impl Body<'_> {
         }
     }
 
+    /// 宣言 `entry` を指す名前 `name` を、参照にする。
+    fn refer(&self, name: Token, entry: &Entry) {
+        self.referred.borrow_mut().push(Reference {
+            file: self.file.to_string(),
+            name,
+            target: Declared {
+                file: entry.file.clone(),
+                namespace: entry.namespace.clone(),
+                name: entry.name.clone(),
+            },
+        });
+    }
+
+    /// 名前 `name` の全体が指す宣言を、参照にする。
+    fn refer_whole(&self, name: Token) {
+        if let Lookup::Found(entry) = self.names.index().lookup(&name, self.namespace) {
+            self.refer(name, entry);
+        }
+    }
+
+    /// 書いた順の、宣言を指した名前。
+    fn referred(&self) -> Vec<Reference> {
+        let mut found = self.referred.take();
+        let place = |each: &Reference| (each.name.range.start.line, each.name.range.start.col);
+        found.sort_by_key(place);
+        found.dedup_by_key(|each| place(each));
+        found
+    }
+
     /// 名前 `name` の全体が指す宣言。
     fn looked(&self, name: &Token) -> Looked {
         match self.names.index().lookup(name, self.namespace) {
@@ -1906,21 +1938,31 @@ impl Body<'_> {
             return written(path);
         };
         let rest = path[taken..].to_vec();
+        let part = || piece(token, 0, taken);
         match (sort, self.seen.get(&name)) {
-            (Sort::State, _) => Atom::State(StateAtom {
-                state: name,
-                path: rest,
-                span,
-            }),
-            (Sort::Ambient, _) => Atom::Ambient(AmbientAtom {
-                ambient: name,
-                path: rest,
-                span,
-            }),
+            (Sort::State, _) => {
+                self.refer_whole(part());
+                Atom::State(StateAtom {
+                    state: name,
+                    path: rest,
+                    span,
+                })
+            }
+            (Sort::Ambient, _) => {
+                self.refer_whole(part());
+                Atom::Ambient(AmbientAtom {
+                    ambient: name,
+                    path: rest,
+                    span,
+                })
+            }
             (Sort::Arms, Some(Seen::Arms(arms))) if rest.len() == 1 => {
                 let arm = arms.iter().find(|(arm, _)| arm == &rest[0]);
                 match arm.and_then(|(_, value)| value.clone()) {
-                    Some(literal) => Atom::Literal(LiteralAtom { literal, span }),
+                    Some(literal) => {
+                        self.refer_whole(part());
+                        Atom::Literal(LiteralAtom { literal, span })
+                    }
                     None => written(path),
                 }
             }
@@ -2109,6 +2151,9 @@ impl Body<'_> {
                 Some(Seen::Op(params, _) | Seen::Taking(params)) => params.clone(),
                 _ => Vec::new(),
             };
+            if matches!(sort, Sort::Op | Sort::Read | Sort::Effect) {
+                self.refer_whole(name.clone());
+            }
             match sort {
                 Sort::Op => return (Callee::Op(OpCallee { op: pointed }), taken),
                 Sort::Read => return (Callee::Read(ReadCallee { read: pointed }), taken),
@@ -2127,6 +2172,8 @@ impl Body<'_> {
                     Operation::Delete => Vec::new(),
                     _ => vec!["value".to_string()],
                 };
+                let before = elements(&name.text).count() - 1;
+                self.refer(piece(name, 0, before), state);
                 let state = fqn(&state.namespace, &state.name.text);
                 let effect = EffectRef::Direct(DirectEffect { state, operation });
                 return (Callee::Effect(EffectCallee { effect }), taken);
@@ -2197,6 +2244,7 @@ impl Body<'_> {
                         Some(Seen::Taking(params)) => params.clone(),
                         _ => Vec::new(),
                     };
+                    self.refer_whole(name.clone());
                     (pointed.name, None, params)
                 }
                 looked => {
@@ -2337,6 +2385,7 @@ impl Body<'_> {
                     let message = format!("別の名前空間の状態の分類 {} は、読めない", pointed.name);
                     self.mistake(Rule::ResReq5, name.clone(), &message);
                 }
+                self.refer_whole(name.clone());
                 return pointed.name;
             }
             Looked::Decl(_) => self.unaccepted(name),
@@ -3086,7 +3135,29 @@ pub(crate) fn wire(
     binds: &[Bind],
     decls: &mut [(usize, &str, Decl)],
 ) -> Result<Vec<ParseError>, Error> {
+    let (mistakes, _) = wired(subset, names, binds, decls)?;
+    Ok(mistakes)
+}
+
+/// 本体の中の、宣言を指した名前（ANALYZER_REQ110）。
+pub(crate) fn referred(
+    subset: Subset<'_>,
+    names: &Names,
+    binds: &[Bind],
+    decls: &mut [(usize, &str, Decl)],
+) -> Result<Vec<Reference>, Error> {
+    let (_, referred) = wired(subset, names, binds, decls)?;
+    Ok(referred)
+}
+
+fn wired(
+    subset: Subset<'_>,
+    names: &Names,
+    binds: &[Bind],
+    decls: &mut [(usize, &str, Decl)],
+) -> Result<(Vec<ParseError>, Vec<Reference>), Error> {
     let mut mistakes = Vec::new();
+    let mut referred = Vec::new();
     let seen = seen(decls);
     let firsts = firsts(decls);
     let spaces = spaces(decls);
@@ -3167,6 +3238,7 @@ pub(crate) fn wire(
         let wiring = Some(Wiring {
             statements: body.statements(block),
         });
+        referred.append(&mut body.referred());
         mistakes.append(&mut body.finished()?);
         match decl {
             Decl::Op(decl) => decl.body = wiring,
@@ -3175,5 +3247,5 @@ pub(crate) fn wire(
             _ => {}
         }
     }
-    Ok(mistakes)
+    Ok((mistakes, referred))
 }

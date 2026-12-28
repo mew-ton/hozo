@@ -1738,6 +1738,34 @@ fn assert_references(files: &[(&str, &str)], vocabulary: &[(&str, &str)], want: 
     assert_eq!(got, want, "files: {files:?}, vocabulary: {vocabulary:?}");
 }
 
+/// op `references` が返した参照のうち、名前が、行 `from` から後ろか、語彙のファイルにあるもの（`行:列 名前 -> 名前空間を付けた宣言@行:列`。
+/// 語彙のファイルの名前は、頭に `hozo:`）。
+fn body_references(files: &[(&str, &str)], vocabulary: &[(&str, &str)], from: i64) -> Vec<String> {
+    let got = match hozo_analyzer::ops().references(&source_files(files), &source_files(vocabulary))
+    {
+        Ok(references) => references,
+        Err(err) => panic!("want the references, got {err}"),
+    };
+    let own = |found: &&Reference| found.file == PATH;
+    let shown = got
+        .iter()
+        .filter(|found| !own(found) || found.name.range.start.line >= from);
+    shown
+        .map(|found| {
+            let prefix = if own(&found) { "" } else { "hozo:" };
+            let space = match found.target.namespace.as_str() {
+                "" => String::new(),
+                space => format!("{space}."),
+            };
+            let (at, to) = (&found.name.range.start, &found.target.name.range.start);
+            format!(
+                "{prefix}{}:{} {} -> {space}{}@{}:{}",
+                at.line, at.col, found.name.text, found.target.name.text, to.line, to.col
+            )
+        })
+        .collect()
+}
+
 /// 仕様のファイル `files` と、語彙のファイル `vocabulary` を、一度に解析した診断。op `parse` が返した順のまま。
 fn parse_with(files: &[(&str, &str)], vocabulary: &[(&str, &str)]) -> Vec<Diagnostic> {
     match hozo_analyzer::ops().parse(&source_files(files), &source_files(vocabulary)) {
@@ -8809,7 +8837,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "配線の本体の中の名前は、`val` の型の式のほかは、参照にならない: for の中も",
+            "配線の本体の中の、宣言を指さない名前は、`val` の型の式のほかは、参照にならない: for の中も",
             || {
                 assert_references(
                     &[(
@@ -20833,6 +20861,93 @@ impl Requirements for Analyzer {
             assert_eq!(entries.len(), 1);
             assert_eq!(got.entries, entries);
         });
+    }
+
+    fn analyzer_req110(&self, t: &mut Suite) {
+        const DECLS: &str = "model M { id: string; }\nstate rows: list<M>;\nstate cur: M?;\nambient now: string;\nunion U { A: \"a\"; B: M; }\nexception E;\nclassify K of M { One; Two; }\nread fn all(): M[] reads rows;\neffect fn add(m: M): effects rows.post;\nfn g(m: M): M;\n";
+        t.case(
+            "呼び出しの op、read、効果、直に呼ぶ状態、値の位置の state、ambient、union のアーム、`by` の分類、`throw` の例外。値の `match` のアームの中の名前も、一つずつ",
+            || {
+                let source = format!("{DECLS}fn f(m: M) {{\n  g(m);\n  all();\n  add(m);\n  rows.post(m);\n  val a = [cur, now, U.A];\n  match (m by K) {{ One => g(m); else => throw E; }};\n  val r = match (cur by nullable) {{ None => g(m); Some => cur; }};\n}}\n");
+                assert_eq!(
+                    body_references(&[(PATH, &source)], &[], 12),
+                    [
+                        "12:3 g -> g@10:4",
+                        "13:3 all -> all@8:9",
+                        "14:3 add -> add@9:11",
+                        "15:3 rows -> rows@2:7",
+                        "16:12 cur -> cur@3:7",
+                        "16:17 now -> now@4:9",
+                        "16:22 U -> U@5:7",
+                        "17:15 K -> K@7:10",
+                        "17:27 g -> g@10:4",
+                        "17:47 E -> E@6:11",
+                        "18:18 cur -> cur@3:7",
+                        "18:45 g -> g@10:4",
+                        "18:59 cur -> cur@3:7",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "見えている名前と、宣言を指さない名前、値にならない宣言、リテラルでないアーム、`by list`、受けた例外の `throw` は、参照にならない",
+            || {
+                let source = format!("{DECLS}fn f(rows: M, g: M, xs: M[]) {{\n  rows.post(rows);\n  g(g);\n  val now = rows;\n  nope(now);\n  M(g);\n  val b = [U.B, U.C, K];\n  match (xs by list) {{ Empty => add(g); else => throw Nope; }};\n  match (g by Nope) {{ One => add(g); else => add(g); }};\n  try {{ add(g); }} catch (e) {{ throw e; }}\n}}\n");
+                assert_eq!(
+                    body_references(&[(PATH, &source)], &[], 12),
+                    [
+                        "18:33 add -> add@9:11",
+                        "19:30 add -> add@9:11",
+                        "19:46 add -> add@9:11",
+                        "20:9 add -> add@9:11",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "修飾した名前は、宣言の部分まで。指す宣言は、その名前空間のもの",
+            || {
+                let source = "namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  state cur: M;\n  fn g(m: M): void;\n  fn f(m: M) {\n    a.rows.post(m);\n    a.g(a.cur);\n    val i = a.cur.id;\n  }\n}\n";
+                assert_eq!(
+                    body_references(&[(PATH, source)], &[], 7),
+                    [
+                        "7:5 a.rows -> a.rows@3:9",
+                        "8:5 a.g -> a.g@5:6",
+                        "8:9 a.cur -> a.cur@4:9",
+                        "9:13 a.cur -> a.cur@4:9",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "木に書いた名前の参照の後ろに、宣言の順、本体の中では、書いた順。例外と `decorator fn` の本体、語彙のファイルの本体も",
+            || {
+                let got = body_references(
+                    &[(
+                        PATH,
+                        "fn g(): void;\nfn f(m: M) {\n  val x: M = h(m, m);\n}\nmodel M { }\nfn h(a: M, b: M): M;\nfn g2(): M;\nexception E: M { g(); return { }; }\ndecorator fn d(next: fn) { g(); next(); }\n",
+                    )],
+                    &[(HTTP, "namespace http { fn top(): void { g(); } }\n")],
+                    1,
+                );
+                assert_eq!(
+                    got,
+                    [
+                        "2:9 M -> M@5:7",
+                        "3:10 M -> M@5:7",
+                        "6:9 M -> M@5:7",
+                        "6:15 M -> M@5:7",
+                        "6:19 M -> M@5:7",
+                        "7:10 M -> M@5:7",
+                        "8:14 M -> M@5:7",
+                        "3:14 h -> h@6:4",
+                        "8:18 g -> g@1:4",
+                        "9:28 g -> g@1:4",
+                        "hozo:1:35 g -> g@1:4",
+                    ]
+                );
+            },
+        );
     }
 
     fn analyzer_req109(&self, t: &mut Suite) {
