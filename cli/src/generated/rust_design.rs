@@ -177,7 +177,8 @@ pub trait Requirements {
     /// 指している設計: hozo.cli.coverageAnalyze
     fn cli_req23(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req24 は、要求 hozo.cli.Requirement.CLI_REQ24: `hozoc lsp` は、標準入力から、JSON-RPC のメッセージを、一つずつ読んで、標準出力に、答えと通知を書く（効果 `serve`）。
-    /// 標準入力が終わるか、`Exit` を読んだら、終わる。終了コードは、0。
+    /// 標準入力が終わるか、`Exit` を読んだら、終わる。終了コードは、0。標準入力が終わったときは、プラグインに頼んでいる
+    /// 答え（`Requirement.CLI_REQ26`）を待って、出してから終わる。`Exit` を読んだときは、待たない。
     ///
     /// メッセージは、ヘッダの行（行の終わりは `\r\n`）、空の行、本文の順。読むヘッダは、`Content-Length: <本文のバイト数>`
     /// だけ。書くメッセージも、同じ形で、ヘッダは、`Content-Length` 一つ。`Content-Length` が、なかったり、数でなかったり、
@@ -215,21 +216,24 @@ pub trait Requirements {
     /// - 配線 `inspected` が、誤りで終われば（ファイルを読めない、など）、出し直さない。
     /// 指している設計: hozo.cli.serve、hozo.cli.inspected、hozo.cli.lsp
     fn cli_req25(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req26 は、要求 hozo.cli.Requirement.CLI_REQ26: `hozoc lsp` が出し直す診断は、配線 `inspected` の診断か、プラグインに頼んだ診断（配線 `diagnosed`:
-    /// `hozoc build --no-emit` と同じ診断）。「中身」は、配線 `inspected` の、`hozo.toml` と、仕様のファイルと、語彙のファイル。
-    /// 表の上の行が、先。
+    /// cli_req26 は、要求 hozo.cli.Requirement.CLI_REQ26: `hozoc lsp` は、プラグインに頼む診断（配線 `diagnosed`: `hozoc build --no-emit` と同じ診断）を、裏で求める: 頼んでいる
+    /// 間も、次のメッセージを読んで、答える。「中身」は、配線 `inspected` の、`hozo.toml` と、仕様のファイルと、語彙のファイル。
     ///
-    /// | 診断を出し直す、きっかけ | 診断 |
+    /// 診断を出し直すときに出す診断は、覚えている診断の中身が、今の中身と同じなら、覚えている診断。ほかは、配線 `inspected` の
+    /// 診断。出した後で、きっかけが、次の表の「頼む」に当たれば、プラグインに頼む。
+    ///
+    /// | 診断を出し直す、きっかけ | プラグインに |
     /// |---|---|
-    /// | `Saved` | プラグインに頼む |
-    /// | 覚えている診断の中身が、今の中身と同じ | 覚えている診断 |
-    /// | `Opened`、`Watched` | プラグインに頼む |
-    /// | ほか（`Initialized`、`Changed`、`Closed`） | 配線 `inspected` の診断 |
+    /// | `Saved` | 頼む |
+    /// | `Opened`、`Watched` | 覚えている診断の中身が、今の中身と違うか、覚えていなければ、頼む |
+    /// | ほか（`Initialized`、`Changed`、`Closed`） | 頼まない |
     ///
-    /// - プラグインに頼んだら、その診断を、今の中身と一緒に、覚える（覚えるのは、最後の一つ）。
-    /// - 配線 `diagnosed` が、誤りで終われば（プラグインの異常終了、形の違う応答）、診断は、配線 `inspected` の診断の後ろに、
-    ///   `hozo.language_server.interrupted` の診断（`reason` は、誤りの文）を足したもの。
-    /// - プラグインに頼んでいる間は、次のメッセージを、読まない。
+    /// - 頼むのは、一度に一つ。頼んでいる間に、また頼むことになったら、今の答えが来た後で、そのときの中身で、もう一度だけ頼む。
+    ///   ただし、きっかけが `Saved` でなく、頼んでいる中身が、今の中身と同じなら、何もしない。
+    /// - 答えが来たら、頼んだ中身が、今の中身と同じなら、その診断を、中身と一緒に覚えて（覚えるのは、最後の一つ）、出す。
+    ///   違えば、捨てる。
+    /// - 配線 `diagnosed` が、誤りで終われば（プラグインの異常終了、形の違う応答）、答えの診断は、配線 `inspected` の診断の
+    ///   後ろに、`hozo.language_server.interrupted` の診断（`reason` は、誤りの文）を足したもの。
     /// 指している設計: hozo.cli.serve、hozo.cli.diagnosed、hozo.cli.lsp
     fn cli_req26(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req27 は、要求 hozo.cli.Requirement.CLI_REQ27: `build` と `coverage-analyze` は、フラグ `--format` が `json` なら、結果と例外を、行（`Requirement.CLI_REQ13`、

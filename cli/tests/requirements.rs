@@ -14,6 +14,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use hozo_analyzer::generated::{Analysis, ProjectFiles};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
@@ -29,7 +30,10 @@ use hozo_plugin_host::generated::{
 use hozo_runtime::testing::Suite;
 use hozoc::generated::rust_design::{run_requirements, Requirements};
 use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake, HozoPluginHostOpsFake};
-use hozoc::generated::HozoAnalyzerOps;
+use hozoc::generated::{HozoAnalyzerOps, HozoPluginHostOps};
+
+mod live;
+use live::{unframed, Gate, Live};
 
 /// プラグインの実行（`hozo.plugin_host.ask`）に渡ったもの。
 type Sent = (Vec<Plugin>, Spec, Vec<Order>, Vec<String>);
@@ -124,20 +128,17 @@ impl Project {
 
     /// プラグインの実行のにせもの。
     fn host(&self) -> Rc<HozoPluginHostOpsFake> {
-        let host = Rc::new(HozoPluginHostOpsFake::default());
-        match (
-            self.crashed.borrow().clone(),
-            self.malformed.borrow().clone(),
-        ) {
-            (Some(crashed), _) => host.ask.throws(crashed),
-            (_, Some(malformed)) => host.ask.throws(malformed),
-            _ => host.ask.returns(self.asked.borrow().clone()),
+        Rc::new(self.answers().host())
+    }
+
+    fn answers(&self) -> Answers {
+        Answers {
+            asked: self.asked.borrow().clone(),
+            crashed: self.crashed.borrow().clone(),
+            malformed: self.malformed.borrow().clone(),
+            covered: self.covered.borrow().clone(),
+            uncovered: self.uncovered.borrow().clone(),
         }
-        match self.uncovered.borrow().clone() {
-            Some(crashed) => host.covered.throws(crashed),
-            None => host.covered.returns(self.covered.borrow().clone()),
-        }
-        host
     }
 
     /// 環境変数 `HOZO_PLUGIN_PATH` を、`value` にする。
@@ -208,12 +209,11 @@ impl Project {
         let host = self.host();
         let code = hozoc::run(
             &self.root,
-            hozoc::Tools {
+            hozoc::Tools::offline(hozoc::Workers {
                 analyzer: Rc::new(hozo_analyzer::ops()),
                 linter: Rc::new(hozo_lint::ops()),
                 host: host.clone(),
-                channel: hozoc::Channel::closed(),
-            },
+            }),
             &args,
             &|name| match name {
                 "HOZO_PLUGIN_PATH" => self.plugin_path.borrow().clone(),
@@ -240,42 +240,43 @@ impl Project {
         }
     }
 
-    /// `hozoc lsp` を、ほんものの解析と、リンターで走らせ、標準入力に `input` を渡す。返すのは、終了コードと、標準出力に書いた
-    /// バイト列と、プラグインの実行が呼ばれた回数。
+    /// `hozoc lsp` を、ほんものの解析と、リンターで走らせ、標準入力に `input` を渡して、閉じる。返すのは、終了コードと、
+    /// 標準出力に書いたバイト列と、プラグインの実行が呼ばれた回数。
     fn serve_raw(&self, input: Vec<u8>) -> (i32, Vec<u8>, usize) {
-        struct Shared(Rc<RefCell<Vec<u8>>>);
-        impl std::io::Write for Shared {
-            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-                self.0.borrow_mut().extend_from_slice(bytes);
-                Ok(bytes.len())
-            }
-            fn flush(&mut self) -> std::io::Result<()> {
-                Ok(())
-            }
-        }
-        let written = Rc::new(RefCell::new(Vec::new()));
-        let host = self.host();
-        let code = hozoc::run(
-            &self.root,
-            hozoc::Tools {
+        let mut live = self.live(Gate::open());
+        live.write(input);
+        let code = live.end();
+        (code, live.written, live.gate.entered())
+    }
+
+    /// `hozoc lsp` を、別のスレッドで、ほんものの解析と、リンターで走らせる。プラグインの実行は、`gate` を通る。
+    fn live(&self, gate: Arc<Gate>) -> Live {
+        let root = self.root.clone();
+        let plugin_path = self.plugin_path.borrow().clone();
+        let answers = self.answers();
+        let watched = gate.clone();
+        live::start(gate, move |input, output| {
+            let workers = move || hozoc::Workers {
                 analyzer: Rc::new(hozo_analyzer::ops()),
                 linter: Rc::new(hozo_lint::ops()),
-                host: host.clone(),
-                channel: hozoc::Channel {
-                    input: Box::new(std::io::Cursor::new(input)),
-                    output: Box::new(Shared(written.clone())),
+                host: Rc::new(Gated(answers.host(), watched.clone())),
+            };
+            hozoc::run(
+                &root,
+                hozoc::Tools {
+                    workers: workers(),
+                    background: Arc::new(workers),
+                    channel: hozoc::Channel { input, output },
                 },
-            },
-            &["lsp".to_string()],
-            &|name| match name {
-                "HOZO_PLUGIN_PATH" => self.plugin_path.borrow().clone(),
-                _ => None,
-            },
-            &mut Vec::new(),
-            &mut Vec::new(),
-        );
-        let written = written.borrow().clone();
-        (code, written, host.ask.calls().len())
+                &["lsp".to_string()],
+                &|name| match name {
+                    "HOZO_PLUGIN_PATH" => plugin_path.clone(),
+                    _ => None,
+                },
+                &mut Vec::new(),
+                &mut Vec::new(),
+            )
+        })
     }
 
     /// `hozoc lsp` に、本文 `bodies` を、順に送る。返すのは、書かれた本文。終了コードが 0 で、書かれたものが、
@@ -289,19 +290,12 @@ impl Project {
         let (code, written, asked) =
             self.serve_raw(bodies.iter().flat_map(|body| framed(body)).collect());
         assert_eq!(code, 0);
-        let mut rest = written.as_slice();
+        let mut rest = written;
         let mut got = Vec::new();
         while !rest.is_empty() {
-            let end = rest.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
-            let header = std::str::from_utf8(&rest[..end]).unwrap();
-            let length: usize = header
-                .strip_prefix("Content-Length: ")
-                .unwrap()
-                .parse()
-                .unwrap();
-            let body = &rest[end + 4..end + 4 + length];
-            got.push(String::from_utf8(body.to_vec()).unwrap());
-            rest = &rest[end + 4 + length..];
+            let (body, left) = unframed(&rest).unwrap();
+            got.push(body);
+            rest = left;
         }
         (got, asked)
     }
@@ -364,12 +358,11 @@ impl Project {
         let host = self.host();
         let code = hozoc::run(
             &self.root,
-            hozoc::Tools {
+            hozoc::Tools::offline(hozoc::Workers {
                 analyzer: analyzer.clone(),
                 linter: linter.clone(),
                 host: host.clone(),
-                channel: hozoc::Channel::closed(),
-            },
+            }),
             &args,
             &|name| match name {
                 "HOZO_PLUGIN_PATH" => self.plugin_path.borrow().clone(),
@@ -423,6 +416,52 @@ struct Outcome {
     asked: Vec<Sent>,
     /// `hozo.plugin_host.covered` が呼ばれるたびに受け取ったもの。
     queried: Vec<Vec<Query>>,
+}
+
+/// プラグインの実行のにせものが返すもの（スレッドをまたいで渡せる形）。
+#[derive(Clone)]
+struct Answers {
+    asked: Asked,
+    crashed: Option<Crashed>,
+    malformed: Option<MalformedOutput>,
+    covered: Covered,
+    uncovered: Option<Crashed>,
+}
+
+impl Answers {
+    fn host(&self) -> HozoPluginHostOpsFake {
+        let host = HozoPluginHostOpsFake::default();
+        match (self.crashed.clone(), self.malformed.clone()) {
+            (Some(crashed), _) => host.ask.throws(crashed),
+            (_, Some(malformed)) => host.ask.throws(malformed),
+            _ => host.ask.returns(self.asked.clone()),
+        }
+        match self.uncovered.clone() {
+            Some(crashed) => host.covered.throws(crashed),
+            None => host.covered.returns(self.covered.clone()),
+        }
+        host
+    }
+}
+
+/// `ask` が、門を通るプラグインの実行。
+struct Gated(HozoPluginHostOpsFake, Arc<Gate>);
+
+impl HozoPluginHostOps for Gated {
+    fn covered(&self, queries: &Vec<Query>) -> Result<Covered, hozo_runtime::Error> {
+        self.0.covered(queries)
+    }
+
+    fn ask(
+        &self,
+        plugins: &Vec<Plugin>,
+        spec: &Spec,
+        orders: &Vec<Order>,
+        files: &Vec<String>,
+    ) -> Result<Asked, hozo_runtime::Error> {
+        self.1.enter();
+        self.0.ask(plugins, spec, orders, files)
+    }
 }
 
 /// 本文 `body` のメッセージ。
@@ -4424,26 +4463,122 @@ impl Requirements for Cli {
         t.case("Changed と Closed は、頼まない。中身が変われば、配線 inspected の診断に戻り、中身が戻れば、覚えている診断", || {
             let p = complaining();
             let uri = p.uri("a.hozo");
-            let (got, asked) = p.serve_asking(&[
-                p.initialize(),
-                did_open(&uri, EDITED),
-                did_close(&uri),
-                did_open(&uri, DISK),
-                did_change(&uri, EDITED),
-            ]);
-            assert_eq!(asked, 2);
-            let plg = publish(&uri, &[("PLG", 0, 0)]);
-            let none = publish(&uri, &[]);
-            // 開く（頼む）、閉じる（戻る）、開く（頼む。覚えるのは、これ一つ）、変える（最初の中身は、覚えていない）。
-            assert_eq!(published(&got[1..]), vec![plg.clone(), none.clone(), plg, none]);
-            let (got, asked) = p.serve_asking(&[
-                p.initialize(),
-                did_open(&uri, DISK),
-                did_change(&uri, EDITED),
-                did_change(&uri, DISK),
-            ]);
-            assert_eq!(asked, 1);
-            assert_eq!(published(&got[1..]).len(), 3);
+            let plg = vec![publish(&uri, &[("PLG", 0, 0)])];
+            let none = vec![publish(&uri, &[])];
+            let gate = Gate::shut();
+            let mut live = p.live(gate.clone());
+            live.send(&p.initialize());
+            live.next();
+            live.send(&did_open(&uri, EDITED));
+            gate.wait(1);
+            gate.pass();
+            assert_eq!(published(&[live.next()]), plg);
+            live.send(&did_close(&uri));
+            assert_eq!(published(&[live.next()]), none);
+            live.send(&did_open(&uri, DISK));
+            gate.wait(2);
+            gate.pass();
+            assert_eq!(published(&[live.next()]), plg);
+            // 覚えるのは、最後の一つ: 最初の中身（EDITED）の診断は、覚えていない。
+            live.send(&did_change(&uri, EDITED));
+            assert_eq!(published(&[live.next()]), none);
+            live.send(&did_change(&uri, DISK));
+            assert_eq!(published(&[live.next()]), plg);
+            assert_eq!((live.end(), gate.entered()), (0, 2));
+            assert_eq!(live.written, b"");
+        });
+        t.case(
+            "頼んでいる間も、次のメッセージに答える。答えが来たら、出す",
+            || {
+                let p = complaining();
+                let gate = Gate::shut();
+                let mut live = p.live(gate.clone());
+                live.send(&p.initialize());
+                live.next();
+                live.send(&saved());
+                gate.wait(1);
+                assert_eq!(live.settled(2), Vec::<String>::new());
+                gate.pass();
+                assert_eq!(
+                    published(&[live.next()]),
+                    vec![publish(&p.uri("a.hozo"), &[("PLG", 0, 0)])]
+                );
+                assert_eq!(live.end(), 0);
+            },
+        );
+        t.case(
+            "頼んでいる間に、中身が変われば、答えを捨てる",
+            || {
+                let p = complaining();
+                let gate = Gate::shut();
+                let mut live = p.live(gate.clone());
+                live.send(&p.initialize());
+                live.next();
+                live.send(&saved());
+                gate.wait(1);
+                live.send(&did_change(&p.uri("a.hozo"), EDITED));
+                assert_eq!(live.settled(2), Vec::<String>::new());
+                gate.pass();
+                assert_eq!((live.end(), gate.entered()), (0, 1));
+                assert_eq!(live.written, b"");
+            },
+        );
+        t.case(
+            "頼んでいる間の Saved は、答えが来た後で、もう一度だけ頼む",
+            || {
+                let p = complaining();
+                let gate = Gate::shut();
+                let mut live = p.live(gate.clone());
+                live.send(&p.initialize());
+                live.next();
+                live.send(&saved());
+                gate.wait(1);
+                live.send(&saved());
+                live.send(&saved());
+                assert_eq!(live.settled(2), Vec::<String>::new());
+                gate.pass();
+                assert_eq!(
+                    published(&[live.next()]),
+                    vec![publish(&p.uri("a.hozo"), &[("PLG", 0, 0)])]
+                );
+                gate.wait(2);
+                gate.pass();
+                assert_eq!((live.end(), gate.entered()), (0, 2));
+                assert_eq!(live.written, b"");
+            },
+        );
+        t.case(
+            "頼んでいる中身が、今の中身と同じなら、Opened と Watched は、頼まない",
+            || {
+                let p = complaining();
+                let uri = p.uri("a.hozo");
+                let gate = Gate::shut();
+                let mut live = p.live(gate.clone());
+                live.send(&p.initialize());
+                live.next();
+                live.send(&watched());
+                gate.wait(1);
+                live.send(&watched());
+                live.send(&did_open(&uri, DISK));
+                assert_eq!(live.settled(2), Vec::<String>::new());
+                gate.pass();
+                assert_eq!(
+                    published(&[live.next()]),
+                    vec![publish(&uri, &[("PLG", 0, 0)])]
+                );
+                assert_eq!((live.end(), gate.entered()), (0, 1));
+            },
+        );
+        t.case("Exit は、頼んでいる答えを、待たない", || {
+            let p = complaining();
+            let gate = Gate::shut();
+            let mut live = p.live(gate.clone());
+            live.send(&p.initialize());
+            live.next();
+            live.send(&saved());
+            gate.wait(1);
+            live.send(r#"{"jsonrpc":"2.0","method":"exit"}"#);
+            assert_eq!(live.ended(), 0);
         });
         t.case("配線 diagnosed が、誤りで終われば、配線 inspected の診断と、LSP_REQ2。覚えて、続ける", || {
             let p = complaining();
@@ -4453,24 +4588,29 @@ impl Requirements for Cli {
                 plugin: "golang".to_string(),
                 reason: "止まった".to_string(),
             });
-            let (got, asked) = p.serve_asking(&[
-                p.initialize(),
-                saved(),
-                watched(),
-                r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#.to_string(),
-            ]);
-            assert_eq!(asked, 1);
-            assert_eq!(got.len(), 4, "{got:?}");
-            let sent = published(&got[1..]);
-            assert_eq!(sent[0].0, p.uri("a.hozo"));
-            assert_eq!(sent[1], publish(&p.uri("hozo.toml"), &[("LSP_REQ2", 0, 0)]));
-            let message: serde_json::Value = serde_json::from_str(&got[2]).unwrap();
+            let gate = Gate::shut();
+            let mut live = p.live(gate.clone());
+            live.send(&p.initialize());
+            live.next();
+            live.send(&saved());
+            assert_eq!(published(&[live.next()])[0].0, p.uri("a.hozo"));
+            gate.wait(1);
+            gate.pass();
+            let body = live.next();
+            assert_eq!(
+                published(std::slice::from_ref(&body)),
+                vec![publish(&p.uri("hozo.toml"), &[("LSP_REQ2", 0, 0)])]
+            );
+            let message: serde_json::Value = serde_json::from_str(&body).unwrap();
             let last = &message["params"]["diagnostics"][0];
             assert_eq!(last["severity"], 2);
             assert_eq!(
                 last["message"],
                 "プラグインの check が、最後まで走らなかった（プラグインの診断は、出ていない）: hozo.plugin_host.Crashed: golang: 止まった"
             );
+            live.send(&watched());
+            assert_eq!(live.settled(2), Vec::<String>::new());
+            assert_eq!((live.end(), gate.entered()), (0, 1));
         });
     }
 

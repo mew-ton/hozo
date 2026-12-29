@@ -18,17 +18,28 @@ pub mod generated;
 mod text;
 
 pub use sandbox::{cache_dir, Sandbox};
-pub use serving::Channel;
+pub use serving::{Background, Channel, Workers};
 
 /// 葉と、分類の述語の実装。
 pub struct Cli;
 
 /// 差し替えられるツール: 解析、リンター、プラグインの実行、言語サーバーのクライアントとの通信。
 pub struct Tools {
-    pub analyzer: Rc<dyn generated::HozoAnalyzerOps>,
-    pub linter: Rc<dyn generated::HozoLintOps>,
-    pub host: Rc<dyn generated::HozoPluginHostOps>,
+    pub workers: Workers,
+    /// `hozoc lsp` が、プラグインに裏で頼むときの [`Workers`]。
+    pub background: Background,
     pub channel: Channel,
+}
+
+impl Tools {
+    /// `hozoc lsp` を走らせない呼び出しのツール。
+    pub fn offline(workers: Workers) -> Tools {
+        Tools {
+            workers,
+            background: std::sync::Arc::new(|| unreachable!("lsp を走らせない")),
+            channel: Channel::closed(),
+        }
+    }
 }
 
 /// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は `env` からだけ読む）。
@@ -42,9 +53,12 @@ pub fn run(
 ) -> i32 {
     let editor = serving::Editor {
         cwd: cwd.to_path_buf(),
-        analyzer: tools.analyzer.clone(),
-        linter: tools.linter.clone(),
-        host: tools.host.clone(),
+        workers: Workers {
+            analyzer: tools.workers.analyzer.clone(),
+            linter: tools.workers.linter.clone(),
+            host: tools.workers.host.clone(),
+        },
+        background: tools.background,
         channel: std::cell::RefCell::new(tools.channel),
     };
     let ops = generated::Impl::new(
@@ -54,11 +68,11 @@ pub fn run(
         Rc::new(Cli),
         Rc::new(Cli),
         Rc::new(Cli),
-        tools.analyzer,
+        tools.workers.analyzer,
         Rc::new(hozo_config::ops()),
         Rc::new(hozo_coverage::ops()),
-        tools.linter,
-        tools.host,
+        tools.workers.linter,
+        tools.workers.host,
         Rc::new(hozo_transpile::ops()),
     );
     generated::rust_cli::main(&ops, &text::Text, args, env, stdout, stderr)

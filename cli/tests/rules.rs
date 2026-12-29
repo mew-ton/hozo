@@ -236,12 +236,11 @@ fn run(sample: &Sample) -> Mismatch {
     });
     let exit = hozoc::run(
         &project.root,
-        hozoc::Tools {
+        hozoc::Tools::offline(hozoc::Workers {
             analyzer: Rc::new(hozo_analyzer::ops()),
             linter: Rc::new(hozo_lint::ops()),
             host,
-            channel: hozoc::Channel::closed(),
-        },
+        }),
         &args,
         &|_| None,
         &mut stdout,

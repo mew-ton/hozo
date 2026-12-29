@@ -4,6 +4,9 @@ use std::cell::RefCell;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::mpsc::{self, Sender};
+use std::sync::Arc;
+use std::thread;
 
 use hozo_common::generated::{Diagnostic, SourceFile};
 use hozo_language_server::generated::{
@@ -17,7 +20,7 @@ use crate::Cli;
 
 /// クライアントとの通信の、読む側と、書く側。
 pub struct Channel {
-    pub input: Box<dyn Read>,
+    pub input: Box<dyn Read + Send>,
     pub output: Box<dyn Write>,
 }
 
@@ -31,12 +34,21 @@ impl Channel {
     }
 }
 
+/// 解析、リンター、プラグインの実行。
+pub struct Workers {
+    pub analyzer: Rc<dyn generated::HozoAnalyzerOps>,
+    pub linter: Rc<dyn generated::HozoLintOps>,
+    pub host: Rc<dyn generated::HozoPluginHostOps>,
+}
+
+/// 別のスレッドで使う [`Workers`] を作る。`Rc` はスレッドをまたげないので、使うスレッドの中で呼ぶ。
+pub type Background = Arc<dyn Fn() -> Workers + Send + Sync>;
+
 /// クライアントとの通信と、診断を求めるのに使うツール。
 pub(crate) struct Editor {
     pub(crate) cwd: PathBuf,
-    pub(crate) analyzer: Rc<dyn generated::HozoAnalyzerOps>,
-    pub(crate) linter: Rc<dyn generated::HozoLintOps>,
-    pub(crate) host: Rc<dyn generated::HozoPluginHostOps>,
+    pub(crate) workers: Workers,
+    pub(crate) background: Background,
     pub(crate) channel: RefCell<Channel>,
 }
 
@@ -71,9 +83,22 @@ enum Plugins {
 /// `hozo.toml` と、仕様のファイルと、語彙のファイル。
 type Content = (Option<SourceFile>, Vec<SourceFile>, Vec<SourceFile>);
 
+/// 読むスレッドと、プラグインに頼むスレッドが、送るもの。
+enum Event {
+    Message(String),
+    /// 入力が終わった。読めなかったときは、その誤り。
+    Ended(Option<io::Error>),
+    /// プラグインに頼んだ答え: 頼んだ中身と、診断か、配線 `diagnosed` の誤りの文。配線 `inspected` が誤りで終われば、ない。
+    Checked(Option<(Content, Result<Vec<Diagnostic>, String>)>),
+}
+
 struct Session {
     /// プラグインに頼んだ診断と、そのときの中身。
     checked: Option<(Content, Vec<Diagnostic>)>,
+    /// プラグインに頼んでいる中身。
+    asking: Option<Content>,
+    /// 今の答えが来た後で、もう一度頼む。
+    owed: bool,
     root: String,
     encoding: PositionEncoding,
     documents: Vec<OpenDocument>,
@@ -91,8 +116,24 @@ impl EditorState for Editor {
 
     fn serve(&self, plugin_path: &Option<String>) -> Result<(), Error> {
         let mut channel = self.channel.borrow_mut();
-        let Channel { input, output } = &mut *channel;
-        let mut input = BufReader::new(input);
+        let input = std::mem::replace(&mut channel.input, Box::new(io::empty()));
+        let output = &mut channel.output;
+        let (events, inbox) = mpsc::channel();
+        let read = events.clone();
+        thread::spawn(move || {
+            let mut input = BufReader::new(input);
+            loop {
+                let event = match frame(&mut input) {
+                    Ok(Some(body)) => Event::Message(body),
+                    Ok(None) => Event::Ended(None),
+                    Err(error) => Event::Ended(Some(error)),
+                };
+                let ended = matches!(event, Event::Ended(_));
+                if read.send(event).is_err() || ended {
+                    return;
+                }
+            }
+        });
         let server = hozo_language_server::ops();
         let cwd = self.cwd.to_string_lossy().into_owned();
         let mut session = Session {
@@ -101,8 +142,24 @@ impl EditorState for Editor {
             documents: Vec::new(),
             published: Vec::new(),
             checked: None,
+            asking: None,
+            owed: false,
         };
-        while let Some(body) = frame(&mut input).map_err(Error::other)? {
+        let asker = Asker {
+            background: self.background.clone(),
+            plugin_path: plugin_path.clone(),
+            events,
+        };
+        loop {
+            let body = match inbox.recv().map_err(Error::other)? {
+                Event::Message(body) => body,
+                Event::Ended(Some(error)) => return Err(Error::other(error)),
+                Event::Ended(None) => break,
+                Event::Checked(found) => {
+                    self.checked(&server, &mut session, &asker, found, output)?;
+                    continue;
+                }
+            };
             let root = session.root.clone();
             let plugins = match server.received(&body)? {
                 Incoming::Initialize(message) => {
@@ -191,7 +248,7 @@ impl EditorState for Editor {
                     answer(output, &message.id, "result", &result)?;
                     continue;
                 }
-                Incoming::Exit(_) => break,
+                Incoming::Exit(_) => return Ok(()),
                 Incoming::Initialized(_) => Plugins::Remembered,
                 Incoming::Saved(_) => Plugins::Asked,
                 Incoming::Watched(_) => Plugins::Missing,
@@ -211,72 +268,163 @@ impl EditorState for Editor {
                     Plugins::Remembered
                 }
             };
-            self.republish(&server, &mut session, plugin_path, plugins, output)?;
+            self.republish(&server, &mut session, &asker, plugins, output)?;
+        }
+        while session.asking.is_some() {
+            if let Event::Checked(found) = inbox.recv().map_err(Error::other)? {
+                self.checked(&server, &mut session, &asker, found, output)?;
+            }
         }
         Ok(())
     }
 }
 
+/// 開いている文書を、ディスクより優先して読む op。
+fn tools(root: &str, documents: &[OpenDocument], workers: &Workers) -> generated::Impl {
+    let open: Vec<(String, String)> = documents
+        .iter()
+        .map(|each| (each.path.clone(), each.content.clone()))
+        .collect();
+    generated::Impl::new(
+        Rc::new(Cli),
+        Rc::new(Files::overlaid(&PathBuf::from(root), &open)),
+        Rc::new(Silent),
+        Rc::new(Cli),
+        Rc::new(Cli),
+        Rc::new(Cli),
+        workers.analyzer.clone(),
+        Rc::new(hozo_config::ops()),
+        Rc::new(hozo_coverage::ops()),
+        workers.linter.clone(),
+        workers.host.clone(),
+        Rc::new(hozo_transpile::ops()),
+    )
+}
+
+/// プラグインに、裏で頼む（CLI_REQ26）。
+struct Asker {
+    background: Background,
+    plugin_path: Option<String>,
+    events: Sender<Event>,
+}
+
+impl Asker {
+    /// 今の文書の中身で頼む。答えは、`Event::Checked` で届く。
+    fn ask(&self, session: &Session) {
+        let background = self.background.clone();
+        let plugin_path = self.plugin_path.clone();
+        let events = self.events.clone();
+        let root = session.root.clone();
+        let documents = session.documents.clone();
+        thread::spawn(move || {
+            let tools = tools(&root, &documents, &background());
+            let found = tools.inspected(&plugin_path).ok().map(|inspection| {
+                let content = (inspection.config, inspection.sources, inspection.vocabulary);
+                let found = tools.diagnosed(&plugin_path);
+                (content, found.map_err(|error| crate::text::told(&error)))
+            });
+            let _ = events.send(Event::Checked(found));
+        });
+    }
+}
+
 impl Editor {
-    /// 開いている文書を、ディスクより優先して読む op。
     fn tools(&self, session: &Session) -> generated::Impl {
-        let open = session.documents.iter();
-        let open: Vec<(String, String)> = open
-            .map(|each| (each.path.clone(), each.content.clone()))
-            .collect();
-        generated::Impl::new(
-            Rc::new(Cli),
-            Rc::new(Files::overlaid(&PathBuf::from(&session.root), &open)),
-            Rc::new(Silent),
-            Rc::new(Cli),
-            Rc::new(Cli),
-            Rc::new(Cli),
-            self.analyzer.clone(),
-            Rc::new(hozo_config::ops()),
-            Rc::new(hozo_coverage::ops()),
-            self.linter.clone(),
-            self.host.clone(),
-            Rc::new(hozo_transpile::ops()),
-        )
+        tools(&session.root, &session.documents, &self.workers)
     }
 
-    /// 診断を出し直す（CLI_REQ25）。
+    /// 診断を出し直す（CLI_REQ25）。出した後で、`plugins` に従って、プラグインに頼む（CLI_REQ26）。
     fn republish(
         &self,
         server: &hozo_language_server::generated::Impl,
         session: &mut Session,
-        plugin_path: &Option<String>,
+        asker: &Asker,
         plugins: Plugins,
         output: &mut dyn Write,
     ) -> Result<(), Error> {
-        let tools = self.tools(session);
-        let Ok(inspection) = tools.inspected(plugin_path) else {
+        let Ok(inspection) = self.tools(session).inspected(&asker.plugin_path) else {
             return Ok(());
         };
         let content = (inspection.config, inspection.sources, inspection.vocabulary);
         let remembered = session.checked.as_ref();
         let remembered = remembered.filter(|(checked, _)| *checked == content);
-        let diagnostics = match (plugins, remembered) {
-            (Plugins::Asked, _) | (Plugins::Missing, None) => {
-                let found = match tools.diagnosed(plugin_path) {
+        let wanted = match plugins {
+            Plugins::Asked => true,
+            Plugins::Missing => remembered.is_none(),
+            Plugins::Remembered => false,
+        };
+        let diagnostics = match remembered {
+            Some((_, found)) => found.clone(),
+            None => inspection.diagnostics,
+        };
+        self.publish(server, session, &diagnostics, &content, output)?;
+        if wanted {
+            match &session.asking {
+                None => {
+                    asker.ask(session);
+                    session.asking = Some(content);
+                }
+                Some(asking) if *asking == content && plugins != Plugins::Asked => {}
+                Some(_) => session.owed = true,
+            }
+        }
+        Ok(())
+    }
+
+    /// プラグインに頼んだ答え `found` を受け取る（CLI_REQ26）。
+    fn checked(
+        &self,
+        server: &hozo_language_server::generated::Impl,
+        session: &mut Session,
+        asker: &Asker,
+        found: Option<(Content, Result<Vec<Diagnostic>, String>)>,
+        output: &mut dyn Write,
+    ) -> Result<(), Error> {
+        session.asking = None;
+        let now = self.tools(session).inspected(&asker.plugin_path).ok();
+        if let (Some((content, found)), Some(now)) = (found, &now) {
+            let current = (
+                now.config.clone(),
+                now.sources.clone(),
+                now.vocabulary.clone(),
+            );
+            if content == current {
+                let found = match found {
                     Ok(found) => found,
-                    Err(error) => {
-                        let mut own = inspection.diagnostics;
-                        own.push(server.interrupted(&crate::text::told(&error))?);
+                    Err(reason) => {
+                        let mut own = now.diagnostics.clone();
+                        own.push(server.interrupted(&reason)?);
                         own
                     }
                 };
-                session.checked = Some((content.clone(), found.clone()));
-                found
+                self.publish(server, session, &found, &content, output)?;
+                session.checked = Some((content, found));
             }
-            (_, Some((_, found))) => found.clone(),
-            (Plugins::Remembered, None) => inspection.diagnostics,
-        };
-        let files = [content.1, content.2].concat();
+        }
+        if session.owed {
+            session.owed = false;
+            if let Some(now) = now {
+                asker.ask(session);
+                session.asking = Some((now.config, now.sources, now.vocabulary));
+            }
+        }
+        Ok(())
+    }
+
+    /// 診断 `diagnostics` を、前に出したものとの違いだけ、書く。
+    fn publish(
+        &self,
+        server: &hozo_language_server::generated::Impl,
+        session: &mut Session,
+        diagnostics: &[Diagnostic],
+        content: &Content,
+        output: &mut dyn Write,
+    ) -> Result<(), Error> {
+        let files = [content.1.clone(), content.2.clone()].concat();
         let outbox = server.published(
             &session.root,
             &session.encoding,
-            &diagnostics,
+            &diagnostics.to_vec(),
             &files,
             &session.published,
         )?;
