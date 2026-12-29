@@ -2,12 +2,18 @@
 
 use std::cell::RefCell;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
-fn sandbox(cwd: &Path, env: &dyn Fn(&str) -> Option<String>) -> hozoc::Sandbox {
+fn workers(cwd: &Path, cache: Option<PathBuf>) -> hozoc::Workers {
     let stderr = Rc::new(RefCell::new(std::io::stderr()));
-    hozoc::Sandbox::new(cwd, hozoc::cache_dir(env), stderr)
+    let sandbox = hozoc::Sandbox::new(cwd, cache, stderr);
+    hozoc::Workers {
+        analyzer: Rc::new(hozo_analyzer::ops()),
+        linter: Rc::new(hozo_lint::ops()),
+        host: Rc::new(hozo_plugin_host::ops(Rc::new(sandbox))),
+    }
 }
 
 fn main() {
@@ -19,22 +25,25 @@ fn main() {
     let mut stderr = std::io::stderr();
     let env = |name: &str| std::env::var(name).ok();
     let code = match std::env::current_dir() {
-        Ok(cwd) => hozoc::run(
-            &cwd,
-            hozoc::Tools {
-                analyzer: Rc::new(hozo_analyzer::ops()),
-                linter: Rc::new(hozo_lint::ops()),
-                host: Rc::new(hozo_plugin_host::ops(Rc::new(sandbox(&cwd, &env)))),
-                channel: hozoc::Channel {
-                    input: Box::new(std::io::stdin()),
-                    output: Box::new(std::io::stdout()),
+        Ok(cwd) => {
+            let cache = hozoc::cache_dir(&env);
+            let again = (cwd.clone(), cache.clone());
+            hozoc::run(
+                &cwd,
+                hozoc::Tools {
+                    workers: workers(&cwd, cache),
+                    background: Arc::new(move || workers(&again.0, again.1.clone())),
+                    channel: hozoc::Channel {
+                        input: Box::new(std::io::stdin()),
+                        output: Box::new(std::io::stdout()),
+                    },
                 },
-            },
-            &args,
-            &env,
-            &mut stdout,
-            &mut stderr,
-        ),
+                &args,
+                &env,
+                &mut stdout,
+                &mut stderr,
+            )
+        }
         Err(e) => {
             let _ = writeln!(stderr, "hozoc: {e}");
             70

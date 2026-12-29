@@ -85,15 +85,11 @@ fn main() {
     let args = ["build".to_string(), "--no-emit".to_string()];
     let code = hozoc::run(
         &cwd,
-        hozoc::Tools {
+        hozoc::Tools::offline(hozoc::Workers {
             analyzer: Rc::new(Analyzer(hozo_analyzer::ops(), seen.clone())),
             linter: Rc::new(hozo_lint::ops()),
             host: Rc::new(Host(seen.clone())),
-            channel: hozoc::Channel {
-                input: Box::new(std::io::empty()),
-                output: Box::new(std::io::sink()),
-            },
-        },
+        }),
         &args,
         &env,
         &mut std::io::stderr(),
