@@ -177,8 +177,8 @@ make generate && git diff --exit-code
 
 ### CI（`.github/workflows/ci.yml`）
 
-- **`go` ジョブ**: 各 Go モジュールに `GOWORK=off` で `make test-go` を実行します。
-- **`rust` ジョブ**: `make build` / `make vet` / `make test-rust` を実行します。Go モジュールのビルドと vet、Rust クレートの `cargo fmt --check`・`cargo clippy --locked --all-targets -- -D warnings`・`RUSTFLAGS="-D warnings"` のテスト（workspace は `cargo llvm-cov` でカバレッジを取り、プロジェクトごとに `hozoc coverage-analyze` で、要求のテストが走ったことを確かめる）・`apps/*` と `plugins/language/rust` の `wasm32-unknown-unknown` ビルドを含みます。最後に `make generate && git diff --exit-code` で生成物一致を確認します。
+- **`go` ジョブ**: `make plugins` と `make test-go` を実行します。
+- **`rust` ジョブ**: `make build` / `make vet` / `make test-rust` を実行し、最後に `make generate && git diff --exit-code` で生成物一致を確認します。
 - **`lean` ジョブ**: `plugins/language/proofs/` を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
 - **`secretlint` ジョブ**: `tools/secretlint/` 固定設定で全ファイルを検査します。
 
