@@ -1,4 +1,4 @@
-// 本体の診断規則を要求として持つ名前空間 `hozo.diagnostics` の印と診断仕様。
+// 本体の診断規則の仕様（名前空間 `hozo.diagnostics` の要求の分類のケースと、エラー例外は plugins/language/spec/diagnostics/ の下の、分類ごとのファイル）。
 // **本体の規則のオーナーは、この名前空間の、要求の分類のケースと、エラー例外**（plugins/language/spec/diagnostics/ の下の、分類ごとのファイル）。
 // 書き方は要求例外方式:
 //   - エラーコードは、要求のケースの名前（RES_REQ1）。条件は、ケースの説明。形を決めた決定は、ケースの @adr.decided が指す。
@@ -9,33 +9,17 @@
 // プラグイン固有の診断は各プラグイン仕様が持つ。
 //
 // 診断の文言（メッセージ）は実装側で組み立てる日本語。
-// Go のコードが出す診断のコードと重要度が、ここのケースと例外に合うことは main/tests/codes_test.go が、言語と設定の規則（分類 Rule）のケースが
-// 例を持つことは main/tests/rules_test.go が確かめる。
+// 言語と設定の規則（分類 Rule）のケースが例を持つことは tests/diagnostics_test.go が確かめる。
 //
-// 書けなかった所（「穴 32」などは、この一覧の番号。下のコメントが、番号で指す）:
-//   穴 32: 要求を検証する内部 op（`hozo.compiler` の `check`・`collectOutputs`・`matchTests`）に直接結べないため、自前の印 `@checkedBy` で、
-//          外から呼べるユースケース（verify、confirmTests、serve）に結んだ（言語の穴ではない: Hozo 自身の仕様の切り方。未決: #735）
+// 書けなかった所（「穴 34」などは、この一覧の番号。下のコメントが、番号で指す）:
 //   穴 34: 規則の例（通る例と、落ちる例）を、要求に結ぶ書き方が、ない（未決: #735）
 //   穴 35: 文言の型（どの値を埋めるか）は、Data を持つ診断（引数を持つ例外）にしか、書けていない（未決: #741）
-
-/** 本体の規則を、要求として持つ。エラーコードが、要求のケースの名前 */
-namespace hozo.diagnostics {
-  /**
-   * その要求を確かめるユースケース（`hozo.compiler` の公開 op）。検証する内部 op（`check` 等）は、
-   * 別の名前空間からは、指せない（`Rule.NS_REQ4`: 別の名前空間の、export のない op は、呼べない。穴 32）。
-   *
-   * @param ops ユースケースの op
-   */
-  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
-  @hint
-  decorator checkedBy(...ops: any op) for case of never;
-}
 
 /** 診断の構造・位置・表示形式・順序・終了コード */
 namespace hozo.diagnostics.format {
   /**
    * 診断の構造・位置・表示形式・順序・終了コード。
-   * Go の実装型は `main/internal/diag`、Rust 再構築側の共有型は `hozo.common.Diagnostic`。
+   * 実装の型は `hozo.common.Diagnostic`。
    */
   @spec.contract
   export classify Format of never {
@@ -46,7 +30,6 @@ namespace hozo.diagnostics.format {
      * @spec.rule `Severity` は `error` または `warning` で、エラー例外の `@error` 第 2 引数で決まる（省略時は `error`）。例外を持たない要求は診断を出さない
      * @spec.rule `Message` は一文で「何が・どこで・どう違うか」を名前は FQN にして示し、外部ドラフト（`mew-ton/drafts` / 「設計書」/ `§n`）を参照しない
      * @spec.rule `Related` は関連位置（重複相手、例外の発生源等）の `Span` と `Message` を持ち、`Data` はエラー例外の引数に対応する補足マップを持つ（引数なし例外では省く）
-     * @spec.scope 本体コードが出す全 `Code` と重要度の一致は `main/tests/codes_test.go` が検証する
      */
     @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR18)
     Structure;
@@ -62,7 +45,7 @@ namespace hozo.diagnostics.format {
     /**
      * 位置（`Span`）の数え方。
      *
-     * @spec.rule `Span` は内部ではバイトオフセットで保持し、表示時に `source.FileSet.Position`（`main/internal/source`）で 1 始まりの行と Unicode コードポイント数の 1 始まりの列へ変換する（`language.ir.Pos` と同じ）
+     * @spec.rule `Span` は 1 始まりの行と、Unicode コードポイント数で数えた 1 始まりの列で数える（`language.ir.Pos` と同じ）
      * @spec.rule `End` は含まず、テキスト表示は `Start` のみ使う
      */
     Position;
@@ -83,7 +66,7 @@ namespace hozo.diagnostics.format {
      *
      * @spec.rule 診断 1 件は `{ "severity", "code", "message", "file"?, "start"?: { "line", "col" }, "end"?: { "line", "col" }, "related"?, "data"? }` とし、位置がなければ `start`/`end`、ファイルもなければ `file` を省く
      * @spec.rule 終了コード 0（error なし）は標準出力に `{ "warnings": [...] }`、終了コード 1 / 2（error あり）は標準エラーに `{ "error": "<例外の FQN>", "value": { "diagnostics": [...], "errors": N, "warnings": M } }` を出す（`diagnostics` は warning も含む）
-     * @spec.scope 外側の包み方の正本は `cli.contracts.Run.Outcome`、中身の型の正本は `hozo.compiler`
+     * @spec.scope 外側の包み方の正本は `cli.contracts.Run.Outcome`、中身の型の正本は `hozo.common.Diagnostic`
      */
     JsonFormat;
 

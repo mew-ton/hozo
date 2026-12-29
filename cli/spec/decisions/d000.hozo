@@ -111,13 +111,14 @@ namespace hozo.decisions.hozoc {
      *   `TESTS_REQ3`: 状態 `hozo.cli.files` の今の読み方（相対パス、UTF-8）に、足す。
      * - リクエスト `coverage` の送り方は、決定 PLUGINHOST_ADR1 が言う: `ask` とは別の入口 `hozo.plugin_host.covered`。
      *   マニフェストの `[coverage] enabled` は、`apps/config` が、起動できるプラグイン（`Launchable`）に持たせる。
+     * - 複数言語（Go と Rust 等）の混在プロジェクトに対応するため `--coverage` フラグの複数指定を受け付ける。一方、カバレッジ取得後に `hozoc build` し直した等の鮮度・指紋照合は行わず、実行順（build → test → coverage-analyze）の約束を `CONTRIBUTING.md` と CI で守る。
      * - 終わり方は、`build` の分類 `Verdict` とは別の分類にする: 対象が、違う（`--no-emit` も、`--dry-run` も、引数も、ない）。
      *
      * @adr.context 決まり（手順と、診断 `TESTS_REQ1`〜`TESTS_REQ3`、終了コード）は、今の実装のもの（`main/spec/cli.hozo` の
      *   `confirmTests`、`plugins/language/spec/diagnostics.hozo`）。このコマンドは、作り直しの段 3（決定 REPO_ADR152 の `hozoc tests`）。ツールの置き場
      *   `apps/coverage` と、呼び出しの向き（`cli/` から `apps/`）は、決定 REPO_ADR140。OS に触れるのは、コマンドラインだけ
-     *   （決定 REPO_ADR166）。
-     * @adr.consequence サンプルのテストは `hozoc coverage-analyze --coverage <ファイル> --format=json` で突き合わせる（表示形式の対応は `CLI_REQ27`）。
+     *   （決定 REPO_ADR166）。カバレッジ出力の独自ハッシュ管理を入れると複雑な状態ファイルを増やす割に、CI の実行順で十分防げる。
+     * @adr.consequence サンプルのテストは `hozoc coverage-analyze --coverage <ファイル> --format=json` で突き合わせる（表示形式の対応は `CLI_REQ27`）。Go・Rust 混在プロジェクトでも 1 回の実行で全カバレッジを突合できる。
      * @adr.alternative `build` の分類 `Verdict` に、ケースを足す: このコマンドにない `Unknown`、`Checked`、`Previewed`、`Emitted` が、
      *   このコマンドの分岐にも並ぶ
      */
@@ -135,5 +136,44 @@ namespace hozo.decisions.hozoc {
      */
     @adr.accepted
     CLI_ADR24;
+
+    /**
+     * 言語サーバーは別バイナリにせず `hozoc lsp` サブコマンドとして単一バイナリに統合し、JSON-RPC を自前実装して `hozo.toml` のない単独ファイルでも診断を返す（`LSP-1`）。
+     *
+     * @adr.context コンパイラと LSP を別バイナリにすると配布・バージョン一致管理が二重になり、外部の重い LSP フレームワークを入れると依存が増える。
+     * @adr.consequence 利用者は `hozoc` 単一バイナリだけで CLI ビルドとエディタ支援の両方を使え、設定ファイル未作成の段階でも構文・型診断を得られる。
+     * @adr.alternative LSP を別バイナリ `hozo-lsp` として配布する: インストール手順と `hozoc` 本体とのバージョン不整合が起きやすくなる
+     */
+    @adr.accepted
+    CLI_ADR25;
+
+    /**
+     * `hozoc build` のファイル出力は、単位と名前空間ごとの出力先 `Dir(U, N)` 配下に `.hozoc-outputs.json` を記録して旧生成物を安全に掃除し、出力先の重複・入れ子・ルート外書出しを禁止する。
+     *
+     * - **出力先と掃除**: `Dir(U, N)` は `U.out` に `U.namespace` から `N` までの相対セグメントを足したパスとし、単位間の `out` の一致・入れ子およびプロジェクトルート外への出力をエラーとする。前回出力の削除は `.hozoc-outputs.json` に載った `Dir(U, N)` 配下のファイルに限る。
+     * - **`--dry-run` と終了コード**: `--dry-run`（`preview`）は既存の生成ファイルを読まず出力予定パスのみを返す。終了コードは使い方誤り `64`、内部・プラグイン異常 `70` を用いる。
+     *
+     * @adr.context 宣言削除や名前空間変更のたびに古い生成ファイルが残留するとコンパイルエラーや不整合が起きる一方、出力先ディレクトリを丸ごと消すと手書きファイルまで破壊する。
+     * @adr.consequence 手書きファイルを壊さずに不要な旧生成物だけを自動削除でき、単位同士の出力衝突も静的に防げる。
+     * @adr.alternative 出力先ディレクトリを毎回全削除して書き直す: `handwritten` や同一パッケージの手書きコードが消えてしまう
+     */
+    @adr.accepted
+    CLI_ADR26;
+
+    /**
+     * 言語サーバー（`hozoc lsp`）は打鍵ごとの本体解析を即座に返しつつ、プラグイン診断は開く・保存・ファイル監視時にバックグラウンドで最大 1 本だけ実行し、編集や終了時には即時中断する。
+     *
+     * - **非同期実行と整合**: プラグイン診断の結果は、計算時のソース・`hozo.toml` 内容と現在の中身が一致する間だけ表示する。実行中に中身が変わった場合や LSP 終了時は実行中 WASM を即座に停止（上限 5 秒）し、完走できなかった場合は `LSP-2`（warning）を出してサーバー自体は止めない。
+     * - **ワークスペース信頼プロンプトなし**: プラグインは WASM サンドボックス内で実行されるため（決定 LANG_ADR60）、`hozoc build` と同様にクライアント側の信頼許可を待たず常に起動する。
+     * - **表示規約**: ホバーや診断では絞り込み型や関数シグネチャ・`case of ...` を仕様の正規表記で提示し、`else` アーム見出し等には不要なジャンプ・ホバーを付けない。
+     *
+     * @adr.context WASM プラグイン検査は本体解析（数 ms）より桁違いに重く、打鍵ごとに同期実行するとエディタ体験が破綻する。
+     *   一方で保存後もプラグイン診断を出さないと、エディタ上で HTTP/DB/Valid 等の語彙誤りに気づけない。
+     * @adr.consequence 軽快な打鍵応答と正確なプラグイン診断を両立でき、編集中に古い位置へ誤った診断が残るのも防げる。
+     * @adr.alternative 打鍵ごとに毎回プラグイン検査も同期実行する: 数秒の遅延が毎打鍵発生しエディタとして使えない
+     * @adr.alternative LSP ではプラグイン診断を一切出さず CLI ビルドのみにする: 語彙エラーのフィードバックループが遅くなる
+     */
+    @adr.accepted
+    CLI_ADR27;
   }
 }

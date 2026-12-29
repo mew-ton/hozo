@@ -15,9 +15,6 @@ var declPointer = regexp.MustCompile(`\.\(\*ir\.(Model|Scalar|Union|State|Except
 // TestNoDeclPointerAssertions は、IR の宣言（union ir.Decl のアーム）を、ポインタの型で取り出す書き方が、ないこと。Program の宣言は、
 // 値（決定 LANG_ADR76）で、ポインタも ir.Decl を満たすので、d.(*ir.Op) は、コンパイルは通るが、決して当たらない。取り出すのは、
 // ir.As[ir.Op](d) か、d.(ir.Op)（plugins/language/go/ir）。
-//
-// main/internal/sema は、除く: 解析の途中の宣言（building）を、ポインタで持ち、Program に入れるときに値にする（main/internal/sema/table.go の
-// frozen）。そこでの断言は、ir.Decl ではなく、building からのもの。
 func TestNoDeclPointerAssertions(t *testing.T) {
 	repo, err := filepath.Abs("..")
 	if err != nil {
@@ -32,7 +29,7 @@ func TestNoDeclPointerAssertions(t *testing.T) {
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
 			switch {
-			case d.Name() == "node_modules", d.Name() == ".git", rel == "main/internal/sema":
+			case d.Name() == "node_modules", d.Name() == ".git":
 				return filepath.SkipDir
 			}
 			return nil

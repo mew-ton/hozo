@@ -72,7 +72,7 @@ namespace hozo.check {
      * @spec.rule `try`/`catch`: `e` は `match (e by C)`・`throw e`・残りケースを含まない分類アーム内での全候補例外共通型フィールド `e.f` のみ使用可（違反 `WIRE_REQ16`、単一例外限定化は作業 #736、空 `try` 等は未決: #736）。`try`/`catch` 内に `return` 不可（`WIRE_REQ13`）、「返らない」文は `catch` 末尾のみ（`WIRE_REQ9`）
      */
     @spec.follows(hozo.grammar.GrammarSpec.WiringSyntax, hozo.types.TypesSpec.ExpressionsAndArguments, hozo.config.ConfigSpec.SchemaAndGlob)
-    @adr.decided(hozo.decisions.language.Decision400.LANG_ADR404, hozo.decisions.language.Decision200.LANG_ADR280, hozo.decisions.language.Decision200.LANG_ADR250, hozo.decisions.language.Decision200.LANG_ADR224, hozo.decisions.main.Decision300.MAIN_ADR391)
+    @adr.decided(hozo.decisions.language.Decision400.LANG_ADR404, hozo.decisions.language.Decision200.LANG_ADR280, hozo.decisions.language.Decision200.LANG_ADR250, hozo.decisions.language.Decision200.LANG_ADR224, hozo.decisions.language.Decision500.LANG_ADR519)
     OpDeclarationsAndWiring;
 
     /**
@@ -126,7 +126,7 @@ namespace hozo.check {
     /**
      * 診断の分担と対象範囲（エラーコード・条件・重要度の正本は `hozo.diagnostics.Rule`）。
      *
-     * @spec.rule 計算結果（`Signature`・`Call.bound`）を要する規則は `main/internal/check`、要しない規則は IR 構築時に `main/internal/sema` が報告する。`hozo.toml` がないときは `main/internal/project` が `CFG_REQ*` を除外する
+     * @spec.rule `hozo.toml` がないときは `CFG_REQ*` を出さない
      * @spec.rule `EFF_REQ2` と `READS_REQ2` は配線・`calls` op の節のみ対象とし、節と `Op.inferred` を比べる（デコレータが行う効果・読む状態は数えない）。本体ありデコレータ節と循環 op には出さない。`PAGE_REQ1`/`PAGE_REQ2` は本体で検査せず語彙プラグインが `read` で返す
      */
     @spec.follows(hozo.config.ConfigSpec.DiscoveryAndRoot, hozo.language.PluginProtocol.Directions)

@@ -2,7 +2,7 @@
 // エラーコードは要求ケース名。例外を持たないケースは診断を出さない要求。コード生成対象外。
 
 namespace hozo.diagnostics {
-  /** 言語と設定の規則（本体仕様、本体仕様、本体仕様、本体仕様 が説明する）。どのケースも、apps/lint/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は main/tests/rules_test.go） */
+  /** 言語と設定の規則（本体仕様、本体仕様、本体仕様、本体仕様 が説明する）。どのケースも、apps/lint/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は tests/diagnostics_test.go の notTestable） */
   export classify Rule of never {
     // 名前空間
 
@@ -11,7 +11,6 @@ namespace hozo.diagnostics {
      *
      * 解決の手続きそのもの。反した仕様は、`Rule.RES_REQ1`（名前は、見える宣言を指す）が拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     NS_REQ1;
 
     /**
@@ -19,7 +18,6 @@ namespace hozo.diagnostics {
      *
      * 正規化で行う。診断なし。
      */
-    @checkedBy(hozo.compiler.verify)
     NS_REQ2;
 
     /**
@@ -27,7 +25,6 @@ namespace hozo.diagnostics {
      *
      * `Rule.RES_REQ6`（同じスコープの宣言の名前は、重ならない）に反した仕様のうち、両方の発生源が語彙（`Span.file` が `hozo:` で始まる）のものは、この要求が拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     NS_REQ3;
 
     /**
@@ -35,15 +32,13 @@ namespace hozo.diagnostics {
      *
      * 使う所は、本体仕様の表の二つ: 配線の呼び出しと、デコレータの引数に渡した op。別の名前空間の、`export` のない op を、このどちらかで呼んだ仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     NS_REQ4;
 
     /**
      * 配線は、別の名前空間の `read` と効果（`effect` の宣言）を呼ばない。
      *
-     * 呼んだ仕様は、拒否する。`Signature` を要しないので `main/internal/sema` が出す。
+     * 呼んだ仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     NS_REQ5;
 
     /**
@@ -51,7 +46,6 @@ namespace hozo.diagnostics {
      *
      * 見せる宣言は、本体仕様の表。`export` の宣言が見せる宣言に、`export` のないものがある仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     NS_REQ6;
 
     /**
@@ -65,7 +59,6 @@ namespace hozo.diagnostics {
      *
      * 語彙は対象外。強さは、ここで warning と決めた。
      */
-    @checkedBy(hozo.compiler.verify)
     NAME_REQ1;
 
     /**
@@ -73,12 +66,11 @@ namespace hozo.diagnostics {
      *
      * 次のどれかに当たる仕様は、拒否する。
      *
-     * - `@param` が引数名にない（op、デコレータ、`exception`、`effect`、`read` の引数。引数を持たない種類の宣言に書いた `@param` も）。デコレータの宣言の `@param` は `Param` の名前（`main/internal/sema`）。
-     * - `@see` が解決できない（`main/internal/sema`）。
-     * - `@throws` の例外が `Signature.exceptions` にも、O に付いたデコレータの `outer throws` にもない（`main/internal/check`。外から見たときだけ起きる例外も書けるようにするため）。
-     * - 効果の `@throws` の例外が、その効果の `throws`（`Effect.throws`）にない（`main/internal/sema`）。
+     * - `@param` が引数名にない（op、デコレータ、`exception`、`effect`、`read` の引数。引数を持たない種類の宣言に書いた `@param` も）。デコレータの宣言の `@param` は `Param` の名前。
+     * - `@see` が解決できない。
+     * - `@throws` の例外が `Signature.exceptions` にも、O に付いたデコレータの `outer throws` にもない（外から見たときだけ起きる例外も書けるようにするため）。
+     * - 効果の `@throws` の例外が、その効果の `throws`（`Effect.throws`）にない。
      */
-    @checkedBy(hozo.compiler.verify)
     DOC_REQ1;
 
     /**
@@ -86,7 +78,6 @@ namespace hozo.diagnostics {
      *
      * 二度ある仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DOC_REQ2;
 
     /**
@@ -98,7 +89,6 @@ namespace hozo.diagnostics {
      * - 参照の要素に例外と効果が混ざる。
      * - `arms` でアーム名が重複。
      */
-    @checkedBy(hozo.compiler.verify)
     UNION_REQ1;
 
     /**
@@ -106,7 +96,6 @@ namespace hozo.diagnostics {
      *
      * 二つのアームが、等しいリテラルの型を持つ仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     UNION_REQ2;
 
     // 状態と効果
@@ -116,7 +105,6 @@ namespace hozo.diagnostics {
      *
      * 組み込みの効果の `operation` が、その状態の形にない仕様は、拒否する（本体仕様の表。`single` に `post` / `delete`）。`effect` の宣言の宛先にも、`effects` に直に書いた `状態.操作`にも、配線で直に呼んだ `状態.操作(…)`（同「直に呼ぶ組み込みの効果」）にも掛かる。
      */
-    @checkedBy(hozo.compiler.verify)
     STATE_REQ1;
 
     /**
@@ -124,7 +112,6 @@ namespace hozo.diagnostics {
      *
      * 形が型から決まるようになったので、当たるのは `list` の状態だけ（`list<T?>`、`T?[]`）: 列は値を持つ。`single<T?>` と `nullable<T?>` は `T?`（`nullable<T>`）と同じ型なので当たらない。当たった仕様は、拒否する。当たった状態は、`list<T>` として残りの検査を続ける。
      */
-    @checkedBy(hozo.compiler.verify)
     STATE_REQ3;
 
     /**
@@ -136,7 +123,6 @@ namespace hozo.diagnostics {
      * - 宛先が `single` の状態（組み込みの分類がない）。
      * - 前と後のどちらかのケースの並びに重複がある。
      */
-    @checkedBy(hozo.compiler.verify)
     STATE_REQ4;
 
     /**
@@ -144,7 +130,6 @@ namespace hozo.diagnostics {
      *
      * op O（葉でも配線でも）にデコレータが運ぶ効果 e（`Op.carried.effects`）について、e の名前空間（直に書いた効果なら、その状態の名前空間）が ns(O) と違う仕様は、拒否する。デコレータの `halts` の効果（宣言に書いたもの、`any effect` の引数で渡したもの）についても、デコレータを付けた op の名前空間と違えば同じ（§6.2「オーナーではない名前空間の葉の op がその効果を `effects` に宣言すればエラー」を、葉が節を書けなくなり、デコレータが配線にも運ぶ形に当てたもの）。
      */
-    @checkedBy(hozo.compiler.verify)
     STATE_REQ2;
 
     /**
@@ -152,15 +137,13 @@ namespace hozo.diagnostics {
      *
      * 計算（Sig の F）で行う。診断なし。
      */
-    @checkedBy(hozo.compiler.verify)
     EFF_REQ1;
 
     /**
      * デコレータが op O（葉でも配線でも）に運ぶ `reads` の状態は、ns(O) のものだけ。
      *
-     * 見るのは、`Op.carried.reads` の要素の状態（`read` の宣言なら、その宛先）。その名前空間が ns(O) と違う仕様は、拒否する（計算は、本体仕様。`Signature` を要しないので `main/internal/sema` が出す）。
+     * 見るのは、`Op.carried.reads` の要素の状態（`read` の宣言なら、その宛先）。その名前空間が ns(O) と違う仕様は、拒否する（計算は、本体仕様）。
      */
-    @checkedBy(hozo.compiler.verify)
     READS_REQ1;
 
     /**
@@ -168,7 +151,6 @@ namespace hozo.diagnostics {
      *
      * `effects` の節に書いた効果 e（`Op.effects` の要素。ユニオンは、展開した効果ごと）が、`Op.inferred.effects` にない仕様は、断らずに、warning を返す。`effects` の節は、デコレータを当てる前の関数のことを言うので、付けたデコレータが行う効果は、算出した分に数えない。循環の op には、出さない。
      */
-    @checkedBy(hozo.compiler.verify)
     EFF_REQ2;
 
     /**
@@ -176,43 +158,38 @@ namespace hozo.diagnostics {
      *
      * `reads` の節に書いた要素の状態（`read` の宣言なら、その宛先）が、`Op.inferred.reads` にない仕様は、断らずに、warning を返す。`reads` の節は、デコレータを当てる前の関数のことを言うので、付けたデコレータが読む状態は、算出した分に数えない。循環の op には、出さない。
      */
-    @checkedBy(hozo.compiler.verify)
     READS_REQ2;
 
     /**
      * 葉の op（本体も `calls` の節も持たない op。コアマーカー `extern` の付いた op を除く）は、`reads` と `effects` の節を書かない。
      *
-     * 書いた仕様は、拒否する。`Signature` を要しないので `main/internal/sema` が出す。
+     * 書いた仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     STATE_REQ5;
 
     /**
      * 配線は、`list` の状態の `put` と `delete` を、直に呼ばない（本体仕様: どの列かを引数から決める規則がない）。
      *
-     * 直に呼んだ仕様は、拒否する。`main/internal/sema` が出す。
+     * 直に呼んだ仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     STATE_REQ6;
 
     /**
      * 行の遷移（`as` の節）は、書き込む状態と効果の引数に結びつく。
      *
-     * 次のどれかに当たる仕様は、拒否する。`main/internal/sema` が出す。
+     * 次のどれかに当たる仕様は、拒否する。
      *
      * - ケース `C.K` の C が、値の分類でない（op の分類、状態の分類）か、対象の型が、状態の要素の型 T でも `T?` でもない。
      * - K が C のケースでない。
      * - 効果の引数に、型が T か、T を絞り込んだ型のものが、ちょうど一つでない。
      */
-    @checkedBy(hozo.compiler.verify)
     STATE_REQ7;
 
     /**
      * 行の遷移の形は、操作に合う（本体仕様の表）。
      *
-     * その表の「書けない形」に当たる仕様は、拒否する。`put` と `delete` の行の引数を、不在ケースに絞り込んだ型も、これ。`main/internal/sema` が出す。
+     * その表の「書けない形」に当たる仕様は、拒否する。`put` と `delete` の行の引数を、不在ケースに絞り込んだ型も、これ。
      */
-    @checkedBy(hozo.compiler.verify)
     STATE_REQ8;
 
     // throws
@@ -220,9 +197,8 @@ namespace hozo.diagnostics {
     /**
      * `never` を返す op は、本体仕様の条件 1〜6 を、どれも満たす。
      *
-     * どれかを満たさない仕様は、拒否する。`Signature` を要しないので `main/internal/sema` が出す。
+     * どれかを満たさない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     THROWS_REQ1;
 
     /**
@@ -230,15 +206,13 @@ namespace hozo.diagnostics {
      *
      * 計算（Sig の E）で行う。診断なし。
      */
-    @checkedBy(hozo.compiler.verify)
     THROWS_REQ2;
 
     /**
      * `throws` の中で、各例外は、一度だけ現れる。
      *
-     * `Op.throws`（またはデコレータの `throws`、効果の `throws`）の全節を通して同じ例外が二度ある仕様は、拒否する（`Signature` を要しないので `main/internal/sema` が出す。`Rule.REL_REQ4`（一つの `ThrowsClause` が持つのは、`prevents` と `keeps` の片方だけ）も同じ）。
+     * `Op.throws`（またはデコレータの `throws`、効果の `throws`）の全節を通して同じ例外が二度ある仕様は、拒否する（`Rule.REL_REQ4`（一つの `ThrowsClause` が持つのは、`prevents` と `keeps` の片方だけ）も同じ）。
      */
-    @checkedBy(hozo.compiler.verify)
     REL_REQ1;
 
     /**
@@ -246,7 +220,6 @@ namespace hozo.diagnostics {
      *
      * Sig(O, ns(O)).effects が空の op の `Op.throws` に `relations` がある仕様は、断らずに、warning を返す。デコレータの `throws` の `relations` は対象外（§7.3）。
      */
-    @checkedBy(hozo.compiler.verify)
     REL_REQ2;
 
     /**
@@ -254,7 +227,6 @@ namespace hozo.diagnostics {
      *
      * 配線の op の例外ごとの効果の状態は、検査器が計算する。計算の手順 0 の「配線の `Op.throws` に `relations` が書かれていれば」の比較で、`prevents` なのに `prevented` でない組、`keeps` なのに `kept` でない組がある仕様は、拒否する。目的語の `effects` は、その op の効果のすべて（F）なので、呼ぶ先が言った関係を、呼び元が、向きを変えて書いたとき（呼ぶ先の効果は、呼ぶ先の言ったとおりに計算される）にも、呼び元が、同じ向きで書いて、例外の前に起きる効果を持つときにも、当たる（本体仕様の、上書き）。
      */
-    @checkedBy(hozo.compiler.verify)
     REL_REQ3;
 
     /**
@@ -262,7 +234,6 @@ namespace hozo.diagnostics {
      *
      * 両方がある仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     REL_REQ4;
 
     // デコレータ
@@ -276,7 +247,6 @@ namespace hozo.diagnostics {
      * - `union` / `classify`（分類そのもの）/ `decorator` の宣言に付けたときも、同じ: D の `targets` に、その種類がなければ、拒否する（関数に付けるデコレータ `decorator fn` の `targets` は `op` だけなので、この三つには、付かない）。
      * - `namespace` と `bind` は文法で閉じる。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ1;
 
     /**
@@ -284,7 +254,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる（節を持てるのは、`decorator fn` だけ）。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ2;
 
     /**
@@ -292,7 +261,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ3;
 
     /**
@@ -300,7 +268,6 @@ namespace hozo.diagnostics {
      *
      * `catches ... ignores` を持つデコレータが、`returns` が `null` でない op に付いている仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ4;
 
     /**
@@ -308,7 +275,6 @@ namespace hozo.diagnostics {
      *
      * `catches ... recovers` の例外 X に、`Op.own.relations` の、X との組の状態が `kept` でない効果がある仕様は、断らずに、warning を返す。吸収した後、成功したときの、その効果の状態が、決まらなくなる。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ5;
 
     /**
@@ -316,7 +282,6 @@ namespace hozo.diagnostics {
      *
      * 一つのデコレータの宣言で、`catches` の例外と `throws` の例外に同じものがある仕様は、断らずに、warning を返す。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ6;
 
     /**
@@ -324,7 +289,6 @@ namespace hozo.diagnostics {
      *
      * 確かめるのは、本体仕様の、`any effect on` と、ユニオンのメンバーと、分類のケース（`any case of never`、`any case of Order`、`any case of Actor` の、絞りに合わないケース）の照合。合わない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ7;
 
     /**
@@ -332,7 +296,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ8;
 
     /**
@@ -340,7 +303,6 @@ namespace hozo.diagnostics {
      *
      * 正規化で行う。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ9;
 
     /**
@@ -348,7 +310,6 @@ namespace hozo.diagnostics {
      *
      * 計算で行う（手順 i の `outer throws`）。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ10;
 
     /**
@@ -356,7 +317,6 @@ namespace hozo.diagnostics {
      *
      * 合わない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ11;
 
     /**
@@ -364,7 +324,6 @@ namespace hozo.diagnostics {
      *
      * 別名の `target` が別名の仕様と、別名の `args` が `target` の `Param` に合わない仕様は、拒否する。`args` の照合は、`Rule.DEC_REQ11`（デコレータに渡す引数の数と名前は、「デコレータの引数」に合う）と同じ手続き。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ12;
 
     /**
@@ -372,7 +331,6 @@ namespace hozo.diagnostics {
      *
      * 二度付いている仕様は、拒否する（引数が違っても）。名前付きデコレータは、展開した汎用デコレータで比べ、印も汎用デコレータのものを見る。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ13;
 
     /**
@@ -380,7 +338,6 @@ namespace hozo.diagnostics {
      *
      * `catches` の例外が、`Op.own.exceptions` にない仕様は、断らずに、warning を返す。同じ op に付けた、ほかのデコレータが足した例外は、数えない。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ14;
 
     /**
@@ -396,7 +353,6 @@ namespace hozo.diagnostics {
      *
      * 値の位置（`val` に入れる、`return` する）に書いた仕様は、値がないので、`Rule.WIRE_REQ2`（値を返す呼び出しは `val` に受け、値を返さない（か、決して返らない）呼び出しは `val` に受けない）が拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ15;
 
     /**
@@ -404,7 +360,6 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体に、包んだ関数の呼び出しを、ちょうど一度呼ばずに終わる道がある仕様は、拒否する: 一度も呼ばない道、二度以上呼ぶ道。`throw` のアームで終わる道は、数えない。`try` の文は、`try` のブロックの中の回数で数える。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ16;
 
     /**
@@ -412,7 +367,6 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体に `return` がある仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ17;
 
     /**
@@ -420,7 +374,6 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータが、`catches` の節を持つ仕様は、拒否する（例外を受ける処理は、本体の `try` で書く）。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ18;
 
     /**
@@ -428,7 +381,6 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体が、値として読めない引数を使った仕様は、拒否する: `any <種類>` の引数、型を二つ以上書いた引数、残りの引数。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ19;
 
     /**
@@ -436,7 +388,6 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータを、`never` を返す op に付けていて、本体の、包んだ関数の呼び出し（か、包んだ関数の呼び出しのアームを持つ `match`）の後ろに、文がある仕様は、拒否する。後ろには、`try` のブロックの中の後ろと、その `try` の文の後ろを含む。拒否する理由: 後ろの文が、評価されない。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ21;
 
     /**
@@ -444,7 +395,6 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータを、宣言した名前空間のほかの op に付けていて、本体が、その op の名前空間の配線からは呼べないものに触れている仕様は、拒否する: `export` のない op、`read`、効果、状態。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ20;
 
     /**
@@ -458,7 +408,6 @@ namespace hozo.diagnostics {
      *
      * 拒否する理由: 節は、検査の計算に効き、入口は、解釈されることを期待するので、「解釈されなくても、よい」とは、言えない。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ22;
 
     /**
@@ -466,7 +415,6 @@ namespace hozo.diagnostics {
      *
      * 包んだ関数の呼び出しを `try` のブロックに持ち、`catch` のブロックが「返らない」でないデコレータを、`returns` が `null` でない op に付けた仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ23;
 
     /**
@@ -480,7 +428,6 @@ namespace hozo.diagnostics {
      *
      * 1 のときは、`Rule.DEC_REQ16`（デコレータの本体は、どの道も、包んだ関数を、ちょうど一度呼ぶか、例外を投げる）では、断らない。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ24;
 
     /**
@@ -488,7 +435,6 @@ namespace hozo.diagnostics {
      *
      * 説明のコメントの中の、デコレータのタグが指すデコレータが、`@hint` の付いたものでない、または、文字列を一つ取るものでない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ25;
 
     /**
@@ -499,7 +445,6 @@ namespace hozo.diagnostics {
      * - 本体のある `decorator fn`（本体で、相手を呼ぶ）。
      * - `for` の形で、付け先に、`op`、`read fn`、`effect fn`、`param` でないもの（`model`、`state` など）を、一つでも並べた宣言。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ26;
 
     /**
@@ -511,7 +456,6 @@ namespace hozo.diagnostics {
      *
      * 付け先が `param` の宣言が、`implicit read fn` / `implicit effect fn` を運べるか: 未決: #737
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ27;
 
     /**
@@ -522,7 +466,6 @@ namespace hozo.diagnostics {
      * - `read fn`（か、その引数）に付けたデコレータの `implicit calls` の相手が、例外か効果を持つ（`throws` か、`effects` か、計算した例外か効果）。
      * - `effect fn`（か、その引数）に付けたデコレータの `implicit calls` の相手が、読む状態か効果を持つ。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ28;
 
     /**
@@ -530,7 +473,6 @@ namespace hozo.diagnostics {
      *
      * 前に書いた適用のデコレータが `catches` に持つ例外を、`catches` に持つデコレータの適用がある仕様は、断らずに、warning を返す。位置は、後ろの適用で、適用ごとに、一つ。デコレータは、どれも、デコレータを当てる前の関数だけを見るので、二つとも、同じ例外を受ける。
      */
-    @checkedBy(hozo.compiler.verify)
     DEC_REQ29;
 
     // 配線
@@ -540,7 +482,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ1;
 
     /**
@@ -552,7 +493,6 @@ namespace hozo.diagnostics {
      * - `val x = 式`、`x = 式`、`xs collect 式` で、式が「値がない」か「返らない」。
      * - `return 式` で、式が「値がない」。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ2;
 
     /**
@@ -565,7 +505,6 @@ namespace hozo.diagnostics {
      * - `return` が、そのブロック（本体のいちばん外か、値を返す `match` のアームのブロック）の、最後以外の文にある（下の行が評価されないため）。
      * - 値を返す `match` のアームのブロックの最後の文が、`return` でも、`throw` の文でも、「返らない」式の文でもない。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ3;
 
     /**
@@ -575,7 +514,6 @@ namespace hozo.diagnostics {
      *
      * 宣言より上の行で使っている仕様は、`Rule.RES_REQ1`（名前は、見える宣言を指す）が拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ4;
 
     /**
@@ -583,7 +521,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ5;
 
     /**
@@ -593,7 +530,6 @@ namespace hozo.diagnostics {
      *
      * `for` のブロックと、`disjoint` のアームの中の `val` も数える。`for` の変数は、数えない。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ6;
 
     /**
@@ -601,7 +537,6 @@ namespace hozo.diagnostics {
      *
      * 配線の呼び出しが循環している仕様は、拒否する。`calls` の op の、`calls` の要素と、付けたデコレータが運ぶ呼び出しも、呼び出しとして数える。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ7;
 
     /**
@@ -609,7 +544,6 @@ namespace hozo.diagnostics {
      *
      * 代入の済んだ `val` が、どこからも読まれていない仕様は、断らずに、warning を返す。`for` の変数には、掛けない。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ8;
 
     /**
@@ -624,7 +558,6 @@ namespace hozo.diagnostics {
      *
      * 「じかに」は、間に、アームのブロックか、`catch` のブロックをはさまないこと: `for` の中の `match` のアームのブロックと、`for` の中の `catch` のブロックの、最後の文は、書ける。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ9;
 
     /**
@@ -632,7 +565,6 @@ namespace hozo.diagnostics {
      *
      * 代入の済んでいない `val` を読んでいる仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ10;
 
     /**
@@ -644,7 +576,6 @@ namespace hozo.diagnostics {
      * - もう、代入が済んでいる（同じ `disjoint` の、別のアームが入れるか、集める `val` を含む）。
      * - 宣言と、この文の間に、`for` がある。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ11;
 
     /**
@@ -652,7 +583,6 @@ namespace hozo.diagnostics {
      *
      * 空で宣言した `val` に、値を入れる文も、集める文も、一つもない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ12;
 
     /**
@@ -660,7 +590,6 @@ namespace hozo.diagnostics {
      *
      * 次のどこかに `return` がある仕様は、拒否する（間に、値を返す `match` のアームのブロックをはさまずに）: `for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、文としての `match` のアームのブロック、`catch (e by 分類)` のアームのブロック。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ13;
 
     /**
@@ -673,7 +602,6 @@ namespace hozo.diagnostics {
      * - 宣言と、この文の間に、`for` がない。
      * - `xs` が、もう、代入が済んでいる（同じ `disjoint` の、別のアームが値を入れる `val`、`try` か `catch` の片方だけが入れた `val` を含む）。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ14;
 
     /**
@@ -694,7 +622,6 @@ namespace hozo.diagnostics {
      * - `e.f` の `f` を、形に持たない例外（形を持たない例外を含む）が、`e` でありうる例外にある。持つ例外どうしで、`f` の型が等しくない。
      * - `throw e` に、引数を書いた。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ16;
 
     /**
@@ -705,7 +632,6 @@ namespace hozo.diagnostics {
      * - 呼び出し（op、`read`、効果、組み込みの効果）。
      * - `throw`、`try`、`for`、`disjoint`、集める文。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ17;
 
     /**
@@ -713,8 +639,7 @@ namespace hozo.diagnostics {
      *
      * 本体の入れ子の点数（数え方は 本体仕様）が、`hozo.toml` の `[hozo].max_nesting`を超える仕様は、断らずに、warning を返す。既定は 3（ここで決めた値）。
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR391)
-    @checkedBy(hozo.compiler.verify)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR519)
     WIRE_REQ18;
 
     /**
@@ -722,7 +647,6 @@ namespace hozo.diagnostics {
      *
      * `calls` の節と本体を、両方書いた op の仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ19;
 
     /**
@@ -731,7 +655,6 @@ namespace hozo.diagnostics {
      * コアマーカー `extern` のない op の、本体の呼び出しか、`calls` の要素が、コアマーカー `extern` の付いた op を指す仕様は、拒否する（本体仕様
      * 「`calls` を持つ op」。`extern` の op には、Hozo が実装を受け取る口を作らない）。
      */
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ20;
 
     /**
@@ -741,7 +664,6 @@ namespace hozo.diagnostics {
      * 呼び出しで、例外の本体は、呼び出しを持たない（`WIRE_REQ17`）。
      */
     @adr.decided(hozo.decisions.language.Decision500.LANG_ADR514)
-    @checkedBy(hozo.compiler.verify)
     WIRE_REQ21;
 
     // disjoint
@@ -751,7 +673,6 @@ namespace hozo.diagnostics {
      *
      * 例外を出しうるアームと、効果を持つ、別のアームが、同じ `disjoint` にある仕様は、拒否する。`disjoint for` では、ブロックが、例外を出しうるのに、効果を持つ仕様を、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DISJ_REQ1;
 
     /**
@@ -759,7 +680,6 @@ namespace hozo.diagnostics {
      *
      * あるアームが効果で書く状態を、別のアームが読む仕様は、拒否する。`disjoint for` では、ブロックが効果で書く状態を、ブロックが読む仕様を、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     DISJ_REQ2;
 
     /**
@@ -775,7 +695,6 @@ namespace hozo.diagnostics {
      * - ブロックの、状態に書く呼び出しが、行を受け取らない。
      * - 渡した値が、その `for` の変数から始まらない。
      */
-    @checkedBy(hozo.compiler.verify)
     DISJ_REQ3;
 
     // classify / match
@@ -789,7 +708,6 @@ namespace hozo.diagnostics {
      * - フォールバックケース（`対象 as else`）が二つ以上ある。
      * - `as none`（同「不在ケース」）が二つ以上ある。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ1;
 
     /**
@@ -797,7 +715,6 @@ namespace hozo.diagnostics {
      *
      * ケースが一つもない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ2;
 
     /**
@@ -810,7 +727,6 @@ namespace hozo.diagnostics {
      * - 同じ状態が二度ある。
      * - 対象が、別の名前空間の状態、または、状態の分類。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ3;
 
     /**
@@ -818,7 +734,6 @@ namespace hozo.diagnostics {
      *
      * 分類の対象の op が値を返さない（`returns` が `null` か `never`）仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ4;
 
     /**
@@ -829,7 +744,6 @@ namespace hozo.diagnostics {
      * - ケースの `as` の前に書いたものが、その分類の対象でない。対象は、値の分類なら `subject` の型と等しい型、op の分類ならその op、状態の分類なら対象の状態のどれか。
      * - 一つのケースに、同じ対象の `as` が二度ある。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ5;
 
     /**
@@ -837,7 +751,6 @@ namespace hozo.diagnostics {
      *
      * 絞り込める型でない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ6;
 
     /**
@@ -851,7 +764,6 @@ namespace hozo.diagnostics {
      * - 絞り込みが `variant` で、残りのアームがない。
      * - 同じ分類に `as none` がある（残りがない）。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ7;
 
     /**
@@ -863,7 +775,6 @@ namespace hozo.diagnostics {
      * - 対象の型が `T?` でない。
      * - `as none` のケースを除いたケースが、一つもないか、`T? as T` を持たないものがある。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ8;
 
     /**
@@ -871,7 +782,6 @@ namespace hozo.diagnostics {
      *
      * 対象のない分類のケースに、`as` を書いた仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ9;
 
     /**
@@ -882,7 +792,6 @@ namespace hozo.diagnostics {
      * - 例外の分類のケースの書き方が、合わない: `any exception as …` を持たない。二つ以上持つ。同じ例外が、二つのケースにある。
      * - ほかの分類のケースに `any exception as …` を書いた。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ10;
 
     /**
@@ -893,7 +802,6 @@ namespace hozo.diagnostics {
      * - `boolean` で、書いた型が `true` か `false`。
      * - その型と等しい型のアームを持つ union。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ11;
 
     /**
@@ -901,7 +809,6 @@ namespace hozo.diagnostics {
      *
      * 型で決まる分類の二つのケースの `as` に、共通の値がある仕様は、拒否する（`boolean?` の `as true` と `as boolean` など）。
      */
-    @checkedBy(hozo.compiler.verify)
     CLS_REQ12;
 
     /**
@@ -909,7 +816,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。形と分類の照合は、`Rule.MATCH_REQ7`（`match` の形は、分類に合う）。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ1;
 
     /**
@@ -920,7 +826,6 @@ namespace hozo.diagnostics {
      * - 名前で並べたケースが、その分類のケースでない、または、二度並んでいる。
      * - `else` のアームがなく、どのアームも並べていないケースがある。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ2;
 
     /**
@@ -928,7 +833,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる（本体仕様の `ArmBody`。ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない）。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ3;
 
     /**
@@ -938,7 +842,6 @@ namespace hozo.diagnostics {
      *
      * 対象を渡していない引数は、`Rule.TYPE_REQ4`（引数の値の型は、引数の型に渡せる）。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ4;
 
     /**
@@ -946,7 +849,6 @@ namespace hozo.diagnostics {
      *
      * 「値がない」型の `match` を `val` に受けている（`=`、`collect` も）仕様は、`Rule.WIRE_REQ2`（値を返す呼び出しは、`val` に受け、値を返さない呼び出しは、`val` に受けない）が拒否する。条件は、`Rule.WIRE_REQ2` と同じで、このケースは、索引として残す。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ5;
 
     /**
@@ -954,7 +856,6 @@ namespace hozo.diagnostics {
      *
      * 渡せない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ6;
 
     /**
@@ -970,7 +871,6 @@ namespace hozo.diagnostics {
      * - 例外の分類を、受けた例外でない対象（か、対象なし）に書いた。
      * - 受けた例外 `e` を対象にして、例外の分類でないもの（ほかの分類、`by list`、`by nullable`）を書いた。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ7;
 
     /**
@@ -978,7 +878,6 @@ namespace hozo.diagnostics {
      *
      * `else` のアームが受けるケースが一つもない（ほかのアームが、分類のすべてのケースを並べている）仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ8;
 
     /**
@@ -986,7 +885,6 @@ namespace hozo.diagnostics {
      *
      * `try` のブロックが投げうる例外に、分類 C のどのケースにも当たらないものがある仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     MATCH_REQ9;
 
     // bind
@@ -996,7 +894,6 @@ namespace hozo.diagnostics {
      *
      * 位置がなければ、何もしない。二つ以上ある仕様は、拒否する。計算は、本体仕様5。
      */
-    @checkedBy(hozo.compiler.verify)
     BIND_REQ1;
 
     /**
@@ -1004,7 +901,6 @@ namespace hozo.diagnostics {
      *
      * 状態が空になりうる（形が `nullable`）のに、位置が省略できない仕様は、拒否する。計算は、本体仕様5。
      */
-    @checkedBy(hozo.compiler.verify)
     BIND_REQ2;
 
     /**
@@ -1012,7 +908,6 @@ namespace hozo.diagnostics {
      *
      * 計算で行う（本体仕様の `Call.bound`）。診断なし。
      */
-    @checkedBy(hozo.compiler.verify)
     BIND_REQ3;
 
     /**
@@ -1020,7 +915,6 @@ namespace hozo.diagnostics {
      *
      * 埋まっていない仕様は、拒否する。計算は、本体仕様。
      */
-    @checkedBy(hozo.compiler.verify)
     BIND_REQ4;
 
     /**
@@ -1028,7 +922,6 @@ namespace hozo.diagnostics {
      *
      * 当たる仕様は、拒否する。計算は、本体仕様6。
      */
-    @checkedBy(hozo.compiler.verify)
     BIND_REQ5;
 
     /**
@@ -1036,7 +929,6 @@ namespace hozo.diagnostics {
      *
      * `list` の状態を `bind` に書いた仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     BIND_REQ6;
 
     // 診断
@@ -1046,7 +938,6 @@ namespace hozo.diagnostics {
      *
      * 名前が見つからない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ1;
 
     /**
@@ -1054,7 +945,6 @@ namespace hozo.diagnostics {
      *
      * 名前空間の子と宣言の両方に当たって曖昧な仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ2;
 
     /**
@@ -1062,7 +952,6 @@ namespace hozo.diagnostics {
      *
      * 直前のものから次のセグメントを辿れない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ3;
 
     /**
@@ -1070,7 +959,6 @@ namespace hozo.diagnostics {
      *
      * その位置で受け付けない種類のものを指している仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ4;
 
     /**
@@ -1078,7 +966,6 @@ namespace hozo.diagnostics {
      *
      * 次の位置が、別の名前空間のものを指している仕様は、拒否する: `effect ... on`、`read ... on`、配線の値の位置の状態の名前、配線で直に呼ぶ `状態.操作(…)` の状態、`match (by C)` の状態の分類。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ5;
 
     /**
@@ -1091,7 +978,6 @@ namespace hozo.diagnostics {
      * - 名前付きのデコレータ（`decorator x = y(…);`）は、自分の付け先を持たないので、同じ名前の、ほかのデコレータの宣言と、並べられない。
      * - デコレータの宣言と、ほかの種類の宣言が、同じ名前なら、付け先によらず、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ6;
 
     /**
@@ -1099,7 +985,6 @@ namespace hozo.diagnostics {
      *
      * `model`、`scalar`、`union`、`exception`、`classify` の名前が、コア型と形の名前（`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration`、`void`、`never`、`list`、`nullable`、`single`）と同じ仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ7;
 
     /**
@@ -1107,7 +992,6 @@ namespace hozo.diagnostics {
      *
      * プロジェクトの仕様のファイルが、語彙の名前空間（語彙のファイルが宣言した名前空間）か、その下の名前空間を、`namespace` で書いた（宣言を足した、名前空間を足した）仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ8;
 
     /**
@@ -1115,7 +999,6 @@ namespace hozo.diagnostics {
      *
      * アームの型が、リテラルの型でないアーム（`union Pet { D: Dog; }` の `Pet.D`）を、値の位置に書いた仕様は、拒否する（値がない）。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ9;
 
     /**
@@ -1123,7 +1006,6 @@ namespace hozo.diagnostics {
      *
      * 別の名前空間（かグローバル）の `ambient` を、配線か、例外の本体の値の位置に書いた仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ10;
 
     /**
@@ -1136,7 +1018,6 @@ namespace hozo.diagnostics {
      * - 宣言の中の名前（フィールド、引数、union のアーム、分類のケース）は、`Rule.RES_REQ12` が比べる。
      * - 語彙の宣言も、比べる。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ11;
 
     /**
@@ -1168,7 +1049,6 @@ namespace hozo.diagnostics {
      *
      * 語彙の宣言の中の名前も、比べる。
      */
-    @checkedBy(hozo.compiler.verify)
     RES_REQ12;
 
     // 診断
@@ -1178,7 +1058,6 @@ namespace hozo.diagnostics {
      *
      * コア型（リテラルを含む）の値を `scalar` の位置に渡した仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ1;
 
     /**
@@ -1186,7 +1065,6 @@ namespace hozo.diagnostics {
      *
      * `valid` の制約を `scalar` とフィールド以外に付けた仕様は、`Rule.DEC_REQ1`（デコレータは、宣言が決める対象にだけ付く）が拒否する。この要求は、診断を出さない: ケースは、索引として残す。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ2;
 
     /**
@@ -1194,7 +1072,6 @@ namespace hozo.diagnostics {
      *
      * `return` の値の型が op の `returns` に渡せない仕様は、拒否する。「返らない」式は渡せる。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ3;
 
     /**
@@ -1202,7 +1079,6 @@ namespace hozo.diagnostics {
      *
      * 引数の値の型が引数の型に渡せない仕様と、渡した値の数が引数の数を超える仕様は、拒否する。見るのは、op、`read`、効果の呼び出しと、`throw` の引数、デコレータの引数の値。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ4;
 
     /**
@@ -1210,7 +1086,6 @@ namespace hozo.diagnostics {
      *
      * レコードリテラルに、当てはめる model にないフィールドがある仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ5;
 
     /**
@@ -1218,7 +1093,6 @@ namespace hozo.diagnostics {
      *
      * レコードリテラルに同じフィールドが二度ある仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ6;
 
     /**
@@ -1233,7 +1107,6 @@ namespace hozo.diagnostics {
      * 型を書いた `val` に入れる式と、集める式には、出さない: 当てはめる先は、書いてある。書いた型を、当てはめる先に使えないことは、
      * その診断だけが言う（型が解決できなければ RES_REQ1、RES_REQ3、RES_REQ4。並びでない型の `val` に集めれば TYPE_REQ16）。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ7;
 
     /**
@@ -1241,7 +1114,6 @@ namespace hozo.diagnostics {
      *
      * `match` のアームの型がそろわない仕様は、拒否する（本体仕様の 4〜6）。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ8;
 
     /**
@@ -1252,7 +1124,6 @@ namespace hozo.diagnostics {
      * scalar の `B` が `ambient` の scalar でない仕様と、`ambient` でない scalar の `B` が `ambient` の scalar である仕様も、拒否する
      * 。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ9;
 
     /**
@@ -1266,7 +1137,6 @@ namespace hozo.diagnostics {
      *
      * `model P is U omit f` をなくす前は、`omit` の名前が元にないことと `is` の循環だった。同じ規則の、今の書き方での形。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ10;
 
     /**
@@ -1274,7 +1144,6 @@ namespace hozo.diagnostics {
      *
      * `K` が、`string` でも、元が `string` の `scalar` でもない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ11;
 
     /**
@@ -1286,7 +1155,6 @@ namespace hozo.diagnostics {
      * - 並べたケースが、一つの分類のものでない。
      * - 同じケースが、二度ある。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ12;
 
     /**
@@ -1294,7 +1162,6 @@ namespace hozo.diagnostics {
      *
      * 継承した model の本体に、元の model のフィールドと同じ名前のフィールドを `override` なしで書いた仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ13;
 
     /**
@@ -1302,7 +1169,6 @@ namespace hozo.diagnostics {
      *
      * T が、元の型から変えられる型でない仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ14;
 
     /**
@@ -1314,7 +1180,6 @@ namespace hozo.diagnostics {
      * - `never` にデコレータか説明を付けた。
      * - 同じフィールドへの `override` が二度ある。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ15;
 
     /**
@@ -1330,7 +1195,6 @@ namespace hozo.diagnostics {
      * - 型を書かない `val` に集める式の型が、等しくない。直すには、`val` に型を書く。
      * - `for` の頭の並びの型が `list<T>` でない。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ16;
 
     /**
@@ -1340,10 +1204,7 @@ namespace hozo.diagnostics {
      *
      * - 効果（`effect fn`）の戻り値が、`void` でも、省いた形でもない。
      * - `read fn` の戻り値を、省いた、または、`void` か `never`。
-     *
-     * `Signature` を要しないので `main/internal/sema` が出す。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ17;
 
     /**
@@ -1351,7 +1212,6 @@ namespace hozo.diagnostics {
      *
      * 有限の値を持てない型の宣言のある仕様は、拒否する: 省略できないフィールドと、union のアームを辿って、自分に戻る宣言。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ18;
 
     /**
@@ -1359,7 +1219,6 @@ namespace hozo.diagnostics {
      *
      * union（`arms`）の位置に渡した値が、アームの二つ以上の型に渡せる仕様は、拒否する。どのアームに入れるかを、値の型から決められない。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ19;
 
     /**
@@ -1371,7 +1230,6 @@ namespace hozo.diagnostics {
      * - 値の分類の対象（`unknown` か `unknown?`）。
      * - union（`arms`）のアームの型（`unknown` か `unknown?`）。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ20;
 
     /**
@@ -1379,7 +1237,6 @@ namespace hozo.diagnostics {
      *
      * 形に、model への参照でない型（その場で書く model、union、コア型、リテラルの型、省略可能な型、並び、絞り込んだ型）を書いた仕様は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ21;
 
     /**
@@ -1388,7 +1245,6 @@ namespace hozo.diagnostics {
      * `a` の型が、省略可能な型でない仕様と、`b` が、`T` にも `T?` にも渡せない仕様は、拒否する。`a` の型が、
      * 分類で絞り込んだ型（`T? on C.K`）なら、絞り込みを捨てた型で見る。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ22;
 
     /**
@@ -1399,7 +1255,6 @@ namespace hozo.diagnostics {
      * - 型を書かない `val` に、`none` を入れる（値と一緒の宣言 `val x = none;`、値を入れる文 `x = none;`）。
      * - 型を書かない `val` に、`none` を集める（`xs collect none;`。ほかに何を集めていても）。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ23;
 
     /**
@@ -1414,7 +1269,6 @@ namespace hozo.diagnostics {
      * - 例外の引数の型。
      * - 値の分類の対象。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ24;
 
     /**
@@ -1423,7 +1277,6 @@ namespace hozo.diagnostics {
      * model のフィールド（インデックスの値を含む）と、union のアームの型をたどって、自分に戻る輪の中に、絞り込んだ型がある仕様は、
      * 拒否する。`T?` と `T[]` を通る輪も、同じ。
      */
-    @checkedBy(hozo.compiler.verify)
     TYPE_REQ25;
 
     /**
@@ -1431,7 +1284,6 @@ namespace hozo.diagnostics {
      *
      * 整数リテラルが 64 ビット符号付きの範囲を超える仕様は、拒否する。`duration` のリテラルがナノ秒で同じ範囲を超える仕様も、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     LIT_REQ1;
 
     // 診断
@@ -1442,8 +1294,7 @@ namespace hozo.diagnostics {
      * 書き出すファイルのパス（ルートからの相対パスに正規化したもの）が、二つ以上のトランスパイラから出れば、warning。中身が同じかは、見ない。
      * 書き出すのは、最後に集めたもの。
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
-    @checkedBy(hozo.compiler.verify)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517)
     CFG_REQ1;
 
     /**
@@ -1451,8 +1302,7 @@ namespace hozo.diagnostics {
      *
      * 単位のトランスパイラのマニフェストの `unsupported` にあるデコレータの FQN が、その単位の対象の宣言に付いている仕様は、断らずに、warning を返す。
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
-    @checkedBy(hozo.compiler.verify)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517)
     CFG_REQ2;
 
     /**
@@ -1469,9 +1319,8 @@ namespace hozo.diagnostics {
      * - `[hozo].sources`、`[hozo].imports`、`[hozo].plugin_dirs`、単位の `in` の要素が、絶対パス（`/` で始まる）。`sources`、
      *   `imports`、`plugin_dirs` は、その要素を使わない。`in` は、その単位を使わない。
      * - `--config` か `HOZO_CONFIG` で指定されたファイルが読めない。
-     * - 設定なしで `hozoc build` した（`main/internal/app`（パッケージ `app` の説明））。
+     * - 設定なしで `hozoc build` した。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ3;
 
     /**
@@ -1479,7 +1328,6 @@ namespace hozo.diagnostics {
      *
      * 名前空間も、その子孫も、`.hozo` にない設定は、拒否する。語彙のファイルにあれば、あるものに数える（拒否するのは、語彙のファイルにもないとき）。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ4;
 
     /**
@@ -1487,7 +1335,6 @@ namespace hozo.diagnostics {
      *
      * どれかがない、または空（空の文字列、空の配列）の設定は、拒否する。その単位は使わない。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ5;
 
     /**
@@ -1495,7 +1342,6 @@ namespace hozo.diagnostics {
      *
      * 診断なし。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ6;
 
     /**
@@ -1503,7 +1349,6 @@ namespace hozo.diagnostics {
      *
      * 入っているどのプラグインも提供していない設定は、拒否する（探し方は 言語・プラグイン契約仕様）。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ7;
 
     /**
@@ -1511,7 +1356,6 @@ namespace hozo.diagnostics {
      *
      * 二つ以上のプラグインが提供している設定は、拒否する（探し方は 言語・プラグイン契約仕様）。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ8;
 
     /**
@@ -1519,7 +1363,6 @@ namespace hozo.diagnostics {
      *
      * そろっていない設定は、拒否する。コマンドが投げる例外は、本体仕様 の `LanguageMismatch`。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ9;
 
     /**
@@ -1527,7 +1370,6 @@ namespace hozo.diagnostics {
      *
      * 二つの単位の `out` が同じか、一方が他方の下にある設定は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ10;
 
     /**
@@ -1535,7 +1377,6 @@ namespace hozo.diagnostics {
      *
      * どれにも合わない設定は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ11;
 
     /**
@@ -1546,7 +1387,6 @@ namespace hozo.diagnostics {
      * - `requires` の名前のうち、トランスパイラでないもの（プラグインへの依存）は、`Rule.CFG_REQ18`（`requires` に書いた名前のトランスパイラかプラグインは、入っている）が見る。
      * - 解決できなかったトランスパイラ（`Rule.CFG_REQ7`（トランスパイラは、入っているプラグインのどれかが提供する）か、`Rule.CFG_REQ8`（提供するプラグインは、一つだけ）に反したもの）の `requires` は見ない。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ12;
 
     /**
@@ -1556,7 +1396,6 @@ namespace hozo.diagnostics {
      *
      * `Rule.CFG_REQ7`（トランスパイラは、入っているプラグインのどれかが提供する）か、`Rule.CFG_REQ8`（提供するプラグインは、一つだけ）に反した単位では出さない（解決できなかった名前がベースかもしれない）。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ13;
 
     /**
@@ -1564,7 +1403,6 @@ namespace hozo.diagnostics {
      *
      * `transpilers` にない設定は、拒否する。`transpilers` か `options` が `CFG_REQ3` になった単位では、出さない。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ14;
 
     /**
@@ -1575,7 +1413,6 @@ namespace hozo.diagnostics {
      *
      * `Rule.CFG_REQ13`（単位のベースは、ちょうど一つ）に反した単位では出さない（ベースが決まらない）。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ15;
 
     /**
@@ -1585,7 +1422,6 @@ namespace hozo.diagnostics {
      *
      * 解決できなかったトランスパイラ（`Rule.CFG_REQ7`（トランスパイラは、入っているプラグインのどれかが提供する）か、`Rule.CFG_REQ8`（提供するプラグインは、一つだけ）に反したもの）の `seams` は見ない。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ16;
 
     /**
@@ -1593,7 +1429,6 @@ namespace hozo.diagnostics {
      *
      * どの単位の `transpilers` にもない設定は、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ17;
 
     /**
@@ -1604,7 +1439,6 @@ namespace hozo.diagnostics {
      * - その単位には、`Rule.CFG_REQ13`（単位のベースは、ちょうど一つ）を出さない（入っていない相手が、ベースかもしれない）。
      * - 解決できなかったトランスパイラ（`Rule.CFG_REQ7`（トランスパイラは、入っているプラグインのどれかが提供する）か、`Rule.CFG_REQ8`（提供するプラグインは、一つだけ）に反したもの）の `requires` は見ない。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ18;
 
     /**
@@ -1612,8 +1446,7 @@ namespace hozo.diagnostics {
      *
      * プラグインが、入っていない、または、そのマニフェストが `vocabulary` を一つも持たない設定は、拒否する。名前ごとに一つ。
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
-    @checkedBy(hozo.compiler.verify)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517)
     CFG_REQ20;
 
     /**
@@ -1623,7 +1456,6 @@ namespace hozo.diagnostics {
      *
      * プラグインが、自分と同じ名前のトランスパイラを提供するのは、当たりに数えない。
      */
-    @checkedBy(hozo.compiler.verify)
     CFG_REQ21;
 
     /**
@@ -1633,8 +1465,7 @@ namespace hozo.diagnostics {
      * （相手の `export` の宣言が使う語彙を、読む側が `vocabularies` に書いていない、など）設定は、拒否する。相手ごとに一つ。
      * 絶対パス（`/` で始まる）で書いた相手は、その場所を探さずに、拒否する。
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR387)
-    @checkedBy(hozo.compiler.verify)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR518)
     CFG_REQ22;
 
     /**
@@ -1642,8 +1473,7 @@ namespace hozo.diagnostics {
      *
      * 自分を読む、または、相手をたどると自分に戻る設定は、拒否する。輪ごとに一つ。
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR387)
-    @checkedBy(hozo.compiler.verify)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR518)
     CFG_REQ23;
 
     /**
@@ -1651,8 +1481,7 @@ namespace hozo.diagnostics {
      *
      * どのファイルにも合わない glob のある設定は、拒否する。glob ごとに一つ。
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR387)
-    @checkedBy(hozo.compiler.verify)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR518)
     CFG_REQ24;
 
     /**
@@ -1660,8 +1489,7 @@ namespace hozo.diagnostics {
      *
      * 本体のない、`@hint` でないデコレータが、単位の対象の宣言（フィールド、分類のケースを含む）に付いているが、設定のどの単位のトランスパイラも、それを解釈しない仕様は、断らずに、warning を返す。同じ位置には、一度だけ。
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
-    @checkedBy(hozo.compiler.verify)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517)
     CFG_REQ19;
 
     // 文法か、語彙のプラグインが受け持つ規則（hozoc の検査は、診断を出さない）
@@ -1671,7 +1499,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。
      */
-    @checkedBy(hozo.compiler.verify)
     SYN_REQ1;
 
     /**
@@ -1679,7 +1506,6 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。
      */
-    @checkedBy(hozo.compiler.verify)
     SYN_REQ2;
 
     /**

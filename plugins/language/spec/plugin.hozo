@@ -4,11 +4,7 @@
 // 出す（プロジェクト plugins/language/hozo.toml の単位。決定 LANG_ADR76、REPO_ADR121）。手で書いた SDK（plugins/language/go/sdk/plugin.go の Handler と Run）は、その口を
 // 満たす。plugins/language/spec/plugin-protocol.hozo は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）のオーナーで、そこにある形の書き方は、
 // ここの写し（食い違えば、ここが正しい）。
-// マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた main/internal/plugin/manifest.go（穴 19）。
-//
-// main/spec/cli.hozo の hozo.compiler にも、やり取りの、仮の model がある（Plugin、EmitRequest、EmitOutput、PluginWarning、PluginError、
-// TranspilerResult、OutputResult、EmitResponse、空の Spec と OutputView、例外 Crashed と MalformedOutput）。hozoc の葉の op runEmit の
-// 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: 未決: #741）。
+// マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた apps/config/src/manifest.rs（穴 19）。
 //
 // 書けなかった所（「穴 17」などは、この一覧の番号）:
 //   穴 17: リクエストの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした。read は予約語のままとする（決定 LANG_ADR259）
@@ -161,7 +157,7 @@ namespace language.plugin {
   // 穴 18: 運び方を言う語彙が、ない。hozoc は、プラグインの WASM を、一度動かし、標準入力に、要求を JSON で渡す。
   // 終了コード 0 なら、標準出力の JSON が、応答。2 なら、標準出力は、断りの応答（Refusal）。ほかは、異常終了
   // （plugins/language/spec/plugin-protocol.hozo「起動」）。どのリクエストに入るかは、要求の direction で決まる。
-  // 外部プロセスの語彙 proc は、なくした（決定 MAIN_ADR1）。JSON の上の形を言う決まりは、
+  // 外部プロセスの語彙 proc は、なくした（決定 LANG_ADR57）。JSON の上の形を言う決まりは、
   // 今は、語彙 http の中にしか、ない（plugins/http/spec/http.hozo の分類 http.contracts.Wire）。
 
   /**

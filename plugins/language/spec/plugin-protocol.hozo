@@ -6,7 +6,7 @@
 namespace hozo.language {
   /**
    * プラグインのマニフェスト・探索・語彙プラグイン・WASM 起動・版照合・要求応答・テスト対応表・アドオン規約の仕様。
-   * hozoc 側実装は `main/internal/plugin`、Go SDK は `plugins/language/go/{plugin,sdk}`。
+   * hozoc 側実装は `apps/plugin-host` と `cli/src/sandbox.rs`、Go SDK は `plugins/language/go/{plugin,sdk}`。
    */
   @spec.contract
   export classify PluginProtocol of never {
@@ -22,7 +22,7 @@ namespace hozo.language {
     /**
      * マニフェスト `hozo-plugin.toml` のキー規則と検証（型定義の正本は `plugins/language/spec/plugin.hozo`）。
      *
-     * @spec.rule 必須キーは `name`、`protocol`（省略・不一致は `MAN_REQ1`）、およびエントリポイント（`[[transpiler]]`・`[read]`・`[import]`）を持つ場合の `wasm`（語彙配布のみのプラグインは `wasm` 省略可、決定 MAIN_ADR1）
+     * @spec.rule 必須キーは `name`、`protocol`（省略・不一致は `MAN_REQ1`）、およびエントリポイント（`[[transpiler]]`・`[read]`・`[import]`）を持つ場合の `wasm`（語彙配布のみのプラグインは `wasm` 省略可、決定 LANG_ADR57）
      * @spec.rule `wasm` は WASI preview 1 コマンド形（`_start`）の相対パスとし、絶対パス・`..` で外に出るパス・空文字列・非文字列は `MAN_REQ3`。存在確認は読込時ではなく起動時に行い、不在なら `Crashed`。廃止キー `command` は `MAN_REQ5`
      * @spec.rule `[[transpiler]]` の `name` はマニフェスト内で一意、`language` は空でない文字列（言語名の一覧は本体が持たず単位内一致 `CFG_REQ9` のみ検証）。違反は `MAN_REQ3`
      * @spec.rule `requires` は依存先のトランスパイラ名またはプラグイン名の一覧。トランスパイラ依存なしがベース・ありがアドオン。自己参照・重複・空文字列・非文字列配列は `MAN_REQ3`。廃止キー `requires_vocabulary` は `MAN_REQ6`
@@ -39,18 +39,18 @@ namespace hozo.language {
      * プラグインの探索順とマニフェスト読込範囲。
      *
      * @spec.rule 探索は 1. `hozo.toml` の `[hozo].plugin_dirs`（ルート相対）→ 2. 環境変数 `HOZO_PLUGIN_PATH` → 3. `<ホーム>/.hozo/plugins` の順で直下の `<名前>/hozo-plugin.toml` を探し、同名プラグインは先に見つかったものだけを使う
-     * @spec.rule 探索（`main/internal/plugin`）と解析（`main/internal/project`）はプロセスの環境変数・ホームを直接読まず CLI から注入する（未注入時は 1 のみ探索）。設定なしのときは探索しない
+     * @spec.rule 探索と解析はプロセスの環境変数・ホームを直接読まず CLI から注入する（未注入時は 1 のみ探索）。設定なしのときは探索しない
      * @spec.rule 全プラグインのマニフェストを読み、`MAN_REQ2`（`name` とディレクトリ名の不一致）と `MAN_REQ3` は未使用でも報告する。`MAN_REQ1`（`protocol` 不一致）は使うプラグイン・語彙を読むプラグイン・起動する語彙プラグインにのみ報告する
      * @spec.rule 単位 `transpilers` の名前解決で不在なら `CFG_REQ7`、複数プラグインに同名があれば `CFG_REQ8`（以降は探索順の先頭を採用）
      */
     Discovery;
 
     /**
-     * 語彙のプラグイン（配布と `[read]` 検証）の起動規則（決定 MAIN_ADR1）。
+     * 語彙のプラグイン（配布と `[read]` 検証）の起動規則（決定 LANG_ADR57）。
      *
      * @spec.rule 決まりを検証する語彙プラグイン（`http`・`valid`・`db`・`cli`）は `[read]` と `wasm` を持ち、決まりを持たない語彙プラグイン（`design`・`browser`・`fs`）は語彙のみ配り起動されない
      * @spec.rule `[read]` の起動対象は、仕様のどこか（宣言・フィールド・ケース）に `[read].namespaces` いずれかの汎用デコレータ（名前付きデコレータは展開後 FQN の名前空間）が 1 つ以上付いているプラグインとし、出力単位の有無には依らない
-     * @spec.rule 仕様と設定の検査（`main/spec/cli.hozo` の `check` 手順 1〜3）に error がないときのみ、プラグイン名の辞書順で各最大 1 回、すべての `emit` より先に起動する。語彙プラグインが 1 つでも error を返せば `emit` は起動しない
+     * @spec.rule 仕様と設定の検査に error がないときのみ、プラグイン名の辞書順で各最大 1 回、すべての `emit` より先に起動する。語彙プラグインが 1 つでも error を返せば `emit` は起動しない
      * @spec.rule 単位トランスパイラの `requires` に書かれた語彙プラグインが不在なら仕様での語彙使用有無によらず `CFG_REQ18`。1 マニフェストに `[read]` と `[[transpiler]]` の両方を書ける
      */
     @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.language.Decision000.LANG_ADR58)
@@ -70,7 +70,7 @@ namespace hozo.language {
     Execution;
 
     /**
-     * 信頼の前提と起動可否の境界（決定 MAIN_ADR134）。
+     * 信頼の前提と起動可否の境界（決定 CLI_ADR27）。
      *
      * @spec.rule hozoc はプラグインを信頼せずサンドボックス内に隔離する。ファイル書き出しは本体のみが行い、応答の形・出力先境界（`PLG_REQ1`）・重複（`PLG_REQ2`・`CFG_REQ1`）・テスト対応表（`PLG_REQ3`）を検証する（生成コードの正当性検証は利用者の責務）
      * @spec.rule `hozoc build`（`--no-emit` 含む）と `hozoc coverage-analyze` はプラグインを起動し、`hozoc lsp` はクライアントが許可したときだけ起動する（既定は起動しない。変更可否は未決: #741）

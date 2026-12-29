@@ -1,7 +1,7 @@
 .PHONY: build plugins generate vet test test-go test-rust tidy
 # 依存順の Go モジュール（ルートはモジュールにしない）
 PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/rust plugins/valid plugins/db plugins/http plugins/cli plugins/go-valid plugins/go-sqlite plugins/go-http plugins/go-cli plugins/go-design plugins/rust-valid plugins/rust-design plugins/rust-cli
-MODULES := $(PLUGIN_MODULES) main cli/tests/corpus/view/plugins/view-dump tests tools/selfgen
+MODULES := $(PLUGIN_MODULES) cli/tests/corpus/view/plugins/view-dump tests tools/selfgen
 # Rust クレート（サンプルは TestSamples で実行）
 CRATES := plugins/rust/runtime .
 # WASM ビルド対象のプラグイン
@@ -9,9 +9,8 @@ WASM_PLUGINS := go rust go-valid go-sqlite go-http go-cli go-design http valid d
 # 各モジュールが自身の go.mod 単体でビルドできることを保証する
 export GOWORK := off
 
-# hozoc-old・WASM プラグイン・全 Go モジュール・Rust workspace・apps/* と IR の型のクレートの WASM ビルドを確認する
+# WASM プラグイン・全 Go モジュール・Rust workspace・apps/* と IR の型のクレートの WASM ビルドを確認する
 build: plugins
-	cd main && go build -o ../bin/ ./cmd/...
 	for m in $(MODULES); do (cd $$m && go build -o /dev/null ./...) || exit 1; done
 	cargo build --locked
 	for c in apps/*/Cargo.toml plugins/language/rust/Cargo.toml; do cargo build --locked --manifest-path $$c --target wasm32-unknown-unknown || exit 1; done

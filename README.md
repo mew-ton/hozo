@@ -721,12 +721,11 @@ t.Run("OutOfStock", func(t *testing.T) {
 Hozo is unreleased at version 0.x, with no compatibility guarantees between versions yet.
 
 - **Exists**:
-  - Current compiler `hozoc` (Go implementation in `main/cmd/hozoc-old`), coverage verification (`hozoc tests`), and language server (`hozoc lsp`).
+  - Compiler `hozoc` (Rust implementation in `cli/` and `apps/*`), coverage verification (`hozoc coverage-analyze`), and language server (`hozoc lsp`).
   - WASM plugin ecosystem:
     - **Go**: base `go`, plus `go-valid`, `go-sqlite`, `go-http`, `go-cli`, and `go-design`.
     - **Rust**: base `rust`, plus `rust-valid`, `rust-cli`, `rust-design`, and the `hozo-runtime` crate.
     - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `browser`, `fs`, `ui`, and `l10n`.
-  - **In progress**: Rewriting `hozoc` in Rust (`cli/` plus `apps/common`, `apps/config`, `apps/analyzer`, and `apps/lint`—each `apps/*` crate compiles standalone to `wasm32-unknown-unknown`).
 - **Does not exist yet**:
   - Web IDE for drawing, reviewing, and writing edits back to `.hozo` (being designed under `web/ide/`).
   - MCP server for AI agents (`apps/mcp/` planned).

@@ -72,7 +72,7 @@ tests/samples/<名前>/
 
 - **仕様版が先行している間**: `hozoc` を起動する `check`・`transpilers/*`・`tests` をスキップします。
 - **設定・マニフェストが読めない場合**: `files`・`transpilers/*`・`tests` をスキップし、`check` は設定なしの `.hozo` 言語検査へフォールバックします。
-- **一部トランスパイラ・プラグイン実装が未実装の場合**: 一時ディレクトリ上で空応答の代役 WASM（`main/internal/fakeplugin`）に差し替え、実装済みトランスパイラの `check` / `transpilers/<名前>` / 揃った単位の `transpilers/all` を実行します。
+- **一部トランスパイラ・プラグイン実装が未実装の場合**: 一時ディレクトリ上で空応答の代役 WASM（`tests/standin`）に差し替え、実装済みトランスパイラの `check` / `transpilers/<名前>` / 揃った単位の `transpilers/all` を実行します。
 
 ## サンプルの一覧
 
