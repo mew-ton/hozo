@@ -448,6 +448,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
+    exported: boolean;
     type: Type;
   }
 

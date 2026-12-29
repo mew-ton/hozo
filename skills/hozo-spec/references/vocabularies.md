@@ -102,14 +102,15 @@
 見た目やレイアウトは Hozo の外に置き、「状態・ユーザー操作・描画結果テストハーネス」を記述する。
 
 - **型**: `ui.Semantic`（`ambient scalar`）、`ui.Simulate`（`ambient scalar`）、`ui.Loading` + `ui.LoadingState`（`Pending` / `Completed` / `Error` の 3 段階）
+- **コンポーネント定義**: `@ui.component(uses?: Semantic[])`（`for ambient`）: 要件から設計する UI パーツを `export ambient` や画面ローカル `ambient` へ宣言する
 - **入口（`@entry`）**: `@ui.onLoad`, `@ui.onClick(target)`, `@ui.onSubmit(target)`
 - **1 デコレータ 1 責務**:
   - `@ui.async(loading)`: 実行前後で `ui.Loading` 状態を `Pending` → `Completed` / `Error` へ反映（例外は捕捉せず素通り）
   - `@ui.effectAfter(...targets)`: 正常終了後のみ実行する効果
-  - `@ui.simulate(view)`（`@repeatable`）: 操作前・進行中・操作後に検証する描画シミュレーション関数
+  - `@ui.simulate(view)`（`@repeatable`）: 操作前・進行中・操作後に検証する描画シミュレーション関数（`@ui.onLoad` に並べることでページ構成を表現）
   - `@ui.at(target)`（`for field`）: View Model フィールドと `ui.Semantic` 要素の紐づけ
-- **描画シミュレーション関数**: `ui.render(target)`, `ui.renderModel(v)`, `ui.renderBusy()`, `ui.renderError()`, `ui.renderHidden()`, `ui.from(v)`, `ui.all(items)`, `ui.busy()`, `ui.error()`, `ui.hidden()`
-- ※ 現行パーサーでは `ambient` 値をデコレータ引数へ直接渡す `any ambient of T` が未実装のため、`@ui.onClick` / `@ui.onSubmit` / `@ui.at` に `ambient` を渡すと `RES_REQ4` になる点に注意。
+- **描画シミュレーション関数**: `ui.render(target)`, `ui.renderWith(target, value)`（非表示は `ui.Simulate?` の `none` で表し、読み込み中・エラー表現はプロダクト側の `@ui.component` として設計する）
+- ※ 現行パーサーでは `ambient` 値をデコレータ引数へ直接渡す `any ambient of T` が未実装のため、`@ui.component(uses: ...)` / `@ui.onClick` / `@ui.onSubmit` / `@ui.at` に `ambient` を渡すと `RES_REQ4` になる点に注意。
 
 ### `browser`（ブラウザ状態・ページ）
 

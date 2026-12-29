@@ -6,19 +6,21 @@ namespace hozo.decisions.ui {
   /** 語彙のプラグイン ui の決定（1〜99 番台） */
   export classify Decision000 of never {
     /**
-     * プラットフォーム非依存の UI 設計語彙 `ui` を新設し、描画シミュレーション関数（`render*`）の配線から生成する対象はプロダクション描画コードではなく描画結果のテストハーネスとする。
+     * プラットフォーム非依存の UI 設計語彙 `ui` を新設し、要件から設計する UI コンポーネントカタログ（`@ui.component`）と、描画結果テストハーネスを生成する描画シミュレーション（`ui.render` / `ui.renderWith`）を定義する。
      *
-     * - **4 層の責務境界**: 業務・ドメイン（層 1）および UI の状態・操作・描画意味シミュレーション（層 2: `ui` 語彙）を Hozo 正本に置き、見た目・レイアウト・デザインシステム・フレームワーク描画コード（層 3）は一般論的な標準がないため Hozo の外へ逃がす。具体的な DOM / ネイティブ技術への接地とテストハーネス検証（層 4）は後段のプラットフォーム語彙・プラグインが担う。
+     * - **4 層の責務境界**: 業務・ドメイン（層 1）および UI のコンポーネント構成・状態・操作・描画意味シミュレーション（層 2: `ui` 語彙）を Hozo 正本に置き、見た目（色・余白・タイポグラフィ）・レイアウト配置・フレームワーク描画実装（層 3）は Hozo の外へ逃がす。具体的な DOM / ネイティブ技術への接地とテストハーネス検証（層 4）は後段のプラットフォーム語彙・プラグインが担う。
+     * - **要件から設計する UI コンポーネント（`@ui.component`）と Atomic Design との関係**: 語彙 `ui` 自身は Card や Badge といった汎用パーツ集を持たず、各プロダクトが要件（`@prd.satisfies`）から導いたデザインシステムのパーツ（例: `BoardCanvas`、`BezierConnector`、`PrimaryButton`、`SkeletonWorkspace`）を `export ambient <名前>: ui.Semantic;`（決定 LANG_ADR456）または画面ローカルの `ambient` として宣言し、`@ui.component`（他パーツを合成・具体化する場合は `@ui.component(uses: [...])`）を付ける。Atomic Design の観点では、`uses` を持たない葉コンポーネントが Atoms、他コンポーネントを合成・具体化して使うコンポーネントが Molecules 以降に対応し、さらにドメインモデリング語彙との合成側でドメインへの依存関係を重ねることで Organisms 相当も機械的に分類できる（Atomic Design v1 の用語自体は `ui` 語彙へ焼き付けず、ドメイン判定も `ui` 語彙単独では行わない）。将来は `@figma` 等のデザインツール語彙や Web 接地（`@html.byRole` 等）を同じコンポーネント `ambient` へ重ねられる。
      * - **依存の逆転（`ui.Semantic`）**: `ui` は描画結果や操作対象を表す抽象型 `export ambient scalar Semantic` のみを定義し、WAI-ARIA ロールや HTML 要素概念を持たない。具体のロール・要素特定は `browser`（`html`）等のプラットフォーム語彙が `extends ui.Semantic` で供給する（決定 BROWSER_ADR10）。
-     * - **View Model と描画シミュレーションの口**: View Model の各フィールドは `@ui.at(target)` で `ui.Semantic` 要素へ紐づけ、描画シミュレーション関数は `ui.render(target: Semantic): Simulate`、`ui.from(value: unknown): Semantic`（非 null のみ）、`ui.all(items: Semantic[]): Semantic` および標準意味 `ui.busy()` / `ui.error()` / `ui.hidden()` で期待される描画結果を宣言する（`of` と `none` は予約語のため `from` / `hidden` とし、他名前空間から `ambient` 値を読めない `RES_REQ10` と呼び出しネスト不可 `SYN_REQ3` に対応するため `export fn` および `match` アーム向けの `renderModel` / `renderBusy` / `renderError` / `renderHidden` を併置する）。
-     * - **言語仕様の整合**: `ambient` 値へのデコレータ付与と `any ambient of T` 引数（決定 LANG_ADR456 / 語彙 `browser` 側の未決: #396）がパーサーへ反映された段階で、`onClick` / `onSubmit` / `at` の引数型も `any ambient of Semantic` へ揃える。
+     * - **単一コンポーネント描画と既定描画意味の非提供**: 語彙 `ui` は読み込み中・エラー・非表示といった意味のある既定描画（`busy` / `error` / `hidden`）や並列束ね（`all`）を持たない。描画シミュレーションの口は単一コンポーネントを描く `ui.render(target: Semantic): Simulate` と、非 null の View Model を伴う `ui.renderWith(target: Semantic, value: unknown): Simulate` の 2 つのみとし、View Model の各フィールドは `@ui.at(target)` で `ui.Semantic` 要素へ紐づける。読み込み中（スケルトン・スピナー等）やエラー表示はプロダクト側の `@ui.component` として設計し、何も描画しない状態は言語標準の `none`（戻り値型 `ui.Simulate?`）で表す。常に何かを描く領域（`ui.Simulate`）と非表示になり得る領域（`ui.Simulate?`）は戻り値型で区別する。
+     * - **言語仕様の整合**: `any ambient of T` 引数（決定 LANG_ADR456 / 語彙 `browser` 側の未決: #396）がパーサーへ反映された段階で、`component` / `onClick` / `onSubmit` / `at` の引数型も `any ambient of Semantic` 系へ揃える。
      *
-     * @adr.context 「関数がどう見た目に反映されるか」を Hozo で表現しようとすると、レンダリング関数の実装自体は React・Vue・Flutter・Vanilla DOM 等のフレームワークごとに異なり一意に定義できない。一方、独自の抽象 UI パーツ体系（カード・カラム等）にも一般論的な標準がない。描画配線から生成するものをプロダクション描画コードではなく描画結果のテストハーネスと位置づけ、かつ `ui.Semantic` の具体化をプラットフォーム語彙側へ委ねれば、フレームワークとビジュアルの自由度を保ったまま出し分け・表示漏れを機械検証できる。
-     * @adr.consequence ゼロからの UI 設計段階では DOM 構成やフレームワークを意識せずに `ui` 語彙だけで仕様を書け、実装・テスト段階で `browser`（`html`）等のプラットフォーム語彙を重ねて描画結果のテストハーネスを生成できる。プロダクションの見た目・レイアウトは完全に外（デザインツール・フレームワーク実装）の責務として分離される。
+     * @adr.context 「関数がどう見た目に反映されるか」を Hozo で表現しようとすると、レンダリング実装やレイアウト自体はフレームワークごとに異なり一意に定義できない。一方で、WAI-ARIA の `byRole` 等だけではボードやベジエ曲線コネクタのようなプロダクト固有の UI パーツを設計できず、また語彙側が `busy` / `error` / `hidden` といった既定の描画意味を勝手に提示するとプロダクト固有のデザイン設計や「出力を推論しない」原則と衝突する。描画配線から生成するものを描画結果テストハーネスと位置づけ、プロダクト自身が要件から `@ui.component` としてパーツを設計し、単一コンポーネント描画（`ui.render` / `ui.renderWith`）と `none`（`ui.Simulate?`）だけで表現すれば、見た目とフレームワークの自由度を保ったまま要件・デザインシステム・操作・表示検証を一貫して機械検証できる。
+     * @adr.consequence ゼロからの UI 設計段階で要件から必要な UI コンポーネントカタログを `export ambient` ＋ `@ui.component` で立ち上げ、画面や操作を作りながら増減できる。読み込み中やエラー表現もプロダクト固有のパーツとして設計され、将来は `@figma` やプラットフォーム接地（`@html.byRole` 等）をパーツ定義側へ重ねられる。プロダクションの見た目・レイアウト・描画コードは完全に外の責務として分離される。
      * @adr.alternative 描画関数の配線から React / HTML 等のプロダクション描画コードを生成する: レンダリング方式がフレームワークに強く依存し、Hozo コアのフレームワーク非依存原則と衝突する
-     * @adr.alternative カード・2 カラム・バッジ等の独自抽象 UI パーツ体系を `ui` 語彙に定義する: 一般論的な標準が存在せず、独自 UI DSL の維持コストとデザイン制約の肥大化を招く
-     * @adr.alternative WAI-ARIA ロール語彙を `plugins/ui` 側へ直接組み込む: `ui` 語彙が Web 固有概念に依存し、モバイル・デスクトップ等の他プラットフォームへ展開しにくくなる
-     * @adr.alternative `ui.from` の引数を `unknown?`（`none` 許容）にする: 描画すべき状態で誤って未設定の View Model を渡しても型エラーで検出できなくなる
+     * @adr.alternative カード・2 カラム・バッジ等の独自標準 UI パーツ体系や `busy` / `error` / `hidden` の既定描画意味を `ui` 語彙に組み込む: 一般論的な標準が存在せず、プロダクト固有のデザイン表現と衝突し、テストハーネス側の暗黙推論を招く
+     * @adr.alternative `ui.all([...])` で複数コンポーネントをその場で並列束ねして `ui.render` へ渡せるようにする: 構造的な合成（`@ui.component(uses: [...])`）と独立領域の重ね合わせ（別 `render*` 分離）の境界が曖昧になり、1 つの `classify` へ状態が直積で爆発しやすい
+     * @adr.alternative WAI-ARIA ロール語彙を `plugins/ui` 側へ直接組み込む: `ui` 語彙が Web 固有概念に依存し、キャンバス部品やモバイル・デスクトップ等の他プラットフォームへ展開しにくくなる
+     * @adr.alternative `ui.renderWith` の View Model 引数を `unknown?`（`none` 許容）にする: 描画すべき状態で誤って未設定の View Model を渡しても型エラーで検出できなくなる
      */
     @adr.accepted
     UI_ADR1;
@@ -42,16 +44,18 @@ namespace hozo.decisions.ui {
     UI_ADR2;
 
     /**
-     * ユーザーアクションはユーザー自身の操作を表す動詞的な名前と具体的なイベントデコレータ（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit`）で宣言し、影響範囲の描画シミュレーション（`@ui.simulate`）および副作用（`@ui.effectAfter`）を 1 デコレータ 1 責務で分離する。
+     * ユーザーアクションはユーザー自身の操作を表す動詞的な名前と具体的なイベントデコレータ（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit`）で宣言し、影響範囲の描画シミュレーション（`@ui.simulate`）および副作用（`@ui.effectAfter`）を 1 デコレータ 1 責務で分離する。ページ全体の描画設計は、部品・領域ごとの `render*` を `@ui.onLoad` の `@ui.simulate` として並べることで表現する。
      *
-     * - **動詞的命名と具体的なイベント種別**: ユーザーアクション `fn` は `onPack` のようなハンドラ名ではなくユーザー自身の行為を表す動詞的な名前（`visitCatalog` / `clickReload` / `submitContact` / `clickCancel` 等）とし、曖昧な `@ui.onAction` ではなく `@ui.onLoad`・`@ui.onClick(target)`・`@ui.onSubmit(target)` のように操作種別が分かる `@entry` デコレータを用いる。
+     * - **動詞的命名とコンポーネント紐づけ**: ユーザーアクション `fn` は `onPack` のようなハンドラ名ではなくユーザー自身の行為を表す動詞的な名前（`visitCatalog` / `clickReload` / `submitContact` / `clickCancel` 等）とし、曖昧な `@ui.onAction` ではなく `@ui.onLoad`・`@ui.onClick(target)`・`@ui.onSubmit(target)` のように操作種別が分かる `@entry` デコレータを用いる。`target` には要件から設計した UI コンポーネント（`@ui.component` な `export ambient` または画面ローカル `ambient`）を指定する。
+     * - **部品ごとの `render*` と `@ui.onLoad` によるページ設計**: ページ全体を一枚岩の `renderPage()` に詰め込まず、独立して変化する部品・領域ごとに単一コンポーネントを描く `render*(): ui.Simulate` / `ui.Simulate?` を定義する。ページを開いたときの入口（`@ui.onLoad`）にそのページで表示したい部品群の `@ui.simulate(render*)` を並べることでページ設計を表現し、個別操作（`@ui.onClick` / `@ui.onSubmit`）には影響範囲の `@ui.simulate(render*)` のみを並べる。
      * - **1 デコレータ 1 責務とステートマシン**: 状態遷移のステートマシンは Hozo 標準の `effect fn ... : effects <分類> as A -> B;` で定義する。イベントデコレータに描画対象や副作用を詰め込まず、影響範囲の描画関数は `@ui.simulate(render*)`、操作後の状態遷移・更新副作用は `@ui.effectAfter(...targets)` として分離する。純粋な UI 操作（モーダルを閉じる等）では `@ui.effectAfter` が副作用を運ぶため、関数本体を省略できる。
      * - **操作可否の表現**: 画面のステップ切替やモーダル開閉に伴う操作可否は専用の `@ui.when` デコレータを新設せず、Hozo のステートマシン（遷移 `effect` の遷移元状態と各状態に対応する描画関数）で表現する。
      *
-     * @adr.context 1 つのイベントデコレータに URL パス・描画シミュレーション・状態遷移を詰め込むと引数の意味が読めなくなり、他プラットフォーム語彙（`@browser.onOpen`・`@html.onClick` 等）とも合成できなくなる。また「ダイアログを開く」のようなシステム側動作をユーザーアクション名にすると、ユーザー操作とシステム副作用の境界が曖昧になり多重定義を招く。
-     * @adr.consequence 最上位の業務フロー・ユースケースからユーザーアクション・ステートマシン遷移・影響範囲の描画シミュレーションまでが一貫した責務分離で繋がり、純粋 UI 操作のボイラープレート本体も省ける。
+     * @adr.context 1 つのイベントデコレータに URL パス・描画シミュレーション・状態遷移を詰め込むと引数の意味が読めなくなり、他プラットフォーム語彙（`@browser.onOpen`・`@html.onClick` 等）とも合成できなくなる。またページ全体を 1 つの `renderPage()` に押し込めると、ベース表示・ドロワー・オーバーレイ・通知バナー等の直交状態が掛け算で爆発し、レイアウト配置まで仕様へ持ち込む誘惑が生じる。
+     * @adr.consequence 最上位の業務フロー・ユースケースからユーザーアクション・ステートマシン遷移・部品ごとの描画シミュレーション・ページ構成までが一貫した責務分離で繋がり、レイアウトを仕様の外に保ったままページ設計と純粋 UI 操作を簡潔に書ける。
      * @adr.alternative 汎用イベント `@ui.onAction` と状態前提 `@ui.when(...cases)` を導入する: イベント種別が曖昧になり、Hozo 本来のステートマシン（`effect` 遷移）と状態前提が二重管理になる
      * @adr.alternative `@ui.onClick(target, renderFn, effectFn)` のように 1 つのデコレータへ描画対象と副作用をまとめる: 位置引数の意味が直感的に読めず、複数影響範囲や複数副作用との合成が硬直化する
+     * @adr.alternative ページ全体を 1 つの巨大な `renderPage()` と直積の `classify` で表現する: 独立したドロワー・オーバーレイ・バナーの状態が掛け算で爆発し、ページレイアウトの箱を無理に仕様へ持ち込むことになる
      * @adr.alternative 独自の `@ui.transition(Classify, From, To)` デコレータを新設する: Hozo 既存の遷移構文（`effect fn: effects <分類> as A -> B`）と重複し、デコレータ引数で `any classify` を扱えない言語規則とも反する
      */
     @adr.accepted
