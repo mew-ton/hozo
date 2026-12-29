@@ -9,7 +9,7 @@
 //!
 //! メッセージの文面は、仕様が決めていないので、比べない。
 //!
-//! 宣言の木の形（`plugins/language/spec/grammar.hozo` の生成規則の写し）は、要求のケースでなく、`cases/trees.rs` の、op `trees` のテスト
+//! 宣言の木の形（`plugins/language/spec/grammar.hozo` の生成規則の写し）は、要求のケースでなく、`cases/trees/` の、op `trees` のテスト
 //! （`#[test]` の関数）が確かめる。木の形の持ち主は、`ambient` の型 `Tree` を実装する、クレートの型（決定 ANALYZER_ADR16）。
 
 mod cases;
