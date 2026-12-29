@@ -1,0 +1,34 @@
+# TypeScript のランタイム（plugins/ts/runtime）と、ベース ts の期待出力の型の検査。plugins/ts が変わったときだけ走る。
+name: ci__ts
+on:
+  push:
+    branches: [main]
+    paths: ["plugins/ts/**", ".github/workflows/ci__ts.yml"]
+  pull_request:
+    paths: ["plugins/ts/**", ".github/workflows/ci__ts.yml"]
+concurrency:
+  group: ci__ts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/ts/runtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # サポート中の最も古い LTS（Temporal を持たない）で、型の検査とテスト
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plugins/ts/runtime/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      # Temporal を持つ LTS で、ブラウザ向けの日時のテスト
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm test
+      - run: npm run test:temporal
