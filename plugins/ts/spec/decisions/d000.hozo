@@ -1,0 +1,40 @@
+// 基底のトランスパイラ ts の決定の記録（1〜99 番台）。名前空間 hozo.decisions.ts。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.ts {
+  /** 基底のトランスパイラ ts の決定（1〜99 番台） */
+  export classify Decision000 of never {
+    /**
+     * 基底 `ts` は、値を TypeScript の素のオブジェクトと値で持ち、scalar は印を付けた型、union は選択肢の名前 `kind` を持つオブジェクト（選択肢がすべてリテラルの型なら、リテラルの型の和）にする。
+     *
+     * - **model**: `interface`。リテラルの型のフィールドもプロパティに持つ。
+     * - **scalar**: 元のコア型に、FQN の印を足した型（`$rt.Scalar<string, "shop.Email">`）。値は `Email.of(…)` で作る。
+     * - **union**: 選択肢がすべてリテラルの型なら `"error" | "warning"`。ほかは `{ kind: "<選択肢>"; value: <値> }`（リテラルの型の選択肢は `{ kind: "<選択肢>" }`）。
+     *
+     * @adr.context TypeScript の型は構造で比べるので、何もしなければ、scalar と元の型、同じ型の二つの union の選択肢を、型で区別できない。
+     *   仕様は、同じ型の選択肢を名前で分けてよい（JSON に出ない union）ので、値そのものから選択肢を決められない union がある。
+     * @adr.consequence 値は JSON と近い素のオブジェクトのままで、画面の状態や `structuredClone` にそのまま使える。選択肢がすべてリテラルの union に、値を持つ選択肢を足すと、その union の形が変わる。
+     *   別の model どうしは、同じ形なら TypeScript の型で区別されない（区別は、仕様の検査が受け持つ）。
+     * @adr.alternative 型ごとにクラスを出す: 値を JSON や画面の状態に渡すたびに写し替えが要り、利用者の書く量が増える
+     * @adr.alternative どの union も `kind` を持つ形にそろえる: いちばんよく使う、リテラルだけの union（画面の状態の種類など）を書く量が増える
+     * @adr.alternative JSON から読める union は、すべて素の値にする: model の選択肢を、プロパティの有無で推し量ることになる
+     * @adr.alternative model にも印を付ける: オブジェクトのリテラルで値を作れなくなる
+     */
+    @adr.proposed
+    TS_ADR1;
+
+    /**
+     * 基底 `ts` は、`int` と `float` をどちらも `number` で持ち、JSON は `JSON.parse`（ECMAScript 2025 の、値の元の字を受け取る形）で読む。
+     *
+     * @adr.context `int` は 64 ビットの整数だが、JavaScript の `number` は 2^53 までしか正確に持てない。`bigint` は、`JSON.parse` が作らず、`1 + 1n` のように `number` と混ぜられない。
+     *   契約 `language.contracts.Base.JSON` は、数を倍精度で持つ言語が 2^53 を超える値を正確に読めないことを認めている。
+     * @adr.consequence 利用者は、整数を普通の `number` として書ける。2^53 を超える `int` は、丸まる。`unknown` の中の数は、元の字で持つので、丸まらない。
+     *   読み手は ECMAScript 2025 の `JSON.parse` を持つ環境（Node.js 22 以降と、今のブラウザ）に限られる。
+     * @adr.alternative `int` を `bigint` にする: JSON の読み書きにも、利用者の計算にも、変換が要る
+     * @adr.alternative ランタイムに自前の JSON の読み手を持つ: 言語標準の読み手を使う契約の方針から外れ、保守する量が増える
+     */
+    @adr.proposed
+    TS_ADR2;
+  }
+}
