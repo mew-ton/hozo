@@ -1,0 +1,16 @@
+namespace app {
+  scalar Stamp extends datetime;
+
+  model Slot {
+    at: datetime;
+    length: duration;
+    day: date;
+    start: time?;
+    stamp: Stamp;
+    place: shared.Place;
+  }
+}
+
+namespace shared {
+  model Place { name: string; }
+}

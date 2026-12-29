@@ -1,0 +1,58 @@
+namespace app {
+  scalar Id extends string;
+  scalar AdminId extends Id;
+  scalar Count extends int;
+  scalar Ratio extends float;
+  scalar Flag extends boolean;
+  scalar Stamp extends datetime;
+  scalar Wait extends duration;
+  scalar Day extends date;
+  scalar Clock extends time;
+  scalar symbol extends string;
+
+  model User {
+    id: Id;
+    name: string;
+    nick: string?;
+    tags: string[];
+    maybe: string?[];
+    born: datetime;
+    wait: duration?;
+    birthday: date;
+    alarm: Clock;
+    count: int;
+    score: float;
+    active: boolean;
+    extra: unknown;
+    home: shop.admin.Address;
+    homes: shop.admin.Address[]?;
+    type: string;
+    kind: symbol;
+    badge: app.sub.Badge;
+  }
+
+  model Public extends User {
+    override id: AdminId;
+    more: int;
+  }
+
+  model Marker { tag: "marker"; version: 2; ratio: 0.5; on: true; }
+  model Empty {}
+  model Node { value: int; next: Node?; }
+  model Attrs { [name: string]: string[]; }
+  scalar Key extends string;
+  model ByKey { [key: Key]: Node; }
+
+  exception Plain;
+  exception Invalid(reason: string, at: int?);
+  exception LimitExceeded(retryAfter: duration, message: string, home: shop.admin.Address);
+  union Errors { Plain; Invalid; }
+}
+
+namespace app.sub {
+  model Badge { label: string; }
+}
+
+namespace shop.admin {
+  model Address { city: string; }
+}

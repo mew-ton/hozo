@@ -1,0 +1,8 @@
+TS-INTERNAL	app.Broken	まだ実装していない: 形を持つ例外（app.Broken）
+TS-INTERNAL	app.lines	まだ実装していない: 状態（app.lines）
+TS-INTERNAL	app.countLines	まだ実装していない: read（app.countLines）
+TS-INTERNAL	app.dropLines	まだ実装していない: 効果（app.dropLines）
+TS-INTERNAL	app.Size	まだ実装していない: 述語で決まる分類（app.Size）
+TS-INTERNAL	app.now	まだ実装していない: ambient の値（app.now）
+TS-INTERNAL	app.Element	まだ実装していない: ambient の型（app.Element）
+TS-INTERNAL	app.run	まだ実装していない: op（app.run）

@@ -1,0 +1,11 @@
+namespace app {
+  model Item { id: string; }
+}
+
+namespace srv {
+  model Job { id: string; }
+}
+
+namespace web {
+  model Panel { job: srv.Job; }
+}
