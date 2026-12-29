@@ -12,7 +12,7 @@ namespace hozo.usecases.cli.import {
    */
   @prd.usecase.of(hozo.usecases.Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.ModelFirst, hozo.spec.Principle.ScopeByHarnessLevel)
-  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn importSpec(
     workspace: hozo.usecases.cli.Workspace,
     source: hozo.usecases.cli.ExistingSource
@@ -28,7 +28,7 @@ namespace hozo.usecases.cli.import {
    */
   @prd.usecase.of(hozo.usecases.Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)
-  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn analyzeSpec(
     workspace: hozo.usecases.cli.Workspace,
     spec: hozo.usecases.cli.ImportedSpec

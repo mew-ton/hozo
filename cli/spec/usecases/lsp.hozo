@@ -11,6 +11,6 @@ namespace hozo.usecases.cli.lsp {
    */
   @prd.usecase.of(hozo.usecases.Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.ModelFirst)
-  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn serveLanguage(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.Session;
 }

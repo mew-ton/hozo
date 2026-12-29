@@ -1,12 +1,12 @@
-// 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定の記録（PLUGINHOST_ADR1〜PLUGINHOST_ADR3）。名前空間 hozo.decisions.plugin_host。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定の記録（PLUGINHOST_ADR1・PLUGINHOST_ADR2）。名前空間 hozo.decisions.plugin_host。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.plugin_host {
-  /** 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定。PLUGINHOST_ADR1〜PLUGINHOST_ADR3 */
+  /** 作り直す hozoc の、プラグインの実行（apps/plugin-host）の決定。PLUGINHOST_ADR1・PLUGINHOST_ADR2 */
   export classify Decision000 of never {
     /**
-     * `apps/plugin-host` は、プラグインとのやり取りだけを持ち、入口は op `hozo.plugin_host.ask` 一つにする。
+     * `apps/plugin-host` は、プラグインとのやり取りだけを持ち、入口は `read`/`emit` 用の `hozo.plugin_host.ask` と、`coverage` 用の `hozo.plugin_host.covered` の二つにする。
      *
      * | 仕事 | 持つツール |
      * |---|---|
@@ -14,15 +14,16 @@ namespace hozo.decisions.plugin_host {
      * | マニフェストを読む | `apps/config` |
      * | `emit` の要求（`View`）を組み立てる、応答のファイルの置き場と重なりとテストの対応表の検査 | `apps/transpile` |
      *
-     * `ask` は、`emit` の要求を、`read` を送る前に受け取る。
+     * - `ask` は、`emit` の要求を、`read` を送る前に受け取る。
+     * - リクエスト `coverage` は、`emit` の応答のテスト対応表から要求が決まるため `ask` と同時には受け取れず、別入口 `covered` で送る。
      *
      * @adr.context 決定 REPO_ADR140 は、ツール `plugin-host` と `transpile` を分けるが、境を決めていない。応答のファイルの
      *   置き場の検査には、単位の出力先が要る。`read` が error を返したら `emit` を送らない決まり（`hozo.language.PluginProtocol.VocabularyPlugin`）は、
-     *   二つのリクエストにまたがる。
-     * @adr.consequence プラグインの実行は、出力の単位を知らずに確かめられる。送る順の決まりが、一つの op で閉じる。`read` が error を
-     *   返す実行でも、`emit` の要求を組み立てる手間がかかる。
+     *   二つのリクエストにまたがる。一方、`coverage` の要求（実行された行を知りたいファイル）は `emit` の応答のテスト対応表から決まる。
+     * @adr.consequence プラグインの実行は、出力の単位もテスト対応表の読み方も知らずに確かめられる。`read` と `emit` を送る順の決まりは `ask` で閉じ、`read` が error を
+     *   返す実行でも `emit` の要求を組み立てる手間がかかる。
      * @adr.alternative `read` と `emit` を、別の op にする: 送る順の決まりと、同じ診断をまとめる処理を、呼ぶ側ごとに書くことになる
-     * @adr.alternative 応答のファイルの検査も `apps/plugin-host` が持つ: 単位と出力先の決まりが、二つのツールに分かれる
+     * @adr.alternative 応答のファイルの検査や、応答から `coverage` の要求を作る仕事も `apps/plugin-host` が持つ: 単位と出力先の決まりやテスト対応表の読み方が `apps/plugin-host` に入る
      */
     @adr.accepted
     PLUGINHOST_ADR1;
@@ -42,16 +43,5 @@ namespace hozo.decisions.plugin_host {
      */
     @adr.accepted
     PLUGINHOST_ADR2;
-
-    /**
-     * リクエスト `coverage` は、op `ask` とは別の入口 `hozo.plugin_host.covered` で送る。
-     *
-     * @adr.context `coverage` の要求（実行された行を知りたいファイル）は、`emit` の応答の、テストの対応表から決まる。op `ask` は、
-     *   `emit` の要求を、`read` を送る前に受け取る（決定 PLUGINHOST_ADR1）ので、`coverage` の要求を、一緒には受け取れない。
-     * @adr.consequence 入口は、二つになる。`read` と `emit` を送る順の決まりは、`ask` で閉じたまま。
-     * @adr.alternative `ask` に、応答から `coverage` の要求を作る仕事を持たせる: テストの対応表を読むことが、`apps/plugin-host` に入る
-     */
-    @adr.proposed
-    PLUGINHOST_ADR3;
   }
 }

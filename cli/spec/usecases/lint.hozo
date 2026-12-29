@@ -12,6 +12,6 @@ namespace hozo.usecases.cli.lint {
    */
   @prd.usecase.of(hozo.usecases.Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.CompletenessAndHarness, hozo.spec.Principle.ScopeByHarnessLevel)
-  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn lintSpec(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.Diagnostics;
 }

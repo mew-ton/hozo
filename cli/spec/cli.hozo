@@ -3,10 +3,9 @@
  *
  * - OS（ファイル、標準出力、終了コード）に触れるのは、このプロジェクトだけ（決定 REPO_ADR166）。
  * - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の契約 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
- * - プロジェクトのルートは、作業ディレクトリ。読む側の設定のファイルは、作業ディレクトリの `hozo.toml` だけ: 親のディレクトリは、探さず、
- *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。別のプロジェクトの `hozo.toml` は、設定の `projects` を、たどって読む
- *   （`Requirement.CLI_REQ14`）。
- * - 表示の形式は、text だけ（`main/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
+ * - プロジェクトのルートは、作業ディレクトリ。読む側の設定のファイルは、作業ディレクトリの `hozo.toml`（親探索・`--config`・
+ *   `HOZO_CONFIG` は未実装）。別のプロジェクトの `hozo.toml` は、設定の `projects` を、たどって読む（`Requirement.CLI_REQ14`）。
+ * - 表示の形式は、`--format` で `text`（既定）または `json` を選ぶ（`Requirement.CLI_REQ27`）。
  */
 namespace hozo.cli {
   /** 要求: コマンドラインが、満たし続けること */
@@ -22,7 +21,7 @@ namespace hozo.cli {
      *   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい。
      * - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
      * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない。
-     * - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR16）。
+     * - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`）。
      * - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
      *   続けて並べる（配線 `selection`）。
      * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
@@ -37,7 +36,7 @@ namespace hozo.cli {
     CLI_REQ11;
 
     /**
-     * 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20、CLI_ADR22）。
+     * 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20）。
      * `main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行と、64 の行の `UnknownNamespace` を持つ。
      * 表の上の行が、先。
      *

@@ -3,7 +3,7 @@
 // plugins/cli/clivocab）。このファイルは、配らない: 語彙のファイル（plugins/cli/spec/cli.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 cli を使うプロジェクトは、読まない。
 //
-// 番号は、CLI_REQ1 から、コマンドライン（cli/spec/cli.hozo）の要求と分け合う（決定 CLI_ADR5）: 語彙を実装するトランスパイラが満たす契約（plugins/cli/spec/cli.hozo の分類 cli.contracts.Run）の
+// 番号は、CLI_REQ1 から、コマンドライン（cli/spec/cli.hozo）の要求と分け合う（決定 REPO_ADR127）: 語彙を実装するトランスパイラが満たす契約（plugins/cli/spec/cli.hozo の分類 cli.contracts.Run）の
 // ケースは、中身を言う名前で、番号を持たない（決定 CLI_ADR1）。
 //
 // plugins/cli/hozo.toml の単位が、go-design で、要求ごとの、テストの枠（plugins/cli/internal/spec/clitest の Requirements と
