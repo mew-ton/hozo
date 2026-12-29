@@ -11,7 +11,7 @@ namespace hozo.tsbase {
      * | IR | TypeScript |
      * |---|---|
      * | `string` / `boolean` / `int` / `float` | `string` / `boolean` / `number` / `number`（決定 TS_ADR2） |
-     * | `datetime` / `duration` / `date` / `time` | `$rt.DateTime` / `$rt.Duration` / `$rt.Date` / `$rt.Time`。それぞれ、ECMAScript の `Temporal.ZonedDateTime`（時刻帯は、時差だけのもの）/ `Temporal.Duration` / `Temporal.PlainDate` / `Temporal.PlainTime` の別名 |
+     * | `datetime` / `duration` / `date` / `time` | 対象（Output.TS_REQ8）が `"browser"` なら、ECMAScript の `Temporal` の型 `$rt.Temporal.ZonedDateTime`（時刻帯は、時差だけのもの）/ `$rt.Temporal.Duration` / `$rt.Temporal.PlainDate` / `$rt.Temporal.PlainTime`（`$rt.Temporal` は、組み込みの `Temporal`）。ほかの対象では、ランタイムの型 `$rt.DateTime` / `$rt.Duration` / `$rt.Date` / `$rt.Time`（`Temporal` を持たない Node.js の LTS があるため） |
      * | `unknown`（`plugins/language/spec/types.hozo`「型の種類」の「unknown」） | `$rt.Unknown` |
      * | `optional(T)` | model のフィールドと例外の引数では、省略できるプロパティ（`note?: T`）。ほかの位置では `T \| undefined`（配列の要素なら `(T \| undefined)[]`） |
      * | `array(T)` | `T[]` |
@@ -124,7 +124,7 @@ namespace hozo.tsbase {
      * - 一つ目の引数は、型の FQN（読めない値の誤りの文に出る）。
      * - scalar の値は、定数のメソッド `of` で作る（`Email.of("a@example.com")`）。`of` は、値を確かめない。
      * - model と union のプロパティは、関数で包む: 輪になる型と、`import` が輪になる名前空間でも、定数を使う時には、相手の定数ができている。
-     * - 型の書き方は、Types.TS_REQ6 の表を、定数に写したもの: コア型は `$rt.<コア型の名前>`（`$rt.int`、`$rt.datetime`）、`optional(T)` は `$rt.optional`、
+     * - 型の書き方は、Types.TS_REQ6 の表を、定数に写したもの: コア型は `$rt.<コア型の名前>`（`$rt.int`、`$rt.datetime`。対象が `"browser"` の日時の四つは `$rt.temporal.<コア型の名前>`）、`optional(T)` は `$rt.optional`、
      *   `array(T)` は `$rt.array`、リテラルの型は `$rt.literal`、別の名前空間の型は `$<M>.<名前>`。
      * - union の定数は、Types.TS_REQ6 の「union」の三つの形ごとに、`$rt.literals`（二つ目の引数は、リテラルの値の、選択肢の順の並び）、
      *   `$rt.marked`（二つ目の引数は、印のキー、三つ目は、選択肢の model の定数の並び）、`$rt.union`。

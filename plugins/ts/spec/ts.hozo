@@ -114,15 +114,20 @@ namespace hozo.tsbase {
      * - 仕様の中身（付いているデコレータなど）からは、対象を決めない（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
      * - ベースが `language_options` で読む鍵は `target` だけで、値は `"node"` か `"browser"`。それ以外の鍵か値を持つマニフェストのトランスパイラが
      *   単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/spec/plugin-protocol.hozo`「起動」）。
-     * - 単位のアドオンが、違う `target` を書いている設定は、`Output.TS_REQ9`（単位の対象は、一つ）が拒否する。
+     * - 単位のアドオンが、違う `target` を書いている設定は、`Output.TS_REQ9`（対象は、食い違わない）が拒否する。
+     * - 別の名前空間 M の型を使うとき、M の型の定義元（Output.TS_REQ2）の単位の対象は、U と同じか、両方でなければならない。そうでない設定は、
+     *   `Output.TS_REQ9` が拒否する（Node.js 向けの単位が、ブラウザ向けの単位の型を使うと、Node.js にない機能を使うことがある）。
      */
     TS_REQ8;
 
     /**
-     * 単位の対象は、一つ。
+     * 対象は、食い違わない。
      *
-     * 単位の `ts` のアドオンのうち、二つが、違う `target`（Output.TS_REQ8）を宣言している設定は、拒否する（`ts-cli` の `"node"` と、画面の語彙の
-     * アドオンの `"browser"` を、一つの単位に並べる）。直すのは、設定: 対象ごとに、単位を分ける。
+     * 次の設定は、拒否する。直すのは、設定: 対象ごとに、単位を分ける。
+     *
+     * - 単位の `ts` のアドオンのうち、二つが、違う `target`（Output.TS_REQ8）を宣言している（`ts-cli` の `"node"` と、画面の語彙のアドオンの
+     *   `"browser"` を、一つの単位に並べる）。
+     * - 単位 U が使う、別の名前空間の型の定義元の単位の対象が、U と違い、両方でもない。
      */
     TS_REQ9;
   }
@@ -140,7 +145,7 @@ namespace hozo.tsbase {
   @error(Output.TS_REQ5)
   exception UnknownOption;
 
-  /** メッセージに、食い違う二つのトランスパイラと、その target を示す。位置なし */
+  /** メッセージに、食い違う二つのトランスパイラと、その target（型の定義元なら、二つの単位と、その対象）を示す。位置なし */
   @prd.satisfies(Output.TS_REQ9)
   @error(Output.TS_REQ9)
   exception TargetConflict;

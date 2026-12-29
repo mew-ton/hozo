@@ -10,10 +10,12 @@ namespace hozo.decisions.ts {
      *
      * @adr.context 言語の基底は、その言語の利用者が、生成したコードを自分のコードとして読み書きする。ほかの言語や IR に合わせた形は、利用者に、その言語にない書き方を強いる。
      * @adr.consequence union は、選択肢がすべてリテラルなら `"error" | "warning"`、印で見分ける model の和ならその和、ほかは `kind` を持つオブジェクトの和と、形が三つに分かれる。
-     *   日時は ECMAScript の `Temporal` の型で持つ（Baseline に入ったのは 2026 年 12 月）。Baseline に入っていない環境では、利用者が polyfill を入れる。
+     *   日時は、ブラウザ向けでは ECMAScript の `Temporal` の型、Node.js 向けと両方向けでは、ランタイムの型と、対象によって型が変わる（`Temporal` は、Node.js の LTS のうち 26 にしかない）。
+     *   そのため、対象の違う単位の型は、互いに使えない（両方向けの型は、どちらからも使える）。
      *   選択肢を足すと、union の形が変わることがある。別の model どうしは、同じ形なら TypeScript の型で区別されない（区別は、仕様の検査が受け持つ）。
      * @adr.alternative どの union も `kind` を持つ形にそろえる: 決まりは一つで済むが、いちばんよく使う、リテラルだけの union を、TypeScript らしくない形で書かせる
      * @adr.alternative 対象を利用者の設定で選ぶ: どの語彙を使うかで、対象は決まっている。利用者に、同じことを二度書かせる
+     * @adr.alternative どの対象でも日時を `Temporal` にし、持たない環境では利用者が polyfill を入れる: 利用者に、対象の基準にない機能を補わせる
      * @adr.alternative 型ごとにクラスを出す: 値を JSON や画面の状態に渡すたびに写し替えが要る
      * @adr.alternative model にも印を付ける: オブジェクトのリテラルで値を作れなくなる
      */
