@@ -20,8 +20,8 @@ namespace hozo.tsbase {
      *
      * 出力 (U, N) に、どの宣言を出すかは、契約 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。
      * この段で TypeScript の形を持つのは、N の model、scalar、union（`arms`）、exception（Types.TS_REQ6）と、その JSON の読み書き
-     * （Types.TS_REQ7）。それ以外の対象（op、`read`、効果、状態、述語で決まる分類、シーム、本体のあるデコレータ、`ambient` の型と値、`bind`、
-     * 別のプロジェクトから読んだ宣言を持つ出力）を持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     * （Types.TS_REQ7）。それ以外の対象（op、`read`、効果、状態、述語で決まる分類、`ambient` の型と値、形と本体を持つ例外）を持つ出力と、
+     * 別のプロジェクトから読んだ宣言を持つか使う出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
      * 当て推量で出すと、仕様と出力が、黙って離れる。
      */
     TS_REQ1;
@@ -55,7 +55,7 @@ namespace hozo.tsbase {
      *   出力のディレクトリ（`Program.projects[i].dir`、`Program.vocabularyOwners[i].dir` とつないだもの）からの相対パス。複製はしない。
      * - **アドオンのファイル**: `ts` にアドオンするトランスパイラは、N のディレクトリに、トランスパイラの名前に `.ts` を付けたファイル一つを置く
      *   （`ts-http` なら `ts-http.ts`）。N の名前は `./types.js` から引く。ベースの名前と置き場の求め方は、Go のパッケージ `plugins/ts/tslang`
-     *   （この仕様の、名前と置き場と型の書き方の規則の写し。ベースも、同じ関数を呼ぶ）。
+     *   （この仕様の、名前と置き場と対象の規則の写し。ベースも、同じ関数を呼ぶ）。
      * - **整形**: 字下げは空白二つ、文字列は `"`、文の終わりは `;`。宣言の間は一行空ける。ベースは、整形の道具を呼ばない。
      */
     TS_REQ2;

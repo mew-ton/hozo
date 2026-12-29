@@ -1,0 +1,2 @@
+TS_REQ9		1 番目の [[emit]] の、トランスパイラ ts-node の target "node" と、トランスパイラ ts-web の target "browser" が、食い違う。対象ごとに、単位を分ける
+TS_REQ9		2 番目の [[emit]]（対象 browser）の名前空間 web が、名前空間 srv の型を使うが、その定義元の 3 番目の [[emit]] の対象は node。対象ごとに、単位を分ける

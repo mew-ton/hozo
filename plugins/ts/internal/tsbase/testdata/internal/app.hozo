@@ -1,0 +1,17 @@
+namespace app {
+  model Body { note: string; }
+  exception Broken(note: string): Body {
+    return { note: note };
+  }
+
+  state lines: list<string>;
+  read fn countLines(): int reads lines;
+  effect fn dropLines(): effects lines.delete;
+
+  classify Size of int { Big; Small; }
+
+  ambient now: datetime;
+  ambient scalar Element;
+
+  fn run(x: string): string;
+}

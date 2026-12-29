@@ -1,0 +1,12 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "app"
+transpilers = ["ts", "ts-web"]
+out         = "gen/app"
+
+[[emit]]
+namespace   = "shared"
+transpilers = ["ts"]
+out         = "gen/shared"

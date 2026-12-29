@@ -1,0 +1,9 @@
+[[emit]]
+namespace   = "app"
+transpilers = ["ts"]
+out         = "gen/app"
+
+[[emit]]
+namespace   = "shop.admin"
+transpilers = ["ts"]
+out         = "gen/shop/admin"

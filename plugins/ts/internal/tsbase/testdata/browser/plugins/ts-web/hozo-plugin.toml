@@ -1,0 +1,11 @@
+name     = "ts-web"
+wasm     = "plugin.wasm"
+protocol = "0.44"
+
+[[transpiler]]
+name     = "ts-web"
+language = "ts"
+requires = ["ts"]
+
+[transpiler.language_options]
+target = "browser"

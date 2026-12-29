@@ -1,0 +1,7 @@
+[[emit]]
+namespace   = "app"
+transpilers = ["ts"]
+out         = "gen"
+
+[emit.options.ts]
+module = "commonjs"

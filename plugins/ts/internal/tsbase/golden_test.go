@@ -1,0 +1,29 @@
+package tsbase
+
+import (
+	"testing"
+
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+)
+
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる要求。
+var goldenFixtures = []struct {
+	name string
+	reqs []string
+}{
+	{name: "types", reqs: []string{"TS_REQ2", "TS_REQ3", "TS_REQ6", "TS_REQ7"}},
+	{name: "unions", reqs: []string{"TS_REQ6", "TS_REQ7"}},
+	{name: "browser", reqs: []string{"TS_REQ8", "TS_REQ6", "TS_REQ7"}},
+}
+
+func TestGolden(t *testing.T) {
+	for _, f := range goldenFixtures {
+		t.Run(f.name, func(t *testing.T) {
+			files, diags := emitViews(t, loadViews(t, f.name))
+			for _, d := range diags {
+				t.Errorf("診断 %s（%s）: %s", d.Code, ir.Val(d.At), d.Message)
+			}
+			compareTree(t, f.name, files)
+		})
+	}
+}

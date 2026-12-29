@@ -1,0 +1,1 @@
+TS_REQ4	app.OrderPage.Ready	app.OrderPageReady と app.OrderPage.Ready が、どちらも TypeScript の名前 OrderPageReady になる。どちらかの名前を変える

@@ -52,7 +52,7 @@ namespace hozo.tsbase {
      * | union | TypeScript | 例 |
      * |---|---|---|
      * | 選択肢が、すべてリテラルの型 | リテラルの型の和 | `"error" \| "warning"` |
-     * | 選択肢が、すべて model で、印で見分ける（契約 `language.contracts.Base.UnionJSON` の「印」） | model の型の和。印のプロパティで絞り込める | `CoreType \| ListType` |
+     * | 選択肢が、model かリテラルの型で、model の選択肢を印で見分ける（契約 `language.contracts.Base.UnionJSON` の「印」） | 選択肢の型の和。印のプロパティと `typeof` で絞り込める | `CoreType \| ListType \| "any"` |
      * | ほか | 選択肢の名前 `kind` を持つオブジェクトの和 | 下 |
      *
      * ```ts
@@ -64,7 +64,7 @@ namespace hozo.tsbase {
      *
      * - 三つ目の形では、選択肢の型がリテラルの型なら `kind` だけを持ち、ほかは `value` に、選択肢の型の値を持つ。同じ型の選択肢を名前で分ける union
      *   （`union Contact { Email: string; Phone: string; }`）も、この形で見分ける。
-     * - 並びは、選択肢の順。三つ目の形では、行の頭の `|` を、選択肢が一つでも書く。
+     * - 並びは、選択肢の順。一つ目と二つ目の形は一行に書き、三つ目の形は、選択肢ごとに一行にして、行の頭の `|` を、選択肢が一つでも書く。
      * - `variant: "set"` の union は TypeScript の型にしない（例外と効果の集合は `throws` と `effects` に展開済み）。
      *
      * ### exception
@@ -111,26 +111,29 @@ namespace hozo.tsbase {
      *
      * export const Email: $rt.ScalarCodec<Email, string> = $rt.scalar("shop.Email", $rt.string);
      *
-     * export const Attrs: $rt.Codec<Attrs> = $rt.index("shop.Attrs", $rt.string, $rt.array($rt.string));
+     * export const Attrs: $rt.Codec<Attrs> = $rt.index("shop.Attrs", () => [$rt.string, $rt.array($rt.string)]);
      *
      * export const Severity: $rt.Codec<Severity> = $rt.literals("shop.Severity", ["error", "warning"]);
      *
      * export const OrderPage: $rt.Codec<OrderPage> = $rt.union("shop.OrderPage", () => ({
      *   Ready: OrderPageReady,
-     *   Empty: OrderPageEmpty,
-     * }), $rt.byFields({ Ready: ["items"], Empty: ["since"] }));
+     *   Empty: $rt.literal("empty"),
+     * }), $rt.byFields({ Ready: ["items"] }));
      * ```
      *
      * - 一つ目の引数は、型の FQN（読めない値の誤りの文に出る）。
      * - scalar の値は、定数のメソッド `of` で作る（`Email.of("a@example.com")`）。`of` は、値を確かめない。
-     * - model と union のプロパティは、関数で包む: 輪になる型と、`import` が輪になる名前空間でも、定数を使う時には、相手の定数ができている。
+     * - 定数が引く型の定数（model のプロパティ、union の選択肢、インデックスの model のキーと値）は、関数で包む: 輪になる型と、`import` が輪になる
+     *   名前空間でも、定数を使う時には、相手の定数ができている。
      * - 型の書き方は、Types.TS_REQ6 の表を、定数に写したもの: コア型は `$rt.<コア型の名前>`（`$rt.int`、`$rt.datetime`。対象が `"browser"` の日時の四つは `$rt.temporal.<コア型の名前>`）、`optional(T)` は `$rt.optional`、
      *   `array(T)` は `$rt.array`、リテラルの型は `$rt.literal`、別の名前空間の型は `$<M>.<名前>`。
      * - union の定数は、Types.TS_REQ6 の「union」の三つの形ごとに、`$rt.literals`（二つ目の引数は、リテラルの値の、選択肢の順の並び）、
-     *   `$rt.marked`（二つ目の引数は、印のキー、三つ目は、選択肢の model の定数の並び）、`$rt.union`。
-     * - **`$rt.union` の読み方**（契約 `Base.UnionJSON`）は、ベースが仕様から決めて、三つ目の引数に書く: 印を持てば `$rt.byMark("<印のキー>")`、
-     *   固有フィールドで見分けるなら `$rt.byFields({ <選択肢>: [<固有フィールド>…] })`、JSON から読めない union は `$rt.unreadable`（書けるが、
-     *   どの JSON も読めない値）。リテラルの型の選択肢も持つ union は、オブジェクトでない JSON を、ランタイムが、リテラルの型の選択肢から決める。
+     *   `$rt.marked`（二つ目の引数は、印のキー、三つ目は、選択肢の型の定数を、選択肢の順に並べた配列を返す関数）、`$rt.union`（二つ目の引数は、
+     *   選択肢の名前から、その型の定数を引くオブジェクトを返す関数）。
+     * - **`$rt.union` の読み方**（契約 `Base.UnionJSON`）は、ベースが仕様から決めて、三つ目の引数に書く: 固有フィールドで見分けるなら
+     *   `$rt.byFields({ <model の選択肢>: [<固有フィールド>…] })`、JSON から読めない union は `$rt.unreadable`（書けるが、どの JSON も読めない値）。
+     *   印で見分ける union は、二つ目の形になる。リテラルの型の選択肢も持つ union は、オブジェクトでない JSON を、ランタイムが、リテラルの型の
+     *   選択肢から決める。
      * - **入口**は、`$rt.json.stringify(<定数>, <値>)` と `$rt.json.parse(<定数>, <文字列>)`。読めない値は `$rt.JsonError` を投げる。
      *   数でない `float`（`NaN`、無限）を書くと、`$rt.JsonError` を投げる。
      * - **何で読むか**（契約 `Base.JSON` の「読み手に任せる点」。決定 TS_ADR2）: JSON の読み手は、`JSON.parse`（ECMAScript 2025 の、値の元の字を

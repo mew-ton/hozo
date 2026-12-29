@@ -1,0 +1,19 @@
+name     = "addons"
+wasm     = "plugin.wasm"
+protocol = "0.44"
+
+[[transpiler]]
+name     = "ts-node"
+language = "ts"
+requires = ["ts"]
+
+[transpiler.language_options]
+target = "node"
+
+[[transpiler]]
+name     = "ts-web"
+language = "ts"
+requires = ["ts"]
+
+[transpiler.language_options]
+target = "browser"

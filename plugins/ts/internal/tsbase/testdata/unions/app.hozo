@@ -1,0 +1,13 @@
+namespace app {
+  union Severity { Error: "error"; Warning: "warning"; Level: 2; }
+
+  model CoreType { kind: "core"; name: string; }
+  model ListType { kind: "list"; of: string; }
+  union Type { Core: CoreType; List: ListType; Any: "any"; }
+
+  model Item { id: string; }
+  union OrderPage { Ready: { items: Item[]; }; Waiting: { since: datetime; note: string?; }; Empty: "empty"; }
+
+  union Contact { Email: string; Phone: string; }
+  union Maybe { Some: Item?; None: "none"; }
+}

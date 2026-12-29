@@ -1,0 +1,7 @@
+name     = "ts"
+wasm     = "plugin.wasm"
+protocol = "0.44"
+
+[[transpiler]]
+name     = "ts"
+language = "ts"
