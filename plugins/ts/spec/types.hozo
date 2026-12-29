@@ -19,9 +19,6 @@ namespace hozo.tsbase {
      * | `case(C, cases, of)` | `of` の型（絞り込みは TypeScript の型にしない） |
      * | リテラルの型（`plugins/language/spec/types.hozo`「リテラルの型」） | TypeScript のリテラルの型（`"core"`、`2`、`true`） |
      *
-     * N の model、scalar、union ごとに、型と同じ名前の定数（JSON の読み書きの道具。Types.TS_REQ7）を、型のすぐ後ろに出す。
-     * TypeScript は、型と値の名前を分けて持つので、二つは当たらない。
-     *
      * ### model
      *
      * ```ts
@@ -47,7 +44,6 @@ namespace hozo.tsbase {
      *
      * - 一つ目の型の引数は、`extends` をコア型までたどった先の型。二つ目は、scalar の FQN。`$rt.Scalar<B, F>` は、B に、F で区別する印を
      *   足した型: 元の型の値も、別の scalar の値も、そのままでは入らない（`plugins/language/spec/types.hozo` の、別の scalar の間は渡せない決まり）。
-     * - 値は、定数のメソッド `of` で作る（`Email.of("a@example.com")`）。`of` は、値を確かめない。
      *
      * ### union
      *
@@ -95,7 +91,8 @@ namespace hozo.tsbase {
      * JSON の読み書き。
      *
      * ベースが出した型の値は、ベースが出したものだけで、JSON に書け、JSON から読める（形の契約は `language.contracts.Base` の `JSON` と `UnionJSON`）。
-     * 読み書きの手順は、ランタイムが持つ。ベースは、型ごとに、その型の形を言う定数（`$rt.Codec<T>`）を出す。
+     * 読み書きの手順は、ランタイムが持つ。ベースは、N の model、scalar、union ごとに、その型の形を言う定数（`$rt.Codec<T>`）を、型と同じ名前で、
+     * 型のすぐ後ろに出す。TypeScript は、型と値の名前を分けて持つので、二つは当たらない。
      *
      * ```ts
      * export const Order: $rt.Codec<Order> = $rt.model("shop.Order", () => ({
@@ -118,6 +115,7 @@ namespace hozo.tsbase {
      * ```
      *
      * - 一つ目の引数は、型の FQN（読めない値の誤りの文に出る）。
+     * - scalar の値は、定数のメソッド `of` で作る（`Email.of("a@example.com")`）。`of` は、値を確かめない。
      * - model と union のプロパティは、関数で包む: 輪になる型と、`import` が輪になる名前空間でも、定数を使う時には、相手の定数ができている。
      * - 型の書き方は、Types.TS_REQ6 の表を、定数に写したもの: コア型は `$rt.<コア型の名前>`（`$rt.int`、`$rt.datetime`）、`optional(T)` は `$rt.optional`、
      *   `array(T)` は `$rt.array`、リテラルの型は `$rt.literal`、別の名前空間の型は `$<M>.<名前>`。

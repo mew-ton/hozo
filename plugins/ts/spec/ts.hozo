@@ -3,8 +3,6 @@
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。
 //
 // ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo。
-// まだ書いていない段（op、配線、状態、分類、デコレータ、テストの枠）の形を持つ仕様は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で
-// 断る: 当て推量で出すと、仕様と出力が、黙って離れる。
 
 /**
  * TypeScript のベースのトランスパイラ ts（plugins/language/spec/config.hozo「ベースとアドオン」）が、出したコードについて、満たし続けること。
@@ -23,7 +21,8 @@ namespace hozo.tsbase {
      * 出力 (U, N) に、どの宣言を出すかは、契約 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。
      * この段で TypeScript の形を持つのは、N の model、scalar、union（`arms`）、exception（Types.TS_REQ6）と、その JSON の読み書き
      * （Types.TS_REQ7）。それ以外の対象（op、`read`、効果、状態、述語で決まる分類、シーム、本体のあるデコレータ、`ambient` の型と値、`bind`、
-     * 別のプロジェクトから読んだ宣言を持つ出力）を持つ出力は、TS-INTERNAL で断る。
+     * 別のプロジェクトから読んだ宣言を持つ出力）を持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     * 当て推量で出すと、仕様と出力が、黙って離れる。
      */
     TS_REQ1;
 
@@ -73,7 +72,6 @@ namespace hozo.tsbase {
      *
      * - **予約語**: 宣言名が、値の名前にできない語（JavaScript の予約語と、strict mode の予約語、`arguments`、`eval`）か、型の名前にできない語
      *   （`any`、`bigint`、`boolean`、`never`、`number`、`object`、`string`、`symbol`、`undefined`、`unknown`、`void`）なら、末尾に `_` を付ける。
-     * - **名前を、付け替えない**: 写した結果、名前が当たる仕様は、`Output.TS_REQ4`（生成する名前は、当たらない）が拒否する。
      */
     TS_REQ3;
 
@@ -81,7 +79,7 @@ namespace hozo.tsbase {
      * 生成する名前は、当たらない。
      *
      * N の `types.ts` の、宣言の名前（Output.TS_REQ3 で写した後。合成した model を含む）が、ほかの宣言の名前と同じになる仕様は、拒否する
-     * （`model OrderPageReady` と、union `OrderPage` のアーム `Ready` の合成した model）。直すのは、仕様の名前。
+     * （`model OrderPageReady` と、union `OrderPage` の選択肢 `Ready` の合成した model）。直すのは、仕様の名前: ベースは、名前を付け替えない。
      */
     TS_REQ4;
 
