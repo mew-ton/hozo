@@ -4,6 +4,7 @@
 
 mod diagnostics;
 mod documents;
+mod heads;
 mod hover;
 mod messages;
 mod pointing;

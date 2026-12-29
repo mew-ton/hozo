@@ -4056,7 +4056,7 @@ impl Requirements for Cli {
             assert_eq!(answers[1], r#"{"jsonrpc":"2.0","id":2,"result":null}"#);
             assert_eq!(
                 answers[2],
-                r#"{"jsonrpc":"2.0","id":3,"result":{"contents":{"kind":"markdown","value":"```hozo\nmodel a.M\n```\n\nM の説明\n"},"range":{"start":{"line":1,"character":22},"end":{"line":1,"character":23}}}}"#
+                r#"{"jsonrpc":"2.0","id":3,"result":{"contents":{"kind":"markdown","value":"```hozo\nmodel M\n```\n\nM の説明\n"},"range":{"start":{"line":1,"character":22},"end":{"line":1,"character":23}}}}"#
             );
             assert_eq!(answers[3], r#"{"jsonrpc":"2.0","id":4,"result":null}"#);
         });
