@@ -126,7 +126,7 @@ namespace hozo.check {
     /**
      * 診断の分担と対象範囲（エラーコード・条件・重要度の正本は `hozo.diagnostics.Rule`）。
      *
-     * @spec.rule 計算結果（`Signature`・`Call.bound`）を要する規則は `main/internal/check`、要しない規則は IR 構築時に `main/internal/sema` が報告する。`hozo.toml` がないときは `main/internal/project` が `CFG_REQ*` を除外する
+     * @spec.rule `hozo.toml` がないときは `CFG_REQ*` を出さない
      * @spec.rule `EFF_REQ2` と `READS_REQ2` は配線・`calls` op の節のみ対象とし、節と `Op.inferred` を比べる（デコレータが行う効果・読む状態は数えない）。本体ありデコレータ節と循環 op には出さない。`PAGE_REQ1`/`PAGE_REQ2` は本体で検査せず語彙プラグインが `read` で返す
      */
     @spec.follows(hozo.config.ConfigSpec.DiscoveryAndRoot, hozo.language.PluginProtocol.Directions)

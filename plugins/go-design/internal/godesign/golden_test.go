@@ -625,7 +625,7 @@ func unitTargets(t *testing.T) {
 }
 
 // TestBrokenView: View が欠けている（Program がない、viewer の名前空間が Program にない）のは、利用者の仕様の誤りではないので、
-// 診断ではなく error で終わる（hozoc からは hozo.compiler.Crashed）。
+// 診断ではなく error で終わる（hozoc からは hozo.plugin_host.Crashed）。
 func TestBrokenView(t *testing.T) {
 	view := loadViews(t, "flows")[1]
 	for name, v := range map[string]*ir.View{

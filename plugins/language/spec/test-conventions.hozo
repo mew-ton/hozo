@@ -28,9 +28,9 @@ namespace hozo.language {
      * すべての段および要求のテストで共通に担保する 3 要素。
      *
      * @spec.rule 必要なケースが欠けていないこと（コンパイル）: 必要なケース数（要求は入れ物）だけメソッドを持つ口を生成し、欠けるとコンパイルエラーにする
-     * @spec.rule 求めるケースが走ったこと（`hozoc tests`）: `main/spec/cli.hozo` の `confirmTests` が生成テスト対応表とカバレッジ結果を突き合わせ、未実行テスト名を列挙して非 0 で終了する
+     * @spec.rule 求めるケースが走ったこと（`hozoc coverage-analyze`）: 生成テスト対応表とカバレッジ結果を突き合わせ、未実行テスト名を列挙して非 0 で終了する
      * @spec.rule 走ったケースが通ったこと（テスト実行自体）: `go test` / `cargo test` と CI が成否を検証する（Hozo 自身はテストを実行しない）
-     * @spec.rationale コンパイル検査は口を渡す 1 行を書いたときにしか効かないため、カバレッジ照合（`hozoc tests`）と組み合わせて実行漏れを防ぐ
+     * @spec.rationale コンパイル検査は口を渡す 1 行を書いたときにしか効かないため、カバレッジ照合（`hozoc coverage-analyze`）と組み合わせて実行漏れを防ぐ
      * @spec.scope カバレッジ解釈は言語ベースの `coverage` プロトコルが担う。合否の直接受け取りは未決: #744
      */
     @adr.decided(hozo.decisions.language.Decision000.LANG_ADR39)

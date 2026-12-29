@@ -14,7 +14,7 @@ description: >-
 2. `.hozo` / `hozo.toml` を書く（設計段階は `[[emit]]` なし・`hozo.toml` なしでも検査可能）。
 3. 静的検査を実行し、エラーが 0 件になるまで修正して再実行する:
    - 通常: `hozoc build --no-emit`
-   - `hozo` リポジトリ内の現行 Go 版: `(cd main && go run ./cmd/hozoc-old build --no-emit)`
+   - `hozo` リポジトリ内: `cargo run --locked -p hozoc -- build --no-emit`（各プロジェクトのディレクトリで）
 
 ## 必要なときに読むリファレンス（1 階層・オンデマンド）
 

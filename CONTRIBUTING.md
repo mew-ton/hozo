@@ -16,8 +16,7 @@
 | `skills/`、`.agents/skills.json`、`.claude/skills` | Agent Skills 形式のスキル正本（将来 `apps/mcp` から Skills over MCP で配信）。Antigravity は `.agents/skills.json`、Claude Code は `.claude/skills` シンボリックリンクから直接参照 |
 | `hozo.toml`、`spec/` | リポジトリ全体の設計原則・ブランディング原則・ユースケース・業務フローと決定の記録（ADR） |
 | `brand/` | ブランディングのビジュアル資産（暫定アイコン SVG・デザイントークン・AI 向けガイド） |
-| `Cargo.toml`、`cli/`、`apps/<ツール>/` | 作り直し中の Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`・`lint`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
-| `main/` | 現行 Go 版本体 `hozoc-old`（`cmd/hozoc-old/`・`internal/`・`hozotest/`・`spec/`・`tests/`） |
+| `Cargo.toml`、`cli/`、`apps/<ツール>/` | Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`・`lint`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
 | `plugins/<名前>/` | 語彙・言語ベース・アドオンプラグイン（Go 実装は WASM ビルド対象、`spec/` に仕様・語彙・ADR、`internal/spec/` に要求テストの枠） |
 | `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`）と、言語の主張の Lean の証明（`proofs/`） |
 | `plugins/go/runtime/` | 生成 Go コードが依存する独立 Go モジュール（標準ライブラリのみ依存） |
@@ -32,7 +31,7 @@
 
 ### Go モジュール
 
-リポジトリのルートは Go モジュールではありません（`go.mod` を持たない）。Go モジュールは `main`、Go 実装を持つ各 `plugins/<名前>`、`plugins/go/runtime`、コーパス `view` のテスト用プラグイン `cli/tests/corpus/view/plugins/view-dump`、`tests`、`tools/selfgen` ごとに独立しています。
+リポジトリのルートは Go モジュールではありません（`go.mod` を持たない）。Go モジュールは、Go 実装を持つ各 `plugins/<名前>`、`plugins/go/runtime`、コーパス `view` のテスト用プラグイン `cli/tests/corpus/view/plugins/view-dump`、`tests`、`tools/selfgen` ごとに独立しています。
 
 - **全モジュール一括実行**: `Makefile` の `MODULES` に対して `make build` / `make vet` / `make test` / `make tidy` を実行します（全モジュール漏れは `tests/deps_test.go` の `TestModulesInMakefile` が検証）。単一モジュール確認はそのディレクトリ配下で `go test ./...` を実行します。
 - **`go.mod` の `replace` 規約**: リポジトリ内の別モジュールを `require`（`v0.0.0`）するときは、間接依存も含めて同一 `go.mod` に相対パス `replace` を書きます（`tests/deps_test.go` の `TestModuleRequires` が検証）。
@@ -47,7 +46,7 @@
 | ディレクトリ | クレート | 役割 |
 |---|---|---|
 | `plugins/rust/runtime` | `hozo-runtime` | 生成 Rust コード用ランタイム（`serde` / `serde_json` / `regex` 依存）。独立 `Cargo.toml` / `Cargo.lock` と空 `[workspace]` を持ち、ルート `Cargo.toml` の `exclude` に指定 |
-| `cli` | `hozoc` | 作り直し中の Rust 版 CLI（OS に触れるのはここだけ） |
+| `cli` | `hozoc` | Rust 版 CLI（OS に触れるのはここだけ） |
 | `apps/common` | `hozo-common` | Rust 再構築ツール間の共有型 |
 | `plugins/language/rust` | `hozo-ir` | IR の型（`language.ir`）と、プラグインとのやり取りの型（`language.plugin`）の Rust 版。語彙 `language` のオーナーのプロジェクト `plugins/language` が出力する |
 | `apps/config` | `hozo-config` | 設定読み込み（`hozo.toml`・マニフェスト・語彙選択） |
@@ -67,13 +66,9 @@
 
 Go パッケージ間の実際の import 一覧と以下の境界ルールは、`tests/deps_test.go`（`TestDocumentedDependencies`・`TestDependencyRules`・`TestModuleRequires`）で自動検証します。新しい import を追加する際は、以下の境界に違反しないことを確認したうえで `tests/deps_test.go` の `expectedImports` を更新してください。
 
-- **本体内部の隔離**: `main/internal/` は `main/` 配下からのみ参照します。`main/` の外からは import しません。
 - **プラグイン公開パッケージ**: `plugins/<名前>/` 配下で `internal/` 外に置いたパッケージ（`plugins/language/go/*`、`plugins/go/{golang,runtime}`、`plugins/rust/{rustlang,rusttest}`、`plugins/go-valid/govalid`、`plugins/{http,valid,db,cli}/*vocab`）は他プラグインから参照可能ですが、互換性保証のない見本 SDK 扱いです（外部契約はプロトコルと `ir.schema.json` のみ）。
 - **プラグイン間の `requires` 境界**: プラグインが別プラグインの公開パッケージを import / `require` してよいのは、マニフェストの `requires` に記載した相手、および `plugins/language/go/*`・`plugins/go/runtime` のみです（残存例外は `tests/deps_test.go` の `knownUnrequired`、作業: #739）。
-- **本体の言語・語彙非依存**: `hozoc` 本体（`main/cmd/hozoc-old`・`main/internal/`、生成物 `main/internal/gen/` を除く）が `plugins/` から import してよいのは `plugins/language/go/*` のみです。
-- **本体内部の責務分離**: `main/internal/project`（および LSP）はプラグインの `emit` を起動せず、書き出しは `main/internal/app` が担います。`main/internal/sema` は `main/internal/config` に依存しません。
 - **`tools/selfgen` の独立**: 生成物が壊れていても復旧できるよう、リポジトリ内の他モジュールを `require` しません。
-- **外部依存の最小化**: Go 本体の外部モジュールは `github.com/BurntSushi/toml` と `github.com/tetratelabs/wazero` のみに抑えます。
 
 ---
 
@@ -86,8 +81,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 | 置き場 | 置くもの |
 |---|---|
 | `spec/` | リポジトリ全体の設計原則・指針・フェーズ（`requirements.hozo`）、用語集（`glossary.hozo`）、ブランディング・デザイン大原則（`branding.hozo`）、Hozo 自身のユースケース・業務フロー（`usecases.hozo`・`flows.hozo`）、ADR（`decisions/`） |
-| `main/spec/` | 現行 Go 版本体の `.hozo` 仕様（`cli.hozo`・`lsp.hozo`・`ide.hozo`・`flows.hozo`）と ADR |
-| `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
+| `cli/spec/`、`apps/<ツール>/spec/` | Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
 | `plugins/language/spec/` | 言語仕様・診断規則（`grammar.hozo`・`resolve.hozo`・`types.hozo`・`check.hozo`・`config.hozo`・`vocab.hozo`・`diagnostics.hozo`・`diagnostics/{rule,hozoc}.hozo`）と本体〜プラグイン契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.hozo`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`）と ADR |
 | `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と ADR |
 | `web/ide/spec/` | Web IDE フロントエンドの設計（`ide.hozo`・`board.hozo`・`drafting.hozo`・`methods/*.hozo`）と ADR |
@@ -128,9 +122,6 @@ make build && make vet && make test
 # 生成物の一致確認
 make generate && git diff --exit-code
 
-# hozoc-old 自身の仕様検査
-(cd main && go run ./cmd/hozoc-old build --no-emit)
-
 # SecretLint
 (cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"
 ```
@@ -153,9 +144,6 @@ make generate && git diff --exit-code
 # サンプルテストのみ
 (cd tests && go test . -run TestSamples -count=1 -v)
 
-# Go 規則テスト（コマンド名で絞り込み）
-(cd main && go test ./tests -run 'TestRules/hozoc-old' -count=1)
-
 # Rust analyzer の規則テスト
 (cd apps/analyzer && cargo test --locked --test rules syn_req3)
 ```
@@ -168,7 +156,6 @@ make generate && git diff --exit-code
 |---|---|---|
 | `plugins/language/spec/{ir,plugin}.hozo` | `plugins/language/go/ir/{types,doc}.go`、`plugins/language/go/plugin/**`、`plugins/language/rust/src/{generated,plugin}/**`（Rust） | `tools/selfgen`（`make generate`） |
 | `ir`・`plugin` の Go 型 | `plugins/language/schema/ir.schema.json` | `cd plugins/language && go generate ./schema/...` |
-| `main/spec/{cli,lsp}.hozo` | `main/internal/gen/hozo/{compiler,cli,lsp/server}/**` | `tools/selfgen`（`make generate`） |
 | 各 `plugins/<名前>/spec/*.hozo` | `plugins/<名前>/internal/spec/**` | `tools/selfgen`（`make generate`） |
 | `cli/spec/cli.hozo`、`apps/*/spec/*.hozo` | `<クレート>/src/generated/**`（Rust） | `tools/selfgen`（`make generate`） |
 
@@ -192,13 +179,9 @@ make generate && git diff --exit-code
 
 | 置き場 | 検証対象 |
 |---|---|
-| `main/internal/<パッケージ>/` | 本体パッケージ単体（構文・意味解析・検査・プラグイン・LSP 等） |
-| `main/tests/` | 本体の振る舞い（規則テスト、コーパスのテスト、自己検査、`View`、診断コード一致） |
 | `plugins/<名前>/` | プラグイン単体・統合テスト（`requirements_test.go`、テストファイルのみ `plugins/language/go/hozotest` を import 可） |
 | `tests/`（ルート） | リポジトリ横断規約（依存表・`go.mod`・生成物・ADR・サンプル・プラグイン診断 E2E） |
-| `cli/tests/`、`apps/<ツール>/tests/` | Rust 再構築クレートの要求テスト（`requirements.rs`）・葉の単体テスト（`testkit.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`、`apps/lint/tests/rules.rs`、`cli/tests/rules.rs`）・コーパスのテスト（`cli/tests/corpus.rs`）・リポジトリのプロジェクトのテスト（`cli/tests/projects.rs`）。規則テストの例は `apps/lint/tests/rules/` にあり、Go の `TestRules` もそこを読む。コーパスは `cli/tests/corpus/` にあり、Go のテスト（`main/tests/`）もそこを読む。Rust 移行に伴い `fakeplugin` は該当クレート配下へ段階移行する |
-
-- 移行期間中は `hozoc-old`（Go）と `hozoc`（Rust）を分けて運用し、Go ハーネスのサブテスト先頭にコマンド名（例: `TestRules/hozoc-old/...`）を付けます。
+| `cli/tests/`、`apps/<ツール>/tests/` | Rust クレートの要求テスト（`requirements.rs`）・葉の単体テスト（`testkit.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`、`apps/lint/tests/rules.rs`、`cli/tests/rules.rs`）・コーパスのテスト（`cli/tests/corpus.rs`）・リポジトリのプロジェクトのテスト（`cli/tests/projects.rs`）。規則テストの例は `apps/lint/tests/rules/`、コーパスは `cli/tests/corpus/` にある |
 
 ### テストの種類とルール
 
@@ -208,20 +191,16 @@ make generate && git diff --exit-code
   2. **壊して落ちるのを見る**: 実装後に振る舞いを 1 つずつ意図的に壊してテストが落ちることを確認し、戻してから PR 本文へ確認内容を記す（Hozo 生成の単体テストの枠がコンパイルで網羅保証する部分は省略可、手書き `then` と枠外テストは必須。変異テスト自動化は未決: #742）。
 - **規則テスト（`apps/lint/tests/rules/<エラーコード>/`）**: 各規則に `ok_*.hozo` と `ng_*.hozo` を置き、診断の行末に注釈を書きます。
   - 注釈の形: `// ERROR: <コード>`・`// WARN: <コード>`（その行。同じ行に同じコードの診断が二つ出るなら、`<コード>, <コード>`）、`// ERROR(-1): <コード>`（注釈の行から数えた行）、`// ERROR(<ファイル>:<行>): <コード>`（別のファイルの行）。`hozo.toml` では `# ERROR: <コード>`（行を持たない）。
-  - Go: `TestRules` が、例ごとの一時プロジェクトで `hozoc-old build --no-emit --format json` を走らせ、診断の集合を厳密比較します。
   - Rust の IR 生成とリンター: `passing!` 一覧の規則ごとに、`apps/analyzer/tests/rules.rs` が `hozo.analyzer.parse` を、`apps/lint/tests/rules.rs` が、IR を渡したリンターのパスの葉を、直接検証します。一覧のコードの診断は、すべての規則の例で、注釈と比べます。
   - Rust の CLI: `cli/tests/rules.rs` が、すべての例を、例ごとの一時プロジェクトで `hozoc::run`（`build --no-emit`）に通し、表示した診断を、件数も含めて注釈と比べ、終了コードも確かめます。
-- **コーパスとゴールデン（`cli/tests/corpus/<名前>/`）**: `design`・`state`・`units`・`view`・`model`・`calls` の各コーパスで `check.txt` / `emit/` ゴールデンと生成 Go の `go vet`、および `hozoc build --no-emit` と LSP `publishDiagnostics` の一致を検証します。ゴールデン更新は`main` で `go test ./... -update` を実行し、差分を仕様に照らしてレビューします。
-  - Rust の CLI: `cli/tests/corpus.rs` が、各コーパスを作業ディレクトリにして実行ファイル `hozoc`（`build --no-emit`）を走らせ、標準出力を `check.txt` と比べます。コーパスの写しで `build` も走らせ、書いたファイルの木を `emit/` と比べます。リポジトリの `plugins/` は `HOZO_PLUGIN_PATH` で渡します。
+- **コーパスとゴールデン（`cli/tests/corpus/<名前>/`）**: `cli/tests/corpus.rs` が、各コーパスを作業ディレクトリにして実行ファイル `hozoc`（`build --no-emit`）を走らせ、標準出力を `check.txt` と比べます。コーパスの写しで `build` も走らせ、書いたファイルの木を `emit/` と比べます。リポジトリの `plugins/` は `HOZO_PLUGIN_PATH` で渡します。
 - **リポジトリのプロジェクト（`cli/tests/projects.rs`）**: `hozo.toml` を持つプロジェクト（テストの入力を除く）ごとに、実行ファイル `hozoc`（`build --no-emit`）を走らせ、error の診断がないことを確かめます。プロジェクトを足したら、一覧 `PROJECTS` に足します。
 - **文書とコードの一致**:
-  - 規則テスト網羅（`main/tests/rules_test.go`）
-  - 診断コード・重要度一致、文書内診断表の禁止、外部ドラフト参照禁止（`main/tests/codes_test.go`）
-  - 予約語・コア型 14 語と `plugins/language/spec/grammar.hozo` の一致（`main/internal/syntax/token`）
+  - 診断の要求のケースの書き方と、規則テストの網羅（`tests/diagnostics_test.go`）
   - パッケージ依存表・`go.mod`・`Makefile` 一致（`tests/deps_test.go`）
   - ADR 全オーナー検査・番号・参照整合（`tests/decisions_test.go`）
   - 未自動化: `README.md` / `README.ja.md` のコード検査と日英一致（未決: #742）
-- **環境からの独立と WASM ビルド**: 実行ファイル起動テストでは `HOME` と `HOZO_PLUGIN_PATH` を明示分離します。`app` / `project` / `lsp` のテストは WASM フェイクプラグイン（`main/internal/fakeplugin`、サンドボックス越しの設定読込はテスト専用の `plugin.MountForTest` のみ許可）を使います。`.wasm` はコミットせず、テストの `TestMain` や `make generate` が `GOOS=wasip1 GOARCH=wasm go build` でオンデマンドビルドします（手動ビルドは `make plugins`）。
+- **環境からの独立と WASM ビルド**: 実行ファイル起動テストでは `HOME` と `HOZO_PLUGIN_PATH` を明示分離します。`.wasm` はコミットしません。Go のテストの `TestMain` と `make generate` は自分でビルドします。Rust のテスト（`cli/tests/corpus.rs`・`cli/tests/projects.rs`）は、`make plugins`（`make build` が呼ぶ）の後に走らせます。
 - **プラグイン統合テスト**: 各プラグインは `plugins/language/go/hozotest`（`hozoc` のクレートの example `ir` を走らせ、プラグインへ渡す IR を受け取る）で `View` / `Spec` を生成し、`requirements_test.go` で自身の要求と言語非依存契約の全ケースを網羅します（全 fixture / 振る舞いテストの紐づけを `TestEveryFixtureIsRequired` / `TestEveryBehaviorIsRequired` で検証）。
 - **トランスパイラのテスト先行とサンプル（`tests/samples/`）**: 実装前に仕様と手書き期待出力のバイト一致テストを用意し、実装出力で期待出力を機械上書きしません。サンプルの配置・`sample.json`・スキップ条件の詳細は `tests/samples/README.md` を参照してください。
 
@@ -237,7 +216,6 @@ make generate && git diff --exit-code
 
 | オーナー | 決めているもの | 置き場 |
 |---|---|---|
-| `main` | 現行 Go 版 `hozoc-old` の設定・診断・プラグイン実行・トランスパイル・テスト照合・CLI・LSP・仕様記述（`proc` 等の行き先は未決: #735） | `main/spec/decisions/` |
 | `repo` | リポジトリ全体（CI・テスト方針・サンプル・文書/ADR 規約・モジュール構成・進め方・価値と要件・仕様の書き方指針） | `spec/decisions/` |
 | `language` | 言語仕様（構文・解決・型・検査）、本体〜プラグイン契約（IR・View・マニフェスト・プロトコル・SDK・プラグイン原則・テスト規約） | `plugins/language/spec/decisions/` |
 | `go`、`rust` | 各言語ベーストランスパイラの出力形式 | `plugins/<名前>/spec/decisions/` |
@@ -245,8 +223,8 @@ make generate && git diff --exit-code
 | `http`、`db`、`valid`、`cli`、`ui`、`browser`、`fs`、`l10n` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
 | `web-ide` | Web IDE フロントエンド設計 | `web/ide/spec/decisions/` |
-| `hozoc` | 作り直す Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
-| `common`、`config`、`analyzer`、`lint`、`plugin-host`、`transpile`、`coverage`、`language-server` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
+| `hozoc` | Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
+| `common`、`config`、`analyzer`、`lint`、`plugin-host`、`transpile`、`coverage`、`language-server` | Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
 
 - 複数領域にまたがる決定は、決まりの本体がある側（言語＋出力なら `language`、語彙＋アドオンなら語彙側）に置きます。
 - オーナーを移すときは、移動先に次の番号で同じ本文・状態・タグのケースを足し（承認し直さない）、元のケースは抜け殻を残さず削除して全参照を新しい名前に書き換えます。
@@ -260,8 +238,7 @@ make generate && git diff --exit-code
 
 | オーナー | 接頭語 | オーナー | 接頭語 |
 |---|---|---|---|
-| `main` | `MAIN` | `go-design` | `GODESIGN` |
-| `repo` | `REPO` | `http` | `HTTP` |
+| `go-design` | `GODESIGN` | `repo` | `REPO` |
 | `language` | `LANG` | `db` | `DB` |
 | `web-ide` | `WEBIDE` | `valid` | `VALID` |
 | `go` | `GO` | `browser` | `BROWSER` |
@@ -276,6 +253,7 @@ make generate && git diff --exit-code
 | `fs` | `FS` | `l10n` | `L10N` |
 | `plugin-host` | `PLUGINHOST` | `transpile` | `TRANSPILE` |
 | `coverage` | `COVERAGE` | `language-server` | `LANGUAGESERVER` |
+| `http` | `HTTP` | | |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 

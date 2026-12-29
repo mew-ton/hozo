@@ -20,8 +20,7 @@ func writeFile(t *testing.T, path, content string) {
 	}
 }
 
-// module は「生成物 gen と gen2 を main が import する」小さなモジュールを作る（置き場が、二つのパッケージを持つ場合。hozoc では
-// main/internal/gen/hozo/compiler と、その下のパッケージと、main/cmd/hozoc-old の関係）。
+// module は「生成物 gen と gen2 を main が import する」小さなモジュールを作る（置き場が、二つのパッケージを持つ場合）。
 func module(t *testing.T) string {
 	t.Helper()
 	if _, err := exec.LookPath("go"); err != nil {
@@ -143,15 +142,15 @@ func TestVerifyAndReplace(t *testing.T) {
 // TestMirror は、写した先が、ファイルを普通のファイルとして持ち、出力先・`.git`・シンボリックリンクを持たないこと。
 func TestMirror(t *testing.T) {
 	repo := t.TempDir()
-	for _, name := range []string{"main/spec/cli.hozo", "main/hozo.toml", "main/internal/gen/old.go", "main/internal/app/app.go", ".git/HEAD", "target/debug/hozoc"} {
+	for _, name := range []string{"app/spec/cli.hozo", "app/hozo.toml", "app/internal/gen/old.go", "app/internal/app/app.go", ".git/HEAD", "target/debug/hozoc"} {
 		writeFile(t, filepath.Join(repo, name), name)
 	}
-	linked := os.Symlink(filepath.Join(repo, "main", "hozo.toml"), filepath.Join(repo, "main", "link.toml")) == nil
+	linked := os.Symlink(filepath.Join(repo, "app", "hozo.toml"), filepath.Join(repo, "app", "link.toml")) == nil
 	work := filepath.Join(t.TempDir(), "work")
-	if err := mirror(repo, work, []string{filepath.Join("main", "internal", "gen")}); err != nil {
+	if err := mirror(repo, work, []string{filepath.Join("app", "internal", "gen")}); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"main/spec/cli.hozo", "main/hozo.toml", "main/internal/app/app.go"} {
+	for _, name := range []string{"app/spec/cli.hozo", "app/hozo.toml", "app/internal/app/app.go"} {
 		info, err := os.Lstat(filepath.Join(work, filepath.FromSlash(name)))
 		if err != nil {
 			t.Errorf("%s がない: %v", name, err)
@@ -164,9 +163,9 @@ func TestMirror(t *testing.T) {
 			t.Errorf("%s の中身 = %q %v", name, data, err)
 		}
 	}
-	absent := []string{"main/internal/gen", ".git", "target"}
+	absent := []string{"app/internal/gen", ".git", "target"}
 	if linked {
-		absent = append(absent, "main/link.toml")
+		absent = append(absent, "app/link.toml")
 	}
 	for _, name := range absent {
 		if _, err := os.Lstat(filepath.Join(work, filepath.FromSlash(name))); !os.IsNotExist(err) {

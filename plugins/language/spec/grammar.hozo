@@ -1,5 +1,4 @@
 // Hozo の字句・構文仕様（EBNF）。
-// パーサーは main/internal/syntax、予約語・コア型一致検証は main/internal/syntax/token/token_test.go。
 
 namespace hozo.grammar {
   /**
@@ -21,7 +20,7 @@ namespace hozo.grammar {
     LexicalAndComments;
 
     /**
-     * 予約語・文脈キーワード・コア型と形の名前 14 語・コアマーカー（`main/internal/syntax/token/token_test.go` がこの節と実装の一致を検証する）。
+     * 予約語・文脈キーワード・コア型と形の名前 14 語・コアマーカー。
      *
      * @spec.rule 予約語（宣言の頭）: `namespace` `model` `scalar` `union` `state` `fn` `op` `exception` `effect` `read` `classify` `decorator` `bind` `ambient`
      * @spec.rule 予約語（修飾）: `export` `override`

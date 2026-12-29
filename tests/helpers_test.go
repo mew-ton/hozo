@@ -17,20 +17,20 @@ import (
 const runtimeModule = "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // goModFor は、モジュール module の go.mod の中身: 生成したコードを go の道具で確かめられるように、runtimeModule を require し、
-// リポジトリのものを replace で指す。go の版は、本体の go.mod と同じ。
+// リポジトリのものを replace で指す。go の版は、このモジュールの go.mod と同じ。
 func goModFor(t *testing.T, module string) string {
 	t.Helper()
 	repo, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	mainMod, err := os.ReadFile(filepath.Join(repo, "main", "go.mod"))
+	ownMod, err := os.ReadFile(filepath.Join(repo, "tests", "go.mod"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	goVersion := regexp.MustCompile(`(?m)^go (\S+)$`).FindStringSubmatch(string(mainMod))
+	goVersion := regexp.MustCompile(`(?m)^go (\S+)$`).FindStringSubmatch(string(ownMod))
 	if goVersion == nil {
-		t.Fatal("main/go.mod に、go の版がない")
+		t.Fatal("tests/go.mod に、go の版がない")
 	}
 	return fmt.Sprintf("module %s\n\ngo %s\n\nrequire %s v0.0.0\n\nreplace %s => %s\n",
 		module, goVersion[1], runtimeModule, runtimeModule, filepath.ToSlash(filepath.Join(repo, "plugins", "go", "runtime")))
@@ -69,7 +69,7 @@ func readTree(t *testing.T, dir string) map[string][]byte {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		if !d.Type().IsRegular() { // シンボリックリンク（main/tests/corpus_emit_test.go の copyCorpusAsModule）は読まない
+		if !d.Type().IsRegular() { // シンボリックリンクは読まない
 			return nil
 		}
 		rel, err := filepath.Rel(dir, p)

@@ -21,18 +21,15 @@ import (
 )
 
 var (
-	mainDir = "main"
-	genDirs = []string{filepath.Join(mainDir, "internal", "gen", "hozo", "compiler"), filepath.Join(mainDir, "internal", "gen", "hozo", "cli"), filepath.Join(mainDir, "internal", "gen", "hozo", "lsp", "server")}
 	// mixed は手書きファイルが混在する出力先 → プロジェクトルートからの相対パス。マニフェスト記載ファイルのみ差し替える。
 	mixed     = map[string]string{filepath.Join("plugins", "language", "go", "ir"): filepath.Join("go", "ir")}
 	plugins   = []string{"go", "go-valid", "go-cli", "go-design", "rust", "rust-cli", "rust-design"}
-	mainUsers = []string{"./internal/gen/...", "./internal/app/...", "./cmd/hozoc-old"}
 
 	pluginProjects = []string{"cli", "db", "go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid", "http", "rust", "rust-cli", "rust-design", "rust-valid", "valid"}
 	languageDirs   = []string{filepath.Join("plugins", "language", "go", "ir"), filepath.Join("plugins", "language", "go", "plugin")}
 	// languageRust は Go のコンパイル検証の対象外で、生成されたことだけを確かめて反映する。
 	languageRust  = []string{filepath.Join("plugins", "language", "rust", "src", "generated"), filepath.Join("plugins", "language", "rust", "src", "plugin")}
-	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli", mainDir}
+	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli"}
 	// rustProjects は依存される側が先になる順序。
 	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), filepath.Join("apps", "lint"), filepath.Join("apps", "plugin-host"), filepath.Join("apps", "transpile"), filepath.Join("apps", "coverage"), filepath.Join("apps", "language-server"), "cli"}
 )
@@ -71,9 +68,9 @@ func run(repo string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range []string{"hozo.toml", "go.mod"} {
-		if _, err := os.Stat(filepath.Join(repo, mainDir, name)); err != nil {
-			return fmt.Errorf("%s/%s がない（-C に、リポジトリのルートを渡す）: %w", mainDir, name, err)
+	for _, name := range []string{"hozo.toml", "Cargo.toml"} {
+		if _, err := os.Stat(filepath.Join(repo, name)); err != nil {
+			return fmt.Errorf("%s がない（-C に、リポジトリのルートを渡す）: %w", name, err)
 		}
 	}
 	tmp, err := os.MkdirTemp("", "hozoc-selfgen-")
@@ -104,7 +101,7 @@ func run(repo string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	sets := []project{{root: mainDir, dirs: genDirs, users: []user{{mainDir, mainUsers}}}}
+	var sets []project
 	for _, name := range pluginProjects {
 		root := filepath.Join("plugins", name)
 		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "internal", "spec")}, users: []user{{root, []string{"./..."}}}})
