@@ -20,8 +20,25 @@ mod text;
 pub use sandbox::{cache_dir, Sandbox};
 pub use serving::{Background, Channel, Workers};
 
-/// 葉と、分類の述語の実装。
-pub struct Cli;
+/// 葉と、分類の述語の実装。葉 `lsp` は、[`Cli::serving`] で作ったときだけ動く。
+#[derive(Default)]
+pub struct Cli {
+    serving: Option<serving::Editor>,
+}
+
+impl Cli {
+    /// 葉 `lsp` も動く実装: `cwd` で、`tools` を使って、言語サーバーとして動く。
+    pub fn serving(cwd: &Path, tools: Tools) -> Cli {
+        Cli {
+            serving: Some(serving::Editor {
+                cwd: cwd.to_path_buf(),
+                workers: tools.workers,
+                background: tools.background,
+                channel: std::cell::RefCell::new(tools.channel),
+            }),
+        }
+    }
+}
 
 /// 差し替えられるツール: 解析、リンター、プラグインの実行、言語サーバーのクライアントとの通信。
 pub struct Tools {
@@ -51,28 +68,21 @@ pub fn run(
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> i32 {
-    let editor = serving::Editor {
-        cwd: cwd.to_path_buf(),
-        workers: Workers {
-            analyzer: tools.workers.analyzer.clone(),
-            linter: tools.workers.linter.clone(),
-            host: tools.workers.host.clone(),
-        },
-        background: tools.background,
-        channel: std::cell::RefCell::new(tools.channel),
-    };
+    let analyzer = tools.workers.analyzer.clone();
+    let linter = tools.workers.linter.clone();
+    let host = tools.workers.host.clone();
+    let cli = Rc::new(Cli::serving(cwd, tools));
     let ops = generated::Impl::new(
-        Rc::new(Cli),
+        cli.clone(),
         Rc::new(files::Files::new(cwd)),
-        Rc::new(editor),
-        Rc::new(Cli),
-        Rc::new(Cli),
-        Rc::new(Cli),
-        tools.workers.analyzer,
+        cli.clone(),
+        cli.clone(),
+        cli,
+        analyzer,
         Rc::new(hozo_config::ops()),
         Rc::new(hozo_coverage::ops()),
-        tools.workers.linter,
-        tools.workers.host,
+        linter,
+        host,
         Rc::new(hozo_transpile::ops()),
     );
     generated::rust_cli::main(&ops, &text::Text, args, env, stdout, stderr)

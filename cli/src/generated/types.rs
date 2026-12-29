@@ -1689,9 +1689,6 @@ impl Measured {
     }
 }
 
-/// EFFECT_SERVE は effect hozo.cli.serve。
-pub const EFFECT_SERVE: hozo_runtime::Effect = hozo_runtime::Effect("hozo.cli.serve");
-
 /// Inspection は設定と仕様の診断と、その診断の指すファイル
 #[derive(Debug, Clone, PartialEq)]
 pub struct Inspection {

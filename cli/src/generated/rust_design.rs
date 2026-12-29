@@ -176,7 +176,7 @@ pub trait Requirements {
     /// `CoverageUnusable`、`TestsNotRun` の出す先は、標準エラー。
     /// 指している設計: hozo.cli.coverageAnalyze
     fn cli_req23(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req24 は、要求 hozo.cli.Requirement.CLI_REQ24: `hozoc lsp` は、標準入力から、JSON-RPC のメッセージを、一つずつ読んで、標準出力に、答えと通知を書く（効果 `serve`）。
+    /// cli_req24 は、要求 hozo.cli.Requirement.CLI_REQ24: `hozoc lsp` は、標準入力から、JSON-RPC のメッセージを、一つずつ読んで、標準出力に、答えと通知を書く。
     /// 標準入力が終わるか、`Exit` を読んだら、終わる。終了コードは、0。標準入力が終わったときは、プラグインに頼んでいる
     /// 答え（`Requirement.CLI_REQ26`）を待って、出してから終わる。`Exit` を読んだときは、待たない。
     ///
@@ -201,7 +201,7 @@ pub trait Requirements {
     /// | `id` を持たない `Unsupported` | 何もしない |
     ///
     /// - `Initialize` を読むまでと、`rootOf` が、ないときのルートは、作業ディレクトリ。位置の数え方は、`Utf16`。
-    /// 指している設計: hozo.cli.serve、hozo.cli.outlined、hozo.cli.named、hozo.cli.referenced、hozo.cli.explained、hozo.cli.lsp
+    /// 指している設計: hozo.cli.outlined、hozo.cli.named、hozo.cli.referenced、hozo.cli.explained、hozo.cli.lsp
     fn cli_req24(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req25 は、要求 hozo.cli.Requirement.CLI_REQ25: `hozoc lsp` が、診断を出し直すときは、診断（`Requirement.CLI_REQ26`）を、`hozo.language_server.published` に渡して、その
     /// `send` の要素ごとに、通知 `{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":<要素>}` を書く。
@@ -214,7 +214,7 @@ pub trait Requirements {
     /// - 開いている文書と同じファイルを読むときは、中身は、文書の `content`（ディスクの中身より、優先する）。ディスクにない
     ///   ファイルは、足さない。
     /// - 配線 `inspected` が、誤りで終われば（ファイルを読めない、など）、出し直さない。
-    /// 指している設計: hozo.cli.serve、hozo.cli.inspected、hozo.cli.lsp
+    /// 指している設計: hozo.cli.inspected、hozo.cli.lsp
     fn cli_req25(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req26 は、要求 hozo.cli.Requirement.CLI_REQ26: `hozoc lsp` は、プラグインに頼む診断（配線 `diagnosed`: `hozoc build --no-emit` と同じ診断）を、裏で求める: 頼んでいる
     /// 間も、次のメッセージを読んで、答える。「中身」は、配線 `inspected` の、`hozo.toml` と、仕様のファイルと、語彙のファイル。
@@ -234,7 +234,7 @@ pub trait Requirements {
     ///   違えば、捨てる。
     /// - 配線 `diagnosed` が、誤りで終われば（プラグインの異常終了、形の違う応答）、答えの診断は、配線 `inspected` の診断の
     ///   後ろに、`hozo.language_server.interrupted` の診断（`reason` は、誤りの文）を足したもの。
-    /// 指している設計: hozo.cli.serve、hozo.cli.diagnosed、hozo.cli.lsp
+    /// 指している設計: hozo.cli.diagnosed、hozo.cli.lsp
     fn cli_req26(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req27 は、要求 hozo.cli.Requirement.CLI_REQ27: `build` と `coverage-analyze` は、フラグ `--format` が `json` なら、結果と例外を、行（`Requirement.CLI_REQ13`、
     /// `Requirement.CLI_REQ23`）でなく、語彙 `cli` の既定の表示（`cli.contracts.Run.Outcome`）で出す。出す先は、同じ。

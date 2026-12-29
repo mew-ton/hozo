@@ -23,6 +23,7 @@ pub struct LeavesFake {
     pub output_dirs: hozo_runtime::testing::Fake<(Vec<hozo_ir::generated::OutputView>,), Vec<String>>,
     pub changes: hozo_runtime::testing::Fake<(Vec<String>, Vec<hozo_transpile::generated::Written>, Vec<crate::generated::Record>), crate::generated::Changes>,
     pub queries: hozo_runtime::testing::Fake<(Vec<hozo_coverage::generated::Request>, Vec<hozo_plugin_host::generated::Plugin>), Vec<hozo_plugin_host::generated::Query>>,
+    pub lsp: hozo_runtime::testing::FakeVoid<(crate::generated::LspInput,)>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -98,6 +99,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn queries(&self, requests: &Vec<hozo_coverage::generated::Request>, hosts: &Vec<hozo_plugin_host::generated::Plugin>) -> Result<Vec<hozo_plugin_host::generated::Query>, hozo_runtime::Error> {
         self.fake.queries.call("LeavesFake.queries", (<Vec<hozo_coverage::generated::Request>>::clone(requests), <Vec<hozo_plugin_host::generated::Plugin>>::clone(hosts)), Some(&|| self.real.queries(requests, hosts)))
+    }
+
+    fn lsp(&self, input: &crate::generated::LspInput) -> Result<(), hozo_runtime::Error> {
+        self.fake.lsp.call("LeavesFake.lsp", (<crate::generated::LspInput>::clone(input),), Some(&|| self.real.lsp(input)))
     }
 }
 
@@ -176,29 +181,6 @@ impl crate::generated::FilesState for FilesStateFake {
 
     fn write(&self, written: &Vec<hozo_common::generated::SourceFile>) -> Result<(), hozo_runtime::Error> {
         self.write.call("FilesStateFake.write", (<Vec<hozo_common::generated::SourceFile>>::clone(written),), None)
-    }
-}
-
-/// EditorStateFake は、状態 hozo.cli.editor の単位（crate::generated::EditorState）のにせもの。メソッドごとに、フィールド一つ。
-/// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
-#[derive(Default)]
-pub struct EditorStateFake {
-    pub is_empty: hozo_runtime::testing::Fake<(), bool>,
-    pub get: hozo_runtime::testing::Fake<(), Vec<String>>,
-    pub serve: hozo_runtime::testing::FakeVoid<(Option<String>,)>,
-}
-
-impl crate::generated::EditorState for EditorStateFake {
-    fn is_empty(&self) -> Result<bool, hozo_runtime::Error> {
-        self.is_empty.call("EditorStateFake.is_empty", (), None)
-    }
-
-    fn get(&self) -> Result<Vec<String>, hozo_runtime::Error> {
-        self.get.call("EditorStateFake.get", (), None)
-    }
-
-    fn serve(&self, plugin_path: &Option<String>) -> Result<(), hozo_runtime::Error> {
-        self.serve.call("EditorStateFake.serve", (<Option<String>>::clone(plugin_path),), None)
     }
 }
 
@@ -561,8 +543,6 @@ pub struct Fakes {
     pub leaves: std::rc::Rc<LeavesFake>,
     /// files は、状態 hozo.cli.files の単位のにせもの。
     pub files: std::rc::Rc<FilesStateFake>,
-    /// editor は、状態 hozo.cli.editor の単位のにせもの。
-    pub editor: std::rc::Rc<EditorStateFake>,
     /// analysis は、分類 hozo.cli.Analysis の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub analysis: std::rc::Rc<AnalysisCasesFake>,
     /// checks は、分類 hozo.cli.Checks の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -598,7 +578,6 @@ pub fn new_ops(
             real: leaves,
         }),
         f.files.clone(),
-        f.editor.clone(),
         std::rc::Rc::new(WithAnalysisCasesFake {
             fake: f.analysis.clone(),
             real: analysis,
