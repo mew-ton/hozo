@@ -14,11 +14,12 @@ build: plugins
 	for m in $(MODULES); do (cd $$m && go build -o /dev/null ./...) || exit 1; done
 	cargo build --locked
 	for c in apps/*/Cargo.toml plugins/language/rust/Cargo.toml; do cargo build --locked --manifest-path $$c --target wasm32-unknown-unknown || exit 1; done
-# プラグインを各ディレクトリの plugin.wasm へビルドする。コーパスのテスト用のプラグインも（none は、ファイルを返さない代役）
+# プラグインを各ディレクトリの plugin.wasm へビルドする。コーパスとサンプルのテスト用のプラグインも（none は、ファイルを返さない代役）
 plugins:
 	for p in $(WASM_PLUGINS); do (cd plugins/$$p && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .) || exit 1; done
 	cd cli/tests/corpus/view/plugins/view-dump && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .
 	for c in calls model; do (cd tests && GOOS=wasip1 GOARCH=wasm go build -o ../cli/tests/corpus/$$c/plugins/none/plugin.wasm ./standin) || exit 1; done
+	for d in $(dir $(wildcard tests/samples/*/*/*/main.go)); do (cd $$d && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .) || exit 1; done
 # IR スキーマと自己生成物を再生成する（一時ディレクトリでビルド検証後に反映）
 generate:
 	for m in $(MODULES); do (cd $$m && go generate ./...) || exit 1; done
