@@ -15,7 +15,7 @@ pub enum CoreName {
     Date,
     Time,
     Duration,
-    /// 形を、仕様が知らない値（main/spec/types.hozo「型の種類」の「unknown」）
+    /// 形を、仕様が知らない値（plugins/language/spec/types.hozo「型の種類」の「unknown」）
     Unknown,
 }
 
@@ -95,7 +95,7 @@ impl hozo_runtime::Json for UnionVariant {
 
 impl hozo_runtime::Validate for UnionVariant {}
 
-/// StateShape は状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲で決まる（main/spec/check.hozo「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1
+/// StateShape は状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲で決まる（plugins/language/spec/check.hozo「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1
 #[derive(Debug, Clone, PartialEq)]
 pub enum StateShape {
     List,
@@ -165,12 +165,12 @@ impl hozo_runtime::Json for Operation {
 
 impl hozo_runtime::Validate for Operation {}
 
-/// DecidedBy はケースが、何で決まるか。型で決まる分類は述語を持たない（main/spec/check.hozo「ケースの判定」）
+/// DecidedBy はケースが、何で決まるか。型で決まる分類は述語を持たない（plugins/language/spec/check.hozo「ケースの判定」）
 #[derive(Debug, Clone, PartialEq)]
 pub enum DecidedBy {
     Type,
     Predicate,
-    /// 対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（main/spec/check.hozo「分類」の「対象のない分類」）
+    /// 対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（plugins/language/spec/check.hozo「分類」の「対象のない分類」）
     None,
 }
 
@@ -202,7 +202,7 @@ impl hozo_runtime::Json for DecidedBy {
 impl hozo_runtime::Validate for DecidedBy {}
 
 /// NarrowBy は絞り込みの種類。presence と variant と literal は型で決まる絞り込み、predicate は述語の要る絞り込み。
-/// else は、型を書かない `対象 as else`（フォールバックケース。main/spec/check.hozo「フォールバックケース」）、none は、型を書かない `対象 as none`（不在ケース。同「不在ケース」）
+/// else は、型を書かない `対象 as else`（フォールバックケース。plugins/language/spec/check.hozo「フォールバックケース」）、none は、型を書かない `対象 as none`（不在ケース。同「不在ケース」）
 #[derive(Debug, Clone, PartialEq)]
 pub enum NarrowBy {
     Presence,
@@ -723,7 +723,7 @@ pub struct Program {
     pub binds: Vec<Bind>,
     /// 設定の projects で読んだ、別のプロジェクト（設定に書いた順。相手が読んでいる相手は、その後ろ）
     pub projects: Vec<Project>,
-    /// 語彙のオーナーのプロジェクト（main/spec/config.hozo「型の定義元」）。プラグインの名前の辞書順。なければ []
+    /// 語彙のオーナーのプロジェクト（plugins/language/spec/config.hozo「型の定義元」）。プラグインの名前の辞書順。なければ []
     pub vocabulary_owners: Vec<VocabularyOwner>,
 }
 
@@ -868,7 +868,7 @@ impl Project {
     }
 }
 
-/// VocabularyOwner は語彙のオーナーのプロジェクト一つ（main/spec/config.hozo「型の定義元」）
+/// VocabularyOwner は語彙のオーナーのプロジェクト一つ（plugins/language/spec/config.hozo「型の定義元」）
 #[derive(Debug, Clone, PartialEq)]
 pub struct VocabularyOwner {
     /// プラグインの名前
@@ -1975,11 +1975,11 @@ pub struct Model {
     pub project: Option<i64>,
     /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
-    /// `export` が付いているか（main/spec/check.hozo「export」）
+    /// `export` が付いているか（plugins/language/spec/check.hozo「export」）
     pub exported: bool,
-    /// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/spec/types.hozo「継承した model」の「フィールド」）。インデックスの model なら空
+    /// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（plugins/language/spec/types.hozo「継承した model」の「フィールド」）。インデックスの model なら空
     pub fields: Vec<Field>,
-    /// インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。main/spec/types.hozo「インデックスの model」）。ふつうの model なら、ない
+    /// インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。plugins/language/spec/types.hozo「インデックスの model」）。ふつうの model なら、ない
     pub index: Option<ModelIndex>,
     /// 継承した model（`model D extends B { ... }`）の記録
     pub extends: Option<ModelExtends>,
@@ -2344,9 +2344,9 @@ pub struct Scalar {
     pub project: Option<i64>,
     /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
-    /// `export` が付いているか（main/spec/check.hozo「export」）
+    /// `export` が付いているか（plugins/language/spec/check.hozo「export」）
     pub exported: bool,
-    /// `ambient` の型（`ambient scalar`。main/spec/types.hozo「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
+    /// `ambient` の型（`ambient scalar`。plugins/language/spec/types.hozo「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
     pub ambient: Option<bool>,
     /// core か、別の scalar への ref。元のない `ambient` の型は、持たない（決定 LANG_ADR76）
     pub base: Option<Type>,
@@ -2466,7 +2466,7 @@ pub struct Union {
     pub project: Option<i64>,
     /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
-    /// `export` が付いているか（main/spec/check.hozo「export」）
+    /// `export` が付いているか（plugins/language/spec/check.hozo「export」）
     pub exported: bool,
     pub variant: UnionVariant,
     /// variant が arms のときのアーム
@@ -2737,7 +2737,7 @@ pub struct State {
     pub project: Option<i64>,
     /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
-    /// 状態の型。配線が名前で参照したときの値の型（main/spec/types.hozo「形の書き方」）
+    /// 状態の型。配線が名前で参照したときの値の型（plugins/language/spec/types.hozo「形の書き方」）
     pub type_: Type,
     /// 列数の範囲。type の最も外側から決まる
     pub shape: StateShape,
@@ -2859,11 +2859,11 @@ pub struct Exception {
     pub project: Option<i64>,
     /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
-    /// `export` が付いているか（main/spec/check.hozo「export」）
+    /// `export` が付いているか（plugins/language/spec/check.hozo「export」）
     pub exported: bool,
     /// 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
     pub params: Vec<OpParam>,
-    /// 形（`exception X(…): T { … }` の T）の model の FQN（main/spec/check.hozo「例外ペイロードと本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの
+    /// 形（`exception X(…): T { … }` の T）の model の FQN（plugins/language/spec/check.hozo「例外ペイロードと本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの
     pub shape: Option<String>,
     /// 形の値を作る本体。shape があるときだけ、ある。文は、val と return だけ
     pub body: Option<Wiring>,
@@ -3090,14 +3090,14 @@ pub struct Effect {
     pub implicit: bool,
     /// 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []）
     pub params: Vec<OpParam>,
-    /// この効果が投げうる例外の FQN（`: throws E effects …`。main/spec/check.hozo「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
+    /// この効果が投げうる例外の FQN（`: throws E effects …`。plugins/language/spec/check.hozo「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
     /// `implicit calls` から伝わる例外も含む（決定 LANG_ADR430）。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
     pub throws: Vec<String>,
-    /// 宛先。一つだけ（main/spec/check.hozo「状態の形」の「効果の宛先」）。implicit が真なら、ない
+    /// 宛先。一つだけ（plugins/language/spec/check.hozo「状態の形」の「効果の宛先」）。implicit が真なら、ない
     pub target: Option<EffectTarget>,
-    /// この効果が書き込む基本状態の FQN（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない
+    /// この効果が書き込む基本状態の FQN（plugins/language/spec/check.hozo「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない
     pub writes: Option<Vec<String>>,
-    /// 行の遷移（`as` の節。main/spec/check.hozo「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
+    /// 行の遷移（`as` の節。plugins/language/spec/check.hozo「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
     pub row: Option<RowTransition>,
     /// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76）
     pub carried: CarriedCalls,
@@ -3625,7 +3625,7 @@ pub struct Read {
     pub params: Vec<OpParam>,
     /// 結果の型。NeverType には、ならない
     pub returns: Type,
-    /// 読む基本状態の FQN。宛先は一つだけ（main/spec/check.hozo「read の宛先」）。implicit が真なら、ない
+    /// 読む基本状態の FQN。宛先は一つだけ（plugins/language/spec/check.hozo「read の宛先」）。implicit が真なら、ない
     pub state: Option<String>,
     /// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76）
     pub carried: CarriedCalls,
@@ -3757,13 +3757,13 @@ pub struct Classify {
     pub project: Option<i64>,
     /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
-    /// `export` が付いているか（main/spec/check.hozo「export」）
+    /// `export` が付いているか（plugins/language/spec/check.hozo「export」）
     pub exported: bool,
     /// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基本状態（StatesSubject）、例外の分類なら ExceptionSubject
     pub subject: ClassifySubject,
-    /// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/spec/check.hozo「閉じた分類」）
+    /// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（plugins/language/spec/check.hozo「閉じた分類」）
     pub cases: Vec<ClassifyCase>,
-    /// ケースが何で決まるか（main/spec/check.hozo「ケースの判定」）。type なら述語を持たない
+    /// ケースが何で決まるか（plugins/language/spec/check.hozo「ケースの判定」）。type なら述語を持たない
     pub decided_by: DecidedBy,
     /// 不在ケース（値がないことで決まるケース）の名前: `as none` を書いたケースか、残りが、値がないことだけの、`as else` を書いたケース。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
     pub absent: Option<String>,
@@ -4250,12 +4250,12 @@ impl ClassifyCase {
     }
 }
 
-/// CaseTyping はケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。main/spec/check.hozo「ケースの型」「フォールバックケース」「不在ケース」）
+/// CaseTyping はケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。plugins/language/spec/check.hozo「ケースの型」「フォールバックケース」「不在ケース」）
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaseTyping {
     /// 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ）
     pub state: Option<String>,
-    /// そのケースでの対象の型。by が else か none なら、書いた型がないので、main/spec/types.hozo「フォールバックケースでの対象の型」
+    /// そのケースでの対象の型。by が else か none なら、書いた型がないので、plugins/language/spec/types.hozo「フォールバックケースでの対象の型」
     pub type_: Type,
     /// 絞り込みの種類
     pub by: NarrowBy,
@@ -4341,17 +4341,17 @@ pub struct Decorator {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
-    /// `export` が付いているか（main/spec/check.hozo「export」）
+    /// `export` が付いているか（plugins/language/spec/check.hozo「export」）
     pub exported: bool,
     pub params: Vec<Param>,
-    /// 関数に付けるデコレータ（`decorator fn`。main/spec/grammar.hozo「decorator の宣言」）か。真なら targets は ["op"]。
+    /// 関数に付けるデコレータ（`decorator fn`。plugins/language/spec/grammar.hozo「decorator の宣言」）か。真なら targets は ["op"]。
     /// 節（throws / catches / reads / effects）と body を持てるのは、fn が真の宣言だけ
     pub fn_: bool,
     /// 対象。`decorator fn` なら ["op"]（正規化の側が埋める）
     pub targets: Vec<DecoratorTarget>,
     /// targets の "case" ごとの絞り（書かれた順）。なければ空（JSON では []）
     pub case_targets: Vec<CaseKind>,
-    /// 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。main/spec/grammar.hozo「decorator の宣言」）
+    /// 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。plugins/language/spec/grammar.hozo「decorator の宣言」）
     pub entry: bool,
     /// 宣言に `@hint` が付いているか（解釈されなくても、よい。DEC_REQ22）
     pub hint: bool,
@@ -4365,13 +4365,13 @@ pub struct Decorator {
     pub outer_throws: Vec<ThrowsClause>,
     pub catches: Vec<CatchesClause>,
     /// `reads` の節の要素（書かれた順。節が複数なら連結）。FQN の位置に、デコレータの引数名 "$param:名前" も来る: any state の引数は DirectRead の state に。
-    /// 付いた op に何が付随しるかは Op.carried（main/spec/check.hozo「デコレータが運ぶ reads と effects」）
+    /// 付いた op に何が付随しるかは Op.carried（plugins/language/spec/check.hozo「デコレータが運ぶ reads と effects」）
     pub reads: Vec<ReadRef>,
     /// `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前"
     pub effects: Vec<EffectRef>,
     /// `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。なければ空（JSON では []）。決定 LANG_ADR430、LANG_ADR76
     pub implicit_calls: Vec<Callee>,
-    /// デコレータの本体（main/spec/grammar.hozo「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
+    /// デコレータの本体（plugins/language/spec/grammar.hozo「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
     /// 値の型の引数（Param）は、NameAtom の path の頭の名前で読む
     pub body: Option<Wiring>,
     /// 名前付きデコレータの記録
@@ -4684,7 +4684,7 @@ pub struct Param {
     pub name: String,
     pub type_: ParamType,
     pub optional: bool,
-    /// 残りの引数（`...名前: 型`。main/spec/grammar.hozo「decorator の宣言」）。Decorator の params の最後の一つだけが、真になりうる。真なら optional は偽で、type は渡す値一つの型
+    /// 残りの引数（`...名前: 型`。plugins/language/spec/grammar.hozo「decorator の宣言」）。Decorator の params の最後の一つだけが、真になりうる。真なら optional は偽で、type は渡す値一つの型
     pub rest: bool,
 }
 
@@ -5176,7 +5176,7 @@ pub struct Op {
     pub project: Option<i64>,
     /// 出力が使う、別の名前空間か、別のプロジェクトの宣言（plugins/language/spec/ir-spec.hozo「出力が使う宣言」）
     pub uses: Vec<Use>,
-    /// `export` が付いているか（main/spec/check.hozo「export」）
+    /// `export` が付いているか（plugins/language/spec/check.hozo「export」）
     pub exported: bool,
     /// `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空
     pub implicit: bool,
@@ -5192,7 +5192,7 @@ pub struct Op {
     /// 節に書かれた calls（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。書いていなければ空（JSON では []）。
     /// body とは両立しない（決定 LANG_ADR444、LANG_ADR76）
     pub calls: Vec<Callee>,
-    /// デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（main/spec/check.hozo「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」）
+    /// デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（plugins/language/spec/check.hozo「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」）
     pub carried: Carried,
     /// 書かれた throws
     pub throws: Vec<ThrowsClause>,
@@ -5202,7 +5202,7 @@ pub struct Op {
     pub inferred: Inferred,
     /// デコレータを当てる前の、関数の型: 本体か、節に書かれた calls から算出した型に、書かれた reads / effects / throws を合わせたもの。付けたデコレータが見るのは、この型
     pub own: Signature,
-    /// 計算結果。自分の名前空間から見た関数の型（main/spec/check.hozo「計算」）
+    /// 計算結果。自分の名前空間から見た関数の型（plugins/language/spec/check.hozo「計算」）
     pub signature: Signature,
 }
 
@@ -6178,7 +6178,7 @@ impl DirectEffect {
     }
 }
 
-/// Signature は main/spec/check.hozo「計算」の Sig(O, v) の結果（plugins/language/spec/ir-spec.hozo「op」の Signature）
+/// Signature は plugins/language/spec/check.hozo「計算」の Sig(O, v) の結果（plugins/language/spec/ir-spec.hozo「op」の Signature）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Signature {
     /// v から見て投げうる例外の FQN
@@ -6189,9 +6189,9 @@ pub struct Signature {
     pub relations: Vec<SignatureRelation>,
     /// 成功のアームでの効果の状態
     pub success_effects: Vec<SuccessEffect>,
-    /// 読む基本状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
+    /// 読む基本状態の FQN。伝播と、デコレータが運ぶものを含む（plugins/language/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
     pub reads: Vec<String>,
-    /// 純粋か（main/spec/check.hozo「純粋」）。見る側によらない
+    /// 純粋か（plugins/language/spec/check.hozo「純粋」）。見る側によらない
     pub pure: bool,
 }
 
@@ -6520,7 +6520,7 @@ impl hozo_runtime::Validate for Statement {}
 pub struct ValStmt {
     // kind は、いつも "val"（Rust のフィールドは、ない）
     pub name: String,
-    /// 解決した型（書いた型か、入れる式から導いた型。main/spec/types.hozo「val の型」）。型が決まらない val（`val x = none;`）は、ない（未決: #736）
+    /// 解決した型（書いた型か、入れる式から導いた型。plugins/language/spec/types.hozo「val の型」）。型が決まらない val（`val x = none;`）は、ない（未決: #736）
     pub type_: Option<Type>,
     /// 値と一緒に宣言したときの式。空の宣言なら、ない
     pub expr: Option<Expr>,
@@ -7279,7 +7279,7 @@ pub struct Catch {
     /// 受けた例外の名前（`catch (e)` の e）
     pub name: String,
     pub body: Vec<Statement>,
-    /// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。main/spec/check.hozo「例外を受ける」）
+    /// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。plugins/language/spec/check.hozo「例外を受ける」）
     pub never: bool,
     pub span: Span,
 }
@@ -7708,14 +7708,14 @@ impl AtomExpr {
     }
 }
 
-/// Call は配線の呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Call）: op、read、効果のどれか（main/spec/check.hozo「配線からの呼び出し」）
+/// Call は配線の呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Call）: op、read、効果のどれか（plugins/language/spec/check.hozo「配線からの呼び出し」）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Call {
     /// 呼び出し先
     pub callee: Callee,
-    /// 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（main/spec/types.hozo「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value"
+    /// 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（plugins/language/spec/types.hozo「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value"
     pub args: Vec<CallArg>,
-    /// bind で埋まる位置（main/spec/check.hozo「bind」）。計算結果。呼び出し先が op でなければ空
+    /// bind で埋まる位置（plugins/language/spec/check.hozo「bind」）。計算結果。呼び出し先が op でなければ空
     pub bound: Vec<BoundPosition>,
     pub span: Span,
 }
@@ -8192,7 +8192,7 @@ impl EffectCallee {
     }
 }
 
-/// ProceedCallee はデコレータの本体の、包んだ関数の呼び出し: 包んだ op の中身（内側のデコレータを含む）の呼び出し（main/spec/grammar.hozo「デコレータの本体」）。現れるのは Decorator の body の中だけで、引数は、ない
+/// ProceedCallee はデコレータの本体の、包んだ関数の呼び出し: 包んだ op の中身（内側のデコレータを含む）の呼び出し（plugins/language/spec/grammar.hozo「デコレータの本体」）。現れるのは Decorator の body の中だけで、引数は、ない
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProceedCallee {
     // kind は、いつも "proceed"（Rust のフィールドは、ない）
@@ -8365,7 +8365,7 @@ impl NameAtom {
     }
 }
 
-/// StateAtom は状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "state"。main/spec/check.hozo「状態の参照」）
+/// StateAtom は状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "state"。plugins/language/spec/check.hozo「状態の参照」）
 #[derive(Debug, Clone, PartialEq)]
 pub struct StateAtom {
     // kind は、いつも "state"（Rust のフィールドは、ない）
@@ -8631,7 +8631,7 @@ impl RecordAtom {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ListAtom {
     // kind は、いつも "list"（Rust のフィールドは、ない）
-    /// 決まった型（array。当てはめる先が optional(array) でも、array。main/spec/types.hozo「並びのリテラル」）
+    /// 決まった型（array。当てはめる先が optional(array) でも、array。plugins/language/spec/types.hozo「並びのリテラル」）
     pub type_: Type,
     /// 要素（書かれた順）
     pub items: Vec<ListItem>,
@@ -8762,7 +8762,7 @@ impl ListItem {
     }
 }
 
-/// CoalesceAtom は `value ?? fallback`（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "coalesce"。main/spec/types.hozo「??」）
+/// CoalesceAtom は `value ?? fallback`（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "coalesce"。plugins/language/spec/types.hozo「??」）
 #[derive(Debug, Clone, PartialEq)]
 pub struct CoalesceAtom {
     // kind は、いつも "coalesce"（Rust のフィールドは、ない）
@@ -9356,14 +9356,14 @@ impl CaughtSubject {
 /// MatchArm は match のアーム（plugins/language/spec/ir-spec.hozo「配線」の MatchArm）
 #[derive(Debug, Clone, PartialEq)]
 pub struct MatchArm {
-    /// このアームが受けるケース（main/spec/check.hozo「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても []
+    /// このアームが受けるケース（plugins/language/spec/check.hozo「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても []
     pub cases: Vec<String>,
     /// `else => …` と書いたアームか。プラグインは、cases だけを読めば足りる
     pub else_: bool,
     pub body: ArmBody,
-    /// このアームの中で、外と型が違う対象（main/spec/types.hozo「アームの中の対象の型」）。なければ空（JSON では []）
+    /// このアームの中で、外と型が違う対象（plugins/language/spec/types.hozo「アームの中の対象の型」）。なければ空（JSON では []）
     pub narrowed: Vec<Narrowing>,
-    /// 受ける側の型が union の位置の match（main/spec/types.hozo「match の型」の 8）で、本体の値を入れた union のアーム。なければ、ない
+    /// 受ける側の型が union の位置の match（plugins/language/spec/types.hozo「match の型」の 8）で、本体の値を入れた union のアーム。なければ、ない
     pub arm: Option<ArmRef>,
     pub span: Span,
 }
@@ -10695,7 +10695,7 @@ impl BindTarget {
 }
 
 /// View はその名前空間から見た IR（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
-/// 単位（main/spec/config.hozo「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
+/// 単位（plugins/language/spec/config.hozo「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
 #[derive(Debug, Clone, PartialEq)]
 pub struct View {
     /// IR の版
@@ -10704,7 +10704,7 @@ pub struct View {
     pub viewer: String,
     /// この View の単位での viewer の設定
     pub config: NamespaceConfig,
-    /// この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/spec/config.hozo「in」）。
+    /// この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（plugins/language/spec/config.hozo「in」）。
     /// Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
     /// viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
     pub files: Vec<String>,
@@ -10713,7 +10713,7 @@ pub struct View {
     pub namespaces: NamespaceConfigs,
     /// 全体そのまま（各 op の signature は op 自身の名前空間から見たもの）。ただし ops の params が合成する model を、viewer の Namespace の decls の末尾に足してある
     pub program: Program,
-    /// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）。
+    /// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（plugins/language/spec/check.hozo「入口ごとの、求めるケース」）。
     /// op の宣言順。入口がなければ空（JSON では []）
     pub entries: Vec<Entry>,
     /// op の FQN から、viewer から見た関数の型。すべての op について。JSON ではキーを FQN の辞書順に出す
@@ -10903,13 +10903,13 @@ pub struct OutputView {
     pub viewer: String,
     /// この出力の単位での viewer の設定
     pub config: NamespaceConfig,
-    /// この出力の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/spec/config.hozo「in」）。
+    /// この出力の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（plugins/language/spec/config.hozo「in」）。
     /// Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
     /// viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
     pub files: Vec<String>,
     /// ops の params が合成した model（親を先に）。なければ空（JSON では []）
     pub synthesized: Vec<Decl>,
-    /// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）。
+    /// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（plugins/language/spec/check.hozo「入口ごとの、求めるケース」）。
     /// op の宣言順。入口がなければ空（JSON では []）
     pub entries: Vec<Entry>,
     /// op の FQN から、viewer から見た関数の型。すべての op について。JSON ではキーを FQN の辞書順に出す
@@ -11021,11 +11021,11 @@ pub struct ViewedSignature {
     pub relations: Vec<SignatureRelation>,
     /// 成功のアームでの効果の状態
     pub success_effects: Vec<SuccessEffect>,
-    /// 読む基本状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
+    /// 読む基本状態の FQN。伝播と、デコレータが運ぶものを含む（plugins/language/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
     pub reads: Vec<String>,
-    /// 純粋か（main/spec/check.hozo「純粋」）。見る側によらない
+    /// 純粋か（plugins/language/spec/check.hozo「純粋」）。見る側によらない
     pub pure: bool,
-    /// bind で埋まる位置（main/spec/check.hozo「bind」の Pos(b, O)）を取り除いた引数。
+    /// bind で埋まる位置（plugins/language/spec/check.hozo「bind」の Pos(b, O)）を取り除いた引数。
     /// 位置が model のフィールドなら、そのフィールドを除いた model を `<viewer>.<op 名の最後の要素>$<引数名から、その model までのフィールド名を $ でつないだもの>` の FQN（synthesizedFrom は op の FQN）で合成し、ref にする
     pub params: Vec<OpParam>,
     /// 取り除いた位置
@@ -11126,19 +11126,19 @@ impl ViewedSignature {
 pub struct NamespaceConfig {
     /// U が、何番目の [[emit]] か（1 始まり）
     pub index: i64,
-    /// U の言語（U のベースの language。main/spec/config.hozo「ベースとアドオン」）
+    /// U の言語（U のベースの language。plugins/language/spec/config.hozo「ベースとアドオン」）
     pub language: String,
     /// U のベースのトランスパイラの名前（同上）
     pub base: String,
     /// U の out
     pub out: String,
-    /// dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス、`/` 区切り。main/spec/config.hozo「単位の対象」）
+    /// dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス、`/` 区切り。plugins/language/spec/config.hozo「単位の対象」）
     pub dir: String,
     /// U の transpilers（書かれた順）
     pub transpilers: Vec<String>,
     /// トランスパイラの名前から、そのオプション
     pub options: TranspilerOptions,
-    /// U のシーム（main/spec/config.hozo「シーム」）。キーはシームを持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
+    /// U のシーム（plugins/language/spec/config.hozo「シーム」）。キーはシームを持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
     pub seams: Seams,
     /// U のトランスパイラの、マニフェストの language_options（plugins/language/spec/plugin-protocol.hozo「マニフェスト `hozo-plugin.toml`」。決定 LANG_ADR17）。
     /// キーはトランスパイラの名前で、書いていないトランスパイラのキーはない。中身は、その言語のベースが読む
@@ -11380,7 +11380,7 @@ pub struct EntrySource {
     /// 例外の FQN（受ける道なら、受けられる例外）
     pub exception: String,
     pub kind: EntrySourceKind,
-    /// テストの名前の <発生源>（main/spec/check.hozo「入口ごとの、求めるケース」の「発生源の名前」）。unknown は ""
+    /// テストの名前の <発生源>（plugins/language/spec/check.hozo「入口ごとの、求めるケース」の「発生源の名前」）。unknown は ""
     pub label: String,
     /// 発生源の宣言の FQN: 葉・終端の op・never を返す op・境界の op・デコレータの付いた op・アームのある配線の op。effect は、効果の FQN。unknown は ""
     pub name: String,

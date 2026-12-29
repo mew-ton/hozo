@@ -6,7 +6,7 @@
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait Requirements {
     /// lint_req1 は、要求 hozo.lint.Requirement.LINT_REQ1: 規則（`Rule` のケース）ごとに、その規則に反する所を、すべて、誤り（`LintError`）にする。規則の条件と、誤りの位置のオーナーは、
-    /// `main/spec/diagnostics/rule.hozo` の `hozo.diagnostics.Rule` の、同じ名前のケースと、その規則のテストの例。
+    /// `plugins/language/spec/diagnostics/rule.hozo` の `hozo.diagnostics.Rule` の、同じ名前のケースと、その規則のテストの例。
     ///
     /// - 誤りのコード（`LintError.code`）は、規則のケース名。
     /// - 規則に反する所のない IR からは、誤りを、一つも作らない。

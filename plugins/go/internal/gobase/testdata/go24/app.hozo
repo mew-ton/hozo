@@ -77,7 +77,7 @@ namespace a {
     return _10;
   }
   // 先に _8 が呼んだ名前空間 _m と op _m._go は、もう一度は、断らない。for の変数 _ と、catch の変数 _ は、断る。
-  // val __ は、断らない（_ が見えている所には、書けない: main/spec/diagnostics/rule.hozo の Rule.RES_REQ12）
+  // val __ は、断らない（_ が見えている所には、書けない: plugins/language/spec/diagnostics/rule.hozo の Rule.RES_REQ12）
   export fn again(text: string, ids: string[]): string {
     for (val _ of ids) {
       _4("x");

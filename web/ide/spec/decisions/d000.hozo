@@ -179,7 +179,7 @@ namespace hozo.decisions.web_ide {
      * C4 モデルは L1（システムコンテキスト）・L2（コンテナ）・L3（コンポーネント）を 1 手法（`methods/c4-model.hozo`、`hozo.ide.authoring.c4_model` / `hozo.ide.review.c4_model`）で扱い、L4（コード）は Hozo タイプモデリング図・Hozo ワイヤリング図へドリルダウンする。正本としては対応するアーキテクチャ構成用の `namespace`（例: `architecture`）を 1 つ持ち、その中でシステム・外部システム・コンテナ・コンポーネントとそれらの接続・関係構造を C4 設計語彙（`classify ... of never` ＋ `@c4.*` デコレータ等）で記述し、各コンテナ・コンポーネントが実装に対する設計のどの領域にあたるかを関連付ける。
      *
      * - **配置実体（`host`）と各視点の関連付けの分離**: 複数視点の異なるモデル（例: 各コンテキストの `Order`）を同じ DB エンティティとして共有する場合は、ER 図または Hozo タイプモデリング図側で複数視点モデルを型レベル集約（例: 多重 `extends` による合成）して同名フィールドの型競合をコンパイル時に検出できる形にする。C4 モデルでは、その配置実体（単独または集約済みの `model` / `state`、および実行コンテナ側の `fn` / `read fn` / `effect fn`）に対してコンテナ配置（`@c4.host` 相当）を行い、各視点側は `host` ではない別の関連付け（コンポーネント所属・設計意図としての関係矢印）で結ぶ。
-     * - **言語仕様側の前提**: 現行 Hozo 言語（`main/spec/grammar.hozo`）の `model extends` は単一継承のみであるため、複数視点モデルの型レベル集約（多重 `extends` 等と同名フィールド型競合エラー検査）は言語仕様側の拡張要件として扱う。
+     * - **言語仕様側の前提**: 現行 Hozo 言語（`plugins/language/spec/grammar.hozo`）の `model extends` は単一継承のみであるため、複数視点モデルの型レベル集約（多重 `extends` 等と同名フィールド型競合エラー検査）は言語仕様側の拡張要件として扱う。
      * - **オーサリング**: 専用アーキテクチャ構成名前空間上で対象システム・外部システム・種別付きコンテナ（アプリ／サービス系・データストア＝1 つの DB 等）・コンポーネントおよび設計意図としての関係矢印（`Relation`）を自由に編集できる（Hozo の実依存へは直に書き戻さない）。ボード上の座標・多対多配置は決定 WEBIDE_ADR2 に従い分離管理する。
      * - **下流手法・プラグインへの接続**: データストアコンテナへ `host` 配置された集約モデル／`state` 群（`modelsInContainer` / `storesInContainer`）が ER 図と連動し、元の `fn` 配線がコンテナ境界をまたぐことになった呼び出し箇所（`findBoundaryCrossings`）が次の API 設計の対象として浮かび上がる。また、アーキテクチャ構成名前空間の C4 設計語彙は特定クラウド製品に依存しないため、下流の Terraform 等のインフラ生成プラグインへもそのまま接続できる（決定 WEBIDE_ADR9）。
      * - **レビュー**: L1〜L3 の自動描画とドリルダウンに加え、境界またぎ箇所（`findBoundaryCrossings`）・未割り当ての `fn` / `state` / コンポーネント・意図と実依存の差分（`findUnimplementedRelations` / `findUndeclaredDependencies`）・循環依存・孤立コンポーネントを検出する。
@@ -346,7 +346,7 @@ namespace hozo.decisions.web_ide {
      * - **CRUD 表記を採用しない理由**: Hozo では状態分類遷移（`effects <分類> as A -> B`）や `nullable` への上書き `put`（Upsert 的な利用）があり、仕様構文だけから全 `effect` を Create / Update / Delete へ厳密に 1 対 1 分類できない。CRUD を厳密に扱うには各 `effect` が Create / Update / Delete のいずれかを仕様側で明示捕捉する仕組みが必要になるため、推測を混ぜず `Read` / `Effect` の 2 軸に徹する。
      * - **過剰な機械警告を足さない**: 参照専用マスタ（`Read` のみ）・外部システム状態（`Effect` のみ）など業務上正常な偏りが多いため、アクセス偏りに対する画一的な警告ルールは設けず、完全孤立の `state` 検出は既存の `hozo_type_modeling.findUnusedTypes` に委ねる。
      *
-     * @adr.context 実サンプル（`tests/samples/order-app`：35 状態・14 名前空間）および言語仕様（`main/spec/check.hozo`）に照らすと、① Hozo の状態操作は `reads` と `effects` が本質であり C/U/D への推測写像は破綻する、② `state` ごとに列を並べると列数が膨らんで空白だらけになり、逆に R/E の 2 列だけへ圧縮しすぎると境界横断の俯瞰性が失われる。列を名前空間・セルを「状態名＋`R/E` の組」とすることで、情報欠落なく適度な列数で全体像を俯瞰できる。
+     * @adr.context 実サンプル（`tests/samples/order-app`：35 状態・14 名前空間）および言語仕様（`plugins/language/spec/check.hozo`）に照らすと、① Hozo の状態操作は `reads` と `effects` が本質であり C/U/D への推測写像は破綻する、② `state` ごとに列を並べると列数が膨らんで空白だらけになり、逆に R/E の 2 列だけへ圧縮しすぎると境界横断の俯瞰性が失われる。列を名前空間・セルを「状態名＋`R/E` の組」とすることで、情報欠落なく適度な列数で全体像を俯瞰できる。
      * @adr.consequence 推測や誤分類なしに、UI（`Designer` / `Reviewer`）と MCP（`Assistant`）の双方からユースケース別・名前空間別の状態 `Read` / `Effect` 一覧を即座に参照できる。
      * @adr.alternative 組み込み効果の `post`/`put`/`delete` から推測して CRUD マトリクスとして出す: 状態分類遷移（`as A -> B`）や `nullable.put` の初回書込が C/U/D に厳密対応せず、厳密化するには各 `effect` に C/U/D 区分を別途捕捉する仕様拡張が必要になる
      * @adr.alternative 状態（`state`）ごとに 1 列ずつ並べる、または `Read` / `Effect` の 2 列だけへ圧縮する: 前者は列数が爆発して疎になりすぎ、後者は名前空間単位の横断パターンが読みにくくなる

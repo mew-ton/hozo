@@ -7,7 +7,7 @@ namespace design {
   // _ は、関数の形にすると語を持たない
   classify Hidden of never { _R; _; }
   // Hidden の _R と、関数の形にすると、どちらも r。__ は、関数の形にすると語を持たない。一つの分類の中に、_R と R、_ と __ は、
-  // 並べられない（main/spec/diagnostics/rule.hozo の Rule.RES_REQ12）ので、分類を分ける
+  // 並べられない（plugins/language/spec/diagnostics/rule.hozo の Rule.RES_REQ12）ので、分類を分ける
   classify More of never { R; __; }
 }
 

@@ -9,10 +9,10 @@ import (
 	"testing"
 )
 
-// TestKeywordsMatchGrammar は token.Keywords と main/spec/grammar.hozo「Keywords」の予約語・文脈キーワードが同じ集合であることを確かめる
+// TestKeywordsMatchGrammar は token.Keywords と plugins/language/spec/grammar.hozo「Keywords」の予約語・文脈キーワードが同じ集合であることを確かめる
 // （CONTRIBUTING.md「文書とコードの一致」）。
 func TestKeywordsMatchGrammar(t *testing.T) {
-	reserved, contextual := readKeywordTables(t, "../../../spec/grammar.hozo")
+	reserved, contextual := readKeywordTables(t, "../../../../plugins/language/spec/grammar.hozo")
 	got := make([]string, 0, len(Keywords))
 	for k := range Keywords {
 		got = append(got, k)
@@ -20,22 +20,22 @@ func TestKeywordsMatchGrammar(t *testing.T) {
 	sort.Strings(got)
 	sort.Strings(reserved)
 	if strings.Join(got, " ") != strings.Join(reserved, " ") {
-		t.Errorf("Keywords と main/spec/grammar.hozo「Keywords」が違う\n Keywords: %v\n grammar:  %v", got, reserved)
+		t.Errorf("Keywords と plugins/language/spec/grammar.hozo「Keywords」が違う\n Keywords: %v\n grammar:  %v", got, reserved)
 	}
 	c := append([]string(nil), Contextual...)
 	sort.Strings(c)
 	sort.Strings(contextual)
 	if strings.Join(c, " ") != strings.Join(contextual, " ") {
-		t.Errorf("Contextual と main/spec/grammar.hozo「Keywords」の文脈キーワードが違う\n Contextual: %v\n grammar:    %v", c, contextual)
+		t.Errorf("Contextual と plugins/language/spec/grammar.hozo「Keywords」の文脈キーワードが違う\n Contextual: %v\n grammar:    %v", c, contextual)
 	}
 }
 
-// readKeywordTables は main/spec/grammar.hozo の @spec.rule 行から、予約語と文脈キーワードのバッククォートの語を拾う。
+// readKeywordTables は plugins/language/spec/grammar.hozo の @spec.rule 行から、予約語と文脈キーワードのバッククォートの語を拾う。
 func readKeywordTables(t *testing.T, path string) (reserved, contextual []string) {
 	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {
-		t.Fatalf("main/spec/grammar.hozo を開けない: %v", err)
+		t.Fatalf("plugins/language/spec/grammar.hozo を開けない: %v", err)
 	}
 	defer f.Close()
 	code := regexp.MustCompile("`([^`]+)`")
@@ -67,7 +67,7 @@ func readKeywordTables(t *testing.T, path string) (reserved, contextual []string
 		t.Fatal(err)
 	}
 	if len(reserved) == 0 || len(contextual) == 0 {
-		t.Fatalf("main/spec/grammar.hozo「Keywords」の行が読めない: reserved=%d contextual=%d", len(reserved), len(contextual))
+		t.Fatalf("plugins/language/spec/grammar.hozo「Keywords」の行が読めない: reserved=%d contextual=%d", len(reserved), len(contextual))
 	}
 	return reserved, contextual
 }
@@ -112,7 +112,7 @@ func TestKindPredicates(t *testing.T) {
 	}
 }
 
-// TestTypeNames は、核の型と形の名前（main/spec/grammar.hozo「Keywords」の 14 語）が、予約語でも、文脈キーワードでもなく、
+// TestTypeNames は、核の型と形の名前（plugins/language/spec/grammar.hozo「Keywords」の 14 語）が、予約語でも、文脈キーワードでもなく、
 // 仕様の行に並ぶ語と、同じ集合であることを確かめる。
 func TestTypeNames(t *testing.T) {
 	names := TypeNames()
@@ -130,12 +130,12 @@ func TestTypeNames(t *testing.T) {
 	if IsTypeName("fn") || IsTypeName("Time") || !IsCoreTypeName("time") || IsCoreTypeName("list") || !IsShapeName("single") || IsShapeName("never") {
 		t.Error("IsTypeName / IsCoreTypeName / IsShapeName")
 	}
-	data, err := os.ReadFile("../../../spec/grammar.hozo")
+	data, err := os.ReadFile("../../../../plugins/language/spec/grammar.hozo")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := "`" + strings.Join(names, "` `") + "` の 14 語は"
 	if !strings.Contains(string(data), want) {
-		t.Errorf("main/spec/grammar.hozo「Keywords」に、TypeNames の並びがない: %s", want)
+		t.Errorf("plugins/language/spec/grammar.hozo「Keywords」に、TypeNames の並びがない: %s", want)
 	}
 }

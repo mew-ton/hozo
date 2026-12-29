@@ -86,9 +86,9 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 | 置き場 | 置くもの |
 |---|---|
 | `spec/` | リポジトリ全体の設計原則・指針・フェーズ（`requirements.hozo`）、用語集（`glossary.hozo`）、ブランディング・デザイン大原則（`branding.hozo`）、Hozo 自身のユースケース・業務フロー（`usecases.hozo`・`flows.hozo`）、ADR（`decisions/`） |
-| `main/spec/` | 現行 Go 版本体の `.hozo` 仕様（`grammar.hozo`・`resolve.hozo`・`types.hozo`・`check.hozo`・`config.hozo`・`vocab.hozo`・`cli.hozo`・`lsp.hozo`・`diagnostics.hozo`・`diagnostics/{rule,hozoc}.hozo` 等）と ADR |
+| `main/spec/` | 現行 Go 版本体の `.hozo` 仕様（`cli.hozo`・`lsp.hozo`・`ide.hozo`・`flows.hozo`）と ADR |
 | `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
-| `plugins/language/spec/` | 本体とプラグインの契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.hozo`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`） |
+| `plugins/language/spec/` | 言語仕様・診断規則（`grammar.hozo`・`resolve.hozo`・`types.hozo`・`check.hozo`・`config.hozo`・`vocab.hozo`・`diagnostics.hozo`・`diagnostics/{rule,hozoc}.hozo`）と本体〜プラグイン契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.hozo`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`）と ADR |
 | `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と ADR |
 | `web/ide/spec/` | Web IDE フロントエンドの設計（`ide.hozo`・`board.hozo`・`drafting.hozo`・`methods/*.hozo`）と ADR |
 
@@ -217,7 +217,7 @@ make generate && git diff --exit-code
 - **文書とコードの一致**:
   - 規則テスト網羅（`main/tests/rules_test.go`）
   - 診断コード・重要度一致、文書内診断表の禁止、外部ドラフト参照禁止（`main/tests/codes_test.go`）
-  - 予約語・コア型 14 語と `main/spec/grammar.hozo` の一致（`main/internal/syntax/token`）
+  - 予約語・コア型 14 語と `plugins/language/spec/grammar.hozo` の一致（`main/internal/syntax/token`）
   - パッケージ依存表・`go.mod`・`Makefile` 一致（`tests/deps_test.go`）
   - ADR 全オーナー検査・番号・参照整合（`tests/decisions_test.go`）
   - 未自動化: `README.md` / `README.ja.md` のコード検査と日英一致（未決: #742）

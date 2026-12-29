@@ -9,7 +9,7 @@ namespace hozo.decisions.common {
      * 診断（`hozo.common.Diagnostic`）の位置は、ファイル中のバイトオフセットではなく、1 から数えた行と列の範囲（`range`。始まりと終わり）で持つ。
      *
      * - 位置のない診断は `range` を持たず、ファイルを指さない診断は `file` も持たない。
-     * - 行と列の数え方の持ち主は、`main/spec/diagnostics.hozo`「位置」。
+     * - 行と列の数え方の持ち主は、`plugins/language/spec/diagnostics.hozo`「位置」。
      *
      * @adr.context 作り直す hozoc のツールはファイルに触れず（決定 REPO_ADR166）、ツール間では値だけを渡す。
      *   旧実装（`main/internal/diag`）は診断位置をバイトオフセットで持ち、表示時にファイル中身から行・列へ変換していた。

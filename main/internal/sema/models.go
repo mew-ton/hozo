@@ -144,7 +144,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 				_, can := a.changeable(bf.Type, t)
 				switch {
 				case !can:
-					a.errorf("TYPE_REQ14", o.Type.NodeSpan(), "フィールド %s の型 %s を %s には変えられない（変えられるのは、元の型をアームに持つ union に広げるか、元の型を継承した型に差し替えるか。main/spec/types.hozo「変えられる型」）", o.Name.Name, typeName(bf.Type), typeName(t))
+					a.errorf("TYPE_REQ14", o.Type.NodeSpan(), "フィールド %s の型 %s を %s には変えられない（変えられるのは、元の型をアームに持つ union に広げるか、元の型を継承した型に差し替えるか。plugins/language/spec/types.hozo「変えられる型」）", o.Name.Name, typeName(bf.Type), typeName(t))
 					bad = true
 				case !ir.TypeEqual(bf.Type, t):
 					f.Type = t

@@ -1,4 +1,4 @@
-// DEC_REQ29（main/spec/check.hozo「デコレータ」。warning）: 一つの op に付けたデコレータのうち、同じ例外を catches で受けるものが、
+// DEC_REQ29（plugins/language/spec/check.hozo「デコレータ」。warning）: 一つの op に付けたデコレータのうち、同じ例外を catches で受けるものが、
 // 二つ以上ある。デコレータは、どれも、デコレータを当てる前の関数だけを見るので、二つとも、同じ例外を受ける。位置は、後ろの適用で、適用ごとに一つ
 namespace a {
   exception E;

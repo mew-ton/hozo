@@ -39,7 +39,7 @@ func TestSelfCheck(t *testing.T) {
 	t.Logf("hozoc build --no-emit:\n%s", stdout.String())
 }
 
-// splitUninterpreted は、hozoc の text の出力 stdout から、CFG_REQ19（解釈するトランスパイラがいないデコレータ。main/spec/config.hozo
+// splitUninterpreted は、hozoc の text の出力 stdout から、CFG_REQ19（解釈するトランスパイラがいないデコレータ。plugins/language/spec/config.hozo
 // 「解釈するトランスパイラ」）の warning の行と、それを数えた要約の行（"0 errors, N warnings"）を除いた残りと、除いた warning の行を返す。
 // warning が CFG_REQ19 だけの出力に使う: ほかの診断の行と、要約の数の食い違いは、残りに残るので、呼ぶ側の比べで、失敗する。
 func splitUninterpreted(stdout string) (rest string, warnings []string) {

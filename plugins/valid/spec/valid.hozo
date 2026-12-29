@@ -1,5 +1,5 @@
 // 語彙 valid（決定 REPO_ADR118、MAIN_ADR307、VALID_ADR5、LANG_ADR57）。**オーナーは、このファイル**: 語彙のプラグイン valid が、マニフェストの vocabulary で配る
-// （読み込みの規則は main/spec/vocab.hozo「読み込み」）。名前空間は二つ。
+// （読み込みの規則は plugins/language/spec/vocab.hozo「読み込み」）。名前空間は二つ。
 //   - valid: 語彙の宣言（制約のデコレータ）と、その意味。語彙を使う仕様が読む。
 //   - valid.contracts: 語彙 valid を実装するトランスパイラが、振る舞いで満たす契約（制約の意味と、確かめ方）。実装するプラグイン（Go は go-valid）の
 //     プロジェクトが、要求ごとの、テストの枠を作って、満たす。語彙を使うだけの仕様は、使わない。
@@ -86,7 +86,7 @@ namespace valid {
        * 1. `@valid.*`（名前空間 `valid` のデコレータ。標準の五つと、標準でないもの）が付いた scalar。
        * 2. 元の型（`Scalar.base`）が、確かめる scalar である scalar。
        * 3. `@valid.*` が付いたフィールドを持つ model。
-       * 4. 確かめる型（scalar、model、union）を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`main/spec/types.hozo`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスのキーの型は、見ない。
+       * 4. 確かめる型（scalar、model、union）を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`plugins/language/spec/types.hozo`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスのキーの型は、見ない。
        * 5. アームの型のどれかが、確かめる scalar か model への `ref` である union。
        *
        * - インデックスの model そのものは、確かめる型ではない: 値を回すのは、それをフィールドの型に持つ model。
@@ -95,7 +95,7 @@ namespace valid {
        *   数える。`View` が、見る側のために合成した model（`plugins/language/spec/ir-spec.hozo`「その名前空間から見た IR」の `ViewedSignature.params`）は、
        *   仕様の宣言でないので、数えない。
        * - exception は、確かめる型ではない（引数の型が、確かめる型でも。例外の値を確かめる者は、いない）。例外は、その場の model を持たない: 運ぶ値は、
-       *   引数（`main/spec/grammar.hozo`「exception / effect / read」）。
+       *   引数（`plugins/language/spec/grammar.hozo`「exception / effect / read」）。
        * - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
        * - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
        *   別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を拒否するかと、拒否する範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに

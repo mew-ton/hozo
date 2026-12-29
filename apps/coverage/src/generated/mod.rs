@@ -5,7 +5,7 @@
 //! カバレッジ: テストの対応表から、求めるテストを取り出し、カバレッジの「実行された行」と突き合わせる。
 //!
 //! 対応表と、リクエスト `coverage` の約束のオーナーは、`plugins/language/spec/plugin-protocol.hozo` の
-//! `hozo.language.PluginProtocol`。診断 `TESTS_REQ1`〜`TESTS_REQ3` のオーナーは、`main/spec/diagnostics/hozoc.hozo`。
+//! `hozo.language.PluginProtocol`。診断 `TESTS_REQ1`〜`TESTS_REQ3` のオーナーは、`plugins/language/spec/diagnostics/hozoc.hozo`。
 
 #[rustfmt::skip]
 mod ops;

@@ -1,4 +1,4 @@
-// DEC_REQ14（main/spec/check.hozo「デコレータ」）: 同じ op に付けた、ほかのデコレータが足した例外は、数えない（デコレータは、どれも、
+// DEC_REQ14（plugins/language/spec/check.hozo「デコレータ」）: 同じ op に付けた、ほかのデコレータが足した例外は、数えない（デコレータは、どれも、
 // デコレータを当てる前の関数だけを見る）
 namespace a {
   exception E;

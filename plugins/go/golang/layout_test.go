@@ -97,7 +97,7 @@ func TestLayoutOf(t *testing.T) {
 	}
 }
 
-// main/spec/config.hozo「型の置き場」: view の単位自身がその名前空間を出力するならその出力、そうでなければ、基底が同じで、
+// plugins/language/spec/config.hozo「型の置き場」: view の単位自身がその名前空間を出力するならその出力、そうでなければ、基底が同じで、
 // その名前空間を出力する単位のうち、設定の順で最初のもの。
 func TestHomeOf(t *testing.T) {
 	v := viewOf("server",
@@ -143,7 +143,7 @@ func TestHomeOf(t *testing.T) {
 	}
 }
 
-// main/spec/config.hozo「型の定義元」: このプロジェクトに出力がなければ、別のプロジェクトの、基底が同じ最初の単位。それもなければ、
+// plugins/language/spec/config.hozo「型の定義元」: このプロジェクトに出力がなければ、別のプロジェクトの、基底が同じ最初の単位。それもなければ、
 // 語彙のオーナーの、同じ単位。import パスは、相手の module と、相手のルートからの出力先。
 func TestHomeOfOutsideProject(t *testing.T) {
 	v := viewOf("server",

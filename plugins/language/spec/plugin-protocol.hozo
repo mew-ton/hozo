@@ -135,7 +135,7 @@ namespace hozo.language {
     OverlayAndRetired;
 
     /**
-     * 診断・例外の扱いと SDK（エラーコード・条件・重さの正本は `main/spec/diagnostics/hozoc.hozo` の `hozo.diagnostics.Hozoc`）。
+     * 診断・例外の扱いと SDK（エラーコード・条件・重さの正本は `plugins/language/spec/diagnostics/hozoc.hozo` の `hozo.diagnostics.Hozoc`）。
      *
      * @spec.rule `MAN_REQ*` は診断として報告し `ConfigInvalid` で終了する
      * @spec.rule `PLG_REQ1`〜`PLG_REQ3` は診断にならず例外 `MalformedOutput` で即時終了する（メッセージ先頭に `PLG_REQ<N>: `、`--format json` では `{"error": "MalformedOutput"}`）。`PLG_REQ4` のみ warning 診断とする

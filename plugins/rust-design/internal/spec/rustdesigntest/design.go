@@ -182,7 +182,7 @@ type Requirements interface {
 	// 要求のメソッドの名前（`Requirement.RUSTDESIGN_REQ3`（要求の、テストの枠））が、ほかの要求のメソッドの名前と同じになる仕様は、拒否する:
 	// 二つの分類が、同じ名前のケースを持つ（`design.Req.R1` と `design.Other.R1`）、関数の形にすると同じになる（`Dup` と `dup`、`_R` と `R`）。分類の名前を前に付けて、黙って避けることは、しない。
 	// 一つの分類の、二つのケースが、関数の形にすると同じになる仕様（`classify Req of never { _R; R; }`）は、ここに届く前に、言語の検査が拒否する
-	// （`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
+	// （`plugins/language/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
 	//
 	// 関数の形にすると語を持たない要求の名前（`_` だけでできた名前: `_`、`__`）は、拒否する（Rust のメソッドの名前にならない。語の切り方と、語のない
 	// 名前を拒否する決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`（名前）、`RUST_REQ23`。ベースは、対象のない分類のケースを見ないので、
@@ -316,7 +316,7 @@ type Requirements interface {
 	// Selection は、要求 prd.contracts.RequirementTests.Selection: どのケースが要求か。
 	//
 	//   - 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類
-	//     （`classify … of never`。main/spec/check.hozo「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
+	//     （`classify … of never`。plugins/language/spec/check.hozo「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
 	//   - 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、アクター（`prd.actor` の付いたケース）は、要求で
 	//     ないから: `prd.satisfies` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
 	//     出力の話なので、出力の設定に置く。
@@ -357,7 +357,7 @@ type Requirements interface {
 	Unreferenced(t *testing.T)
 	// Flows は、要求 prd.contracts.FlowTests.Flows: どの op がフローか。
 	//
-	// フローは、N の、単位の対象の op（main/spec/config.hozo「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
+	// フローは、N の、単位の対象の op（plugins/language/spec/config.hozo「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
 	// warning の扱いは、契約 `RequirementTests.Empty`。
 	// 指している設計: なし
 	Flows(t *testing.T)

@@ -15,7 +15,7 @@ namespace hozo.decisions.analyzer {
      *
      * @adr.context 当初は字句種別・カーソル・字句単位の配線・AST の約 70 型まで仕様に書いた結果、3,500 行・配線と葉約 140・型約 90 に膨張し、設計として読む価値を失っていた。決定 LANG_ADR456 で仕様が中身を知らない `ambient` 型を op の入出力に書けるようになった。
      * @adr.consequence 生成規則の細部と AST の型定義は仕様からは読めず、Rust 実装と要求テスト（`apps/analyzer/tests/requirements.rs`）が正本になる。他クレートが AST を使う場合は `hozo_analyzer` の手書き型を使う。
-     * @adr.alternative 宣言の木の約 70 型を仕様に残す: `main/spec/grammar.hozo` の生成規則を二重に書き写すことになり肥大化する
+     * @adr.alternative 宣言の木の約 70 型を仕様に残す: `plugins/language/spec/grammar.hozo` の生成規則を二重に書き写すことになり肥大化する
      * @adr.alternative 構文誤りを仕様の例外のまま段の配線で受ける: 1 例外 = 1 誤りのため 1 つの葉から複数単位の誤りを返せず、閉じ込め単位ごとに配線が増える
      * @adr.alternative 段の間の値を空の `model` にする: JSON 出力・検証口が生成され、実体を持つ不透明な値を空の値として偽ることになる
      * @adr.alternative ファイルから木と診断を返す葉 1 つにまとめる: どの段がどの誤りを出し、名前解決がどの値を読むかが仕様から見えなくなる
@@ -105,7 +105,7 @@ namespace hozo.decisions.analyzer {
      * 出力（単位と名前空間の組）ごとの `language.ir.OutputView` は、`apps/analyzer` の op が返す。IR（`language.ir.Program`）と、
      * すべての出力の設定（`language.ir.NamespaceConfigs`）と、出力ごとの `viewer`、`config`、`files` を受け取る。
      *
-     * @adr.context `OutputView` の `ops`、`synthesized`、`entries` は、仕様から計算する: 決まりは、`main/spec/check.hozo` の
+     * @adr.context `OutputView` の `ops`、`synthesized`、`entries` は、仕様から計算する: 決まりは、`plugins/language/spec/check.hozo` の
      *   `hozo.check.CheckSpec.SignatureCalculation`、`BindAndRequiredInputs`、`EntryCases`。IR 生成は、同じ `SignatureCalculation` で
      *   `Op.signature` を、同じ `BindAndRequiredInputs` で `Call.bound` を、IR の宣言から求める。`entries` は、ほかの名前空間を
      *   出力する単位の数にも依る（`EntryCases`）。

@@ -221,7 +221,7 @@ impl Range {
     }
 }
 
-/// Diagnostic は診断一つ。位置の数え方のオーナーは、`main/spec/diagnostics.hozo`「位置」
+/// Diagnostic は診断一つ。位置の数え方のオーナーは、`plugins/language/spec/diagnostics.hozo`「位置」
 #[derive(Debug, Clone, PartialEq)]
 pub struct Diagnostic {
     /// 重要度

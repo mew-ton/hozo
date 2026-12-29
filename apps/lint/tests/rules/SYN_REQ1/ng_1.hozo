@@ -1,4 +1,4 @@
-// SYN_REQ1（spec/diagnostics/rule.hozo。文法で閉じる）: アノテーションは宣言の上だけ。namespace には付けられない
+// SYN_REQ1（plugins/language/spec/diagnostics/rule.hozo。文法で閉じる）: アノテーションは宣言の上だけ。namespace には付けられない
 @browser.localStorage                          // ERROR: SYN_REQ3
 namespace a {
   fn f();

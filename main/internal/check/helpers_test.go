@@ -90,7 +90,7 @@ func leaf(fqn string, returns ir.Type, params ...ir.OpParam) *ir.Op {
 	return &ir.Op{Name: fqn, Span: sp(fqn), Exported: true, Params: params, Returns: returns}
 }
 
-// internal は o を、export のない op（内部の op。main/spec/check.hozo「export」）にする。
+// internal は o を、export のない op（内部の op。plugins/language/spec/check.hozo「export」）にする。
 func internal(o *ir.Op) *ir.Op {
 	o.Exported = false
 	return o
@@ -279,7 +279,7 @@ func viewsOf(p *ir.Program, cfg *config.Config) map[string]*ir.View {
 	return out
 }
 
-// httpVocab は http の語彙の最小の写し（main/spec/vocab.hozo）。post と get は、入口（@entry）で、fn の外で ServerError と NetworkError が起きる（outer throws）。
+// httpVocab は http の語彙の最小の写し（plugins/language/spec/vocab.hozo）。post と get は、入口（@entry）で、fn の外で ServerError と NetworkError が起きる（outer throws）。
 func httpVocab() ir.Namespace {
 	post := decorator("http.post", ir.Param{Name: "path", Type: ir.TypeParam{Types: []ir.Type{ir.String()}}})
 	post.Entry = true

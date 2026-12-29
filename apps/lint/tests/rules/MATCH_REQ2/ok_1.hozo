@@ -1,4 +1,4 @@
-// MATCH_REQ2（main/spec/check.hozo「アームが受けるケース」）: どのケースも、ちょうど一つのアームが受ける。すべてのケースを名前で並べるか、
+// MATCH_REQ2（plugins/language/spec/check.hozo「アームが受けるケース」）: どのケースも、ちょうど一つのアームが受ける。すべてのケースを名前で並べるか、
 // 最後の else のアームが、並べなかったケースのすべてを受ける
 namespace a {
   model M { id: string; }

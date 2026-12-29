@@ -9,7 +9,7 @@ import (
 )
 
 // 状態を分類で表す決定（決定 LANG_ADR195）の、解決と正規化。
-// 期待値は plugins/language/spec/ir-spec.hozo「state / exception / effect」「classify」「配線」と main/spec/check.hozo「状態の形」から。
+// 期待値は plugins/language/spec/ir-spec.hozo「state / exception / effect」「classify」「配線」と plugins/language/spec/check.hozo「状態の形」から。
 
 const stateSource = `
 namespace shop {
@@ -190,7 +190,7 @@ namespace a {
 	jsonEq(t, "Twice", ir.Must[ir.Classify](res.Program.Lookup("a.Twice")).Subject, ir.StatesSubject{States: []string{"a.x"}})
 }
 
-// TestEffectTargets は plugins/language/spec/ir-spec.hozo「state / exception / effect」の Effect.target と、main/spec/check.hozo「状態の形」の
+// TestEffectTargets は plugins/language/spec/ir-spec.hozo「state / exception / effect」の Effect.target と、plugins/language/spec/check.hozo「状態の形」の
 // 「効果が書き込む状態」（Effect.writes）。
 func TestEffectTargets(t *testing.T) {
 	p := analyzeState(t)
@@ -245,7 +245,7 @@ namespace a {
 	}
 }
 
-// TestStandardCaseNames は、標準の分類のケースの名前が、形ごとに違うこと（main/spec/check.hozo「分類」の「標準の分類」）: list は
+// TestStandardCaseNames は、標準の分類のケースの名前が、形ごとに違うこと（plugins/language/spec/check.hozo「分類」の「標準の分類」）: list は
 // Empty / HasItems、nullable は None / Some。形に合わない名前を書けば、アームは MATCH_REQ2、状態の遷移は STATE_REQ4 で、
 // メッセージが、その形のケースを並べる。
 func TestStandardCaseNames(t *testing.T) {
@@ -397,7 +397,7 @@ namespace a {
 	hasRef(t, res, fs, "a.hozo:8:35 case a.Phase.Busy")
 }
 
-// TestMatchStateTyping は main/spec/types.hozo「match の型」: 状態を対象にした match の型は、値の match と同じ決め方。
+// TestMatchStateTyping は plugins/language/spec/types.hozo「match の型」: 状態を対象にした match の型は、値の match と同じ決め方。
 // 対象と関係のない引数は、そのままの型で照合する（TYPE_REQ4）。
 func TestMatchStateTyping(t *testing.T) {
 	runAnnotated(t, project{"a.hozo": `
@@ -449,7 +449,7 @@ namespace a {
 }`}, false)
 }
 
-// TestEffectOnAcceptsOnlyBuiltin は main/spec/types.hozo「デコレータの引数」の `any effect on s.op`: 宛先が組み込みの効果
+// TestEffectOnAcceptsOnlyBuiltin は plugins/language/spec/types.hozo「デコレータの引数」の `any effect on s.op`: 宛先が組み込みの効果
 // { state: s, operation: op } の効果だけが満たす。
 func TestEffectOnAcceptsOnlyBuiltin(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
@@ -492,7 +492,7 @@ namespace a {
 }
 
 // TestClassifySubjectUnresolved は、対象の名前が見つからないときは CLS_REQ3 ではなく RES_REQ1 になること
-// （状態か型かが決まらない。main/spec/resolve.hozo「手続き」1.7）。
+// （状態か型かが決まらない。plugins/language/spec/resolve.hozo「手続き」1.7）。
 func TestClassifySubjectUnresolved(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
 namespace a {

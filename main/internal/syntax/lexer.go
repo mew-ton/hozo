@@ -429,7 +429,7 @@ func (l *lexer) lexSymbol() {
 	default:
 		r, size := utf8.DecodeRune(l.src[l.pos:])
 		l.pos += size
-		l.illegal(start, l.pos, "使えない文字: %q（識別子は ASCII の英数字と _。main/spec/grammar.hozo「決めたこと」）", r)
+		l.illegal(start, l.pos, "使えない文字: %q（識別子は ASCII の英数字と _。plugins/language/spec/grammar.hozo「決めたこと」）", r)
 		return
 	}
 	l.pos++

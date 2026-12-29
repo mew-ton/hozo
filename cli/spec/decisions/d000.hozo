@@ -114,7 +114,7 @@ namespace hozo.decisions.hozoc {
      * - 終わり方は、`build` の分類 `Verdict` とは別の分類にする: 対象が、違う（`--no-emit` も、`--dry-run` も、引数も、ない）。
      *
      * @adr.context 決まり（手順と、診断 `TESTS_REQ1`〜`TESTS_REQ3`、終了コード）は、今の実装のもの（`main/spec/cli.hozo` の
-     *   `confirmTests`、`main/spec/diagnostics.hozo`）。このコマンドは、作り直しの段 3（決定 REPO_ADR152 の `hozoc tests`）。ツールの置き場
+     *   `confirmTests`、`plugins/language/spec/diagnostics.hozo`）。このコマンドは、作り直しの段 3（決定 REPO_ADR152 の `hozoc tests`）。ツールの置き場
      *   `apps/coverage` と、呼び出しの向き（`cli/` から `apps/`）は、決定 REPO_ADR140。OS に触れるのは、コマンドラインだけ
      *   （決定 REPO_ADR166）。
      * @adr.consequence サンプルのテストは `hozoc coverage-analyze --coverage <ファイル> --format=json` で突き合わせる（表示形式の対応は `CLI_REQ27`）。

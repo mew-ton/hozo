@@ -55,7 +55,7 @@ type Requirements interface {
 	// - `impl` の一行目は `impl super::<型の名前> {`。型の名前は、ベースの名前（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`）で、N の名前は `super::` で引く。前の行に、コメント `/// <型の FQN> の制約を確かめる。`（union は `/// union <型の FQN> の、値が当たっているアームの制約を確かめる。`。確かめる型でなければ `/// <型の FQN> は、確かめるものを持たない。`）。
 	// - メソッドは、`pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError>` 一つ（ベースの `impl` が呼ぶので、N のモジュールから見える）。違反の列（`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列））が空なら `Ok(())`。確かめる型でない型のメソッドの本体は、`Ok(())` の一行。
 	// - **型の検証を呼ぶ式**は、どの型の値でも、`hozo_runtime::Validate::validate(<参照>)`（トレイトの関数を、パスで呼ぶ）。値の型が `Box<T>` でも、同じ（`hozo-runtime` が、`Box<T>` に `impl` を持つ）。
-	// - **別の名前空間の型**の検証は、その型の `impl` を呼ぶ。その `impl` と、中身のメソッドを出すのは、その名前空間の型の定義元（`main/spec/config.hozo`「型の定義元」）の出力なので、その単位も、`transpilers` に `rust-valid` を並べていなければならない（並べなければ、ベースの `impl` は、何も確かめない）。並べていない仕様は、`Requirement.RUSTVALID_REQ7` が拒否する（黙って確かめずに済ませない）。別のプロジェクトから読んだ型は、未決: #740。
+	// - **別の名前空間の型**の検証は、その型の `impl` を呼ぶ。その `impl` と、中身のメソッドを出すのは、その名前空間の型の定義元（`plugins/language/spec/config.hozo`「型の定義元」）の出力なので、その単位も、`transpilers` に `rust-valid` を並べていなければならない（並べなければ、ベースの `impl` は、何も確かめない）。並べていない仕様は、`Requirement.RUSTVALID_REQ7` が拒否する（黙って確かめずに済ませない）。別のプロジェクトから読んだ型は、未決: #740。
 	// - 確かめる型でない型のメソッドの例:
 	//
 	//	```rust
@@ -252,7 +252,7 @@ type Requirements interface {
 	// RUSTVALID_REQ7 は、要求 hozo.rustvalid.Requirement.RUSTVALID_REQ7: 別の名前空間の検証る型を使うなら、その型の定義元の単位は、rust-valid を並べている。
 	//
 	// 別の名前空間 M の検証る型（`Requirement.RUSTVALID_REQ1`）を、フィールドの型（通して見たもの）に持つか、scalar の元の型にするか、union のアームの型にする仕様は、M の型の
-	// 置き場の単位（`main/spec/config.hozo`「型の定義元」）が rust-valid を並べていなければ、拒否する: その型の `impl` を出すのは、その単位のベースで、
+	// 置き場の単位（`plugins/language/spec/config.hozo`「型の定義元」）が rust-valid を並べていなければ、拒否する: その型の `impl` を出すのは、その単位のベースで、
 	// その単位に rust-valid がなければ、`impl` は何も確かめない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）。
 	// 指している設計: hozo.rustvalid.ValidateHomeWithoutRustValid
 	RUSTVALID_REQ7(t *testing.T)
@@ -318,7 +318,7 @@ type Requirements interface {
 	// 1. `@valid.*`（名前空間 `valid` のデコレータ。標準の五つと、標準でないもの）が付いた scalar。
 	// 2. 元の型（`Scalar.base`）が、確かめる scalar である scalar。
 	// 3. `@valid.*` が付いたフィールドを持つ model。
-	// 4. 確かめる型（scalar、model、union）を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`main/spec/types.hozo`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスのキーの型は、見ない。
+	// 4. 確かめる型（scalar、model、union）を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`plugins/language/spec/types.hozo`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスのキーの型は、見ない。
 	// 5. アームの型のどれかが、確かめる scalar か model への `ref` である union。
 	//
 	//   - インデックスの model そのものは、確かめる型ではない: 値を回すのは、それをフィールドの型に持つ model。
@@ -327,7 +327,7 @@ type Requirements interface {
 	//     数える。`View` が、見る側のために合成した model（`plugins/language/spec/ir-spec.hozo`「その名前空間から見た IR」の `ViewedSignature.params`）は、
 	//     仕様の宣言でないので、数えない。
 	//   - exception は、確かめる型ではない（引数の型が、確かめる型でも。例外の値を確かめる者は、いない）。例外は、その場の model を持たない: 運ぶ値は、
-	//     引数（`main/spec/grammar.hozo`「exception / effect / read」）。
+	//     引数（`plugins/language/spec/grammar.hozo`「exception / effect / read」）。
 	//   - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
 	//   - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
 	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を拒否するかと、拒否する範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに

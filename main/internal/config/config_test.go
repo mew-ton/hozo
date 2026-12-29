@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/diag"
 )
 
-// main/spec/config.hozo「形」の例。
+// plugins/language/spec/config.hozo「形」の例。
 const example = `
 [hozo]
 sources      = ["**/*.hozo"]
@@ -106,7 +106,7 @@ func units(pairs ...string) string {
 	return b.String()
 }
 
-// main/spec/config.hozo「単位の対象」の手続き（CFG_REQ6）。
+// plugins/language/spec/config.hozo「単位の対象」の手続き（CFG_REQ6）。
 func TestCovering(t *testing.T) {
 	// 0: server、1: browser、2: server（同じ名前空間の二つ目の単位）、3: server.admin（子孫を名指しする単位）
 	cfg, diags := Load(write(t, units("server", "gen/api", "browser", "gen/web", "server", "gen/cli", "server.admin", "gen/admin")))
@@ -139,7 +139,7 @@ func TestCovering(t *testing.T) {
 	}
 }
 
-// main/spec/config.hozo「単位の対象」の Dir(U, N)。
+// plugins/language/spec/config.hozo「単位の対象」の Dir(U, N)。
 func TestDir(t *testing.T) {
 	cfg, diags := Load(write(t, units("server", "internal/gen", "server.admin", "./internal/admin/", "server", "cmd/gen")))
 	if len(diags) != 0 {
@@ -322,7 +322,7 @@ func TestDefault(t *testing.T) {
 	}
 }
 
-// main/spec/config.hozo「オプション」: [emit.options.<名前>] は直前の [[emit]] の単位に付き、値は JSON にそのまま写せるもの。
+// plugins/language/spec/config.hozo「オプション」: [emit.options.<名前>] は直前の [[emit]] の単位に付き、値は JSON にそのまま写せるもの。
 func TestLoadOptions(t *testing.T) {
 	p := write(t, `
 [[emit]]
@@ -368,7 +368,7 @@ out         = "gen/type"
 	}
 }
 
-// main/spec/config.hozo「診断」の CFG_REQ14: [emit.options.<名前>] の <名前> が、その単位の transpilers にない。単位は使う。
+// plugins/language/spec/config.hozo「診断」の CFG_REQ14: [emit.options.<名前>] の <名前> が、その単位の transpilers にない。単位は使う。
 func TestOptionsUnknownTranspiler(t *testing.T) {
 	cfg, diags := Load(write(t, `
 [[emit]]
@@ -399,7 +399,7 @@ validate = true
 	}
 }
 
-// main/spec/config.hozo「オプション」「診断」の CFG_REQ3: options がテーブルのテーブルでない、オプションの値が日時。その単位は使わない。
+// plugins/language/spec/config.hozo「オプション」「診断」の CFG_REQ3: options がテーブルのテーブルでない、オプションの値が日時。その単位は使わない。
 func TestOptionsShape(t *testing.T) {
 	head := "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n"
 	for name, body := range map[string]string{
@@ -422,7 +422,7 @@ func TestOptionsShape(t *testing.T) {
 	}
 }
 
-// main/spec/config.hozo「プロジェクト全体のオプション」: [options.<名前>] は、そのトランスパイラを並べた、どの単位にも渡る。単位が同じキーを
+// plugins/language/spec/config.hozo「プロジェクト全体のオプション」: [options.<名前>] は、そのトランスパイラを並べた、どの単位にも渡る。単位が同じキーを
 // 書いていれば、単位の値（キーごと。テーブルの中は合わせない）。並べていない単位には、渡らない。
 func TestProjectOptions(t *testing.T) {
 	cfg, diags := Load(write(t, `
@@ -468,7 +468,7 @@ out         = "gen/web"
 	}
 }
 
-// main/spec/config.hozo「診断」の CFG_REQ17: [options.<名前>] の <名前> が、どの単位の transpilers にもない。単位のない設定でも。
+// plugins/language/spec/config.hozo「診断」の CFG_REQ17: [options.<名前>] の <名前> が、どの単位の transpilers にもない。単位のない設定でも。
 // 形の決まりは、単位のオプションと同じ（CFG_REQ3）。
 func TestProjectOptionsDiagnostics(t *testing.T) {
 	unit := "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n"

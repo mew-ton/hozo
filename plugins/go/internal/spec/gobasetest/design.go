@@ -39,15 +39,15 @@ type Requirements interface {
 	// - 出力 (U, N) のファイルは `<ルート>/<Dir(U, N)>/` の下に置く（`View.config.dir`）。
 	// - **パッケージ名**は、N の最後のセグメントを小文字にし、ASCII の英数字以外を落としたもの。それが空、数字で始まる、または Go の予約語なら `pkg` を前に付ける（名前空間 `type` は `pkgtype`）。パッケージ名は名前空間から決まり、`out` によらない（同じ名前空間の二つの単位は、同じ名前のパッケージを別のディレクトリに持つ）。
 	// - **import パス**は、オプション `module`（plugins/go/hozo-plugin.toml）に、`<Dir(U, N)>` を、`/` でつないだもの（`Dir` が `.` なら、`module` そのもの）。**モジュールのルートは、プロジェクトのルート**（`hozo.toml` のあるディレクトリ）: `go.mod` は、そこに置く。プラグインは、`go.mod` も、ほかのファイルも、環境変数も、読まない（決定 LANG_ADR60）。`module` が書かれていない設定は、`Requirement.GO_REQ22`（オプション `module` は、空でない文字列）が拒否する。別の出力（別の単位）の import パスは、その単位の `module` から（`View.namespaces` の、その出力の `options`）。
-	// - **別の名前空間 M の型**（と、述語で決まる、値の分類・op の分類）は、M の型の定義元（`main/spec/config.hozo`「型の定義元」: U 自身が M を出力するならその出力、そうでなければベースが `go` で M を出力する最初の単位の出力）の**型のパッケージ**（「型のパッケージ」）を import する。複製はしない。置き場があることは hozoc が確かめている（CFG_REQ15）。テストのパッケージのファイルだけは、M の入口のパッケージを import する（入口は、型のすべての別名を持つ。テストのパッケージは、どの出力からも import されない）。
-	// - **M を出力する単位が、このプロジェクトにないとき**の型の定義元は、別のプロジェクト（`Program.projects` の順）の、ベースが `go` で M を出力する最初の単位、それもなければ、語彙のオーナー（`Program.vocabularyOwners` の順）の、同じ単位（`main/spec/config.hozo`「型の定義元」）。import パスは、その単位の `module` と、相手のルートからの出力先でつくる: `Program.projects[i].namespaces` と `Program.vocabularyOwners[i].namespaces` の `dir` は、読む側のルートからのパスなので、頭の相手のルート（`dir`）を落とす。
+	// - **別の名前空間 M の型**（と、述語で決まる、値の分類・op の分類）は、M の型の定義元（`plugins/language/spec/config.hozo`「型の定義元」: U 自身が M を出力するならその出力、そうでなければベースが `go` で M を出力する最初の単位の出力）の**型のパッケージ**（「型のパッケージ」）を import する。複製はしない。置き場があることは hozoc が確かめている（CFG_REQ15）。テストのパッケージのファイルだけは、M の入口のパッケージを import する（入口は、型のすべての別名を持つ。テストのパッケージは、どの出力からも import されない）。
+	// - **M を出力する単位が、このプロジェクトにないとき**の型の定義元は、別のプロジェクト（`Program.projects` の順）の、ベースが `go` で M を出力する最初の単位、それもなければ、語彙のオーナー（`Program.vocabularyOwners` の順）の、同じ単位（`plugins/language/spec/config.hozo`「型の定義元」）。import パスは、その単位の `module` と、相手のルートからの出力先でつくる: `Program.projects[i].namespaces` と `Program.vocabularyOwners[i].namespaces` の `dir` は、読む側のルートからのパスなので、頭の相手のルート（`dir`）を落とす。
 	// - 同じ名前空間 N を出力する別の単位のパッケージは import しない。
 	// - **import の名前**: 名前空間のパッケージは、パッケージ名で import する。パッケージ名が import パスの最後の要素と違えば、名前を書く（`pkgtype "example.com/shop-server/gen/type"`）。一つのファイルの中で名前が当たるとき（標準ライブラリか `runtime` の import、内側のパッケージ `inner`、先に決めた別の名前空間のパッケージ）は、名前空間の FQN の辞書順に名前を決めていき、当たった方に `2`、`3`、… を付ける（`store2`）。標準ライブラリ、`runtime`、`inner` の名前は変えない。**ベースが決まった名前で使う識別子**も、import の名前に使わない: パッケージ名がそれと同じ名前空間は、初めから `2`、`3`、… を付けて import する（名前空間 `ops` は `ops2`、名前空間 `ctx` は `ctx2`）。二種類ある。（1）ベースが定義のパッケージに宣言する非公開の名前のうち、パッケージ名になりうるもの: `New` が返す構造体 `ops` と、補助 `ptr`。Go では、パッケージの宣言と、そのパッケージのどのファイルの import の名前も、同じ名前ならコンパイルできないので、**どのファイルでも**（入口のパッケージのファイルと、アドオンのファイルでも）使わない。（2）ベースが、関数の本体の中で決まった名前で使う識別子のうち、その本体が名前空間のパッケージの型を書きうるもの: メソッドのレシーバ `o` と、`ctx`、`err`。その名前の局所の変数が、同じ名前のパッケージを隠す（`return ctx.Info{}, err` が書けない）ので、**ベースのファイルでは**使わない。アドオンのファイルは、（2）に従わず、自分の局所の名前の方を変える（それぞれの文書）。import のブロックは、標準ライブラリ、空行、それ以外の順で、それぞれパスの辞書順。一つなら一行で書く。
 	// - **型のパッケージから、型のパッケージへの import は、一方向でなければならない。** 型のパッケージが、import を辿って自分に戻る仕様は、`Requirement.GO_REQ17`（型のパッケージの import は、循環しない）が拒否する。関数の側（op、`read`、効果、状態）が使う型は、輪にならない: 関数を持つパッケージは、型のパッケージを import するだけで、どの型のパッケージからも import されない（決定 GO_ADR10）。
 	//
 	// ### 内側のフォルダと入口
 	//
-	// 内部の op（`export` のない op。`main/spec/check.hozo`「export」）も、単独でテストできなければならない。「別の名前空間から呼べない」は Hozo の検査（NS_REQ4）が守るので、生成したコードの上では、置き方で解く。
+	// 内部の op（`export` のない op。`plugins/language/spec/check.hozo`「export」）も、単独でテストできなければならない。「別の名前空間から呼べない」は Hozo の検査（NS_REQ4）が守るので、生成したコードの上では、置き方で解く。
 	//
 	// N の op に内部の op が**一つでもある**出力は、二つのパッケージに分ける。
 	//
@@ -178,14 +178,14 @@ type Requirements interface {
 	// | `string` / `boolean` / `int` / `float` | `string` / `bool` / `int64` / `float64` |
 	// | `datetime` / `duration` | `time.Time` / `time.Duration` |
 	// | `date` / `time` | `runtime.Date` / `runtime.TimeOfDay`（Go に、日付だけ、時刻だけの型がないので、パッケージ runtime の説明（plugins/go/runtime/doc.go）が持つ） |
-	// | `unknown`（`main/spec/types.hozo`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（ベースは、作り変えない）。`runtime.UnmarshalJSON` が JSON から読んだ値の形は、Requirement.GO_REQ5（JSON）の「読む側の決まり」の「`unknown` の値の Go の形」（数は `json.Number`） |
+	// | `unknown`（`plugins/language/spec/types.hozo`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（ベースは、作り変えない）。`runtime.UnmarshalJSON` が JSON から読んだ値の形は、Requirement.GO_REQ5（JSON）の「読む側の決まり」の「`unknown` の値の Go の形」（数は `json.Number`） |
 	// | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T`。`array` とインデックスの model では、長さ 0 の `nil` でない値が、空の値（値がないことと、空の値は、別の値: `plugins/language/spec/language.hozo` の `Base.JSON`。決定 GO_ADR20）（未決: #739） |
 	// | `array(T)` | `[]T` |
 	// | model への `ref` | 構造体の型。インデックスの model なら、名前付きのマップの型（「model」） |
 	// | scalar への `ref` | 名前付きの型 |
 	// | union（`arms`）への `ref` | インターフェースの型 |
 	// | `case(C, cases, of)` | `of` の型（絞り込みは Go の型にしない） |
-	// | リテラルの型（`literal`。`main/spec/types.hozo`「リテラルの型」） | 取りうる値が、一つしかない型。**合わない値を、Go の型で、作れなくする**（確かめる者を、置かない）。model のフィールドの型そのものなら、構造体に、項目を持たない（「model」）。union のアームの型そのものなら、値を持たない、包む型（「union」）。配線の本体の中（`val` の型、アームの中の対象の型、リテラルの型のフィールドを読んだ式）は、対応するコア型の Go の型。ほかの位置（引数、戻り値、例外の引数、状態、`optional` と `array` の中、インデックスの model のキーと値）は、まだ、形を決めていない: その位置に使う仕様は、`Requirement.GO_REQ23`（リテラルの型は、Go の形のある位置だけ）が拒否する |
+	// | リテラルの型（`literal`。`plugins/language/spec/types.hozo`「リテラルの型」） | 取りうる値が、一つしかない型。**合わない値を、Go の型で、作れなくする**（確かめる者を、置かない）。model のフィールドの型そのものなら、構造体に、項目を持たない（「model」）。union のアームの型そのものなら、値を持たない、包む型（「union」）。配線の本体の中（`val` の型、アームの中の対象の型、リテラルの型のフィールドを読んだ式）は、対応するコア型の Go の型。ほかの位置（引数、戻り値、例外の引数、状態、`optional` と `array` の中、インデックスの model のキーと値）は、まだ、形を決めていない: その位置に使う仕様は、`Requirement.GO_REQ23`（リテラルの型は、Go の形のある位置だけ）が拒否する |
 	//
 	// `never` は型にならない（Requirement.GO_REQ6（op の形））。別の名前空間の型は、置き場の入口のパッケージの名前で修飾する（Requirement.GO_REQ2（配置）の「パッケージと import パス」）。
 	//
@@ -210,7 +210,7 @@ type Requirements interface {
 	// - **継承した model**（`Model.extends`）は、元の model とは別の、普通の構造体。フィールドは展開済みの `fields`（なくしたフィールドは、もうない）。元の model から写す関数は出さない。コメントに継承の一行を足す（Requirement.GO_REQ14（コメント））。
 	// - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
 	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON に、その値を読み書きする処理は、パッケージ runtime が持ち、ベースは、そのための表を登録する（Requirement.GO_REQ5（JSON の表）。決定 GO_ADR64）。
-	// - **インデックスの model**（`Model.index`。`main/spec/types.hozo`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
+	// - **インデックスの model**（`Model.index`。`plugins/language/spec/types.hozo`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
 	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 LANG_ADR259）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読むアドオン（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
 	//
 	// この節の細部は、決定 GO_ADR20 が決めた。
@@ -224,7 +224,7 @@ type Requirements interface {
 	//
 	// 元の型（`Scalar.base`）をそのまま書いた、名前付きの型（元が scalar なら `type A B`）。メソッドは出さない。
 	//
-	// `ambient` の型（`Scalar.ambient`。`main/spec/types.hozo`「型の種類」の「ambient の型」）は、元のない型なら `type <名前> any`、`extends` で元を
+	// `ambient` の型（`Scalar.ambient`。`plugins/language/spec/types.hozo`「型の種類」の「ambient の型」）は、元のない型なら `type <名前> any`、`extends` で元を
 	// 書いた型なら、ほかの scalar と同じ `type <名前> <元の型>`（決定 GO_ADR20）。
 	//
 	// ### union
@@ -242,7 +242,7 @@ type Requirements interface {
 	// - アームの型が、**N の model への `ref`**（その場で書いた合成 model を含む）なら、その構造体にマーカーを生やす。
 	// - それ以外のアームの型（別の名前空間の model、scalar、コア型、`optional`、`array`、union）は、マーカーをその型に生やせないので、定義のパッケージに包む型 `type <Union><アーム名> struct{ Value <型> }` を作り、それにマーカーを生やす。包む型は、マーカーメソッドの並びの後ろに、アームの順で置く。
 	// - アームの型が、**リテラルの型**なら、包む型は、値を持たない: `type <Union><アーム名> struct{}`（コメントは、ほかの包む型と同じ）。そのアームの値は、一つしかないので、型だけで、言い切る。`union Severity { Error: "error"; Warning: "warning"; }` は、`SeverityError{}` と `SeverityWarning{}` の、二つの値だけを持つ、閉じた型になる（合わない文字列を、持ちようがない）。
-	// - **印で見分ける union**（アームが、N の model で、同じ名前の、リテラルの型のフィールドを持つ。`main/spec/types.hozo`「リテラルの型」）は、ふつうの、model のアームの union: 構造体にマーカーを生やすだけで、印の項目は、Go には、ない（上の「model」）。どのアームかは、Go の型が、言う。
+	// - **印で見分ける union**（アームが、N の model で、同じ名前の、リテラルの型のフィールドを持つ。`plugins/language/spec/types.hozo`「リテラルの型」）は、ふつうの、model のアームの union: 構造体にマーカーを生やすだけで、印の項目は、Go には、ない（上の「model」）。どのアームかは、Go の型が、言う。
 	// - 配線が、アームの型の値を、union の位置に置く式は、Requirement.GO_REQ8（配線の本体）の「値」の「union に入れる」。
 	//
 	// この節の細部は、決定 GO_ADR20 が決めた。
@@ -259,7 +259,7 @@ type Requirements interface {
 	// var _ runtime.Exception = InvalidCredentials{}
 	// ```
 	//
-	// - 引数を持つ例外（`exception LimitExceeded(retryAfter: duration);`。`main/spec/grammar.hozo`「exception / effect / read」）は、**引数ごとにフィールド一つ**の構造体。並びは `Exception.params` の順で、名前とタグは model のフィールドと同じ（Requirement.GO_REQ3（名前））。引数のない例外は `struct{}`。値を一つの `Value` に包む形は、なくした。
+	// - 引数を持つ例外（`exception LimitExceeded(retryAfter: duration);`。`plugins/language/spec/grammar.hozo`「exception / effect / read」）は、**引数ごとにフィールド一つ**の構造体。並びは `Exception.params` の順で、名前とタグは model のフィールドと同じ（Requirement.GO_REQ3（名前））。引数のない例外は `struct{}`。値を一つの `Value` に包む形は、なくした。
 	//
 	// ```go
 	// // LimitExceeded: 呼び出しの頻度の制限を超えた
@@ -309,7 +309,7 @@ type Requirements interface {
 	// const EffectCreateUser runtime.Effect = "store.createUser"
 	// ```
 	//
-	// 効果ごとに、この定数一つ。効果を行うメソッドは、定数とは別に、宛先の単位に出す（Requirement.GO_REQ7（実装を受け取る口）の「状態ストア」）。宛先が分類の遷移（`Effect.target` が `transition`）の効果は、コメントの末尾に一行足す: `// effects <宛先の FQN> as <前> -> <後>`（ケースの集合は `any` か `A, B`）。行の遷移を持つ効果（`Effect.row`。`main/spec/check.hozo`「行の遷移」）は、コメントの末尾に一行足す: `// [<絞り込んだ引数の表示>、]effects <状態の FQN>.<post / put / delete> <行の遷移の表示>`（表示の形はRequirement.GO_REQ14（コメント）の「行の遷移の表示」「絞り込んだ引数の表示」）。
+	// 効果ごとに、この定数一つ。効果を行うメソッドは、定数とは別に、宛先の単位に出す（Requirement.GO_REQ7（実装を受け取る口）の「状態ストア」）。宛先が分類の遷移（`Effect.target` が `transition`）の効果は、コメントの末尾に一行足す: `// effects <宛先の FQN> as <前> -> <後>`（ケースの集合は `any` か `A, B`）。行の遷移を持つ効果（`Effect.row`。`plugins/language/spec/check.hozo`「行の遷移」）は、コメントの末尾に一行足す: `// [<絞り込んだ引数の表示>、]effects <状態の FQN>.<post / put / delete> <行の遷移の表示>`（表示の形はRequirement.GO_REQ14（コメント）の「行の遷移の表示」「絞り込んだ引数の表示」）。
 	//
 	// ```go
 	// // EffectStartProduction は作り始める
@@ -435,9 +435,9 @@ type Requirements interface {
 	//
 	// - **ベースは、どの関数に `ctx` と `error` が要るかを判定しない**（原則のオーナーは `plugins/language/spec/plugin-requirements.hozo`「op の中身に立ち入らない」）。ベースが出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.GO_REQ7（実装を受け取る口）の「状態ストア」）、分類の述語と判定関数（Requirement.GO_REQ8（配線の本体）の「分類」）、シームのメソッドとその `body`（Requirement.GO_REQ10（シーム）の「Seams」）。
 	// - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.GO_REQ7（実装を受け取る口）の「New」）、補助 `ptr`（Requirement.GO_REQ8（配線の本体）の「値」）、union のマーカーメソッド（Requirement.GO_REQ4（型）の「union」）、例外の `Error()` と `HozoException()`（Requirement.GO_REQ4（型）の「exception」）、JSON の表を登録する `init`（Requirement.GO_REQ5（JSON の表））、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.GO_REQ12（単体テストの枠））。
-	// - **ただ一つの例外は、形と本体を持つ例外の、作る関数 `New<例外>` と、その内側の関数 `new<例外>`**（Requirement.GO_REQ4（型）の「exception」。決定 GO_ADR20）: 例外の本体を写すが、`ctx` を取らず、`New<例外>` は `error` も返さない。本体に、呼び出しを書けないこと（`main/spec/check.hozo`「例外ペイロードと本体」の WIRE_REQ17）を、言語が決めているので、失敗しないことは、中身を見て判定するのではなく、宣言の種類で決まる。判定関数を呼ぶ `match`（述語で決まる分類の `match`）を本体に持つ例外は、Requirement.GO_REQ25 が断る。
+	// - **ただ一つの例外は、形と本体を持つ例外の、作る関数 `New<例外>` と、その内側の関数 `new<例外>`**（Requirement.GO_REQ4（型）の「exception」。決定 GO_ADR20）: 例外の本体を写すが、`ctx` を取らず、`New<例外>` は `error` も返さない。本体に、呼び出しを書けないこと（`plugins/language/spec/check.hozo`「例外ペイロードと本体」の WIRE_REQ17）を、言語が決めているので、失敗しないことは、中身を見て判定するのではなく、宣言の種類で決まる。判定関数を呼ぶ `match`（述語で決まる分類の `match`）を本体に持つ例外は、Requirement.GO_REQ25 が断る。
 	// - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、ベースは、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（シームの実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8）。
-	// - 純粋さ（`main/spec/check.hozo`「純粋」）は、言語が仕様から割り出す事実として IR に残る。ベースは、それを読まない: 関数の形にも、コメントにも使わない。
+	// - 純粋さ（`plugins/language/spec/check.hozo`「純粋」）は、言語が仕様から割り出す事実として IR に残る。ベースは、それを読まない: 関数の形にも、コメントにも使わない。
 	// - `throws` を持たない op の実装も、`error` を返せる。仕様の例外でない `error`（中断、入出力の失敗）を、配線がどう扱うかは、契約 `language.contracts.Base.Failure`（Go の形は Requirement.GO_REQ8（配線の本体）の「呼び出し」の「失敗の扱い」）。
 	// - **`never` を返す op** は、値を返さず `error` だけを返す（`Unauthorized(ctx context.Context) error`）。中身はベースが出す（Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」）。
 	// 指している設計: なし
@@ -451,7 +451,7 @@ type Requirements interface {
 	//
 	// ### op の置き場
 	//
-	// **op は、関数の枠だけを作る**（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/spec/check.hozo`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
+	// **op は、関数の枠だけを作る**（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`plugins/language/spec/check.hozo`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
 	//
 	// | # | op | 実装のある場所 |
 	// |---|---|---|
@@ -459,8 +459,8 @@ type Requirements interface {
 	// | 2 | `never` を返す op | 生成した本体（`ops.go`）: `return <例外の型>{}` |
 	// | 3 | 葉（本体を持たない op）、単位の対象の `calls` の op（コアマーカー `extern` のないもの。「calls の op」）、単位の対象でない配線と `calls` の op（Requirement.GO_REQ1（出力の対象）） | `Leaves`。人が書く |
 	//
-	// - 葉は、状態に触れない（`reads` と `effects` の節を書けない。`main/spec/check.hozo`「葉の op」）ので、状態ストアには置かない。葉に付いたデコレータが `reads` / `effects` を運んでいても（`Op.carried`。同「デコレータが運ぶ reads と effects」）、置き場は `Leaves` のまま: 状態に触れるのは、デコレータの処理で、葉の中身ではない。
-	// - op のデコレータは、置き場を変えない。op の中身の前後に処理を足すデコレータは、シームになる（Requirement.GO_REQ10（シーム））。デコレータが運ぶ呼び出し（`Op.carried.calls`。`main/spec/check.hozo`「デコレータが運ぶ implicit calls」）も、置き場を変えず、ベースは、何も出さない: 付随する `implicit fn` を呼ぶのは、デコレータの処理（そのデコレータを読むアドオンのランタイム）で、葉の中身ではない。`read` と効果が運ぶ呼び出し（`Read.carried.calls`、`Effect.carried.calls`）も、同じ。`implicit fn`、`implicit read fn`、`implicit effect fn` そのものも、何も出さない（契約 `language.contracts.Base.Targets`）。
+	// - 葉は、状態に触れない（`reads` と `effects` の節を書けない。`plugins/language/spec/check.hozo`「葉の op」）ので、状態ストアには置かない。葉に付いたデコレータが `reads` / `effects` を運んでいても（`Op.carried`。同「デコレータが運ぶ reads と effects」）、置き場は `Leaves` のまま: 状態に触れるのは、デコレータの処理で、葉の中身ではない。
+	// - op のデコレータは、置き場を変えない。op の中身の前後に処理を足すデコレータは、シームになる（Requirement.GO_REQ10（シーム））。デコレータが運ぶ呼び出し（`Op.carried.calls`。`plugins/language/spec/check.hozo`「デコレータが運ぶ implicit calls」）も、置き場を変えず、ベースは、何も出さない: 付随する `implicit fn` を呼ぶのは、デコレータの処理（そのデコレータを読むアドオンのランタイム）で、葉の中身ではない。`read` と効果が運ぶ呼び出し（`Read.carried.calls`、`Effect.carried.calls`）も、同じ。`implicit fn`、`implicit read fn`、`implicit effect fn` そのものも、何も出さない（契約 `language.contracts.Base.Targets`）。
 	// - **`read` と効果は op ではなく、置き場は、いつも状態ストア**（「状態ストア」）。配線は、それを op と同じ形で呼ぶ（Requirement.GO_REQ8（配線の本体）の「呼び出し」）。
 	//
 	// ### Ops
@@ -506,7 +506,7 @@ type Requirements interface {
 	//
 	// ### calls の op
 	//
-	// 単位の対象の op のうち、`calls` の節を持ち、コアマーカー `extern` のないもの（`Op.calls` が空でない op。`main/spec/check.hozo`「`calls` を持つ op」）は、`Leaves` のメソッドに、`calls` に書いた相手だけを呼べる口を、引数で受け取る。人の中身が、ほかの op、`read`、効果を呼ぶコードは、口に、そのメソッドがないので、コンパイルできない（決定 GO_ADR99）。
+	// 単位の対象の op のうち、`calls` の節を持ち、コアマーカー `extern` のないもの（`Op.calls` が空でない op。`plugins/language/spec/check.hozo`「`calls` を持つ op」）は、`Leaves` のメソッドに、`calls` に書いた相手だけを呼べる口を、引数で受け取る。人の中身が、ほかの op、`read`、効果を呼ぶコードは、口に、そのメソッドがないので、コンパイルできない（決定 GO_ADR99）。
 	//
 	// ```hozo
 	//
@@ -590,7 +590,7 @@ type Requirements interface {
 	// | メソッド | 出すとき | 形 |
 	// |---|---|---|
 	// | 形で決まる問い合わせ（下の表） | いつも | 下の表 |
-	// | 形で決まる命令 `Post` / `Put` / `Delete` | 単位の対象の配線が、その状態の組み込みの効果を直に呼んでいる（`users.post(user);`）か、`calls` の op が `calls` に書いている（`calls users.post`。「calls の op」）操作だけ。`Post`、`Put`、`Delete` の順 | `<操作>(ctx context.Context[, value <T>]) error`。引数は、`main/spec/check.hozo`「直に呼ぶ組み込みの効果」の表のとおり: 値を取る操作は、状態の要素の型 T の `value` 一つ、`nullable` の `delete` は、なし |
+	// | 形で決まる命令 `Post` / `Put` / `Delete` | 単位の対象の配線が、その状態の組み込みの効果を直に呼んでいる（`users.post(user);`）か、`calls` の op が `calls` に書いている（`calls users.post`。「calls の op」）操作だけ。`Post`、`Put`、`Delete` の順 | `<操作>(ctx context.Context[, value <T>]) error`。引数は、`plugins/language/spec/check.hozo`「直に呼ぶ組み込みの効果」の表のとおり: 値を取る操作は、状態の要素の型 T の `value` 一つ、`nullable` の `delete` は、なし |
 	// | `read`（`Read.state` が、その状態） | N の `read` のすべて。配線が呼んでいるかによらない | `<Read>(ctx context.Context, <引数>) (<結果の型>, error)`。引数は `Read.params` の並びのまま |
 	// | 効果（宛先の単位が、その状態ストア） | N の効果のすべて。同上 | `<Effect>(ctx context.Context, <引数>) error`。引数は `Effect.params` の並びのまま |
 	//
@@ -604,15 +604,15 @@ type Requirements interface {
 	// | `nullable` | `IsEmpty(ctx context.Context) (bool, error)`、`Get(ctx context.Context) (<optional(T) の型>, error)`（値がなければ `nil`） |
 	// | `single` | `Get(ctx context.Context) (T, error)` |
 	//
-	// - `Get` は、状態を名前で読んだときの値（名前を付けない `read`。`main/spec/check.hozo`「状態の参照」）。戻り値の型は `State.type` の Go の型。
+	// - `Get` は、状態を名前で読んだときの値（名前を付けない `read`。`plugins/language/spec/check.hozo`「状態の参照」）。戻り値の型は `State.type` の Go の型。
 	// - 生成した配線が呼ぶ形で決まる問い合わせは `Get` だけ（Requirement.GO_REQ8（配線の本体）の「状態の参照」）。`IsEmpty` は、テストと人のコードのためのもの。
 	// - **形で決まる命令を、呼ばれているものだけにする**のは、実装する者に、誰も呼ばない操作を書かせないため（別の名前空間の口 `<M>Ops` と同じ決め方）。問い合わせと違って、テストが効果の結果を見るのには要らない。配線の本体を書き換えて、直に呼ぶ操作が増えれば、単位のメソッドが増え、実装は、渡すところでコンパイルできなくなる。
-	// - **`read` と効果を、呼ばれていなくても出す**のは、宣言が、その状態にできることの契約だから（`main/spec/check.hozo`「read と効果」）。`read` の引数と結果の型、効果の引数は、宣言に書かれたままで、ベースは、宛先の状態の型と照らさない（照らすのは、デコレータを読むアドオン）。
-	// - **例外を投げる効果**（`Effect.throws`。`main/spec/check.hozo`「read と効果」）も、宛先の単位のメソッドで、形は、ほかの効果と同じ。実装は、例外を、`error` として、値で返す（Requirement.GO_REQ4（型）の「exception」）。配線での扱いは、ほかの呼び出しの失敗と同じ（契約 `language.contracts.Base.Failure`。Go の形は Requirement.GO_REQ8（配線の本体）の「呼び出し」）。ベースが `throws` から出すのは、単位のメソッドのコメントだけ（Requirement.GO_REQ14（コメント）の「状態ストアのメソッド」）。
+	// - **`read` と効果を、呼ばれていなくても出す**のは、宣言が、その状態にできることの契約だから（`plugins/language/spec/check.hozo`「read と効果」）。`read` の引数と結果の型、効果の引数は、宣言に書かれたままで、ベースは、宛先の状態の型と照らさない（照らすのは、デコレータを読むアドオン）。
+	// - **例外を投げる効果**（`Effect.throws`。`plugins/language/spec/check.hozo`「read と効果」）も、宛先の単位のメソッドで、形は、ほかの効果と同じ。実装は、例外を、`error` として、値で返す（Requirement.GO_REQ4（型）の「exception」）。配線での扱いは、ほかの呼び出しの失敗と同じ（契約 `language.contracts.Base.Failure`。Go の形は Requirement.GO_REQ8（配線の本体）の「呼び出し」）。ベースが `throws` から出すのは、単位のメソッドのコメントだけ（Requirement.GO_REQ14（コメント）の「状態ストアのメソッド」）。
 	// - **行の遷移を持つ効果**（`Effect.row`）も、宛先の単位のメソッドで、形は、ほかの効果と同じ（引数は `Effect.params` の並びのまま。行の引数も、ただの引数）。ベースが行の遷移から出すのは、コメントだけ: 効果の定数の一行（Requirement.GO_REQ4（型）の「effect」）と、単位のメソッドのコメントの宛先（Requirement.GO_REQ14（コメント）の「状態ストアのメソッド」）。**出さないもの**: 効果の後で、行が、言ったケースにあるかを確かめるコード、遷移の表。メソッドの中身が、宣言のとおりに行を変えることは、実装する者（アドオンか、人）が担う。
 	// - **絞り込んだ引数を持つ効果**は、入口で、引数のケースを確かめる（「効果の入口チェック」）。単位のインターフェースの形は、変わらない。
 	// - **述語で決まる状態の分類** C も、同じ形の単位 `<C>State` を持つ。メソッドは、ケースごとの述語（宣言順。どのケースも持つ: Requirement.GO_REQ8（配線の本体）の「分類」。`<ケース名>(ctx context.Context) (bool, error)`）、命令（その分類の遷移を宛先にする効果。宣言順）。型で決まる状態の分類は、単位を持たない。
-	// - 二つの基本状態にまたがるものは、ない: `read` の宛先は基本状態一つ（`main/spec/check.hozo`「read の宛先」）、効果の宛先は一つの状態の一つの変化（同「効果の宛先」）。二つの状態を一緒に変える処理は、二つの効果を呼ぶ配線で書く。
+	// - 二つの基本状態にまたがるものは、ない: `read` の宛先は基本状態一つ（`plugins/language/spec/check.hozo`「read の宛先」）、効果の宛先は一つの状態の一つの変化（同「効果の宛先」）。二つの状態を一緒に変える処理は、二つの効果を呼ぶ配線で書く。
 	// - 単位のメソッドの実装は、その `read` か効果のデコレータを読むアドオンが出すか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4）、人が書く。デコレータのない `read` と効果、形で決まる命令のうち、アドオンが出さなかったものは、人が、アドオンの型を埋め込んで書き足す。
 	//
 	// この節の細部は、決定 GO_ADR23 が決めた。
@@ -764,7 +764,7 @@ type Requirements interface {
 	// | 直に呼ぶ組み込みの効果（`users.post(user);`） | `o.<状態の引数名>.<操作>(ctx[, <値>])`（`o.users.Post(ctx, user)`、`o.token.Delete(ctx)`） |
 	//
 	// - 最初の引数は、いつも、受け取った `ctx`（Requirement.GO_REQ6（op の形））。続く引数は、呼ぶ先の引数（`Op.params`、`Read.params`、`Effect.params`）の順に、`Call.args` の値（「値」）。渡されていない省略可能な引数は `nil`。`bind` で埋まる位置は「bind で埋まる位置」（op の呼び出しだけ）。
-	// - `read` と効果を呼べるのは、宣言した名前空間の配線だけ（NS_REQ5。`main/spec/check.hozo`「配線からの呼び出し」）なので、呼ぶ先は、いつも N の状態ストア。単位はRequirement.GO_REQ7（実装を受け取る口）の「状態ストア」の表のとおり。
+	// - `read` と効果を呼べるのは、宣言した名前空間の配線だけ（NS_REQ5。`plugins/language/spec/check.hozo`「配線からの呼び出し」）なので、呼ぶ先は、いつも N の状態ストア。単位はRequirement.GO_REQ7（実装を受け取る口）の「状態ストア」の表のとおり。
 	// - 状態を名前で読むこと（名前を付けない `read`）は、呼び出しではなく、値（「状態の参照」）。
 	// - **失敗の扱い**（動きのオーナーは、契約 `language.contracts.Base.Failure`。決定 LANG_ADR102）: 呼び出しは、どれも `error` を返す（Requirement.GO_REQ6（op の形））。その結果を`val` か文で受ける呼び出しは、すぐ後に `if err != nil { return <零値>, err }` を置く（`<零値>` は、この配線の戻り値の型の零値。戻り値がなければ `return err`）。配線も、いつも `error` を返すので、返す先は、いつもある。受け取った `error` を、`fmt.Errorf` などで包むコードは、出さない。
 	// - **零値**: ポインタ・インターフェース・スライス・マップ（インデックスの model を含む）は `nil`、構造体は `<型>{}`、`time.Time`、`runtime.Date`、`runtime.TimeOfDay` は `<型>{}`、文字列が元の型は `""`、数が元の型は `0`、真偽値は `false`。
@@ -780,14 +780,14 @@ type Requirements interface {
 	// | `state` | その文の前で読んだ値（「状態の参照」）と、パス |
 	// | `literal` | 文字列は Go の文字列リテラル（`strconv.Quote`）、整数は 10 進、小数は `strconv.FormatFloat(v, 'g', -1, 64)`（`.` も `e` も含まなければ `.0` を足す）、真偽値は `true` / `false`、`duration` は `time.Duration(<ナノ秒>)` |
 	// | `none` | `nil` |
-	// | `record` | 当てはめる model の構造体リテラル `<型>{<フィールド>: <値>, …}`。並びは model のフィールドの順。書かれていないフィールド（省略可能なフィールドだけ。`main/spec/types.hozo`「当てはまる（レコードリテラルを model T に）」）は書かず、零値のまま。当てはめる型が省略可能なら `&<型>{…}`。インデックスの model に当てはまるのは、空のリテラルだけで、`<型>{}`（空のマップ。省略可能でも、`&` を付けない） |
+	// | `record` | 当てはめる model の構造体リテラル `<型>{<フィールド>: <値>, …}`。並びは model のフィールドの順。書かれていないフィールド（省略可能なフィールドだけ。`plugins/language/spec/types.hozo`「当てはまる（レコードリテラルを model T に）」）は書かず、零値のまま。当てはめる型が省略可能なら `&<型>{…}`。インデックスの model に当てはまるのは、空のリテラルだけで、`<型>{}`（空のマップ。省略可能でも、`&` を付けない） |
 	// | `list` | `List.type` のスライスのリテラル `<型>{<値>, …}`。要素は、要素の型を当てはめる型にして、この表で書く（要素が `arm` を持てば「union に入れる」）。空なら `<型>{}`（`nil` ではない）。当てはめる型が省略可能でも、そのまま（リテラルは `nil` にならないので、空でも、空の配列） |
 	// | `coalesce` | 文の前に、`var v<n> <Coalesce.type の Go の型>` を置き、`value` が `nil` でなければ、`v<n>` に、その値（Go の型が `*T` なら `*<式>`）を、`nil` なら `fallback`（`Coalesce.type` か、その `optional` を外した型を当てはめる型にして。`arm` があれば「union に入れる」）を入れる。式は `v<n>`。`value` の式が、名前でもパスでもないとき（絞り込まれた対象の、型を変える式 `(*Email)(addr)`）は、その前に、`v<m> := <value の式>` に受けて、`nil` かを見るのも、値を入れるのも、その `v<m>` で書く（決定 GO_ADR23） |
 	// | `ambient` | 宣言した名前空間の型のパッケージの、Go の名前（決定 GO_ADR20: `DefaultMessage`）と、パス。人が `ambient.go` に書く。同じパッケージなら修飾しない |
 	// | `caught` | 文の前に、`var v<n> <フィールドの Go の型>` と、受けた例外の型の switch を置く: `Caught.exceptions` の例外ごとに `case <例外の型>: v<n> = x.<フィールド>…`（パスの残りは、`name` のパスと同じ）。式は `v<n>` |
 	//
-	// - **絞り込まれた対象**（`match` のアームの中の、対象と同じ `Atom`。`main/spec/types.hozo`「アームの中の対象の型」）は、「match」の「絞り込んだ値」の式に置き換えてから、上の表を当てる。
-	// - **型をそろえる**: 値の型が、当てはめる型と Go で違うとき（`main/spec/types.hozo`「互換」の規則で渡せる組）と、下の表が、Go の型が同じでも包むと言う組は、次のように包む。
+	// - **絞り込まれた対象**（`match` のアームの中の、対象と同じ `Atom`。`plugins/language/spec/types.hozo`「アームの中の対象の型」）は、「match」の「絞り込んだ値」の式に置き換えてから、上の表を当てる。
+	// - **型をそろえる**: 値の型が、当てはめる型と Go で違うとき（`plugins/language/spec/types.hozo`「互換」の規則で渡せる組）と、下の表が、Go の型が同じでも包むと言う組は、次のように包む。
 	//
 	// | 値の型 → 当てはめる型 | Go |
 	// |---|---|
@@ -802,9 +802,9 @@ type Requirements interface {
 	// | `array` で、要素の型をそろえる必要があるもの | 同じ長さのスライスを作り、要素ごとにそろえて写すループを、その文の前に置く。値が `nil` なら `nil` のまま |
 	// | `case(…)` → `of`、`case` どうし | そのまま（Go では同じ型） |
 	//
-	// - **受ける側の型が union の `match`**（`MatchArm.arm` を持つアーム。`main/spec/types.hozo`「match の型」の 8）: アームの本体の値を、そのアームの `arm` で、下の「union に入れる」の規則で入れる。`match` を持つ文（`val`、値を入れる文、集める文、`return`）は、`arm` を持たないので、入れ直さない。
-	// - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/spec/ir-spec.hozo`「配線」の `ArmRef`。`main/spec/types.hozo`「union に入れる」）、当てはめる型は、位置の型（union）ではなく、**そのアームの型**。上の規則で、アームの型の式を作ってから、アームの Go の型（Requirement.GO_REQ4（型）の「union」）に合わせる。どのアームかは、`arm` を読むだけで、型から、選び直さない。リテラルの型のアームは、`<Union><アーム名>{}`（値を持たない、包む型。アームの型の式は、書かない: 値は、型で決まっている）。そのアームに入れる式が、呼び出しか `match` なら、受けた `v<n>` を使わないので、`_ = v<n>` を置く。
-	// - **リテラルの型のフィールド**（Requirement.GO_REQ4（型）の「model」）: フィールドを読む式（`x.kind`）は、そのリテラルの式（`"core"`。上の、リテラルの規則で、当てはめる型に合わせる）。レコードリテラルが、そのフィールドに書いた値は、Go の構造体のリテラルに、書かない（項目が、ない。値が合うことは、検査が確かめている: `main/spec/types.hozo`「互換」）。
+	// - **受ける側の型が union の `match`**（`MatchArm.arm` を持つアーム。`plugins/language/spec/types.hozo`「match の型」の 8）: アームの本体の値を、そのアームの `arm` で、下の「union に入れる」の規則で入れる。`match` を持つ文（`val`、値を入れる文、集める文、`return`）は、`arm` を持たないので、入れ直さない。
+	// - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/spec/ir-spec.hozo`「配線」の `ArmRef`。`plugins/language/spec/types.hozo`「union に入れる」）、当てはめる型は、位置の型（union）ではなく、**そのアームの型**。上の規則で、アームの型の式を作ってから、アームの Go の型（Requirement.GO_REQ4（型）の「union」）に合わせる。どのアームかは、`arm` を読むだけで、型から、選び直さない。リテラルの型のアームは、`<Union><アーム名>{}`（値を持たない、包む型。アームの型の式は、書かない: 値は、型で決まっている）。そのアームに入れる式が、呼び出しか `match` なら、受けた `v<n>` を使わないので、`_ = v<n>` を置く。
+	// - **リテラルの型のフィールド**（Requirement.GO_REQ4（型）の「model」）: フィールドを読む式（`x.kind`）は、そのリテラルの式（`"core"`。上の、リテラルの規則で、当てはめる型に合わせる）。レコードリテラルが、そのフィールドに書いた値は、Go の構造体のリテラルに、書かない（項目が、ない。値が合うことは、検査が確かめている: `plugins/language/spec/types.hozo`「互換」）。
 	//
 	// | アームの Go の型 | Go |
 	// |---|---|
@@ -829,7 +829,7 @@ type Requirements interface {
 	// ```
 	//
 	// - `ptr` は `func ptr[T any](v T) *T { return &v }`。`wiring.go` が使っていれば、その末尾に一つだけ出す（Requirement.GO_REQ2（配置）の「ファイル」）。
-	// - **省略可能を通るパス**: パスの途中の値の型が `optional(model)`（Go ではポインタ）で、その先のフィールドを読むとき、式の型は `optional(<フィールドの型>)` になる（`main/spec/types.hozo`「式の型」）。その文の前に、途中の値を作る。`<x>` はそこまでの式、`<F>` は残りのパス。フィールドの型が既に `nil` を持てる型なら `v<n> = <x>.<F>`。ただし、省略可能でない `array` とインデックスの model なら、`v<n> = runtime.PresentList(<x>.<F>)`、`v<n> = runtime.PresentIndex(<x>.<F>)`（「型をそろえる」の、T → `optional(T)` の行と同じ: 途中の値があれば、空の値を「なし」にしない。決定 GO_ADR20）。残りのパスが、さらに省略可能な model を通るなら、同じ形を入れ子にする。
+	// - **省略可能を通るパス**: パスの途中の値の型が `optional(model)`（Go ではポインタ）で、その先のフィールドを読むとき、式の型は `optional(<フィールドの型>)` になる（`plugins/language/spec/types.hozo`「式の型」）。その文の前に、途中の値を作る。`<x>` はそこまでの式、`<F>` は残りのパス。フィールドの型が既に `nil` を持てる型なら `v<n> = <x>.<F>`。ただし、省略可能でない `array` とインデックスの model なら、`v<n> = runtime.PresentList(<x>.<F>)`、`v<n> = runtime.PresentIndex(<x>.<F>)`（「型をそろえる」の、T → `optional(T)` の行と同じ: 途中の値があれば、空の値を「なし」にしない。決定 GO_ADR20）。残りのパスが、さらに省略可能な model を通るなら、同じ形を入れ子にする。
 	//
 	// ```go
 	// var v0 <optional(フィールドの型) の Go の型>
@@ -904,7 +904,7 @@ type Requirements interface {
 	//
 	// ### 例外を受ける文
 	//
-	// `try { … } catch (e) { … }`（`main/spec/check.hozo`「例外を受ける」）は、`try` のブロックを、その場で呼ぶ関数にして、その失敗を、`catch` のブロックで受ける。
+	// `try { … } catch (e) { … }`（`plugins/language/spec/check.hozo`「例外を受ける」）は、`try` のブロックを、その場で呼ぶ関数にして、その失敗を、`catch` のブロックで受ける。
 	//
 	// 仕様:
 	//
@@ -987,16 +987,16 @@ type Requirements interface {
 	//
 	// ### bind で埋まる位置
 	//
-	// 呼び出しの `Call.bound`（`main/spec/check.hozo`「bind」）の位置は、**呼ぶ先が同じ名前空間でも別の名前空間でも、配線が埋める**。状態は、`bind` を書いた名前空間（呼ぶ側）のもので、読めるのは呼ぶ側だけだから。別の名前空間の口（`<M>Ops`）のメソッドは、相手の op の引数をそのまま持つ（`bind` の位置を消した型は作らない）。
+	// 呼び出しの `Call.bound`（`plugins/language/spec/check.hozo`「bind」）の位置は、**呼ぶ先が同じ名前空間でも別の名前空間でも、配線が埋める**。状態は、`bind` を書いた名前空間（呼ぶ側）のもので、読めるのは呼ぶ側だけだから。別の名前空間の口（`<M>Ops`）のメソッドは、相手の op の引数をそのまま持つ（`bind` の位置を消した型は作らない）。
 	//
 	// 1. 呼び出しの前に、`bound` の状態を「状態の参照」と同じに読む。
 	// 2. 位置が引数そのもの（パスが `[p]`）なら、読んだ値を、その引数に渡す（型は「値」の「型をそろえる」）。
 	// 3. 位置が、レコードリテラルで渡した引数の中のフィールドなら、構造体リテラルのそのフィールドに、読んだ値を書く（入れ子のレコードリテラルも同じ）。
 	// 4. 位置が、渡されていない引数の中のフィールドなら、その引数の型の構造体リテラルを作り、そのフィールドに読んだ値を書いて渡す。
 	//
-	// 形が `nullable` の状態を、省略可能でない位置に埋めることは、ない（BIND_REQ2。`main/spec/check.hozo`「bind」）。
+	// 形が `nullable` の状態を、省略可能でない位置に埋めることは、ない（BIND_REQ2。`plugins/language/spec/check.hozo`「bind」）。
 	//
-	// 名前で渡した引数の中の位置は、明示した位置で、`bound` に入らない（`main/spec/check.hozo`「bind」）。
+	// 名前で渡した引数の中の位置は、明示した位置で、`bound` に入らない（`plugins/language/spec/check.hozo`「bind」）。
 	//
 	// ### match
 	//
@@ -1006,17 +1006,17 @@ type Requirements interface {
 	//
 	// | 分類 | 条件 |
 	// |---|---|
-	// | 標準の分類 `nullable`、型で決まる分類のうち絞り込みが `presence` のもの | `if <対象> != nil`。この枝が、値のある場合（`Some`、型を書いたケース）。もう一方が `None` / 不在ケース（`Classify.absent`: `対象 as else` か `対象 as none`。`main/spec/check.hozo`「不在ケース」）。不在ケースを持たない分類では、もう一方は、分類の誤りの枝（下） |
+	// | 標準の分類 `nullable`、型で決まる分類のうち絞り込みが `presence` のもの | `if <対象> != nil`。この枝が、値のある場合（`Some`、型を書いたケース）。もう一方が `None` / 不在ケース（`Classify.absent`: `対象 as else` か `対象 as none`。`plugins/language/spec/check.hozo`「不在ケース」）。不在ケースを持たない分類では、もう一方は、分類の誤りの枝（下） |
 	// | 標準の分類 `list` | `if len(<対象>) != 0`。この枝が `HasItems`、もう一方が `Empty` |
-	// | 型で決まる分類のうち絞り込みが `variant` のもの | `switch <対象>.(type)`。型を書いたケースごとに `case <アームの Go の型>:`（アームを包む型なら、その包む型。リテラルの型のアームなら、値を持たない、包む型で、アームの中の対象は、そのリテラルの式）。フォールバックケースは、残りのアーム（`main/spec/check.hozo`「フォールバックケース」）の Go の型を、union の宣言の順に並べた `case <型>, <型>:`（同じ Go の型は一度だけ）。最後の節は、いつも `default:` で、分類の誤りの枝（下） |
+	// | 型で決まる分類のうち絞り込みが `variant` のもの | `switch <対象>.(type)`。型を書いたケースごとに `case <アームの Go の型>:`（アームを包む型なら、その包む型。リテラルの型のアームなら、値を持たない、包む型で、アームの中の対象は、そのリテラルの式）。フォールバックケースは、残りのアーム（`plugins/language/spec/check.hozo`「フォールバックケース」）の Go の型を、union の宣言の順に並べた `case <型>, <型>:`（同じ Go の型は一度だけ）。最後の節は、いつも `default:` で、分類の誤りの枝（下） |
 	// | 型で決まる分類のうち絞り込みが `literal` のもの、対象の型が `boolean`（値の分類と op の分類。状態の分類は、`Requirement.GO_REQ23`（リテラルの型は、Go の形のある位置だけ）が拒否する） | `if <対象>`。この枝が、真の側のケース（`as true` のケース。なければ、フォールバックケース）。もう一方が、偽の側のケース（`as false` のケース。なければ、フォールバックケース）。ケースのない側は、分類の誤りの枝（下） |
-	// | 同じく、対象の型が `boolean?`（Go の型は `*bool`） | 式のない `switch`（下の「三つに分ける形」）。値の側は三つ: 真（`<対象> != nil && *<対象>`）、偽（`<対象> != nil && !*<対象>`）、値がない（`<対象> == nil`）。真の側と偽の側のケースは、上の行と同じ。値がない側は、フォールバックケース（`対象 as else`。`main/spec/check.hozo`「ケースの型」）で、なければ、分類の誤りの枝（下） |
+	// | 同じく、対象の型が `boolean?`（Go の型は `*bool`） | 式のない `switch`（下の「三つに分ける形」）。値の側は三つ: 真（`<対象> != nil && *<対象>`）、偽（`<対象> != nil && !*<対象>`）、値がない（`<対象> == nil`）。真の側と偽の側のケースは、上の行と同じ。値がない側は、フォールバックケース（`対象 as else`。`plugins/language/spec/check.hozo`「ケースの型」）で、なければ、分類の誤りの枝（下） |
 	// | 述語で決まる値の分類・op の分類（不在ケースを持つものを含む。「分類」） | `k<n>, err := <パッケージ>.Classify<C>(ctx, o.<分類の引数名>, <対象>)` と失敗の扱いの後、`switch k<n>`。ケースごとに `case <C><ケース名>:`。判定関数に渡す `<対象>` は、分類の対象の型に、「値」の「型をそろえる」でそろえる（外の `match` が `Email` に絞り込んだ対象を、対象の型が `string` の分類で分けるなら `string(Email(addr))`。決定 GO_ADR23） |
 	// | 述語で決まる状態の分類 | `k<n>, err := Classify<C>(ctx, o.<分類の引数名>)` と失敗の扱いの後、`switch k<n>`。上と同じ |
 	// | 型で決まる状態の分類 | 対象の状態を「状態の参照」で読んでから、その値を対象にして、上の `presence` か `variant` の分け方 |
 	//
 	// - 対象が状態なら、先に「状態の参照」で読む。対象が名前でない `Atom`（リテラル、レコードリテラル、`none`）なら、`v<n>` に受けてから分ける。
-	// - **`else` のアームは、受けるケース（`MatchArm.cases`）を名前で並べたアームと、同じコードになる**: `if` の枝も、`case <C>A, <C>B:` も、`case <型>, <型>:` も、枝の頭のコメントも。ベースは `MatchArm.else` を読まない。Go の `default:` の節は、`else` のアームには使わない: `else` が受けるのは宣言したケースだけで（`main/spec/check.hozo`「アームが受けるケース」）、型の `switch` の `default:` は、宣言したケースの外の値が来る節だから。
+	// - **`else` のアームは、受けるケース（`MatchArm.cases`）を名前で並べたアームと、同じコードになる**: `if` の枝も、`case <C>A, <C>B:` も、`case <型>, <型>:` も、枝の頭のコメントも。ベースは `MatchArm.else` を読まない。Go の `default:` の節は、`else` のアームには使わない: `else` が受けるのは宣言したケースだけで（`plugins/language/spec/check.hozo`「アームが受けるケース」）、型の `switch` の `default:` は、宣言したケースの外の値が来る節だから。
 	// - **分類の誤りの枝**: 型で決まる分類は判定関数を持たないので、どのケースにも当たらない値（どの値かは、契約 `language.contracts.Base.TypeClassification` の表）は、`match` のコードが受け、分類の誤りを返す。枝の中身は、`match` の使われ方（`return` / `val` / 文）によらず、`return <零値>, &runtime.ClassificationError{Classify: "<分類の FQN>"}` の一行。枝の頭のコメントは書かない。置くのは、次の三つの形だけ。標準の分類の `match`（どの値も、どちらかのケースに当たる）と、述語で決まる分類の `match`（判定関数が、先に同じ誤りを返す。「分類」）には、ない:
 	//   - `if` の形で、分類が、不在ケース（`対象 as else` か `対象 as none`）を持たないとき、値のない側の枝。
 	//   - `if <対象>` の形（絞り込みが `literal`）で、真の側か、偽の側に、ケースがないとき、その側の枝（`classify Must of boolean { Yes: boolean as true; }` の、偽の側）。三つに分ける形（対象の型が `boolean?`）では、ケースのない側（真、偽、値がない）の節。
@@ -1034,11 +1034,11 @@ type Requirements interface {
 	// | `presence` | `*<対象>`（対象の Go の型がポインタのとき。`array`、インデックスの model、union はそのまま） |
 	// | `variant` | `<対象>.(<アームの Go の型>)`。アームを包む型なら `<対象>.(<包む型>).Value` |
 	// | `predicate` | 対象の型から絞り込んだ型へ: 省略可能な union を、アームの型に絞り込む（`Page?` を `Title` に）なら、`variant` と同じ式（`<対象>.(<アームの Go の型>)`。決定 GO_ADR23）。そのほかは、省略可能を外すなら `*<対象>`、Go の型が違えば `<絞り込んだ型>(<…>)`（`string` を `Email` に: `Email(<対象>)`）。省略可能を外さずに、中の型を scalar に替えるとき（`string?` を `Email?` に）は、ポインタの型のまま変える: `(*<scalar の型>)(<対象>)`（`(*Email)(<対象>)`。決定 GO_ADR23）。その対象を、絞り込んだ scalar の元の型の位置（`Work?` に絞り込んだ対象を `Email?` や `string?` に）に置くときは、この式を、「値」の「型をそろえる」の、省略可能な scalar の行で、もう一度変える（`(*Email)((*Work)(<対象>))`）。並びを、scalar の並びに絞り込む（`string[]` を `Email[]` に。入れ子の並び `string[][]`、要素が省略可能な並び `string?[]`、省略可能な並び `string[]?` も）ときは、一つの式で変えられないので、対象を使う文の前に、「値」の「型をそろえる」の「`array` で、要素の型をそろえる必要があるもの」の行と同じループを置き、要素ごとに、この行の式で変えて写した `v<n>` を、対象の式にする（要素は `Email(<要素>)`、省略可能な要素は `(*Email)(<要素>)`、並びの要素は、もう一段のループ）。`nil` は `nil` のまま。ループは、対象を使う所ごとに置く（一つの文が、対象を二度使えば、その文の前に、二つ。決定 GO_ADR23） |
-	// | `else`（フォールバックケース） | 残りのアームがちょうど一つで、対象がそのアームの型になるとき（`main/spec/types.hozo`「フォールバックケースでの対象の型」）だけ、`variant` と同じ式。それ以外は、対象の型が変わらないので、何も置き換えない |
+	// | `else`（フォールバックケース） | 残りのアームがちょうど一つで、対象がそのアームの型になるとき（`plugins/language/spec/types.hozo`「フォールバックケースでの対象の型」）だけ、`variant` と同じ式。それ以外は、対象の型が変わらないので、何も置き換えない |
 	// | `none`（`as none` のケース） | 対象の型が変わらないので、何も置き換えない |
 	// | `literal` | 対象の型が `boolean` なら、Go の型（`bool`）が変わらないので、何も置き換えない。対象の型が `boolean?` なら、`as true` と `as false` のケースのアームで `*<対象>`。枝の頭のコメントは、ほかの絞り込みと同じ（`// Dry: o.dryRun は true`） |
 	//
-	// - アームの中の対象の型（`main/spec/types.hozo`「アームの中の対象の型」）が、外と、Go で同じ型のアームは、何も置き換えない: 標準の分類と状態の分類で、型が変わらないアーム。値の分類と op の分類で、ケースで絞り込んだだけで、もとの型が変わらないアーム（`case(C, Ks, B)` の Go の型は、B の Go の型）。
+	// - アームの中の対象の型（`plugins/language/spec/types.hozo`「アームの中の対象の型」）が、外と、Go で同じ型のアームは、何も置き換えない: 標準の分類と状態の分類で、型が変わらないアーム。値の分類と op の分類で、ケースで絞り込んだだけで、もとの型が変わらないアーム（`case(C, Ks, B)` の Go の型は、B の Go の型）。
 	// - **述語が、宣言と食い違うケースを返したとき**の動きのオーナーは、契約 `language.contracts.Base.PredicateMismatch`（決定 LANG_ADR102）。Go で、実行時の例外に当たるものは、panic（「例外を受ける文」が受けるのは、`error` で返った、仕様の例外だけなので、panic は、`catch` を通らない）。ベースは、契約が止まることを求めるアームの頭に、次の文を置く（決定 GO_ADR23）。
 	//
 	//	| アームの中の対象の型が、外の型から | アームの頭の文 |
@@ -1068,17 +1068,17 @@ type Requirements interface {
 	// | `throw E(<値>, …)` | `return <零値>, <E の型>{<F>: <値>, …}`。`<F>` は例外の引数のフィールド名（Requirement.GO_REQ4（型）の「exception」）で、並びは `Exception.params` の順。値は、引数の型を当てはめる型にして「値」の規則で書く | 同じ | 同じ |
 	// | ブロック（`MatchArm.body` の `block`。決定 LANG_ADR224） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行、「返らない」呼び出しなら「「返らない」呼び出し」の行。決定 LANG_ADR76）。`value` が `match` の式なら、その `match` を、`return match` と同じに書く。`value` がなければ（文で終わるブロック）、文だけ | 同じ（`value` は、`x` に入れる。`value` が `match` の式なら、`v<n>` に `val v<n> = match` と同じに受けてから、`x = v<n>`。どのアームも「返らない」`match` なら、`v<n>` に受けず、`return match` と同じに書く。決定 GO_ADR23） | ブロックの文だけ |
 	//
-	// - `val x = match` は、分ける前に `var x <match の型>`（`main/spec/types.hozo`「match の型」。型を書いた `val` なら、その型）を置く。アームの値は、その型にそろえる。`val` が、どこからも読まれていなければ、`match` の後ろに `_ = x`。
+	// - `val x = match` は、分ける前に `var x <match の型>`（`plugins/language/spec/types.hozo`「match の型」。型を書いた `val` なら、その型）を置く。アームの値は、その型にそろえる。`val` が、どこからも読まれていなければ、`match` の後ろに `_ = x`。
 	// - `x = match` は、`val x = match` と同じで、`var x` の行を置かない（空の宣言の所に、もう、ある）。`xs collect match` は、`v<n>` に、`val v<n> = match` と同じに受けてから、`xs = append(xs, v<n>)`。
 	// - アームの呼び出しの `err` は、その枝の中の変数（`:=`）で、失敗の扱いも枝の中に置く。
 	// - ブロックのアームの中の `val` と、中の `match`、`for`、`disjoint`、`try` は、その枝の中に、外の配線と同じ規則で書く。枝の頭のコメントは、ほかのアームと同じ。
-	// - 例外は値で作る（Requirement.GO_REQ4（型）の「exception」）。`throw` の引数（`MatchArm.body` の `args`）は、数も型も、検査が例外の宣言と照らしてある（`main/spec/check.hozo`「throw」）ので、フィールドは、いつもすべて書く。
+	// - 例外は値で作る（Requirement.GO_REQ4（型）の「exception」）。`throw` の引数（`MatchArm.body` の `args`）は、数も型も、検査が例外の宣言と照らしてある（`plugins/language/spec/check.hozo`「throw」）ので、フィールドは、いつもすべて書く。
 	//
 	// この節の細部は、決定 GO_ADR23 が決めた。
 	//
 	// ### 分類
 	//
-	// - **対象のない分類**（`Classify.decidedBy` が `none`。`classify C of never`。`main/spec/check.hozo`「分類」の「対象のない分類」）について、ベースは何も出さない: 列挙の型も、定数も、ない。ケースに付いたデコレータ（`Classify.cases[].decorators`）も、読まない。何を出すかは、その分類を読むプラグインが決める。
+	// - **対象のない分類**（`Classify.decidedBy` が `none`。`classify C of never`。`plugins/language/spec/check.hozo`「分類」の「対象のない分類」）について、ベースは何も出さない: 列挙の型も、定数も、ない。ケースに付いたデコレータ（`Classify.cases[].decorators`）も、読まない。何を出すかは、その分類を読むプラグインが決める。
 	// - **型で決まる分類**（`Classify.decidedBy` が `type`。標準の分類を含む）について、ベースは何も出さない: 列挙の型も、判定関数も、`New` の引数もない。どのケースに当たるかは、値から決まる（「match」の `presence`、`variant`、`literal`）。分類の名前とケースの名前は、それを使う配線のコメントにだけ残る。フォールバックケース（`対象 as else`）や、不在ケース（`対象 as none`）を持つ分類も同じで、そのケースのための定数も出さない。どのケースにも当たらない値は、`match` のコードが分類の誤りにする（「match」の「分類の誤りの枝」）。
 	// - **述語で決まる値の分類・op の分類** C は、宣言した名前空間の定義のパッケージの `classify.go` に、次を出す。述語は、人が実装する（排他になるように、一人がまとめて書く）。
 	//
@@ -1107,7 +1107,7 @@ type Requirements interface {
 	// func ClassifyWarrantyKind(ctx context.Context, c WarrantyKindCases, v Item) (WarrantyKind, error)
 	// ```
 	//
-	// - **述語は、不在ケースを除く、ケースの数だけある。** 人が実装するのは、不在ケース（`Classify.absent`。`main/spec/check.hozo`「不在ケース」）を除く、宣言したケースのすべての述語で、ベースは、「ほかのどれでもない」ケースを導かない（`main/spec/check.hozo`「ケースの判定」）。二つに分かれる分類（`classify Role of Member { Admin; Regular; }`）は、二つの述語を持ち、一方をもう一方の否定として書くのは、人。
+	// - **述語は、不在ケースを除く、ケースの数だけある。** 人が実装するのは、不在ケース（`Classify.absent`。`plugins/language/spec/check.hozo`「不在ケース」）を除く、宣言したケースのすべての述語で、ベースは、「ほかのどれでもない」ケースを導かない（`plugins/language/spec/check.hozo`「ケースの判定」）。二つに分かれる分類（`classify Role of Member { Admin; Regular; }`）は、二つの述語を持ち、一方をもう一方の否定として書くのは、人。
 	// - 述語は、`ctx` と、分類の対象の値（値の分類は `subject` の型、op の分類はその op の `returns`）を取り、`(bool, error)` を返す。判定関数は、`ctx`、述語、対象の値を、この順に取る。どちらも、op と同じ形（Requirement.GO_REQ6（op の形））。
 	// - 判定関数の手順（述語を呼ぶ順と数、述語が失敗したとき、真の数）のオーナーは、契約 `language.contracts.Base.PredicateClassification`（決定 LANG_ADR102）。Go では、述語の失敗は、述語が返した `error`、分類の誤りは `*runtime.ClassificationError{Classify: "<FQN>", Hits: <真になったケース名>}`。
 	// - 型で決まる絞り込み（`presence` / `variant` / `literal`）の `as` を持つケースで、契約 `language.contracts.Base.PredicateClassification` の言う、値が型に当たるかの検証は、Go では、述語の呼び出しを囲む `if`。`literal` の検証は、`as true` なら `if v`、`as false` なら `if !v`。対象の型が `boolean?`（`v` は `*bool`）なら、`if v != nil && *v` と `if v != nil && !*v`。
@@ -1151,9 +1151,9 @@ type Requirements interface {
 	// | 材料にする | 自分が出すコードの中身を決めるために読む | `@http.header`、`@http.status`、`@db.text`、`@db.key`、`@db.where`、`@valid.*` |
 	// | シームを要る | op の中身の前後に処理を置く。口はベースが出し、中身はそのトランスパイラが出す（Requirement.GO_REQ10（シーム）） | `go-sqlite` の `@db.transaction`、サンプルの `go-ratelimit`（`@rate.limited`） |
 	//
-	// - **読む者がなければ、ベースは、何も出さない**（規則のオーナーは `main/spec/config.hozo`「シーム」）。単位のどのトランスパイラも読まないデコレータの適用には、シームも、呼び出しも、出さない。設定のどのトランスパイラも解釈しない、本体のないデコレータを知らせるのは、hozoc（CFG_REQ19。`main/spec/config.hozo`「解釈するトランスパイラ」）で、ベースではない。ベース `go` は、どのデコレータも解釈しない（マニフェストに `interprets` を持たない）。
-	// - プロジェクトが自分で宣言したデコレータも同じで、読むトランスパイラがなければ印（解釈されなくてよい印なら、宣言に `@hint` を付けて、CFG_REQ19 を出さない）。処理をさせたいなら、配線の中の op の呼び出しとして書くか、そのデコレータを読むプラグインをプロジェクトの中に置く（`main/spec/config.hozo`「シーム」）。
-	// - デコレータが宣言した `throws` / `catches` と、`reads` / `effects`（`main/spec/check.hozo`「デコレータが運ぶ reads と effects」）は、読む者がいてもいなくても、検査の計算（`main/spec/check.hozo`「計算」）に効き、`Signature` と、コメントの `Throws:` / `Reads:` / `Effects:` に現れる。op の置き場は変えない（Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」）。それを実際に起こすのは、読むトランスパイラが出したコード（シームの中身）で、ベースではない。
+	// - **読む者がなければ、ベースは、何も出さない**（規則のオーナーは `plugins/language/spec/config.hozo`「シーム」）。単位のどのトランスパイラも読まないデコレータの適用には、シームも、呼び出しも、出さない。設定のどのトランスパイラも解釈しない、本体のないデコレータを知らせるのは、hozoc（CFG_REQ19。`plugins/language/spec/config.hozo`「解釈するトランスパイラ」）で、ベースではない。ベース `go` は、どのデコレータも解釈しない（マニフェストに `interprets` を持たない）。
+	// - プロジェクトが自分で宣言したデコレータも同じで、読むトランスパイラがなければ印（解釈されなくてよい印なら、宣言に `@hint` を付けて、CFG_REQ19 を出さない）。処理をさせたいなら、配線の中の op の呼び出しとして書くか、そのデコレータを読むプラグインをプロジェクトの中に置く（`plugins/language/spec/config.hozo`「シーム」）。
+	// - デコレータが宣言した `throws` / `catches` と、`reads` / `effects`（`plugins/language/spec/check.hozo`「デコレータが運ぶ reads と effects」）は、読む者がいてもいなくても、検査の計算（`plugins/language/spec/check.hozo`「計算」）に効き、`Signature` と、コメントの `Throws:` / `Reads:` / `Effects:` に現れる。op の置き場は変えない（Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」）。それを実際に起こすのは、読むトランスパイラが出したコード（シームの中身）で、ベースではない。
 	// - **帰結**: `catches` を持つデコレータが付いた op で、それを読むトランスパイラが単位にいなければ、生成した本体は例外を吸収しないので、その op のメソッドは、コメントの `Throws:` にない例外を返しうる。ベースは、これを warning にもしない（節を見ない）。
 	//
 	// これまでの二つの形は、やめた: 単位のトランスパイラが `wraps` で引き受けたデコレータの適用に、包む関数の型と、それを束ねる構造体を生成する形（引き受ける者を集める仕組み `select` がなくなった）と、ベースは何も生成せず、アドオンが入口の `Ops` を外から包む形（同じ名前空間の配線からの呼び出しに掛からない）。
@@ -1161,7 +1161,7 @@ type Requirements interface {
 	GO_REQ9(t *testing.T)
 	// GO_REQ10 は、要求 hozo.gobase.Requirement.GO_REQ10: シーム。
 	//
-	// シームとは何か、どのデコレータがシームを持つか（単位のシーム）、宣言のしかたのオーナーは `main/spec/config.hozo`「シーム」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/inner/ops.go`、`gen/go/server/inner/wiring.go`（ベース）と、`gen/go/server/ratelimit.go`（シームを宣言したトランスパイラ）。
+	// シームとは何か、どのデコレータがシームを持つか（単位のシーム）、宣言のしかたのオーナーは `plugins/language/spec/config.hozo`「シーム」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/inner/ops.go`、`gen/go/server/inner/wiring.go`（ベース）と、`gen/go/server/ratelimit.go`（シームを宣言したトランスパイラ）。
 	//
 	// **シームを持つ op** は、N の単位の対象の op のうち、単位のシーム（`View.config.seams` のキー）にあるデコレータが付いたもの。付いているかは `Op.decorators` の `Application.decorator` で見る（名前付きデコレータは展開済み）。葉か配線か、`export` の有無にはよらない。単位の対象でない op（本体のない op として出すもの。Requirement.GO_REQ1（出力の対象））と、op 以外の宣言への適用は、シームを持たない。
 	//
@@ -1226,7 +1226,7 @@ type Requirements interface {
 	// | 戻り値 | op の形の戻り値 |
 	//
 	// - シームのメソッドも `body` も、op と同じに、いつも `ctx` を取り、`error` を返す（Requirement.GO_REQ6（op の形））。
-	// - `body` の関数の型には、引数の名前も書く（op の引数の局所の名前）。`body` という名前が op の引数の局所の名前と当たれば、`body` の方の末尾に `_` を足す（`body_`。Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。それでも当たれば、当たらなくなるまで足す規則だが、二つ以上足す仕様（引数 `body` と引数 `body_` を持つ op）は、ここに届く前に、言語の検査が拒否する（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
+	// - `body` の関数の型には、引数の名前も書く（op の引数の局所の名前）。`body` という名前が op の引数の局所の名前と当たれば、`body` の方の末尾に `_` を足す（`body_`。Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。それでも当たれば、当たらなくなるまで足す規則だが、二つ以上足す仕様（引数 `body` と引数 `body_` を持つ op）は、ここに届く前に、言語の検査が拒否する（`plugins/language/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
 	// - ベースは、デコレータの引数（`Application.args`）をシームに渡さない。中身を出すトランスパイラが `View` から読んで、自分のコードに書く。
 	//
 	// ### 外側
@@ -1256,7 +1256,7 @@ type Requirements interface {
 	// - **分けた出力**（Requirement.GO_REQ2（配置）の「内側のフォルダと入口」）では、二層と `Seams` は内側のパッケージにある。入口は `type Seams = inner.Seams` と、同じ引数の `New` を出す。内側の `Ops` のメソッドも外側なので、テストが内側の `New` の戻り値から内部の op を呼んでも、シームを通る。中身だけを試すテストは、`body` をそのまま呼ぶ `Seams` を自分で書いて、`inner.New` に渡す。
 	// - **シームが掛かるのは、op のオーナーの名前空間の出力。** 別の名前空間 M の op を `<M>Ops` で呼ぶ側（N）は、M の op のシームについて何も出さない（N の `Seams` に、M の op のメソッドはない。N の単位のシームに、そのデコレータがあっても）。M の出力の `Ops` のメソッドは外側なので、それを N の `New` に渡せば、N からの呼び出しは M のシームを通る。
 	// - M が**単位を持たない名前空間**なら、ベースの出力がないので、シームもない。`<M>Ops` を満たす型を書く人が、そのデコレータの意味をどう実装するかを決める。
-	// - 同じ名前空間を二つの単位が出力していて、シームを宣言したトランスパイラが一方にしか並んでいなければ、シームを持つのは、その出力だけ（単位は互いに独立。`main/spec/config.hozo`「単位の対象」）。
+	// - 同じ名前空間を二つの単位が出力していて、シームを宣言したトランスパイラが一方にしか並んでいなければ、シームを持つのは、その出力だけ（単位は互いに独立。`plugins/language/spec/config.hozo`「単位の対象」）。
 	//
 	// ### シームの実装
 	//
@@ -1274,7 +1274,7 @@ type Requirements interface {
 	GO_REQ10(t *testing.T)
 	// GO_REQ11 は、要求 hozo.gobase.Requirement.GO_REQ11: 本体のあるデコレータ。
 	//
-	// 決定 LANG_ADR281、LANG_ADR39。本体のあるデコレータ（`main/spec/grammar.hozo`「デコレータの本体」）を付けた op は、シームを持つ op（Requirement.GO_REQ10（シーム））と同じに、**二層**で出す。違いは、外側を、ベースが、デコレータの本体から作ること: 人も、プラグインも、実装しない。`Seams` には、載らない。
+	// 決定 LANG_ADR281、LANG_ADR39。本体のあるデコレータ（`plugins/language/spec/grammar.hozo`「デコレータの本体」）を付けた op は、シームを持つ op（Requirement.GO_REQ10（シーム））と同じに、**二層**で出す。違いは、外側を、ベースが、デコレータの本体から作ること: 人も、プラグインも、実装しない。`Seams` には、載らない。
 	//
 	// 仕様:
 	//
@@ -1322,10 +1322,10 @@ type Requirements interface {
 	//
 	// - **外側のメソッド**は、適用ごとに一つ。名前は、シームのメソッドの名前（Requirement.GO_REQ10（シーム）の「Seams」）の、先頭を小文字にしたもの（op `getMe` と `server.audited` → `getMeServerAudited`）。非公開で、形（引数と戻り値）は、op の形のまま。置き場は `wiring.go`: 配線の op なら、その op の中身のメソッドの、すぐ後ろ。そのほかの op（葉、`never` を返す op）なら、op の宣言順の、その位置。名前が当たる仕様は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が拒否する。
 	// - **本体は、Requirement.GO_REQ8（配線の本体）の規則で書く。** 本体の中の名前は、op の配線が書いたのと、同じ式になる: 同じ名前空間の op は `o.<Op>(…)`、別の名前空間の op は `o.<名前空間の引数名>.<Op>(…)`（Requirement.GO_REQ7（実装を受け取る口）の「別の名前空間の op」の口に、その op が並ぶ）、`read` と効果は、状態ストアのメソッド。
-	// - **包んだ関数の呼び出し（仕様の `next()`。`main/spec/grammar.hozo`「デコレータの本体」）は、内側を、op の引数のまま呼ぶ式**になる: 内側が、op の中身なら `o.<op>Body(ctx, …)`（人が実装する op なら `o.leaves.<Op>(ctx, …)`）、本体のある別のデコレータなら、その外側のメソッド、シームなら `o.seams.<継ぎ目>(ctx, …, <その内側>)`。
+	// - **包んだ関数の呼び出し（仕様の `next()`。`plugins/language/spec/grammar.hozo`「デコレータの本体」）は、内側を、op の引数のまま呼ぶ式**になる: 内側が、op の中身なら `o.<op>Body(ctx, …)`（人が実装する op なら `o.leaves.<Op>(ctx, …)`）、本体のある別のデコレータなら、その外側のメソッド、シームなら `o.seams.<継ぎ目>(ctx, …, <その内側>)`。
 	// - **op が値を返すとき**、包んだ関数の呼び出し の結果を、そのまま返す: 包んだ関数の呼び出し が、本体の最後の文（か、最後の文の `match` のアーム）なら `return <内側の呼び出し>`。後ろに文が続くなら、結果を `result` に受けて、最後に `return result, nil`。値を返さない op では、包んだ関数の呼び出し は、ふつうの、値のない呼び出しと同じ。
 	// - **包んだ関数の呼び出しのアームを持つ `match` の後ろに、文が続くとき**も、同じ: 値を返す op では、`var result <型>` を置き、包んだ関数の呼び出し のアームが `result` に入れ（内側が失敗すれば、その場で、失敗を返す）、`throw` のアームは、その場で、失敗を返し、最後に `return result, nil`。
-	// - **`never` を返す op** では、包んだ関数の呼び出し は、「返らない」呼び出しと同じ（Requirement.GO_REQ8（配線の本体）の「文」）: `return <内側の呼び出し>`（op の形は、`error` だけを返す）。後ろに文を持つデコレータは、付けられない（`main/spec/check.hozo`「デコレータ」の DEC_REQ21）。
+	// - **`never` を返す op** では、包んだ関数の呼び出し は、「返らない」呼び出しと同じ（Requirement.GO_REQ8（配線の本体）の「文」）: `return <内側の呼び出し>`（op の形は、`error` だけを返す）。後ろに文を持つデコレータは、付けられない（`plugins/language/spec/check.hozo`「デコレータ」の DEC_REQ21）。
 	// - **デコレータの、値の引数**は、適用に書いたリテラルを、Requirement.GO_REQ8（配線の本体）の「値」の規則で、その場に書く。渡されていない省略可能な引数は `nil`。
 	// - **中身の名前**（`<op>Body`）は、シームを持つ op と同じに、ベースが中身を出す op（配線と、`never` を返す op）が、包むデコレータを一つでも持てば、付く（Requirement.GO_REQ10（シーム）の「中身」）。
 	// - **コメントの言い方**: 包むものに、本体のあるデコレータが一つでもあれば、外側と中身のコメントは、Requirement.GO_REQ10（シーム）の代わりにRequirement.GO_REQ9（デコレータ） と言う（`Logout は、デコレータ（@server.audited）を通して、中身（o.logoutBody）を呼ぶ。`、`logoutBody は op server.logout の中身（配線の本体）。外側の Logout が、デコレータを通して呼ぶ。`）。
@@ -1778,12 +1778,12 @@ type Requirements interface {
 	// | M を出力する単位 | 渡すもの | `Fakes` のフィールド |
 	// |---|---|---|
 	// | この出力と同じ単位が、M も出力する。か、同じベースの単位が、ちょうど一つ。この出力が呼ぶ M の op に、入口でないものがある | その出力の配線（本物）: その出力のテストのパッケージの `NewOps(&f.<M>, …)`。その出力が `fakes.go` を持たない（`New` が、引数を取らない）なら、その出力の `New()` | その出力の `Fakes`（`fakes.go` を持たなければ、ない） |
-	// | 上の行と同じ単位の数で、この出力が呼ぶ M の op が、どれも、入口（`@entry` の付いたデコレータを持つ op） | フェイク `<M>OpsFake`（下の行と同じ形）。相手の入口は、終端で、その先は、通さない（同 LANG_ADR39、LANG_ADR113。`main/spec/check.hozo`「入口ごとの、求めるケース」の「流れ」） | `<M>OpsFake` |
+	// | 上の行と同じ単位の数で、この出力が呼ぶ M の op が、どれも、入口（`@entry` の付いたデコレータを持つ op） | フェイク `<M>OpsFake`（下の行と同じ形）。相手の入口は、終端で、その先は、通さない（同 LANG_ADR39、LANG_ADR113。`plugins/language/spec/check.hozo`「入口ごとの、求めるケース」の「流れ」） | `<M>OpsFake` |
 	// | 同じベースの単位が、ない（外の仕組み。単位を置かない名前空間） | フェイク `<M>OpsFake`。フィールドは、`<M>Ops` のメソッドごとに一つ。言われていないメソッドは、零値を返す | `<M>OpsFake` |
 	// | 同じベースの単位が、二つ以上ある（同じ単位のものは、ない）。その出力の組み立てを、作れない。名前空間どうしが、輪になって呼び合う | — | 組み立てを作れない（「出すとき」） |
 	//
-	// - **入口と、入口でない op を、どちらも呼ぶ名前空間は、本物を通す。** 口（`<M>Ops`）は、名前空間ごとに一つで、op ごとには、分けられない。本体は、その入口の op を、終端と数える（`main/spec/check.hozo`「入口ごとの、求めるケース」の「流れ」）ので、その op の発生源は、フェイクに言えず、Hozo は、作れない（「求めるケースを、フェイクに当てる」）。口を op ごとに分けるか: 未決: #742
-	// - **本物を通す出力は、選ばない。** 同じ名前空間を、二つの単位に出したとき、どちらも、テストの対象で（LANG_ADR39）、二つを、どう組み合わせて通すかは、決めていない（未決: #742）。型の定義元（`main/spec/config.hozo`「型の定義元」）が、設定の順で最初の単位を選ぶのとは、違う。
+	// - **入口と、入口でない op を、どちらも呼ぶ名前空間は、本物を通す。** 口（`<M>Ops`）は、名前空間ごとに一つで、op ごとには、分けられない。本体は、その入口の op を、終端と数える（`plugins/language/spec/check.hozo`「入口ごとの、求めるケース」の「流れ」）ので、その op の発生源は、フェイクに言えず、Hozo は、作れない（「求めるケースを、フェイクに当てる」）。口を op ごとに分けるか: 未決: #742
+	// - **本物を通す出力は、選ばない。** 同じ名前空間を、二つの単位に出したとき、どちらも、テストの対象で（LANG_ADR39）、二つを、どう組み合わせて通すかは、決めていない（未決: #742）。型の定義元（`plugins/language/spec/config.hozo`「型の定義元」）が、設定の順で最初の単位を選ぶのとは、違う。
 	// - **別の単位の `in` は、見えない**（`View` にあるのは、この単位の `in` に合ったファイルだけ）。別の単位の出力の形（葉を持つか、など）は、`in` を省いた単位として、求める（`golang.HomeOf` と、同じ）。`in` で絞った単位の出力を、別の単位から通すと、`NewOps` の引数が合わず、コンパイルできないことがある。
 	// - テストのパッケージは、通す出力の、入口のパッケージと、テストのパッケージを import する（テストのコードに限った、単位をまたぐ import。テストでない出力は、今までどおり、別の名前空間の op を import しない）。
 	//
@@ -1824,7 +1824,7 @@ type Requirements interface {
 	//
 	// ### 求めるケースを、フェイクに当てる
 	//
-	// 本体が求めたケース（`View.entries`。`main/spec/check.hozo`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、フェイクに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`、`plugins/go/golang`）。発生源を求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 の「必要なケース」）。
+	// 本体が求めたケース（`View.entries`。`plugins/language/spec/check.hozo`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、フェイクに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`、`plugins/go/golang`）。発生源を求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 の「必要なケース」）。
 	//
 	// | `EntryStep` の `kind`（と `verb`） | 言う先（`Fakes` からの、フィールドの道） | 言うこと |
 	// |---|---|---|
@@ -1876,7 +1876,7 @@ type Requirements interface {
 	//
 	// - 説明がなければ、一行目は `// <メソッド名> は op <FQN>。`。
 	// - `引数:` の段は、`@param` があるときだけ。`Throws:` / `Reads:` / `Effects:` の行は、それぞれ `Op.signature` の `exceptions` / `reads` / `effects` が空でないときだけで、並びは、その列の順。区切りは、仕様の節と同じ `,`（と空白一つ）。
-	// - **`Reads:` に並ぶのは、読む基本状態**（`Signature.reads`）: 名前を付けた `read` を呼んでも、状態を名前で読んでも、その状態の FQN（`Reads: store.users`。どの `read` かは書かない。読む状態は、書き方によらない: `main/spec/check.hozo`「節に書く要素」）。
+	// - **`Reads:` に並ぶのは、読む基本状態**（`Signature.reads`）: 名前を付けた `read` を呼んでも、状態を名前で読んでも、その状態の FQN（`Reads: store.users`。どの `read` かは書かない。読む状態は、書き方によらない: `plugins/language/spec/check.hozo`「節に書く要素」）。
 	// - **`Effects:` に並ぶのは、効果**（`Signature.effects` の `EffectRef`）: 宣言した効果は、その FQN（`store.createOrder`）。直に呼んだ組み込みの効果は、`<状態の FQN>.<操作>`（`store.users.post`）。
 	// - 説明の段と次の段の間は `//` の一行で空ける。`Throws:` から最後の行までは、空けずに続ける。説明のほかに何もなければ、説明だけ。
 	// - op が純粋かどうかは、コメントに書かない（Requirement.GO_REQ6（op の形））。
@@ -1893,7 +1893,7 @@ type Requirements interface {
 	// | `Get`（`single`） | `// Get は問い合わせ（形 single で決まる）: <状態の FQN> の値。` |
 	// | `Post` / `Put` / `Delete`（形で決まる命令） | `// <操作> は命令（形 <形> で決まる）: <状態の FQN> の組み込みの効果 <post / put / delete>。` |
 	// | `read` | `// <メソッド名> は問い合わせ（read <read の FQN>）: <説明>`。説明がなければ `// <メソッド名> は問い合わせ（read <read の FQN>）。` |
-	// | 効果 | `// <メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）: <説明>`。説明がなければ `// <メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）。`。効果が `throws` を持てば（`Effect.throws`）、`effects` の前に、`throws <例外の FQN を「, 」で>、` を置く（`（効果 store.createUser、throws type.EmailTaken、effects store.users.post）`。仕様の節と同じ順）。宛先は、組み込みの効果なら `<状態の FQN>.<post / put / delete>`、行の遷移を持つなら（`Effect.row`）その後ろに空白一つと「行の遷移の表示」（`shop.orders.put as shop.Stage.InProduction`）、遷移なら `<宛先の FQN> as <前> -> <後>`。効果が、絞り込んだ型の引数を持てば、`throws` と `effects` の前に、「絞り込んだ引数の表示」と `、` を置く（`（効果 shop.startProduction、order on shop.Stage.Accepted、effects shop.orders.put as shop.Stage.InProduction）`）。語は、仕様の宣言の綴り（`effects 宛先`。`main/spec/grammar.hozo`「exception / effect / read」）と同じ |
+	// | 効果 | `// <メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）: <説明>`。説明がなければ `// <メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）。`。効果が `throws` を持てば（`Effect.throws`）、`effects` の前に、`throws <例外の FQN を「, 」で>、` を置く（`（効果 store.createUser、throws type.EmailTaken、effects store.users.post）`。仕様の節と同じ順）。宛先は、組み込みの効果なら `<状態の FQN>.<post / put / delete>`、行の遷移を持つなら（`Effect.row`）その後ろに空白一つと「行の遷移の表示」（`shop.orders.put as shop.Stage.InProduction`）、遷移なら `<宛先の FQN> as <前> -> <後>`。効果が、絞り込んだ型の引数を持てば、`throws` と `effects` の前に、「絞り込んだ引数の表示」と `、` を置く（`（効果 shop.startProduction、order on shop.Stage.Accepted、effects shop.orders.put as shop.Stage.InProduction）`）。語は、仕様の宣言の綴り（`effects 宛先`。`plugins/language/spec/grammar.hozo`「exception / effect / read」）と同じ |
 	// | ケースの述語 | `// <ケース名> は問い合わせ: ケース <ケース名> の述語。` |
 	//
 	// - `read` と効果の説明（`description.body`）を、単位のメソッドのコメントに写すのは、デコレータのない `read` と効果の中身を人が書くとき、何をするものかを言うのが、説明だけだから。説明が二行以上なら、二行目から先は、行ごとに `// ` を付けて続ける。「は」の後ろの空白の規則（この節の頭）は、ここでは使わない（説明の前は `: `）。
@@ -1926,9 +1926,9 @@ type Requirements interface {
 	// - 構造体 `ops` のフィールドと、中身のメソッド `<op>Body`（状態 `loginBody` と、シームを持つ op `login`）。構造体 `ops` の、非公開のメソッドどうし（中身のメソッドと、本体のあるデコレータの外側のメソッド: Requirement.GO_REQ11（本体のあるデコレータ））。
 	// - テストのパッケージ（Requirement.GO_REQ12（単体テストの枠）の「テストのパッケージ」）の、公開の名前どうし（一覧は `golang.PublicTestNames`）。
 	//
-	// 同じ名前空間の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、大文字化で同じになる仕様（`scalar id` と `scalar Id`、op `foo` と op `Foo`、同じ状態の read `findUser` と効果 `FindUser`）は、ここに届く前に、言語の検査が拒否する（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
+	// 同じ名前空間の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、大文字化で同じになる仕様（`scalar id` と `scalar Id`、op `foo` と op `Foo`、同じ状態の read `findUser` と効果 `FindUser`）は、ここに届く前に、言語の検査が拒否する（`plugins/language/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
 	//
-	// 一つの構造体のフィールドどうし（model のフィールド、例外の引数、人が実装する op のケースの構造体 `<Op>Case` の、引数ごとのフィールド）が、大文字化で同じになる仕様（フィールド `id` と `Id`、例外の引数 `code` と `Code`）も、ここに届く前に、言語の検査が拒否する（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。`<Op>Case` の `Then` と同じになる引数のフィールドは、`Then_` にする（Requirement.GO_REQ12（単体テストの枠））ので、当たらない。
+	// 一つの構造体のフィールドどうし（model のフィールド、例外の引数、人が実装する op のケースの構造体 `<Op>Case` の、引数ごとのフィールド）が、大文字化で同じになる仕様（フィールド `id` と `Id`、例外の引数 `code` と `Code`）も、ここに届く前に、言語の検査が拒否する（`plugins/language/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。`<Op>Case` の `Then` と同じになる引数のフィールドは、`Then_` にする（Requirement.GO_REQ12（単体テストの枠））ので、当たらない。
 	//
 	// 名前の作り方のオーナーは Requirement.GO_REQ3（名前）。
 	// 指している設計: hozo.gobase.NameCollision
@@ -1937,9 +1937,9 @@ type Requirements interface {
 	//
 	// 型のパッケージ（Requirement.GO_REQ2（配置）の「型のパッケージ」）が、import を辿って自分に戻る仕様は、拒否する: Go は、import の循環をコンパイルできない。何も書き出さない。
 	//
-	// - 辿るのは、型のパッケージに置く宣言が使う、別の名前空間の宣言だけ: `main/spec/config.hozo`「型の定義元」の表の 1 と、2 のうち、値の分類・op の分類の分（型と、値の分類・op の分類が、互いの名前空間の型を使う）。
+	// - 辿るのは、型のパッケージに置く宣言が使う、別の名前空間の宣言だけ: `plugins/language/spec/config.hozo`「型の定義元」の表の 1 と、2 のうち、値の分類・op の分類の分（型と、値の分類・op の分類が、互いの名前空間の型を使う）。
 	// - 直すのは、仕様の側: 互いに使う型を、一方か、第三の名前空間に寄せる。
-	// - 言語は、有限の値を持てる型の輪を、止めない（`main/spec/types.hozo`「値を、有限に作れない型」）: 名前空間をまたぐ輪を、Go に出せないことを、止めるのは、この要求。
+	// - 言語は、有限の値を持てる型の輪を、止めない（`plugins/language/spec/types.hozo`「値を、有限に作れない型」）: 名前空間をまたぐ輪を、Go に出せないことを、止めるのは、この要求。
 	// 指している設計: hozo.gobase.TypesImportCycle
 	GO_REQ17(t *testing.T)
 	// GO_REQ18 は、要求 hozo.gobase.Requirement.GO_REQ18: ベースが作るディレクトリは、同じ単位が出力する子の名前空間の出力先と、重ならない。
@@ -1977,7 +1977,7 @@ type Requirements interface {
 	//
 	// 名前空間 N の宣言が、ベースが、まだ Go の形を持たない、リテラルの型の使い方をしている仕様は、拒否する（未決: #739）。形を当て推量しない。
 	//
-	// - **拒否するもの**: リテラルの型（`main/spec/types.hozo`「リテラルの型」）を、op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、分類の対象に使う宣言。`literal` の絞り込み（同「型で決まる絞り込み」）を持つ、状態の分類。
+	// - **拒否するもの**: リテラルの型（`plugins/language/spec/types.hozo`「リテラルの型」）を、op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、分類の対象に使う宣言。`literal` の絞り込み（同「型で決まる絞り込み」）を持つ、状態の分類。
 	// - **断らないもの**（Go の形がある）: model のフィールドの型そのもの（Requirement.GO_REQ4（型）の「model」）、union のアームの型そのもの（Requirement.GO_REQ4（型）の「union」）、分類のケースの `as` に書いたリテラルの型（`variant` と、対象の型が `boolean` か `boolean?` の `literal`: Requirement.GO_REQ8（配線の本体）の「match」）。
 	// - 配線の本体の中の型は、見ない。
 	// 指している設計: hozo.gobase.LiteralTypeWithoutGoForm
@@ -2020,9 +2020,9 @@ type Requirements interface {
 	// | `date` | `2026-11-21` の形の文字列 |
 	// | `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |
 	// | `duration` | 数（整数のナノ秒）。読み方は、`int` と同じ |
-	// | `unknown`（`main/spec/types.hozo`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。中の数は、読んで書いても、字の並びが変わらない（`123456789012345678901234567890`、`1e400`、`0.10` も）。変わってよいのは、指数の書き方（`1E2` と `1e+2`）だけ（決定 LANG_ADR80）。`null` は、`unknown` の値ではない: ほかの型と同じに、値がないことで、読み方は、表の下の `null` の段落 |
+	// | `unknown`（`plugins/language/spec/types.hozo`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。中の数は、読んで書いても、字の並びが変わらない（`123456789012345678901234567890`、`1e400`、`0.10` も）。変わってよいのは、指数の書き方（`1E2` と `1e+2`）だけ（決定 LANG_ADR80）。`null` は、`unknown` の値ではない: ほかの型と同じに、値がないことで、読み方は、表の下の `null` の段落 |
 	// | scalar | 元の型の JSON |
-	// | リテラルの型（`main/spec/types.hozo`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数の値として、丸めずに比べる: 整数のリテラル `2` は、`2` とも `2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。`9007199254740993` と `9007199254740992` も違う。指数が 64 ビットの整数に入らない数（`1e99999999999999999999`）は、0 のほか、どのリテラルとも違う値。決定 LANG_ADR80）。リテラルの型のフィールドは、キーがなくても、読めない値 |
+	// | リテラルの型（`plugins/language/spec/types.hozo`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数の値として、丸めずに比べる: 整数のリテラル `2` は、`2` とも `2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。`9007199254740993` と `9007199254740992` も違う。指数が 64 ビットの整数に入らない数（`1e99999999999999999999`）は、0 のほか、どのリテラルとも違う値。決定 LANG_ADR80）。リテラルの型のフィールドは、キーがなくても、読めない値 |
 	// | model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |
 	// | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む。値があれば、空の値（空の配列、空のインデックスの model）も、キーと値（`[]`、`{}`）を書く: `null` では書かない |
 	// | `array(T)` | 配列。書く側は、空の配列を、`[]` か `null` で書く（`optional(array(T))` の位置では、値があれば、空の配列も `[]` で書き、`null` では書かない）。読む側は、`array(T)` の位置の `null` を、空の配列と読む |
@@ -2070,15 +2070,15 @@ type Requirements interface {
 	//   - **固有フィールド**は、そのアームの model の、省略可能でないフィールドのうち、ほかのどの model のアームの、どのフィールド（省略可能なものを含む）とも、名前が違うもの。
 	//
 	// - 縛るのは、JSON から読む union だけ。JSON に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい: プロセスの中の値は、自分のアームを持っている。
-	// - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`main/spec/check.hozo`「ケースの判定」の、型で決まる分類）。
+	// - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`plugins/language/spec/check.hozo`「ケースの判定」の、型で決まる分類）。
 	//
 	// この節の細部は、決定 HTTP_ADR22 が決めた。
 	// 指している設計: なし
 	UnionJSON(t *testing.T)
 	// PredicateMismatch は、要求 language.contracts.Base.PredicateMismatch: 述語が、宣言と食い違うケースを返したとき。
 	//
-	// 述語で決まる分類（`main/spec/check.hozo`「ケースの判定」）のケースが、対象を絞り込む（`classify MemoKind of memo { Mailable: memo as Email; Plain; }`。
-	// `memo` は `string?`）とき、アームの中の対象は、絞り込んだ型の値（`main/spec/types.hozo`「アームの中の対象の型」）。人の書いた
+	// 述語で決まる分類（`plugins/language/spec/check.hozo`「ケースの判定」）のケースが、対象を絞り込む（`classify MemoKind of memo { Mailable: memo as Email; Plain; }`。
+	// `memo` は `string?`）とき、アームの中の対象は、絞り込んだ型の値（`plugins/language/spec/types.hozo`「アームの中の対象の型」）。人の書いた
 	// 述語が、絞り込んだ型に、**値の形で**当たらない値（値のない `memo`）に、そのケースを返したら、ベースが出したコードは、
 	// **そのアームの頭で、その言語で、実行時の例外に当たるもので、止まる**（決定 LANG_ADR102）。アームの本体の効果は、一つも
 	// 動かない。
@@ -2103,9 +2103,9 @@ type Requirements interface {
 	PredicateMismatch(t *testing.T)
 	// TypeClassification は、要求 language.contracts.Base.TypeClassification: 型で決まる分類の、当たるケース。
 	//
-	// 型で決まる分類（`Classify.decidedBy` が `type`。標準の分類を含む。型で決まる条件のオーナーは `main/spec/check.hozo`「ケースの判定」）で、
+	// 型で決まる分類（`Classify.decidedBy` が `type`。標準の分類を含む。型で決まる条件のオーナーは `plugins/language/spec/check.hozo`「ケースの判定」）で、
 	// 動いているときに、値が当たるケース（決定 LANG_ADR102）。述語は、ない。フォールバックケース（`as else`）と、不在ケース（`as none`）を
-	// 書ける条件のオーナーは、`main/spec/check.hozo`「フォールバックケース」「不在ケース」。
+	// 書ける条件のオーナーは、`plugins/language/spec/check.hozo`「フォールバックケース」「不在ケース」。
 	//
 	//   - 当たるケースは、値が、`as` に書いた型に当たるケース。値がなければ、不在ケース（あれば）。どれにも当たらなければ、
 	//     フォールバックケース（あれば）。どの値も、高々一つのケースに当たる。
@@ -2113,7 +2113,7 @@ type Requirements interface {
 	//   - フォールバックケースがあれば、どの値も、ちょうど一つのケースに当たる。フォールバックケースがない分類では、次の値が、どのケースにも
 	//     当たらない。
 	//
-	//     | 絞り込み（`main/spec/types.hozo`「型で決まる絞り込み」） | どのケースにも当たらない値 |
+	//     | 絞り込み（`plugins/language/spec/types.hozo`「型で決まる絞り込み」） | どのケースにも当たらない値 |
 	//     |---|---|
 	//     | `presence` | 値がない（不在ケースを `as none` で書いていれば、そういう値はない） |
 	//     | `variant` | 値が、どのケースも `as` に書かなかった型のアーム。書いた型が union のすべてのアームの型を覆っていれば、そういう値はない |
@@ -2124,7 +2124,7 @@ type Requirements interface {
 	TypeClassification(t *testing.T)
 	// PredicateClassification は、要求 language.contracts.Base.PredicateClassification: 述語で決まる分類の、判定の手順。
 	//
-	// 述語で決まる分類（`Classify.decidedBy` が `predicate`。`main/spec/check.hozo`「ケースの判定」）で、動いているときに、値が当たる
+	// 述語で決まる分類（`Classify.decidedBy` が `predicate`。`plugins/language/spec/check.hozo`「ケースの判定」）で、動いているときに、値が当たる
 	// ケースと、ベースが出したコードが、それを決める手順（決定 LANG_ADR102）。述語は、ケースごとに、人が実装する。
 	//
 	//   - **値が当たるのは、述語が真になった、ただ一つのケース。** どの述語も真でない値と、二つ以上の述語が真になった値（述語の
@@ -2158,7 +2158,7 @@ type Requirements interface {
 	//
 	// 確かめる引数（下。`payment: Payment on Standing.Held`）を持つ効果は、配線から呼ばれたとき、入口で、その引数が、言ったとおりの
 	// ケースにあるかを、動いているときに確かめる（決定 LANG_ADR102）。検査器は、渡した値の型が、そのケースであることを
-	// 確かめる（`main/spec/check.hozo`「行の遷移」の「呼ぶ側」）が、保存してある行が、動いているときに、そのケースにあるかは、追わない。
+	// 確かめる（`plugins/language/spec/check.hozo`「行の遷移」の「呼ぶ側」）が、保存してある行が、動いているときに、そのケースにあるかは、追わない。
 	//
 	//   - **確かめる引数**は、効果の引数のうち、型そのものが、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。
 	//     `Param.type` が、そのまま `case`）のもの。行の引数でなくてもよい。型で決まる分類で絞り込んだ引数は、確かめない（値の型から
@@ -2178,7 +2178,7 @@ type Requirements interface {
 	EntryCheck(t *testing.T)
 	// StateRead は、要求 language.contracts.Base.StateRead: 状態を読む時点。
 	//
-	// 配線が、自分の名前空間の状態を、名前で読む（`main/spec/check.hozo`「状態の参照」。`match` の対象に書いた状態を含む）とき、ベースが
+	// 配線が、自分の名前空間の状態を、名前で読む（`plugins/language/spec/check.hozo`「状態の参照」。`match` の対象に書いた状態を含む）とき、ベースが
 	// 出したコードが、状態ストアから値を読む時点（決定 LANG_ADR102）。
 	//
 	//   - **読むのは、その状態の値を使う文の、直前。** 一つの文の中に、同じ状態の参照がいくつあっても、読むのは、一度。
@@ -2196,9 +2196,9 @@ type Requirements interface {
 	StateRead(t *testing.T)
 	// Statements は、要求 language.contracts.Base.Statements: 配線の文がすること。
 	//
-	// 配線の本体の文（構文は `main/spec/grammar.hozo`「配線」）を、ベースが出したコードが動かしたときに、文ごとに、すること（決定
+	// 配線の本体の文（構文は `plugins/language/spec/grammar.hozo`「配線」）を、ベースが出したコードが動かしたときに、文ごとに、すること（決定
 	// LANG_ADR102）。文の動く順は Base.Order、失敗したときは Base.Failure。どの文を、どこに書けるか、式の型、`val` の代入が
-	// 済んでいるかの検査のオーナーは、`main/spec/check.hozo`「op の宣言と本体」と `main/spec/types.hozo`「式の型」。
+	// 済んでいるかの検査のオーナーは、`plugins/language/spec/check.hozo`「op の宣言と本体」と `plugins/language/spec/types.hozo`「式の型」。
 	//
 	// | 文 | 動かしたときに、すること |
 	// |---|---|
@@ -2226,7 +2226,7 @@ type Requirements interface {
 	Statements(t *testing.T)
 	// Order は、要求 language.contracts.Base.Order: 配線の動く順。
 	//
-	// 配線の本体を、ベースが出したコードが動かす順（決定 LANG_ADR102）。検査の計算が文を辿る順（`main/spec/check.hozo`「計算」の
+	// 配線の本体を、ベースが出したコードが動かす順（決定 LANG_ADR102）。検査の計算が文を辿る順（`plugins/language/spec/check.hozo`「計算」の
 	// 「Sig(O, v)」の「辿る順」）と、同じ順。
 	//
 	//   - **文は、書いた順に、一つずつ動く。** ブロック（`for`、`match` のアーム、`try`、`catch`、`disjoint` のアーム）の中の文も、
@@ -2242,7 +2242,7 @@ type Requirements interface {
 	// Disjoint は、要求 language.contracts.Base.Disjoint: `disjoint` の動かし方。
 	//
 	// `disjoint { アーム … }` と `disjoint for (…) { … }`（回の一つずつを、アームと見る）は、アームどうしが、互いに触れないことを
-	// 言う（検査と、検査が守ることのオーナーは `main/spec/check.hozo`「disjoint」）。ベースが出したコードは、次のように動かす（決定
+	// 言う（検査と、検査が守ることのオーナーは `plugins/language/spec/check.hozo`「disjoint」）。ベースが出したコードは、次のように動かす（決定
 	// LANG_ADR250、LANG_ADR102）。
 	//
 	// どのベースにも当たること:
@@ -2274,7 +2274,7 @@ type Requirements interface {
 	//     引数の値を、そのまま持つ。
 	//   - **起きた効果を、取り消さない。** `for` の前の回の効果も、そのまま。取り消すかは、設計で決める（op に、トランザクションの
 	//     デコレータを付ける、など）。
-	//   - **受けるのは、`try { … } catch (e) { … }` だけ**（書ける形のオーナーは `main/spec/check.hozo`「例外を受ける」）。`try` のブロックの
+	//   - **受けるのは、`try { … } catch (e) { … }` だけ**（書ける形のオーナーは `plugins/language/spec/check.hozo`「例外を受ける」）。`try` のブロックの
 	//     中の失敗が、仕様の例外なら、`try` のブロックは、そこで止まり、`catch` のブロックが動く。`catch` のブロックが、最後まで
 	//     動けば、配線は、`try` の文の次の文へ進む（`catch` のブロックの中の失敗は、ほかの文の失敗と同じ）。
 	//     仕様の例外でない失敗は、`catch` を通らずに、そのまま返る。
@@ -2288,8 +2288,8 @@ type Requirements interface {
 	Failure(t *testing.T)
 	// DecoratorOrder は、要求 language.contracts.Base.DecoratorOrder: デコレータの重なる順。
 	//
-	// 一つの op に、op を包むデコレータ（シームを持つデコレータと、本体のあるデコレータ。`main/spec/config.hozo`「シーム」、
-	// `main/spec/grammar.hozo`「デコレータの本体」）が、二つ以上付いているとき、ベースが出したコードは、次の順に動かす
+	// 一つの op に、op を包むデコレータ（シームを持つデコレータと、本体のあるデコレータ。`plugins/language/spec/config.hozo`「シーム」、
+	// `plugins/language/spec/grammar.hozo`「デコレータの本体」）が、二つ以上付いているとき、ベースが出したコードは、次の順に動かす
 	// （決定 LANG_ADR102）。
 	//
 	//   - **先に書いたデコレータほど、外。** op に、いちばん近いデコレータ（`Op.decorators` の最後）が、いちばん内で、op の中身を
@@ -2313,7 +2313,7 @@ type Requirements interface {
 	ExceptionDisplay(t *testing.T)
 	// Targets は、要求 language.contracts.Base.Targets: 出力の対象。
 	//
-	// 出力 (U, N)（U は、設定の単位: `main/spec/config.hozo`「単位」。N は、出力する名前空間: `View.viewer`）に、ベースが出す宣言
+	// 出力 (U, N)（U は、設定の単位: `plugins/language/spec/config.hozo`「単位」。N は、出力する名前空間: `View.viewer`）に、ベースが出す宣言
 	// （決定 LANG_ADR102）。選ぶ者はいない。設定（`hozo.toml` と、単位のトランスパイラのマニフェスト。`View.config`）だけで決まる。
 	// それぞれを、その言語の、どんな形で出すかは、ベースの仕様が決める。
 	//
@@ -2324,16 +2324,16 @@ type Requirements interface {
 	// | N の read | **すべて**（`implicit read fn` を除く）: 読む状態ストアの問い合わせ。`in` によらない |
 	// | N の基本状態 | すべて（状態ストア）。`in` によらない |
 	// | N の分類 | 述語で決まる分類（`Classify.decidedBy` が `predicate`）は、すべて。型で決まる分類（`type`）と、対象のない分類（`none`）は、何も出さない |
-	// | N の op | **単位の対象の op のすべて**（`View.InUnit`。`main/spec/config.hozo`「in」）。起点から辿れるものだけに絞らない。`export` の有無は、出すかどうかを変えない |
+	// | N の op | **単位の対象の op のすべて**（`View.InUnit`。`plugins/language/spec/config.hozo`「in」）。起点から辿れるものだけに絞らない。`export` の有無は、出すかどうかを変えない |
 	// | N の、単位の対象の `calls` の op（コアマーカー `extern` のないもの。決定 LANG_ADR444） | 人が実装する中身と、`calls` に書いた相手だけを呼べる口。中身は、口からだけ、相手を呼べる |
 	// | N の op のうち、単位の対象でないもの | 単位の対象の配線と `calls` の op が呼んでいるものだけを、**本体のない op として**出す（配線でも `calls` の op でも、本体と口を出さず、人が実装する葉にする） |
 	// | 別の名前空間の op | 単位の対象の配線と `calls` の op が呼んでいるものを、実装を受け取る口のメソッドとして出す |
 	// | コアマーカー `extern` の付いた op（`Op.extern`） | 何も出さない: 受け取る口も、実装を受け取る口も、中身の枠も作らない。中身は、既存のコードにある（決定 LANG_ADR444） |
 	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430） |
 	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
-	// | デコレータの適用 | 単位のシーム（`main/spec/config.hozo`「シーム」）にあるデコレータが、単位の対象の op に付いているものだけ、シームを出す。本体のあるデコレータ（`main/spec/grammar.hozo`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
+	// | デコレータの適用 | 単位のシーム（`plugins/language/spec/config.hozo`「シーム」）にあるデコレータが、単位の対象の op に付いているものだけ、シームを出す。本体のあるデコレータ（`plugins/language/spec/grammar.hozo`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
 	//
-	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/spec/config.hozo`「型の定義元」）、
+	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`plugins/language/spec/config.hozo`「型の定義元」）、
 	//     状態ストアの形が、`in` で変わらないようにするため（状態ストアを実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
 	//   - ベースの仕様が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。`implicit fn` と、コアマーカー `extern` の付いた op は、入らない。
 	//   - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/spec/ir-spec.hozo`
@@ -2375,7 +2375,7 @@ type Requirements interface {
 	//   - **ラベル**（テストの名前）は、`<op の FQN>/<結果>`（`server.checkPassword/InvalidCredentials`）。
 	//   - **ケース一つ**で、人か AI が書くのは、葉に渡す引数と、不足アサーション（なくてよい。走らせる関数が、結果を確かめた後に、葉が
 	//     返したものを渡して、呼ぶ）。
-	//   - **走らせる関数は、葉を、直に呼ぶ**: シームも、ほかの op も、通らない。葉は、状態に触れない（`main/spec/check.hozo`「葉の op」）
+	//   - **走らせる関数は、葉を、直に呼ぶ**: シームも、ほかの op も、通らない。葉は、状態に触れない（`plugins/language/spec/check.hozo`「葉の op」）
 	//     ので、状態の用意は、要らない。
 	//   - **走らせる関数が確かめること**: 正常のケースは、失敗が返らないこと。例外のケースは、返った失敗が、その例外であること。戻り値の型が、
 	//     述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。`Op.returns` が、そのまま `case`）なら、正常のケースで、戻り値を、
@@ -2404,12 +2404,12 @@ type Requirements interface {
 	UnitTests(t *testing.T)
 	// DecoratorTests は、要求 language.contracts.Base.DecoratorTests: デコレータのテストの枠。
 	//
-	// シームの実装（シームの中身。`main/spec/config.hozo`「シーム」）に、ベースは、デコレータの結果ごとのテストのケースを受け取る口と、
+	// シームの実装（シームの中身。`plugins/language/spec/config.hozo`「シーム」）に、ベースは、デコレータの結果ごとのテストのケースを受け取る口と、
 	// それを走らせる関数を出す。この契約は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
 	// LANG_ADR39、LANG_ADR102）。何を担保するか、誰が何を書くかのオーナーは、`plugins/language/spec/test-conventions.hozo`
 	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。シームに渡す値の作り方）は、ベースの仕様が決める。
 	//
-	//   - **対象**は、単位のシーム（`main/spec/config.hozo`「シーム」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの
+	//   - **対象**は、単位のシーム（`plugins/language/spec/config.hozo`「シーム」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの
 	//     （ベースが、シームを出すもの: Base.Targets の表の、デコレータの適用の行）。本体のあるデコレータと、語彙として読むだけのデコレータは、
 	//     対象にしない。`never` を返す op のシーム（その op の中身は、正常に返らない）に、テストを作るかは、ベースの仕様が決める。
 	//   - **結果**は、正常（`OK`）と、デコレータの宣言の `throws` の例外ごと（書かれた順。同じ例外は、一度だけ）。結果の名前は、Base.UnitTests
@@ -2441,10 +2441,10 @@ type Requirements interface {
 	//     引数の名前（`catches error`）は、その適用が渡した例外で置き換える（`Application.args`。`A | B` と、残りの引数で渡したものは、
 	//     渡した例外ごと。渡していなければ、ない）。例外のユニオンは、メンバーごと（IR で、展開済み）。同じ例外は、一度だけで、扱い
 	//     （`recovers` / `halts` / `ignores`）は、最初に出てきた節のもの。
-	//   - **その op の、デコレータを当てる前の型（`Op.own.exceptions`）にない例外**（DEC_REQ14 の warning が出る適用。`main/spec/check.hozo`「デコレータ」）にも、作る。確かめるのは、
+	//   - **その op の、デコレータを当てる前の型（`Op.own.exceptions`）にない例外**（DEC_REQ14 の warning が出る適用。`plugins/language/spec/check.hozo`「デコレータ」）にも、作る。確かめるのは、
 	//     シームの実装が、デコレータの宣言のとおりに動くかで、op の中身が、その例外を投げうるかでは、ない。
 	//   - **ラベル**は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`。例外の名前の決まりは、結果の名前と同じ（例外の宣言の名前。
-	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/spec/grammar.hozo`「字句」）なので、
+	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`plugins/language/spec/grammar.hozo`「字句」）なので、
 	//     結果の名前（`OK` と、例外の宣言の名前）と、当たらない。
 	//   - **シームの実装**は、正常のケースのもの。
 	//   - **フェイクの中身**は、呼ばれた回数を数え、その例外で失敗する。
