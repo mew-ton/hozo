@@ -105,7 +105,7 @@ pub fn classify_titled(c: &dyn TitledCases, v: &Manifest) -> Result<Titled, hozo
 pub enum Paths {
     /// どのパスも、上に出ない。ディレクトリそのもの（`.`）や、その下のディレクトリを指すパスも、ここ
     Confined,
-    /// どれかのパスが、空の文字列か、`/` で始まるか、`/` で区切った要素を、前からたどる（`.` と、空の要素は、そのまま、
+    /// どれかのパスが、空の文字列か、絶対パス（`Requirement.CONFIG_REQ2`）か、`/` で区切った要素を、前からたどる（`.` と、空の要素は、そのまま、
     /// `..` は、一つ上）と、途中で、マニフェストのディレクトリより上に出る（`../p/v.hozo` は、出る。`sub/../v.hozo` は、出ない）
     Straying,
 }
@@ -242,7 +242,7 @@ pub fn classify_filled(c: &dyn FilledCases, v: &Unit) -> Result<Filled, hozo_run
 pub enum Placed {
     /// ルートの下のディレクトリ。空の文字列の `out` も、ここ（`Filled` が見る）
     Inside,
-    /// `/` で始まるか、`/` で区切った要素を、前からたどる（`.` と、空の要素は、そのまま、`..` は、一つ上）と、途中で、ルートより
+    /// 絶対パス（`Requirement.CONFIG_REQ2`）か、`/` で区切った要素を、前からたどる（`.` と、空の要素は、そのまま、`..` は、一つ上）と、途中で、ルートより
     /// 上に出るか、たどり終えた所が、ルートそのもの（`.`、`a/..`）
     Outside,
 }

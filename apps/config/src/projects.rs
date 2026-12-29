@@ -137,7 +137,7 @@ pub(crate) fn blocked_message(found: &Blocked, reach: &Reach) -> String {
         !project.diagnostics.is_empty() || loaded.is_some_and(|l| !l.diagnostics.is_empty())
     };
     let why = match project(reach, at) {
-        _ if at.starts_with('/') => format!("{at} は、`/` で始まる（相対パスで書く）"),
+        _ if crate::is_absolute(at) => format!("{at} は、絶対パス（相対パスで書く）"),
         Some(project) if project.loaded.is_none() => format!("{at} に、`hozo.toml` がない"),
         Some(project) if mistaken(project) => format!("{at} の設定に、誤りがある"),
         Some(project) if reaches(reach, &project.dir, &project.dir) => {
