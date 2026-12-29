@@ -122,12 +122,12 @@ namespace hozo.diagnostics {
      */
     TESTS_REQ3;
 
-    // 言語サーバー（`hozo.lsp.server.Requirement.Diagnostics`）の規則
+    // 言語サーバーの規則
 
     /**
      * 言語サーバーが開くプロジェクトは、`hozo.toml` を持つ。
      *
-     * `hozo.toml` が見つからないときは、断らずに、warning を返す。設定の検査は行っていない（`hozo.lsp.server.Requirement.Project`）。
+     * `hozo.toml` が見つからないときは、断らずに、warning を返す。設定の検査は行っていない。
      */
     LSP_REQ1;
 
@@ -209,7 +209,7 @@ namespace hozo.diagnostics {
   @error(Hozoc.TESTS_REQ3)
   exception CoverageUnreadable;
 
-  // 言語サーバー（`hozo.lsp.server.Requirement.Diagnostics`）の規則
+  // 言語サーバーの規則
 
   /** 位置は、ユーザーの各 `.hozo` の 1 行 1 列 */
   @prd.satisfies(Hozoc.LSP_REQ1)
