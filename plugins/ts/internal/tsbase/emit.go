@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/ts/tslang"
 )
 
-// 仕様を断るエラーコード（TestErrorCodes で仕様と照合する。codeInternal だけは、生成器の不具合と、まだ実装していない形）。
+// 仕様を断るエラーコード。codeInternal だけは、生成器の不具合と、まだ実装していない形。
 const (
 	codeCollision = "TS_REQ4"     // 生成する名前が当たる
 	codeOption    = "TS_REQ5"     // トランスパイラ ts へのオプションに、キーがある
