@@ -14,17 +14,13 @@ const maxLines = 1000
 
 // oversized は、上限を超えている手書きのファイルと、その行数の上限: 今より増やさない。分けて上限に収めたら、ここから消す。
 var oversized = map[string]int{
-	"apps/analyzer/src/bodies.rs":          3290,
 	"apps/analyzer/src/grammar.rs":         1120,
-	"apps/analyzer/src/signed.rs":          1405,
 	"apps/analyzer/tests/common/mod.rs":    1070,
-	"apps/analyzer/tests/requirements.rs":  22181,
 	"apps/analyzer/tests/testkit.rs":       1822,
 	"apps/config/tests/requirements.rs":    4049,
 	"apps/config/tests/testkit.rs":         3528,
 	"apps/lint/tests/requirements.rs":      2081,
 	"apps/lint/tests/testkit.rs":           2302,
-	"cli/tests/requirements.rs":            4679,
 	"cli/tests/testkit.rs":                 1730,
 	"plugins/go/internal/gobase/wiring.go": 2992,
 	"plugins/language/go/ir/json_test.go":  1103,
