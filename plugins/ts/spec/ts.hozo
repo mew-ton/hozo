@@ -33,6 +33,7 @@ namespace hozo.tsbase {
      * - この段のファイルは `types.ts` 一つ: model、scalar、union、exception を、宣言の順に一つずつ。
      * - モジュールは ES モジュール。どのファイルも、相対パスの `import` に、拡張子 `.js` を付ける（TypeScript が、そのまま JavaScript の
      *   `import` にする形。`moduleResolution` が `nodenext` でも `bundler` でも解ける）。Node.js の API も、ブラウザの API も、使わない。
+     * - 使う ECMAScript の機能は、単位の対象（Output.TS_REQ8）で使える機能だけ。
      *
      * ファイルの頭は、次の行と、空行と、`import` の並びと、空行:
      *
@@ -89,6 +90,41 @@ namespace hozo.tsbase {
      * キーを一つでも持つ設定は、拒否する。
      */
     TS_REQ5;
+
+    /**
+     * 対象。
+     *
+     * 出力が動く環境（対象）は、単位の、`ts` にアドオンするトランスパイラが、マニフェストで宣言する。利用者の設定には、ない。
+     *
+     * ```toml
+     * # plugins/ts-cli/hozo-plugin.toml
+     * [[transpiler]]
+     * name     = "ts-cli"
+     * language = "ts"
+     * [transpiler.language_options]
+     * target = "node"
+     * ```
+     *
+     * | 単位のアドオンの `target` | 対象 | 使える機能 |
+     * |---|---|---|
+     * | `"browser"` | ブラウザ | Web の Baseline（web-features）に入った機能 |
+     * | `"node"` | Node.js | サポート中の、すべての Node.js の LTS が持つ機能 |
+     * | どのアドオンも書かない | 両方 | 上の二つの、どちらにもある機能 |
+     *
+     * - 仕様の中身（付いているデコレータなど）からは、対象を決めない（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
+     * - ベースが `language_options` で読む鍵は `target` だけで、値は `"node"` か `"browser"`。それ以外の鍵か値を持つマニフェストのトランスパイラが
+     *   単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/spec/plugin-protocol.hozo`「起動」）。
+     * - 単位のアドオンが、違う `target` を書いている設定は、`Output.TS_REQ9`（単位の対象は、一つ）が拒否する。
+     */
+    TS_REQ8;
+
+    /**
+     * 単位の対象は、一つ。
+     *
+     * 単位の `ts` のアドオンのうち、二つが、違う `target`（Output.TS_REQ8）を宣言している設定は、拒否する（`ts-cli` の `"node"` と、画面の語彙の
+     * アドオンの `"browser"` を、一つの単位に並べる）。直すのは、設定: 対象ごとに、単位を分ける。
+     */
+    TS_REQ9;
   }
 
   // ---- 仕様を拒否するときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -103,4 +139,9 @@ namespace hozo.tsbase {
   @prd.satisfies(Output.TS_REQ5)
   @error(Output.TS_REQ5)
   exception UnknownOption;
+
+  /** メッセージに、食い違う二つのトランスパイラと、その target を示す。位置なし */
+  @prd.satisfies(Output.TS_REQ9)
+  @error(Output.TS_REQ9)
+  exception TargetConflict;
 }
