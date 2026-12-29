@@ -26,6 +26,7 @@ pub struct LeavesFake {
     pub hover: hozo_runtime::testing::Fake<(String, crate::generated::PositionEncoding, crate::generated::TextDocumentPositionParams, Vec<hozo_analyzer::generated::Reference>, hozo_ir::generated::Program, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::HoverResult>>,
     pub vocabulary: hozo_runtime::testing::Fake<(crate::generated::VocabularyParams, Vec<hozo_common::generated::SourceFile>), Option<crate::generated::VocabularyResult>>,
     pub interrupted: hozo_runtime::testing::Fake<(String,), hozo_common::generated::Diagnostic>,
+    pub unconfigured: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>,), Vec<hozo_common::generated::Diagnostic>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -113,6 +114,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
         self.fake.interrupted.call("LeavesFake.interrupted", (<String>::clone(reason),), Some(&|| self.real.interrupted(reason)))
+    }
+
+    fn unconfigured(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.fake.unconfigured.call("LeavesFake.unconfigured", (<Vec<hozo_common::generated::SourceFile>>::clone(files),), Some(&|| self.real.unconfigured(files)))
     }
 }
 

@@ -128,6 +128,13 @@ impl Project {
         }
     }
 
+    /// 空の `hozo.toml` を持つプロジェクト。
+    fn configured() -> Project {
+        let p = Project::new();
+        p.file("hozo.toml", "");
+        p
+    }
+
     /// プラグインの実行のにせもの。
     fn host(&self) -> Rc<HozoPluginHostOpsFake> {
         Rc::new(self.answers().host())
@@ -3952,12 +3959,12 @@ impl Requirements for Cli {
 
     fn cli_req24(&self, t: &mut Suite) {
         t.case("Initialize: 能力を答える。数え方は、クライアントが utf-8 を挙げれば、utf-8", || {
-            let p = Project::new();
+            let p = Project::configured();
             let got = p.serve(&[p.initialize()]);
             assert_eq!(got, vec![r#"{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"documentSymbolProvider":true,"definitionProvider":true,"hoverProvider":true}}}"#]);
         });
         t.case("Shutdown は、null を答える。id を持つ Unsupported は、誤りを答え、持たなければ、何もしない", || {
-            let got = Project::new().serve(&[
+            let got = Project::configured().serve(&[
                 r#"{"jsonrpc":"2.0","id":"a","method":"textDocument/hover","params":{}}"#.to_string(),
                 notice("$/cancelRequest", r#"{"id":1}"#),
                 "[]".to_string(),
@@ -3970,7 +3977,7 @@ impl Requirements for Cli {
             assert_eq!(got, want);
         });
         t.case("Symbols: 開いている文書の、宣言の木を答える。開いていなければ、空の並び", || {
-            let p = Project::new();
+            let p = Project::configured();
             let symbols = |id: i64, uri: &str| {
                 format!(
                     r#"{{"jsonrpc":"2.0","id":{id},"method":"textDocument/documentSymbol","params":{{"textDocument":{{"uri":"{uri}"}}}}}}"#
@@ -3990,7 +3997,7 @@ impl Requirements for Cli {
             );
         });
         t.case("Definition: 名前が指す宣言の位置を答える。開いている文書の中身で、求める。なければ、null", || {
-            let p = Project::new();
+            let p = Project::configured();
             p.file("hozo.toml", "[hozo]\nsources = [\"spec/**/*.hozo\"]\n");
             p.file("spec/a.hozo", "namespace a {\n  model M { id: string; }\n}\n");
             p.file("spec/b.hozo", "namespace a {\n}\n");
@@ -4019,7 +4026,7 @@ impl Requirements for Cli {
             assert_eq!(answers[3], r#"{"jsonrpc":"2.0","id":4,"result":null}"#);
         });
         t.case("Hover: 名前が指す宣言の説明を答える。開いている文書の中身で、求める。なければ、null", || {
-            let p = Project::new();
+            let p = Project::configured();
             p.file("hozo.toml", "[hozo]\nsources = [\"spec/**/*.hozo\"]\n");
             p.file("spec/a.hozo", "namespace a {\n  /** M の説明 */\n  model M { id: string; }\n}\n");
             p.file("spec/b.hozo", "namespace a {\n}\n");
@@ -4045,7 +4052,7 @@ impl Requirements for Cli {
             assert_eq!(answers[3], r#"{"jsonrpc":"2.0","id":4,"result":null}"#);
         });
         t.case("Hover: 設定の選ぶファイルを読めなければ、null", || {
-            let p = Project::new();
+            let p = Project::configured();
             p.file("hozo.toml", "[hozo]\nsources = [\"[\"]\n");
             let body = format!(
                 r#"{{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{{"textDocument":{{"uri":"{}"}},"position":{{"line":0,"character":0}}}}}}"#,
@@ -4054,7 +4061,7 @@ impl Requirements for Cli {
             assert_eq!(p.serve(&[body]), vec![r#"{"jsonrpc":"2.0","id":2,"result":null}"#]);
         });
         t.case("Vocabulary: 設定の選ぶ語彙のファイルの中身を答える。なければ、null", || {
-            let p = Project::new();
+            let p = Project::configured();
             p.file("hozo.toml", &reading(&["v"]))
                 .manifest("plugins/v/hozo-plugin.toml", SUPPLYING)
                 .file("plugins/v/spec/v.hozo", "namespace v { }\n");
@@ -4072,13 +4079,13 @@ impl Requirements for Cli {
             assert_eq!(got, want);
         });
         t.case("Vocabulary: 設定の選ぶファイルを読めなければ、null", || {
-            let p = Project::new();
+            let p = Project::configured();
             p.file("hozo.toml", "[hozo]\nsources = [\"[\"]\n");
             let body = r#"{"jsonrpc":"2.0","id":2,"method":"hozo/vocabulary","params":{"uri":"hozo:plugin/v/spec/v.hozo"}}"#;
             assert_eq!(p.serve(&[body.to_string()]), vec![r#"{"jsonrpc":"2.0","id":2,"result":null}"#]);
         });
         t.case("Definition: 設定の選ぶファイルを読めなければ、null", || {
-            let p = Project::new();
+            let p = Project::configured();
             p.file("hozo.toml", "[hozo]\nsources = [\"[\"]\n");
             let body = format!(
                 r#"{{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{{"textDocument":{{"uri":"{}"}},"position":{{"line":0,"character":0}}}}}}"#,
@@ -4089,7 +4096,7 @@ impl Requirements for Cli {
         t.case(
             "Exit を読んだら、終わる。後ろのメッセージは、読まない",
             || {
-                let got = Project::new().serve(&[
+                let got = Project::configured().serve(&[
                     notice("exit", "null"),
                     r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#.to_string(),
                 ]);
@@ -4097,13 +4104,13 @@ impl Requirements for Cli {
             },
         );
         t.case("標準入力が、空でも、終了コードは 0", || {
-            let (code, written, _) = Project::new().serve_raw(Vec::new());
+            let (code, written, _) = Project::configured().serve_raw(Vec::new());
             assert_eq!((code, written.len()), (0, 0));
         });
         t.case("ほかのヘッダは、読まない。本文のバイト数は、Content-Length のもの", || {
             let body = r#"{"jsonrpc":"2.0","id":"あ","method":"x"}"#;
             let input = format!("Content-Type: application/vscode-jsonrpc; charset=utf-8\r\nContent-Length: {}\r\n\r\n{body}", body.len());
-            let (code, written, _) = Project::new().serve_raw(input.into_bytes());
+            let (code, written, _) = Project::configured().serve_raw(input.into_bytes());
             let want = framed(r#"{"jsonrpc":"2.0","id":"あ","error":{"code":-32601,"message":"method not found"}}"#);
             assert_eq!((code, written), (0, want));
         });
@@ -4125,7 +4132,7 @@ impl Requirements for Cli {
                     let mut all = framed(shutdown);
                     all.extend_from_slice(input);
                     all.extend_from_slice(&framed(shutdown));
-                    let (code, written, _) = Project::new().serve_raw(all);
+                    let (code, written, _) = Project::configured().serve_raw(all);
                     assert_eq!(
                         (code, written),
                         (0, framed(r#"{"jsonrpc":"2.0","id":2,"result":null}"#))
@@ -4139,7 +4146,7 @@ impl Requirements for Cli {
                 let mut all = framed(shutdown);
                 let short = format!("Content-Length: {}\r\n\r\n{shutdown}", shutdown.len() + 1);
                 all.extend_from_slice(short.as_bytes());
-                let (code, written, _) = Project::new().serve_raw(all);
+                let (code, written, _) = Project::configured().serve_raw(all);
                 assert_eq!(
                     (code, written),
                     (0, framed(r#"{"jsonrpc":"2.0","id":2,"result":null}"#))
@@ -4149,7 +4156,7 @@ impl Requirements for Cli {
         t.case(
             "Initialize を読むまでのルートは、作業ディレクトリ。数え方は、Utf16",
             || {
-                let p = Project::new();
+                let p = Project::configured();
                 p.file("a.hozo", BROKEN_SPEC);
                 let got = p.serve(&[INITIALIZED.to_string()]);
                 assert_eq!(
@@ -4159,14 +4166,14 @@ impl Requirements for Cli {
             },
         );
         t.case("rootOf が、なければ、ルートは、作業ディレクトリ", || {
-            let p = Project::new();
+            let p = Project::configured();
             p.file("a.hozo", BROKEN_SPEC);
             let initialize = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#;
             let got = p.serve(&[initialize.to_string(), INITIALIZED.to_string()]);
             assert_eq!(published(&got[1..]), vec![publish(&p.uri("a.hozo"), &[("RES_REQ1", 0, 46)])]);
         });
         t.case("二度目の Initialize で、rootOf が、なければ、ルートは、作業ディレクトリに戻る", || {
-            let p = Project::new();
+            let p = Project::configured();
             p.file("a.hozo", BROKEN_SPEC).file("sub/b.hozo", "");
             let root = p.uri("sub");
             let first = format!(r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"rootUri":"{root}"}}}}"#);
@@ -4175,8 +4182,8 @@ impl Requirements for Cli {
             assert_eq!(published(&got[2..]), vec![publish(&p.uri("a.hozo"), &[("RES_REQ1", 0, 46)])]);
         });
         t.case("Initialize の後のルートは、rootUri のディレクトリ", || {
-            let p = Project::new();
-            p.file("a.hozo", SOUND_SPEC).file("sub/b.hozo", BROKEN_SPEC);
+            let p = Project::configured();
+            p.file("a.hozo", SOUND_SPEC).file("sub/b.hozo", BROKEN_SPEC).file("sub/hozo.toml", "");
             let root = p.uri("sub");
             let initialize = format!(r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"rootUri":"{root}"}}}}"#);
             let got = p.serve(&[initialize, INITIALIZED.to_string()]);
@@ -4188,9 +4195,25 @@ impl Requirements for Cli {
         let saved = || notice("textDocument/didSave", r#"{"textDocument":{"uri":"x"}}"#);
         let watched = || notice("workspace/didChangeWatchedFiles", r#"{"changes":[]}"#);
         t.case(
-            "Initialized で、診断を送る。位置は、選んだ数え方",
+            "hozo.toml がなければ、仕様のファイルごとに LSP_REQ1 を足す",
             || {
                 let p = Project::new();
+                p.file("a.hozo", BROKEN_SPEC)
+                    .file("b.hozo", "namespace b {}\n");
+                let got = p.serve(&[p.initialize(), INITIALIZED.to_string()]);
+                assert_eq!(
+                    published(&got[1..]),
+                    vec![
+                        publish(&p.uri("a.hozo"), &[("RES_REQ1", 0, 48), ("LSP_REQ1", 0, 0)]),
+                        publish(&p.uri("b.hozo"), &[("LSP_REQ1", 0, 0)]),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "Initialized で、診断を送る。位置は、選んだ数え方",
+            || {
+                let p = Project::configured();
                 p.file("a.hozo", BROKEN_SPEC);
                 let got = p.serve(&[p.initialize(), INITIALIZED.to_string()]);
                 assert_eq!(
@@ -4207,7 +4230,7 @@ impl Requirements for Cli {
         t.case(
             "診断がなければ、何も送らない。同じ診断は、送り直さない",
             || {
-                let p = Project::new();
+                let p = Project::configured();
                 p.file("a.hozo", SOUND_SPEC);
                 let got = p.serve(&[p.initialize(), INITIALIZED.to_string(), saved(), watched()]);
                 assert_eq!(got.len(), 1);
@@ -4219,7 +4242,7 @@ impl Requirements for Cli {
         t.case(
             "開いている文書の中身は、ディスクの中身より、優先する。閉じたら、ディスクの中身に戻る",
             || {
-                let p = Project::new();
+                let p = Project::configured();
                 p.file("a.hozo", BROKEN_SPEC);
                 let uri = p.uri("a.hozo");
                 let got = p.serve(&[
@@ -4249,7 +4272,7 @@ impl Requirements for Cli {
         t.case(
             "ディスクにないファイルは、開いていても、足さない",
             || {
-                let p = Project::new();
+                let p = Project::configured();
                 p.file("a.hozo", SOUND_SPEC);
                 let got = p.serve(&[p.initialize(), did_open(&p.uri("b.hozo"), BROKEN_SPEC)]);
                 assert_eq!(got.len(), 1);
@@ -4258,7 +4281,7 @@ impl Requirements for Cli {
         t.case(
             "ルートの外の、別のプロジェクトのファイルも、開いている中身で読む",
             || {
-                let p = Project::new();
+                let p = Project::configured();
                 p.file("hozo.toml", "[hozo]\nprojects = [\"../lib\"]\n");
                 p.file(
                     "a.hozo",
@@ -4281,7 +4304,7 @@ impl Requirements for Cli {
         t.case(
             "設定の診断も、送る。位置のない診断は、0 行 0 文字",
             || {
-                let p = Project::new();
+                let p = Project::configured();
                 p.file("hozo.toml", BROKEN_TOML);
                 let got = p.serve(&[p.initialize(), INITIALIZED.to_string()]);
                 let sent = published(&got[1..]);
@@ -4293,7 +4316,7 @@ impl Requirements for Cli {
         t.case(
             "開いている hozo.toml の中身も、優先する",
             || {
-                let p = Project::new();
+                let p = Project::configured();
                 p.file("hozo.toml", "");
                 let got = p.serve(&[p.initialize(), did_open(&p.uri("hozo.toml"), BROKEN_TOML)]);
                 assert_eq!(published(&got[1..]).len(), 1, "{got:?}");
@@ -4302,7 +4325,7 @@ impl Requirements for Cli {
         t.case(
             "配線 inspected が、誤りで終われば、出し直さず、続ける",
             || {
-                let p = Project::new();
+                let p = Project::configured();
                 fs::write(p.root.join("a.hozo"), [0xff, 0xfe]).unwrap();
                 let got = p.serve(&[
                     p.initialize(),

@@ -293,6 +293,19 @@ pub struct InterruptedCase {
     pub then: Option<Box<dyn Fn(&Result<hozo_common::generated::Diagnostic, hozo_runtime::Error>)>>,
 }
 
+/// UnconfiguredCases は、op hozo.language_server.unconfigured の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnconfiguredCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnconfiguredCase;
+}
+
+/// UnconfiguredCase は、op hozo.language_server.unconfigured の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnconfiguredCase {
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -316,6 +329,7 @@ pub trait LeafCases {
     fn hover(&self) -> &dyn HoverCases;
     fn vocabulary(&self) -> &dyn VocabularyCases;
     fn interrupted(&self) -> &dyn InterruptedCases;
+    fn unconfigured(&self) -> &dyn UnconfiguredCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -515,6 +529,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.language_server.interrupted/OK", || {
         let k = c.interrupted().ok();
         let got = leaves.interrupted(&k.reason);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.language_server.unconfigured/OK", || {
+        let k = c.unconfigured().ok();
+        let got = leaves.unconfigured(&k.files);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

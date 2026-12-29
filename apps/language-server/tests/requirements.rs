@@ -941,6 +941,35 @@ impl Requirements for Cases {
             assert_eq!(got, want);
         });
     }
+
+    fn languageserver_req13(&self, t: &mut Suite) {
+        t.case(
+            "ファイルごとに、warning LSP_REQ1。位置は 1 行 1 列",
+            || {
+                let file = |path: &str| SourceFile {
+                    path: path.to_string(),
+                    content: "namespace a {}\n".to_string(),
+                };
+                let got = ops()
+                    .unconfigured(&vec![file("b.hozo"), file("a/c.hozo")])
+                    .unwrap();
+                let warning = |path: &str| Found {
+                    severity: Severity::Warning,
+                    code: "LSP_REQ1".to_string(),
+                    message: "hozo.toml が見つからない。設定の検査は行っていない".to_string(),
+                    file: Some(path.to_string()),
+                    range: Some(Span {
+                        start: At { line: 1, col: 1 },
+                        end: At { line: 1, col: 1 },
+                    }),
+                };
+                assert_eq!(got, vec![warning("b.hozo"), warning("a/c.hozo")]);
+            },
+        );
+        t.case("ファイルがなければ、診断もない", || {
+            assert_eq!(ops().unconfigured(&vec![]).unwrap(), vec![]);
+        });
+    }
 }
 
 #[test]

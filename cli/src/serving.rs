@@ -397,10 +397,14 @@ impl Editor {
         output: &mut dyn Write,
     ) -> Result<(), Error> {
         let files = [content.1.clone(), content.2.clone()].concat();
+        let mut diagnostics = diagnostics.to_vec();
+        if content.0.is_none() {
+            diagnostics.extend(server.unconfigured(&content.1)?);
+        }
         let outbox = server.published(
             &session.root,
             &session.encoding,
-            &diagnostics.to_vec(),
+            &diagnostics,
             &files,
             &session.published,
         )?;
