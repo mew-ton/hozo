@@ -1,0 +1,7 @@
+// NS_REQ6（plugins/language/spec/check.hozo「export」）: export の ambient の型が非 export 宣言なら NS_REQ6 になる
+namespace a {
+  ambient scalar Element;                              // ERROR: NS_REQ6
+  model Label { text: string; }                        // ERROR: NS_REQ6
+  export ambient SubmitButton: Element;
+  export ambient greeting: Label;
+}
