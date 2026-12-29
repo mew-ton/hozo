@@ -42,7 +42,8 @@ pub trait Requirements {
     /// 持たなければ、`workspaceFolders` の先頭の `uri` を、同じにしたもの。どちらも持たなければ、ない。
     ///
     /// 葉 `filePath` は、`file:` で始まる URI の、`//<権限>` の後ろの、`/` で始まる部分を、パーセントの符号を戻して返す。
-    /// その部分がない URI と、戻したバイトの並びが UTF-8 でない URI は、ない。
+    /// その部分がない URI と、戻したバイトの並びが UTF-8 でない URI は、ない。戻したものが、`/`、英字一つ、`:` で始まり、その後ろが
+    /// `/` か終わりなら（Windows のドライブ。例: `file:///c%3A/w/a.hozo`）、先頭の `/` を除き、英字を大文字にする（`C:/w/a.hozo`）。
     /// 指している設計: hozo.language_server.filePath、hozo.language_server.rootOf
     fn languageserver_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// languageserver_req4 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ4: op `capabilities` は、`initialize` の結果を返す: `positionEncoding` は、選んだ数え方。`textDocumentSync` は、
@@ -74,9 +75,9 @@ pub trait Requirements {
     /// | `range` | `range`（葉 `counted`）。なければ、始まりも終わりも、0 行 0 文字 |
     /// | | `source` は、`hozoc` |
     ///
-    /// - 葉 `uriOf` は、`hozo:` で始まるパスは、そのまま。`/` で始まるパスは、そのパスの、スキームが `file` の URI。ほかは、
-    ///   `root` と `/` でつないだパスの、同じ URI。URI のパスは、英数字と `-`、`.`、`_`、`~`、`/` のほかを、UTF-8 のバイトごとに、
-    ///   パーセントの符号にする。
+    /// - 葉 `uriOf` は、`hozo:` で始まるパスは、そのまま。`/` で始まるパスは、そのパスの、スキームが `file` の URI。英字一つと
+    ///   `:/` で始まるパス（Windows のドライブ）は、前に `/` を足したパスの、同じ URI。ほかは、`root` と `/` でつないだパスを、
+    ///   同じにしたもの。URI のパスは、英数字と `-`、`.`、`_`、`~`、`/` のほかを、UTF-8 のバイトごとに、パーセントの符号にする。
     /// - 葉 `counted` は、位置（行と列が 1 から。列は、コードポイントで数える）を、LSP の位置（0 から）にする。`line` は、行から
     ///   1 を引く。`character` は、その行の、列より前のコードポイントを、`Utf8` なら UTF-8 のバイトで、`Utf16` なら UTF-16 の
     ///   符号単位で数えた長さ。行は、葉 `grouped` が渡す、`files` の、同じ `path` のファイルの中身を、`\n` で分けたもの（行の終わりの `\r` は、行に

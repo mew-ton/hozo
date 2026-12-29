@@ -325,7 +325,20 @@ fn file_path(uri: &str) -> Option<String> {
             }
         }
     }
-    String::from_utf8(bytes).ok()
+    let path = String::from_utf8(bytes).ok()?;
+    Some(match path.as_bytes() {
+        [b'/', letter, b':', rest @ ..]
+            if letter.is_ascii_alphabetic() && rest.first().is_none_or(|c| *c == b'/') =>
+        {
+            format!("{}{}", letter.to_ascii_uppercase() as char, &path[2..])
+        }
+        _ => path,
+    })
+}
+
+/// Windows のドライブ（英字一つと `:/`）で始まるパスか。
+fn on_drive(path: &str) -> bool {
+    matches!(path.as_bytes(), [letter, b':', b'/', ..] if letter.is_ascii_alphabetic())
 }
 
 fn path_of(root: &str, uri: &str) -> Option<String> {
@@ -367,11 +380,14 @@ fn uri_of(root: &str, path: &str) -> String {
     if path.starts_with("hozo:") {
         return path.to_string();
     }
-    let absolute = if path.starts_with('/') {
+    let mut absolute = if path.starts_with('/') || on_drive(path) {
         path.to_string()
     } else {
         format!("{}/{path}", root.trim_end_matches('/'))
     };
+    if on_drive(&absolute) {
+        absolute.insert(0, '/');
+    }
     let mut uri = String::from("file://");
     for byte in absolute.bytes() {
         if byte.is_ascii_alphanumeric() || b"-._~/".contains(&byte) {
