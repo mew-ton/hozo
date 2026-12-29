@@ -19,9 +19,7 @@ pub trait Ops {
     /// Reads: hozo.cli.files, hozo.plugin_host.bodies
     fn coverage_analyze(&self, input: &CoverageInput) -> Result<CoverageResult, hozo_runtime::Error>;
 
-    /// lsp は言語サーバーとして動く
-    ///
-    /// Effects: hozo.cli.serve
+    /// lsp は言語サーバーとして動く: 標準入力と標準出力で、クライアントとやり取りする
     fn lsp(&self, input: &LspInput) -> Result<(), hozo_runtime::Error>;
 }
 
@@ -196,6 +194,11 @@ pub trait Leaves {
     /// queries は要求ごとの、`Query`。`Query.plugin` は、`hosts` のうち、名前が `Request.plugin` のもの。並びは、`requests` の順。`hosts` に名前のない要求は、返さない
     fn queries(&self, requests: &Vec<hozo_coverage::generated::Request>, hosts: &Vec<hozo_plugin_host::generated::Plugin>) -> Result<Vec<hozo_plugin_host::generated::Query>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.queries"))
+    }
+
+    /// lsp は言語サーバーとして動く: 標準入力と標準出力で、クライアントとやり取りする
+    fn lsp(&self, input: &LspInput) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.cli.lsp"))
     }
 }
 
@@ -502,7 +505,6 @@ pub trait HozoTranspileOps {
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
     pub(super) files: std::rc::Rc<dyn FilesState>,
-    pub(super) editor: std::rc::Rc<dyn EditorState>,
     pub(super) analysis: std::rc::Rc<dyn AnalysisCases>,
     pub(super) checks: std::rc::Rc<dyn ChecksCases>,
     pub(super) verdict: std::rc::Rc<dyn VerdictCases>,
@@ -519,7 +521,6 @@ impl Impl {
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
         files: std::rc::Rc<dyn FilesState>,
-        editor: std::rc::Rc<dyn EditorState>,
         analysis: std::rc::Rc<dyn AnalysisCases>,
         checks: std::rc::Rc<dyn ChecksCases>,
         verdict: std::rc::Rc<dyn VerdictCases>,
@@ -533,7 +534,6 @@ impl Impl {
         Impl {
             leaves,
             files,
-            editor,
             analysis,
             checks,
             verdict,
@@ -713,6 +713,10 @@ impl Impl {
     /// queries は要求ごとの、`Query`。`Query.plugin` は、`hosts` のうち、名前が `Request.plugin` のもの。並びは、`requests` の順。`hosts` に名前のない要求は、返さない
     pub(crate) fn queries(&self, requests: &Vec<hozo_coverage::generated::Request>, hosts: &Vec<hozo_plugin_host::generated::Plugin>) -> Result<Vec<hozo_plugin_host::generated::Query>, hozo_runtime::Error> {
         self.leaves.queries(requests, hosts)
+    }
+
+    pub fn lsp(&self, input: &LspInput) -> Result<(), hozo_runtime::Error> {
+        self.leaves.lsp(input)
     }
 }
 

@@ -5,7 +5,7 @@ pub fn main(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, args: &[
     hozo_runtime::cli::main(ops, p, &mut io, &[
         hozo_runtime::cli::Command { name: "build", summary: "仕様を検査し、トランスパイラの返したファイルを書く", run: run_build },
         hozo_runtime::cli::Command { name: "coverage-analyze", summary: "仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせる。テストは、走らせない", run: run_coverage_analyze },
-        hozo_runtime::cli::Command { name: "lsp", summary: "言語サーバーとして動く", run: run_lsp },
+        hozo_runtime::cli::Command { name: "lsp", summary: "言語サーバーとして動く: 標準入力と標準出力で、クライアントとやり取りする", run: run_lsp },
     ])
 }
 
@@ -84,7 +84,7 @@ fn run_coverage_analyze(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Present
 }
 
 fn run_lsp(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
-    let mut line = hozo_runtime::cli::Line::new("lsp", "言語サーバーとして動く");
+    let mut line = hozo_runtime::cli::Line::new("lsp", "言語サーバーとして動く: 標準入力と標準出力で、クライアントとやり取りする");
     let f0 = line.field("pluginPath", "プラグインを探すディレクトリ。`BuildInput.pluginPath` と同じ", "string");
     line.env(f0, "HOZO_PLUGIN_PATH");
     let mut read = match line.read(io) {

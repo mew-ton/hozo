@@ -705,12 +705,4 @@ impl Impl {
             program: <hozo_ir::generated::Program>::clone(&analysis.program),
         });
     }
-
-    /// lsp は言語サーバーとして動く
-    ///
-    /// Effects: hozo.cli.serve
-    pub fn lsp(&self, input: &LspInput) -> Result<(), hozo_runtime::Error> {
-        self.editor.serve(&input.plugin_path)?;
-        Ok(())
-    }
 }

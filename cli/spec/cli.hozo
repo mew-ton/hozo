@@ -208,7 +208,7 @@ namespace hozo.cli {
     CLI_REQ23;
 
     /**
-     * `hozoc lsp` は、標準入力から、JSON-RPC のメッセージを、一つずつ読んで、標準出力に、答えと通知を書く（効果 `serve`）。
+     * `hozoc lsp` は、標準入力から、JSON-RPC のメッセージを、一つずつ読んで、標準出力に、答えと通知を書く。
      * 標準入力が終わるか、`Exit` を読んだら、終わる。終了コードは、0。標準入力が終わったときは、プラグインに頼んでいる
      * 答え（`Requirement.CLI_REQ26`）を待って、出してから終わる。`Exit` を読んだときは、待たない。
      *
@@ -1479,12 +1479,6 @@ namespace hozo.cli {
 
   // ---- 言語サーバー ----
 
-  /** 言語サーバーのクライアントとの通信: 標準入力と、標準出力。メッセージは、覚えない */
-  state editor: list<string>;
-
-  @prd.satisfies(Requirement.CLI_REQ24, Requirement.CLI_REQ25, Requirement.CLI_REQ26)
-  effect fn serve(pluginPath: string?): effects editor.post;
-
   /** 設定と仕様の診断と、その診断の指すファイル */
   model Inspection {
     diagnostics: hozo.common.Diagnostic[];
@@ -1565,10 +1559,8 @@ namespace hozo.cli {
     return { known: known, program: analysis.program };
   }
 
-  /** 言語サーバーとして動く */
+  /** 言語サーバーとして動く: 標準入力と標準出力で、クライアントとやり取りする */
   @cli.command("lsp")
   @prd.satisfies(Requirement.CLI_REQ24, Requirement.CLI_REQ25, Requirement.CLI_REQ26)
-  export fn lsp(input: LspInput): effects serve {
-    serve(input.pluginPath);
-  }
+  export fn lsp(input: LspInput): void;
 }

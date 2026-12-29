@@ -1,4 +1,4 @@
-//! 言語サーバーの通信（状態 `hozo.cli.editor`。CLI_REQ24、CLI_REQ25、CLI_REQ26）。
+//! 言語サーバーの通信（葉 `hozo.cli.lsp`。CLI_REQ24、CLI_REQ25、CLI_REQ26）。
 
 use std::cell::RefCell;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -15,7 +15,7 @@ use hozo_language_server::generated::{
 use hozo_runtime::{json, Error, Json};
 
 use crate::files::Files;
-use crate::generated::{self, EditorState};
+use crate::generated;
 use crate::Cli;
 
 /// クライアントとの通信の、読む側と、書く側。
@@ -50,23 +50,6 @@ pub(crate) struct Editor {
     pub(crate) workers: Workers,
     pub(crate) background: Background,
     pub(crate) channel: RefCell<Channel>,
-}
-
-/// 通信をしない `editor`。診断を求めるための op に持たせる。
-struct Silent;
-
-impl EditorState for Silent {
-    fn is_empty(&self) -> Result<bool, Error> {
-        Ok(true)
-    }
-
-    fn get(&self) -> Result<Vec<String>, Error> {
-        Ok(Vec::new())
-    }
-
-    fn serve(&self, _: &Option<String>) -> Result<(), Error> {
-        Ok(())
-    }
 }
 
 /// 診断を出し直すときに、プラグインに頼むか（CLI_REQ26）。
@@ -105,17 +88,10 @@ struct Session {
     published: Vec<PublishDiagnosticsParams>,
 }
 
-impl EditorState for Editor {
-    fn is_empty(&self) -> Result<bool, Error> {
-        Ok(true)
-    }
-
-    fn get(&self) -> Result<Vec<String>, Error> {
-        Ok(Vec::new())
-    }
-
+impl Editor {
+    /// クライアントとやり取りする（CLI_REQ24〜CLI_REQ26）。
     #[allow(clippy::too_many_lines)]
-    fn serve(&self, plugin_path: &Option<String>) -> Result<(), Error> {
+    pub(crate) fn serve(&self, plugin_path: &Option<String>) -> Result<(), Error> {
         let mut channel = self.channel.borrow_mut();
         let input = std::mem::replace(&mut channel.input, Box::new(io::empty()));
         let output = &mut channel.output;
@@ -287,12 +263,11 @@ fn tools(root: &str, documents: &[OpenDocument], workers: &Workers) -> generated
         .map(|each| (each.path.clone(), each.content.clone()))
         .collect();
     generated::Impl::new(
-        Rc::new(Cli),
+        Rc::new(Cli::default()),
         Rc::new(Files::overlaid(&PathBuf::from(root), &open)),
-        Rc::new(Silent),
-        Rc::new(Cli),
-        Rc::new(Cli),
-        Rc::new(Cli),
+        Rc::new(Cli::default()),
+        Rc::new(Cli::default()),
+        Rc::new(Cli::default()),
         workers.analyzer.clone(),
         Rc::new(hozo_config::ops()),
         Rc::new(hozo_coverage::ops()),

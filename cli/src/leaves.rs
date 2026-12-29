@@ -31,6 +31,15 @@ pub(crate) fn path_dirs(plugin_path: &Option<String>) -> Vec<String> {
 }
 
 impl generated::Leaves for crate::Cli {
+    fn lsp(&self, input: &generated::LspInput) -> Result<(), Error> {
+        let Some(editor) = &self.serving else {
+            return Err(Error::other(std::io::Error::other(
+                "言語サーバーとして動くための、通信とツールがない",
+            )));
+        };
+        editor.serve(&input.plugin_path)
+    }
+
     fn queries(
         &self,
         requests: &Vec<hozo_coverage::generated::Request>,
