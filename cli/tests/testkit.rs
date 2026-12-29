@@ -13,8 +13,8 @@ use hozo_config::generated::{
     Used, VocabularyFile,
 };
 use hozo_ir::generated::{
-    Namespace, NamespaceConfig, NamespaceConfigs, Options, OutputView, Program, Project, Seams,
-    Spec, TranspilerOptions, VocabularyOwner,
+    Namespace, NamespaceConfig, NamespaceConfigs, Options, Program, Project, Seams, Spec,
+    TranspilerOptions, VocabularyOwner,
 };
 use hozo_ir::plugin::{CoverageRequest, EmitRequest, File};
 use hozo_plugin_host::generated::{Order, Plugin, Query};
@@ -27,6 +27,11 @@ use hozoc::generated::{
     Verdict,
 };
 use hozoc::Cli;
+
+#[path = "testkit/lsp.rs"]
+mod lsp;
+#[path = "testkit/outputs.rs"]
+mod outputs;
 
 type Got<T> = Result<T, Error>;
 type Then<T> = Option<Box<dyn Fn(&Got<T>)>>;
@@ -851,7 +856,7 @@ fn two_projects() -> (Owners, Program, Reach, Rc<RefCell<Seen>>) {
 impl ProjectHomesCases for Cases {
     fn ok(&self) -> ProjectHomesCase {
         let (calls, program, reach, seen) = two_projects();
-        let found = Cli::default().declared_in(&program, &vec![]).unwrap();
+        let found = cli().declared_in(&program, &vec![]).unwrap();
         ProjectHomesCase {
             calls: Box::new(calls),
             program,
@@ -887,7 +892,7 @@ impl ProjectHomesCases for Cases {
 impl ProjectConfigsCases for Cases {
     fn ok(&self) -> ProjectConfigsCase {
         let (calls, program, reach, seen) = two_projects();
-        let found = Cli::default().declared_in(&program, &vec![]).unwrap();
+        let found = cli().declared_in(&program, &vec![]).unwrap();
         ProjectConfigsCase {
             calls: Box::new(calls),
             program,
@@ -1092,16 +1097,6 @@ impl QueriesCases for Cases {
     }
 }
 
-impl LspCases for Cases {
-    /// 入力が終わっていれば、何も書かずに終わる。
-    fn ok(&self) -> LspCase {
-        LspCase {
-            input: hozoc::generated::LspInput { plugin_path: None },
-            then: None,
-        }
-    }
-}
-
 impl LeafCases for Cases {
     fn lsp(&self) -> &dyn LspCases {
         self
@@ -1158,65 +1153,6 @@ impl LeafCases for Cases {
     }
     fn with_vocabulary(&self) -> &dyn WithVocabularyCases {
         self
-    }
-}
-
-impl AimedCases for Cases {
-    fn ok(&self) -> AimedCase {
-        let view = |viewer: &str, dir: &str| OutputView {
-            viewer: viewer.to_string(),
-            config: NamespaceConfig {
-                dir: dir.to_string(),
-                ..config(1, viewer)
-            },
-            files: vec![],
-            ops: hozo_ir::generated::ViewedSignatures(Default::default()),
-            synthesized: vec![],
-            entries: vec![],
-        };
-        let file = |path: &str, dir: &str| Written {
-            path: path.to_string(),
-            content: String::new(),
-            dir: dir.to_string(),
-        };
-        AimedCase {
-            arguments: strings(&["b"]),
-            plan: hozoc::generated::Plan {
-                namespaces: NamespaceConfigs(Default::default()),
-                plugins: vec![],
-                views: vec![view("a", "gen/a"), view("b", "gen/b")],
-                declared: vec![],
-            },
-            files: vec![file("gen/a/x.go", "gen/a"), file("gen/b/y.go", "gen/b")],
-            targets: vec![],
-            then: then(|got| {
-                let got: &hozoc::generated::Aimed = value(got);
-                let viewers: Vec<&str> = got.views.iter().map(|v| v.viewer.as_str()).collect();
-                let paths: Vec<&str> = got.files.iter().map(|f| f.path.as_str()).collect();
-                assert_eq!((viewers, paths), (vec!["b"], vec!["gen/b/y.go"]));
-                assert_eq!(got.unknown, strings(&["b"]));
-            }),
-        }
-    }
-}
-
-impl OutputDirsCases for Cases {
-    fn ok(&self) -> OutputDirsCase {
-        let view = |dir: &str| OutputView {
-            viewer: "a".to_string(),
-            config: NamespaceConfig {
-                dir: dir.to_string(),
-                ..config(1, "a")
-            },
-            files: vec![],
-            ops: hozo_ir::generated::ViewedSignatures(Default::default()),
-            synthesized: vec![],
-            entries: vec![],
-        };
-        OutputDirsCase {
-            views: vec![view("gen/b"), view("gen/a"), view("gen/b")],
-            then: then(|got| assert_eq!(value(got), &strings(&["gen/b", "gen/a"]))),
-        }
     }
 }
 
@@ -1303,21 +1239,14 @@ impl ChangesCases for Cases {
     }
 }
 
-/// 葉 `lsp` も動く実装。通信は、閉じている。
-fn leaf_cli() -> Cli {
-    Cli::serving(
-        std::path::Path::new("/work"),
-        hozoc::Tools::offline(hozoc::Workers {
-            analyzer: Rc::new(hozo_analyzer::ops()),
-            linter: Rc::new(hozo_lint::ops()),
-            host: Rc::new(HozoPluginHostOpsFake::default()),
-        }),
-    )
+/// 葉と、分類の述語の実装。葉 `lsp` は、動かない。
+fn cli() -> Cli {
+    Cli::default()
 }
 
 #[test]
 fn leaves() {
-    run_leaves(&leaf_cli(), &Cases);
+    run_leaves(&lsp::serving(), &Cases);
 }
 
 struct Examples;
@@ -1402,7 +1331,7 @@ impl ChecksExamples for Examples {
 
 #[test]
 fn checks() {
-    run_checks(&Cli::default(), &Examples);
+    run_checks(&cli(), &Examples);
 }
 
 impl AnalysisExamples for Examples {
@@ -1443,7 +1372,7 @@ impl AnalysisExamples for Examples {
 
 #[test]
 fn analysis() {
-    run_analysis(&Cli::default(), &Examples);
+    run_analysis(&cli(), &Examples);
 }
 
 /// `TESTS_REQ3` の error も、突き合わせられない終わり方。
@@ -1454,7 +1383,7 @@ fn analysis_counts_unreadable_coverage_as_unusable() {
         error("TESTS_REQ3", Some("cover.out"), None),
     ];
     assert!(matches!(
-        classify_analysis(&Cli::default(), &found).unwrap(),
+        classify_analysis(&cli(), &found).unwrap(),
         Analysis::Unusable
     ));
 }
@@ -1466,19 +1395,19 @@ fn verdict_of_errors_ignores_no_emit() {
         [VerdictExamples::misconfigured, VerdictExamples::failed];
     for example in examples {
         let found = example(&Examples).diagnostics;
-        let with = classify_verdict(&Cli::default(), &ended(found.clone(), true)).unwrap();
-        let without = classify_verdict(&Cli::default(), &ended(found, false)).unwrap();
+        let with = classify_verdict(&cli(), &ended(found.clone(), true)).unwrap();
+        let without = classify_verdict(&cli(), &ended(found, false)).unwrap();
         assert_eq!(format!("{with:?}"), format!("{without:?}"));
     }
 }
 
 #[test]
 fn verdict() {
-    run_verdict(&Cli::default(), &Examples);
+    run_verdict(&cli(), &Examples);
 }
 
 fn judged(found: &[Diagnostic]) -> Verdict {
-    classify_verdict(&Cli::default(), &ended(found.to_vec(), true)).unwrap()
+    classify_verdict(&cli(), &ended(found.to_vec(), true)).unwrap()
 }
 
 /// 述語 `unknown` は、error の診断があれば、当たらない。
@@ -1489,7 +1418,7 @@ fn verdict_unknown_needs_no_errors() {
         unknown: strings(&["x"]),
         ..ended(vec![spec], false)
     };
-    assert!(!hozoc::generated::VerdictCases::unknown(&Cli::default(), &found).unwrap());
+    assert!(!hozoc::generated::VerdictCases::unknown(&cli(), &found).unwrap());
 }
 
 /// warning の診断は、コードが `CFG_REQ` でも、誤りに数えない。
@@ -1526,7 +1455,7 @@ fn in_order_within_a_file() {
         at(Some((1, 2)), "DOC_REQ1", "a"),
         at(None, "WIRE_REQ1", "z"),
     ];
-    let got = Cli::default().in_order(&vec![], &vec![], &spec).unwrap();
+    let got = cli().in_order(&vec![], &vec![], &spec).unwrap();
     let file = Some("a.hozo");
     let want = vec![
         (file, None, "WIRE_REQ1", "z"),
@@ -1551,7 +1480,7 @@ fn in_order_keeps_the_given_order_for_equal_keys() {
     let config = vec![ending(Severity::Warning, 9)];
     let plugins = vec![ending(Severity::Error, 5)];
     let spec = vec![ending(Severity::Warning, 1), ending(Severity::Error, 7)];
-    let got = Cli::default().in_order(&config, &plugins, &spec).unwrap();
+    let got = cli().in_order(&config, &plugins, &spec).unwrap();
     let ends: Vec<i64> = got
         .iter()
         .map(|each| each.range.as_ref().unwrap().end.line)
@@ -1565,7 +1494,7 @@ fn search_dirs_without_a_config_file_is_empty() {
         plugin_dirs: strings(&["plugins"]),
         ..loaded()
     };
-    let got = Cli::default().search_dirs(&None, &configured, &joined(&["/first"]));
+    let got = cli().search_dirs(&None, &configured, &joined(&["/first"]));
     assert_eq!(got.unwrap(), Vec::<String>::new());
 }
 
@@ -1576,15 +1505,15 @@ fn search_dirs_without_plugin_path_is_plugin_dirs() {
         ..loaded()
     };
     let file = Some(source("hozo.toml", ""));
-    let got = Cli::default().search_dirs(&file, &configured, &None);
+    let got = cli().search_dirs(&file, &configured, &None);
     assert_eq!(got.unwrap(), strings(&["plugins"]));
-    let got = Cli::default().search_dirs(&file, &configured, &Some(String::new()));
+    let got = cli().search_dirs(&file, &configured, &Some(String::new()));
     assert_eq!(got.unwrap(), strings(&["plugins"]));
 }
 
 #[test]
 fn merged_of_nothing_is_empty() {
-    assert_eq!(Cli::default().merged(&vec![], &vec![]).unwrap(), vec![]);
+    assert_eq!(cli().merged(&vec![], &vec![]).unwrap(), vec![]);
 }
 
 /// `Reach.projects` の、直接の相手の後ろは、読む側に近い順。同じ近さなら、たどった順。読む側のプロジェクトも、届けば、入る。
@@ -1613,9 +1542,7 @@ fn reached_lists_projects_nearest_first() {
         ],
         ..Roads::default()
     };
-    let got = Cli::default()
-        .reached(&calls, &reading(&["a", "b"]))
-        .unwrap();
+    let got = cli().reached(&calls, &reading(&["a", "b"])).unwrap();
     let dirs: Vec<&str> = got.projects.iter().map(|each| each.dir.as_str()).collect();
     assert_eq!(dirs, vec!["a", "b", "a/x", "b/y", ".", "a/x/deep"]);
     assert_eq!(got.direct, strings(&["a", "b"]));
@@ -1629,13 +1556,11 @@ fn reached_without_projects_is_empty() {
         direct: vec![],
         projects: vec![],
     };
-    assert_eq!(Cli::default().reached(&calls, &reading(&[])).unwrap(), want);
+    assert_eq!(cli().reached(&calls, &reading(&[])).unwrap(), want);
 }
 
 fn matching(patterns: &[&str]) -> Vec<String> {
-    Cli::default()
-        .scoped_paths(&specs(), &strings(patterns))
-        .unwrap()
+    cli().scoped_paths(&specs(), &strings(patterns)).unwrap()
 }
 
 #[test]
@@ -1673,7 +1598,7 @@ fn scoped_paths_ignores_patterns_that_match_nothing() {
 #[test]
 fn declared_in_of_an_empty_program_is_empty() {
     let analysis = hozo_analyzer::ops().analyze(&vec![], &vec![], &vec![]);
-    let got = Cli::default()
+    let got = cli()
         .declared_in(&analysis.unwrap().program, &vec![])
         .unwrap();
     assert_eq!(got, vec![]);
@@ -1685,7 +1610,7 @@ fn declared_in_leaves_out_contract_namespaces() {
     let text = "namespace a {\n  model M { x: int; }\n  namespace c {\n    model M { x: int; }\n    namespace d {\n      model M { x: int; }\n    }\n  }\n  namespace cx {\n    model M { x: int; }\n  }\n}\n";
     let analysis = hozo_analyzer::ops().analyze(&vec![source("a.hozo", text)], &vec![], &vec![]);
     let contracts = strings(&["b", "a.c"]);
-    let got = Cli::default()
+    let got = cli()
         .declared_in(&analysis.unwrap().program, &contracts)
         .unwrap();
     let names: Vec<&str> = got.iter().map(|one| one.namespace.as_str()).collect();
@@ -1711,9 +1636,7 @@ fn owners_are_the_housed_plugins_in_chosen_order() {
         vocabulary("late", "a.hozo"),
         vocabulary("early", "b.hozo"),
     ];
-    let got = Cli::default()
-        .owners(&calls, &chosen, &vec![], &None)
-        .unwrap();
+    let got = cli().owners(&calls, &chosen, &vec![], &None).unwrap();
     assert_eq!(got, vec![abroad("early"), abroad("late")]);
 }
 
@@ -1726,9 +1649,7 @@ fn owners_without_plugin_path_searches_only_the_owner_dirs() {
         ..Owners::default()
     };
     let chosen = vec![vocabulary("http", "http.hozo")];
-    Cli::default()
-        .owners(&calls, &chosen, &vec![], &None)
-        .unwrap();
+    cli().owners(&calls, &chosen, &vec![], &None).unwrap();
     assert_eq!(seen.borrow().dirs, vec![strings(&["plugins/http/deps"])]);
 }
 
@@ -1738,10 +1659,7 @@ fn with_vocabulary_without_vocabulary_changes_nothing() {
         target: target(1, "a"),
         files: strings(&["spec/a.hozo"]),
     }];
-    assert_eq!(
-        Cli::default().with_vocabulary(&given, &vec![]).unwrap(),
-        given
-    );
+    assert_eq!(cli().with_vocabulary(&given, &vec![]).unwrap(), given);
 }
 
 /// 絶対パスのディレクトリの持ち主の、`out` と `dir` は、絶対パスのまま。
@@ -1756,7 +1674,7 @@ fn owner_configs_of_an_absolute_owner_stay_absolute() {
         path: "hozo:plugin/late/v.hozo".to_string(),
         manifest: "/ext/late/hozo-plugin.toml".to_string(),
     }];
-    let got = Cli::default()
+    let got = cli()
         .owner_configs(&calls, &chosen, &vec![], &None)
         .unwrap();
     assert_eq!(got[0].dir, "/ext/late");
