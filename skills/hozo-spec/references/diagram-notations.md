@@ -199,6 +199,16 @@ namespace orderScreen {
     statusLabel: string;
   }
 
+  // UI コンポーネント（要件から設計するパーツ）
+  @ui.component
+  ambient loadingView: ui.Semantic;
+  @ui.component
+  ambient errorView: ui.Semantic;
+  @ui.component
+  ambient emptyNotice: ui.Semantic;
+  @ui.component
+  ambient orderList: ui.Semantic;
+
   // 状態は責務ごとに分離する
   state loading: single<ui.Loading>;
   state items: list<OrderCard>;
@@ -207,12 +217,12 @@ namespace orderScreen {
   read fn currentItems(): OrderCard[] reads items;
   effect fn setItems(next: OrderCard[]): effects items.put;
 
-  // 表示出し分け（render*(): ui.Simulate）
+  // 表示出し分け（render*(): ui.Simulate / ui.Simulate?）
   fn renderScreen(): ui.Simulate {
     val st = currentLoading();
     return match (st by ui.LoadingState) {
-      Pending   => ui.renderBusy();
-      Error     => ui.renderError();
+      Pending   => ui.render(loadingView);
+      Error     => ui.render(errorView);
       Completed => renderLoaded();
     }
   }
@@ -221,7 +231,7 @@ namespace orderScreen {
     val cards = currentItems();
     return match (cards by list) {
       Empty    => ui.render(emptyNotice);
-      HasItems => ui.renderModel(cards);
+      HasItems => ui.renderWith(orderList, cards);
     }
   }
 

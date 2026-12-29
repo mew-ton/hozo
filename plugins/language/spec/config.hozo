@@ -38,7 +38,7 @@ namespace hozo.config {
      * 別の場所の定義（`[hozo].projects` と `[hozo].imports`）。
      *
      * @spec.rule `projects` と `imports` はどちらもルート相対パス（プロジェクトルート外も可）とする
-     * @spec.rule `projects` は別プロジェクトのディレクトリ列とし、相手の `hozo.toml` で独立解析した `export` 宣言（op・型・例外・分類・デコレータ）と署名の宣言（`export` op の効果・書込状態・読取状態、`export` 分類の対象状態、`export` デコレータの節/本体が指す効果/`read`/状態/ambient、`export` 例外本体の ambient）を読む。コードは相手が出し読む側の単位対象にならない
+     * @spec.rule `projects` は別プロジェクトのディレクトリ列とし、相手の `hozo.toml` で独立解析した `export` 宣言（op・型・例外・分類・デコレータ・ambient 値）と署名の宣言（`export` op の効果・書込状態・読取状態、`export` 分類の対象状態、`export` デコレータの節/本体が指す効果/`read`/状態/ambient、`export` 例外本体の ambient）を読む。コードは相手が出し読む側の単位対象にならない
      * @spec.rule 相手から読む効果は行の遷移引数のみ保持する（ただし `export` デコレータ本体から呼ぶ効果は全引数保持）。相手 op は本体を持たず計算済み署名（外部呼び出しは `outer throws` 含む）を使い、相手宣言へのデコレータ適用は読まない。相手が `projects` で読む宣言も推移読込するが名前で参照できるのは自 `projects` の `export` 宣言のみ
      * @spec.rule 名前空間はプロジェクトをまたいで開いており、自宣言と相手宣言の同名衝突は `RES_REQ6`。相手の `hozo.toml` 不在・相手解析 error・語彙不足は `CFG_REQ22`、循環参照は `CFG_REQ23`
      * @spec.rule `imports` は `.hozo` パス/glob 列の全定義を自プロジェクトの定義として読む（`sources` と重複しても 1 回、`Span.file` はルート相対パス）。どのファイルにも一致しなければ `CFG_REQ24`

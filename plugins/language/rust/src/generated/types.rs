@@ -2987,6 +2987,7 @@ pub struct Ambient {
     pub span: Span,
     /// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
     pub project: Option<i64>,
+    pub exported: bool,
     pub type_: Type,
 }
 
@@ -2999,6 +3000,7 @@ impl hozo_runtime::Json for Ambient {
         hozo_runtime::json::write_field(&mut m, "decorators", &self.decorators)?;
         hozo_runtime::json::write_field(&mut m, "span", &self.span)?;
         hozo_runtime::json::write_optional(&mut m, "project", &self.project)?;
+        hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
         hozo_runtime::json::end_object(m)
     }
@@ -3019,6 +3021,7 @@ impl hozo_runtime::json::Object for Ambient {
         let mut f4 = None;
         let mut f5 = None;
         let mut f6 = None;
+        let mut f7 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"ambient\"")?,
@@ -3027,7 +3030,8 @@ impl hozo_runtime::json::Object for Ambient {
                 "decorators" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "span" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "project" => f5 = hozo_runtime::json::read_field(&mut a)?,
-                "type" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "exported" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "type" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -3038,7 +3042,8 @@ impl hozo_runtime::json::Object for Ambient {
             decorators: hozo_runtime::json::required(f3, "decorators")?,
             span: hozo_runtime::json::required(f4, "span")?,
             project: f5,
-            type_: hozo_runtime::json::required(f6, "type")?,
+            exported: hozo_runtime::json::required(f6, "exported")?,
+            type_: hozo_runtime::json::required(f7, "type")?,
         })
     }
 }
@@ -3052,6 +3057,7 @@ pub struct AmbientDraft {
     pub decorators: Vec<Application>,
     pub span: Span,
     pub project: Option<i64>,
+    pub exported: bool,
     pub type_: Type,
 }
 
@@ -3064,6 +3070,7 @@ impl Ambient {
             decorators: draft.decorators,
             span: draft.span,
             project: draft.project,
+            exported: draft.exported,
             type_: draft.type_,
         };
         hozo_runtime::Validate::validate(&value)?;

@@ -25,9 +25,9 @@ namespace hozo.ui {
     UI_REQ5;
 
     /**
-     * `@ui.simulate(view)` が指す関数は引数を持たず、戻り値型が `ui.Simulate` である。
+     * `@ui.simulate(view)` が指す関数は引数を持たず、戻り値型が `ui.Simulate` または `ui.Simulate?` である。
      *
-     * 引数を取る関数や、戻り値型が `ui.Simulate` でない関数を `@ui.simulate` に渡した仕様は、拒否する:
+     * 引数を取る関数や、戻り値型が `ui.Simulate` でも `ui.Simulate?` でもない関数を `@ui.simulate` に渡した仕様は、拒否する:
      * 状態分類から描画結果テストハーネスを自動評価する口として呼び出せない（決定 UI_ADR1、UI_ADR3）。
      */
     @adr.decided(hozo.decisions.ui.Decision000.UI_ADR1, hozo.decisions.ui.Decision000.UI_ADR3)
@@ -52,7 +52,7 @@ namespace hozo.ui {
     UI_REQ8;
 
     /**
-     * `ui.from` / `ui.renderModel` に渡す値は `model` または `model` を要素とする配列であり、`@ui.at` が付いたフィールドを 1 つ以上持つ（入れ子 `model`・配列要素を含む）。
+     * `ui.renderWith` の View Model 引数に渡す値は `model` または `model` を要素とする配列であり、`@ui.at` が付いたフィールドを 1 つ以上持つ（入れ子 `model`・配列要素を含む）。
      *
      * コア型・`scalar`・`ambient` 等、または `@ui.at` の付いたフィールドを 1 つも含まない `model` を渡した仕様は、拒否する:
      * どの UI 意味要素へ値を反映・検証すべきかの手掛かりが仕様に存在しない（決定 UI_ADR1）。
@@ -61,7 +61,7 @@ namespace hozo.ui {
     UI_REQ9;
 
     /**
-     * 描画シミュレーション関数（戻り値型が `ui.Simulate` の `op`）は状態を変更する副作用（`effects`）を持たない。
+     * 描画シミュレーション関数（戻り値型が `ui.Simulate` または `ui.Simulate?` の `op`）は状態を変更する副作用（`effects`）を持たない。
      *
      * 自身または呼び出し先で `effects` を起こす描画シミュレーション関数の仕様は、拒否する:
      * 描画シミュレーションは現在の状態から期待表示を観測する純粋な検証仕様であり、状態を変更しない（決定 UI_ADR1、UI_ADR2）。
@@ -92,7 +92,7 @@ namespace hozo.ui {
   @error(Requirement.UI_REQ8)
   exception EmptyEffectAfter;
 
-  /** メッセージに `ui.from` / `ui.renderModel` に渡された型と `@ui.at` 不在を示す。位置は該当呼び出しを含む op */
+  /** メッセージに `ui.renderWith` に渡された型と `@ui.at` 不在を示す。位置は該当呼び出しを含む op */
   @prd.satisfies(Requirement.UI_REQ9)
   @error(Requirement.UI_REQ9)
   exception UnboundViewModel;

@@ -90,9 +90,9 @@ namespace hozo.ide.ui {
 
   /** 通知・競合バナーの描画シミュレーション */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)
-  export fn renderNoticeBanner(): ui.Simulate {
+  export fn renderNoticeBanner(): ui.Simulate? {
     return match (by NoticeBannerDisplay) {
-      Hidden => ui.renderHidden();
+      Hidden => none;
       Visible => ui.render(conflictBanner);
     };
   }

@@ -25,6 +25,14 @@ namespace ui {
   }
 
   /**
+   * 対象 `ambient` 値をプロダクトの UI コンポーネント（デザインシステムのパーツまたは画面上の具体化パーツ）として宣言する。
+   * 他の UI コンポーネントを合成・具体化して使う場合は `uses` で構成要素を列挙する。
+   *
+   * @param uses このコンポーネントが内部で合成・利用する UI コンポーネント群（省略時は葉コンポーネント）
+   */
+  decorator component(uses: Semantic[]?) for ambient;
+
+  /**
    * 画面・コンポーネント読み込み時のユーザーアクション入口。
    */
   @entry
@@ -33,7 +41,7 @@ namespace ui {
   /**
    * 指定した操作対象をクリックしたときのユーザーアクション入口。
    *
-   * @param target クリック対象の UI 意味要素
+   * @param target クリック対象の UI 意味要素（`@ui.component` 等）
    */
   @entry
   decorator fn onClick(target: Semantic);
@@ -41,13 +49,14 @@ namespace ui {
   /**
    * 指定したフォームを送信したときのユーザーアクション入口。
    *
-   * @param target 送信対象のフォーム要素
+   * @param target 送信対象のフォーム要素（`@ui.component` 等）
    */
   @entry
   decorator fn onSubmit(target: Semantic);
 
   /**
    * このユーザーアクションの影響範囲となる描画シミュレーション関数を紐づける。
+   * `@ui.onLoad` へページ構成部品の描画シミュレーション関数群を並べることでページ設計を表現する。
    *
    * @param view 影響範囲となる描画シミュレーション関数
    */
@@ -77,51 +86,21 @@ namespace ui {
    */
   decorator at(target: Semantic) for field;
 
-  /** 標準の静的描画意味（処理中・読み込み中）を返す */
-  export fn busy(): Semantic;
-
-  /** 標準の静的描画意味（異常・エラー）を返す */
-  export fn error(): Semantic;
-
-  /** 標準の静的描画意味（非表示・何も描画しない）を返す */
-  export fn hidden(): Semantic;
-
   /**
-   * 非 null の View Model（またはその一部）を、フィールドの @ui.at を辿る描画意味へ変換する。
+   * 指定した単一の UI コンポーネント（`ui.Semantic`）の描画シミュレーション結果を返す。
+   * 何も描画しない状態は関数ではなく `ui.Simulate?` の `none` で表す。
    *
-   * @param value 非 null の View Model 値
-   */
-  export fn from(value: unknown): Semantic;
-
-  /**
-   * 複数の UI 意味要素を並列・同時表示として束ねる。
-   *
-   * @param items 同時に描画されているべき UI 意味要素の並び
-   */
-  export fn all(items: Semantic[]): Semantic;
-
-  /**
-   * 指定した UI 意味要素の描画シミュレーション結果を返す。
-   *
-   * @param target 描画されているべき UI 意味要素
+   * @param target 描画されているべき単一の UI コンポーネント
    */
   export fn render(target: Semantic): Simulate;
 
   /**
-   * 非 null の View Model を直接描画シミュレーション結果として返す（match アーム向け）。
+   * 指定した単一の UI コンポーネント（`ui.Semantic`）へ非 null の View Model を紐づけた描画シミュレーション結果を返す。
    *
-   * @param value 非 null の View Model 値
+   * @param target 描画されているべき単一の UI コンポーネント
+   * @param value 非 null の View Model 値（フィールドの `@ui.at` を辿って検証する）
    */
-  export fn renderModel(value: unknown): Simulate;
-
-  /** 処理中・読み込み中（ui.busy）の描画シミュレーション結果を返す */
-  export fn renderBusy(): Simulate;
-
-  /** 異常・エラー（ui.error）の描画シミュレーション結果を返す */
-  export fn renderError(): Simulate;
-
-  /** 非表示（ui.hidden）の描画シミュレーション結果を返す */
-  export fn renderHidden(): Simulate;
+  export fn renderWith(target: Semantic, value: unknown): Simulate;
 
   /** 語彙 ui の、言語・フレームワークに依らない契約 */
   namespace contracts {
@@ -131,10 +110,9 @@ namespace ui {
      */
     classify Harness of never {
       /**
-       * 描画シミュレーション関数（戻り値 `ui.Simulate`）からは、プロダクション描画コードではなく描画結果のテストハーネスを生成する。
+       * 描画シミュレーション関数（戻り値 `ui.Simulate` または `ui.Simulate?`）からは、プロダクション描画コードではなく描画結果のテストハーネスを生成する。
        *
-       * `ui.render` / `ui.renderModel` / `ui.renderBusy` / `ui.renderError` / `ui.renderHidden` / `ui.from` / `ui.all` に従って、
-       * 現在の対象状態に応じた期待表示が実際の描画結果（DOM / ネイティブツリー等）に現れていること、および排他的な他状態の表示が現れていないことを検証する。
+       * `ui.render` / `ui.renderWith` および非表示の `none` に従って、現在の対象状態に応じた単一コンポーネントの期待表示が実際の描画結果（DOM / ネイティブツリー等）に現れていること、および排他的な他状態の表示が現れていないこと（`none` の場合は対象領域のいずれも現れていないこと）を検証する。
        * レイアウト・余白・色・フレームワーク固有の描画実装そのものは生成・制約しない（決定 UI_ADR1）。
        */
       UI_REQ1;
@@ -155,10 +133,10 @@ namespace ui {
       UI_REQ3;
 
       /**
-       * `ui.from` / `ui.renderModel` は View Model の `@ui.at(target)` が付いたフィールド（入れ子 `model`・配列要素を含む）を辿り、対応する `ui.Semantic` 要素へ値が反映されていることを検証する。
+       * `ui.renderWith` は View Model の `@ui.at(target)` が付いたフィールド（入れ子 `model`・配列要素を含む）を辿り、対応する `ui.Semantic` 要素へ値が反映されていることを検証する。
        *
        * `@ui.at` の付いていないフィールドは画面へ出さない内部データとして検証対象外とする。
-       * `ui.Semantic` 要素の具体的な特定・観測手段（Web なら `html.Element extends ui.Semantic` と `@html.byRole` / `@html.byLabelText` 等）はプラットフォーム語彙の実装へ委ねる（決定 UI_ADR1、BROWSER_ADR10）。
+       * `@ui.component` 要素の具体的な特定・観測手段（Web なら `html.Element extends ui.Semantic` と `@html.byRole` / `@html.byLabelText` 等）はプラットフォーム語彙の実装へ委ねる（決定 UI_ADR1、BROWSER_ADR10）。
        */
       UI_REQ4;
     }

@@ -19,11 +19,26 @@ pub(super) fn analyzer_req52(t: &mut Suite) {
                         decorators: vec![],
                         span: span_of(PATH, &content, ambient),
                         project: None,
+                        exported: false,
                         type_: optional_type(ref_type("a.M")),
                     }]
                 );
             },
         );
+    t.case(
+        "`export ambient` は `exported` が真になり、`span` は `export` から始まる",
+        || {
+            let ambient = "export ambient SubmitButton: Element;";
+            let content = format!(
+                "namespace components {{\n  export ambient scalar Element;\n  {ambient}\n}}\n"
+            );
+            let got = ir(&content);
+            let found = ambients(&got, "components");
+            assert_eq!(found.len(), 1);
+            assert!(found[0].exported);
+            assert_eq!(found[0].span, span_of(PATH, &content, ambient));
+        },
+    );
     t.case(
         "デコレータを付けた宣言の `span` は、最初のデコレータから。`decorators` に適用が入る",
         || {
@@ -32,6 +47,7 @@ pub(super) fn analyzer_req52(t: &mut Suite) {
             let got = ir(&content);
             let found = ambients(&got, "");
             assert_eq!(found[0].span, span_of(PATH, &content, ambient));
+            assert!(!found[0].exported);
             assert_eq!(found[0].decorators.len(), 1);
             assert_eq!(found[0].decorators[0].decorator, "tag");
         },

@@ -4,75 +4,110 @@
 
 /** Web IDE 自身のプラットフォーム非依存 UI 仕様と正常系配線（`plugins/ui`） */
 namespace hozo.ide.ui {
-  // ---- UI 意味要素（`ui.Semantic`、決定 WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30） ----
+  // ---- UI コンポーネント（`@ui.component`、`ui.Semantic`、決定 UI_ADR1・WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30） ----
 
   /** 全面自由製図紙（ボードキャンバス） */
+  @ui.component
   ambient canvasArea: ui.Semantic;
 
+  /** ワークスペース読み込み中の表示パーツ */
+  @ui.component
+  ambient workspaceLoadingView: ui.Semantic;
+
+  /** ワークスペース読み込み・接続エラーの表示パーツ */
+  @ui.component
+  ambient workspaceErrorView: ui.Semantic;
+
+  /** 確定済み製図紙の上へ AI 下描き（`DiagramViewDiff`）を重ねるオーバーレイ */
+  @ui.component
+  ambient sketchDiffOverlay: ui.Semantic;
+
   /** 最小限のフローティング操作帯（ボード切替・場切替・見た目切替・保留中下描きバッジ） */
+  @ui.component
   ambient floatingToolbar: ui.Semantic;
 
   /** 記述の場（`authoring`）へ切り替えるボタン */
+  @ui.component
   ambient authoringPlaceTab: ui.Semantic;
 
   /** レビューの場（`review`）へ切り替えるボタン */
+  @ui.component
   ambient reviewPlaceTab: ui.Semantic;
 
   /** ノード見た目切替（通常／ロバストネス／ハーネスレベル）操作 */
+  @ui.component
   ambient visualModeToggle: ui.Semantic;
 
   /** 現在開いているボードのタイトル表示 */
+  @ui.component
   ambient boardTitle: ui.Semantic;
 
   /** 保留中 AI 下描き（`Proposal`）の件数バッジ兼ドロワー起動ボタン */
+  @ui.component
   ambient pendingProposalBadge: ui.Semantic;
 
   /** 診断エラー件数バッジ */
+  @ui.component
   ambient diagnosticCountBadge: ui.Semantic;
 
   /** 表編集用の集中オーバーレイ（状態遷移表・DMN 決定表・IFML 意味要素／表示出し分け表） */
+  @ui.component
   ambient tableSheetOverlay: ui.Semantic;
 
   /** 表編集オーバーレイを閉じるボタン */
+  @ui.component
   ambient closeTableSheetButton: ui.Semantic;
 
   /** 折りたたみ式サイドドロワー（インスペクタ／アウトライン・ボード外／AI 下描きレビュー） */
+  @ui.component
   ambient sideDrawer: ui.Semantic;
 
   /** 保留中 AI 下描き一覧からプレビュー対象 1 件を選ぶ項目 */
+  @ui.component
   ambient proposalListItem: ui.Semantic;
 
   /** 選択中 AI 下描きへ残されたレビューコメント一覧（提案全体＋ノード別ピン留め） */
+  @ui.component
   ambient proposalCommentList: ui.Semantic;
 
   /** 選択中 AI 下描きへレビューコメント・修正依頼・採否時返答コメントを入力する欄 */
+  @ui.component
   ambient proposalCommentInput: ui.Semantic;
 
   /** 選択中 AI 下描きへレビューコメントを追加するボタン */
+  @ui.component
   ambient addProposalCommentButton: ui.Semantic;
 
   /** AI 下描きをコメント付きで墨入れ採択するボタン */
+  @ui.component
   ambient acceptProposalButton: ui.Semantic;
 
   /** AI 下描きの修正を依頼するボタン（決定 WEBIDE_ADR29） */
+  @ui.component
   ambient requestRevisionButton: ui.Semantic;
 
   /** AI 下描きをコメント付きで却下するボタン */
+  @ui.component
   ambient rejectProposalButton: ui.Semantic;
 
   /** 折りたたみドロワーを閉じるボタン */
+  @ui.component
   ambient closeDrawerButton: ui.Semantic;
 
   /** 必要時のみの 2 面スプリット右面（例外設計表×配線図 D&D、または 2 図比較） */
+  @ui.component
   ambient splitSecondaryPane: ui.Semantic;
 
   /** 2 面スプリットを解除して全面製図紙へ戻すボタン */
+  @ui.component
   ambient closeSplitButton: ui.Semantic;
 
   /** 書き戻し競合バナー */
+  @ui.component
   ambient conflictBanner: ui.Semantic;
 
   /** 最新ワークスペースを再読み込みするボタン */
+  @ui.component
   ambient reloadWorkspaceButton: ui.Semantic;
 
   // ---- View Model（表示データ専用：開閉状態とは別 `state` に分離。`@ui.at` 適用は未決: #396） ----
@@ -277,18 +312,16 @@ namespace hozo.ide.ui {
     return requireSnapshot(maybe);
   }
 
-  // ---- 平たい 1 段 `classify` による描画シミュレーション関数（テストハーネス用：決定 UI_ADR1・UI_ADR2） ----
+  // ---- 平たい 1 段 `classify` による部品ごとの描画シミュレーション関数（テストハーネス用：決定 UI_ADR1・UI_ADR2・UI_ADR3） ----
 
-  /** 全面製図紙キャンバスの表示出し分け表（`workspaceLoading` × `activePlace` × `previewDiff`） */
+  /** 全面製図紙キャンバスの表示出し分け表（`workspaceLoading` × `activePlace`） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  classify CanvasDisplay of workspaceLoading, activePlace, previewDiff {
+  classify CanvasDisplay of workspaceLoading, activePlace {
     /** 読み込み中 */
     Loading;
     /** 記述の場で確定済み製図紙を表示 */
     AuthoringReady;
-    /** 記述の場で確定済み製図紙の上へ AI 下描き（`DiagramViewDiff`）を重ね表示 */
-    AuthoringWithSketchDiff;
-    /** レビューの場で読み取り専用ビューと操作帯を表示 */
+    /** レビューの場で読み取り専用ビューを表示 */
     ReviewReady;
     /** 読み込みまたは接続エラー */
     Failed;
@@ -298,14 +331,44 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
   export fn renderCanvas(): ui.Simulate {
     val vm = currentCanvasVm();
-    val modelSemantic = ui.from(vm);
-    val baseView = ui.all([canvasArea, floatingToolbar, modelSemantic]);
     return match (by CanvasDisplay) {
-      Loading => ui.renderBusy();
-      AuthoringReady => ui.render(baseView);
-      AuthoringWithSketchDiff => ui.render(baseView);
-      ReviewReady => ui.render(baseView);
-      Failed => ui.renderError();
+      Loading => ui.render(workspaceLoadingView);
+      AuthoringReady => ui.renderWith(canvasArea, vm);
+      ReviewReady => ui.renderWith(canvasArea, vm);
+      Failed => ui.render(workspaceErrorView);
+    };
+  }
+
+  /** フローティング操作帯の表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify ToolbarDisplay of workspaceLoading {
+    Hidden;
+    Visible;
+  }
+
+  /** フローティング操作帯の描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderFloatingToolbar(): ui.Simulate? {
+    val vm = currentCanvasVm();
+    return match (by ToolbarDisplay) {
+      Hidden => none;
+      Visible => ui.renderWith(floatingToolbar, vm);
+    };
+  }
+
+  /** AI 下描きオーバーレイの表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  classify SketchOverlayDisplay of activePlace, previewDiff {
+    Hidden;
+    Visible;
+  }
+
+  /** AI 下描きオーバーレイの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
+  export fn renderSketchOverlay(): ui.Simulate? {
+    return match (by SketchOverlayDisplay) {
+      Hidden => none;
+      Visible => ui.render(sketchDiffOverlay);
     };
   }
 
@@ -318,11 +381,11 @@ namespace hozo.ide.ui {
 
   /** 表編集集中オーバーレイの描画シミュレーション */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn renderTableSheet(): ui.Simulate {
+  export fn renderTableSheet(): ui.Simulate? {
     val vm = currentTableSheetVm();
     return match (by TableSheetDisplay) {
-      Hidden => ui.renderHidden();
-      Visible => ui.renderModel(vm);
+      Hidden => none;
+      Visible => ui.renderWith(tableSheetOverlay, vm);
     };
   }
 
@@ -337,13 +400,13 @@ namespace hozo.ide.ui {
 
   /** 折りたたみドロワーの描画シミュレーション */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn renderSideDrawer(): ui.Simulate {
+  export fn renderSideDrawer(): ui.Simulate? {
     val vm = currentDrawerVm();
     return match (by DrawerDisplay) {
-      Hidden => ui.renderHidden();
-      InspectorVisible => ui.renderModel(vm);
-      OutlineVisible => ui.renderModel(vm);
-      ProposalsVisible => ui.renderModel(vm);
+      Hidden => none;
+      InspectorVisible => ui.renderWith(sideDrawer, vm);
+      OutlineVisible => ui.renderWith(sideDrawer, vm);
+      ProposalsVisible => ui.renderWith(sideDrawer, vm);
     };
   }
 
@@ -357,12 +420,12 @@ namespace hozo.ide.ui {
 
   /** 2 面スプリット右面の描画シミュレーション */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn renderSplitPane(): ui.Simulate {
+  export fn renderSplitPane(): ui.Simulate? {
     val vm = currentSplitPaneVm();
     return match (by SplitDisplay) {
-      Hidden => ui.renderHidden();
-      ExceptionWiringVisible => ui.renderModel(vm);
-      CompareVisible => ui.renderModel(vm);
+      Hidden => none;
+      ExceptionWiringVisible => ui.renderWith(splitSecondaryPane, vm);
+      CompareVisible => ui.renderWith(splitSecondaryPane, vm);
     };
   }
 
@@ -398,10 +461,15 @@ namespace hozo.ide.ui {
     };
   }
 
-  /** ボード画面を開き、ワークスペース同期と WASM 解析を実行する（全到達例外対処済み） */
+  /** ボード画面を開き、ワークスペース同期と WASM 解析を実行する（全到達例外対処済み・ページ構成部品の `@ui.simulate` 群） */
   @ui.onLoad
   @ui.async(workspaceLoading)
   @ui.simulate(renderCanvas)
+  @ui.simulate(renderFloatingToolbar)
+  @ui.simulate(renderSketchOverlay)
+  @ui.simulate(renderTableSheet)
+  @ui.simulate(renderSideDrawer)
+  @ui.simulate(renderSplitPane)
   @ui.simulate(renderNoticeBanner)
   @recover(http.NetworkError | http.ServerError, showBridgeOfflineNotice)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR28)

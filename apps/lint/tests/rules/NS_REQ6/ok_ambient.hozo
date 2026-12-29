@@ -1,0 +1,8 @@
+// NS_REQ6（plugins/language/spec/check.hozo「export」）: export の ambient の型が export 宣言か核型なら通る
+namespace a {
+  export ambient scalar Element;
+  export model Label { text: string; }
+  export ambient SubmitButton: Element;
+  export ambient greeting: Label;
+  export ambient title: string;
+}

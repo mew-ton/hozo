@@ -1,0 +1,450 @@
+mod load;
+
+use super::*;
+
+impl generated::Leaves for Config {
+    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ5、CONFIG_REQ11〜CONFIG_REQ13、CONFIG_REQ15、CONFIG_REQ17〜CONFIG_REQ19）。
+    fn load(&self, file: &Option<SourceFile>) -> Result<Loaded, Error> {
+        load::load(file)
+    }
+
+    fn nearest(
+        &self,
+        dirs: &Vec<String>,
+        manifests: &Vec<SourceFile>,
+    ) -> Result<Vec<SourceFile>, Error> {
+        // 探索ディレクトリ順。`dirs` にないディレクトリは末尾。
+        let rank = |file: &SourceFile| {
+            let dir = parent(parent(&file.path));
+            dirs.iter()
+                .position(|each| each == dir)
+                .unwrap_or(dirs.len())
+        };
+        let name = |file: &SourceFile| name_of(parent(&file.path)).to_string();
+        let mut best: HashMap<String, usize> = HashMap::new();
+        for (at, file) in manifests.iter().enumerate() {
+            let first = best.entry(name(file)).or_insert(at);
+            if rank(file) < rank(&manifests[*first]) {
+                *first = at;
+            }
+        }
+        Ok(manifests
+            .iter()
+            .enumerate()
+            .filter(|(at, file)| best.get(&name(file)) == Some(at))
+            .map(|(_, file)| file.clone())
+            .collect())
+    }
+
+    fn manifest(&self, file: &SourceFile) -> Result<Option<Manifest>, Error> {
+        Ok(manifest::read(file).ok())
+    }
+
+    fn unreadable_message(&self, file: &SourceFile) -> Result<String, Error> {
+        let reason = manifest::read(file).err().unwrap_or_default();
+        Ok(format!(
+            "プラグインのマニフェスト {} を読めない: {reason}",
+            file.path
+        ))
+    }
+
+    fn commanded_message(&self, file: &SourceFile) -> Result<String, Error> {
+        Ok(format!(
+            "プラグインのマニフェスト {} の `command`（子プロセスで起動するコマンド）は、なくなった。プラグインを WASM にビルドして、`wasm` に、そのパスを書く",
+            file.path
+        ))
+    }
+
+    fn outdated_message(&self, file: &SourceFile) -> Result<String, Error> {
+        Ok(format!(
+            "プラグインのマニフェスト {} の `[[transpiler]]` の `requires_vocabulary` は、なくなった。依存するプラグインの名前も、`requires` に書く",
+            file.path
+        ))
+    }
+
+    fn misnamed_message(&self, plugin: &Manifest) -> Result<String, Error> {
+        Ok(format!(
+            "プラグインのマニフェストの `name` の `{}` が、ディレクトリの名前 `{}` と違う",
+            plugin.name, plugin.plugin
+        ))
+    }
+
+    fn mismatched(
+        &self,
+        plugins: &Vec<Manifest>,
+        version: &String,
+    ) -> Result<Vec<Manifest>, Error> {
+        let off = |plugin: &&Manifest| !manifest::accepts(version, plugin.protocol.as_deref());
+        Ok(plugins.iter().filter(off).cloned().collect())
+    }
+
+    fn mismatched_message(&self, plugin: &Manifest, version: &String) -> Result<String, Error> {
+        let written = match &plugin.protocol {
+            Some(protocol) => format!("`{protocol}`"),
+            None => "ない".to_string(),
+        };
+        Ok(format!(
+            "プラグイン `{}` の `protocol` は、{written}。hozoc の `{version}` と合わない",
+            plugin.plugin
+        ))
+    }
+
+    fn manifest_path(&self, plugin: &Manifest) -> Result<String, Error> {
+        Ok(manifest_path(plugin))
+    }
+
+    fn used(
+        &self,
+        transpilers: &Vec<String>,
+        plugins: &Vec<Manifest>,
+    ) -> Result<Vec<Manifest>, Error> {
+        Ok(plugins
+            .iter()
+            .filter(|plugin| {
+                plugin
+                    .transpilers
+                    .iter()
+                    .any(|each| transpilers.contains(&each.name))
+            })
+            .cloned()
+            .collect())
+    }
+
+    fn required(
+        &self,
+        transpilers: &Vec<String>,
+        plugins: &Vec<Manifest>,
+    ) -> Result<Vec<Manifest>, Error> {
+        let names: HashSet<&String> = plugins
+            .iter()
+            .flat_map(|plugin| &plugin.transpilers)
+            .filter(|each| transpilers.contains(&each.name))
+            .flat_map(|each| &each.requires)
+            .collect();
+        Ok(plugins
+            .iter()
+            .filter(|plugin| names.contains(&plugin.plugin))
+            .cloned()
+            .collect())
+    }
+
+    fn plugin(&self, name: &String, plugins: &Vec<Manifest>) -> Result<Option<Manifest>, Error> {
+        Ok(plugins.iter().find(|each| each.plugin == *name).cloned())
+    }
+
+    fn named_message(&self, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "`hozo.vocabularies` の `{name}` は、語彙を読めない: その名前のプラグインが、入っていないか、語彙を配らない"
+        ))
+    }
+
+    fn repeated_message(&self, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "`hozo.vocabularies` に、`{name}` を、二度書いている"
+        ))
+    }
+
+    fn repeated(&self, names: &Vec<String>) -> Result<Vec<String>, Error> {
+        let mut seen = HashSet::new();
+        Ok(names
+            .iter()
+            .filter(|name| !seen.insert(*name))
+            .cloned()
+            .collect())
+    }
+
+    fn distinct(&self, names: &Vec<String>) -> Result<Vec<String>, Error> {
+        let mut seen = HashSet::new();
+        Ok(names
+            .iter()
+            .filter(|name| seen.insert(*name))
+            .cloned()
+            .collect())
+    }
+
+    fn once(&self, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, Error> {
+        let mut found: Vec<Manifest> = Vec::new();
+        for plugin in plugins {
+            if !found.contains(plugin) {
+                found.push(plugin.clone());
+            }
+        }
+        Ok(found)
+    }
+
+    fn files_of(&self, plugin: &Manifest) -> Result<Vec<VocabularyFile>, Error> {
+        Ok(plugin
+            .vocabulary
+            .iter()
+            .map(|relative| {
+                let relative = folded(relative);
+                VocabularyFile {
+                    location: format!("{}/{relative}", plugin.dir),
+                    path: format!("hozo:plugin/{}/{relative}", plugin.plugin),
+                    manifest: manifest_path(plugin),
+                }
+            })
+            .collect())
+    }
+
+    fn in_path_order(&self, files: &Vec<VocabularyFile>) -> Result<Vec<VocabularyFile>, Error> {
+        let mut sorted = files.clone();
+        sorted.sort_by(|a, b| a.path.cmp(&b.path));
+        Ok(sorted)
+    }
+
+    fn unread(
+        &self,
+        chosen: &Vec<VocabularyFile>,
+        files: &Vec<SourceFile>,
+    ) -> Result<Vec<VocabularyFile>, Error> {
+        let read: HashSet<&String> = files.iter().map(|file| &file.path).collect();
+        Ok(chosen
+            .iter()
+            .filter(|file| !read.contains(&file.path))
+            .cloned()
+            .collect())
+    }
+
+    fn unmatched(&self, imported: &Vec<Imported>) -> Result<Vec<String>, Error> {
+        Ok(imported
+            .iter()
+            .filter(|found| found.files.is_empty())
+            .map(|found| found.pattern.clone())
+            .collect())
+    }
+
+    fn rings(&self, reach: &Reach) -> Result<Vec<Ring>, Error> {
+        Ok(projects::rings(reach))
+    }
+
+    fn faulty(&self, reach: &Reach) -> Result<Vec<String>, Error> {
+        Ok(projects::faulty(reach))
+    }
+
+    fn blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, Error> {
+        Ok(projects::blocked(reach, faults))
+    }
+
+    fn newly_blocked(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Blocked>, Error> {
+        Ok(projects::newly_blocked(reach, faults))
+    }
+
+    fn readable(&self, reach: &Reach, faults: &Vec<String>) -> Result<Vec<Other>, Error> {
+        Ok(projects::readable(reach, faults))
+    }
+
+    fn ring_message(&self, ring: &Ring) -> Result<String, Error> {
+        Ok(projects::ring_message(ring))
+    }
+
+    fn blocked_message(&self, found: &Blocked, reach: &Reach) -> Result<String, Error> {
+        Ok(projects::blocked_message(found, reach))
+    }
+
+    fn unmatched_message(&self, pattern: &String) -> Result<String, Error> {
+        Ok(format!(
+            "`hozo.imports` の {pattern:?} が、どのファイルにも合わない"
+        ))
+    }
+
+    fn absent_message(&self, file: &String) -> Result<String, Error> {
+        Ok(format!("{file} が見つからないので、書き出す単位がない"))
+    }
+
+    fn straying_message(&self, plugin: &Manifest) -> Result<String, Error> {
+        Ok(format!(
+            "マニフェストの `vocabulary` に、プラグインのディレクトリ（{}）の下のファイルを指さないパスがある",
+            plugin.dir
+        ))
+    }
+
+    fn unread_message(&self, file: &VocabularyFile) -> Result<String, Error> {
+        Ok(format!(
+            "マニフェストの `vocabulary` に書いた、語彙のファイルを読めない: {}",
+            file.location
+        ))
+    }
+
+    fn lacking_message(&self, unit: &Unit) -> Result<String, Error> {
+        Ok(format!(
+            "{}に、`namespace`、`transpilers`、`out` のどれかが、ないか、空",
+            units::label(unit)
+        ))
+    }
+
+    fn outside_message(&self, unit: &Unit) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `out` が、プロジェクトのルートの下のディレクトリでない（ルートからの相対パスで書く）",
+            units::label(unit)
+        ))
+    }
+
+    fn doubled_message(&self, unit: &Unit, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `transpilers` に、`{name}` を、二度書いている",
+            units::label(unit)
+        ))
+    }
+
+    fn transpiler_names(&self, units: &Vec<Unit>) -> Result<Vec<String>, Error> {
+        let names = units.iter().flat_map(|unit| &unit.transpilers);
+        Ok(names.cloned().collect())
+    }
+
+    fn stray_options(&self, unit: &Unit) -> Result<Vec<String>, Error> {
+        Ok(units::stray_options(unit))
+    }
+
+    fn idle_options(
+        &self,
+        options: &TranspilerOptions,
+        units: &Vec<Unit>,
+    ) -> Result<Vec<String>, Error> {
+        Ok(units::idle_options(options, units))
+    }
+
+    fn stray_option_message(&self, unit: &Unit, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `[emit.options.{name}]` の {name} が、その単位の `transpilers` にない",
+            units::label(unit)
+        ))
+    }
+
+    fn idle_option_message(&self, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "`[options.{name}]` の {name} が、どの単位の `transpilers` にもない"
+        ))
+    }
+
+    fn overlaps(&self, units: &Vec<Unit>) -> Result<Vec<Overlap>, Error> {
+        Ok(units::overlaps(units))
+    }
+
+    fn overlap_message(&self, found: &Overlap) -> Result<String, Error> {
+        Ok(format!(
+            "{}と、{}の `out` が、重なっている（同じディレクトリか、一方が、他方の下）",
+            units::label(&found.first),
+            units::label(&found.second)
+        ))
+    }
+
+    fn resolved(&self, unit: &Unit, plugins: &Vec<Manifest>) -> Result<Resolved, Error> {
+        Ok(units::resolved(unit, plugins))
+    }
+
+    fn shared_seams(&self, found: &Resolved) -> Result<Vec<String>, Error> {
+        Ok(units::shared_seams(found))
+    }
+
+    fn unprovided_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `transpilers` の {name} を提供するプラグインが、入っていない",
+            units::label(&found.unit)
+        ))
+    }
+
+    fn contested_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "{}の `transpilers` の {name} を、二つ以上のプラグインが提供している",
+            units::label(&found.unit)
+        ))
+    }
+
+    fn mixed_message(&self, found: &Resolved) -> Result<String, Error> {
+        Ok(units::mixed_message(found))
+    }
+
+    fn unlisted_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(units::unlisted_message(found, name))
+    }
+
+    fn ambiguous_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(units::ambiguous_message(found, name))
+    }
+
+    fn uninstalled_message(&self, found: &Resolved, name: &String) -> Result<String, Error> {
+        Ok(units::uninstalled_message(found, name))
+    }
+
+    fn bases_message(&self, found: &Resolved) -> Result<String, Error> {
+        Ok(units::bases_message(found))
+    }
+
+    fn shared_seam_message(&self, found: &Resolved, seam: &String) -> Result<String, Error> {
+        Ok(units::shared_seam_message(found, seam))
+    }
+
+    fn sole_base(&self, found: &Resolved) -> Result<Option<String>, Error> {
+        Ok(homes::sole_base(found))
+    }
+
+    fn settled(
+        &self,
+        loaded: &Loaded,
+        each: &Vec<Resolved>,
+        scoped: &Vec<Scoped>,
+        declared: &Vec<Declared>,
+    ) -> Result<NamespaceConfigs, Error> {
+        Ok(outputs::settled(loaded, each, scoped, declared))
+    }
+
+    fn launchable(&self, plugins: &Vec<Manifest>) -> Result<Vec<Launchable>, Error> {
+        Ok(outputs::launchable(plugins))
+    }
+
+    fn homes(&self, scoped: &Vec<Scoped>, declared: &Vec<Declared>) -> Result<Vec<Home>, Error> {
+        Ok(homes::homes(scoped, declared))
+    }
+
+    fn homeless(
+        &self,
+        scoped: &Vec<Scoped>,
+        declared: &Vec<Declared>,
+        own: &Vec<Home>,
+        abroad: &Vec<Abroad>,
+    ) -> Result<Vec<Homeless>, Error> {
+        Ok(homes::homeless(scoped, declared, own, abroad))
+    }
+
+    fn homeless_message(&self, found: &Homeless) -> Result<String, Error> {
+        Ok(homes::homeless_message(found))
+    }
+
+    fn unsupported_by(&self, found: &Resolved) -> Result<Vec<String>, Error> {
+        Ok(units::unsupported_by(found))
+    }
+
+    fn interpreted_by(&self, each: &Vec<Resolved>) -> Result<Vec<String>, Error> {
+        Ok(units::interpreted_by(each))
+    }
+
+    fn unmatched_scope_message(&self, found: &Scoped) -> Result<String, Error> {
+        let globs: Vec<String> = found
+            .target
+            .unit
+            .scope
+            .iter()
+            .map(|glob| format!("{glob:?}"))
+            .collect();
+        Ok(format!(
+            "{}の `in`（{}）が、読んだ仕様のファイルの、どれにも合わない",
+            units::label(&found.target.unit),
+            globs.join("、")
+        ))
+    }
+
+    fn absent_namespaces(
+        &self,
+        scoped: &Vec<Scoped>,
+        namespaces: &Vec<String>,
+    ) -> Result<Vec<String>, Error> {
+        Ok(units::absent_namespaces(scoped, namespaces))
+    }
+
+    fn absent_namespace_message(&self, name: &String) -> Result<String, Error> {
+        Ok(format!(
+            "`[[emit]]` の `namespace` の {name} も、その子孫の名前空間も、仕様にない"
+        ))
+    }
+}
