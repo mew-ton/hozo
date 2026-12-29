@@ -132,6 +132,12 @@ make generate && git diff --exit-code
 (cd plugins/language/proofs && lake build --wfail)
 ```
 
+TypeScript のランタイムと、ベース ts の期待出力の型の検査（`plugins/ts/runtime`。Node.js 22 以上。`test:temporal` は Temporal を持つ Node.js で）:
+
+```bash
+(cd plugins/ts/runtime && npm ci && npm run check && npm test && npm run test:temporal)
+```
+
 よく使う絞り込みコマンド:
 
 ```bash
