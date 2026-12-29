@@ -15,7 +15,7 @@ pub trait Requirements {
     ///   両方に合うファイルは、一つにする（葉 `merged`）。`imports` に合うファイルは、作業ディレクトリの外にあってもよい。
     /// - `imports` の glob のうち、どのファイルにも合わなかったものは、`hozo.config.barren` が、診断にする（配線 `specFiles`）。
     /// - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない。
-    /// - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`。決定 CLI_ADR16）。
+    /// - プラグインを探すのは、設定の `plugin_dirs` と、環境変数 `HOZO_PLUGIN_PATH` のディレクトリ（葉 `searchDirs`）。
     /// - 単位（`[[emit]]`）と、オプション（`[options]`）は、`hozo.config.units` が確かめる。その診断は、語彙を選ぶときの診断に
     ///   続けて並べる（配線 `selection`）。
     /// - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
@@ -28,7 +28,7 @@ pub trait Requirements {
     /// - リンターは、設定か、解析に、誤りがあっても、呼ぶ。
     /// 指している設計: hozo.cli.inOrder、hozo.cli.searchDirs、hozo.cli.merged、hozo.cli.specFiles、hozo.cli.selection、hozo.cli.scopedPaths、hozo.cli.scopes、hozo.cli.aimMistakes、hozo.cli.unitMistakes、hozo.cli.emittingOf、hozo.cli.confirmed、hozo.cli.checked、hozo.cli.analyzed、hozo.cli.transpiled、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20、CLI_ADR22）。
+    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断と、名前空間の引数と、フラグ `--no-emit`、`--dry-run` で決まる（決定 CLI_ADR20）。
     /// `main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行と、64 の行の `UnknownNamespace` を持つ。
     /// 表の上の行が、先。
     ///

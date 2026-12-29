@@ -254,7 +254,7 @@ make generate && git diff --exit-code
 ### 番号とファイル
 
 - 決定名は `<接頭語>_ADR<番号>`（例: `GO_ADR12`）。接頭語ごとに 1 から追加順に振り、欠番は再利用しません。
-- 接頭語 `CLI` のみ、語彙プラグイン `cli` と Rust 版コマンドライン `hozoc`（`cli/spec/decisions/`）の 2 オーナーで番号列を共有します。
+- 接頭語 `CLI` のみ、語彙プラグイン `cli` と Rust 版コマンドライン `hozoc`（`cli/spec/decisions/`）の 2 オーナーで番号列を共有します（要求コード `CLI_REQ` も同様に共有します）。
 - ファイルは百の位ごとに 1 つ（`d000.hozo` に 1〜99、`d100.hozo` に 100〜199）、分類名も `Decision000`・`Decision100` とします。0 件になったファイルやディレクトリは置かなくて構いません。
 - オーナーごとの接頭語（`tests/decisions_test.go` の `TestDecisionOwnersDocumented` がこの表を検証します）:
 

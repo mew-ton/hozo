@@ -75,11 +75,11 @@ namespace hozo.plugin_host {
     PLUGINHOST_REQ5;
 
     /**
-     * op `covered` は、リクエスト `coverage` を、`Query` の並びの順に、一つずつ送る（決定 PLUGINHOST_ADR3）。
+     * op `covered` は、リクエスト `coverage` を、`Query` の並びの順に、一つずつ送る（決定 PLUGINHOST_ADR1）。
      *
      * 終わり方の扱いは、`Requirement.PLUGINHOST_REQ3`。`Covered.answers` は、終了コード 0 の応答で、並びは、送った順。
      */
-    @adr.decided(hozo.decisions.plugin_host.Decision000.PLUGINHOST_ADR3)
+    @adr.decided(hozo.decisions.plugin_host.Decision000.PLUGINHOST_ADR1)
     PLUGINHOST_REQ6;
   }
 
