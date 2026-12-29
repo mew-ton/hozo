@@ -1,4 +1,4 @@
-.PHONY: build plugins generate vet test tidy
+.PHONY: build plugins generate vet test test-go test-rust tidy
 # 依存順の Go モジュール（ルートはモジュールにしない）
 PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/rust plugins/valid plugins/db plugins/http plugins/cli plugins/go-valid plugins/go-sqlite plugins/go-http plugins/go-cli plugins/go-design plugins/rust-valid plugins/rust-design plugins/rust-cli
 MODULES := $(PLUGIN_MODULES) main cli/tests/corpus/view/plugins/view-dump tests tools/selfgen
@@ -29,8 +29,10 @@ vet:
 	for c in $(CRATES); do (cd $$c && cargo clippy --locked -- -D clippy::too_many_lines) || exit 1; done
 # 全 Go モジュールと Rust クレートのテスト（Rust は warning をエラー扱い）。workspace は、カバレッジを取って走らせ、
 # 要求のテストが走ったことを、プロジェクトごとに hozoc coverage-analyze で確かめる（plugin.wasm が要るので、make build の後）
-test:
+test: test-go test-rust
+test-go:
 	for m in $(MODULES); do (cd $$m && go test ./...) || exit 1; done
+test-rust:
 	cd plugins/rust/runtime && RUSTFLAGS="-D warnings" cargo test --locked
 	RUSTFLAGS="-D warnings" cargo llvm-cov --locked --workspace --lcov --output-path target/lcov.info
 	cargo build --locked -p hozoc
