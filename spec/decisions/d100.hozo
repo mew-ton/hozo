@@ -76,7 +76,7 @@ namespace hozo.decisions.repo {
     /**
      * 未決の点は GitHub issue（`mew-ton/hozo`）で 1 点 1 issue として管理し、文書・仕様には `未決: #N` の参照だけを置く。
      *
-     * - 問いの中身・選択肢・勧めは issue 本文が持ち、必要なアクションをラベル（`要るもの: 判断` / `設計` / `確かめ` / `作業`）で分類する。
+     * - 問いの中身・選択肢・勧めは issue 本文が持つ。
      * - 決定したら持ち主の `spec/decisions/` や文書・仕様へ反映し、`未決: #N` を消して issue を閉じる。
      *
      * @adr.context 以前は `docs/open.md` の一覧表と各文書の「未決」節と GitHub issue に同じ未決事項が重複して書かれており、進捗や優先度と文書が乖離していた。
