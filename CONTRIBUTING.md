@@ -219,7 +219,7 @@ make generate && git diff --exit-code
 |---|---|---|
 | `repo` | リポジトリ全体（CI・テスト方針・サンプル・文書/ADR 規約・モジュール構成・進め方・価値と要件・仕様の書き方指針） | `spec/decisions/` |
 | `language` | 言語仕様（構文・解決・型・検査）、本体〜プラグイン契約（IR・View・マニフェスト・プロトコル・SDK・プラグイン原則・テスト規約） | `plugins/language/spec/decisions/` |
-| `go`、`rust` | 各言語ベーストランスパイラの出力形式 | `plugins/<名前>/spec/decisions/` |
+| `go`、`rust`、`ts` | 各言語ベーストランスパイラの出力形式 | `plugins/<名前>/spec/decisions/` |
 | `go-{http,sqlite,valid,cli,design}`、`rust-{valid,design,cli}` | 各アドオントランスパイラの出力形式と診断 | `plugins/<名前>/spec/decisions/` |
 | `http`、`db`、`valid`、`cli`、`ui`、`browser`、`fs`、`l10n` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
@@ -254,6 +254,7 @@ make generate && git diff --exit-code
 | `fs` | `FS` | `l10n` | `L10N` |
 | `plugin-host` | `PLUGINHOST` | `transpile` | `TRANSPILE` |
 | `coverage` | `COVERAGE` | `http` | `HTTP` |
+| `ts` | `TS` | | |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 

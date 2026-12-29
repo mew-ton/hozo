@@ -1,0 +1,142 @@
+// ts が出す型と、その JSON の読み書き。名前空間 hozo.tsbase の、段「型と JSON」（ファイルの分け方は ts.hozo の頭のコメント）。
+
+namespace hozo.tsbase {
+  /** 要求: 型と、その JSON の読み書き */
+  classify Types of never {
+    /**
+     * 型。
+     *
+     * どの形も、TypeScript で、いちばん自然な書き方を選ぶ（決定 TS_ADR1）。値は、素のオブジェクトと値で持つ。
+     *
+     * | IR | TypeScript |
+     * |---|---|
+     * | `string` / `boolean` / `int` / `float` | `string` / `boolean` / `number` / `number`（決定 TS_ADR2） |
+     * | `datetime` / `duration` / `date` / `time` | 対象（Output.TS_REQ8）が `"browser"` なら、ECMAScript の `Temporal` の型 `$rt.Temporal.ZonedDateTime`（時刻帯は、時差だけのもの）/ `$rt.Temporal.Duration` / `$rt.Temporal.PlainDate` / `$rt.Temporal.PlainTime`（`$rt.Temporal` は、組み込みの `Temporal`）。ほかの対象では、ランタイムの型 `$rt.DateTime` / `$rt.Duration` / `$rt.Date` / `$rt.Time`（`Temporal` を持たない Node.js の LTS があるため） |
+     * | `unknown`（`plugins/language/spec/types.hozo`「型の種類」の「unknown」） | `$rt.Unknown` |
+     * | `optional(T)` | model のフィールドと例外の引数では、省略できるプロパティ（`note?: T`）。ほかの位置では `T \| undefined`（配列の要素なら `(T \| undefined)[]`） |
+     * | `array(T)` | `T[]` |
+     * | model / scalar / union（`arms`）への `ref` | その型の名前。別の名前空間なら `$<M>.<名前>`（Output.TS_REQ2 の `import`） |
+     * | `case(C, cases, of)` | `of` の型（絞り込みは TypeScript の型にしない） |
+     * | リテラルの型（`plugins/language/spec/types.hozo`「リテラルの型」） | TypeScript のリテラルの型（`"core"`、`2`、`true`） |
+     *
+     * ### model
+     *
+     * ```ts
+     * // model Order { kind: "order"; id: OrderId; lines: Line[]; note: string?; }
+     * export interface Order {
+     *   kind: "order";
+     *   id: OrderId;
+     *   lines: Line[];
+     *   note?: string;
+     * }
+     * ```
+     *
+     * - プロパティは `Model.fields` の順。リテラルの型のフィールドも、プロパティに持つ（型が、ほかの値を許さない）。フィールドのない model は `export interface <名前> {}`。
+     * - **継承した model**（`Model.extends`）は、元の model を `extends` しない、別の `interface`。プロパティは展開済みの `fields`。
+     * - **インデックスの model**（`Model.index`）は `export type Attrs = $rt.Index<string, string[]>;`（`$rt.Index<K, V>` は `Record<K, V>`。キーと値の型は、この節の表のとおり）。
+     * - 輪になる型（`model Order { previous: Order?; }`）も、そのまま書く。TypeScript の型は、自分を含めてよい。
+     *
+     * ### scalar
+     *
+     * ```ts
+     * export type Email = $rt.Scalar<string, "shop.Email">;
+     * ```
+     *
+     * - 一つ目の型の引数は、`extends` をコア型までたどった先の型。二つ目は、scalar の FQN。`$rt.Scalar<B, F>` は、B に、F で区別する印を
+     *   足した型: 元の型の値も、別の scalar の値も、そのままでは入らない（`plugins/language/spec/types.hozo` の、別の scalar の間は渡せない決まり）。
+     *
+     * ### union
+     *
+     * union の形は、選択肢（アーム）の型で、三つに分かれる。上の行ほど先に当てる。
+     *
+     * | union | TypeScript | 例 |
+     * |---|---|---|
+     * | 選択肢が、すべてリテラルの型 | リテラルの型の和 | `"error" \| "warning"` |
+     * | 選択肢が、すべて model で、印で見分ける（契約 `language.contracts.Base.UnionJSON` の「印」） | model の型の和。印のプロパティで絞り込める | `CoreType \| ListType` |
+     * | ほか | 選択肢の名前 `kind` を持つオブジェクトの和 | 下 |
+     *
+     * ```ts
+     * // union OrderPage { Ready: { items: Item[]; }; Empty: "empty"; }
+     * export type OrderPage =
+     *   | { kind: "Ready"; value: OrderPageReady }
+     *   | { kind: "Empty" };
+     * ```
+     *
+     * - 三つ目の形では、選択肢の型がリテラルの型なら `kind` だけを持ち、ほかは `value` に、選択肢の型の値を持つ。同じ型の選択肢を名前で分ける union
+     *   （`union Contact { Email: string; Phone: string; }`）も、この形で見分ける。
+     * - 並びは、選択肢の順。三つ目の形では、行の頭の `|` を、選択肢が一つでも書く。
+     * - `variant: "set"` の union は TypeScript の型にしない（例外と効果の集合は `throws` と `effects` に展開済み）。
+     *
+     * ### exception
+     *
+     * ```ts
+     * export class LimitExceeded extends $rt.Exception {
+     *   declare readonly retryAfter: $rt.Duration;
+     *
+     *   constructor(args: { retryAfter: $rt.Duration }) {
+     *     super("rate.LimitExceeded", args);
+     *   }
+     * }
+     *
+     * export class InvalidCredentials extends $rt.Exception {
+     *   constructor() {
+     *     super("type.InvalidCredentials", {});
+     *   }
+     * }
+     * ```
+     *
+     * - 引数は、例外の値のプロパティ（`e.retryAfter`）。作るときは、オブジェクト一つで渡す。並びは `Exception.params` の順で、書き方は model の
+     *   プロパティと同じ。`Error` が持つ名前（`name`、`message`、`stack`、`cause`）の引数は、末尾に `_` を付ける（`message_`）。
+     * - `$rt.Exception` は `Error` を継ぐ。見分けるのは `instanceof`。
+     * - **表示**（契約 `language.contracts.Base.ExceptionDisplay`）: `name` は例外の FQN、`message` は空の文字列。`String(e)` も、Node.js が
+     *   失敗を書き出すときの頭の行も、FQN だけになる。引数のプロパティは、`$rt.Exception` が列挙しないプロパティとして置き、Node.js の
+     *   `util.inspect` が引数の値を出さないようにする。
+     */
+    TS_REQ6;
+
+    /**
+     * JSON の読み書き。
+     *
+     * ベースが出した型の値は、ベースが出したものだけで、JSON に書け、JSON から読める（形の契約は `language.contracts.Base` の `JSON` と `UnionJSON`）。
+     * 読み書きの手順は、ランタイムが持つ。ベースは、N の model、scalar、union ごとに、その型の形を言う定数（`$rt.Codec<T>`）を、型と同じ名前で、
+     * 型のすぐ後ろに出す。TypeScript は、型と値の名前を分けて持つので、二つは当たらない。
+     *
+     * ```ts
+     * export const Order: $rt.Codec<Order> = $rt.model("shop.Order", () => ({
+     *   kind: $rt.literal("order"),
+     *   id: OrderId,
+     *   lines: $rt.array(Line),
+     *   note: $rt.optional($rt.string),
+     * }));
+     *
+     * export const Email: $rt.ScalarCodec<Email, string> = $rt.scalar("shop.Email", $rt.string);
+     *
+     * export const Attrs: $rt.Codec<Attrs> = $rt.index("shop.Attrs", $rt.string, $rt.array($rt.string));
+     *
+     * export const Severity: $rt.Codec<Severity> = $rt.literals("shop.Severity", ["error", "warning"]);
+     *
+     * export const OrderPage: $rt.Codec<OrderPage> = $rt.union("shop.OrderPage", () => ({
+     *   Ready: OrderPageReady,
+     *   Empty: OrderPageEmpty,
+     * }), $rt.byFields({ Ready: ["items"], Empty: ["since"] }));
+     * ```
+     *
+     * - 一つ目の引数は、型の FQN（読めない値の誤りの文に出る）。
+     * - scalar の値は、定数のメソッド `of` で作る（`Email.of("a@example.com")`）。`of` は、値を確かめない。
+     * - model と union のプロパティは、関数で包む: 輪になる型と、`import` が輪になる名前空間でも、定数を使う時には、相手の定数ができている。
+     * - 型の書き方は、Types.TS_REQ6 の表を、定数に写したもの: コア型は `$rt.<コア型の名前>`（`$rt.int`、`$rt.datetime`。対象が `"browser"` の日時の四つは `$rt.temporal.<コア型の名前>`）、`optional(T)` は `$rt.optional`、
+     *   `array(T)` は `$rt.array`、リテラルの型は `$rt.literal`、別の名前空間の型は `$<M>.<名前>`。
+     * - union の定数は、Types.TS_REQ6 の「union」の三つの形ごとに、`$rt.literals`（二つ目の引数は、リテラルの値の、選択肢の順の並び）、
+     *   `$rt.marked`（二つ目の引数は、印のキー、三つ目は、選択肢の model の定数の並び）、`$rt.union`。
+     * - **`$rt.union` の読み方**（契約 `Base.UnionJSON`）は、ベースが仕様から決めて、三つ目の引数に書く: 印を持てば `$rt.byMark("<印のキー>")`、
+     *   固有フィールドで見分けるなら `$rt.byFields({ <選択肢>: [<固有フィールド>…] })`、JSON から読めない union は `$rt.unreadable`（書けるが、
+     *   どの JSON も読めない値）。リテラルの型の選択肢も持つ union は、オブジェクトでない JSON を、ランタイムが、リテラルの型の選択肢から決める。
+     * - **入口**は、`$rt.json.stringify(<定数>, <値>)` と `$rt.json.parse(<定数>, <文字列>)`。読めない値は `$rt.JsonError` を投げる。
+     *   数でない `float`（`NaN`、無限）を書くと、`$rt.JsonError` を投げる。
+     * - **何で読むか**（契約 `Base.JSON` の「読み手に任せる点」。決定 TS_ADR2）: JSON の読み手は、`JSON.parse`（ECMAScript 2025 の、値の元の字を
+     *   受け取る形）。字にならない並び、入れ子の深さ、同じキーが二度あるオブジェクト（後の値を読む）は、`JSON.parse` の扱い。`int` は、整数の形の
+     *   数だけを読み、64 ビットの範囲を超える数は、読めない値。2^53 を超える値は、いちばん近い `number` になる。`unknown` の中の数は、元の字のまま持ち、書くときも、その字を書く。
+     */
+    TS_REQ7;
+  }
+}

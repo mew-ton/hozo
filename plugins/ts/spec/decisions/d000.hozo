@@ -1,0 +1,38 @@
+// 基底のトランスパイラ ts の決定の記録（1〜99 番台）。名前空間 hozo.decisions.ts。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.ts {
+  /** 基底のトランスパイラ ts の決定（1〜99 番台） */
+  export classify Decision000 of never {
+    /**
+     * 基底 `ts` は、仕様の各形を、TypeScript でいちばん自然な書き方で表す。IR の構造や、ほかの言語の基底との揃いより、こちらを優先する。使う機能は、出力が動く環境（対象）ごとの基準で選ぶ: ブラウザは Web の Baseline、Node.js はサポート中のすべての LTS。対象は、語彙の TS アドオンがマニフェストで宣言する。
+     *
+     * @adr.context 言語の基底は、その言語の利用者が、生成したコードを自分のコードとして読み書きする。ほかの言語や IR に合わせた形は、利用者に、その言語にない書き方を強いる。
+     * @adr.consequence union は、選択肢がすべてリテラルなら `"error" | "warning"`、印で見分ける model の和ならその和、ほかは `kind` を持つオブジェクトの和と、形が三つに分かれる。
+     *   日時は、ブラウザ向けでは ECMAScript の `Temporal` の型、Node.js 向けと両方向けでは、ランタイムの型と、対象によって型が変わる（`Temporal` は、Node.js の LTS のうち 26 にしかない）。
+     *   そのため、対象の違う単位の型は、互いに使えない（両方向けの型は、どちらからも使える）。
+     *   選択肢を足すと、union の形が変わることがある。別の model どうしは、同じ形なら TypeScript の型で区別されない（区別は、仕様の検査が受け持つ）。
+     * @adr.alternative どの union も `kind` を持つ形にそろえる: 決まりは一つで済むが、いちばんよく使う、リテラルだけの union を、TypeScript らしくない形で書かせる
+     * @adr.alternative 対象を利用者の設定で選ぶ: どの語彙を使うかで、対象は決まっている。利用者に、同じことを二度書かせる
+     * @adr.alternative どの対象でも日時を `Temporal` にし、持たない環境では利用者が polyfill を入れる: 利用者に、対象の基準にない機能を補わせる
+     * @adr.alternative 型ごとにクラスを出す: 値を JSON や画面の状態に渡すたびに写し替えが要る
+     * @adr.alternative model にも印を付ける: オブジェクトのリテラルで値を作れなくなる
+     */
+    @adr.proposed
+    TS_ADR1;
+
+    /**
+     * 基底 `ts` は、`int` と `float` をどちらも `number` で持ち、JSON は `JSON.parse`（ECMAScript 2025 の、値の元の字を受け取る形）で読む。
+     *
+     * @adr.context `int` は 64 ビットの整数だが、JavaScript の `number` は 2^53 までしか正確に持てない。`bigint` は、`JSON.parse` が作らず、`1 + 1n` のように `number` と混ぜられない。
+     *   契約 `language.contracts.Base.JSON` は、数を倍精度で持つ言語が 2^53 を超える値を正確に読めないことを認めている。
+     * @adr.consequence 利用者は、整数を普通の `number` として書ける。2^53 を超える `int` は、丸まる。`unknown` の中の数は、元の字で持つので、丸まらない。
+     *   読み手の機能（`JSON.parse` の、値の元の字を受け取る形）は、2025 年 3 月に Baseline に入った。
+     * @adr.alternative `int` を `bigint` にする: JSON の読み書きにも、利用者の計算にも、変換が要る
+     * @adr.alternative ランタイムに自前の JSON の読み手を持つ: 言語標準の読み手を使う契約の方針から外れ、保守する量が増える
+     */
+    @adr.proposed
+    TS_ADR2;
+  }
+}
