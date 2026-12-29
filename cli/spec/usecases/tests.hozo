@@ -13,7 +13,7 @@ namespace hozo.usecases.cli.tests {
    */
   @prd.usecase.of(hozo.usecases.Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.CompletenessAndHarness)
-  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn confirmRequiredTests(
     workspace: hozo.usecases.cli.Workspace,
     coverage: hozo.usecases.cli.Coverage

@@ -6,85 +6,6 @@ namespace hozo.decisions.hozoc {
   /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
-     * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
-     * 要求のコードと、番号の並びを、一つ、分け合う: どちらに足す要求も、番号は、二つの持ち主の `CLI_REQ` のうち、いちばん大きい
-     * 番号の次。
-     *
-     * @adr.context 要求のコードは、エラーコードでもあり、リポジトリに、同じコードが二つあってはならない。コマンドラインの、決定の
-     *   持ち主の接頭語は `CLI` で、語彙のプラグイン `cli` と同じ（決定 REPO_ADR140）。決定の番号は、二つの持ち主が、一つの並びを
-     *   分け合う（決定 REPO_ADR127）が、要求のコードは、決めていなかった。語彙のプラグイン `cli` は、`CLI_REQ1`〜`CLI_REQ10` を持つ。
-     * @adr.consequence コマンドラインの要求は、`CLI_REQ11` から始まる。コードから、どちらの持ち主の要求かは、読めない。
-     * @adr.alternative コマンドラインの要求に、別の接頭語を使う（例: `HOZOC_REQ1`）: 決定の接頭語（`CLI`）と、要求の接頭語が、
-     *   そろわなくなる
-     */
-    @adr.proposed
-    CLI_ADR5;
-
-    /**
-     * コマンドライン `hozoc` は、プロジェクトのルートを、作業ディレクトリにし、設定のファイルは、作業ディレクトリの `hozo.toml`
-     * だけを見る。表示の形式は、text（`plugins/language/spec/diagnostics.hozo`「表示」の「text」）だけ。
-     *
-     * - 親のディレクトリの `hozo.toml` は、探さない。
-     * - 設定のファイルの場所を変えるフラグ（`--config`）と環境変数（`HOZO_CONFIG`）、表示の形式を選ぶフラグ（`--format`）は、
-     *   持たない: 付ければ、使い方の誤り（知らないフラグ）。
-     *
-     * @adr.context 今の実装 `hozoc-old` は、設定のファイルを、フラグ `--config`、環境変数 `HOZO_CONFIG`、作業ディレクトリから
-     *   親への探索の順で決め、表示の形式を、フラグ `--format`（text、json）で選ぶ（`main/spec/cli.hozo`）。作り直す hozoc
-     *   （決定 REPO_ADR139）は、段 1（決定 REPO_ADR152）で、コマンドラインから、設定、解析までを、一本つなぐ所から作る。
-     * @adr.consequence 作り直す hozoc は、プロジェクトのルートで走らせる。下のディレクトリで走らせると、設定のファイルがないものとして、
-     *   既定の `sources` で、そのディレクトリの下を読む。今の実装と同じ呼び方のうち、`--config` と `--format` を付けたものは、
-     *   終了コード 64 になる。
-     * @adr.alternative 今の実装と同じ、設定のファイルの決め方と、`--format` を、最初から持つ: 一本つなぐ前に、フラグと環境変数の
-     *   読み方と、JSON の表示が要る
-     */
-    @adr.proposed
-    CLI_ADR9;
-
-    /**
-     * `hozoc` CLI の各コマンドに対するユースケースは、コード生成対象（`hozo.cli`）とは分離した概念層として
-     * `cli/spec/usecases/` 配下に機能単位のファイル（`build`・`lint`・`tests`・`lsp`・`mcp`・`ide`・`import` と共通型 `common`）で定義する。
-     *
-     * - **名前空間**: 共通型は `hozo.usecases.cli`、各機能は `hozo.usecases.cli.<機能>` とし、`[[emit]]` の対象（`hozo.cli` とその子孫）から外す。
-     * - **担い手**: CI で守る・AI に実行させる行為も主語はプロダクトをつくる人であるため、ルート `spec/usecases.hozo` の `hozo.usecases.Actor.Builder` を `[hozo].projects` 経由で共有する。
-     * - **概念型**: コマンド入出力の概念は形を仕様に書かない `ambient scalar` で定義し、具体的なフラグや型は各実装段で `hozo.cli` へ具体化する。
-     *
-     * @adr.context `cli/spec/cli.hozo` は現在段 1 の `build --no-emit` のみを生成対象として定義しており、CLI 全体のゴールとなるコマンド群のユースケースが揃っていなかった。
-     *   また、全コマンドのユースケースを 1 ファイルへ集約すると肥大化しやすく、生成対象の `hozo.cli` へ未実装コマンドを直接置くと Rust のビルド・生成物検証を壊す。
-     * @adr.consequence `cli/src/generated/` を変えずに未実装コマンドを含む CLI 全体のユースケースを機能単位で見通せ、ルート仕様の `Actor.Builder` と一貫した主語で整理できる。
-     * @adr.alternative 1 つの `cli/spec/usecases.hozo` に全コマンドをまとめる: コマンド数が増えるほど 1 ファイルが肥大化し、機能単位の変更見通しが落ちる
-     * @adr.alternative CLI 固有の複数アクター（人・AI・CI）を新設する: CI で守る行為も主語は同じプロダクト開発者であり、担い手が過剰に分裂する
-     */
-    @adr.proposed
-    CLI_ADR12;
-
-    /**
-     * コマンドラインは、プラグインを、設定の `plugin_dirs` の後ろに、環境変数 `HOZO_PLUGIN_PATH` のディレクトリでも探す。
-     *
-     * ```sh
-     * HOZO_PLUGIN_PATH=/opt/hozo/plugins:/work/shared hozoc build --no-emit
-     * ```
-     *
-     * - 環境変数の値は、コマンドの入力のフィールド（`@cli.env`）で受け取り、葉 `searchDirs` が、探すディレクトリの並びにする。
-     *   葉は、プロセスの環境を、読まない。
-     * - 関数 `run` は、環境変数を読む関数も、受け取る。プロセスの環境を読むのは、実行ファイルの入口（`src/main.rs`）だけ。
-     * - 同じ名前のプラグインが、二つのディレクトリにあれば、先に探したものを使う（`hozo.config.installed`）。
-     * - 設定のファイルがなければ、探さない。
-     * - 仕様のファイルから除くのは、設定の `plugin_dirs` の下だけ。
-     * - ホームのディレクトリの下（`~/.hozo/plugins`）は、探さない（未決: #732）。
-     *
-     * @adr.context 語彙 `cli` の `@cli.env` は、環境変数の値を、入力のフィールドにする。コーパス（`cli/tests/corpus/`）は、
-     *   リポジトリの `plugins/` を、環境変数 `HOZO_PLUGIN_PATH` で受け取る。
-     * @adr.consequence プロジェクトの外に入れたプラグインの語彙と、トランスパイラを、設定に置き場を書かずに、使える。
-     *   環境変数のディレクトリの下のマニフェストの診断は、パスが、環境変数に書いたとおりの綴りで始まる。
-     *   環境変数のディレクトリが、作業ディレクトリの下にあって、設定の `sources` が、その下の語彙のファイルに合えば、
-     *   そのファイルは、語彙としても、仕様としても読まれる。
-     * @adr.alternative コーパスの設定に、`plugin_dirs` で、リポジトリの `plugins/` を書く: コーパスを、別の場所に写すテストで、
-     *   相対パスが、変わる
-     */
-    @adr.proposed
-    CLI_ADR16;
-
-    /**
      * 型の置き場の規則（`CFG_REQ15`）に要る、語彙の持ち主の置き場は、`hozoc` が、持ち主の `hozo.toml` と、マニフェストを読んで、
      * 作る（葉 `hozo.cli.owners`）。
      *
@@ -103,6 +24,7 @@ namespace hozo.decisions.hozoc {
 
     /**
      * コマンドラインは、プラグインの WASM を、クレート `wasmtime` で動かし、WASI preview 1 の口は、クレート `wasmtime-wasi` で渡す。
+     * ただし、`poll_oneoff` だけはコマンドラインが自前で実装し、待たずに頼まれた出来事のすべてを起きたものとして返す。
      *
      * - 機械語は、`hozo.language.PluginProtocol.Execution` のキャッシュの置き場の、WASM の中身ごとのディレクトリに、ファイルで保存する。
      *   ファイルの名前に、`wasmtime` の版を入れる。
@@ -117,42 +39,36 @@ namespace hozo.decisions.hozoc {
      *   | `http`（要求 277 KB） | 2.4 秒 | 0.13 秒 | 1.5 秒 |
      *
      *   保存した機械語の読み込みは、1 ミリ秒より短い。
+     *   また、`hozo.language.PluginProtocol.Execution` はプラグインの `sleep` を待たせないが、`wasmtime-wasi` 52 の `poll_oneoff` は時計の出来事を本当に待ち、待たない設定を持たない。
      * @adr.consequence WASM の中身が変わった後の、最初の実行は、プラグインごとに数秒かかる。機械語のファイルは、プラグイン一つで
      *   12〜17 MB。依存するクレートが、百を超えて増え、`cli/` のビルドが長くなる。保存した機械語は、検証されずに動くので、
      *   キャッシュの置き場に書ける人は、`hozoc` の権限でコードを動かせる。
+     *   自前実装する `poll_oneoff`（WASI preview 1 の `subscription` と `event`）はコマンドラインが保守し、プラグインが標準入力の読み込みを待つと読めるものがなくてもすぐ返る。
      * @adr.alternative インタプリタの `wasmi` で動かす: 依存は少なく、初回のコンパイルもないが、実行のたびに、約 10 倍の時間がかかる
      * @adr.alternative WASI の口を、自分で書く: 依存は減るが、Go の処理系が使う口の意味を、自分で保つことになる
+     * @adr.alternative `wasmtime-wasi` の `poll_oneoff` をそのまま使う: プラグインの `sleep` が本当に待つ
      */
     @adr.accepted
     CLI_ADR18;
 
     /**
-     * WASI preview 1 の口のうち、`poll_oneoff` だけは、コマンドラインが書く: 待たずに、頼まれた出来事のすべてを、起きたものとして返す。
-     *
-     * @adr.context `hozo.language.PluginProtocol.Execution` は、プラグインの `sleep` を待たせない。クレート `wasmtime-wasi` 52 の
-     *   `poll_oneoff` は、時計の出来事を、本当に待ち、待たない設定を持たない。決定 CLI_ADR18 は、WASI の口を、`wasmtime-wasi` で渡す。
-     * @adr.consequence `poll_oneoff` の、頼みと出来事の並び（WASI preview 1 の `subscription` と `event`）を、コマンドラインが保つ。
-     *   プラグインが、標準入力の読み込みを待つと、読めるものがなくても、すぐ返る。
-     * @adr.alternative `wasmtime-wasi` の `poll_oneoff` を使う: プラグインの `sleep` が、本当に待つ
-     */
-    @adr.proposed
-    CLI_ADR19;
-
-    /**
-     * `hozoc build` は、設定と仕様の診断に error がなければ、プラグインに頼み、返ったファイルを、最後にまとめて書く。`--no-emit` は、
-     * 終わり方の分類のケースの一つで、その書き出しだけがない。
+     * `hozoc build` は、設定と仕様の診断に error がなければ、プラグインに頼み、返ったファイルを、最後にまとめて書く。
+     * `--no-emit`・`--dry-run`・名前空間の引数による終わり方の違いは、すべて終わり方の分類 `Verdict` のケースで表す。
      *
      * ```
      * val result = transpiled(...);   // 診断と、ファイルの一覧。--no-emit を、知らない
-     * match (result と --no-emit の組 by 終わり方) {
+     * match (result と --no-emit・--dry-run・名前空間引数の組 by 終わり方) {
      *   Misconfigured => 診断を出す;              // 設定か、マニフェストに、error がある
      *   Failed        => 診断を出す;              // 仕様か、プラグインの診断に、error がある
+     *   Unknown       => 終了コード 64;           // 出力を選ばない名前空間引数がある
      *   Checked       => warning を出す;          // error がなく、--no-emit
-     *   Emitted       => ファイルを書き、warning を出す;   // error がなく、--no-emit でない
+     *   Previewed     => 書き出し予定と warning を出す; // error がなく、--dry-run
+     *   Emitted       => ファイルを書き、warning を出す; // error がなく、書き出す
      * }
      * ```
      *
-     * - `--no-emit` を見るのは、分類 `Verdict` の述語だけ。
+     * - `--no-emit`・`--dry-run` を見るのは、分類 `Verdict` の述語だけ。
+     * - 名前空間の引数は書いて消す出力を選ぶだけで、診断（選ばない出力のファイルパス誤りや `CFG_REQ1` を含む）とプラグイン起因の例外は、選ばない出力のものも出す。
      * - `transpiled` は、コマンドラインの配線。ツールの op を、順に呼ぶ: `apps/transpile` で要求を組み立て、`hozo.plugin_host.ask` で、
      *   語彙のプラグインの検査（`read`）と、トランスパイラの出力（`emit`）を頼み、`apps/transpile` で応答のファイルを確かめる。
      * - `hozo.plugin_host.ask` の例外（`Crashed`、`MalformedOutput`）は、そのまま投げる: 終了コードは 70
@@ -161,25 +77,15 @@ namespace hozo.decisions.hozoc {
      * @adr.context プラグインは、ファイルを書かず、応答で返す（`hozo.language.PluginProtocol.RequestsAndResponseShape`）。書くのは、
      *   本体だけ（`hozo.language.PluginProtocol.Trust`）。`--no-emit` も、プラグインに同じことを頼む
      *   （`hozo.language.PluginProtocol.Execution`）。ツールの op を呼ぶのは、コマンドライン（決定 REPO_ADR140）。
-     * @adr.consequence `--no-emit` の有無で、診断は変わらない。error のある実行は、ファイルを一つも書かない。
+     *   旧実装 `hozoc-old`（`main/spec/cli.hozo`）は名前空間引数で選ばない出力のファイルパス誤りや重なり（`CFG_REQ1`）を見なかった。
+     * @adr.consequence `--no-emit`・`--dry-run`・名前空間引数の有無で、同じ仕様の診断は変わらない。error のある実行は、ファイルを一つも書かない。
      * @adr.alternative `read` だけを、先に `--no-emit` につなぐ: `emit` がそろうまで、`--no-emit` が、トランスパイラの診断を出さない
      * @adr.alternative `--no-emit` のとき、ファイルの一覧を空にして返す: プラグインに頼む所が、フラグを知る
-     * @adr.alternative ケースを増やさず、error のないケース一つの先で `--no-emit` を見て分ける: 振る舞いの違いが、分類に現れない
+     * @adr.alternative ケースを増やさず、error のないケース一つの先でフラグを見て分ける: 振る舞いの違いが、分類に現れない
+     * @adr.alternative 名前空間引数で選ばない出力の誤りを見ない: 応答のファイルを集めるツールが、選んだ出力を知る必要がある
      */
     @adr.accepted
     CLI_ADR20;
-
-    /**
-     * 名前空間の引数と、フラグ `--dry-run` も、終わり方の分類 `Verdict` のケースにする: 出力を選ばない引数は `Unknown`、
-     * `--dry-run` は `Previewed`。引数は、書いて消す出力を選ぶだけで、診断と、プラグインのせいの例外は、選ばない出力のものも、出す。
-     *
-     * @adr.context 今の実装 `hozoc-old` は、選ばない出力の、ファイルのパスの誤りと、重なり（`CFG_REQ1`）を、見ない
-     *   （`main/spec/cli.hozo`）。
-     * @adr.consequence 引数を付けても、付けなくても、同じ仕様は、同じ診断になる。`--no-emit` と同じ。
-     * @adr.alternative 今の実装と同じに、選ばない出力の誤りを見ない: 応答のファイルを集めるツールが、選んだ出力を知る
-     */
-    @adr.proposed
-    CLI_ADR22;
 
     /**
      * `hozoc coverage-analyze --coverage <ファイル>` は、`build` と同じ流れで、診断と、ファイルの一覧を得て、求めるテストが
@@ -203,7 +109,7 @@ namespace hozo.decisions.hozoc {
      * - 求めるテストの取り出しと、突き合わせは、ツール `apps/coverage`（名前空間 `hozo.coverage`）の op。
      * - ファイルを読むのは、コマンドラインの `read`。カバレッジのファイルは、絶対パスでも渡せ、UTF-8 でなければ、診断
      *   `TESTS_REQ3`: 状態 `hozo.cli.files` の今の読み方（相対パス、UTF-8）に、足す。
-     * - リクエスト `coverage` の送り方は、決定案 PLUGINHOST_ADR3（承認待ち）が言う: `ask` とは別の入口 `hozo.plugin_host.covered`。
+     * - リクエスト `coverage` の送り方は、決定 PLUGINHOST_ADR1 が言う: `ask` とは別の入口 `hozo.plugin_host.covered`。
      *   マニフェストの `[coverage] enabled` は、`apps/config` が、起動できるプラグイン（`Launchable`）に持たせる。
      * - 終わり方は、`build` の分類 `Verdict` とは別の分類にする: 対象が、違う（`--no-emit` も、`--dry-run` も、引数も、ない）。
      *
@@ -211,9 +117,7 @@ namespace hozo.decisions.hozoc {
      *   `confirmTests`、`plugins/language/spec/diagnostics.hozo`）。このコマンドは、作り直しの段 3（決定 REPO_ADR152 の `hozoc tests`）。ツールの置き場
      *   `apps/coverage` と、呼び出しの向き（`cli/` から `apps/`）は、決定 REPO_ADR140。OS に触れるのは、コマンドラインだけ
      *   （決定 REPO_ADR166）。
-     * @adr.consequence サンプルのテストは、今の実装に `hozoc tests --coverage <ファイル> --format=json` を走らせる。作り直した
-     *   `hozoc` に当てるには、コマンドの名前を替え、表示の形式 json も要る
-     *   （決定 CLI_ADR9 は、text だけ）。その扱いは、この決定に含めない。
+     * @adr.consequence サンプルのテストは `hozoc coverage-analyze --coverage <ファイル> --format=json` で突き合わせる（表示形式の対応は `CLI_REQ27`）。
      * @adr.alternative `build` の分類 `Verdict` に、ケースを足す: このコマンドにない `Unknown`、`Checked`、`Previewed`、`Emitted` が、
      *   このコマンドの分岐にも並ぶ
      */

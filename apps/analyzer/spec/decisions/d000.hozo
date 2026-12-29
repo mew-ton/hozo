@@ -6,149 +6,37 @@ namespace hozo.decisions.analyzer {
   /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定 */
   export classify Decision000 of never {
     /**
-     * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
-     * 診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
+     * IR 生成の仕様（`apps/analyzer/spec/analyzer.hozo`）には段の境・外に見せる op・誤り型・規則分類・診断順序だけを置き、
+     * 字句走査・再帰構文解析・AST（宣言の木）・名前索引の内部構造は `ambient` 型と Rust の葉へ委ねる。
      *
-     * - 構文の決まりの持ち主は、`plugins/language/spec/grammar.hozo`。
-     * - 診断のコードは、今の実装と同じ、分野のコード（`SYN_REQ3` など）。
+     * - **段と `ambient` 型**: 解析の段（字句/名前空間切り出し・宣言の頭・配線本体・名前索引）の間を流れる値と宣言の木（`Tree`）は `ambient` 型とする。中の形と構文解析・名前探索の手続きは Rust 実装が持つ。
+     * - **構文誤りの扱い**: 構文誤りは仕様の例外にせず、段の結果へ集めて葉から `Mistakes` として取り出す。
+     * - **名前の誤り**: 葉が作った索引（`Names`）に対し、問いごとの判定の葉で検出する。
      *
-     * @adr.context 作り直す hozoc の、IR 生成のツールの、最初の op の形を、決める必要があった。受け入れのハーネスの、規則ごとの
-     *   テスト（決定 REPO_ADR139）は、診断を、ファイル、行、重さ、エラーコードの組で比べる（決定 REPO_ADR152）。ツールは、
-     *   ファイルに触れない（決定 REPO_ADR166）。
-     * @adr.consequence 規則ごとのテストの例の注釈（今のエラーコード）を、書き換えずに、当てられる。構文の誤りがあっても、op は、
-     *   正常に終わる: 誤りがあったかは、呼ぶ側が、診断を見て決める。
-     * @adr.alternative 構文の誤りを、例外にする: 一つの呼び出しが、見つけた誤りを、すべて返す形にならず、呼ぶ側が、ファイルごとに
-     *   呼んで、例外を受けることになる
-     * @adr.alternative 作り直す hozoc の持ち主の接頭語で、新しいエラーコードを振る（例: `ANALYZER_REQ1`）: 規則ごとのテストの例と、
-     *   文書が名指しするコードを、すべて書き換えることになる
-     */
-    @adr.proposed
-    ANALYZER_ADR1;
-
-    /**
-     * IR 生成のツールの仕様（`apps/analyzer/spec/analyzer.hozo`）は、配線と葉を、次の線で分ける。この線は、ツールに後から足す段
-     * （型の検査、IR を作る段）にも使う。
-     *
-     * | 置き場 | 置くもの |
-     * |---|---|
-     * | 配線と、仕様の型 | 段の境と、段の間を流れる値の型。外に見せる値（`export` の op の引数と戻り値）。誤りの型と、規則の分類と、どの判定の葉が、どの規則の誤りを返すか。誤りを、診断（重さ、コード、位置）にすること。診断を並べる順。段の結果の場合分け |
-     * | 葉（Rust の実装） | 字句を一つずつ読む位置の操作と、先読み。再帰と繰り返しのある読み（型の式、デコレータの適用、配線の本体の入れ子）。字句の役目の問い（予約語か、名前か、範囲の境目か、宣言の種類）。宣言の表と、名前空間の索引。名前の探し方。性能の工夫。メッセージの文 |
-     *
-     * - **段は、三つと、名前の段。** 仕様のファイルと、語彙のファイルと、別のプロジェクトのファイルを、それぞれ、三つの段で読み、合わせて、名前の段で読む。
-     *
-     *   | 段 | 葉 | 結果（`ambient` の型） | 読むもの |
-     *   |---|---|---|---|
-     *   | 1 | `scoped` | `Scoped` | ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントの中のタグを確かめる |
-     *   | 2 | `headed` | `Headed` | 宣言ごとに、説明のコメントの中のタグ、宣言の頭、model、union、classify の本体の要素を読み、配線の本体のない木と、宣言の表にする |
-     *   | 3 | `wired` | `Wired` | 段 2 が木にした宣言の、配線の本体（op、例外、`decorator fn` の本体）を読み、木に入れる |
-     *   | 名前 | `indexed` | `Names` | 宣言の頭の木と、宣言の表と、名前空間のブロックから、名前の索引を作る。配線の本体の中の名前は、読まない |
-     *
-     * - **段の間を流れる値と、宣言の木は、`ambient` の型**（`plugins/language/spec/types.hozo`「ambient の型」）: `Scoped`、`Headed`、`Wired`、
-     *   `Names`、`export` の `Tree`。中の形（字句の並び、範囲、宣言の木の型）は、葉の実装が持つ。`ambient` の型は、model のフィールドに
-     *   書けない（TYPE_REQ24）ので、段の結果から値を取り出すのは、葉（`mistakes`、`treesOf`）。
-     * - **構文の誤りは、例外にせず、段の結果に入れる。** 段 3 の結果は、前の段の結果を含み、葉 `mistakes` が、三つの段の誤りを、
-     *   段ごとのフィールドを持つ model `Mistakes`（`scopes`、`heads`、`bodies`）で返す。
-     * - **名前の誤りの問い**（同じ名前、核の型と形の名前、語彙の名前空間、似た名前、宣言の中の名前の重なり、見つからない名前、
-     *   曖昧な名前）は、問いごとの判定の葉が、葉 `indexed` の作った索引（`Names`）を読んで返す。
-     * - **宣言の木の形**（`plugins/language/spec/grammar.hozo` の生成規則の写し方）の持ち主は、`ambient` の型 `Tree` を実装する Rust の型。仕様は、
-     *   op `trees` の振る舞い（並び、範囲、誤りのある単位が木から欠けること、文と式の読み方）を、要求 ANALYZER_REQ8、
-     *   ANALYZER_REQ13〜ANALYZER_REQ15 で言う。
-     * - **宣言の表に入る宣言**は、宣言の頭の、名前までが読めた宣言（`bind` を除く）。名前の後ろの頭や、修飾や、本体に誤りがあっても、
-     *   入る（要求 ANALYZER_REQ5）。宣言の頭は、名前までを読んでから、その後ろを読み、名前までに誤りがあれば、その宣言の診断は、
-     *   その誤り（要求 ANALYZER_REQ4）。
-     *
-     * @adr.context 仕様は、字句の役目（分類 `Role`、`Word`、`Boundary`、`Kind`）、読んでいる位置（型 `Cursor`、`Step`、`Chunk`）、
-     *   字句一つを確かめる配線（`colon`、`bracketOpen` など）、宣言の木の約 70 の型まで書いていて、3,500 行を超え、配線と葉が約 140、
-     *   型が約 90 あった。字句の順序の違反は、仕様の例外（`OutOfOrder`、`Unreadable`、`OutOfRange`。仕様の model `Unreadable`、`OutOfRange` とは別の宣言）で、名前が `confined` で始まる配線が
-     *   受けて、診断にしていた。
-     *   仕様が、プログラムの細部まで写すと、仕様が、実装と同じ量になり、設計として読む価値がなくなる。決定 LANG_ADR456 で、仕様が中を
-     *   知らない型（`ambient` の型）を、op の引数と戻り値に書けるようになった。
-     * @adr.consequence 字句の順序が、生成規則のとおりかは、仕様からは読めず、葉の実装と、要求ごとのテスト（`apps/analyzer/tests/requirements.rs`）が
-     *   持つ。要求 ANALYZER_REQ7、ANALYZER_REQ9〜ANALYZER_REQ12（宣言の木の型と、生成規則の対応の表）は、欠番。宣言の木の型を、
-     *   ほかのクレートが使うときは、クレート `hozo_analyzer` の、人が書いた型を使う。
-     * @adr.alternative 構文の誤りを、例外のまま、段の配線が受ける: 一つの例外は、一つの誤りで、段の葉一つが、すべての単位の誤りを
-     *   返せない。受ける配線が、閉じ込める単位の数だけ要る
-     * @adr.alternative 段の間を流れる値を、フィールドのない model にする: model は、JSON に書き出せる値で、基底が、読み書きと、
-     *   確かめる口を出す。中身を持つ値を、中身のない型で言うことになる
-     * @adr.alternative 宣言の木の型を、仕様に残す: 木の型は、生成規則の写しで、約 70 の型と、それを説明する要求の表が、
-     *   `plugins/language/spec/grammar.hozo` と同じことを、もう一度言う
-     * @adr.alternative 段ごとに、誤りを取り出す葉を置く（例: 段 1 の結果を受け取る `scopedMistakes`）: 配線は、`ambient` の値と、
-     *   診断の並びを、一緒に返せない（`ambient` の型は、model のフィールドに書けない）ので、op `parse` が、二つのファイルの並びの、
-     *   三つの段の結果を、すべて持つことになる
-     * @adr.alternative ファイルを受け取り、木と診断を返す葉一つにする: どの段が、どの誤りを返すかと、名前の段が、どの値を読むかが、
-     *   仕様から読めない
+     * @adr.context 当初は字句種別・カーソル・字句単位の配線・AST の約 70 型まで仕様に書いた結果、3,500 行・配線と葉約 140・型約 90 に膨張し、設計として読む価値を失っていた。決定 LANG_ADR456 で仕様が中身を知らない `ambient` 型を op の入出力に書けるようになった。
+     * @adr.consequence 生成規則の細部と AST の型定義は仕様からは読めず、Rust 実装と要求テスト（`apps/analyzer/tests/requirements.rs`）が正本になる。他クレートが AST を使う場合は `hozo_analyzer` の手書き型を使う。
+     * @adr.alternative 宣言の木の約 70 型を仕様に残す: `plugins/language/spec/grammar.hozo` の生成規則を二重に書き写すことになり肥大化する
+     * @adr.alternative 構文誤りを仕様の例外のまま段の配線で受ける: 1 例外 = 1 誤りのため 1 つの葉から複数単位の誤りを返せず、閉じ込め単位ごとに配線が増える
+     * @adr.alternative 段の間の値を空の `model` にする: JSON 出力・検証口が生成され、実体を持つ不透明な値を空の値として偽ることになる
+     * @adr.alternative ファイルから木と診断を返す葉 1 つにまとめる: どの段がどの誤りを出し、名前解決がどの値を読むかが仕様から見えなくなる
      */
     @adr.proposed
     ANALYZER_ADR16;
 
     /**
-     * IR 生成のツールの仕様（`apps/analyzer/spec/analyzer.hozo`）は、誤りを一つの model にし、規則をその分類にして、判定の葉が出しうる
-     * 規則を、判定の戻り値の型で言う。
+     * 解析の誤りは単一の model `ParseError` に統一し、規則をその分類 `Rule` として、判定の葉が出しうる規則を戻り値の絞り込み型
+     * （例: `list<ParseError on Rule.SYN_REQ3>`）で宣言する。
      *
-     * - **誤りは、model `ParseError` 一つ**（エラーコード、ファイルのパス、位置の字句、メッセージ）。どの段のどの判定の誤りも、
-     *   この型で返す。
-     * - **規則は、`ParseError` の値の分類 `Rule`。** ケース名がエラーコード（`SYN_REQ3`、`RES_REQ6` など）で、ケースの中身は、誤りの
-     *   コードがそのケース名かを見る、人が書く述語。
-     * - **判定の葉は、名前を `valid` で始め、見つけた誤りを、出しうる規則で絞り込んだ並びで返す**（`plugins/language/spec/types.hozo` の
-     *   絞り込み型）。誤りがなければ、空の並び。
+     * - 構文の段の葉は判定の葉への依存を `calls` で宣言し（決定 LANG_ADR444）、判定の葉は誤り判定だけを担う。
+     * - 名前解決の段は配線とし、索引 `Names` に対して問いごとの判定の葉を呼ぶ。
+     * - 誤りから診断への変換は単一の配線 `diagnostic` に集約する。
      *
-     *   | 段 | 判定の葉 | 戻り値 |
-     *   |---|---|---|
-     *   | 1 | `validScope` | `list<ParseError on Rule.SYN_REQ3>` |
-     *   | 2、3 | `validHead`、`validBody` | `list<ParseError on Rule.SYN_REQ3 \| Rule.LIT_REQ1>` |
-     *   | 名前 | 問いごとに一つ（`validUnique` など） | 問いの規則一つで絞り込んだ並び（`list<ParseError on Rule.RES_REQ6>` など） |
-     *
-     * - **構文の段の判定の葉は、誤りを閉じ込める単位（要求 ANALYZER_REQ4）一つを受け取る。** 受け取る単位は、`ambient` の型 `Code`
-     *   （単位の字句と、ファイルのパスと、単位の種類）で、作るのは段の葉。段の葉は、判定の葉への依存を `calls` で宣言する（`calls` の op。
-     *   決定 LANG_ADR444）。判定の葉は、読んだもの（宣言の木など）を返さない。
-     * - **名前の段は、配線。** 葉 `indexed` が、宣言の表と、名前空間の索引を、`ambient` の型 `Names` にして一度作り、問いごとの判定の
-     *   葉が、それを読む。木に書いた名前を解決するのは、葉 `resolved`。
-     * - **判定の葉は、誤りの判定だけ。** 字句に分ける、宣言の木を作る、宣言の表を作る、名前を探す、のような、判定でない手続きは、
-     *   葉の中身で、仕様に宣言しない。
-     * - **誤りを診断にするのは、配線 `diagnostic` 一つ。** コードは、誤りのコード。重さは、どれも error。
-     *
-     * ```hozo
-     * namespace hozo.analyzer {
-     *   model ParseError {
-     *     code: string;
-     *     file: string;
-     *     at: Token;
-     *     message: string;
-     *   }
-     *   classify Rule of ParseError {
-     *     SYN_REQ3;
-     *     RES_REQ6;
-     *   }
-     *   ambient scalar Code;
-     *   ambient scalar Scoped;
-     *   fn validScope(code: Code): list<ParseError on Rule.SYN_REQ3>;
-     *   fn scoped(files: hozo.common.SourceFile[]): Scoped calls validScope;
-     *   ambient scalar Names;
-     *   fn validUnique(names: Names): list<ParseError on Rule.RES_REQ6>;
-     * }
-     * ```
-     *
-     * @adr.context それまでの仕様は、段の葉を本体のない葉にし、構文の誤りを、種類ごとの model（`Misplaced`、`Unreadable`、
-     *   `OutOfRange`）と、それをアームに持つ union と、その分類で返していた。名前の段は、葉 `linked` 一つが、すべての問いを中で判断し、
-     *   問いごとのフィールドを持つ model `Linked` で返していた。どの誤りがどのコードの診断になるかは、診断にする配線の中の文字列
-     *   （`code: "SYN_REQ3"`）と、`Linked` のフィールドとコードの対応表にあり、どの判定がどの規則の誤りを出すかは、名前の段では
-     *   宣言から読めなかった。
-     * @adr.consequence 判定の葉のシグネチャだけで、出しうる規則が読める。誤りの型が一つになり、種類ごとの model と、判定の結果の
-     *   union と分類（`ScopeError`、`CodeError`、`SyntaxError` と、その分類）と、`Named`、`Linked`、`Coded` は、なくなる。
-     *   絞り込みは、検査のための情報で、生成する Rust の型は `ParseError` のままなので、判定の葉が、絞り込みに
-     *   ない規則の誤りを返しても、コンパイルエラーにはならず、葉の単体テストが見張る。名前の段の問いは、判定の葉ごとに、索引
-     *   `Names` を読み直す。
-     * @adr.alternative 誤りの種類ごとに model を置き、判定の結果を、その model をアームに持つ union と分類で返す: 分類のケースは型で
-     *   分かれるので、規則の数だけ model とアームとケースが要る。誤りのないことのアームも要る
-     * @adr.alternative 規則を、エラーコードの `scalar` の分類にする: 絞り込み型は、分類の対象の型にしか付けられない（TYPE_REQ12）ので、
-     *   誤りの model を、規則で絞り込めない。リテラルのケース（`as "SYN_REQ3"`）も、閉じた型でない `scalar` には書けない（CLS_REQ6）
-     * @adr.alternative 判定の葉が、誤りを例外で投げる（例: `fn validHead(code: Code): void throws OutOfOrder, Unreadable;`）:
-     *   `calls` の op の例外は、呼ぶ先の例外の和で、中で受けた例外も入る（決定 LANG_ADR444）ので、段の葉と、それを呼ぶ op `parse` などの
-     *   例外に、外へ出ない誤りが並ぶ。一つの例外は一つの誤りで、名前の段の問いは、誤りを幾つも返す
-     * @adr.alternative 名前の段を、葉一つのままにし、問いごとのフィールドの型を絞り込む（`duplicates: list<ParseError on Rule.RES_REQ6>`）:
-     *   どの問いが、どの規則を出すかは読めるが、問いが、宣言に名前を持たない
-     * @adr.alternative 判定の葉が、誤りのあるときだけ値を返す（例: `fn validHead(code: Code): ParseError?;`）: 構文の段では、単位
-     *   一つの誤りは一つまでだが、名前の段の問いは、誤りを幾つも返す。並びにそろえれば、診断にする配線は、どの判定の結果も同じに集められる
+     * @adr.context 誤りの種類ごとに model・union・分類を分けていた構成では規則数に比例して型が増え、また名前解決を単一の葉に閉じ込めるとどの判定がどの規則を出すかを仕様の宣言から読めなかった。
+     * @adr.consequence 判定の葉のシグネチャだけで出しうる規則が読め、誤り関連の中間型（union/分類群）が不要になる。一方、絞り込みは仕様検査上の情報であり生成される Rust 型は `ParseError` のままのため、宣言外の規則を返さない保証は葉の単体テストで監視する。
+     * @adr.alternative 誤りの種類ごとに model と union・分類を置く: 規則の数だけ型・アーム・ケースと「誤りなし」アームが増殖する
+     * @adr.alternative 規則をエラーコード `scalar` の分類にする: 絞り込み型は分類の対象型にしか付けられず（TYPE_REQ12）、閉じた型でない `scalar` にリテラルケースも書けない（CLS_REQ6）
+     * @adr.alternative 判定の葉が誤りを例外で投げる: `calls` は内部で受けた例外も外へ合算する（決定 LANG_ADR444）ため内部誤りが公開 op に漏れ、複数誤りも返せない
+     * @adr.alternative 構文の判定だけ `ParseError?` にする: 複数誤りを返す名前解決の判定と戻り値の形が揃わず、集約配線が分かれる
      */
     @adr.proposed
     ANALYZER_ADR17;

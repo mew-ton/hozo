@@ -61,7 +61,7 @@ pub trait Requirements {
     /// - 重要度、コード、位置、メッセージが、すべて同じ診断は、最初の一つだけ残す。
     /// 指している設計: hozo.plugin_host.readFindings、hozo.plugin_host.emitFindings、hozo.plugin_host.distinct
     fn pluginhost_req5(&self, t: &mut hozo_runtime::testing::Suite);
-    /// pluginhost_req6 は、要求 hozo.plugin_host.Requirement.PLUGINHOST_REQ6: op `covered` は、リクエスト `coverage` を、`Query` の並びの順に、一つずつ送る（決定 PLUGINHOST_ADR3）。
+    /// pluginhost_req6 は、要求 hozo.plugin_host.Requirement.PLUGINHOST_REQ6: op `covered` は、リクエスト `coverage` を、`Query` の並びの順に、一つずつ送る（決定 PLUGINHOST_ADR1）。
     ///
     /// 終わり方の扱いは、`Requirement.PLUGINHOST_REQ3`。`Covered.answers` は、終了コード 0 の応答で、並びは、送った順。
     /// 指している設計: hozo.plugin_host.coverageRequest、hozo.plugin_host.replied、hozo.plugin_host.covered

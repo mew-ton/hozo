@@ -27,7 +27,7 @@ namespace hozo.config {
      *
      * テーブル `hozo` か、その鍵 `sources` がなければ、`sources` は、既定の値（`Requirement.CONFIG_REQ1`）。
      *
-     * `/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返し、その glob は、
+     * `/` で始まる glob（絶対パス）は、拒否する: glob ごとに、診断（`CFG_REQ3`）を一つ返し、その glob は、
      * `sources` に入れない。残りが空でも、既定の値には、しない。
      */
     CONFIG_REQ2;
@@ -49,8 +49,8 @@ namespace hozo.config {
      *
      * - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
      * - 設定のファイルがないときと、TOML として読めないときも、空。
-     * - `plugin_dirs` の要素は、プロジェクトのルートからの相対パス。`/` で始まる要素（絶対パス）は、拒否する（決定
-     *   CONFIG_ADR13）: 要素ごとに、診断（`CFG_REQ3`）を一つ返し、その要素は、`Loaded.pluginDirs` に入れない。
+     * - `plugin_dirs` の要素は、プロジェクトのルートからの相対パス。`/` で始まる要素（絶対パス）は、拒否する:
+     *   要素ごとに、診断（`CFG_REQ3`）を一つ返し、その要素は、`Loaded.pluginDirs` に入れない。
      * - `plugin_dirs` の要素は、パスの綴りを畳む: `/` で分けた要素のうち、空のものと `.` を落とし、
      *   `<名前>/..` を消す。頭の `..` は、残す。要素が残らなければ、`.`。`./plugins/`、`sub/../plugins` は、どちらも
      *   `plugins`。
@@ -127,7 +127,7 @@ namespace hozo.config {
      *
      * - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["shared/*.hozo", 1]`）。
      * - 設定のファイルがないときと、TOML として読めないときも、空。
-     * - `/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返し、その glob は、
+     * - `/` で始まる glob（絶対パス）は、拒否する: glob ごとに、診断（`CFG_REQ3`）を一つ返し、その glob は、
      *   `Loaded.imports` に入れない。
      */
     CONFIG_REQ13;
@@ -181,10 +181,10 @@ namespace hozo.config {
      * - 単位に書ける鍵と、値の型: `namespace` と `out` は、文字列。`transpilers` と `in` は、文字列の配列。`options` は、テーブルで、
      *   鍵ごとの値も、テーブル。
      * - 値の型が違う鍵と、ほかの鍵は、拒否する: 鍵ごとに、診断（`CFG_REQ3`）を一つ返す。
-     * - `in` の、`/` で始まる glob（絶対パス）は、拒否する（決定 CONFIG_ADR13）: glob ごとに、診断（`CFG_REQ3`）を一つ返す。
+     * - `in` の、`/` で始まる glob（絶対パス）は、拒否する: glob ごとに、診断（`CFG_REQ3`）を一つ返す（その glob だけ落とすと対象が広がるため単位ごと使わない）。
      * - `options` のテーブルの中（入れ子のテーブルと、配列の中も）に、JSON に写せない値（日時と、`inf`、`nan`）があれば、値の型が違う。
      * - `options` の鍵（トランスパイラの名前）と、その値が、`Unit.options` になる。
-     * - 拒否した鍵のある単位も、`units` に入れる（決定 CONFIG_ADR14）: 拒否した鍵の名前は、`Unit.rejected`。その鍵の値は、
+     * - 拒否した鍵のある単位も、`units` に入れる: 拒否した鍵の名前は、`Unit.rejected`。その鍵の値は、
      *   鍵がないときと同じ（空）。
      * - `Unit.index` は、1 からの番号。
      * - 設定のファイルがないときと、TOML として読めないときは、空。
