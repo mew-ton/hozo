@@ -15,8 +15,12 @@ jobs:
         with:
           go-version-file: main/go.mod
           cache-dependency-path: "**/go.sum"
-      # tests/ が hozoc をビルドする
+      # tests/ が hozoc をビルドし、rustbase のテストがカバレッジを取る
       - uses: Swatinem/rust-cache@v2
+      - run: rustup component add llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.9.4
       - run: make plugins
       - run: make test-go
   rust:
