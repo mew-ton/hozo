@@ -1,4 +1,4 @@
-//! op `trees` が返す木のテスト。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
+//! op `trees` が返す木のテスト。
 
 use super::*;
 
