@@ -12,7 +12,7 @@
 //! - 通すエラーコードの注釈のうち、まだ返らないものの一覧は、`PENDING`。一覧の注釈は、比べる前に、注釈の側から外す。
 //!   一覧の組が、どれも、例の注釈にあることは、`pending_annotations_exist` が確かめる。
 //! - 通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、`ok_examples_have_no_diagnostics` が、診断を一つも
-//!   返さないことで確かめる（決定 REPO_ADR181）。
+//!   返さないことで確かめる。
 //! - `passing_codes_match_in_every_rule` と `ok_examples_have_no_diagnostics` は、`reads_elsewhere` が真の例を外す。
 
 use std::collections::BTreeSet;

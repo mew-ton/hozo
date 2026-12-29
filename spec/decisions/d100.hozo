@@ -135,16 +135,18 @@ namespace hozo.decisions.repo {
      * 作り直す `hozoc` は機能ごとにディレクトリ・Hozo プロジェクト・Rust クレートを分け、ルート直下の単一 Cargo ワークスペースで束ねる。
      *
      * - **トップレベル配置**: コマンドラインは `cli/`（接頭語 `CLI`）、各ツールは `apps/<ツール>/`（`analyzer`、`lint`、`config`、`plugin-host`、`transpile`、`coverage`、`lsp`、`mcp`、`ide`）、ブラウザ画面は用途の異なる二つに分けて `web/sandbox/`（接頭語 `SANDBOX`）と `web/ide/`（接頭語 `WEBIDE`）に置く。呼び出し方向は `cli/` → `apps/`、`apps/ide/` → `web/ide/`。
-     * - **Cargo ワークスペース**: ルート `Cargo.toml` はワークスペース定義のみを持ち、`Cargo.lock` と `target/` を共有する。クレート間は `path` 依存で結び、公開 API（`pub`）以外の参照をコンパイラに止めさせる。
-     * - **機能間の共有型**: 複数ツールが共有する型（ファイル・位置・診断等）は型だけを持つパッケージに置き、型のコードだけを出す単一の Rust クレートを生成して各ツールから参照する（公開プラグインか内部配置かは型の性質で決める）。
+     * - **プロジェクト内構成**: 各ディレクトリが Hozo プロジェクトと Rust クレートのルートを兼ね、`hozo.toml`・`spec/`・`Cargo.toml`・手書き `src/`・生成物 `src/generated/`・`tests/requirements.rs` を同一ディレクトリに置く（詳細は `CONTRIBUTING.md`）。
+     * - **Cargo ワークスペース**: ルート `Cargo.toml` はワークスペース定義のみを持ち、`Cargo.lock` と `target/` を共有する。クレート間は `path` 依存で結び、公開 API（`pub`）以外の参照をコンパイラに止めさせる。ただし生成コード用ランタイム `hozo-runtime`（`plugins/rust/runtime`）はサンプル等から独立して使えるようルート `Cargo.toml` の `exclude` に置き、独自の `Cargo.lock` と空 `[workspace]` を持つ。
+     * - **機能間の共有型**: リポジトリ内ツールだけが使う共有型（ファイル・位置・診断等）は型だけのプロジェクト `apps/common/`（名前空間 `hozo.common`、接頭語 `COMMON`）に置き、各ツールが `[hozo].projects` で参照する。利用者のプロジェクトも読む型（IR 等）は公開プラグイン（`plugins/language`）に置く。
      *
      * @adr.context 旧 `main/` は全機能と 380 超の決定を一つのモジュールに抱えていた。機能ごとにプロジェクトとクレートを分けることで、設計・決定・コンパイル境界を一致させられる。
      *   また、Rust では型が宣言クレートごとに別型になるため、共有型パッケージ自体が単一の型クレートを出力しないと `cli/` でツール間を接続できない。
      *   画面も公開サンドボックス（ブラウザ内 WASM）と手元 IDE（`apps/ide/` 経由のファイル編集）で配布形態と前提が異なるため分ける必要がある。
-     * @adr.consequence ツール単位の責務・ADR 持ち主・依存境界がディレクトリとクレートに一致し、ワークスペース全体を一回のビルドで整合検証できる。
+     * @adr.consequence ツール単位の責務・ADR 持ち主・依存境界がディレクトリとクレートに一致し、ワークスペース全体を一回のビルドで整合検証できる。内部共有型のためにマニフェストや語彙配布は不要で、`apps/common/` も単体で `wasm32-unknown-unknown` にビルドできる。`hozo-runtime` の依存版はルートと `plugins/rust/runtime` の 2 つの `Cargo.lock` で管理する。
      * @adr.alternative 全体を単一クレートにして内部モジュールで分ける: `pub(crate)` で境界が緩み、ディレクトリ・ADR の持ち主分離とも噛み合わない
-     * @adr.alternative クレートごとにワークスペースを分ける: `Cargo.lock` と `target/` が分散し依存バージョンの不整合と重複ビルドが起きる
-     * @adr.alternative 共有型を IR 生成クレートに置く、またはツールごとに別型を作って `cli/` で変換する: 前者は不要な依存を生み、後者は型追加ごとに手書き変換コードが増える
+     * @adr.alternative クレートごとにワークスペースを分ける、または `hozo-runtime` もルートワークスペースに入れる: 前者は本体側の依存とビルドが分散し、後者はサンプルや `hozo-runtime` 単体ビルドがルート `Cargo.lock` に結合する
+     * @adr.alternative 内部共有型を内部プラグイン（`vocabularies`）や公開プラグイン `language` に置く、またはツールごとに別型を作って変換する: 不要なマニフェストや外部配布範囲の拡大、手書き変換コードの増加を招く
+     * @adr.alternative 設計とクレートを別ディレクトリに分ける、または生成物をクレート外（`gen/rust/` 等）に置く: `out` のプロジェクト外出力制限や手書き `lib.rs` の混在が起きる
      * @adr.alternative `web/` を単一画面にして裏の実行系だけ切り替える: 公開サンドボックスとローカル IDE の要求が混ざる
      */
     @adr.accepted
@@ -229,151 +231,6 @@ namespace hozo.decisions.repo {
     REPO_ADR166;
 
     /**
-     * 作り直す hozoc（決定 REPO_ADR139）のツールどうしが使う型のうち、このリポジトリのツールだけが読むものは、型だけのプロジェクト
-     * `apps/common/` に置く。ツールのプロジェクトは、その型を、設定 `[hozo].projects`（`plugins/language/spec/config.hozo`「別の場所の定義」）で読む。
-     *
-     * - `apps/common/` は、名前空間 `hozo.common` に、`export` の型の宣言だけを持つ。op、状態、効果、`read` は、持たない。
-     * - 決定の持ち主の接頭語は `COMMON`。
-     * - 単位（`[[emit]]`）は、型のクレートを出す一つ（決定 REPO_ADR140）。
-     * - 置く型は、読んだ仕様のファイルと、診断と、診断の位置。
-     * - 利用者のプロジェクトも読む型（IR など）は、公開のプラグインに置く（決定 REPO_ADR140）。
-     *
-     * ```hozo
-     * // apps/common/spec/common.hozo
-     * namespace hozo.common {
-     *   export model SourceFile { path: string; content: string; }
-     * }
-     *
-     * // apps/analyzer/spec/analyzer.hozo（apps/analyzer/hozo.toml に projects = ["../common"]）
-     * namespace hozo.analyzer {
-     *   export fn parse(files: hozo.common.SourceFile[]): string[];
-     * }
-     * ```
-     *
-     * @adr.context 決定 REPO_ADR140 は、ツールどうしが使う型をプラグイン（内部か公開か）に置くとし、置き場は型が要るようになったときに決めるとしていた。
-     *   その後、設定 `[hozo].projects` が別のプロジェクトの `export` の宣言を読ませるようになり（決定 LANG_ADR404）、基底 `rust` は相手のプロジェクトの型を相手のクレートのパスで指す（決定 RUST_ADR84）。
-     *   最初に作るツール（コマンドライン、設定、IR 生成）が、仕様のファイルと診断の型を渡し合う必要があった。
-     * @adr.consequence `CONTRIBUTING.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`apps/common/` がある。
-     *   内部の型のための、マニフェストと語彙の配布は要らない。`apps/common/` のクレートも、単体で `wasm32-unknown-unknown` にビルドできる（決定 REPO_ADR166 の決まりがそのまま掛かる）。
-     * @adr.alternative 内部の型を、内部のプラグインに置き、ツールが `[hozo].vocabularies` で読む: デコレータを配らないものに、
-     *   マニフェストが要り、ツールごとに、プラグインの置き場（`plugin_dirs`）と語彙を書くことになる
-     * @adr.alternative 内部の型を、公開のプラグイン `language` に置く: `language` の役目（本体とプラグインの間の約束）が広がり、
-     *   プラグインに関わらない型も、利用者に配ることになる
-     */
-    @adr.amends(Decision100.REPO_ADR140)
-    @adr.proposed
-    REPO_ADR174;
-
-    /**
-     * 作り直す hozoc（決定 REPO_ADR139）のプロジェクト（`cli/` と、`apps/` の下のツールごとのディレクトリ: 決定 REPO_ADR140、REPO_ADR174）は、
-     * 設計と、人が書くコードと、設計からの生成物を、一つのディレクトリに置く。そのディレクトリが、Hozo のプロジェクトのルートで、
-     * Rust のクレートのルート。
-     *
-     * | 置き場 | 中身 | 書くもの |
-     * |---|---|---|
-     * | `hozo.toml` | プロジェクトの設定。`sources` は `spec` の下の `.hozo`。読むプロジェクトは `projects`。単位（`[[emit]]`）は一つで、`out` は `src/generated` | 人 |
-     * | `spec/<ツール>.hozo`、`spec/decisions/` | 設計と、決定の記録 | 人 |
-     * | `Cargo.toml` | クレートの設定 | 人 |
-     * | `src/lib.rs` と、`src/` の下の、ほかのファイル | モジュール `generated` の宣言（`pub mod generated;`。`cargo fmt` が生成物を整形しないように、`#[rustfmt::skip]` を付ける）と、葉、状態の単位、述語の実装 | 人 |
-     * | `src/generated/` | 基底 `rust` と、その相乗りの出力 | `make generate` |
-     * | `tests/requirements.rs` | 要求ごとのテスト: 相乗り `rust-design` が出す口 `Requirements` の実装 | 人 |
-     *
-     * - 名前空間は `hozo.<ツール>`（`hozo.config`）。`apps/` の下のクレートは、パッケージが `hozo-<ツール>`、Rust のパスでの名前
-     *   （`hozo.toml` の `[options.rust]` の `crate`）が `hozo_<ツール>`。
-     * - `cli/` は、パッケージが `hozoc`、名前空間が `hozo.cli`。`[options.rust]` の `crate` は、書かない（`cli/` の出力を、
-     *   ほかのクレートは、指さない）。
-     *
-     * @adr.context 決定 REPO_ADR140 は、ツールごとに一つのディレクトリ・クレートを単一ワークスペースに置くと決めていたが、ディレクトリ内の設計・手書きコード・生成物の配置は決めていなかった。
-     *   基底 `rust` は、出力先がクレートのルートファイルのあるディレクトリ（オプション `source_dir`、既定は `src`）の下にあることを求め（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ20`）、
-     *   出力先より上の `mod` 宣言と `Cargo.toml` は人が書く（同 `Requirement.RUST_REQ2`）。
-     * @adr.consequence ツールを一つ足すときは、この形のディレクトリを `apps/` に作る。workspace の `members`（`apps` の下のすべて）と、
-     *   `make build` の `wasm32-unknown-unknown` へのビルド（決定 REPO_ADR166）は、ディレクトリを作れば、掛かる。プロジェクトを開けば、
-     *   設計と、そこから出たコードと、人のコードが、並んで読める。
-     * @adr.alternative 生成物を、クレートの外（例: `gen/rust/`）に置き、`source_dir` で指す: クレートのルートのファイル（`lib.rs`）が、
-     *   人が書くのに、生成物の置き場にあることになる（サンプル `shop-server` の形。一つの仕様から、二つの言語を出すための形）
-     * @adr.alternative 設計（`hozo.toml` と `spec/`）を、クレートと別のディレクトリに置く: 一つのツールが、二つのディレクトリになり、
-     *   出力先を、プロジェクトのルートの外に書けない（`plugins/language/spec/config.hozo`「形」の `out`）
-     */
-    @adr.proposed
-    REPO_ADR175;
-
-    /**
-     * 段 1（決定 REPO_ADR152）の間、IR 生成のクレート（`apps/analyzer/`）は、規則ごとのテストの例を次のとおり段階的に自分のテスト（`apps/analyzer/tests/`）で確かめる。
-     *
-     * - **落ちる例（`ng_*`）**: テストは通すエラーコードの一覧（`SYN_REQ1` 等）を持ち、一覧にあるコードのディレクトリ（`apps/lint/tests/rules/<コード>/`）のすべての例を読む。比べる前に、一覧にないコードの診断は期待（注釈）からも IR 生成の返り値からも外し、一覧にあるコードについて「ファイル、行、重さ、エラーコード」の組の集合を比べる。IR 生成が出せるコードが増えるたびに一覧へ足す。
-     * - **通る例（`ok_*`）**: 規則のディレクトリ（`plugins/` を除く）のすべての `ok_*` の例について、一覧にあるコードかや重さに依らず診断を一つも返さないことを確かめる。ただし `hozo.toml` の `[hozo]` に `projects` または `imports` を持つ例は、`hozo.analyzer.parse` に他プロジェクト・取り込みファイルを渡さないため対象外とする（#251）。
-     * - 例の置き場は、`apps/lint/tests/rules/`（決定 REPO_ADR152）: 写しを持たず、そこから読む。
-     *
-     * @adr.context 段 1 は構文解析から順に名前・型・規則を足して作るため、リンター完成前にも実装済みエラーコードを既存例で検証できる仕組みが要る。
-     *   また `SYN_REQ3` の一部ファイルは未実装の他コード期待を併せ持つため、一覧外コードを除外しないと構文解析段階で一切テストできない。一方で `ok_*` 全件に誤診断ゼロを要求すれば、一覧外コードの誤検出を通る例で捕まえられる。
-     * @adr.consequence 実装の進捗に応じて既存例を 1 か所のまま段階検証でき、`ok_*` での誤診断（warning 含む）も検知できる。ただし `ng_*` での一覧外コードの誤診断と `projects`/`imports` を持つ `ok_*` はこの段階では対象外。
-     * @adr.alternative IR 生成クレートに専用の構文テスト例を別に書く: 規則テストと二重管理になる
-     * @adr.alternative 別のコードの期待を持つファイルを名前で除外する、または全期待を出せるまで追加を待つ: 構文解析段階の検証が遅れるか対象例が減る
-     * @adr.alternative 通る例で error の重さだけを確かめる: `TestRules` は warning もゼロであることを検証しており、warning だけを見逃す理由がない
-     */
-    @adr.proposed
-    REPO_ADR176;
-
-    /**
-     * 作り直す hozoc（決定 REPO_ADR139）のプロジェクトの生成物（`src/generated/`。決定 REPO_ADR175）は、コミットする。
-     *
-     * - `make generate`（`tools/selfgen`）が、今の実装 `hozoc-old` で、生成し直す。生成し直すプロジェクトの一覧は、`tools/selfgen` の
-     *   `rustProjects`。
-     * - 遅れていないことは、`git diff --exit-code` と、`tests/generated_test.go`（同じ一覧 `rustProjects` を持つ）が確かめる。
-     * - 生成したものがコンパイルできることは、置き換える前には確かめず、`make build` が確かめる。
-     *
-     * @adr.context 自己生成（`tools/selfgen`）は、Go を出すプロジェクト（今の実装と、プラグイン）だけを生成し直し、一時の
-     *   ディレクトリに生成して、コンパイルできると確かめてから、置き換えていた: 生成に使う hozoc が、その置き場を import していて、
-     *   壊れると、生成し直せなくなるため（`CONTRIBUTING.md`「自己生成の手順」）。作り直す hozoc のプロジェクトは、Rust を出し、
-     *   今の実装は、その置き場を import しない。
-     * @adr.consequence ツールを一つ足すときは、`tools/selfgen` と `tests/generated_test.go` の `rustProjects` に足す。生成物の変化は、
-     *   レビューで見える。コンパイルできない生成物も、置き換わる: `make build` で分かり、生成し直せば、戻る。
-     * @adr.alternative 生成物を、コミットせず、ビルドのたびに作る: `cargo build` が、今の実装とプラグインの WASM のビルドに依り、
-     *   生成物の変化が、レビューで見えない
-     * @adr.alternative 自己生成が、置き換える前に、`cargo build` で確かめる: 今の実装は、Rust の置き場を import しないので、
-     *   コンパイルできない生成物を置いても、生成し直せる
-     */
-    @adr.proposed
-    REPO_ADR177;
-
-    /**
-     * クレート `hozo-runtime`（`plugins/rust/runtime`。生成したコードが使う）は、作り直す hozoc の workspace（決定 REPO_ADR140:
-     * ツールごとのクレートを、リポジトリの直下の一つの workspace に入れる）のメンバーにしない。
-     *
-     * - `hozo-runtime` は、自分の `Cargo.lock` と、空の `[workspace]` を持つ。
-     * - workspace のクレートは、`hozo-runtime` を、path の依存で使う。
-     * - リポジトリの直下の `Cargo.toml` は、`exclude` に `plugins/rust/runtime` を書く。
-     *
-     * @adr.context 決定 REPO_ADR140 は、workspace に入れるクレートをツールごとのクレートとし、`hozo-runtime` には触れていなかった。
-     *   `hozo-runtime` は空の `[workspace]` を持つ独立したクレートで、サンプルのクレート（`tests/samples/` の下）が path の依存で使っていた。
-     *   workspace のクレートが path の依存で指すクレートは、`exclude` に書かなければ workspace のメンバーとして扱われる。
-     * @adr.consequence `hozo-runtime` の依存の版は、workspace の `Cargo.lock` と、`hozo-runtime` の `Cargo.lock` の、二つにある。
-     *   サンプルのクレートと、`hozo-runtime` だけのビルドは、リポジトリの直下の `Cargo.toml` に依らない。
-     * @adr.alternative `hozo-runtime` を、workspace のメンバーにする: `hozo-runtime` だけを見る人と、サンプルのクレートが、
-     *   リポジトリの直下の `Cargo.lock` に依る
-     */
-    @adr.amends(Decision100.REPO_ADR140)
-    @adr.proposed
-    REPO_ADR178;
-
-    /**
-     * Hozo のもとの考え（仮説）を「極度に抽象化すれば、あらゆるシステムは関数と配線、状態への読み書き、そして例外の伝播で表現できる」
-     * という整理にする（決定 REPO_ADR36 の仮説の部分を一部直す）。
-     *
-     * @adr.context 決定 REPO_ADR36 は、もとの考え（仮説）を「世の中のシステムは、極端に抽象化すれば、関数の組み合わせで、末端に
-     *   状態への読み書きを持つ」と整理していた。しかし実際の Hozo の言語設計・静的検査・テストハーネス生成では、関数の組み合わせ（配線）と
-     *   状態への読み書き（`read` / `effect`）に加えて、どの操作がどの例外を投げ、呼び出し経路に沿ってどう伝播するか（`throws`、`try`/`catch`、
-     *   入口でのエラー応答と例外の出どころごとの結合テスト）が設計の中核を成している。例外の伝播を基本要素として明示する必要があった。
-     * @adr.consequence `spec/requirements.hozo`「もとの考えと、Hozo が守るもの」および `README.ja.md` / `README.md` の思想の説明が、
-     *   関数と配線、状態への読み書き、例外の伝播の四つを軸にした整理になる。既存の言語仕様や検査の規則そのものは変わらない。
-     * @adr.alternative 例外を関数の戻り値の一部として暗黙に扱い、仮説の基本要素に挙げない: Hozo が設計段階で重視している異常系の伝播解析や、
-     *   例外の出どころごとの結合テスト自動生成の位置づけが思想の説明から見えにくくなる
-     */
-    @adr.amends(Decision000.REPO_ADR36)
-    @adr.proposed
-    REPO_ADR180;
-
-    /**
      * Hozo そのものの最上位ユースケース（`spec/usecases.hozo`、`hozo.usecases`）と業務フロー（`spec/flows.hozo`、`hozo.flows`）を、
      * コード生成しない概念水準の仕様としてルート `spec/` に定義する。
      *
@@ -392,7 +249,7 @@ namespace hozo.decisions.repo {
      * @adr.alternative ルート `spec/` にはアクターと要求だけを置き、ユースケースは各入口プロジェクトへ分散配置する:
      *   入口横断の利用場面や未着手領域（既存プロダクト取り込み等）の全体像を 1 か所で追えない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR181;
 
     /**
