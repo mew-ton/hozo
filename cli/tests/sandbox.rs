@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use hozo_plugin_host::generated::{BodiesState, Ended, Plugin};
-use hozoc::{cache_dir, Sandbox};
+use hozoc::Sandbox;
 
 const IMPORTS: &str = r#"
   (import "wasi_snapshot_preview1" "fd_read" (func $read (param i32 i32 i32 i32) (result i32)))
@@ -344,30 +344,50 @@ fn over_one_gibibyte_the_least_recently_used_are_removed() {
     assert!(used.exists());
 }
 
+/// 環境変数 `vars` のもとでの、キャッシュのディレクトリ。
+#[cfg(any(target_os = "linux", windows))]
+fn cache_dir(vars: &[(&str, &str)]) -> Option<PathBuf> {
+    let vars: Vec<(String, String)> = vars
+        .iter()
+        .map(|(name, value)| (name.to_string(), value.to_string()))
+        .collect();
+    hozoc::cache_dir(&move |name| {
+        vars.iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.clone())
+    })
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn the_cache_is_named_by_the_environment() {
-    let dir = |vars: &[(&str, &str)]| {
-        let vars: Vec<(String, String)> = vars
-            .iter()
-            .map(|(name, value)| (name.to_string(), value.to_string()))
-            .collect();
-        cache_dir(&move |name| {
-            vars.iter()
-                .find(|(key, _)| key == name)
-                .map(|(_, value)| value.clone())
-        })
-    };
     let home = ("HOME", "/home/u");
     assert_eq!(
-        dir(&[("HOZO_CACHE_DIR", "/c"), ("XDG_CACHE_HOME", "/x"), home]),
+        cache_dir(&[("HOZO_CACHE_DIR", "/c"), ("XDG_CACHE_HOME", "/x"), home]),
         Some(PathBuf::from("/c"))
     );
     assert_eq!(
-        dir(&[("HOZO_CACHE_DIR", ""), ("XDG_CACHE_HOME", "/x"), home]),
+        cache_dir(&[("HOZO_CACHE_DIR", ""), ("XDG_CACHE_HOME", "/x"), home]),
         Some(PathBuf::from("/x/hozo"))
     );
-    assert_eq!(dir(&[home]), Some(PathBuf::from("/home/u/.cache/hozo")));
-    assert_eq!(dir(&[("XDG_CACHE_HOME", "relative"), home]), None);
-    assert_eq!(dir(&[]), None);
+    assert_eq!(
+        cache_dir(&[home]),
+        Some(PathBuf::from("/home/u/.cache/hozo"))
+    );
+    assert_eq!(cache_dir(&[("XDG_CACHE_HOME", "relative"), home]), None);
+    assert_eq!(cache_dir(&[]), None);
+}
+
+#[cfg(windows)]
+#[test]
+fn the_cache_on_windows_is_under_local_app_data() {
+    assert_eq!(
+        cache_dir(&[("HOZO_CACHE_DIR", "C:\\c"), ("LocalAppData", "C:\\l")]),
+        Some(PathBuf::from("C:\\c"))
+    );
+    assert_eq!(
+        cache_dir(&[("LocalAppData", "C:\\l"), ("HOME", "C:\\h")]),
+        Some(PathBuf::from("C:\\l\\hozo"))
+    );
+    assert_eq!(cache_dir(&[("HOME", "C:\\h")]), None);
 }

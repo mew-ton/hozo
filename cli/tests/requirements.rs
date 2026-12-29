@@ -32,6 +32,8 @@ use hozoc::generated::rust_design::{run_requirements, Requirements};
 use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake, HozoPluginHostOpsFake};
 use hozoc::generated::{HozoAnalyzerOps, HozoPluginHostOps};
 
+mod links;
+use links::symlink;
 mod live;
 use live::{unframed, Gate, Live};
 mod messages;
@@ -868,9 +870,7 @@ impl Requirements for Cli {
             },
         );
 
-        #[cfg(unix)]
         t.case("sources に合うのは、普通のファイルだけ: シンボリックリンクは、glob にも、決まったパスにも合わず、リンクのディレクトリの中には入らない", || {
-            use std::os::unix::fs::symlink;
             let p = Project::new();
             p.file("hozo.toml", "[hozo]\nsources = [\"**/*.hozo\", \"link.hozo\", \"linked/in.hozo\"]\n")
                 .file("real.hozo", "")
@@ -2191,8 +2191,7 @@ impl Requirements for Cli {
         t.case(
             "imports に合うのは、普通のファイルだけ: シンボリックリンクは、ファイルも、glob の途中のディレクトリも、合わない",
             || {
-                use std::os::unix::fs::symlink;
-                let p = Project::new();
+                    let p = Project::new();
                 p.file(
                     "hozo.toml",
                     "[hozo]\nsources = []\nimports = [\"../linked/in.hozo\", \"../linked/*.hozo\", \"../real/*.hozo\", \"../real/alias.hozo\", \"../*/in.hozo\"]\n",
@@ -2669,8 +2668,7 @@ impl Requirements for Cli {
         t.case(
             "相手の hozo.toml は、普通のファイルだけ: ディレクトリと、シンボリックリンクは、ないものとする",
             || {
-                use std::os::unix::fs::symlink;
-                let p = Project::new();
+                    let p = Project::new();
                 p.file("hozo.toml", &own("[\"asdir\", \"linked\"]"))
                     .file("a.hozo", "")
                     .dir("asdir/hozo.toml")
@@ -2834,8 +2832,7 @@ impl Requirements for Cli {
         t.case(
             "ディレクトリのシンボリックリンクは、たどらない: リンクの先に `hozo.toml` があっても、CFG_REQ22",
             || {
-                use std::os::unix::fs::symlink;
-                let p = Project::new();
+                    let p = Project::new();
                 p.file("hozo.toml", &own("[\"linked\", \"linked/inner\"]"))
                     .file("a.hozo", "")
                     .file("real/hozo.toml", "[hozo]\nsources = []\n")
