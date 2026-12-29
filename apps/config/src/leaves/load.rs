@@ -1,5 +1,6 @@
 use super::*;
 
+#[allow(clippy::too_many_lines)]
 pub(super) fn load(file: &Option<SourceFile>) -> Result<Loaded, Error> {
     let Some(file) = file else {
         return Ok(defaults(None, vec![]));

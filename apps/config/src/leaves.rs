@@ -4,7 +4,6 @@ use super::*;
 
 impl generated::Leaves for Config {
     /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ5、CONFIG_REQ11〜CONFIG_REQ13、CONFIG_REQ15、CONFIG_REQ17〜CONFIG_REQ19）。
-    #[allow(clippy::too_many_lines)]
     fn load(&self, file: &Option<SourceFile>) -> Result<Loaded, Error> {
         load::load(file)
     }
