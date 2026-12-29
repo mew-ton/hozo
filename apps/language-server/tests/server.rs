@@ -4,6 +4,7 @@ use hozo_analyzer::generated::{Declared, Reference, Symbol, SymbolKind, Token};
 use hozo_common::generated::{
     Diagnostic as Found, Position as At, Range as Span, Severity, SourceFile,
 };
+use hozo_ir::generated::Program;
 use hozo_language_server as server;
 use hozo_language_server::types::{
     Diagnostic, Incoming, InitializeParams, Outbox, Position, PositionEncoding,
@@ -14,6 +15,7 @@ use hozo_runtime::testing::Suite;
 
 mod drives;
 mod hover;
+mod members;
 mod messages;
 use messages::*;
 
@@ -33,6 +35,17 @@ fn found(code: &str, file: Option<&str>, range: Option<((i64, i64), (i64, i64))>
                 col: end.1,
             },
         }),
+    }
+}
+
+/// 宣言のない IR。
+fn empty() -> Program {
+    Program {
+        version: String::new(),
+        namespaces: Vec::new(),
+        binds: Vec::new(),
+        projects: Vec::new(),
+        vocabulary_owners: Vec::new(),
     }
 }
 
@@ -645,7 +658,7 @@ fn definition() {
             },
             position: Position { line, character },
         };
-        let got = server::definition("/w", &encoding, &params, &references, &files);
+        let got = server::definition("/w", &encoding, &params, &references, &empty(), &files);
         got.map(|found| {
             let Range { start, end } = found.range;
             (
@@ -707,7 +720,7 @@ fn definition() {
                     character: 6,
                 },
             };
-            let got = server::definition("/w", &Utf8, &params, &references, &files);
+            let got = server::definition("/w", &Utf8, &params, &references, &empty(), &files);
             let range = got.unwrap().range;
             assert_eq!((range.start.line, range.start.character), (0, 14));
         },

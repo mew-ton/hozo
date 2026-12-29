@@ -174,14 +174,15 @@ impl Editor {
                     continue;
                 }
                 Incoming::Definition { id, params } => {
-                    let found = self.tools(&session).referenced(plugin_path).ok();
+                    let found = self.tools(&session).explained(plugin_path).ok();
                     let found = match found {
                         Some(found) => server::definition(
                             &root,
                             &session.encoding,
                             &params,
-                            &found.references,
-                            &[found.sources, found.vocabulary].concat(),
+                            &found.known.references,
+                            &found.program,
+                            &[found.known.sources, found.known.vocabulary].concat(),
                         ),
                         None => None,
                     };

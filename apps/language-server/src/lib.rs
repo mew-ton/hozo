@@ -6,12 +6,14 @@ mod diagnostics;
 mod documents;
 mod heads;
 mod hover;
+mod members;
 mod messages;
 mod pointing;
 mod positions;
 mod symbols;
 pub mod types;
 mod uris;
+mod walk;
 
 pub use diagnostics::{interrupted, published, unconfigured};
 pub use documents::{changed, closed, open_at, opened, vocabulary};

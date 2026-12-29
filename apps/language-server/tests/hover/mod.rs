@@ -17,14 +17,14 @@ use crate::source;
 type Hovered = (String, (i64, i64), (i64, i64));
 
 /// `a.hozo` 一つの仕様を解析したもの。
-pub struct Spec {
+pub(crate) struct Spec {
     files: Vec<SourceFile>,
-    pub references: Vec<Reference>,
+    references: Vec<Reference>,
     program: Program,
 }
 
 impl Spec {
-    pub fn new(content: &str) -> Spec {
+    pub(crate) fn new(content: &str) -> Spec {
         let files = vec![source("a.hozo", content)];
         let analyzer = hozo_analyzer::ops();
         let references = analyzer
@@ -81,7 +81,33 @@ impl Spec {
         })
     }
 
-    pub fn hover(&self, line: i64, character: i64) -> Option<Hovered> {
+    /// 位置の名前の定義: URI と、範囲の始まりと終わり。
+    pub(crate) fn definition(&self, line: i64, character: i64) -> Option<Hovered> {
+        let params = TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier {
+                uri: "file:///w/a.hozo".to_string(),
+            },
+            position: Position { line, character },
+        };
+        let got = server::definition(
+            "/w",
+            &PositionEncoding::Utf8,
+            &params,
+            &self.references,
+            &self.program,
+            &self.files,
+        );
+        got.map(|found| {
+            let Range { start, end } = found.range;
+            (
+                found.uri,
+                (start.line, start.character),
+                (end.line, end.character),
+            )
+        })
+    }
+
+    fn hover(&self, line: i64, character: i64) -> Option<Hovered> {
         self.hover_in(PositionEncoding::Utf8, "file:///w/a.hozo", line, character)
     }
 }
