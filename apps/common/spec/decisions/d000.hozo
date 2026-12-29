@@ -16,7 +16,7 @@ namespace hozo.decisions.common {
      * @adr.consequence 診断を表示する側（コマンドライン等）はファイル中身を持たずに表示できる。行と列への変換は診断を作る各ツールが担う。
      * @adr.alternative 位置をバイトオフセットで持つ: 表示する側が診断ごとにファイル中身を引いて数え直すことになり、診断と一緒にファイル中身を渡し続ける必要がある
      */
-    @adr.proposed
+    @adr.accepted
     COMMON_ADR1;
   }
 }

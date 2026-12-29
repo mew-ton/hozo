@@ -19,7 +19,7 @@ namespace hozo.decisions.hozoc {
      * @adr.alternative 持ち主を、別のプロジェクトと同じに、仕様まで読む: 持ち主の `projects` が、読む側を指すと、輪になる
      * @adr.alternative 設定に誤りのある持ち主の診断を、読む側に出す: 読む側の利用者が、直せない診断が出る
      */
-    @adr.proposed
+    @adr.accepted
     CLI_ADR17;
 
     /**
