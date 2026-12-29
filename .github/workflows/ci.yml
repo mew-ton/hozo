@@ -34,19 +34,29 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # ランナー既定の Rust ツールチェーン版をログに残す
       - run: cargo --version && cargo fmt --version && cargo clippy --version
-      # rust 基底テストと、hozoc 自身の coverage-analyze のカバレッジ取得用
-      - run: rustup component add llvm-tools-preview
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-llvm-cov@0.9.4
       # apps/* の WASM ビルド確認用
       - run: rustup target add wasm32-unknown-unknown
       - run: make build
       - run: make vet
-      - run: make test-rust
       # IR スキーマおよび自己生成物の一致確認
       - run: make generate
       - run: git diff --exit-code
+  rust-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tests/go.mod
+          cache-dependency-path: "**/go.sum"
+      - uses: Swatinem/rust-cache@v2
+      # hozoc 自身の coverage-analyze のカバレッジ取得用
+      - run: rustup component add llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.9.4
+      - run: make plugins
+      - run: make test-rust
   # 言語の主張の証明。未完の証明（sorry）は warning なので、--wfail で失敗にする
   lean:
     runs-on: ubuntu-latest
