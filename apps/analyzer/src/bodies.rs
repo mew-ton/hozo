@@ -2863,6 +2863,7 @@ impl Body<'_> {
     }
 
     /// `after` は、同じブロックの、後ろの文。
+    #[allow(clippy::too_many_lines)]
     fn statement(
         &mut self,
         written: &tree::Stmt,

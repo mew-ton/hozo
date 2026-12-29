@@ -278,6 +278,7 @@ impl<'a> Subjects<'a> {
         left.next().is_none().then(|| only.clone())
     }
 
+    #[allow(clippy::too_many_lines)]
     fn classify(&self, written: &Written<'_, ClassifyDecl>) -> Classify {
         let decl = written.decl;
         let (subject, subject_type) = self.subject(&decl.subject, written.namespace);

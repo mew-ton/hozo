@@ -81,6 +81,7 @@ struct Shown<'a> {
 }
 
 /// `export` の宣言 `decl` が見せる宣言。
+#[allow(clippy::too_many_lines)]
 fn shown<'a>(program: &'a Program, decl: &Decl) -> Shown<'a> {
     let mut shown = Shown {
         program,

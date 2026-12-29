@@ -22,10 +22,11 @@ plugins:
 generate:
 	for m in $(MODULES); do (cd $$m && go generate ./...) || exit 1; done
 	cd tools/selfgen && go run . -C ../..
-# Go vet と Rust の cargo fmt / clippy（warning をエラー扱い）
+# Go vet と Rust の cargo fmt / clippy（warning をエラー扱い。テストでない関数は、100 行まで）
 vet:
 	for m in $(MODULES); do (cd $$m && go vet ./...) || exit 1; done
 	for c in $(CRATES); do (cd $$c && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings) || exit 1; done
+	for c in $(CRATES); do (cd $$c && cargo clippy --locked -- -D clippy::too_many_lines) || exit 1; done
 # 全 Go モジュールと Rust クレートのテスト（Rust は warning をエラー扱い）。workspace は、カバレッジを取って走らせ、
 # 要求のテストが走ったことを、プロジェクトごとに hozoc coverage-analyze で確かめる（plugin.wasm が要るので、make build の後）
 test:

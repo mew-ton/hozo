@@ -103,6 +103,7 @@ pub(crate) fn bare(expr: &TypeExpr) -> bool {
 }
 
 /// 宣言の木に現れる宣言参照名と位置（書いた順。配線本体内は `val` の型の式だけ）。
+#[allow(clippy::too_many_lines)]
 pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
     let mut found = Found(Vec::new());
     match tree {
