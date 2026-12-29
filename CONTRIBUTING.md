@@ -200,7 +200,7 @@ make generate && git diff --exit-code
   - パッケージ依存表・`go.mod`・`Makefile` 一致（`tests/deps_test.go`）
   - ADR 全オーナー検査・番号・参照整合（`tests/decisions_test.go`）
   - 未自動化: `README.md` / `README.ja.md` のコード検査と日英一致（未決: #742）
-- **環境からの独立と WASM ビルド**: 実行ファイル起動テストでは `HOME` と `HOZO_PLUGIN_PATH` を明示分離します。`.wasm` はコミットせず、テストの `TestMain` や `make generate` が `GOOS=wasip1 GOARCH=wasm go build` でオンデマンドビルドします（手動ビルドは `make plugins`）。
+- **環境からの独立と WASM ビルド**: 実行ファイル起動テストでは `HOME` と `HOZO_PLUGIN_PATH` を明示分離します。`.wasm` はコミットしません。Go のテストの `TestMain` と `make generate` は自分でビルドします。Rust のテスト（`cli/tests/corpus.rs`・`cli/tests/projects.rs`）は、`make plugins`（`make build` が呼ぶ）の後に走らせます。
 - **プラグイン統合テスト**: 各プラグインは `plugins/language/go/hozotest`（`hozoc` のクレートの example `ir` を走らせ、プラグインへ渡す IR を受け取る）で `View` / `Spec` を生成し、`requirements_test.go` で自身の要求と言語非依存契約の全ケースを網羅します（全 fixture / 振る舞いテストの紐づけを `TestEveryFixtureIsRequired` / `TestEveryBehaviorIsRequired` で検証）。
 - **トランスパイラのテスト先行とサンプル（`tests/samples/`）**: 実装前に仕様と手書き期待出力のバイト一致テストを用意し、実装出力で期待出力を機械上書きしません。サンプルの配置・`sample.json`・スキップ条件の詳細は `tests/samples/README.md` を参照してください。
 
