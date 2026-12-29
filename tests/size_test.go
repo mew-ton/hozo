@@ -14,32 +14,7 @@ const maxLines = 500
 
 // oversized は、上限を超えている手書きのファイルと、その行数の上限: 今より増やさない。分けて上限に収めたら、ここから消す。
 var oversized = map[string]int{
-	"plugins/db/dbvocab/dbvocab.go":                          765,
-	"plugins/go-cli/internal/gocli/golden_test.go":           632,
-	"plugins/go-cli/internal/gocli/render.go":                779,
-	"plugins/go-design/internal/godesign/fixtures_test.go":   504,
-	"plugins/go-design/internal/godesign/golden_test.go":     689,
-	"plugins/go-http/internal/gohttp/fixtures_test.go":       502,
-	"plugins/go-http/internal/gohttp/golden_test.go":         719,
-	"plugins/go-http/internal/gohttp/testfile.go":            696,
-	"plugins/go-http/internal/gohttp/testfile_test.go":       625,
-	"plugins/go/golang/shape.go":                             631,
-	"plugins/go/internal/gobase/wiring.go":                   2992,
-	"plugins/go/runtime/json.go":                             690,
-	"plugins/go/runtime/json_test.go":                        607,
-	"plugins/http/httpvocab/httpvocab.go":                    724,
-	"plugins/language/go/ir/json_test.go":                    1103,
-	"plugins/language/go/ir/sample_test.go":                  757,
-	"plugins/language/go/sdk/plugin_test.go":                 668,
-	"plugins/rust-design/internal/rustdesign/emit.go":        548,
-	"plugins/rust-design/internal/rustdesign/golden_test.go": 523,
-	"plugins/rust/internal/rustbase/emit.go":                 744,
-	"plugins/rust/internal/rustbase/match.go":                859,
-	"plugins/rust/internal/rustbase/props_test.go":           685,
-	"plugins/rust/internal/rustbase/testkit.go":              727,
-	"plugins/rust/internal/rustbase/wiring.go":               690,
-	"tests/samples_test.go":                                  1187,
-	"tests/webide_flows_test.go":                             605,
+	"plugins/language/go/ir/sample_program_test.go": 687,
 }
 
 // TestFileSizes は、手で書く Go と Rust のファイルが、行数の上限（maxLines。oversized のファイルは、その値）を超えないこと。
