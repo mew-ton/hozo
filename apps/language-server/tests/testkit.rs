@@ -315,6 +315,18 @@ impl InterruptedCases for Cases {
     }
 }
 
+impl UnconfiguredCases for Cases {
+    fn ok(&self) -> UnconfiguredCase {
+        UnconfiguredCase {
+            files: vec![SourceFile {
+                path: "a.hozo".to_string(),
+                content: String::new(),
+            }],
+            then: then(|got: &Vec<Found>| assert_eq!(got[0].code, "LSP_REQ1")),
+        }
+    }
+}
+
 impl UriOfCases for Cases {
     fn ok(&self) -> UriOfCase {
         UriOfCase {
@@ -419,6 +431,9 @@ impl LeafCases for Cases {
         self
     }
     fn interrupted(&self) -> &dyn InterruptedCases {
+        self
+    }
+    fn unconfigured(&self) -> &dyn UnconfiguredCases {
         self
     }
     fn uri_of(&self) -> &dyn UriOfCases {

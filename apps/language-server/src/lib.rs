@@ -11,7 +11,9 @@ use generated::{
     VocabularyResult, Watched,
 };
 use hozo_analyzer::generated::{Reference, Symbol, SymbolKind};
-use hozo_common::generated::{Diagnostic as Found, Position as At, Severity, SourceFile};
+use hozo_common::generated::{
+    Diagnostic as Found, Position as At, Range as Span, Severity, SourceFile,
+};
 use hozo_ir::generated::{Decl, Doc, EffectRef, EffectState, Operation, Program, Signature};
 use hozo_runtime::{json, Error};
 use serde_json::Value;
@@ -182,6 +184,21 @@ impl generated::Leaves for LanguageServer {
             file: None,
             range: None,
         })
+    }
+
+    fn unconfigured(&self, files: &Vec<SourceFile>) -> Result<Vec<Found>, Error> {
+        let start = At { line: 1, col: 1 };
+        let warning = |file: &SourceFile| Found {
+            severity: Severity::Warning,
+            code: "LSP_REQ1".to_string(),
+            message: "hozo.toml が見つからない。設定の検査は行っていない".to_string(),
+            file: Some(file.path.clone()),
+            range: Some(Span {
+                start: start.clone(),
+                end: start.clone(),
+            }),
+        };
+        Ok(files.iter().map(warning).collect())
     }
 
     fn uri_of(&self, root: &String, path: &String) -> Result<String, Error> {

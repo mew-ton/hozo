@@ -14,7 +14,7 @@ namespace hozo.vocab {
      * @spec.rule hozoc が読む語彙ファイルはプラグインマニフェストの `vocabulary` に記載された `.hozo` とし、プロジェクトの一部として読み込む（順序・`Span.file` の `hozo:` 形式は `language.ir` 仕様に従う）
      * @spec.rule 読み込み対象は 1. 使うプラグイン（いずれかの単位の `transpilers` が提供）、2. 使うトランスパイラの `requires` に記載されたプラグイン、3. `[hozo].vocabularies` に明記されたプラグイン（`vocabulary` を 1 つ以上持つ導入済みプラグイン、違反 `CFG_REQ20`、重複 `CFG_REQ3`）の 3 系統のみとし、同一プラグインは 1 回だけ読む
      * @spec.rule 導入されているだけで上記 3 系統に該当しないプラグインの語彙は読まない。未読語彙のデコレータ使用は `RES_REQ1` とし、設定なしプロジェクトはプラグインを探索しないため語彙を読めない
-     * @spec.rule 語彙ファイルは `hozoc lsp` の定義ジャンプ先として読み取り専用の仮想文書で返す（`hozo.lsp.server.Requirement.Project`）
+     * @spec.rule 語彙ファイルは `hozoc lsp` の定義ジャンプ先として読み取り専用の仮想文書で返す
      */
     @spec.follows(hozo.language.IRSpec.Principles, hozo.language.PluginProtocol.Manifest, hozo.language.PluginProtocol.Discovery)
     @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517, hozo.decisions.language.Decision000.LANG_ADR57)

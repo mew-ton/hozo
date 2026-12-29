@@ -70,6 +70,12 @@ pub trait Ops {
     /// 引数:
     ///   - reason: 走らなかった訳
     fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error>;
+
+    /// unconfigured は op hozo.language_server.unconfigured。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    fn unconfigured(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -192,6 +198,14 @@ pub trait Leaves {
     fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.language_server.interrupted"))
     }
+
+    /// unconfigured は op hozo.language_server.unconfigured。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    fn unconfigured(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.language_server.unconfigured"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -296,6 +310,10 @@ impl Impl {
     pub fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
         self.leaves.interrupted(reason)
     }
+
+    pub fn unconfigured(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.leaves.unconfigured(files)
+    }
 }
 
 impl Ops for Impl {
@@ -353,5 +371,9 @@ impl Ops for Impl {
 
     fn interrupted(&self, reason: &String) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
         Impl::interrupted(self, reason)
+    }
+
+    fn unconfigured(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::unconfigured(self, files)
     }
 }

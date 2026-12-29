@@ -10,85 +10,17 @@ use hozo_ir::generated::{
 };
 use hozo_language_server::generated::rust_design::{run_requirements, Requirements};
 use hozo_language_server::generated::{
-    ClientCapabilities, Diagnostic, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
-    DidOpenTextDocumentParams, GeneralClientCapabilities, Incoming, InitializeParams, OpenDocument,
-    Outbox, Position, PositionEncoding, PublishDiagnosticsParams, Range,
-    TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem,
-    TextDocumentPositionParams, Unsupported, VocabularyParams, WorkspaceFolder,
+    Diagnostic, Incoming, InitializeParams, Outbox, Position, PositionEncoding,
+    PublishDiagnosticsParams, Range, TextDocumentIdentifier, TextDocumentPositionParams,
+    VocabularyParams,
 };
 use hozo_language_server::ops;
 use hozo_runtime::testing::Suite;
 
+mod messages;
+use messages::*;
+
 struct Cases;
-
-fn received(body: &str) -> Incoming {
-    let got = ops().received(&body.to_string());
-    got.unwrap_or_else(|err| panic!("want no error, got {err}"))
-}
-
-fn unsupported(id: Option<&str>) -> Incoming {
-    Incoming::Unsupported(Unsupported {
-        id: id.map(ToString::to_string),
-    })
-}
-
-fn params(root: Option<&str>, folders: &[&str], encodings: Option<&[&str]>) -> InitializeParams {
-    InitializeParams {
-        root_uri: root.map(ToString::to_string),
-        workspace_folders: Some(
-            folders
-                .iter()
-                .map(|uri| WorkspaceFolder {
-                    uri: uri.to_string(),
-                })
-                .collect(),
-        ),
-        capabilities: Some(ClientCapabilities {
-            general: Some(GeneralClientCapabilities {
-                position_encodings: encodings
-                    .map(|all| all.iter().map(ToString::to_string).collect()),
-            }),
-        }),
-    }
-}
-
-fn document(path: &str, content: &str) -> OpenDocument {
-    OpenDocument {
-        path: path.to_string(),
-        content: content.to_string(),
-    }
-}
-
-fn open(uri: &str, text: &str) -> DidOpenTextDocumentParams {
-    DidOpenTextDocumentParams {
-        text_document: TextDocumentItem {
-            uri: uri.to_string(),
-            text: text.to_string(),
-        },
-    }
-}
-
-fn change(uri: &str, texts: &[&str]) -> DidChangeTextDocumentParams {
-    DidChangeTextDocumentParams {
-        text_document: TextDocumentIdentifier {
-            uri: uri.to_string(),
-        },
-        content_changes: texts
-            .iter()
-            .map(|text| TextDocumentContentChangeEvent {
-                text: text.to_string(),
-            })
-            .collect(),
-    }
-}
-
-fn close(uri: &str) -> DidCloseTextDocumentParams {
-    DidCloseTextDocumentParams {
-        text_document: TextDocumentIdentifier {
-            uri: uri.to_string(),
-        },
-    }
-}
 
 fn found(code: &str, file: Option<&str>, range: Option<((i64, i64), (i64, i64))>) -> Found {
     Found {
@@ -1007,6 +939,35 @@ impl Requirements for Cases {
                 range: None,
             };
             assert_eq!(got, want);
+        });
+    }
+
+    fn languageserver_req13(&self, t: &mut Suite) {
+        t.case(
+            "ファイルごとに、warning LSP_REQ1。位置は 1 行 1 列",
+            || {
+                let file = |path: &str| SourceFile {
+                    path: path.to_string(),
+                    content: "namespace a {}\n".to_string(),
+                };
+                let got = ops()
+                    .unconfigured(&vec![file("b.hozo"), file("a/c.hozo")])
+                    .unwrap();
+                let warning = |path: &str| Found {
+                    severity: Severity::Warning,
+                    code: "LSP_REQ1".to_string(),
+                    message: "hozo.toml が見つからない。設定の検査は行っていない".to_string(),
+                    file: Some(path.to_string()),
+                    range: Some(Span {
+                        start: At { line: 1, col: 1 },
+                        end: At { line: 1, col: 1 },
+                    }),
+                };
+                assert_eq!(got, vec![warning("b.hozo"), warning("a/c.hozo")]);
+            },
+        );
+        t.case("ファイルがなければ、診断もない", || {
+            assert_eq!(ops().unconfigured(&vec![]).unwrap(), vec![]);
         });
     }
 }

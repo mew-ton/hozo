@@ -213,6 +213,8 @@ pub trait Requirements {
     /// - 作業ディレクトリの代わりに、ルートを使う。
     /// - 開いている文書と同じファイルを読むときは、中身は、文書の `content`（ディスクの中身より、優先する）。ディスクにない
     ///   ファイルは、足さない。
+    /// - 配線 `inspected` が `hozo.toml` を持たなければ、出す診断の後ろに、その仕様のファイルの、
+    ///   `hozo.language_server.unconfigured` の診断を足す。
     /// - 配線 `inspected` が、誤りで終われば（ファイルを読めない、など）、出し直さない。
     /// 指している設計: hozo.cli.inspected、hozo.cli.lsp
     fn cli_req25(&self, t: &mut hozo_runtime::testing::Suite);

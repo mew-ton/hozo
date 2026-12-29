@@ -64,9 +64,8 @@ namespace hozo.diagnostics.format {
     /**
      * JSON 表示（`json`）。
      *
-     * @spec.rule 診断 1 件は `{ "severity", "code", "message", "file"?, "start"?: { "line", "col" }, "end"?: { "line", "col" }, "related"?, "data"? }` とし、位置がなければ `start`/`end`、ファイルもなければ `file` を省く
-     * @spec.rule 終了コード 0（error なし）は標準出力に `{ "warnings": [...] }`、終了コード 1 / 2（error あり）は標準エラーに `{ "error": "<例外の FQN>", "value": { "diagnostics": [...], "errors": N, "warnings": M } }` を出す（`diagnostics` は warning も含む）
-     * @spec.scope 外側の包み方の正本は `cli.contracts.Run.Outcome`、中身の型の正本は `hozo.common.Diagnostic`
+     * @spec.rule 診断 1 件は、`hozo.common.Diagnostic` の形の JSON
+     * @spec.rule 結果と例外の包み方は、語彙 `cli` の既定の表示 `cli.contracts.Run.Outcome`
      */
     JsonFormat;
 

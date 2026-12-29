@@ -172,6 +172,11 @@ pub trait Requirements {
     /// - `pure` が真なら、空の行と、`純粋` の一行。
     /// 指している設計: hozo.language_server.hover
     fn languageserver_req12(&self, t: &mut hozo_runtime::testing::Suite);
+    /// languageserver_req13 は、要求 hozo.language_server.Requirement.LANGUAGESERVER_REQ13: op `unconfigured` は、`hozo.toml` が見つからないことの診断（`LSP_REQ1`）を、`files` のファイルごとに、並びの順に返す:
+    /// 重要度は warning、コードは `LSP_REQ1`、メッセージは `hozo.toml が見つからない。設定の検査は行っていない`。ファイルは、
+    /// そのファイルの `path`、位置は、始まりも終わりも、1 行 1 列。
+    /// 指している設計: hozo.language_server.unconfigured
+    fn languageserver_req13(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -236,6 +241,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ12", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.languageserver_req12(&mut t);
+        t.finish();
+    });
+    s.case("hozo.language_server.Requirement.LANGUAGESERVER_REQ13", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.languageserver_req13(&mut t);
         t.finish();
     });
     s.finish();
