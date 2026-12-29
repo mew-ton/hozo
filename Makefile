@@ -6,6 +6,8 @@ MODULES := $(PLUGIN_MODULES) cli/tests/corpus/view/plugins/view-dump tests tools
 CRATES := plugins/rust/runtime .
 # WASM ビルド対象のプラグイン
 WASM_PLUGINS := go rust go-valid go-sqlite go-http go-cli go-design http valid db cli rust-valid rust-design rust-cli
+# golangci-lint は、Go の版（go.mod の go 1.24）でビルドできる最後の版
+GOLANGCI := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.8.0
 # 各モジュールが自身の go.mod 単体でビルドできることを保証する
 export GOWORK := off
 
@@ -24,9 +26,9 @@ plugins:
 generate:
 	for m in $(MODULES); do (cd $$m && go generate ./...) || exit 1; done
 	cd tools/selfgen && go run . -C ../..
-# Go vet と Rust の cargo fmt / clippy（warning をエラー扱い。テストでない関数は、100 行まで）
+# Go vet と golangci-lint（.golangci.yml）、Rust の cargo fmt / clippy（warning をエラー扱い。テストでない関数は、100 行まで）
 vet:
-	for m in $(MODULES); do (cd $$m && go vet ./...) || exit 1; done
+	for m in $(MODULES); do (cd $$m && go vet ./... && $(GOLANGCI) run ./...) || exit 1; done
 	for c in $(CRATES); do (cd $$c && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings) || exit 1; done
 	for c in $(CRATES); do (cd $$c && cargo clippy --locked -- -D clippy::too_many_lines) || exit 1; done
 # 全 Go モジュールと Rust クレートのテスト（Rust は warning をエラー扱い）。workspace は、カバレッジを取って走らせ、
