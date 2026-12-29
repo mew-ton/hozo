@@ -1,5 +1,8 @@
 //! 名前の解決（ANALYZER_REQ21〜ANALYZER_REQ23）。
 
+mod index;
+mod place;
+
 use std::collections::{HashMap, HashSet};
 
 use crate::ambient::hozo::analyzer::{
@@ -11,6 +14,8 @@ use crate::generated::Token;
 use crate::headed::{Entry, Sort};
 use crate::table::CORE_NAMES;
 use crate::tags;
+
+use place::*;
 
 /// 名前を書いた位置（RES_REQ4 の受け付ける種類を分ける単位）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,56 +50,9 @@ pub(crate) enum Place {
     Unjudged,
 }
 
-impl Place {
-    /// この位置が、種類 `sort` の宣言を、受け付けるか。`implicit` は、その宣言に、`implicit` が付くか。
-    pub(crate) fn accepts(self, sort: Sort, implicit: bool) -> bool {
-        match self {
-            Place::Type => matches!(sort, Sort::Model | Sort::Scalar | Sort::Arms),
-            Place::ScalarBase => sort == Sort::Scalar,
-            Place::ModelBase => sort == Sort::Model,
-            Place::Thrown => matches!(sort, Sort::Exception | Sort::Names),
-            Place::Halted => sort == Sort::Effect,
-            Place::Effect => matches!(sort, Sort::Effect | Sort::Names),
-            Place::Read => matches!(sort, Sort::Read | Sort::State),
-            Place::Decorator => sort == Sort::Decorator,
-            Place::Member => matches!(sort, Sort::Exception | Sort::Effect | Sort::Names),
-            Place::State => sort == Sort::State,
-            Place::Subject => matches!(
-                sort,
-                Sort::Model | Sort::Scalar | Sort::Arms | Sort::Op | Sort::State | Sort::States
-            ),
-            Place::ParamType => {
-                matches!(sort, Sort::Model | Sort::Scalar | Sort::Arms | Sort::Names)
-            }
-            Place::Transition => matches!(sort, Sort::State | Sort::States),
-            Place::Called => matches!(sort, Sort::Op | Sort::Read | Sort::Effect) && !implicit,
-            Place::ImplicitCalled => matches!(sort, Sort::Op | Sort::Read | Sort::Effect),
-            Place::Target | Place::Case | Place::Row => false,
-            Place::Unjudged => true,
-        }
-    }
-}
-
 pub(crate) struct Use {
     pub(crate) name: Token,
     pub(crate) place: Place,
-}
-
-struct Found(Vec<Use>);
-
-impl Found {
-    fn push(&mut self, name: &Token, place: Place) {
-        self.0.push(Use {
-            name: name.clone(),
-            place,
-        });
-    }
-
-    fn extend<'a>(&mut self, names: impl IntoIterator<Item = &'a Token>, place: Place) {
-        for name in names {
-            self.push(name, place);
-        }
-    }
 }
 
 /// 名前だけを書いた型の式か。
@@ -247,170 +205,6 @@ pub(crate) fn val_types(block: &Block) -> Vec<&TypeExpr> {
     found
 }
 
-fn arms<'a>(arms: &'a MatchArms, found: &mut Vec<&'a TypeExpr>) {
-    let bodies = arms.arms.iter().map(|arm| &arm.body);
-    for body in bodies.chain(arms.rest.iter().map(|arm| &arm.body)) {
-        if let ArmBody::Block(block) = body {
-            statements(&block.statements, found);
-        }
-    }
-}
-
-fn value<'a>(expr: &'a Expr, found: &mut Vec<&'a TypeExpr>) {
-    if let Expr::Match(matched) = expr {
-        arms(&matched.body, found);
-    }
-}
-
-fn statements<'a>(written: &'a [Stmt], found: &mut Vec<&'a TypeExpr>) {
-    for statement in written {
-        match &statement.form {
-            StmtForm::Val(decl) => {
-                found.extend(decl.names.iter().filter_map(|name| name.type_.as_ref()));
-                if let Some(expr) = &decl.value {
-                    value(expr, found);
-                }
-            }
-            StmtForm::Assign(assign) => value(&assign.value, found),
-            StmtForm::Collect(collect) => value(&collect.value, found),
-            StmtForm::Return(expr) => value(expr, found),
-            StmtForm::Call(_) => {}
-            StmtForm::Match(matched) => arms(&matched.body, found),
-            StmtForm::Disjoint(disjoint) => {
-                for arm in &disjoint.arms {
-                    match arm {
-                        Arm::Block(block) => statements(&block.statements, found),
-                        Arm::Single(single) => statements(std::slice::from_ref(single), found),
-                    }
-                }
-            }
-            StmtForm::For(looped) => statements(&looped.body.statements, found),
-            StmtForm::Try(tried) => {
-                statements(&tried.body.statements, found);
-                match &tried.handler {
-                    Handler::Block(block) => statements(&block.statements, found),
-                    Handler::Arms(handled) => arms(&handled.body, found),
-                }
-            }
-        }
-    }
-}
-
-/// 配線の本体の `val` の型の式内の名前。
-fn body(block: Option<&Block>, found: &mut Found) {
-    for expr in block.map(val_types).unwrap_or_default() {
-        typed(expr, Place::Type, found);
-    }
-}
-
-/// 修飾内の名前（説明コメント内のデコレータタグ名とデコレータ適用名）。
-fn modifiers(modifiers: &Modifiers, found: &mut Found) {
-    if let Some(doc) = &modifiers.doc {
-        found.extend(&tags::decorator_names(doc), Place::Decorator);
-    }
-    let applied = modifiers.decorators.iter();
-    found.extend(applied.map(|decorator| &decorator.name), Place::Decorator);
-}
-
-/// 節内の名前（宣言自身の引数名で始まるものは除く）。
-fn clauses(clauses: &[Clause], own: &[&str], found: &mut Found) {
-    let mut names: Vec<(&Token, Place)> = Vec::new();
-    for clause in clauses {
-        let (tokens, place): (&[Token], Place) = match clause {
-            Clause::Throws(throws) => (&throws.exceptions, Place::Thrown),
-            Clause::Catches(catches) => {
-                let halted = catches.target.iter().map(|name| (name, Place::Halted));
-                names.extend(catches.exceptions.iter().map(|name| (name, Place::Thrown)));
-                names.extend(halted);
-                continue;
-            }
-            Clause::Reads(elements) => (elements, Place::Read),
-            Clause::Effects(elements) => (elements, Place::Effect),
-            Clause::Calls(called) => (called, Place::Called),
-            Clause::ImplicitCalls(_, called) => (called, Place::ImplicitCalled),
-        };
-        names.extend(tokens.iter().map(|name| (name, place)));
-    }
-    for (name, place) in names {
-        if !own.contains(&first(&name.text)) {
-            found.push(name, place);
-        }
-    }
-}
-
-fn first(name: &str) -> &str {
-    name.split_once('.').map_or(name, |(head, _)| head)
-}
-
-/// 型の式内の宣言参照名（形の語・リテラル・核の型は除く）。
-fn typed(expr: &TypeExpr, place: Place, found: &mut Found) {
-    match &expr.prefix {
-        TypePrefix::Named(name) => {
-            if !CORE_NAMES.contains(&name.text.as_str()) {
-                found.push(name, place);
-            }
-        }
-        TypePrefix::Literal(_) => {}
-        TypePrefix::Shaped(shaped) => typed(&shaped.inner, place, found),
-    }
-    found.extend(&expr.cases, Place::Case);
-}
-
-fn returned(returns: Option<&TypeOrKeyword>, place: Place, found: &mut Found) {
-    if let Some(TypeOrKeyword::Typed(expr)) = returns {
-        typed(expr, place, found);
-    }
-}
-
-fn members(members: &[Member], found: &mut Found) {
-    for member in members {
-        match member {
-            Member::Field(field) => {
-                modifiers(&field.modifiers, found);
-                typed(&field.type_, Place::Type, found);
-            }
-            Member::Override(overridden) => {
-                modifiers(&overridden.modifiers, found);
-                returned(overridden.type_.as_ref(), Place::Type, found);
-            }
-            Member::Index(index) => {
-                typed(&index.key, Place::Type, found);
-                typed(&index.value, Place::Type, found);
-            }
-        }
-    }
-}
-
-fn params(params: &[Param], found: &mut Found) {
-    for param in params {
-        let applied = param.decorators.iter();
-        found.extend(applied.map(|decorator| &decorator.name), Place::Decorator);
-        typed(&param.type_, Place::Type, found);
-    }
-}
-
-fn decorator_params<'a>(params: impl Iterator<Item = &'a DecoratorParam>, found: &mut Found) {
-    for param in params {
-        match &param.type_ {
-            ParamType::Types(types) => {
-                for expr in types {
-                    typed(expr, Place::Unjudged, found);
-                }
-            }
-            ParamType::Any(AnyType { kind: of, on, .. }) => {
-                kind(of, found);
-                found.extend(on, Place::Unjudged);
-            }
-        }
-    }
-}
-
-fn kind(kind: &KindRef, found: &mut Found) {
-    if let KindRef::Case(case) = kind {
-        returned(case.subject.as_ref(), Place::Unjudged, found);
-    }
-}
-
 pub(crate) enum Lookup<'a> {
     Found(&'a Entry),
     Missing,
@@ -425,122 +219,4 @@ pub(crate) struct Index {
     /// 名前空間と名前ごとの先頭の宣言。
     declarations: HashMap<(String, String), Entry>,
     namespaces: HashSet<String>,
-}
-
-impl Index {
-    pub(crate) fn new<'a>(
-        entries: impl Iterator<Item = &'a Entry>,
-        namespaces: impl Iterator<Item = &'a str>,
-    ) -> Index {
-        let mut declarations = HashMap::new();
-        for entry in entries {
-            declarations
-                .entry((entry.namespace.clone(), entry.name.text.clone()))
-                .or_insert_with(|| entry.clone());
-        }
-        Index {
-            declarations,
-            namespaces: namespaces.map(str::to_string).collect(),
-        }
-    }
-
-    /// classify の宣言が、その名前の先頭の宣言で、状態の分類か。対象が二つ以上なら、対象の中身によらず、状態の分類。
-    pub(crate) fn over_states(&self, file: &str, namespace: &str, decl: &ClassifyDecl) -> bool {
-        let first = self
-            .declared(namespace, &decl.name.text)
-            .is_some_and(|entry| {
-                entry.file == file && entry.name == decl.name && entry.sort == Some(Sort::Classify)
-            });
-        let ClassifySubject::Types(exprs) = &decl.subject else {
-            return false;
-        };
-        first
-            && match exprs.as_slice() {
-                [] => false,
-                [only] => match &only.prefix {
-                    TypePrefix::Named(name) if bare(only) => matches!(
-                        self.lookup(name, namespace),
-                        Lookup::Found(entry) if entry.sort == Some(Sort::State)
-                    ),
-                    _ => false,
-                },
-                _ => true,
-            }
-    }
-
-    /// 先頭の宣言の種類を、状態の分類にする。
-    pub(crate) fn restate(&mut self, namespace: &str, name: &str) {
-        if let Some(entry) = self
-            .declarations
-            .get_mut(&(namespace.to_string(), name.to_string()))
-        {
-            entry.sort = Some(Sort::States);
-        }
-    }
-
-    fn declared(&self, namespace: &str, name: &str) -> Option<&Entry> {
-        self.declarations
-            .get(&(namespace.to_string(), name.to_string()))
-    }
-
-    pub(crate) fn is_namespace(&self, name: &str) -> bool {
-        self.namespaces.contains(name)
-    }
-
-    /// 非修飾名は現名前空間→ファイル直下の順、修飾名は最外側から解決する。
-    fn target(&self, text: &str, namespace: &str) -> Option<&Entry> {
-        match text.rsplit_once('.') {
-            None => self
-                .declared(namespace, text)
-                .or_else(|| self.declared("", text)),
-            Some((space, last)) => self.declared(space, last),
-        }
-    }
-
-    /// 完全な名前の指す宣言の種類。
-    pub(crate) fn sort(&self, name: &str) -> Option<Sort> {
-        let (namespace, last) = name.rsplit_once('.').unwrap_or(("", name));
-        self.declared(namespace, last)?.sort
-    }
-
-    /// 宣言を指す先頭のうち、いちばん短いもの。名前空間の名前でもある先頭は、宣言を指すものに、数えない。
-    fn rooted(&self, text: &str, namespace: &str) -> Option<(&Entry, usize)> {
-        let ends = text.match_indices('.').map(|(at, _)| at);
-        ends.enumerate().find_map(|(at, end)| {
-            let head = &text[..end];
-            let entry = self.target(head, namespace)?;
-            (!self.is_namespace(head)).then_some((entry, at + 1))
-        })
-    }
-
-    pub(crate) fn lookup(&self, name: &Token, namespace: &str) -> Lookup<'_> {
-        let text = name.text.as_str();
-        if !text.contains('.') {
-            return match self.target(text, namespace) {
-                Some(entry) => Lookup::Found(entry),
-                None if self.is_namespace(text) => Lookup::Namespace,
-                None => Lookup::Missing,
-            };
-        };
-        // 先頭要素は名前空間として読み、2 要素目以降で名前空間かつ宣言となる箇所を曖昧とする。
-        let ends = text
-            .match_indices('.')
-            .map(|(at, _)| at)
-            .skip(1)
-            .chain([text.len()]);
-        for end in ends {
-            let path = &text[..end];
-            if self.is_namespace(path) && self.target(path, namespace).is_some() {
-                return Lookup::Ambiguous;
-            }
-        }
-        match self.target(text, namespace) {
-            Some(entry) => Lookup::Found(entry),
-            None if self.is_namespace(text) => Lookup::Namespace,
-            None => match self.rooted(text, namespace) {
-                Some((entry, taken)) => Lookup::Reached(entry, taken),
-                None => Lookup::Missing,
-            },
-        }
-    }
 }
