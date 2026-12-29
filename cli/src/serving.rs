@@ -112,7 +112,7 @@ impl Editor {
             }
         });
         let server = hozo_language_server::ops();
-        let cwd = self.cwd.to_string_lossy().into_owned();
+        let cwd = crate::files::slashed(&self.cwd);
         let mut session = Session {
             root: cwd.clone(),
             encoding: PositionEncoding::Utf16,

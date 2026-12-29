@@ -683,7 +683,7 @@ impl generated::PathsCases for Config {
 }
 
 /// `/` か `\\` で始まるか、英字一つと `:` で始まる綴り（Windows のドライブ）。OS によらない（CONFIG_REQ2）。
-pub(crate) fn is_absolute(written: &str) -> bool {
+pub fn is_absolute(written: &str) -> bool {
     match written.as_bytes() {
         [b'/' | b'\\', ..] => true,
         [letter, b':', ..] => letter.is_ascii_alphabetic(),

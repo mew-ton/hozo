@@ -60,7 +60,7 @@ pub(crate) fn aimed(
 /// `path` が、ディレクトリ `dir` の下にあるか。`dir` そのものは、下でない。
 pub(crate) fn beneath(path: &str, dir: &str) -> bool {
     if dir == "." {
-        return !path.starts_with('/') && path != ".." && !path.starts_with("../");
+        return !hozo_config::is_absolute(path) && path != ".." && !path.starts_with("../");
     }
     path.strip_prefix(dir)
         .is_some_and(|rest| rest.starts_with('/'))

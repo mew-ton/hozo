@@ -200,7 +200,8 @@ pub trait Requirements {
     /// | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |
     /// | `id` を持たない `Unsupported` | 何もしない |
     ///
-    /// - `Initialize` を読むまでと、`rootOf` が、ないときのルートは、作業ディレクトリ。位置の数え方は、`Utf16`。
+    /// - `Initialize` を読むまでと、`rootOf` が、ないときのルートは、作業ディレクトリ（綴りは、葉 `searchDirs` の `pluginPath`
+    ///   と同じに、`/` 区切り）。位置の数え方は、`Utf16`。
     /// 指している設計: hozo.cli.outlined、hozo.cli.named、hozo.cli.referenced、hozo.cli.explained、hozo.cli.lsp
     fn cli_req24(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req25 は、要求 hozo.cli.Requirement.CLI_REQ25: `hozoc lsp` が、診断を出し直すときは、診断（`Requirement.CLI_REQ26`）を、`hozo.language_server.published` に渡して、その
