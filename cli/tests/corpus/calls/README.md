@@ -1,6 +1,6 @@
 # コーパス `calls`
 
-`calls` 周りの構文と IR・計算を検証するコーパスです（IR 検証は `main/tests/calls_test.go` の `TestCallsCorpusIR`、`check.txt` は `TestCorpusCheckGolden`）。
+`calls` 周りの構文と IR・計算を検証するコーパスです（`cli/tests/corpus.rs`）。
 
 ## 構成
 
@@ -10,9 +10,3 @@
 | `plugins/none/` | `sql.hozo` の本体なしデコレータを `interprets` に並べるにせものプラグインマニフェスト |
 | `sql.hozo` / `billing.hozo` / `shop.hozo` | 仕様 |
 | `testdata/expected/check.txt` | 診断 0 件のゴールデン（`emit` ゴールデンはなし） |
-
-## ゴールデン更新
-
-```bash
-(cd main && go test ./tests -run 'TestCorpusCheckGolden/hozoc-old/calls' -update)
-```

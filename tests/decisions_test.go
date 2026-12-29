@@ -21,7 +21,6 @@ type decisionOwner struct{ prefix, dir string }
 // この表の持ち主と接頭語の組が、どれも、そこにあること（TestDecisionOwnersDocumented）。置き場は、決定のファイルがあることで確かめる
 // （decisionNames）。
 var decisionOwners = map[string]decisionOwner{
-	"main":            {"MAIN", "main"},
 	"repo":            {"REPO", "."},
 	"language":        {"LANG", "plugins/language"},
 	"go":              {"GO", "plugins/go"},
@@ -173,12 +172,10 @@ var bareAllowed = struct {
 }{
 	prefixes: []string{
 		"tests/decisions_test.go",
-		"apps/lint/tests/rules/", "main/internal/sema/testdata/", "main/internal/syntax/testdata/",
+		"apps/lint/tests/rules/",
 	},
 	lines: []string{
 		"{ D447; }", "Decision.D447", "Decision.D392", // docs/open.md の、当時の書き方の例
-		"classify Decision of never { D1; }", // main/internal/lsp/server_test.go の入力
-		"@note.mark\\n  D1;",                 // main/internal/syntax/parser_test.go の入力
 	},
 }
 

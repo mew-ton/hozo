@@ -1,5 +1,5 @@
 // プロジェクト設定ファイル hozo.toml の形・読み方・設定検査 CFG_REQ*。
-// 実装は `main/internal/config`。
+// 実装は `apps/config`。
 
 namespace hozo.config {
   /**

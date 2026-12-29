@@ -2,7 +2,7 @@
 // エラーコードは要求ケース名。例外を持たないケースは診断を出さない要求。コード生成対象外。
 
 namespace hozo.diagnostics {
-  /** 言語と設定の規則（本体仕様、本体仕様、本体仕様、本体仕様 が説明する）。どのケースも、apps/lint/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は main/tests/rules_test.go） */
+  /** 言語と設定の規則（本体仕様、本体仕様、本体仕様、本体仕様 が説明する）。どのケースも、apps/lint/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は tests/diagnostics_test.go の notTestable） */
   export classify Rule of never {
     // 名前空間
 
@@ -37,7 +37,7 @@ namespace hozo.diagnostics {
     /**
      * 配線は、別の名前空間の `read` と効果（`effect` の宣言）を呼ばない。
      *
-     * 呼んだ仕様は、拒否する。`Signature` を要しないので `main/internal/sema` が出す。
+     * 呼んだ仕様は、拒否する。
      */
     NS_REQ5;
 
@@ -66,10 +66,10 @@ namespace hozo.diagnostics {
      *
      * 次のどれかに当たる仕様は、拒否する。
      *
-     * - `@param` が引数名にない（op、デコレータ、`exception`、`effect`、`read` の引数。引数を持たない種類の宣言に書いた `@param` も）。デコレータの宣言の `@param` は `Param` の名前（`main/internal/sema`）。
-     * - `@see` が解決できない（`main/internal/sema`）。
-     * - `@throws` の例外が `Signature.exceptions` にも、O に付いたデコレータの `outer throws` にもない（`main/internal/check`。外から見たときだけ起きる例外も書けるようにするため）。
-     * - 効果の `@throws` の例外が、その効果の `throws`（`Effect.throws`）にない（`main/internal/sema`）。
+     * - `@param` が引数名にない（op、デコレータ、`exception`、`effect`、`read` の引数。引数を持たない種類の宣言に書いた `@param` も）。デコレータの宣言の `@param` は `Param` の名前。
+     * - `@see` が解決できない。
+     * - `@throws` の例外が `Signature.exceptions` にも、O に付いたデコレータの `outer throws` にもない（外から見たときだけ起きる例外も書けるようにするため）。
+     * - 効果の `@throws` の例外が、その効果の `throws`（`Effect.throws`）にない。
      */
     DOC_REQ1;
 
@@ -142,7 +142,7 @@ namespace hozo.diagnostics {
     /**
      * デコレータが op O（葉でも配線でも）に運ぶ `reads` の状態は、ns(O) のものだけ。
      *
-     * 見るのは、`Op.carried.reads` の要素の状態（`read` の宣言なら、その宛先）。その名前空間が ns(O) と違う仕様は、拒否する（計算は、本体仕様。`Signature` を要しないので `main/internal/sema` が出す）。
+     * 見るのは、`Op.carried.reads` の要素の状態（`read` の宣言なら、その宛先）。その名前空間が ns(O) と違う仕様は、拒否する（計算は、本体仕様）。
      */
     READS_REQ1;
 
@@ -163,21 +163,21 @@ namespace hozo.diagnostics {
     /**
      * 葉の op（本体も `calls` の節も持たない op。コアマーカー `extern` の付いた op を除く）は、`reads` と `effects` の節を書かない。
      *
-     * 書いた仕様は、拒否する。`Signature` を要しないので `main/internal/sema` が出す。
+     * 書いた仕様は、拒否する。
      */
     STATE_REQ5;
 
     /**
      * 配線は、`list` の状態の `put` と `delete` を、直に呼ばない（本体仕様: どの列かを引数から決める規則がない）。
      *
-     * 直に呼んだ仕様は、拒否する。`main/internal/sema` が出す。
+     * 直に呼んだ仕様は、拒否する。
      */
     STATE_REQ6;
 
     /**
      * 行の遷移（`as` の節）は、書き込む状態と効果の引数に結びつく。
      *
-     * 次のどれかに当たる仕様は、拒否する。`main/internal/sema` が出す。
+     * 次のどれかに当たる仕様は、拒否する。
      *
      * - ケース `C.K` の C が、値の分類でない（op の分類、状態の分類）か、対象の型が、状態の要素の型 T でも `T?` でもない。
      * - K が C のケースでない。
@@ -188,7 +188,7 @@ namespace hozo.diagnostics {
     /**
      * 行の遷移の形は、操作に合う（本体仕様の表）。
      *
-     * その表の「書けない形」に当たる仕様は、拒否する。`put` と `delete` の行の引数を、不在ケースに絞り込んだ型も、これ。`main/internal/sema` が出す。
+     * その表の「書けない形」に当たる仕様は、拒否する。`put` と `delete` の行の引数を、不在ケースに絞り込んだ型も、これ。
      */
     STATE_REQ8;
 
@@ -197,7 +197,7 @@ namespace hozo.diagnostics {
     /**
      * `never` を返す op は、本体仕様の条件 1〜6 を、どれも満たす。
      *
-     * どれかを満たさない仕様は、拒否する。`Signature` を要しないので `main/internal/sema` が出す。
+     * どれかを満たさない仕様は、拒否する。
      */
     THROWS_REQ1;
 
@@ -211,7 +211,7 @@ namespace hozo.diagnostics {
     /**
      * `throws` の中で、各例外は、一度だけ現れる。
      *
-     * `Op.throws`（またはデコレータの `throws`、効果の `throws`）の全節を通して同じ例外が二度ある仕様は、拒否する（`Signature` を要しないので `main/internal/sema` が出す。`Rule.REL_REQ4`（一つの `ThrowsClause` が持つのは、`prevents` と `keeps` の片方だけ）も同じ）。
+     * `Op.throws`（またはデコレータの `throws`、効果の `throws`）の全節を通して同じ例外が二度ある仕様は、拒否する（`Rule.REL_REQ4`（一つの `ThrowsClause` が持つのは、`prevents` と `keeps` の片方だけ）も同じ）。
      */
     REL_REQ1;
 
@@ -1204,8 +1204,6 @@ namespace hozo.diagnostics {
      *
      * - 効果（`effect fn`）の戻り値が、`void` でも、省いた形でもない。
      * - `read fn` の戻り値を、省いた、または、`void` か `never`。
-     *
-     * `Signature` を要しないので `main/internal/sema` が出す。
      */
     TYPE_REQ17;
 
@@ -1321,7 +1319,7 @@ namespace hozo.diagnostics {
      * - `[hozo].sources`、`[hozo].imports`、`[hozo].plugin_dirs`、単位の `in` の要素が、絶対パス（`/` で始まる）。`sources`、
      *   `imports`、`plugin_dirs` は、その要素を使わない。`in` は、その単位を使わない。
      * - `--config` か `HOZO_CONFIG` で指定されたファイルが読めない。
-     * - 設定なしで `hozoc build` した（`main/internal/app`（パッケージ `app` の説明））。
+     * - 設定なしで `hozoc build` した。
      */
     CFG_REQ3;
 

@@ -89,7 +89,7 @@ namespace hozo.diagnostics {
      */
     PLG_REQ4;
 
-    // hozoc tests（`hozo.compiler.confirmTests`）の規則
+    // hozoc coverage-analyze の規則
 
     /**
      * 求めるテストは、走ったと確かめられる。
@@ -143,7 +143,7 @@ namespace hozo.diagnostics {
     /**
      * ソースは、Hozo の文法（`hozo.spec.grammar`）に合う。
      *
-     * 文法に合わないソースは、拒否する（構文エラー）。誤りのある箇所を読み飛ばして続ける（回復のしかたは `main/internal/syntax/parser.go` の `Parse`）。
+     * 文法に合わないソースは、拒否する（構文エラー）。誤りのある箇所を読み飛ばして続ける。
      */
     SYN_REQ3;
 

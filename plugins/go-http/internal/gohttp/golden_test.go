@@ -639,7 +639,7 @@ func TestNoModule(t *testing.T) {
 
 // TestUncheckedSpec は「診断」: http の語彙の使い方の誤り（HTTP_REQ*。plugins/http/spec/requirements.hozo）は、語彙のプラグインが、先に断る。
 // その検査を通っていない仕様（ここでは、経路の op から export を外した View: HTTP_REQ7）を受け取ったら、go-http は、同じ診断を
-// 重ねて返さず、error で終わる（hozoc からは hozo.compiler.Crashed）。
+// 重ねて返さず、error で終わる（hozoc からは hozo.plugin_host.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
 	var view *ir.View
 	for _, v := range loadViews(t, "routes") {
@@ -664,7 +664,7 @@ func TestUncheckedSpec(t *testing.T) {
 }
 
 // TestBrokenView: View が欠けている（Program がない、viewer の名前空間が Program にない）のは、利用者の仕様の誤りではないので、
-// 診断ではなく error で終わる（hozoc からは hozo.compiler.Crashed）。
+// 診断ではなく error で終わる（hozoc からは hozo.plugin_host.Crashed）。
 func TestBrokenView(t *testing.T) {
 	view := loadViews(t, "routes")[1]
 	for name, v := range map[string]*ir.View{

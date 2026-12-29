@@ -329,7 +329,7 @@ func TestDiagnosedOutputsOnly(t *testing.T) {
 // TestUncheckedSpec は plugins/go-sqlite/spec/go-sqlite.hozo: db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/spec/requirements.hozo）は、語彙のプラグイン db が、
 // 先に断る。その検査を通っていない仕様（ここでは、表の状態の形を single に変えた View: DB_REQ12。read の結果の型を変えた
 // View: DB_REQ16）を受け取ったら、go-sqlite は、診断にせず、error で終わる
-// （hozoc からは hozo.compiler.Crashed）。
+// （hozoc からは hozo.plugin_host.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
 	for name, breakIt := range map[string]func(ns *ir.Namespace, _ *ir.Program) bool{
 		"DB_REQ12": func(ns *ir.Namespace, _ *ir.Program) bool {

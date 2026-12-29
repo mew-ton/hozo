@@ -19,7 +19,6 @@ const PROJECTS: &[&str] = &[
     "apps/transpile",
     "brand",
     "cli",
-    "main",
     "plugins/browser",
     "plugins/cli",
     "plugins/db",

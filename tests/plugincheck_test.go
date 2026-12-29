@@ -10,12 +10,11 @@ import (
 	"testing"
 )
 
-// このファイルは、プラグインの診断が、hozoc build --no-emit で出ることを、本物のプラグインで確かめる（main/spec/cli.hozo の check の手順の 4、
+// このファイルは、プラグインの診断が、hozoc build --no-emit で出ることを、本物のプラグインで確かめる（cli/spec/cli.hozo の CLI_REQ17、
 // plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」「起動」「read」「emit」、決定 LANG_ADR57、LANG_ADR58）。
 //
-// 検査は、プラグインに emit を頼み、その答えの診断を使う。SDK が、要求の並びを回すことは、plugin の TestRunEmitBatch、hozoc が、
-// プラグインごとに一回、受け持つ出力を並べて頼むことは、main/internal/project の TestPluginAnswersPerOutput。ここは、その二つが、
-// コマンドとして、つながっていること。
+// 検査は、プラグインに emit を頼み、その答えの診断を使う。SDK が、要求の並びを回すことは、plugin の TestRunEmitBatch。ここは、
+// それが、コマンドとして、つながっていること。
 
 // pluginCheckProject は、プラグインの単体テストの入力 plugins/<plugin>/internal/<pkg>/testdata/<name>/ を、一時ディレクトリの
 // プロジェクトに写す: hozo.toml と .hozo と、Go の基底が import パスを決めるための go.mod（goModFor）。プラグインは、

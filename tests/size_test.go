@@ -46,7 +46,7 @@ func TestFileSizes(t *testing.T) {
 		if d.IsDir() {
 			switch {
 			case strings.HasPrefix(d.Name(), ".") && path != root, d.Name() == "target", d.Name() == "node_modules", d.Name() == "testdata",
-				rel == "main", rel == "tests/samples", rel == "cli/tests/corpus":
+				rel == "tests/samples", rel == "cli/tests/corpus":
 				return filepath.SkipDir
 			}
 			return nil

@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-// repoPath は、このリポジトリの Go のモジュールの、パスの頭（リポジトリのルートは、モジュールではない。モジュールは、main/ と、
+// repoPath は、このリポジトリの Go のモジュールの、パスの頭（リポジトリのルートは、モジュールではない。モジュールは、
 // プラグインごとと、ほか。CONTRIBUTING.md「Go モジュール」）。import パスから、これを除くと、リポジトリのルートからの相対パスになる。
 const repoPath = "github.com/mew-ton/hozo/"
 
@@ -175,14 +175,11 @@ func TestDocumentedDependencies(t *testing.T) {
 }
 
 // TestDependencyRules は CONTRIBUTING.md「依存境界」の規則のうち、Go のモジュールが確かめないものを、テストのファイルの
-// import も含めて確かめる。本体の中（main/internal）を、外から見ないことは、Go が確かめる（internal の仕組み。モジュールが別なので、
-// 例外は、ない）。
+// import も含めて確かめる。
 func TestDependencyRules(t *testing.T) {
 	requires := pluginRequires(t)
 	for _, tests := range []bool{false, true} {
 		for pkg, deps := range moduleImports(t, tests) {
-			// hozoc 本体: main/cmd/hozoc-old と main/internal/（生成物 main/internal/gen/ と、道具 main/internal/tools/ を除く）
-			host := pkg == "main/cmd/hozoc-old" || strings.HasPrefix(pkg, "main/internal/") && !strings.HasPrefix(pkg, "main/internal/gen/") && !strings.HasPrefix(pkg, "main/internal/tools/")
 			for _, dep := range deps {
 				// プラグインが、別のプラグインの、外へ出したパッケージを見てよいのは、マニフェストの requires に、そのプラグインを書いたとき
 				// （language は、口の持ち主なので、どのプラグインも見てよい。plugins/go/runtime は、基底 go が出した Go のコードが使う
@@ -192,15 +189,6 @@ func TestDependencyRules(t *testing.T) {
 						t.Errorf("プラグイン %s のパッケージ %s が、requires に書いていないプラグイン %s のパッケージ %s を import している", own, pkg, other, dep)
 					}
 				}
-				// 本体の中 main/internal は、Go が止める。ここで見るのは、外へ出たパッケージ
-				if !strings.HasPrefix(pkg, "main/") && strings.HasPrefix(dep, "main/") {
-					t.Errorf("%s が %s を import している（本体の外は、本体を import しない）", pkg, dep)
-				}
-				// 本体が見てよいプラグインのパッケージは、language が外へ出すもの（口の形と、その Go の型）だけ: 特定の言語の出力のコードも、
-				// 語彙ごとの決まりも、持たない
-				if host && strings.HasPrefix(dep, "plugins/") && !strings.HasPrefix(dep, "plugins/language/go/") {
-					t.Errorf("本体のパッケージ %s が %s を import している（見てよいのは plugins/language/go/ の下だけ）", pkg, dep)
-				}
 			}
 		}
 	}
@@ -208,8 +196,7 @@ func TestDependencyRules(t *testing.T) {
 
 // TestModuleRequires は、Go のモジュールの go.mod が、決まりのとおりであること（CONTRIBUTING.md「Go モジュール」）: このリポジトリの
 // モジュールを require したら、同じ go.mod の replace が、リポジトリの中の、その置き場を、相対パスで指す。プラグインのモジュールが
-// require してよいのは、マニフェストの requires に書いたプラグインと、language と、plugins/go/runtime（TestDependencyRules と同じ線引き）と、
-// テストの補助のための、本体（main）。
+// require してよいのは、マニフェストの requires に書いたプラグインと、language と、plugins/go/runtime（TestDependencyRules と同じ線引き）。
 func TestModuleRequires(t *testing.T) {
 	requires := pluginRequires(t)
 	mods := modules(t)
@@ -233,10 +220,6 @@ func TestModuleRequires(t *testing.T) {
 			}
 			own, isPlugin := pluginOf(dir)
 			other, _ := pluginOf(dep)
-			if dep == "main" {
-				t.Errorf("%s/go.mod が、本体（main）を require している（本体の外は、本体を import しない）", dir)
-				continue
-			}
 			if isPlugin && !indirect && other != own && other != "language" && dep != "plugins/go/runtime" && !requires[own][other] && !knownUnrequired[own+" -> "+other] {
 				t.Errorf("プラグイン %s の go.mod が、マニフェストの requires に書いていないプラグイン %s のモジュールを require している", own, other)
 			}
