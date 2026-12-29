@@ -1,22 +1,15 @@
 //! クライアントから届くメッセージと、その引数を作る。
 
-use hozo_language_server::generated::{
+use hozo_language_server::types::{
     ClientCapabilities, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
     DidOpenTextDocumentParams, GeneralClientCapabilities, Incoming, InitializeParams, OpenDocument,
-    TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem, Unsupported,
-    WorkspaceFolder,
+    TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem, WorkspaceFolder,
 };
-use hozo_language_server::ops;
-
-pub fn received(body: &str) -> Incoming {
-    let got = ops().received(&body.to_string());
-    got.unwrap_or_else(|err| panic!("want no error, got {err}"))
-}
 
 pub fn unsupported(id: Option<&str>) -> Incoming {
-    Incoming::Unsupported(Unsupported {
+    Incoming::Unsupported {
         id: id.map(ToString::to_string),
-    })
+    }
 }
 
 pub fn params(

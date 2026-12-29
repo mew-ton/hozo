@@ -184,27 +184,27 @@ pub trait Requirements {
     /// だけ。書くメッセージも、同じ形で、ヘッダは、`Content-Length` 一つ。`Content-Length` が、なかったり、数でなかったり、
     /// 本文が、そのバイト数に足りなければ、終わる。
     ///
-    /// 本文は、`hozo.language_server.received` で読む。答えの本文は、`{"jsonrpc":"2.0","id":<id>,"result":<結果>}` か、
+    /// 本文は、`hozo_language_server::received` で読む。答えの本文は、`{"jsonrpc":"2.0","id":<id>,"result":<結果>}` か、
     /// `{"jsonrpc":"2.0","id":<id>,"error":{"code":<数>,"message":<文>}}`。
     ///
     /// | 読んだもの | すること |
     /// |---|---|
-    /// | `Initialize` | ルートを、`hozo.language_server.rootOf` のディレクトリに、位置の数え方を、`hozo.language_server.encoding` のものにして、`hozo.language_server.capabilities` の結果を答える |
+    /// | `Initialize` | ルートを、`hozo_language_server::root_of` のディレクトリに、位置の数え方を、`hozo_language_server::encoding` のものにして、`hozo_language_server::capabilities` の結果を答える |
     /// | `Initialized`、`Saved`、`Watched` | 診断を出し直す（`Requirement.CLI_REQ25`） |
-    /// | `Opened`、`Changed`、`Closed` | 開いている文書の並びを、`hozo.language_server` の `opened`、`changed`、`closed` のものにして、診断を出し直す |
+    /// | `Opened`、`Changed`、`Closed` | 開いている文書の並びを、`hozo_language_server` の `opened`、`changed`、`closed` のものにして、診断を出し直す |
     /// | `Shutdown` | 結果 `null` を答える |
-    /// | `Symbols` | `params.textDocument.uri` の、`hozo.language_server.openAt` の文書があれば、その文書の、配線 `outlined` の木を、`hozo.language_server.symbols` で写したものを答える。なければ、空の並びを答える |
-    /// | `Definition` | 配線 `referenced` の、参照とファイル（仕様のファイルと、語彙のファイル）を、`hozo.language_server.definition` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
-    /// | `Hover` | 配線 `explained` の、参照と、IR と、ファイル（仕様のファイルと、語彙のファイル）を、`hozo.language_server.hover` に渡した結果を答える。結果がないか、配線 `explained` が、誤りで終われば、`null` を答える |
-    /// | `Vocabulary` | 配線 `referenced` の、語彙のファイルを、`hozo.language_server.vocabulary` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
+    /// | `Symbols` | `params.textDocument.uri` の、`hozo_language_server::open_at` の文書があれば、その文書の、配線 `outlined` の木を、`hozo_language_server::symbols` で写したものを答える。なければ、空の並びを答える |
+    /// | `Definition` | 配線 `referenced` の、参照とファイル（仕様のファイルと、語彙のファイル）を、`hozo_language_server::definition` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
+    /// | `Hover` | 配線 `explained` の、参照と、IR と、ファイル（仕様のファイルと、語彙のファイル）を、`hozo_language_server::hover` に渡した結果を答える。結果がないか、配線 `explained` が、誤りで終われば、`null` を答える |
+    /// | `Vocabulary` | 配線 `referenced` の、語彙のファイルを、`hozo_language_server::vocabulary` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
     /// | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |
     /// | `id` を持たない `Unsupported` | 何もしない |
     ///
-    /// - `Initialize` を読むまでと、`rootOf` が、ないときのルートは、作業ディレクトリ（綴りは、葉 `searchDirs` の `pluginPath`
+    /// - `Initialize` を読むまでと、`root_of` が、ないときのルートは、作業ディレクトリ（綴りは、葉 `searchDirs` の `pluginPath`
     ///   と同じに、`/` 区切り）。位置の数え方は、`Utf16`。
     /// 指している設計: hozo.cli.outlined、hozo.cli.named、hozo.cli.referenced、hozo.cli.explained、hozo.cli.lsp
     fn cli_req24(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req25 は、要求 hozo.cli.Requirement.CLI_REQ25: `hozoc lsp` が、診断を出し直すときは、診断（`Requirement.CLI_REQ26`）を、`hozo.language_server.published` に渡して、その
+    /// cli_req25 は、要求 hozo.cli.Requirement.CLI_REQ25: `hozoc lsp` が、診断を出し直すときは、診断（`Requirement.CLI_REQ26`）を、`hozo_language_server::published` に渡して、その
     /// `send` の要素ごとに、通知 `{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":<要素>}` を書く。
     /// `files` は、配線 `inspected` の、仕様のファイルと、語彙のファイル。`previous` は、前に出し直したときの `current`
     /// （初めは、空）。
@@ -215,7 +215,7 @@ pub trait Requirements {
     /// - 開いている文書と同じファイルを読むときは、中身は、文書の `content`（ディスクの中身より、優先する）。ディスクにない
     ///   ファイルは、足さない。
     /// - 配線 `inspected` が `hozo.toml` を持たなければ、出す診断の後ろに、その仕様のファイルの、
-    ///   `hozo.language_server.unconfigured` の診断を足す。
+    ///   `hozo_language_server::unconfigured` の診断を足す。
     /// - 配線 `inspected` が、誤りで終われば（ファイルを読めない、など）、出し直さない。
     /// 指している設計: hozo.cli.inspected、hozo.cli.lsp
     fn cli_req25(&self, t: &mut hozo_runtime::testing::Suite);
@@ -236,7 +236,7 @@ pub trait Requirements {
     /// - 答えが来たら、頼んだ中身が、今の中身と同じなら、その診断を、中身と一緒に覚えて（覚えるのは、最後の一つ）、出す。
     ///   違えば、捨てる。
     /// - 配線 `diagnosed` が、誤りで終われば（プラグインの異常終了、形の違う応答）、答えの診断は、配線 `inspected` の診断の
-    ///   後ろに、`hozo.language_server.interrupted` の診断（`reason` は、誤りの文）を足したもの。
+    ///   後ろに、`hozo_language_server::interrupted` の診断（`reason` は、誤りの文）を足したもの。
     /// 指している設計: hozo.cli.diagnosed、hozo.cli.lsp
     fn cli_req26(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req27 は、要求 hozo.cli.Requirement.CLI_REQ27: `build` と `coverage-analyze` は、フラグ `--format` が `json` なら、結果と例外を、行（`Requirement.CLI_REQ13`、
