@@ -837,16 +837,17 @@ pub trait Requirements {
     ///   合わせて、書いた順に並ぶ。
     /// 指している設計: hozo.analyzer.validCaseTypes、hozo.analyzer.caseDiagnostics、hozo.analyzer.parse
     fn analyzer_req51(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req52 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ52: `ambient` の値の宣言（`ambient 名前: 型;`）は、IR の `language.ir.Ambient` 一つになる。
+    /// analyzer_req52 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ52: `ambient` の値の宣言（`[export] ambient 名前: 型;`）は、IR の `language.ir.Ambient` 一つになる。
     ///
     /// | 項目 | 中身 |
     /// |---|---|
     /// | `name` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
-    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`ambient` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`ambient` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
+    /// | `exported` | `export` を書いたか |
     /// | `type` | 型の式（`Requirement.ANALYZER_REQ28` の表） |
     /// | `project` | `Requirement.ANALYZER_REQ102` |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（`ambient` の値に付けた適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req52(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req53 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ53: read の宣言（`read fn`、`implicit read fn`）は、IR の `language.ir.Read` 一つになる。
@@ -2160,8 +2161,8 @@ pub trait Requirements {
     /// | 名前 | コード | 位置 |
     /// |---|---|---|
     /// | 宣言の部分を持たない | `RES_REQ1` | 名前の全体 |
-    /// | 宣言の部分が、state か、ambient の値を指す: 書いた所と、別の名前空間のもの | state は `RES_REQ5`、ambient の値は `RES_REQ10`（残りは、`Requirement.ANALYZER_REQ79`） | 宣言の部分 |
-    /// | 宣言の部分が、state か、ambient の値を指す: 書いた所と、同じ名前空間のもの | なし（残りは、`Requirement.ANALYZER_REQ79`） | |
+    /// | 宣言の部分が、state か、`export` でない ambient の値を指す: 書いた所と、別の名前空間のもの | state は `RES_REQ5`、ambient の値は `RES_REQ10`（残りは、`Requirement.ANALYZER_REQ79`） | 宣言の部分 |
+    /// | 宣言の部分が、state か、ambient の値を指す: 同じ名前空間のものか、`export` の ambient の値 | なし（残りは、`Requirement.ANALYZER_REQ79`） | |
     /// | 残りに、辿れない要素がある | `RES_REQ3` | 辿れない最初の要素 |
     /// | 残りが、アームの名前で、そのアームの型が、`LiteralType` | なし | |
     /// | 残りが、アームの名前で、そのアームの型が、`LiteralType` でない | `RES_REQ9` | 名前の全体 |

@@ -16,6 +16,7 @@ pub(super) fn exported(tree: &Tree) -> bool {
         Tree::Union(decl) => &decl.modifiers,
         Tree::Exception(decl) => &decl.modifiers,
         Tree::Classify(decl) => &decl.modifiers,
+        Tree::Ambient(decl) => &decl.modifiers,
         Tree::Op(decl) => &decl.modifiers,
         Tree::Decorator(DecoratorDecl::Fn(decl)) => &decl.modifiers,
         Tree::Decorator(DecoratorDecl::For(decl)) => &decl.modifiers,
@@ -272,7 +273,7 @@ pub(super) fn state_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
 }
 
 pub(super) fn ambient_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
-    let modifiers = decorated(&chunk.modifiers)?;
+    let modifiers = exportable(&chunk.modifiers)?;
     let type_ = typed_rest(&named.next)?;
     terminated(&chunk.tail)?;
     Ok(Tree::Ambient(AmbientDecl {

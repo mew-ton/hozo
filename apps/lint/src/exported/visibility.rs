@@ -10,6 +10,7 @@ pub(super) fn exported(decl: &Decl) -> Option<bool> {
         Decl::Exception(x) => Some(x.exported),
         Decl::Classify(x) => Some(x.exported),
         Decl::Decorator(x) => Some(x.exported),
+        Decl::Ambient(x) => Some(x.exported),
         _ => None,
     }
 }
@@ -167,7 +168,8 @@ pub(super) fn shown<'a>(program: &'a Program, decl: &Decl) -> Shown<'a> {
                 shown.add(&alias.target, "別名が指すデコレータ");
             }
         }
-        Decl::State(_) | Decl::Effect(_) | Decl::Read(_) | Decl::Ambient(_) => {}
+        Decl::Ambient(ambient) => shown.type_(&ambient.type_, "型"),
+        Decl::State(_) | Decl::Effect(_) | Decl::Read(_) => {}
     }
     shown
 }

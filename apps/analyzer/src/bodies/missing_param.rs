@@ -146,6 +146,8 @@ pub(super) struct Pointed {
     pub(super) name: String,
     /// 書いた所と、別の名前空間の宣言か。
     pub(super) foreign: bool,
+    /// `export` が付いているか。
+    pub(super) exported: bool,
 }
 
 /// 名前を探した結果。

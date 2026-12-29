@@ -60,6 +60,7 @@ pub(super) fn ambient(names: &Names, written: &Written<'_, AmbientDecl>) -> Ambi
         ),
         span: span(written.file, written.start, &decl.range.end),
         project: None,
+        exported: decl.modifiers.exported.is_some(),
         type_: lowered(
             names,
             &decl.type_,

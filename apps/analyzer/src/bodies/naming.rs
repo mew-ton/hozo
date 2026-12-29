@@ -59,6 +59,7 @@ impl Body<'_> {
                     sort,
                     name: fqn(&entry.namespace, &entry.name.text),
                     foreign: entry.namespace != self.namespace,
+                    exported: entry.exported,
                 }),
                 None => Looked::Unsettled,
             },
@@ -187,14 +188,20 @@ impl Body<'_> {
             Rooted::Decl(pointed, taken) => (pointed, taken),
         };
         match pointed.sort {
-            Sort::State | Sort::Ambient => {
+            Sort::State => {
                 if pointed.foreign {
-                    let (rule, kind) = match pointed.sort {
-                        Sort::State => (Rule::ResReq5, "state"),
-                        _ => (Rule::ResReq10, "ambient の値"),
-                    };
-                    let message = format!("別の名前空間の{kind} {} は、読めない", pointed.name);
-                    self.mistake(rule, piece(token, 0, taken), &message);
+                    let message = format!("別の名前空間のstate {} は、読めない", pointed.name);
+                    self.mistake(Rule::ResReq5, piece(token, 0, taken), &message);
+                }
+                return;
+            }
+            Sort::Ambient => {
+                if pointed.foreign && !pointed.exported {
+                    let message = format!(
+                        "別の名前空間の export でない ambient の値 {} は、読めない",
+                        pointed.name
+                    );
+                    self.mistake(Rule::ResReq10, piece(token, 0, taken), &message);
                 }
                 return;
             }
