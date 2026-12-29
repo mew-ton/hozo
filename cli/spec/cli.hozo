@@ -226,7 +226,7 @@ namespace hozo.cli {
      * | `Opened`、`Changed`、`Closed` | 開いている文書の並びを、`hozo_language_server` の `opened`、`changed`、`closed` のものにして、診断を出し直す |
      * | `Shutdown` | 結果 `null` を答える |
      * | `Symbols` | `params.textDocument.uri` の、`hozo_language_server::open_at` の文書があれば、その文書の、配線 `outlined` の木を、`hozo_language_server::symbols` で写したものを答える。なければ、空の並びを答える |
-     * | `Definition` | 配線 `referenced` の、参照とファイル（仕様のファイルと、語彙のファイル）を、`hozo_language_server::definition` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
+     * | `Definition` | 配線 `explained` の、参照と、IR と、ファイル（仕様のファイルと、語彙のファイル）を、`hozo_language_server::definition` に渡した結果を答える。結果がないか、配線 `explained` が、誤りで終われば、`null` を答える |
      * | `Hover` | 配線 `explained` の、参照と、IR と、ファイル（仕様のファイルと、語彙のファイル）を、`hozo_language_server::hover` に渡した結果を答える。結果がないか、配線 `explained` が、誤りで終われば、`null` を答える |
      * | `Vocabulary` | 配線 `referenced` の、語彙のファイルを、`hozo_language_server::vocabulary` に渡した結果を答える。結果がないか、配線 `referenced` が、誤りで終われば、`null` を答える |
      * | `id` を持つ `Unsupported` | 誤り（`code` は `-32601`、`message` は `method not found`）を答える |

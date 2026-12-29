@@ -1,10 +1,8 @@
 //! ホバー: カーソルの位置のものの説明。
 
 use hozo_analyzer::generated::{Declared, Reference};
-use hozo_common::generated::{Position as At, Range as Span_, SourceFile};
-use hozo_ir::generated::{
-    ArmBody, Decl, Doc, EffectState, Expr, Match, OpParam, Program, Signature, Span, Statement,
-};
+use hozo_common::generated::{Position as At, SourceFile};
+use hozo_ir::generated::{Decl, EffectState, OpParam, Program, Signature, Statement};
 
 use crate::heads::{decl_name, Heads};
 use crate::pointing::{cursor, pointed};
@@ -12,6 +10,7 @@ use crate::positions::counted;
 use crate::types::{
     HoverResult, MarkupContent, PositionEncoding, Range, TextDocumentPositionParams,
 };
+use crate::walk::{bodies, decls, description, holds, nested, span_of, viewer, word};
 
 /// カーソルの位置のものの説明。`program` は `references` の指す宣言の IR。ほかの引数は [`crate::definition`] と同じ。
 ///
@@ -27,8 +26,7 @@ use crate::types::{
 /// - 語は、カーソルの位置の、英数字と `_` の続き。
 /// - 「`span` に含む」は、`span.file` がカーソルのファイルの `path` で、`span.start` から `span.end` まで（両端も含む）に位置があること。
 ///
-/// 3. `contents.kind` は、`markdown`。`contents.value` は、次を順につないだもの。名前は、見ている名前空間（カーソルの位置を
-///    `span` に含む宣言の名前空間。なければ、空）から見た名前（`heads::Heads`）。
+/// 3. `contents.kind` は、`markdown`。`contents.value` は、次を順につないだもの。名前は、見ている名前空間（`walk::viewer`）から見た名前（`heads::Heads`）。
 ///    - 言語 `hozo` のコードブロック一つ: 宣言の見出し（`Heads::head`）の一行。宣言の中のもの（フィールド、アーム、ケース、
 ///      引数、`val`、`for`、`catch`）なら、その後ろに、空白二つと、その行（表）。
 ///    - 説明があれば、空の行と、それと、改行。宣言、フィールド、アーム、ケースは `description.body`、引数は、宣言の説明の
@@ -54,16 +52,7 @@ pub fn hover(
     files: &[SourceFile],
 ) -> Option<HoverResult> {
     let (file, at) = cursor(root, encoding, params, files)?;
-    let viewer = program
-        .namespaces
-        .iter()
-        .find(|space| {
-            space
-                .decls
-                .iter()
-                .any(|decl| holds(span_of(decl), &file.path, &at))
-        })
-        .map_or("", |space| space.name.as_str());
+    let viewer = viewer(program, &file.path, &at);
     let heads = Heads { program, viewer };
     let (said, range) = match pointed(file, &at, references) {
         Some(reference) if reference.local => {
@@ -342,116 +331,4 @@ fn binding(
                 .find_map(|inner| binding(heads, inner, name, path, at))
         })
     })
-}
-
-/// 文 `statement` の中の、文の並び。
-fn nested(statement: &Statement) -> Vec<&[Statement]> {
-    fn arms(matched: &Match) -> Vec<&[Statement]> {
-        let blocks = matched.arms.iter().filter_map(|arm| match &arm.body {
-            ArmBody::Block(block) => Some(block.statements.as_slice()),
-            _ => None,
-        });
-        blocks.collect()
-    }
-    match statement {
-        Statement::Val(val) => match &val.expr {
-            Some(Expr::Match(matched)) => arms(&matched.match_),
-            _ => Vec::new(),
-        },
-        Statement::Match(matched) => arms(&matched.match_),
-        Statement::Disjoint(disjoint) => disjoint
-            .arms
-            .iter()
-            .map(|arm| arm.statements.as_slice())
-            .collect(),
-        Statement::For(each) => vec![each.body.as_slice()],
-        Statement::Try(attempt) => vec![attempt.body.as_slice(), attempt.catch.body.as_slice()],
-        _ => Vec::new(),
-    }
-}
-
-/// 宣言の本体の文の並び。
-fn bodies(decl: &Decl) -> Vec<&[Statement]> {
-    let body = match decl {
-        Decl::Op(op) => &op.body,
-        Decl::Decorator(decorator) => &decorator.body,
-        Decl::Exception(exception) => &exception.body,
-        _ => return Vec::new(),
-    };
-    body.iter()
-        .map(|wiring| wiring.statements.as_slice())
-        .collect()
-}
-
-fn decls(program: &Program) -> impl Iterator<Item = &Decl> {
-    program.namespaces.iter().flat_map(|space| &space.decls)
-}
-
-/// `span` が、ファイル `path` の位置 `at` を含むか（両端も含む）。
-fn holds(span: &Span, path: &str, at: &At) -> bool {
-    let at = (at.line, at.col);
-    span.file == path
-        && (span.start.line, span.start.col) <= at
-        && at <= (span.end.line, span.end.col)
-}
-
-/// 位置 `at` の、英数字と `_` の続きと、その範囲。位置に、その文字がなければ、ない。
-fn word(content: &str, at: &At) -> Option<(String, Span_)> {
-    let line = content
-        .split('\n')
-        .nth(usize::try_from(at.line - 1).ok()?)?;
-    let chars: Vec<char> = line.chars().collect();
-    let inside = |c: char| c.is_alphanumeric() || c == '_';
-    let col = usize::try_from(at.col - 1).ok()?;
-    if !chars.get(col).is_some_and(|c| inside(*c)) {
-        return None;
-    }
-    let start = (0..=col).rev().take_while(|i| inside(chars[*i])).last()?;
-    let end = (col..chars.len())
-        .take_while(|i| inside(chars[*i]))
-        .last()?;
-    let point = |col: usize| At {
-        line: at.line,
-        col: i64::try_from(col).unwrap_or(i64::MAX - 1) + 1,
-    };
-    let text = chars[start..=end].iter().collect();
-    Some((
-        text,
-        Span_ {
-            start: point(start),
-            end: point(end + 1),
-        },
-    ))
-}
-
-fn span_of(decl: &Decl) -> &Span {
-    match decl {
-        Decl::Model(decl) => &decl.span,
-        Decl::Scalar(decl) => &decl.span,
-        Decl::Union(decl) => &decl.span,
-        Decl::State(decl) => &decl.span,
-        Decl::Exception(decl) => &decl.span,
-        Decl::Effect(decl) => &decl.span,
-        Decl::Read(decl) => &decl.span,
-        Decl::Classify(decl) => &decl.span,
-        Decl::Decorator(decl) => &decl.span,
-        Decl::Op(decl) => &decl.span,
-        Decl::Ambient(decl) => &decl.span,
-    }
-}
-
-fn description(decl: &Decl) -> &Option<Doc> {
-    match decl {
-        Decl::Model(decl) => &decl.description,
-        Decl::Scalar(decl) => &decl.description,
-        Decl::Union(decl) => &decl.description,
-        Decl::State(decl) => &decl.description,
-        Decl::Exception(decl) => &decl.description,
-        Decl::Effect(decl) => &decl.description,
-        Decl::Read(decl) => &decl.description,
-        Decl::Classify(decl) => &decl.description,
-        Decl::Decorator(decl) => &decl.description,
-        Decl::Op(decl) => &decl.description,
-        Decl::Ambient(decl) => &decl.description,
-    }
 }
