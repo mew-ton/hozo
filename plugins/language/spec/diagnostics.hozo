@@ -1,4 +1,4 @@
-// 本体の診断規則を要求として持つ名前空間 `hozo.diagnostics` の印と診断仕様。
+// 本体の診断規則の仕様（名前空間 `hozo.diagnostics` の要求の分類のケースと、エラー例外は plugins/language/spec/diagnostics/ の下の、分類ごとのファイル）。
 // **本体の規則のオーナーは、この名前空間の、要求の分類のケースと、エラー例外**（plugins/language/spec/diagnostics/ の下の、分類ごとのファイル）。
 // 書き方は要求例外方式:
 //   - エラーコードは、要求のケースの名前（RES_REQ1）。条件は、ケースの説明。形を決めた決定は、ケースの @adr.decided が指す。
@@ -12,24 +12,9 @@
 // Go のコードが出す診断のコードと重要度が、ここのケースと例外に合うことは main/tests/codes_test.go が、言語と設定の規則（分類 Rule）のケースが
 // 例を持つことは main/tests/rules_test.go が確かめる。
 //
-// 書けなかった所（「穴 32」などは、この一覧の番号。下のコメントが、番号で指す）:
-//   穴 32: 要求を検証する内部 op（`hozo.compiler` の `check`・`collectOutputs`・`matchTests`）に直接結べないため、自前の印 `@checkedBy` で、
-//          外から呼べるユースケース（verify、confirmTests、serve）に結んだ（言語の穴ではない: Hozo 自身の仕様の切り方。未決: #735）
+// 書けなかった所（「穴 34」などは、この一覧の番号。下のコメントが、番号で指す）:
 //   穴 34: 規則の例（通る例と、落ちる例）を、要求に結ぶ書き方が、ない（未決: #735）
 //   穴 35: 文言の型（どの値を埋めるか）は、Data を持つ診断（引数を持つ例外）にしか、書けていない（未決: #741）
-
-/** 本体の規則を、要求として持つ。エラーコードが、要求のケースの名前 */
-namespace hozo.diagnostics {
-  /**
-   * その要求を確かめるユースケース（`hozo.compiler` の公開 op）。検証する内部 op（`check` 等）は、
-   * 別の名前空間からは、指せない（`Rule.NS_REQ4`: 別の名前空間の、export のない op は、呼べない。穴 32）。
-   *
-   * @param ops ユースケースの op
-   */
-  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
-  @hint
-  decorator checkedBy(...ops: any op) for case of never;
-}
 
 /** 診断の構造・位置・表示形式・順序・終了コード */
 namespace hozo.diagnostics.format {
