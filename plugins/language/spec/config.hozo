@@ -7,7 +7,7 @@ namespace hozo.config {
    * hozoc 本体は特定言語を知らず、すべての出力は単位に並べるトランスパイラが担う。
    */
   @spec.contract
-  @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
+  @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517)
   export classify ConfigSpec of never {
     /**
      * `hozo.toml` の探索順とプロジェクトルート。
@@ -30,7 +30,7 @@ namespace hozo.config {
      * @spec.rule `sources`・`imports`・`plugin_dirs`・単位の `in` の、`/` で始まる要素（絶対パス）は `CFG_REQ3`。`sources`・`imports`・`plugin_dirs` はその要素を使わず、`in` はその単位を除外する
      * @spec.scope glob の未決事項: 文字クラス否定・エスケープ（未決: #732）、末尾再帰の手前が通常ファイルの場合（未決: #732）、不正 glob（未決: #732）、読めないディレクトリ（未決: #732）
      */
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517)
     SchemaAndGlob;
 
     /**
@@ -43,7 +43,7 @@ namespace hozo.config {
      * @spec.rule `imports` は `.hozo` パス/glob 列の全定義を自プロジェクトの定義として読む（`sources` と重複しても 1 回、`Span.file` はルート相対パス）。どのファイルにも一致しなければ `CFG_REQ24`
      */
     @spec.follows(hozo.language.IRSpec.StructureNotes, hozo.resolve.ResolveSpec.MergingAndDuplicates)
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR387, hozo.decisions.language.Decision400.LANG_ADR404)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR518, hozo.decisions.language.Decision400.LANG_ADR404)
     ExternalDefinitions;
 
     /**
@@ -55,7 +55,7 @@ namespace hozo.config {
      * @spec.rule 単位の言語は単位のベースの `language` とし、同一単位の全アドオンの `language` はベースと一致すること（違反 `CFG_REQ9`）。設定には `language` を書かない
      */
     @spec.follows(hozo.language.PluginProtocol.Terminology, hozo.language.PluginProtocol.Discovery, hozo.vocab.VocabSpec.Loading)
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307, hozo.decisions.language.Decision000.LANG_ADR57)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517, hozo.decisions.language.Decision000.LANG_ADR57)
     UnitsBaseAndOverlay;
 
     /**
@@ -90,7 +90,7 @@ namespace hozo.config {
      * @spec.scope 将来 Lint ルールへ移行し対象デコレータを設定調整可能にする方針（作業: #737）
      */
     @spec.follows(hozo.language.PluginProtocol.Manifest, hozo.vocab.VocabSpec.HintDecorators)
-    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.main.Decision300.MAIN_ADR307, hozo.decisions.main.Decision300.MAIN_ADR391)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.language.Decision500.LANG_ADR517, hozo.decisions.language.Decision500.LANG_ADR519)
     InterpretedDecorators;
 
     /**
@@ -115,7 +115,7 @@ namespace hozo.config {
      * @spec.rule デコレータ適用/引数、別名前空間の効果/`read`/op 宣言そのもの、型決定分類は数えない。トランスパイラが別名前空間から import してよいのは上記 8 項目に数える参照のみとする
      */
     @spec.follows(hozo.check.CheckSpec.Classifications)
-    @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR32, hozo.decisions.language.Decision000.LANG_ADR76, hozo.decisions.language.Decision500.LANG_ADR506)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR516, hozo.decisions.language.Decision000.LANG_ADR76, hozo.decisions.language.Decision500.LANG_ADR506)
     TypeOwnership;
 
     /**

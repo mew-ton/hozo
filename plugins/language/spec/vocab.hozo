@@ -6,7 +6,7 @@ namespace hozo.vocab {
    * hozoc は語彙を同梱せず、語彙の宣言と解説の正本は各語彙プラグインが配布するファイルとする。
    */
   @spec.contract
-  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57)
   export classify VocabSpec of never {
     /**
      * 語彙ファイルの読み込み対象と条件。
@@ -17,7 +17,7 @@ namespace hozo.vocab {
      * @spec.rule 語彙ファイルは `hozoc lsp` の定義ジャンプ先として読み取り専用の仮想文書で返す（`hozo.lsp.server.Requirement.Project`）
      */
     @spec.follows(hozo.language.IRSpec.Principles, hozo.language.PluginProtocol.Manifest, hozo.language.PluginProtocol.Discovery)
-    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307, hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.main.Decision000.MAIN_ADR1)
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR517, hozo.decisions.language.Decision000.LANG_ADR57)
     Loading;
 
     /**
@@ -42,7 +42,7 @@ namespace hozo.vocab {
      * @spec.scope 配布方法は未決: #147。通信運び方・設定形式の語彙は未決: #738。`cache` は現スコープ外
      */
     @spec.follows(hozo.language.PluginProtocol.Manifest, hozo.language.PluginRequirements.ErrorsFromRequirements)
-    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.main.Decision000.MAIN_ADR1, hozo.decisions.design.Decision000.DESIGN_ADR7, hozo.decisions.design.Decision000.DESIGN_ADR20, hozo.decisions.design.Decision000.DESIGN_ADR32, hozo.decisions.language.Decision000.LANG_ADR76, hozo.decisions.language.Decision100.LANG_ADR102, hozo.decisions.language.Decision100.LANG_ADR109)
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.design.Decision000.DESIGN_ADR7, hozo.decisions.design.Decision000.DESIGN_ADR20, hozo.decisions.design.Decision000.DESIGN_ADR32, hozo.decisions.language.Decision000.LANG_ADR76, hozo.decisions.language.Decision100.LANG_ADR102, hozo.decisions.language.Decision100.LANG_ADR109)
     StandardVocabularies;
 
     /**

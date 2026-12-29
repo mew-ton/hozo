@@ -21,7 +21,7 @@ namespace hozo.language {
      * プラグイン呼び出しの流れ。
      *
      * @spec.rule プラグインへのリクエストは種類ごとに一つ（語彙＝仕様・計算結果→診断、言語＝仕様・計算結果・設定→診断・ファイル）とし、プラグイン同士は結果を受け渡さない
-     * @spec.rule 検査専用のリクエストは持たず、`hozoc build`（書き出し）と `hozoc build --no-emit`（検査のみ、決定 MAIN_ADR139）で同じ応答を使う
+     * @spec.rule 検査専用のリクエストは持たず、`hozoc build`（書き出し）と `hozoc build --no-emit`（検査のみ、決定 CLI_ADR20）で同じ応答を使う
      * @spec.rule カバレッジ読み取りはベースへの別リクエスト（`coverage`）とする
      */
     @spec.follows(IRSpec.ViewAndSplitting, PluginProtocol.Directions)
@@ -34,7 +34,7 @@ namespace hozo.language {
      * @spec.rule プラグインは WASM サンドボックス内で動かし、外部ネットワーク・ファイルシステム・環境変数アクセスを遮断する
      * @spec.rule プラグインは仕様と設定だけから決定的に答えを作り、プロジェクトファイルは読まない（カバレッジ読み取りのみ本体が中身を渡す）
      * @spec.rule 起動はプラグインごとに 1 回へまとめ、1 要求に仕様を 1 度だけ載せて担当出力を並べて送る
-     * @spec.rule 言語サーバーはクライアントが許可したときだけプラグインを起動する（決定 MAIN_ADR134、既定変更は未決: #741）
+     * @spec.rule 言語サーバーはクライアントが許可したときだけプラグインを起動する（決定 CLI_ADR27、既定変更は未決: #741）
      * @spec.scope TS で書くプラグインは当面対象外。配布方法は未決: #147、応答キャッシュ（1.0 以降）は未決: #741
      */
     @spec.follows(PluginProtocol.Execution, hozo.spec.Roadmap.QualityNotes)

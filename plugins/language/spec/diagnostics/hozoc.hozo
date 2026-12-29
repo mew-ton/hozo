@@ -14,7 +14,6 @@ namespace hozo.diagnostics {
      * - マニフェストの `protocol` が、プラグインプロトコルの版の合わせ方に合わない。
      * - 起動したプラグインが `code: "protocol"` で拒否した。
      */
-    @checkedBy(hozo.compiler.verify)
     MAN_REQ1;
 
     /**
@@ -22,7 +21,6 @@ namespace hozo.diagnostics {
      *
      * `name` がディレクトリ名と違うマニフェストは、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     MAN_REQ2;
 
     /**
@@ -46,7 +44,6 @@ namespace hozo.diagnostics {
      *
      * 使うプラグインの `vocabulary` のファイルを読めないときも、この要求で拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     MAN_REQ3;
 
     /**
@@ -54,7 +51,6 @@ namespace hozo.diagnostics {
      *
      * その `direction`（`[read]` を書いたプラグインの `read` を含む）か、頼まれたトランスパイラを、マニフェストに書いてあるのに、実装していない（起動したプラグインが `code: "unsupported"` で拒否した）プラグインは、拒否する。
      */
-    @checkedBy(hozo.compiler.verify)
     MAN_REQ4;
 
     /**
@@ -62,7 +58,6 @@ namespace hozo.diagnostics {
      *
      * `command` を持つマニフェストは、拒否する。`command` は、子プロセスで起動するコマンドで、なくした書き方（現行は `wasm`）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
      */
-    @checkedBy(hozo.compiler.verify)
     MAN_REQ5;
 
     /**
@@ -70,25 +65,21 @@ namespace hozo.diagnostics {
      *
      * `[[transpiler]]` に `requires_vocabulary` があるマニフェストは、拒否する。`requires_vocabulary` は、なくした鍵: 依存するプラグインの名前も、`requires` に書く。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
      */
-    @checkedBy(hozo.compiler.verify)
     MAN_REQ6;
 
     /**
      * 応答の `files` の `path` は、その出力の Dir(U, N) の下にある。
      */
-    @checkedBy(hozo.compiler.verify)
     PLG_REQ1;
 
     /**
      * トランスパイラ一つの答えの中で、同じ `path` は、一度だけ。
      */
-    @checkedBy(hozo.compiler.verify)
     PLG_REQ2;
 
     /**
      * 応答の `files` の、テストの対応表は、名前も中身も、契約の形。
      */
-    @checkedBy(hozo.compiler.verify)
     PLG_REQ3;
 
     /**
@@ -96,7 +87,6 @@ namespace hozo.diagnostics {
      *
      * 見るのは、トランスパイラの `warnings`と、語彙のプラグインの `warnings`。そのうち、`code` のない要素は、断らずに、warning を返す（`code` のある要素は、そのコードの warning の診断になる）。
      */
-    @checkedBy(hozo.compiler.verify)
     PLG_REQ4;
 
     // hozoc tests（`hozo.compiler.confirmTests`）の規則
@@ -111,7 +101,6 @@ namespace hozo.diagnostics {
      *
      * メッセージは、テストを `<トランスパイラの名前>: <テストの名前>` で名指す（例: `go-http: server.login/OK`）。同じ名前のテストが二つのトランスパイラの対応表にあってよい。
      */
-    @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ1;
 
     /**
@@ -119,7 +108,6 @@ namespace hozo.diagnostics {
      *
      * 対応表か、対応表が指すファイルが、置き場にない、または、今の仕様から集めたものと、内容が違うときは、拒否する（`hozoc build` をやり直して、テストを走らせ直す）。
      */
-    @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ2;
 
     /**
@@ -132,7 +120,6 @@ namespace hozo.diagnostics {
      * - 単位のベースのプラグインが `[coverage] enabled` でない。
      * - プラグインが、その形を読めなかった（`recognized: false`）。
      */
-    @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ3;
 
     // 言語サーバー（`hozo.lsp.server.Requirement.Diagnostics`）の規則
@@ -142,7 +129,6 @@ namespace hozo.diagnostics {
      *
      * `hozo.toml` が見つからないときは、断らずに、warning を返す。設定の検査は行っていない（`hozo.lsp.server.Requirement.Project`）。
      */
-    @checkedBy(hozo.compiler.serve)
     LSP_REQ1;
 
     /**
@@ -150,7 +136,6 @@ namespace hozo.diagnostics {
      *
      * 最後まで走らなかったとき（プラグインの異常終了、形の違う応答）は、断らずに、warning を返す。そのとき、プラグインの診断は、出ていない。
      */
-    @checkedBy(hozo.compiler.serve)
     LSP_REQ2;
 
     // 構文と、ファイルの読み込みの規則
@@ -160,7 +145,6 @@ namespace hozo.diagnostics {
      *
      * 文法に合わないソースは、拒否する（構文エラー）。誤りのある箇所を読み飛ばして続ける（回復のしかたは `main/internal/syntax/parser.go` の `Parse`）。
      */
-    @checkedBy(hozo.compiler.verify)
     SYN_REQ3;
 
     /**
@@ -168,7 +152,6 @@ namespace hozo.diagnostics {
      *
      * 探せない、または読めないときは、拒否する。読めたファイルの検査は続ける。
      */
-    @checkedBy(hozo.compiler.verify)
     IO_REQ1;
   }
 

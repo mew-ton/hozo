@@ -72,7 +72,7 @@ namespace hozo.check {
      * @spec.rule `try`/`catch`: `e` は `match (e by C)`・`throw e`・残りケースを含まない分類アーム内での全候補例外共通型フィールド `e.f` のみ使用可（違反 `WIRE_REQ16`、単一例外限定化は作業 #736、空 `try` 等は未決: #736）。`try`/`catch` 内に `return` 不可（`WIRE_REQ13`）、「返らない」文は `catch` 末尾のみ（`WIRE_REQ9`）
      */
     @spec.follows(hozo.grammar.GrammarSpec.WiringSyntax, hozo.types.TypesSpec.ExpressionsAndArguments, hozo.config.ConfigSpec.SchemaAndGlob)
-    @adr.decided(hozo.decisions.language.Decision400.LANG_ADR404, hozo.decisions.language.Decision200.LANG_ADR280, hozo.decisions.language.Decision200.LANG_ADR250, hozo.decisions.language.Decision200.LANG_ADR224, hozo.decisions.main.Decision300.MAIN_ADR391)
+    @adr.decided(hozo.decisions.language.Decision400.LANG_ADR404, hozo.decisions.language.Decision200.LANG_ADR280, hozo.decisions.language.Decision200.LANG_ADR250, hozo.decisions.language.Decision200.LANG_ADR224, hozo.decisions.language.Decision500.LANG_ADR519)
     OpDeclarationsAndWiring;
 
     /**
