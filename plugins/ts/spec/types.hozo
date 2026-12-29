@@ -6,12 +6,12 @@ namespace hozo.tsbase {
     /**
      * 型。
      *
-     * 値は、TypeScript の素のオブジェクトと値で持つ。区別は、型（scalar は印を付けた型、union は選択肢の名前）で付ける（決定 TS_ADR1）。
+     * どの形も、TypeScript で、いちばん自然な書き方を選ぶ（決定 TS_ADR1）。値は、素のオブジェクトと値で持つ。
      *
      * | IR | TypeScript |
      * |---|---|
      * | `string` / `boolean` / `int` / `float` | `string` / `boolean` / `number` / `number`（決定 TS_ADR2） |
-     * | `datetime` / `duration` / `date` / `time` | `$rt.DateTime` / `$rt.Duration` / `$rt.Date` / `$rt.Time` |
+     * | `datetime` / `duration` / `date` / `time` | `$rt.DateTime` / `$rt.Duration` / `$rt.Date` / `$rt.Time`。それぞれ、ECMAScript の `Temporal.ZonedDateTime`（時刻帯は、時差だけのもの）/ `Temporal.Duration` / `Temporal.PlainDate` / `Temporal.PlainTime` の別名 |
      * | `unknown`（`plugins/language/spec/types.hozo`「型の種類」の「unknown」） | `$rt.Unknown` |
      * | `optional(T)` | model のフィールドと例外の引数では、省略できるプロパティ（`note?: T`）。ほかの位置では `T \| undefined`（配列の要素なら `(T \| undefined)[]`） |
      * | `array(T)` | `T[]` |
@@ -33,7 +33,7 @@ namespace hozo.tsbase {
      *
      * - プロパティは `Model.fields` の順。リテラルの型のフィールドも、プロパティに持つ（型が、ほかの値を許さない）。フィールドのない model は `export interface <名前> {}`。
      * - **継承した model**（`Model.extends`）は、元の model を `extends` しない、別の `interface`。プロパティは展開済みの `fields`。
-     * - **インデックスの model**（`Model.index`）は `export type Attrs = $rt.Index<string, string[]>;`（`$rt.Index<K, V>` は `Map<K, V>`。キーと値の型は、この節の表のとおり）。
+     * - **インデックスの model**（`Model.index`）は `export type Attrs = $rt.Index<string, string[]>;`（`$rt.Index<K, V>` は `Record<K, V>`。キーと値の型は、この節の表のとおり）。
      * - 輪になる型（`model Order { previous: Order?; }`）も、そのまま書く。TypeScript の型は、自分を含めてよい。
      *
      * ### scalar
@@ -47,43 +47,50 @@ namespace hozo.tsbase {
      *
      * ### union
      *
-     * ```ts
-     * // union Severity { Error: "error"; Warning: "warning"; }
-     * export type Severity = "error" | "warning";
+     * union の形は、選択肢（アーム）の型で、三つに分かれる。上の行ほど先に当てる。
      *
-     * // union OrderPage { Ready: { items: Item[]; }; Empty: { since: datetime; }; }
+     * | union | TypeScript | 例 |
+     * |---|---|---|
+     * | 選択肢が、すべてリテラルの型 | リテラルの型の和 | `"error" \| "warning"` |
+     * | 選択肢が、すべて model で、印で見分ける（契約 `language.contracts.Base.UnionJSON` の「印」） | model の型の和。印のプロパティで絞り込める | `CoreType \| ListType` |
+     * | ほか | 選択肢の名前 `kind` を持つオブジェクトの和 | 下 |
+     *
+     * ```ts
+     * // union OrderPage { Ready: { items: Item[]; }; Empty: "empty"; }
      * export type OrderPage =
      *   | { kind: "Ready"; value: OrderPageReady }
-     *   | { kind: "Empty"; value: OrderPageEmpty };
+     *   | { kind: "Empty" };
      * ```
      *
-     * - **選択肢（アーム）がすべてリテラルの型の union** は、リテラルの型の和。値から選択肢が決まる（リテラルの値は、選択肢ごとに違う）。
-     * - **ほかの union** の値は、いつも、選択肢の名前 `kind` を持つ（決定 TS_ADR1）。選択肢の型がリテラルの型なら、`kind` だけを持つ。ほかは `value` に、
-     *   選択肢の型の値を持つ。同じ型の選択肢を名前で分ける union（`union Contact { Email: string; Phone: string; }`）も、値を持つ選択肢も、この形で見分ける。
-     * - 並びは、選択肢の順。行の頭の `|` は、ほかの union では、選択肢が一つでも書く。
+     * - 三つ目の形では、選択肢の型がリテラルの型なら `kind` だけを持ち、ほかは `value` に、選択肢の型の値を持つ。同じ型の選択肢を名前で分ける union
+     *   （`union Contact { Email: string; Phone: string; }`）も、この形で見分ける。
+     * - 並びは、選択肢の順。三つ目の形では、行の頭の `|` を、選択肢が一つでも書く。
      * - `variant: "set"` の union は TypeScript の型にしない（例外と効果の集合は `throws` と `effects` に展開済み）。
      *
      * ### exception
      *
      * ```ts
-     * export class LimitExceeded extends $rt.Exception<{ retryAfter: $rt.Duration }> {
+     * export class LimitExceeded extends $rt.Exception {
+     *   declare readonly retryAfter: $rt.Duration;
+     *
      *   constructor(args: { retryAfter: $rt.Duration }) {
      *     super("rate.LimitExceeded", args);
      *   }
      * }
      *
-     * export class InvalidCredentials extends $rt.Exception<{}> {
+     * export class InvalidCredentials extends $rt.Exception {
      *   constructor() {
      *     super("type.InvalidCredentials", {});
      *   }
      * }
      * ```
      *
-     * - 引数は、オブジェクト一つ `args` にまとめる。プロパティは `Exception.params` の順で、書き方は model のプロパティと同じ。`Error` が持つ
-     *   名前（`name`、`message`、`stack`、`cause`）の引数があっても、当たらない。
-     * - `$rt.Exception<A>` は `Error` を継ぐ。見分けるのは `instanceof`。
+     * - 引数は、例外の値のプロパティ（`e.retryAfter`）。作るときは、オブジェクト一つで渡す。並びは `Exception.params` の順で、書き方は model の
+     *   プロパティと同じ。`Error` が持つ名前（`name`、`message`、`stack`、`cause`）の引数は、末尾に `_` を付ける（`message_`）。
+     * - `$rt.Exception` は `Error` を継ぐ。見分けるのは `instanceof`。
      * - **表示**（契約 `language.contracts.Base.ExceptionDisplay`）: `name` は例外の FQN、`message` は空の文字列。`String(e)` も、Node.js が
-     *   失敗を書き出すときの頭の行も、FQN だけになる。`args` は列挙しないプロパティにして、Node.js の `util.inspect` が引数の値を出さないようにする。
+     *   失敗を書き出すときの頭の行も、FQN だけになる。引数のプロパティは、`$rt.Exception` が列挙しないプロパティとして置き、Node.js の
+     *   `util.inspect` が引数の値を出さないようにする。
      */
     TS_REQ6;
 
@@ -119,7 +126,8 @@ namespace hozo.tsbase {
      * - model と union のプロパティは、関数で包む: 輪になる型と、`import` が輪になる名前空間でも、定数を使う時には、相手の定数ができている。
      * - 型の書き方は、Types.TS_REQ6 の表を、定数に写したもの: コア型は `$rt.<コア型の名前>`（`$rt.int`、`$rt.datetime`）、`optional(T)` は `$rt.optional`、
      *   `array(T)` は `$rt.array`、リテラルの型は `$rt.literal`、別の名前空間の型は `$<M>.<名前>`。
-     * - 選択肢がすべてリテラルの型の union は `$rt.literals`（二つ目の引数は、リテラルの値の、選択肢の順の並び）。ほかの union は `$rt.union`。
+     * - union の定数は、Types.TS_REQ6 の「union」の三つの形ごとに、`$rt.literals`（二つ目の引数は、リテラルの値の、選択肢の順の並び）、
+     *   `$rt.marked`（二つ目の引数は、印のキー、三つ目は、選択肢の model の定数の並び）、`$rt.union`。
      * - **`$rt.union` の読み方**（契約 `Base.UnionJSON`）は、ベースが仕様から決めて、三つ目の引数に書く: 印を持てば `$rt.byMark("<印のキー>")`、
      *   固有フィールドで見分けるなら `$rt.byFields({ <選択肢>: [<固有フィールド>…] })`、JSON から読めない union は `$rt.unreadable`（書けるが、
      *   どの JSON も読めない値）。リテラルの型の選択肢も持つ union は、オブジェクトでない JSON を、ランタイムが、リテラルの型の選択肢から決める。

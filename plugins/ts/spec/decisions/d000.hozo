@@ -6,15 +6,14 @@ namespace hozo.decisions.ts {
   /** 基底のトランスパイラ ts の決定（1〜99 番台） */
   export classify Decision000 of never {
     /**
-     * 基底 `ts` は、値を TypeScript の素のオブジェクトと値で持ち、scalar は印を付けた型、union は選択肢の名前 `kind` を持つオブジェクト（選択肢がすべてリテラルの型なら、リテラルの型の和）にする。
+     * 基底 `ts` は、仕様の各形を、TypeScript でいちばん自然な書き方で表す。IR の構造や、ほかの言語の基底との揃いより、こちらを優先する。
      *
-     * @adr.context TypeScript の型は構造で比べるので、何もしなければ、scalar と元の型、同じ型の二つの union の選択肢を、型で区別できない。
-     *   仕様は、同じ型の選択肢を名前で分けてよい（JSON に出ない union）ので、値そのものから選択肢を決められない union がある。
-     * @adr.consequence 値は JSON と近い素のオブジェクトのままで、画面の状態や `structuredClone` にそのまま使える。選択肢がすべてリテラルの union に、値を持つ選択肢を足すと、その union の形が変わる。
-     *   別の model どうしは、同じ形なら TypeScript の型で区別されない（区別は、仕様の検査が受け持つ）。
-     * @adr.alternative 型ごとにクラスを出す: 値を JSON や画面の状態に渡すたびに写し替えが要り、利用者の書く量が増える
-     * @adr.alternative どの union も `kind` を持つ形にそろえる: いちばんよく使う、リテラルだけの union（画面の状態の種類など）を書く量が増える
-     * @adr.alternative JSON から読める union は、すべて素の値にする: model の選択肢を、プロパティの有無で推し量ることになる
+     * @adr.context 言語の基底は、その言語の利用者が、生成したコードを自分のコードとして読み書きする。ほかの言語や IR に合わせた形は、利用者に、その言語にない書き方を強いる。
+     * @adr.consequence union は、選択肢がすべてリテラルなら `"error" | "warning"`、印で見分ける model の和ならその和、ほかは `kind` を持つオブジェクトの和と、形が三つに分かれる。
+     *   日時は ECMAScript の `Temporal` の型で持つので、`Temporal` を持たない環境（Node.js 25 以前、一部のブラウザ）では、利用者が polyfill を入れる。
+     *   選択肢を足すと、union の形が変わることがある。別の model どうしは、同じ形なら TypeScript の型で区別されない（区別は、仕様の検査が受け持つ）。
+     * @adr.alternative どの union も `kind` を持つ形にそろえる: 決まりは一つで済むが、いちばんよく使う、リテラルだけの union を、TypeScript らしくない形で書かせる
+     * @adr.alternative 型ごとにクラスを出す: 値を JSON や画面の状態に渡すたびに写し替えが要る
      * @adr.alternative model にも印を付ける: オブジェクトのリテラルで値を作れなくなる
      */
     @adr.proposed
