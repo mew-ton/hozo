@@ -170,7 +170,7 @@ pub(crate) fn outside(unit: &Unit) -> bool {
     if unit.out.is_empty() {
         return false;
     }
-    unit.out.starts_with('/') || walked(&unit.out).is_none_or(|at| at.is_empty())
+    crate::is_absolute(&unit.out) || walked(&unit.out).is_none_or(|at| at.is_empty())
 }
 
 fn doubles(unit: &Unit) -> bool {

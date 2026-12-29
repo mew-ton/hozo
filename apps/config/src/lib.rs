@@ -682,8 +682,13 @@ impl generated::PathsCases for Config {
     }
 }
 
-pub(crate) fn is_absolute(written: &str) -> bool {
-    written.starts_with('/')
+/// `/` か `\\` で始まるか、英字一つと `:` で始まる綴り（Windows のドライブ）。OS によらない（CONFIG_REQ2）。
+pub fn is_absolute(written: &str) -> bool {
+    match written.as_bytes() {
+        [b'/' | b'\\', ..] => true,
+        [letter, b':', ..] => letter.is_ascii_alphabetic(),
+        _ => false,
+    }
 }
 
 /// 絶対パスを書いた鍵 `place` の診断の文（CFG_REQ3）。
@@ -712,7 +717,7 @@ fn folded(path: &str) -> String {
 
 /// パスがマニフェストのディレクトリ配下から外れるか。
 fn strays(path: &str) -> bool {
-    if path.is_empty() || path.starts_with('/') {
+    if path.is_empty() || is_absolute(path) {
         return true;
     }
     let mut depth = 0usize;

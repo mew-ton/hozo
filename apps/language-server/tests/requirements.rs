@@ -17,6 +17,7 @@ use hozo_language_server::generated::{
 use hozo_language_server::ops;
 use hozo_runtime::testing::Suite;
 
+mod drives;
 mod messages;
 use messages::*;
 
@@ -346,6 +347,7 @@ impl Requirements for Cases {
             assert_eq!(root(Some("untitled:x"), &[]), None);
             assert_eq!(root(Some("/w"), &[]), None);
         });
+        drives::roots(t);
     }
 
     fn languageserver_req4(&self, t: &mut Suite) {
@@ -362,6 +364,7 @@ impl Requirements for Cases {
     }
 
     fn languageserver_req5(&self, t: &mut Suite) {
+        drives::opened(t);
         let root = "/w".to_string();
         let before = || vec![document("a.hozo", "1"), document("b.hozo", "2")];
         t.case(
@@ -441,6 +444,7 @@ impl Requirements for Cases {
     }
 
     fn languageserver_req6(&self, t: &mut Suite) {
+        drives::uris(t);
         use PositionEncoding::{Utf16, Utf8};
         t.case(
             "ファイルごとに一つ。並びは、最初に現れた順で、中は、診断の順",

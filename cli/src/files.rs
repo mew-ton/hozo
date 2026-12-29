@@ -112,6 +112,7 @@ impl Files {
     fn sources(&self, patterns: &[String], excluded: &[String]) -> Result<Vec<SourceFile>, Error> {
         let patterns = patterns
             .iter()
+            .filter(|p| !hozo_config::is_absolute(p))
             .filter_map(|p| folded(p))
             .map(|p| Pattern::new(&p).map_err(Error::other))
             .collect::<Result<Vec<Pattern>, Error>>()?;
@@ -127,7 +128,8 @@ impl Files {
     fn imported(&self, patterns: &[String], excluded: &[String]) -> Result<Vec<Imported>, Error> {
         let mut imported = Vec::new();
         for pattern in patterns {
-            let mut paths = match folded(pattern) {
+            let folded = folded(pattern).filter(|_| !hozo_config::is_absolute(pattern));
+            let mut paths = match folded {
                 Some(folded) => self.matching(&folded)?,
                 None => Vec::new(),
             };
@@ -167,6 +169,26 @@ fn collapsed(path: &Path) -> Vec<OsString> {
         }
     }
     parts
+}
+
+/// 絶対パス `path` の、頭（Windows のドライブと、ルートのディレクトリ）。
+fn anchor(path: &Path) -> PathBuf {
+    let head = path.components();
+    head.take_while(|part| matches!(part, Component::Prefix(_) | Component::RootDir))
+        .collect()
+}
+
+/// OS のパスの綴りを、`/` 区切りにする。Windows では、`\` を `/` に替え、頭の `\\?\` を除く。
+pub(crate) fn slashed(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if !cfg!(windows) {
+        return text.into_owned();
+    }
+    let plain = match text.strip_prefix(r"\\?\UNC\") {
+        Some(rest) => format!(r"\\{rest}"),
+        None => text.strip_prefix(r"\\?\").unwrap_or(&text).to_string(),
+    };
+    plain.replace('\\', "/")
 }
 
 /// `file` のパス（`root` からの相対パス）を、`root` の起点からの相対パスにする。
@@ -355,7 +377,7 @@ impl FilesState for Files {
 
     /// 絶対パスで畳んだ綴りを、作業ディレクトリからの相対パスに戻す（`/` 始まりの `written` は、どこも指さない）。
     fn project_at(&self, from: &String, written: &String) -> Result<Located, Error> {
-        if written.starts_with('/') {
+        if hozo_config::is_absolute(written) {
             return Ok(Located {
                 dir: written.clone(),
                 file: None,
@@ -385,9 +407,8 @@ impl FilesState for Files {
             parts.join("/")
         };
         let mut real = true;
-        let mut at: PathBuf = std::iter::once(OsString::from("/"))
-            .chain(target[..shared].iter().cloned())
-            .collect();
+        let mut at = anchor(&std::path::absolute(&self.root).map_err(Error::other)?);
+        at.extend(&target[..shared]);
         for part in &target[shared..] {
             at.push(part);
             real = real && is_dir(&at).map_err(Error::other)?;

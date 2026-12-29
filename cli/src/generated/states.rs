@@ -26,8 +26,8 @@ pub trait FilesState {
     /// - glob の起点は、ディレクトリ `root`。`root` の外のファイルにも合う。
     /// - 返すファイルのパスは、作業ディレクトリからの相対パス: `root` と、畳んだ glob の綴りから作ったパスを、つないで畳んだもの。
     ///   作業ディレクトリの外のファイルのパスは、`../` で始まる。
-    /// - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。`/` で始まる glob と、畳むと空になる glob は、どのファイルにも合わない
-    ///   （`/` で始まる glob は、設定のツールが拒否するので、渡されない: `hozo.config.Requirement.CONFIG_REQ13`）。
+    /// - glob の `./`、余分な `/`、`a/..` は、畳んでから合わせる。絶対パス（`hozo.config.Requirement.CONFIG_REQ2`）の glob と、畳むと空になる glob は、どのファイルにも
+    ///   合わない（絶対パスの glob は、設定のツールが拒否するので、渡されない: `hozo.config.Requirement.CONFIG_REQ13`）。
     /// - glob として読めない綴り（`[.hozo`）は、どのファイルにも合わない。
     /// - シンボリックリンクは、ファイルも、glob の途中のディレクトリも、合わない。
     /// - 拡張子は、見ない。
@@ -40,7 +40,7 @@ pub trait FilesState {
     /// - `Located.dir` は、作業ディレクトリの絶対パスに、`from` と `written` をつなぎ、`.` と `..` を畳んでから、作業ディレクトリ
     ///   からの相対パスに戻したもの: 作業ディレクトリの外は、`../` で始まり、作業ディレクトリが `/work/root` なら、`../root/other` は、
     ///   `other`。綴りを作るときに、シンボリックリンクは、解かない。
-    /// - `/` で始まる `written` は、どのディレクトリも指さない: `Located.dir` は、`written` のとおりで、`Located.file` は、ない。
+    /// - 絶対パス（`hozo.config.Requirement.CONFIG_REQ2`）の `written` は、どのディレクトリも指さない: `Located.dir` は、`written` のとおりで、`Located.file` は、ない。
     /// - `hozo.toml` の、シンボリックリンクとディレクトリは、read `configFile` と同じ。たどった先の絶対パスの要素のうち、
     ///   作業ディレクトリの絶対パスと、頭から同じ要素より後ろのどれかが、ディレクトリでないか、シンボリックリンクなら、
     ///   `Located.file` は、ない。

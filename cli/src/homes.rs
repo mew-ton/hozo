@@ -1,7 +1,5 @@
 //! 語彙の持ち主と、別のプロジェクトの設定から作るもの: 型の置き場（CLI_REQ15）と、プラグインに渡す単位の設定（CLI_REQ18）。
 
-use std::path::Path;
-
 use hozo_common::generated::{Severity, SourceFile};
 use hozo_config::generated::{
     Abroad, Declared, Loaded, Reach, Scoped, Units, Used, VocabularyFile,
@@ -107,8 +105,11 @@ fn units_at(
     plugin_path: &Option<String>,
 ) -> Result<(Vec<SourceFile>, Units), Error> {
     let own = loaded.plugin_dirs.iter().map(|written| {
-        let joined = Path::new(dir).join(written);
-        joined.to_string_lossy().into_owned()
+        if hozo_config::is_absolute(written) {
+            written.clone()
+        } else {
+            format!("{dir}/{written}")
+        }
     });
     loaded.plugin_dirs = own.collect();
     let mut dirs = loaded.plugin_dirs.clone();

@@ -27,7 +27,7 @@ pub(crate) fn path_dirs(plugin_path: &Option<String>) -> Vec<String> {
         return Vec::new();
     };
     let dirs = std::env::split_paths(path).filter(|dir| !dir.as_os_str().is_empty());
-    dirs.map(|dir| dir.to_string_lossy().into_owned()).collect()
+    dirs.map(|dir| crate::files::slashed(&dir)).collect()
 }
 
 impl generated::Leaves for crate::Cli {

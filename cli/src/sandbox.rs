@@ -78,9 +78,10 @@ impl Sandbox {
         let dir = cache.join(hex(&Sha256::digest(&bytes)));
         let file = dir.join(format!("wasmtime-{WASMTIME}.cwasm"));
         self.used.borrow_mut().insert(dir.clone());
+        // 読み込んだ後は、Windows では、ファイルが写像されていて、時刻を書けない。
+        let _ = touch(&file);
         // 安全でない理由: 機械語のファイルは、検証されずに動く。キャッシュの置き場に書ける人は、信頼する。
         if let Ok(module) = unsafe { Module::deserialize_file(&self.engine, &file) } {
-            let _ = touch(&file);
             return Ok(module);
         }
         let module = compile()?;

@@ -32,6 +32,8 @@ use hozoc::generated::rust_design::{run_requirements, Requirements};
 use hozoc::generated::testkit::{HozoAnalyzerOpsFake, HozoLintOpsFake, HozoPluginHostOpsFake};
 use hozoc::generated::{HozoAnalyzerOps, HozoPluginHostOps};
 
+mod links;
+use links::{file_uri, slashed, symlink};
 mod live;
 use live::{unframed, Gate, Live};
 mod messages;
@@ -158,7 +160,7 @@ impl Project {
 
     /// 作業ディレクトリの一つ上のディレクトリからの相対パス `path` の、絶対パス。
     fn outside(&self, path: &str) -> String {
-        self.top.join(path).to_string_lossy().into_owned()
+        slashed(&self.top.join(path))
     }
 
     /// 作業ディレクトリからの相対パス `path` に、中身 `content` のファイルを置く（`../` で、外にも置ける）。
@@ -311,12 +313,12 @@ impl Project {
 
     /// ルートからの相対パス `path` の URI。
     fn uri(&self, path: &str) -> String {
-        format!("file://{}/{path}", self.root.to_string_lossy())
+        file_uri(&format!("{}/{path}", slashed(&self.root)))
     }
 
     /// ルートを、作業ディレクトリにする `initialize`（`id` は 1）。
     fn initialize(&self) -> String {
-        let root = format!("file://{}", self.root.to_string_lossy());
+        let root = file_uri(&slashed(&self.root));
         format!(
             r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"rootUri":"{root}","capabilities":{{"general":{{"positionEncodings":["utf-8"]}}}}}}}}"#
         )
@@ -845,7 +847,7 @@ impl Requirements for Cli {
             let p = Project::new();
             p.file("hozo.toml", "[hozo]\nsources = [\"z/*.hozo\", \"**/*.hozo\", \"a/*.hozo\", \"a/z.hozo\"]\n")
                 .file("z/1.hozo", "")
-                .file("b.hozo", "")
+                .file("c.hozo", "")
                 .file("a/z.hozo", "")
                 .file("a.hozo", "")
                 .file("a-b.hozo", "")
@@ -853,7 +855,7 @@ impl Requirements for Cli {
                 .file("a/10.hozo", "")
                 .file("a/9.hozo", "");
             // 文字ごとの順: `B` < `a`、`-` < `.` < `/`、`1` < `9`
-            p.build(vec![]).assert_parsed_paths(&["B.hozo", "a-b.hozo", "a.hozo", "a/10.hozo", "a/9.hozo", "a/z.hozo", "b.hozo", "z/1.hozo"]);
+            p.build(vec![]).assert_parsed_paths(&["B.hozo", "a-b.hozo", "a.hozo", "a/10.hozo", "a/9.hozo", "a/z.hozo", "c.hozo", "z/1.hozo"]);
         });
 
         t.case(
@@ -868,9 +870,7 @@ impl Requirements for Cli {
             },
         );
 
-        #[cfg(unix)]
         t.case("sources に合うのは、普通のファイルだけ: シンボリックリンクは、glob にも、決まったパスにも合わず、リンクのディレクトリの中には入らない", || {
-            use std::os::unix::fs::symlink;
             let p = Project::new();
             p.file("hozo.toml", "[hozo]\nsources = [\"**/*.hozo\", \"link.hozo\", \"linked/in.hozo\"]\n")
                 .file("real.hozo", "")
@@ -1369,7 +1369,7 @@ impl Requirements for Cli {
                     "[hozo]\nplugin_dirs = [\"{}\"]\nvocabularies = [\"http\"]\n",
                     p.outside("ext")
                 );
-                assert!(config.contains("[\"/"), "{config}");
+                assert!(Path::new(&p.outside("ext")).is_absolute(), "{config}");
                 p.file("hozo.toml", &config);
                 let got = p.build(vec![]);
                 got.assert_vocabulary(&[]);
@@ -2191,8 +2191,7 @@ impl Requirements for Cli {
         t.case(
             "imports に合うのは、普通のファイルだけ: シンボリックリンクは、ファイルも、glob の途中のディレクトリも、合わない",
             || {
-                use std::os::unix::fs::symlink;
-                let p = Project::new();
+                    let p = Project::new();
                 p.file(
                     "hozo.toml",
                     "[hozo]\nsources = []\nimports = [\"../linked/in.hozo\", \"../linked/*.hozo\", \"../real/*.hozo\", \"../real/alias.hozo\", \"../*/in.hozo\"]\n",
@@ -2651,16 +2650,28 @@ impl Requirements for Cli {
                 assert!(got.stderr.contains("gone"), "{got:?}");
             },
         );
+        t.case("ドライブで始まる projects は、相対パスとして読まず、どのディレクトリも指さない: CFG_REQ22 一つ", || {
+            let p = Project::new();
+            p.file("hozo.toml", &own("[\"C:/abs\"]")).file("a.hozo", "");
+            // Windows でないなら、作業ディレクトリの下の `C:/abs` は、ふつうのディレクトリ。
+            if !cfg!(windows) {
+                p.file("C:/abs/hozo.toml", "[hozo]\nsources = []\n");
+            }
+            let got = p.build(vec![]);
+            got.assert_projects(&[]);
+            got.assert_misconfigured(&["hozo.toml: error[CFG_REQ22]: "], "1 error, 0 warnings");
+        });
         t.case(
             "/ で始まる projects は、どのディレクトリも指さない: CFG_REQ22 一つ",
             || {
                 let p = Project::new();
-                let outside = p.top.join("abs").display().to_string();
-                let inside = outside.trim_start_matches('/');
+                let outside = p.outside("abs");
                 p.file("hozo.toml", &own(&format!("[\"{outside}\"]")))
                     .file("a.hozo", "")
-                    .file("../abs/hozo.toml", "[hozo]\nsources = []\n")
-                    .file(&format!("{inside}/hozo.toml"), "[hozo]\nsources = []\n");
+                    .file("../abs/hozo.toml", "[hozo]\nsources = []\n");
+                if let Some(inside) = outside.strip_prefix('/') {
+                    p.file(&format!("{inside}/hozo.toml"), "[hozo]\nsources = []\n");
+                }
                 let got = p.build(vec![]);
                 got.assert_projects(&[]);
                 got.assert_misconfigured(&["hozo.toml: error[CFG_REQ22]: "], "1 error, 0 warnings");
@@ -2669,8 +2680,7 @@ impl Requirements for Cli {
         t.case(
             "相手の hozo.toml は、普通のファイルだけ: ディレクトリと、シンボリックリンクは、ないものとする",
             || {
-                use std::os::unix::fs::symlink;
-                let p = Project::new();
+                    let p = Project::new();
                 p.file("hozo.toml", &own("[\"asdir\", \"linked\"]"))
                     .file("a.hozo", "")
                     .dir("asdir/hozo.toml")
@@ -2834,8 +2844,7 @@ impl Requirements for Cli {
         t.case(
             "ディレクトリのシンボリックリンクは、たどらない: リンクの先に `hozo.toml` があっても、CFG_REQ22",
             || {
-                use std::os::unix::fs::symlink;
-                let p = Project::new();
+                    let p = Project::new();
                 p.file("hozo.toml", &own("[\"linked\", \"linked/inner\"]"))
                     .file("a.hozo", "")
                     .file("real/hozo.toml", "[hozo]\nsources = []\n")
@@ -4294,7 +4303,7 @@ impl Requirements for Cli {
                 );
                 let got = p.serve(&[p.initialize(), INITIALIZED.to_string()]);
                 assert_eq!(got.len(), 1, "{got:?}");
-                let outside = format!("file://{}", p.outside("lib/t.hozo"));
+                let outside = file_uri(&p.outside("lib/t.hozo"));
                 let got = p.serve(&[p.initialize(), did_open(&outside, "namespace lib { }\n")]);
                 let sent = published(&got[1..]);
                 assert_eq!(sent.len(), 1, "{got:?}");

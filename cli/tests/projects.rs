@@ -91,7 +91,7 @@ fn every_project_is_listed() {
                 .unwrap()
                 .to_str()
                 .unwrap()
-                .to_string();
+                .replace('\\', "/");
             let skipped = ["target", "node_modules", "testdata"].contains(&name)
                 || name.starts_with('.')
                 || INPUTS.contains(&relative.as_str());
@@ -101,7 +101,12 @@ fn every_project_is_listed() {
                 }
             } else if name == "hozo.toml" {
                 let project = dir.strip_prefix(root).unwrap().to_str().unwrap();
-                found.push(if project.is_empty() { "." } else { project }.to_string());
+                let project = project.replace('\\', "/");
+                found.push(if project.is_empty() {
+                    ".".to_string()
+                } else {
+                    project
+                });
             }
         }
     }
