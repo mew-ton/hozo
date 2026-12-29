@@ -114,6 +114,7 @@ impl EditorState for Editor {
         Ok(Vec::new())
     }
 
+    #[allow(clippy::too_many_lines)]
     fn serve(&self, plugin_path: &Option<String>) -> Result<(), Error> {
         let mut channel = self.channel.borrow_mut();
         let input = std::mem::replace(&mut channel.input, Box::new(io::empty()));

@@ -956,6 +956,7 @@ fn decorator_modifiers(chunk: &Chunk, form: DecoratorForm) -> Checked<(Modifiers
 }
 
 /// デコレータ宣言の頭（`body` は未読）。名前直前が `fn` なら関数形、直後が `=` なら別名形、それ以外は `for` 形。
+#[allow(clippy::too_many_lines)]
 pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDecl> {
     let head = chunk.head.rest();
     let before = head
