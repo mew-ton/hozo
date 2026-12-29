@@ -58,7 +58,7 @@ pub fn vocabulary(params: &VocabularyParams, files: &[SourceFile]) -> Option<Voc
     })
 }
 
-/// URI `uri` の文書の中身を、`text` にした並び。パスにならない URI と、`text` がないときは、変えない。
+/// URI `uri` の文書の中身を、`text` にした並び。`text` がなければ、変えない。
 fn updated(
     documents: &[OpenDocument],
     root: &str,
