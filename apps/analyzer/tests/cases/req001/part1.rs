@@ -101,8 +101,8 @@ pub(super) fn cases(t: &mut Suite) {
                 "export",
             ),
             (
-                "ambient: 値の宣言に、export は書けない",
-                "export ambient a: string;",
+                "ambient: export は、ambient の前にだけ書ける",
+                "ambient export a: string;",
                 "export",
             ),
             (

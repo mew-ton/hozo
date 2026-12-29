@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) const VERSION: &str = "0.43";
+pub(super) const VERSION: &str = "0.44";
 
 /// 代わりの名前の頭。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
 pub(crate) const MISSING_PREFIX: &str = "$missing:";

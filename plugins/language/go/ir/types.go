@@ -714,8 +714,9 @@ type Ambient struct {
 	// 宣言の位置
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
-	Project *int64 `json:"project,omitempty"`
-	Type    Type   `json:"type"`
+	Project  *int64 `json:"project,omitempty"`
+	Exported bool   `json:"exported"`
+	Type     Type   `json:"type"`
 }
 
 // Effect は effect 宣言（plugins/language/spec/ir-spec.hozo「state / exception / effect」の Effect）

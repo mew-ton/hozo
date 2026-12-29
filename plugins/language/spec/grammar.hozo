@@ -40,7 +40,7 @@ namespace hozo.grammar {
      *
      * @spec.rule `File = { Decl }`, `Decl = [ DocComment ] { Decorator } Declaration | [ DocComment ] NamespaceDecl | BindDecl`, `NamespaceDecl = "namespace" QualifiedName "{" { Decl } "}"`, `BindDecl = "bind" Ident "to" QualifiedName "." ( "*" | "**" ) ";"`
      * @spec.rule `DocComment` → `Decorator` → `Declaration` の順とする。`namespace` は入れ子・分割可で `namespace` と `bind` にはデコレータ不可（`namespace` 拡張は作業 #737）
-     * @spec.rule `export` は op・型宣言（`model`/`scalar`/`ambient scalar`/`union`/`exception`/`classify`）・デコレータ宣言の 3 種のみ、宣言先頭語の直前に 1 回だけ書ける（`state`/`read fn`/`effect fn`/`ambient` 値/`namespace`/`bind` は `SYN_REQ3`）
+     * @spec.rule `export` は op・型宣言（`model`/`scalar`/`ambient scalar`/`union`/`exception`/`classify`）・`ambient` 値・デコレータ宣言の 4 種のみ、宣言先頭語の直前に 1 回だけ書ける（`state`/`read fn`/`effect fn`/`namespace`/`bind` は `SYN_REQ3`）
      * @spec.rule デコレータ適用: `Decorator = "@" DecoratorRef [ Args ]`, `Args = "(" [ Arg { "," Arg } ] ")"`, `Arg = [ Ident ":" ] ArgValue`, `ArgValue = ArgTerm { "|" ArgTerm } | "[" [ ArgValue { "," ArgValue } ] "]"`, `ArgTerm = Literal | QualifiedName`（名前付き引数の後ろに位置引数は不可、`|` はその場 union、残り引数への名前渡しは `DEC_REQ11`）
      */
     @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281)
@@ -52,7 +52,7 @@ namespace hozo.grammar {
      * @spec.rule `model`: `ModelDecl = [ "export" ] "model" Ident [ "extends" QualifiedName ] ModelBody`, `ModelBody = "{" ( { Member } | Index ) "}"`, `Member = Field | Override`, `Index = "[" FieldName ":" Type "]" ":" Type ";"`, `Field = [ DocComment ] { Decorator } FieldName ":" Type ";"`, `Override = [ DocComment ] { Decorator } "override" FieldName [ ":" ( Type | "never" ) ] ";"`（直後が `:` の `override` はフィールド名、`Index` と `Member`/`extends`/インライン model の併用や重複・修飾は `SYN_REQ3`。廃止記法 `= 既定値`・`Record<K, V>`・`model A is B omit f` は新記法を示して `SYN_REQ3`）
      * @spec.rule `scalar`: `ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";" | [ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"`（通常 `scalar` の `extends` 省略は `SYN_REQ3`）
      * @spec.rule `union`: `UnionDecl = [ "export" ] "union" Ident "{" { UnionMember } "}"`, `UnionMember = [ DocComment ] ( Ident ":" ArmType ";" | QualifiedName ";" )`, `ArmType = Type | ModelBody`（インライン model はユニオンアームのみ、列挙はアーム型に `LiteralType`）
-     * @spec.rule `state` / `ambient`: `StateDecl = "state" Ident ":" Type ";"`, `AmbientDecl = "ambient" Ident ":" Type ";"`（`ambient` 値は初期値不可）
+     * @spec.rule `state` / `ambient`: `StateDecl = "state" Ident ":" Type ";"`, `AmbientDecl = [ "export" ] "ambient" Ident ":" Type ";"`（`ambient` 値は初期値不可）
      * @spec.rule `classify`: `ClassifyDecl = [ "export" ] "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}"`, `ClassifyCase = [ DocComment ] { Decorator } Ident [ ":" CaseTyping { "," CaseTyping } ] ";"`, `CaseTyping = Type "as" ( Type | "else" | "none" ) | "any" "exception" "as" ( ExcRef { "|" ExcRef } | "else" )`, `ClassifySubject = "never" | "any" "exception" | Type { "," Type }`（全ケース名必須、`of never` に `CaseTyping` は `CLS_REQ9`、例外分類に `as none` は `SYN_REQ3`。廃止記法 `default;`・`condition` は `SYN_REQ3` 案内）
      */
     @adr.decided(hozo.decisions.language.Decision400.LANG_ADR456)

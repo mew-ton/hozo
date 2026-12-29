@@ -1,0 +1,14 @@
+// RES_REQ10（plugins/language/spec/check.hozo「ambient」）: export の付いた ambient は、別の名前空間からも読める
+namespace b {
+  export ambient SubmitButton: a.Semantic;
+  export ambient label: string;
+}
+namespace a {
+  export ambient scalar Semantic;
+  fn render(target: Semantic);
+  fn use(label: string);
+  fn f() {
+    render(b.SubmitButton);
+    use(b.label);
+  }
+}

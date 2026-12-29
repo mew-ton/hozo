@@ -12,6 +12,9 @@
         "description": {
           "$ref": "#/$defs/Doc"
         },
+        "exported": {
+          "type": "boolean"
+        },
         "kind": {
           "const": "ambient"
         },
@@ -33,6 +36,7 @@
         "name",
         "decorators",
         "span",
+        "exported",
         "type"
       ],
       "type": "object"
@@ -1095,7 +1099,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.43"
+          "const": "0.44"
         }
       },
       "required": [
@@ -1714,7 +1718,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.43"
+          "const": "0.44"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -2111,7 +2115,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.43"
+          "const": "0.44"
         }
       },
       "required": [
@@ -3184,7 +3188,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.43"
+          "const": "0.44"
         },
         "vocabularyOwners": {
           "items": {
@@ -3323,7 +3327,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.43"
+          "const": "0.44"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -4358,7 +4362,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.43"
+          "const": "0.44"
         },
         "viewer": {
           "type": "string"

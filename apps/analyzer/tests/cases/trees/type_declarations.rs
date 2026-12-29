@@ -73,9 +73,12 @@ fn type_declaration_trees() {
                 &["State: users: list<User>", "State: token: Token?"],
             ),
             (
-                "AmbientDecl: 名前と、型",
-                "ambient now: datetime;\n",
-                &["Ambient: now: datetime"],
+                "AmbientDecl: 名前と、型（export も書ける）",
+                "ambient now: datetime;\nexport ambient submitButton: Element;\n",
+                &[
+                    "Ambient: now: datetime",
+                    "Ambient: export submitButton: Element",
+                ],
             ),
         ],
     );

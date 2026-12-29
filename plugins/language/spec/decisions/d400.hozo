@@ -54,14 +54,15 @@ namespace hozo.decisions.language {
      * 設計の外に存在し仕様から名前で参照できる固有の要素を `ambient`（`ambient val` / `ambient scalar` / `ambient fn`）として統一的に宣言できるようにする。
      *
      * - **三つの水準**:
-     *   - `ambient val <名前>: <型>;`: 実行中不変の仕様外固定値（環境変数、設定値、DOM 要素等。デコレータ付与および `any ambient [of T]` 引数での参照可）。
-     *   - `ambient scalar <名前> [extends <ambient型>];`: シリアライズや中身分岐を行わず受け渡しだけ行う仕様外の型。`export ambient scalar` で他名前空間・他プロジェクトへ公開でき、非 `ambient` の `scalar` は `ambient` 型を `extends` できない（`TYPE_REQ9`）。データ位置（`model` フィールド・状態・ユニオンアーム・例外引数・`override` 型・インデックス `model` 値型・値分類の対象、およびそれらの `T?`/`T[]` 内）と `unknown` 位置には置けない（`TYPE_REQ24`）が、`nullable`/`list` による標準分類やデコレータ引数型には使える。境界語彙（HTTP・DB・CLI）は `ambient` 専用の特例規則を置かず、JSON 化可能型など本来の型要件で断る。
-     *   - `ambient fn <名前>(...): ...;`: 外部 API や SDK 関数など設計外の関数入口。言語の基底は特定ライブラリ関数へ直結するデコレータを持たず、起動時に実装から注入させる。
-     * - **名前空間閉鎖**: `ambient val` / `ambient fn` を読めるのは宣言した名前空間の中だけとし（`export` 不可）、別名前空間へ渡す場合は `export fn` 経由にする。
+     *   - `[export] ambient <名前>: <型>;`: 実行中不変の仕様外固定値（UI コンポーネント・多言語ラベル・環境変数・設定値・DOM 要素等。デコレータ付与および `any ambient [of T]` 引数での参照可）。`export ambient` で他名前空間・他プロジェクトへ明示公開でき、どの型でも公開可能（公開境界の型連鎖 `NS_REQ6` に従う）。非 `export` の `ambient` 値は宣言した名前空間の中だけから読める（他名前空間参照は `RES_REQ10`）。
+     *   - `[export] ambient scalar <名前> [extends <ambient型>];`: シリアライズや中身分岐を行わず受け渡しだけ行う仕様外の型。`export ambient scalar` で他名前空間・他プロジェクトへ公開でき、非 `ambient` の `scalar` は `ambient` 型を `extends` できない（`TYPE_REQ9`）。データ位置（`model` フィールド・状態・ユニオンアーム・例外引数・`override` 型・インデックス `model` 値型・値分類の対象、およびそれらの `T?`/`T[]` 内）と `unknown` 位置には置けない（`TYPE_REQ24`）が、`nullable`/`list` による標準分類やデコレータ引数型には使える。境界語彙（HTTP・DB・CLI）は `ambient` 専用の特例規則を置かず、JSON 化可能型など本来の型要件で断る。
+     *   - `ambient fn <名前>(...): ...;`: 外部 API や SDK 関数など設計外の関数入口。言語の基底は特定ライブラリ関数へ直結するデコレータを持たず、起動時に実装から注入させる。`ambient fn` は名前空間閉鎖（`export` 不可）とし、別名前空間へ渡す場合は `export fn` 経由にする。
+     * - **IR と版**: `language.ir.Ambient` に `exported: boolean` を持たせ、IR の版は `"0.44"` とする。
      *
-     * @adr.context 環境変数・ブラウザ DOM ハンドル・外部 SDK 呼び出しなど「仕様の内部では定義できないが、配線やデコレータから名前で参照したい外部要素」が複数水準に現れる。
-     * @adr.consequence 外部依存の受け渡しを仕様の型検査の枠内に収めつつ、外部リソースへの直接アクセスを宣言した名前空間に閉じ込められる。`ambient scalar` はプロジェクト横断で同一型として共有でき、`nullable`/`list` で有無・空判定を行える一方、シリアライズ対象や `unknown` への混入は型検査で防げる。
-     * @adr.alternative `ambient` 値を他名前空間からも直接 `export` 参照させる: グローバル定数への暗黙依存が名前空間をまたいで拡散し、依存境界が見えなくなる
+     * @adr.context 環境変数・UI コンポーネント・多言語ラベル・ブラウザ DOM ハンドル・外部 SDK 呼び出しなど「仕様の内部では定義できないが、配線やデコレータから名前で参照したい外部要素」が複数水準に現れる。特にデザインシステムの UI コンポーネントカタログ（`components` 名前空間等）や共通ラベルは、複数画面の名前空間から明示的に参照できる必要がある。
+     * @adr.consequence 秘密値や局所要素は非 `export` のまま名前空間内へ閉じ込めつつ、UI コンポーネントや共通ラベルなど意図的に共有する `ambient` 値だけを `export ambient` で型安全に公開できる。`ambient scalar` もプロジェクト横断で同一型として共有でき、シリアライズ対象や `unknown` への混入は型検査で防げる。
+     * @adr.alternative すべての `ambient` 値を一律に非 `export` 固定にする: 別名前空間のデザインシステムコンポーネントや共通ラベルを参照できず、不要なラッパー `export fn` の乱立を招く
+     * @adr.alternative `export ambient` の型を `ambient scalar` のみに限定する: `string` 等の多言語ラベルや設定値を公開共有する用途と直交せず、不自然な特例規則が増える
      * @adr.alternative `ambient scalar` に `export` を許さない: 別プロジェクト間で同一の外部型（DOM 要素等）を受け渡せない
      * @adr.alternative `ambient scalar` の値を `unknown` に渡せる、または `nullable`/`list` 分類も禁じる: 前者は書き出せない値が JSON 位置へ混入し、後者は省略可能な外部値の有無分岐が書けなくなる
      * @adr.alternative 言語基底に特定ライブラリ関数と結ぶデコレータを持たせる: 仕様が特定言語のライブラリ名へ結合する

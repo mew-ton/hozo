@@ -143,15 +143,15 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15, hozo.decisions.web_ide.Decision000.WEBIDE_ADR23)
     export ambient scalar Event;
 
-    /** コンテナ・部品の描画結果テストハーネスを生成する描画シミュレーション（`render*(): ui.Simulate` ＋ 対象 `state` 群を直接分類する平たい 1 段 `classify` の「表示出し分け表」。プロダクション描画コードではない。決定 UI_ADR1・UI_ADR2） */
+    /** コンテナ・部品の描画結果テストハーネスを生成する描画シミュレーション（`render*(): ui.Simulate` / `ui.Simulate?` ＋ 対象 `state` 群を直接分類する平たい 1 段 `classify` の「表示出し分け表」。プロダクション描画コードではない。決定 UI_ADR1・UI_ADR2） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR23)
     export ambient scalar RenderSimulation;
 
-    /** 表示出し分け表の 1 ケース（平たい 1 段 `classify` の 1 ケースと、そのとき描画されているべき結果 `ui.Simulate`） */
+    /** 表示出し分け表の 1 ケース（平たい 1 段 `classify` の 1 ケースと、そのとき描画されているべき単一コンポーネントまたは非表示 `none`） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR23)
     export ambient scalar DisplayCase;
 
-    /** 表示出し分け表の 1 ケースが描く結果種別（`Model`: `ui.renderModel`/`ui.from`、`Busy`: `ui.renderBusy`/`ui.busy`、`Error`: `ui.renderError`/`ui.error`、`Hidden`: `ui.renderHidden`/`ui.hidden`、`Semantic`: `ui.render(target)`、`All`: `ui.render(ui.all([...]))`） */
+    /** 表示出し分け表の 1 ケースが描く結果種別（`Component`: `ui.render(target)`、`ComponentWithModel`: `ui.renderWith(target, vm)`、`None`: 非表示 `none`） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR23)
     export ambient scalar DisplayOutcomeKind;
 
@@ -815,7 +815,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR23)
     export fn findUnlinkedSimulations(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
 
-    /** 描画シミュレーションの平たい 1 段 `classify` における表示出し分けの抜け漏れ（`ui.Loading` 監視時の `Pending`/`Error` 漏れ、`ui.from` への `nullable` 渡し違反等）を検出する */
+    /** 描画シミュレーションの平たい 1 段 `classify` における表示出し分けの抜け漏れ（`ui.Loading` 監視時の `Pending`/`Error` 漏れ、`ui.renderWith` への `nullable` 渡し違反等）を検出する */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR23)
     export fn findIncompleteDisplayCases(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];

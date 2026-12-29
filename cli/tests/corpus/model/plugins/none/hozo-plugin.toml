@@ -3,7 +3,7 @@
 # （make plugins が置く）。
 name     = "none"
 wasm     = "plugin.wasm"
-protocol = "0.43"
+protocol = "0.44"
 
 [[transpiler]]
 name     = "none"
