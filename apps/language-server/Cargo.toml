@@ -10,8 +10,10 @@ publish = false
 hozo-analyzer = { path = "../analyzer" }
 hozo-common = { path = "../common" }
 hozo-ir = { path = "../../plugins/language/rust" }
-# 生成コードが参照するランタイムと serde
-hozo-runtime = { path = "../../plugins/rust/runtime" }
-serde = "1"
-# JSON-RPC のメッセージの読み取り
+# LSP のメッセージの JSON
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[dev-dependencies]
+# 名前つきのテストケース
+hozo-runtime = { path = "../../plugins/rust/runtime" }

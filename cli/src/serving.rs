@@ -9,10 +9,11 @@ use std::sync::Arc;
 use std::thread;
 
 use hozo_common::generated::{Diagnostic, SourceFile};
-use hozo_language_server::generated::{
+use hozo_language_server as server;
+use hozo_language_server::types::{
     Incoming, OpenDocument, PositionEncoding, PublishDiagnosticsParams,
 };
-use hozo_runtime::{json, Error, Json};
+use hozo_runtime::Error;
 
 use crate::files::Files;
 use crate::generated;
@@ -111,7 +112,6 @@ impl Editor {
                 }
             }
         });
-        let server = hozo_language_server::ops();
         let cwd = crate::files::slashed(&self.cwd);
         let mut session = Session {
             root: cwd.clone(),
@@ -133,123 +133,120 @@ impl Editor {
                 Event::Ended(Some(error)) => return Err(Error::other(error)),
                 Event::Ended(None) => break,
                 Event::Checked(found) => {
-                    self.checked(&server, &mut session, &asker, found, output)?;
+                    self.checked(&mut session, &asker, found, output)?;
                     continue;
                 }
             };
             let root = session.root.clone();
-            let plugins = match server.received(&body)? {
-                Incoming::Initialize(message) => {
-                    session.root = server.root_of(&message.params)?.unwrap_or(cwd.clone());
-                    session.encoding = server.encoding(&message.params)?;
-                    let result = server.capabilities(&session.encoding)?;
-                    answer(output, &message.id, "result", &text(&result)?)?;
+            let plugins = match server::received(&body) {
+                Incoming::Initialize { id, params } => {
+                    session.root = server::root_of(&params).unwrap_or(cwd.clone());
+                    session.encoding = server::encoding(&params);
+                    let result = server::capabilities(&session.encoding);
+                    answer(output, &id, "result", &text(&result)?)?;
                     continue;
                 }
-                Incoming::Shutdown(message) => {
-                    answer(output, &message.id, "result", "null")?;
+                Incoming::Shutdown { id } => {
+                    answer(output, &id, "result", "null")?;
                     continue;
                 }
-                Incoming::Unsupported(message) => {
-                    if let Some(id) = message.id {
+                Incoming::Unsupported { id } => {
+                    if let Some(id) = id {
                         let error = r#"{"code":-32601,"message":"method not found"}"#;
                         answer(output, &id, "error", error)?;
                     }
                     continue;
                 }
-                Incoming::Symbols(message) => {
-                    let uri = &message.params.text_document.uri;
-                    let found = match server.open_at(&session.documents, &root, uri)? {
+                Incoming::Symbols { id, params } => {
+                    let uri = &params.text_document.uri;
+                    let found = match server::open_at(&session.documents, &root, uri) {
                         Some(open) => {
                             let file = SourceFile {
                                 path: open.path,
                                 content: open.content,
                             };
                             let outline = self.tools(&session).outlined(&file)?;
-                            server.symbols(&session.encoding, &file.content, &outline)?
+                            server::symbols(&session.encoding, &file.content, &outline)
                         }
                         None => Vec::new(),
                     };
-                    answer(output, &message.id, "result", &text(&found)?)?;
+                    answer(output, &id, "result", &text(&found)?)?;
                     continue;
                 }
-                Incoming::Definition(message) => {
+                Incoming::Definition { id, params } => {
                     let found = self.tools(&session).referenced(plugin_path).ok();
                     let found = match found {
-                        Some(found) => server.definition(
+                        Some(found) => server::definition(
                             &root,
                             &session.encoding,
-                            &message.params,
+                            &params,
                             &found.references,
                             &[found.sources, found.vocabulary].concat(),
-                        )?,
+                        ),
                         None => None,
                     };
                     let result = match found {
                         Some(location) => text(&location)?,
                         None => "null".to_string(),
                     };
-                    answer(output, &message.id, "result", &result)?;
+                    answer(output, &id, "result", &result)?;
                     continue;
                 }
-                Incoming::Hover(message) => {
+                Incoming::Hover { id, params } => {
                     let found = self.tools(&session).explained(plugin_path).ok();
                     let found = match found {
-                        Some(found) => server.hover(
+                        Some(found) => server::hover(
                             &root,
                             &session.encoding,
-                            &message.params,
+                            &params,
                             &found.known.references,
                             &found.program,
                             &[found.known.sources, found.known.vocabulary].concat(),
-                        )?,
+                        ),
                         None => None,
                     };
                     let result = match found {
                         Some(hover) => text(&hover)?,
                         None => "null".to_string(),
                     };
-                    answer(output, &message.id, "result", &result)?;
+                    answer(output, &id, "result", &result)?;
                     continue;
                 }
-                Incoming::Vocabulary(message) => {
+                Incoming::Vocabulary { id, params } => {
                     let found = self.tools(&session).referenced(plugin_path).ok();
                     let found = match found {
-                        Some(found) => server.vocabulary(&message.params, &found.vocabulary)?,
+                        Some(found) => server::vocabulary(&params, &found.vocabulary),
                         None => None,
                     };
                     let result = match found {
                         Some(result) => text(&result)?,
                         None => "null".to_string(),
                     };
-                    answer(output, &message.id, "result", &result)?;
+                    answer(output, &id, "result", &result)?;
                     continue;
                 }
-                Incoming::Exit(_) => return Ok(()),
-                Incoming::Initialized(_) => Plugins::Remembered,
-                Incoming::Saved(_) => Plugins::Asked,
-                Incoming::Watched(_) => Plugins::Missing,
-                Incoming::Opened(message) => {
-                    session.documents =
-                        server.opened(&session.documents, &root, &message.params)?;
+                Incoming::Exit => return Ok(()),
+                Incoming::Initialized => Plugins::Remembered,
+                Incoming::Saved => Plugins::Asked,
+                Incoming::Watched => Plugins::Missing,
+                Incoming::Opened { params } => {
+                    session.documents = server::opened(&session.documents, &root, &params);
                     Plugins::Missing
                 }
-                Incoming::Changed(message) => {
-                    session.documents =
-                        server.changed(&session.documents, &root, &message.params)?;
+                Incoming::Changed { params } => {
+                    session.documents = server::changed(&session.documents, &root, &params);
                     Plugins::Remembered
                 }
-                Incoming::Closed(message) => {
-                    session.documents =
-                        server.closed(&session.documents, &root, &message.params)?;
+                Incoming::Closed { params } => {
+                    session.documents = server::closed(&session.documents, &root, &params);
                     Plugins::Remembered
                 }
             };
-            self.republish(&server, &mut session, &asker, plugins, output)?;
+            self.republish(&mut session, &asker, plugins, output)?;
         }
         while session.asking.is_some() {
             if let Event::Checked(found) = inbox.recv().map_err(Error::other)? {
-                self.checked(&server, &mut session, &asker, found, output)?;
+                self.checked(&mut session, &asker, found, output)?;
             }
         }
         Ok(())
@@ -312,7 +309,6 @@ impl Editor {
     /// 診断を出し直す（CLI_REQ25）。出した後で、`plugins` に従って、プラグインに頼む（CLI_REQ26）。
     fn republish(
         &self,
-        server: &hozo_language_server::generated::Impl,
         session: &mut Session,
         asker: &Asker,
         plugins: Plugins,
@@ -333,7 +329,7 @@ impl Editor {
             Some((_, found)) => found.clone(),
             None => inspection.diagnostics,
         };
-        self.publish(server, session, &diagnostics, &content, output)?;
+        self.publish(session, &diagnostics, &content, output)?;
         if wanted {
             match &session.asking {
                 None => {
@@ -350,7 +346,6 @@ impl Editor {
     /// プラグインに頼んだ答え `found` を受け取る（CLI_REQ26）。
     fn checked(
         &self,
-        server: &hozo_language_server::generated::Impl,
         session: &mut Session,
         asker: &Asker,
         found: Option<(Content, Result<Vec<Diagnostic>, String>)>,
@@ -369,11 +364,11 @@ impl Editor {
                     Ok(found) => found,
                     Err(reason) => {
                         let mut own = now.diagnostics.clone();
-                        own.push(server.interrupted(&reason)?);
+                        own.push(server::interrupted(&reason));
                         own
                     }
                 };
-                self.publish(server, session, &found, &content, output)?;
+                self.publish(session, &found, &content, output)?;
                 session.checked = Some((content, found));
             }
         }
@@ -390,7 +385,6 @@ impl Editor {
     /// 診断 `diagnostics` を、前に出したものとの違いだけ、書く。
     fn publish(
         &self,
-        server: &hozo_language_server::generated::Impl,
         session: &mut Session,
         diagnostics: &[Diagnostic],
         content: &Content,
@@ -399,15 +393,15 @@ impl Editor {
         let files = [content.1.clone(), content.2.clone()].concat();
         let mut diagnostics = diagnostics.to_vec();
         if content.0.is_none() {
-            diagnostics.extend(server.unconfigured(&content.1)?);
+            diagnostics.extend(server::unconfigured(&content.1));
         }
-        let outbox = server.published(
+        let outbox = server::published(
             &session.root,
             &session.encoding,
             &diagnostics,
             &files,
             &session.published,
-        )?;
+        );
         for params in &outbox.send {
             let params = text(params)?;
             let body = format!(
@@ -447,8 +441,8 @@ fn frame(input: &mut dyn BufRead) -> io::Result<Option<String>> {
     }
 }
 
-fn text<T: Json>(value: &T) -> Result<String, Error> {
-    json::to_string(value).map_err(Error::other)
+fn text<T: serde::Serialize>(value: &T) -> Result<String, Error> {
+    serde_json::to_string(value).map_err(Error::other)
 }
 
 /// 要求 `id` への答えを書く。`key` は `result` か `error`。

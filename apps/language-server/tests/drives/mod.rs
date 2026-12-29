@@ -1,15 +1,15 @@
 //! Windows のドライブのある URI とパスのケース。
 
 use hozo_common::generated::{Diagnostic as Found, Severity};
-use hozo_language_server::generated::{DidOpenTextDocumentParams, PositionEncoding};
-use hozo_language_server::ops;
+use hozo_language_server as server;
+use hozo_language_server::types::{DidOpenTextDocumentParams, PositionEncoding};
 use hozo_runtime::testing::Suite;
 
 use crate::messages::{open, params};
 
 /// `rootOf` が、ドライブのある URI を、ドライブで始まるパスにする。
 pub fn roots(t: &mut Suite) {
-    let root = |uri: &str| ops().root_of(&params(Some(uri), &[], None)).unwrap();
+    let root = |uri: &str| server::root_of(&params(Some(uri), &[], None));
     t.case(
         "ドライブは、先頭の / を除き、英字を大文字にする",
         || {
@@ -34,9 +34,7 @@ pub fn opened(t: &mut Suite) {
         || {
             let opened = |uri: &str| -> DidOpenTextDocumentParams { open(uri, "x") };
             let root = "C:/w".to_string();
-            let got = ops()
-                .opened(&vec![], &root, &opened("file:///c%3A/w/sub/a.hozo"))
-                .unwrap();
+            let got = server::opened(&[], &root, &opened("file:///c%3A/w/sub/a.hozo"));
             assert_eq!(got[0].path, "sub/a.hozo");
         },
     );
@@ -55,15 +53,7 @@ pub fn uris(t: &mut Suite) {
                 range: None,
             };
             let all = vec![found("a.hozo"), found("D:/x/b.hozo")];
-            let got = ops()
-                .published(
-                    &"C:/w".to_string(),
-                    &PositionEncoding::Utf8,
-                    &all,
-                    &vec![],
-                    &vec![],
-                )
-                .unwrap();
+            let got = server::published("C:/w", &PositionEncoding::Utf8, &all, &[], &[]);
             let uris: Vec<&str> = got.current.iter().map(|p| p.uri.as_str()).collect();
             assert_eq!(uris, vec!["file:///C%3A/w/a.hozo", "file:///D%3A/x/b.hozo"]);
         },
