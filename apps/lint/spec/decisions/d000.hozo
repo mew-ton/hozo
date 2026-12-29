@@ -33,7 +33,7 @@ namespace hozo.decisions.lint {
      * @adr.alternative 仕様のファイルを受け取り、リンターが、IR 生成を呼ぶ: リンターを確かめるのに、いつも、解析を通すことになり、
      *   呼ぶ側（コマンドライン）は、IR を、二度作るか、リンターから受け取ることになる
      */
-    @adr.proposed
+    @adr.accepted
     LINT_ADR1;
 
     /**
@@ -72,7 +72,7 @@ namespace hozo.decisions.lint {
      * @adr.alternative `@configurable` を解釈して、鍵と規則の表を出すプラグインを作る: 表は、十数行で、プラグイン一つと、その
      *   仕様とテストが増える
      */
-    @adr.proposed
+    @adr.accepted
     LINT_ADR3;
 
     /**
@@ -103,7 +103,7 @@ namespace hozo.decisions.lint {
      * @adr.alternative 別のプロジェクトごとに、その設定で、リンターを呼ぶ: 呼ぶ側が、プロジェクトの数だけリンターを呼び、
      *   診断を、ファイルで振り分けることになる
      */
-    @adr.proposed
+    @adr.accepted
     LINT_ADR4;
 
     /**
@@ -128,7 +128,7 @@ namespace hozo.decisions.lint {
      *   （`for` と `catch` は、ブロックの終わりまで）。名前を並べた `val a, b;` は、どの名前の誤りも、その文を指す。
      * @adr.alternative IR に、名前の位置を足す: IR の形と版が変わり、IR を作る側と、読むプラグインが、すべて、追うことになる
      */
-    @adr.proposed
+    @adr.accepted
     LINT_ADR7;
   }
 }

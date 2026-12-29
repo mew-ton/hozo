@@ -21,7 +21,7 @@ namespace hozo.decisions.config {
      * @adr.alternative 入っているプラグインのすべてを確かめる: 使わないプラグインの版が古いだけで、ビルドが止まる
      * @adr.alternative 版の合わないプラグインを、入っていないものとして扱う: 語彙が読めなくなり、名前が見つからない診断が重なる
      */
-    @adr.proposed
+    @adr.accepted
     CONFIG_ADR11;
 
     /**
