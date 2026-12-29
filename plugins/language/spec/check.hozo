@@ -44,7 +44,7 @@ namespace hozo.check {
      * @spec.rule `match` アーム: 全ケースを重複・漏れなくちょうど 1 アームで受ける（`MATCH_REQ2`、`else` が受けるケース 0 個は `MATCH_REQ8`、`SYN_REQ3` で読めなかったアームがある場合は不足の `MATCH_REQ2` を抑止）
      */
     @spec.follows(hozo.types.TypesSpec.Narrowing, hozo.grammar.GrammarSpec.TypeDeclarations)
-    @adr.decided(hozo.decisions.language.Decision100.LANG_ADR190, hozo.decisions.language.Decision200.LANG_ADR280, hozo.decisions.language.Decision200.LANG_ADR297, hozo.decisions.language.Decision400.LANG_ADR499)
+    @adr.decided(hozo.decisions.language.Decision100.LANG_ADR190, hozo.decisions.language.Decision200.LANG_ADR280, hozo.decisions.language.Decision200.LANG_ADR297)
     Classifications;
 
     /**

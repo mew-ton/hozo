@@ -55,13 +55,15 @@ namespace hozo.decisions.language {
      *
      * - **三つの水準**:
      *   - `ambient val <名前>: <型>;`: 実行中不変の仕様外固定値（環境変数、設定値、DOM 要素等。デコレータ付与および `any ambient [of T]` 引数での参照可）。
-     *   - `ambient scalar <名前> [extends <ambient型>];`: シリアライズや中身分岐を行わず受け渡しだけ行う仕様外の型（`model` フィールド・状態・ユニオンアーム・例外引数には置けない）。
+     *   - `ambient scalar <名前> [extends <ambient型>];`: シリアライズや中身分岐を行わず受け渡しだけ行う仕様外の型。`export ambient scalar` で他名前空間・他プロジェクトへ公開でき、非 `ambient` の `scalar` は `ambient` 型を `extends` できない（`TYPE_REQ9`）。データ位置（`model` フィールド・状態・ユニオンアーム・例外引数・`override` 型・インデックス `model` 値型・値分類の対象、およびそれらの `T?`/`T[]` 内）と `unknown` 位置には置けない（`TYPE_REQ24`）が、`nullable`/`list` による標準分類やデコレータ引数型には使える。境界語彙（HTTP・DB・CLI）は `ambient` 専用の特例規則を置かず、JSON 化可能型など本来の型要件で断る。
      *   - `ambient fn <名前>(...): ...;`: 外部 API や SDK 関数など設計外の関数入口。言語の基底は特定ライブラリ関数へ直結するデコレータを持たず、起動時に実装から注入させる。
      * - **名前空間閉鎖**: `ambient val` / `ambient fn` を読めるのは宣言した名前空間の中だけとし（`export` 不可）、別名前空間へ渡す場合は `export fn` 経由にする。
      *
      * @adr.context 環境変数・ブラウザ DOM ハンドル・外部 SDK 呼び出しなど「仕様の内部では定義できないが、配線やデコレータから名前で参照したい外部要素」が複数水準に現れる。
-     * @adr.consequence 外部依存の受け渡しを仕様の型検査の枠内に収めつつ、外部リソースへの直接アクセスを宣言した名前空間に閉じ込められる。
+     * @adr.consequence 外部依存の受け渡しを仕様の型検査の枠内に収めつつ、外部リソースへの直接アクセスを宣言した名前空間に閉じ込められる。`ambient scalar` はプロジェクト横断で同一型として共有でき、`nullable`/`list` で有無・空判定を行える一方、シリアライズ対象や `unknown` への混入は型検査で防げる。
      * @adr.alternative `ambient` 値を他名前空間からも直接 `export` 参照させる: グローバル定数への暗黙依存が名前空間をまたいで拡散し、依存境界が見えなくなる
+     * @adr.alternative `ambient scalar` に `export` を許さない: 別プロジェクト間で同一の外部型（DOM 要素等）を受け渡せない
+     * @adr.alternative `ambient scalar` の値を `unknown` に渡せる、または `nullable`/`list` 分類も禁じる: 前者は書き出せない値が JSON 位置へ混入し、後者は省略可能な外部値の有無分岐が書けなくなる
      * @adr.alternative 言語基底に特定ライブラリ関数と結ぶデコレータを持たせる: 仕様が特定言語のライブラリ名へ結合する
      */
     @adr.accepted
@@ -81,36 +83,5 @@ namespace hozo.decisions.language {
      */
     @adr.accepted
     LANG_ADR478;
-
-    /**
-     * 構文の誤りで読めなかったアームのある `match` には、アームが欠けたことから出る診断を、出さない
-     *
-     * `match` のアームの一つが、構文の誤り（SYN_REQ3）で読めなかったとき、その `match` には、次の二つを出さない。
-     *
-     * - 「アームが一つ以上要る」の SYN_REQ3（読めたアームが、一つもないとき）
-     * - 足りないケースの MATCH_REQ2（読めなかったアームが、どのケースを受けるはずだったかは、分からない）
-     *
-     * 読めたアームについての診断（知らないケース、二度並んだケースの MATCH_REQ2 など）は、出す。`catch (e by 分類)` のアームも、同じ。
-     *
-     * ```
-     * fn f(m: M) {
-     *   match (m by C) {
-     *     A => match (m by C) { A => use(m); };   // ERROR: SYN_REQ3
-     *   };
-     * }
-     * ```
-     *
-     * @adr.context 読めなかったアームは、読めたアームの並びに入らない。アームが一つだけの `match` で、そのアームが読めないと、
-     *   「アームが一つ以上要る」の SYN_REQ3 と、ケースが足りない MATCH_REQ2 が、アームの誤りの SYN_REQ3 と合わせて、三つ出ていた。
-     *   後ろの二つは、書いた人の誤りではなく、読み飛ばしたことから出る。規則ごとのテストの例 `MATCH_REQ3/ng_1.hozo` は、
-     *   この三つを、`MATCH_REQ3/ng_2.hozo`（読めたアームが、一つ残る）は、アームの誤りの SYN_REQ3 と、ケースが足りない MATCH_REQ2 を、
-     *   期待していた。
-     * @adr.consequence アームの誤りを直した後に、足りないケースがあれば、そのとき MATCH_REQ2 が出る。規則ごとのテストの例
-     *   `MATCH_REQ3/ng_1.hozo`、`MATCH_REQ3/ng_2.hozo` が期待する診断は、アームの誤りの SYN_REQ3 だけ。
-     * @adr.alternative 読めなかったアームを、ないものとして数え、欠けたことから出る診断も出す: 一つの誤りに、診断が三つ出て、
-     *   直す人が、どれが自分の誤りかを、読み分けることになる。後ろの二つは、最初の誤りを直せば消える
-     */
-    @adr.proposed
-    LANG_ADR499;
   }
 }

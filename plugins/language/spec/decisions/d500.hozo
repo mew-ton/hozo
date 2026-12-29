@@ -6,87 +6,6 @@ namespace hozo.decisions.language {
   /** language（言語と、本体とプラグインの間の約束）の決定（500〜599 番台） */
   export classify Decision500 of never {
     /**
-     * `match` と `catch` の `by` の後ろは、構文では、修飾できる名前一つ。どの語かでは、構文エラーにしない
-     *
-     * `match (x by 名前)`、`match (by 名前)`、`catch (e by 名前)` の `by` の後ろに、構文が求めるのは、修飾できる名前
-     * （`plugins/language/spec/grammar.hozo`「識別子」の `QualifiedName`）が一つあること、だけ。`single`、`list`、`nullable` も、ここでは、
-     * 名前の字句で、構文は、どの語かを見ない。
-     *
-     * その名前が、その位置に書ける分類かは、名前の解決と、検査が決める。
-     *
-     * - `match` の `by` の後ろの、要素が一つの `list` と `nullable` は、標準の分類（`plugins/language/spec/resolve.hozo`「位置ごとに受け付ける
-     *   種類」、`plugins/language/spec/check.hozo`「分類」の「標準の分類」）。
-     * - `catch (e by list)`、`catch (e by nullable)` は、MATCH_REQ7: 受けた例外の `match` に書ける分類は、例外の分類だけ
-     *   （`plugins/language/spec/check.hozo`「分類」の「例外の分類」）。
-     * - `single` は、分類の名前にならない（同じ名前の型と分類は、宣言できない: RES_REQ7）ので、`match (x by single)` と
-     *   `catch (e by single)` は、名前の解決の診断になる。どのコードかは、未決: #733。
-     *
-     * @adr.context `plugins/language/spec/grammar.hozo`「型」は、`match` の `by` の後ろの `single` を、構文エラー（SYN_REQ3）と決めていた。
-     *   `single` は、予約語ではなく、はじめから宣言されている型の名前で、字句としては、ふつうの名前（決定 LANG_ADR259）。`by` の
-     *   後ろの名前が、分類を指すか、その `match` に書ける種類の分類かは、名前の解決（`plugins/language/spec/resolve.hozo`「位置ごとに受け付ける
-     *   種類」の `match (x by C)` の行）と、検査（MATCH_REQ7）が、決めている。`catch (e by 分類)` の `by` の後ろについては、
-     *   どの語を構文で落とすかを、どの文書も、言っていなかった。
-     * @adr.consequence `plugins/language/spec/grammar.hozo`「型」の「`single` は、書けない（SYN_REQ3）」は、当たらない。`match (x by single)` は、
-     *   構文の木になり、SYN_REQ3 は、出ない。`by` の後ろに、名前でない字句（リテラル、予約語）を書けば、これまでと同じに、
-     *   SYN_REQ3。
-     * @adr.alternative 構文が、`by` の後ろの語を見て、書けない語（`single`。`catch` の後ろの `list` と `nullable`）を、構文エラーに
-     *   する: 名前が、その位置に合うかを決める所が、構文と、名前の解決の、二つになる。分類でない名前のうち、はじめから宣言されて
-     *   いる型の名前だけが、構文エラーで、利用者が宣言した型の名前は、名前の解決の診断になり、同じ誤りに、二つのコードが出る
-     */
-    @adr.proposed
-    LANG_ADR500;
-
-    /**
-     * `ambient` の型（`ambient scalar 名前;`。決定 LANG_ADR456）の、書き方と、書ける所の細部は、次のとおり。
-     *
-     * - **`export`**: `ambient` の型は、型の宣言で、`export` を書ける。`export` は、`ambient` の前に書く（`export ambient scalar Element;`）。
-     *   `ambient` の値の宣言（`plugins/language/spec/grammar.hozo`「ambient」の `AmbientDecl`）には、書けない。
-     * - **`extends`**: `ambient` を書かない scalar は、`extends` を省けない（`scalar X;` は、構文エラー SYN_REQ3）。`ambient` でない
-     *   scalar は、`ambient` の型を元にできない（TYPE_REQ9）。
-     * - **`unknown`**: `ambient` の型の値と、その並び（`Element[]`）の値は、`unknown` の位置に渡せない（`plugins/language/spec/types.hozo`「互換」の
-     *   規則 15）。
-     * - **書けない位置**（TYPE_REQ24）: 決定 LANG_ADR456 の、model のフィールド、状態、union のアーム、例外の運ぶ値（例外の引数）に
-     *   加えて、`override` の型、インデックスの model の値の型、値の分類の対象。`T?` と `T[]` の中に書いても、同じ。
-     * - **標準の分類**: `Tree?` を `nullable` で、`Tree[]` を `list` で分けることは、書ける。
-     * - **デコレータの引数**: デコレータの宣言の引数の型に、`ambient` の型を書くことは、断らない。
-     * - **境界の語彙**（HTTP、DB、CLI）: 出入りする値に求める型は、語彙が決め、語彙のプラグインが、合わない型を断る（`http` と `cli` は、
-     *   入口の op の結果に、JSON にできる型を求める）。`ambient` の型だけを名指しして断る規則は、置かない。
-     *
-     * ```
-     * namespace html {
-     *   export ambient scalar Element;
-     *   ambient scalar AnchorElement extends Element;
-     *   fn linkOf(page: string): AnchorElement;
-     *   fn elementOf(page: string): Element;
-     * }
-     * ```
-     *
-     * @adr.context 決定 LANG_ADR456 は、`ambient` の型の、できること（受け取る、渡す）、できないこと（リテラル、比較、`match`、変換）、
-     *   置けない所（model のフィールド、状態、union のアーム、例外の運ぶ値、境界の語彙）と、`extends` に書けるのが別の `ambient` の
-     *   型だけであることを決めていた。`export` を書けるか、`ambient` でない scalar の元にできるか、`unknown` の位置に渡せるか、
-     *   `override` の型、インデックスの model の値、値の分類の対象、デコレータの引数に書けるか、標準の分類で分けられるか、境界の
-     *   語彙が、どの規則で断るかは、決めていなかった。
-     * @adr.consequence `plugins/language/spec/grammar.hozo` の `ScalarDecl` が、`[ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"` の形を持つ。
-     *   検査の要求 TYPE_REQ9 が、`ambient` でない scalar の元を見る。要求 TYPE_REQ24 が、書けない位置を断る。`plugins/language/spec/types.hozo`「互換」の
-     *   規則 15 は、`ambient` の型を除く。HTTP、DB、CLI の語彙は、`ambient` の型だけのための規則を持たない。
-     * @adr.alternative `ambient` の型に、`export` を書かせない: 別のプロジェクトが、同じ外のもの（ブラウザの要素など）を、それぞれ別の型として
-     *   宣言することになり、プロジェクトの間で、値を渡せない
-     * @adr.alternative `ambient` でない scalar の元に、`ambient` の型を許す（例: `scalar Link extends AnchorElement;`）: 設計の外の型で
-     *   あることが、`ambient` を書かない宣言にも及び、書かないことで言うことになる
-     * @adr.alternative `ambient` の型の値を、`unknown` の位置に渡せる: `unknown` の値は、通信の上で JSON の値で、`ambient` の型の値は、
-     *   書き出せない
-     * @adr.alternative 標準の分類 `nullable`、`list` でも、`ambient` の型の値を分けさせない: 分けるのは、値があるか、並びが空かで、
-     *   `ambient` の型の中を見ない。省略可能な値を受けた配線が、値のないときの道を書けなくなる
-     * @adr.alternative デコレータの引数の型に、`ambient` の型を書かせない: デコレータの宣言は、関数の宣言と同じ形で、関数の引数には
-     *   書ける。断る理由になる、書き出しも、中身で分けることもない
-     * @adr.alternative 境界の語彙ごとに、`ambient` の型を名指しして断る規則を置く: 境界で困るのは、求める型に合わないことで、`ambient` の
-     *   型かどうかではない
-     */
-    @adr.amends(Decision400.LANG_ADR456)
-    @adr.proposed
-    LANG_ADR501;
-
-    /**
      * 核の印 `extern` のない `calls` の op（決定 LANG_ADR444）の中身は、単体テストの対象で、葉の op と同じく、結果ごとにケースを求める。
      * ケース一つは、中身に渡す引数と一緒に、`calls` に書いた相手を引き受ける口の実装を持ち、走らせる関数は、その口を中身に渡す。
      *
@@ -120,7 +39,7 @@ namespace hozo.decisions.language {
      * @adr.alternative 結果に、`calls` の相手から計算した例外を数える: 計算した例外は、中身が中で受ける例外も含む上限（決定 LANG_ADR444）で、
      *   起きないケースを求めることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR505;
 
     /**
@@ -162,7 +81,7 @@ namespace hozo.decisions.language {
      * @adr.consequence 語彙の型は、持ち主の出力の一つになり、読むプロジェクトの出力は、どれもそれを指す。単体でビルドするときも、
      *   まとめてリンクするときも、型は同じ一つ。持ち主が出力していない基底では、読む側が自分で出力する。
      *   読む側が、持ち主と同じ基底で自分でも出力すれば、読む側の出力を使う（重ねて出力しても、断らない）。基底は、持ち主の型を、
-     *   別のプロジェクトの型と同じに指す（Rust は、決定 RUST_ADR84）。
+     *   別のプロジェクトの型と同じに指す（Rust は、決定 RUST_ADR5）。
      * @adr.alternative 読む側の各プロジェクトが、語彙の名前空間を自分で出力する（今までの形）: 同じ型が、読むプロジェクトの数だけ
      *   別の型になり、まとめてリンクしたプログラムの中で、そのまま渡せない
      * @adr.alternative 持ち主のプロジェクトを、読む側の `[hozo].projects` に書かせ、その `sources` に語彙のファイルを足す: 同じ宣言を、
@@ -172,7 +91,7 @@ namespace hozo.decisions.language {
      * @adr.alternative 持ち主が出力していない基底でも、読む側の出力を認めず、断る: 持ち主の `hozo.toml` を変えられない読む側（配布された
      *   プラグインを使う人）が、その基底で語彙の型を使えなくなる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR506;
 
     /**
@@ -210,7 +129,7 @@ namespace hozo.decisions.language {
      *   どの名前もケース）を表す形を、IR の型に足すことになり、合成した宣言を、宣言の規則の対象から外す印も要る
      * @adr.alternative 代わりに、仕様に書ける綴りの名前（`MissingType` など）を使う: 同じ名前の宣言を書いた仕様と、取り違える
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR507;
 
     /**
@@ -340,7 +259,7 @@ namespace hozo.decisions.language {
      * @adr.alternative デコレータの種類で、当てる順を決める（受けるものを先、足すものを後）: 書く順には依らないが、種類の間の
      *   順が残り、受けも足しもする、本体を持つデコレータの置き場がない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR509;
 
     /**
@@ -382,7 +301,7 @@ namespace hozo.decisions.language {
      * @adr.alternative `own` の要素ごとに、書いたか、算出したかの印を付け、`inferred` を持たない: `own` と `signature` の
      *   形が、別のものになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR510;
 
     /**
@@ -452,7 +371,7 @@ namespace hozo.decisions.language {
      * @adr.alternative 配線も、名前で指した型だけを数え、中の型は辿らない: 入れ子の値を作る配線は、`CFG_REQ15` を通ったのに、
      *   出力が、型の置き場を見つけられずに止まる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR513;
 
     /**
@@ -490,41 +409,7 @@ namespace hozo.decisions.language {
      * @adr.alternative 例外の本体の `match` を、すべて誤りにする: 型で決まる分類の `match`（値のあるなしで分ける、など）は、
      *   判定の関数を呼ばず、正しく出力できる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR514;
-
-    /**
-     * 型をたどって自分に戻る輪の中には、絞り込んだ型（`T on C.K`）を書けない。
-     *
-     * ```hozo
-     * namespace a {
-     *   model Comment { body: string; replies: Comment[]; }    // 書ける
-     *   model M { next: M? on Present.Yes; }                   // 書けない: M が、on を通って M に戻る
-     *   classify Present of M? { No: M? as none; Yes: M? as M; }
-     *   model A { b: B?; }                                     // 書けない: A から B を経て、on を通って A に戻る
-     *   model B { a: A on Kind.X; }
-     *   classify Kind of A { X; Y; }
-     * }
-     * ```
-     *
-     * - 輪は、いくつの宣言を経ても、名前空間をまたいでも、輪。省略できる所や並びを通っても、輪。
-     * - `on` のない輪は、有限の値を作れれば、書ける（決定 LANG_ADR259）。
-     * - 輪の外の型は、絞り込んで書ける。
-     * - 輪の外の `on` は、値を一つも作れなくても、断らない: `M` に「なし」がない `M on Present.No` や、二つの分類のケースの `as` が、
-     *   互いのケースで絞り込んだ型になる形。見つけるには、分類の中身を調べることになるため。
-     *
-     * @adr.context 有限の値を作れるかの判定は、絞り込んだ型を、絞り込む前の型で見る。上の `M` は、`M?` の「なし」で止まると
-     *   判定されるが、`on Present.Yes` が「なし」を除くので、値を一つも作れない。業務のデータでは、型が自分に戻ること自体が、
-     *   よい構造でないことが多く、その輪の中の絞り込みまで書けるようにする値打ちは小さい。
-     * @adr.consequence 輪の中の `on` は、分類の中身を調べずに、宣言の形だけで見つかる。「上司は管理職」（`boss: nullable<Employee on
-     *   Role.Manager>`）のような、同じ型の別の役割は、フィールドに書けない。フィールドは `Employee?` にし、管理職を求める op の
-     *   引数を `Employee on Role.Manager` にする。
-     * @adr.alternative 絞り込んだ型を、分類のケースの `as` の型で判定する: 判定が分類の中身に依存し、述語で決まる分類では使えない
-     * @adr.alternative 絞り込みの外に、止まれる所があれば、輪の中の `on` を許す: どの `?` が止まれる所かを、読む人が見分けることになる
-     * @adr.alternative 型の再帰を、すべて誤りにする: IR の型や式のような、木の形のデータを、一つの型で書けない
-     */
-    @adr.proposed
-    @adr.amends(Decision200.LANG_ADR259)
-    LANG_ADR515;
   }
 }

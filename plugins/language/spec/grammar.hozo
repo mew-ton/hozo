@@ -56,7 +56,7 @@ namespace hozo.grammar {
      * @spec.rule `state` / `ambient`: `StateDecl = "state" Ident ":" Type ";"`, `AmbientDecl = "ambient" Ident ":" Type ";"`（`ambient` 値は初期値不可）
      * @spec.rule `classify`: `ClassifyDecl = [ "export" ] "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}"`, `ClassifyCase = [ DocComment ] { Decorator } Ident [ ":" CaseTyping { "," CaseTyping } ] ";"`, `CaseTyping = Type "as" ( Type | "else" | "none" ) | "any" "exception" "as" ( ExcRef { "|" ExcRef } | "else" )`, `ClassifySubject = "never" | "any" "exception" | Type { "," Type }`（全ケース名必須、`of never` に `CaseTyping` は `CLS_REQ9`、例外分類に `as none` は `SYN_REQ3`。廃止記法 `default;`・`condition` は `SYN_REQ3` 案内）
      */
-    @adr.decided(hozo.decisions.language.Decision400.LANG_ADR456, hozo.decisions.language.Decision500.LANG_ADR501)
+    @adr.decided(hozo.decisions.language.Decision400.LANG_ADR456)
     TypeDeclarations;
 
     /**
@@ -91,7 +91,7 @@ namespace hozo.grammar {
      * @spec.rule `void` は `ReturnType` 専用、`never` は `ReturnType`/`Override`/`classify of`/`case of` の 4 箇所専用。`match`/`catch` の `by` 後続は任意の修飾名として構文受理し、単一語 `list`/`nullable` は標準分類、それ以外の分類判定は名前解決で行う（`single` のコードは未決: #733）
      */
     @spec.follows(hozo.types.TypesSpec.TypeKinds, hozo.types.TypesSpec.ShapesAndEquality)
-    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR259, hozo.decisions.language.Decision100.LANG_ADR190, hozo.decisions.language.Decision200.LANG_ADR297, hozo.decisions.language.Decision500.LANG_ADR500)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR259, hozo.decisions.language.Decision100.LANG_ADR190, hozo.decisions.language.Decision200.LANG_ADR297)
     TypeSyntax;
 
     /**

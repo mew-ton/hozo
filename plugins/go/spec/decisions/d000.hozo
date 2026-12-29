@@ -157,7 +157,7 @@ namespace hozo.decisions.go {
      * @adr.alternative 口を、人が `New` に渡す（例: 引数 `checkoutCalls`）: 口を満たすのは、生成したコードで、人が書くものではない。人が渡す
      *   引数が増える
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR99;
   }
 }

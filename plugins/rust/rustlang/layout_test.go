@@ -128,7 +128,7 @@ func TestHomeAndTypes(t *testing.T) {
 	}
 }
 
-// TestProjectHome は、別のプロジェクトから読んだ宣言の型の置き場（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR84）。
+// TestProjectHome は、別のプロジェクトから読んだ宣言の型の置き場（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR5）。
 // 入力は、基底のテストの projects/app（名前空間 shop が、相手のプロジェクト ../common の、名前空間 common の型と分類を使う）。
 func TestProjectHome(t *testing.T) {
 	app := views(t, "projects/app")["shop"]
@@ -206,7 +206,7 @@ func TestProjectHome(t *testing.T) {
 	}
 }
 
-// TestOwnerHome は、語彙の持ち主の単位が型の置き場のとき（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR84）。
+// TestOwnerHome は、語彙の持ち主の単位が型の置き場のとき（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR5）。
 // 入力は、基底のテストの owners/app（名前空間 shop が、語彙 common の持ち主 ../plugins/common の単位の出力の型を使う）。
 func TestOwnerHome(t *testing.T) {
 	app := views(t, "owners/app")["shop"]
