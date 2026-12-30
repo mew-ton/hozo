@@ -1,0 +1,10 @@
+# plugins/rust-design の統合テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: RUSTDESIGN_REQ16（フローの呼び出しの @prd.by のアクターが、呼んだ op の @prd.usecase.of にない）。
+[[emit]]
+namespace   = "act"
+transpilers = ["rust"]
+out         = "src/act"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["rust", "rust-design"]
+out         = "src/flows"

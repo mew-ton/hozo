@@ -25,6 +25,7 @@ const (
 	codeTestDir      = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 	codeNothing      = "GODESIGN_REQ13" // warning: フローがなく、要求が一つもない単位
 	codeUnreferenced = "GODESIGN_REQ14" // warning: どこからも指されていない要求
+	codeFlowBy       = "GODESIGN_REQ15" // フローの呼び出しの @prd.by のアクターが、呼んだ op の @prd.usecase.of にない
 )
 
 // FileName はテストパッケージに出力するファイル名（GO_REQ2）。
@@ -34,6 +35,7 @@ const FileName = "design.go"
 const (
 	businessFlow = "prd.business.flow"
 	usecaseOf    = "prd.usecase.of"
+	prdBy        = "prd.by"
 	prdRef       = "prd.satisfies"
 	prdRetired   = "prd.retired"
 )
@@ -221,6 +223,7 @@ func (g *generator) checkCalls(op *ir.Op) {
 		switch c := call.Callee.(type) {
 		case ir.OpCallee:
 			if callee, ok := ir.As[ir.Op](g.p.Lookup(c.Op)); ok && has(ir.Base(*callee), usecaseOf) {
+				g.checkBy(op, c.Op, call.Decorators, ir.Base(*callee).Decorators)
 				return
 			}
 			g.errorf(codeFlowCalls, op.Name, "フローの op %s が、op %s を呼ぶが、@%s が付いていない（フローが呼べるのは、操作の op だけ）", op.Name, c.Op, usecaseOf)

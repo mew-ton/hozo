@@ -249,6 +249,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"rustdesign12", codeFlowShape},
 	{"rustdesign13", codeFlowCalls},
 	{"rustdesign14", codeFlowHome},
+	{"rustdesign16", codeFlowBy},
 }
 
 // warningFixtures は、warning を返す入力（testdata/<名前>/）。期待する warning は testdata/<名前>/expected/warnings.txt（形は errors.txt と同じ）。

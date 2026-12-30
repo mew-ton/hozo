@@ -133,6 +133,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"godesign5", codeOption},     // [emit.options.go-design] の誤り
 	{"godesign6", codeTestName},   // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
 	{"godesign7", codeTestDir},    // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
+	{"godesign8", codeFlowBy},     // フローの呼び出しの @prd.by のアクターが、呼んだ op の @prd.usecase.of にない
 }
 
 // warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。viewer が空でなければ、その名前空間の View だけを出力する。
@@ -243,6 +244,8 @@ func TestDiagnosticPositions(t *testing.T) {
 			"hidden._secret": 1, "design.Hidden": 1, "design.Other": 2},
 		// 最初のフローの op。フローがなければ、最初の要求の分類
 		"godesign7": {"n.first": 1, "design.Req": 1},
+		// @prd.by ごとに、一つ。位置は、フローの op
+		"godesign8": {"flows.wrongActor": 3, "flows.nested": 2},
 	} {
 		_, diags, _ := emitViews(t, newRoot(t), loadViews(t, name))
 		got := map[string]int{}

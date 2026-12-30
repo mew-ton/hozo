@@ -1,0 +1,52 @@
+// RUSTDESIGN_REQ16: 位置は、フローの op。呼んだ先とアクターの組ごとに、一つ（同じ組を二度書いても、一つ）。@prd.by を付けない呼び出しは、見ない。
+namespace design {
+  classify Actor of never {
+    @prd.actor.human Author;
+    @prd.actor.human Reader;
+    @prd.actor.human Guest;
+  }
+}
+
+namespace act {
+  @prd.usecase.of(design.Actor.Author)
+  export fn write();
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn edit(): string?;
+
+  @prd.usecase.of(design.Actor.Author, design.Actor.Reader)
+  export fn view(): string;
+}
+
+namespace flows {
+  // 文の呼び出しと、値の位置の呼び出しと、match のアームの本体の呼び出し
+  @prd.business.flow
+  export fn wrongActor(): string? {
+    @prd.by(design.Actor.Reader) act.write();
+    val text = @prd.by(design.Actor.Reader) act.edit();
+    return match (text by nullable) {
+      Some => @prd.by(design.Actor.Guest) act.edit();
+      None => text;
+    }
+  }
+
+  // for と disjoint の中
+  @prd.business.flow
+  export fn nested(items: string[]) {
+    for (val item of items) {
+      @prd.by(design.Actor.Reader) act.write();
+    }
+    disjoint {
+      @prd.by(design.Actor.Reader) act.write();
+      @prd.by(design.Actor.Guest) act.write();
+      act.write();
+    }
+  }
+
+  // アクターが、どれも、呼んだ op の @prd.usecase.of にあるフローは、当たらない
+  @prd.business.flow
+  export fn fine() {
+    @prd.by(design.Actor.Author) act.write();
+    @prd.by(design.Actor.Reader) act.view();
+  }
+}

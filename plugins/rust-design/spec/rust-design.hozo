@@ -367,6 +367,13 @@ namespace hozo.rustdesign {
      */
     @prd.retired
     RUSTDESIGN_REQ15;
+
+    /**
+     * フローの op の配線の、操作の op の呼び出しに付けた `@prd.by` のアクターは、呼んだ op の `@prd.usecase.of` にある。
+     *
+     * 条件は、契約 `prd.contracts.FlowTests.By`（`plugins/design/spec/prd.hozo`）。見る呼び出しは、`Requirement.RUSTDESIGN_REQ13` と同じ。
+     */
+    RUSTDESIGN_REQ16;
   }
 
   // ---- 仕様を拒否するときと、warning で知らせるときの例外。書き方（説明に書くこと、条件のオーナー）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -410,4 +417,9 @@ namespace hozo.rustdesign {
   @prd.satisfies(Requirement.RUSTDESIGN_REQ14)
   @error(Requirement.RUSTDESIGN_REQ14)
   exception UsecaseBesideFlow;
+
+  /** メッセージに、呼んだ先と、アクターを示す。位置は、フローの op */
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ16)
+  @error(Requirement.RUSTDESIGN_REQ16)
+  exception ActorOutsideUsecase;
 }

@@ -254,7 +254,7 @@ func loadFlowSnapshotIR(t *testing.T, relDir string) *ir.Program {
 func isVocabNamespace(ns *ir.Namespace) bool {
 	switch ns.Name {
 	case "browser", "browser.page", "db", "db.contracts", "http", "http.contracts", "valid", "valid.contracts",
-		"prd", "prd.actor", "prd.usecase", "prd.business", "prd.contracts", "adr", "spec", "fs":
+		"prd", "prd.actor", "prd.usecase", "prd.business", "prd.contracts", "adr", "spec", "e2e", "fs":
 		return true
 	}
 	return false
