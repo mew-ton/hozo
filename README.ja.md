@@ -725,7 +725,7 @@ Hozo は未公開の 0.x であり、バージョン間の互換性はまだ保�
   - WASM プラグイン群
     - **Go 向け**: ベース `go`、アドオン `go-valid` / `go-sqlite` / `go-http-server` / `go-cli` / `go-design`
     - **Rust 向け**: ベース `rust`、アドオン `rust-valid` / `rust-cli` / `rust-design`、ランタイム `hozo-runtime`
-    - **語彙**: `language` / `valid` / `db` / `http` / `cli` / `design` / `browser` / `fs` / `ui` / `l10n`
+    - **語彙**: `language` / `valid` / `db` / `http` / `cli` / `design` / `browser` / `fs` / `ui` / `l10n` / `lean`
 - **まだないもの**:
   - 設計を描いてレビュー・手直しし、`.hozo` へ書き戻す Web IDE（`web/ide/` で設計中）
   - AI エージェントから仕様を扱う MCP サーバー（`apps/mcp/` を予定）
