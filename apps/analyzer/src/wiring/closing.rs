@@ -37,7 +37,7 @@ pub(super) fn is_name(r: &Reader<'_>) -> bool {
 }
 
 pub(super) fn is_call(r: &Reader<'_>) -> bool {
-    is_name(r) && r.ahead(1).text == "("
+    r.is("@") || (is_name(r) && r.ahead(1).text == "(")
 }
 
 /// `:` が続けば名前と値（予約語名可）、それ以外は値省略形。
@@ -114,12 +114,17 @@ pub(super) fn atoms(r: &mut Reader<'_>) -> Checked<Vec<Atom>> {
 }
 
 pub(super) fn call(r: &mut Reader<'_>) -> Checked<Call> {
+    let decorators = decorators(r)?;
+    if !decorators.is_empty() && !is_name(r) {
+        return Err(r.fail("呼び出し（デコレータの適用を前に書けるのは、呼び出しだけ）"));
+    }
     let name = r.qualified()?;
     r.expect("(")?;
     let args = if r.is(")") { Vec::new() } else { atoms(r)? };
     let close = r.peek();
     r.expect(")")?;
     Ok(Call {
+        decorators,
         name: name.clone(),
         args,
         range: span(name, close),

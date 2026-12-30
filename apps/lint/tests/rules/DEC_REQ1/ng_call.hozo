@@ -1,0 +1,15 @@
+// DEC_REQ1（決定 LANG_ADR512）: 付け先 call を持たないデコレータを、呼び出しの前に付けた。付け先 call のデコレータを、宣言に付けた
+namespace a {
+  model M { id: string; }
+  @hint decorator by(text: string) for call;
+  @hint decorator mark for state;
+  decorator fn wrap();
+  fn get(): M;
+  fn flow(): M {
+    @mark get();                       // ERROR: DEC_REQ1
+    @wrap get();                       // ERROR: DEC_REQ1
+    return @by("x") get();
+  }
+  @by("x")                             // ERROR: DEC_REQ1
+  fn other(): M;
+}

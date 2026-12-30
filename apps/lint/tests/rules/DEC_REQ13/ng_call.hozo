@@ -1,0 +1,8 @@
+// DEC_REQ13（決定 LANG_ADR512）: 同じデコレータを、同じ呼び出しの前に二度
+namespace a {
+  @hint decorator by(text: string) for call;
+  fn get(): string;
+  fn flow(): string {
+    return @by("a") @by("b") get();    // ERROR: DEC_REQ13
+  }
+}

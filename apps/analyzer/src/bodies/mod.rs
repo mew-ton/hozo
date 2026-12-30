@@ -35,6 +35,7 @@ use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
+use crate::applied::applied_to_call;
 use crate::binds::Binding;
 use crate::built::{
     fqn, literal, lowered, missing, same, span, target, MISSING_MODEL, MISSING_TYPE,

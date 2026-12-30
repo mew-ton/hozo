@@ -154,6 +154,8 @@ pub struct BindDecl {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Call {
+    /// 呼び出しの前に書いたデコレータの適用（書いた順）。
+    pub decorators: Vec<Decorator>,
     pub name: Token,
     pub args: Vec<Atom>,
     pub range: hozo_common::generated::Range,

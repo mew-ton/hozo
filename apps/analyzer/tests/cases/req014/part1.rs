@@ -98,8 +98,13 @@ pub(super) fn cases(t: &mut Suite) {
                     "{ try { send(n); } catch (e by a.Failure) { Refused => note(n); else => throw e; }; }",
                 ),
                 (
-                    "文は、修飾を持てない: デコレータの適用",
-                    "@m g(); k();",
+                    "呼び出しの前のデコレータの適用は、修飾でない",
+                    "@m @n(1) g(); val x = @m h(); k();",
+                    "{ @m @n(1) g(); val x = @m h(); k(); }",
+                ),
+                (
+                    "デコレータの適用を前に書けるのは、呼び出しだけ",
+                    "@m val x = g(); k();",
                     "{ k(); unread[@] }",
                 ),
                 (

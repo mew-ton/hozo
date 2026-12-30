@@ -1,0 +1,9 @@
+// RES_REQ1（決定 LANG_ADR512）: 呼び出しの前に付けたデコレータの名前も、解決する
+namespace a {
+  export fn g();
+}
+namespace b {
+  fn f() {
+    @nope a.g();                       // ERROR: RES_REQ1
+  }
+}

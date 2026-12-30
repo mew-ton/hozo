@@ -33,7 +33,7 @@ pub(super) fn stmt_head(r: &mut Reader<'_>) -> Checked<StmtHead> {
             r.bump()?;
             valued(Slot::Collect(name), r)
         }
-        _ if is_name(r) => Ok(StmtHead::Done(Box::new(StmtForm::Call(call(r)?)))),
+        _ if r.is("@") || is_name(r) => Ok(StmtHead::Done(Box::new(StmtForm::Call(call(r)?)))),
         _ => Err(r.fail("文")),
     }
 }
@@ -103,23 +103,25 @@ pub(super) enum End {
     Absent,
 }
 
-/// 要素の修飾（あれば違反）と先端を読む。
+/// 要素の修飾（あれば違反。`@` で始まるものは、呼び出しの前のデコレータの適用として先端と読む）と先端を読む。
 pub(super) fn unit_head<'a, T>(
     chunk: &'a Chunk,
     parse: impl FnOnce(&mut Reader<'a>) -> Checked<T>,
 ) -> Checked<T> {
-    match chunk.modifiers.rest().first() {
-        Some(modifier) => Err(out_of_order(
-            "文かアーム（説明のコメントも、デコレータの適用も、付けられない）",
-            modifier,
-        )),
-        None => {
-            let mut r = Reader::new(&chunk.head);
-            let found = parse(&mut r)?;
-            r.done()?;
-            Ok(found)
+    let code = match chunk.modifiers.rest().first() {
+        Some(modifier) if modifier.text == "@" => &chunk.adorned,
+        Some(modifier) => {
+            return Err(out_of_order(
+                "文かアーム（説明のコメントも、デコレータの適用も、付けられない）",
+                modifier,
+            ))
         }
-    }
+        None => &chunk.head,
+    };
+    let mut r = Reader::new(code);
+    let found = parse(&mut r)?;
+    r.done()?;
+    Ok(found)
 }
 
 pub(super) fn unit_end(chunk: &Chunk, closes: bool, end: End) -> Checked {

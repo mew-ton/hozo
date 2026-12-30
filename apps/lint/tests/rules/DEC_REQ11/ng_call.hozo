@@ -1,0 +1,8 @@
+// DEC_REQ11（決定 LANG_ADR512）: 呼び出しの前の適用にも、引数の数と名前の決まりが効く
+namespace a {
+  @hint decorator by(text: string) for call;
+  fn get(): string;
+  fn flow(): string {
+    return @by get();                  // ERROR: DEC_REQ11
+  }
+}

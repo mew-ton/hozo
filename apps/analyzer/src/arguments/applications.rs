@@ -21,7 +21,7 @@ pub(super) fn applications(
             file,
             namespace: placed.namespace.as_str(),
             kind,
-            own: &own,
+            own: if kind == "call" { &[] } else { &own },
             of: of.filter(|_| kind == "case"),
         };
         for (kind, _, written) in sites(&placed.tree) {

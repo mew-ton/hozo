@@ -14,6 +14,8 @@ use crate::lexeme::{lexeme, Lexeme};
 pub(crate) struct Chunk {
     pub(crate) modifiers: Cursor,
     pub(crate) head: Cursor,
+    /// 修飾と先端を合わせた区間（呼び出しの前のデコレータの適用を、先端として読むため）。
+    pub(crate) adorned: Cursor,
     /// 本体内の要素群（本体を持つ範囲の先端は `{` で終わる）。
     pub(crate) body: Vec<Chunk>,
     pub(crate) tail: Cursor,
@@ -200,6 +202,7 @@ impl Splitter<'_> {
             },
             modifiers: self.cursor(from, head),
             head: self.cursor(head, at),
+            adorned: self.cursor(from, at),
             body,
             tail: self.cursor(tail, next),
         };
@@ -235,6 +238,7 @@ impl Splitter<'_> {
                         range: token.range.clone(),
                         modifiers: self.cursor(at, at),
                         head: self.cursor(at, at + 1),
+                        adorned: self.cursor(at, at + 1),
                         body: Vec::new(),
                         tail: self.cursor(at + 1, at + 1),
                     });

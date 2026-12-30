@@ -10,6 +10,7 @@ use crate::ambient::hozo::analyzer::{
     DecoratorDecl, DecoratorParam, EffectTarget, Expr, Handler, KindRef, MatchArms, Member,
     Modifiers, Param, ParamType, Stmt, StmtForm, Tree, TypeExpr, TypeOrKeyword, TypePrefix,
 };
+use crate::called;
 use crate::generated::Token;
 use crate::headed::{Entry, Sort};
 use crate::table::CORE_NAMES;
