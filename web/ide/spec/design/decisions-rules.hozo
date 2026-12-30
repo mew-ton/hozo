@@ -85,7 +85,7 @@ namespace hozo.ide.core.projection {
     ErrorHighlighted;
     /** ICONIX ロバストネスアイコン表示（境界／制御／実体） */
     RobustnessOverlay;
-    /** ハーネスレベル数字アイコン表示（`4`〜`0` の数字を必ず併記） */
+    /** 建築トラスによるハーネス 4 段階強度アイコン表示（最高／高い／低い／最低。フォーカス時インスペクタ先頭に大アイコン＋言語化表記を併記） */
     HarnessOverlay;
   }
 }

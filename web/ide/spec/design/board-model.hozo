@@ -9,7 +9,7 @@ namespace hozo.ide.core.board {
     Standard: "standard";
     /** ICONIX ロバストネスアイコン表示（境界／制御／実体） */
     RobustnessIcon: "robustness_icon";
-    /** ハーネスレベル数字アイコン表示（4 / 3 / 2 / 1） */
+    /** 建築トラスによるハーネス 4 段階強度アイコン表示（最高／高い／低い／最低。数字・凡例表なし） */
     HarnessLevelIcon: "harness_level_icon";
   }
 

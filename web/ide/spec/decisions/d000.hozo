@@ -291,25 +291,26 @@ namespace hozo.decisions.web_ide {
     WEBIDE_ADR17;
 
     /**
-     * ハーネス状況は専用の 1 画面（固定のダッシュボード画面）に閉じ込めず、**全作図・全レビュー図を横断する共通レビュー機能（`web/ide/spec/harness.hozo`、`hozo.ide.review.harness`）** として提供する。対象は Hozo の規約上実際にハーネスを持ちうる要素だけに限定し、配線上の見え方は決定 WEBIDE_ADR17（ロバストネス図アイコン切替）と同列の **「ノードのアイコンをハーネスレベルの数字（`4` / `3` / `2` / `1`）へ切り替える見た目オプション」** として提供し、低レベル箇所の探索・原因分析と外部検証結果取り込みを組み合わせる（旧 #350・#372 の論点を解決）。
+     * ハーネス状況は専用の 1 画面（固定のダッシュボード画面）に閉じ込めず、**全作図・全レビュー図を横断する共通レビュー機能（`web/ide/spec/harness.hozo`、`hozo.ide.review.harness`）** として提供する。対象は Hozo の規約上実際にハーネスを持ちうる要素だけに限定し、配線上の見え方は決定 WEBIDE_ADR17（ロバストネス図アイコン切替）と同列の **「ノードのアイコンを建築トラスのハーネス 4 段階強度アイコン（最高／高い／低い／最低）へ切り替える見た目オプション」** として提供し、低レベル箇所の探索・原因分析と外部検証結果取り込みを組み合わせる（旧 #350・#372 の論点を解決）。
      *
-     * - **専用 1 画面を作らず、文脈連動の見せ方と見た目オプションで提供する**:
-     *   - **図上のレベル数字アイコン切替（`overlayOnDesign` / `overlayOnReview`）**: 開いている任意の設計図・レビュー図（特に Hozo ワイヤリング図）上で、関数を通常の `f(x)` 表記やロバストネスアイコンで見せるのと同じ見た目オプションとして、**ノードのアイコン自体をハーネスレベルの数字（`4` / `3` / `2` / `1`）と検証状態の色分けへ切り替える**。`[4]` の配線列の中に `[3]` や `[2]` が混ざる「弱い輪（ボトルネック）」を視覚的に一目で発見できる。
-     *   - **要素クリック詳細（`inspectElement` / `requiredTestsOf`）**: 図上の数字アイコン等をクリックした対象要素 1 件について、自身のハーネスレベル・配下の実効レベル・低レベルの理由分類・二つの強度（実装保証の強度／設計強制の強度、#372）・未反映の出力・未実装・求められる必須テストケースと結果を表示する。
+     * - **専用 1 画面・数字凡例表を作らず、建築トラスアイコン＋フォーカス先頭表示で提供する**:
+     *   - **図上の建築トラス強度アイコン切替（`overlayOnDesign` / `overlayOnReview`）**: 開いている任意の設計図・レビュー図（特に Hozo ワイヤリング図）上で、数字（`4` / `3` / `2` / `1`）と凡例表ではなく、**4 段階の強さ（最高＝二重枠＋クロス筋交い `×` / 高い＝実線枠＋片筋交い `／`＋隅点 / 低い＝実線外枠のみ / 最低＝破線外枠）を視覚的に示す個別アイコン**と検証状態の色分けへ切り替える。
+     *   - **フォーカス時の先頭見出しによる自己説明（`inspectElement` / `requiredTestsOf`）**: 図上の `fn` 等をフォーカスしたとき、インスペクタ最上段の一番最初に**大きな建築トラスアイコンと「ハーネスレベル: 最高（自動生成）」等の言語化表記を必ずセットで表示**し、凡例表を常駐させずに意味を直感的に理解できるようにする。続けて配下の実効レベル・低レベルの理由分類・二つの強度（実装保証の強度／設計強制の強度、#372）・未反映の出力・未実装・求められる必須テストケースと結果を表示する。
      *   - **見たい単位別の統計集計（`summarize`）**: 全体統計を出す際も固定 1 画面ではなく、見たい単位（全体・出力単位／C4 コンテナ・名前空間／C4 コンポーネント・要求・業務フロー／入口 `fn`・テスト種別・ハーネスレベル）を選んで集計し、該当の設計要素へドリルダウン（`toDesign`）する。
      * - **低レベル箇所の探索と原因分析（ノイズの排除）**:
      *   - **実効レベル（ボトルネック）の縦切り探索（`traceWeakestLinks`）**: 要求・業務フロー・入口 `fn` から下流配線を辿り、全体の保証を引き下げている最小のハーネスレベル（実効レベル）とボトルネック要素を特定する。
-     *   - **4 つの低レベル理由分類（`LowLevelReason`）と引き上げ余地抽出（`findUpgradeCandidates`）**: 低レベルの理由を ① 未具体化（未配線・`unknown`・未紐づけ） / ② 語彙・制約未適用（`@db.*`・`@valid.*`・`on State` 等で引き上げ可能） / ③ 本質的な手書き領域（純粋計算の葉・自然言語要求などレベル 3 止まりが妥当） / ④ 語彙・言語の表現限界、の 4 種に分け、素の DTO 等の妥当な低レベルをノイズから除いて引き上げ候補を抽出する。
+     *   - **4 つの低レベル理由分類（`LowLevelReason`）と引き上げ余地抽出（`findUpgradeCandidates`）**: 低レベルの理由を ① 未具体化（未配線・`unknown`・未紐づけ） / ② 語彙・制約未適用（`@db.*`・`@valid.*`・`on State` 等で引き上げ可能） / ③ 本質的な手書き領域（純粋計算の葉・自然言語要求などテスト契約止まりが妥当） / ④ 語彙・言語の表現限界、の 4 種に分け、素の DTO 等の妥当な低レベルをノイズから除いて引き上げ候補を抽出する。
      *   - **手書き集中箇所の把握（`findManualHotspots`）**: 名前空間・出力単位・要求ごとに葉 `fn`・述語・手書き `read`/`effect fn` の偏りを可視化し、重点レビュー・テスト投資先を特定する。
      * - **本当にハーネスを持ちうる要素と集計単位への厳格な限定**:
-     *   - **対象要素（`HarnessTarget`、レベル 2〜4）**: 配線・葉・入口 `fn`（結合・単体・本体生成）、`read fn` / `effect fn`（SQL 生成・入口実行時検証）、業務フロー `fn`（E2E）、型／述語 `classify`（判定生成・述語単体・状態検証）、シーム `decorator fn`（デコレータ単体）、`Requirement`（要求テストの枠）、`model` / `scalar` / `union` / `state` / `exception`（バリデータ・DDL・型スケルトン）。
-     *   - **対象外（レベル 1 注記のみ・非実体）**: **アクター（`Actor`：E2E の操作主語・注記のみ）**・**決定（`ADR`：注記のみ）**・下書き付箋・ボード配置・C4 の意図矢印（`Relation`）はハーネスを持てないため、対象要素にも統計集計単位にも含めない。
+     *   - **対象要素（`HarnessTarget`、スケルトン〜自動生成）**: 配線・葉・入口 `fn`（結合・単体・本体生成）、`read fn` / `effect fn`（SQL 生成・入口実行時検証）、業務フロー `fn`（E2E）、型／述語 `classify`（判定生成・述語単体・状態検証）、シーム `decorator fn`（デコレータ単体）、`Requirement`（要求テストの枠）、`model` / `scalar` / `union` / `state` / `exception`（バリデータ・DDL・型スケルトン）。
+     *   - **対象外（注記のみ・非実体）**: **アクター（`Actor`：E2E の操作主語・注記のみ）**・**決定（`ADR`：注記のみ）**・下書き付箋・ボード配置・C4 の意図矢印（`Relation`）はハーネスを持てないため、対象要素にも統計集計単位にも含めない。
      * - **静的常時表示と外部検証結果取り込みの分離（#350）**: Hozo 本体の方針（決定 `LANG_ADR39` / `TestConventions.Guarantees`：テスト自体は走らせない）に揃え、Web IDE は Go / Rust 等のビルド・テストを実行しない。仕様とディスク比較だけで求まる項目（仕様診断・ハーネスレベル・二つの強度・未反映の出力 `findStaleOutputs`・ボトルネック・引き上げ余地）は常に即時表示し、ビルド・テスト実行が要る項目（未実装 `findMissingImplementations`・必須テスト未実行 `findUnrunTests`・失敗 `findFailingTests`）は CI 成果物や手元実行の結果（`importVerificationReport`）を取り込んで重ねる（未取込時は「未計測」として明示する）。
      *
-     * @adr.context ハーネス状況は特定の 1 画面へ隔離すると設計・レビュー作業と分断され、また単に「レベル 2 の要素一覧」を出すだけでは素の DTO 等の妥当な低レベルと引き上げるべき弱い輪が混ざって分析にならない。配線上のノードのアイコン自体をハーネスレベルの数字（`4` / `3` / `2` / `1`）へ切り替える見た目オプション（決定 WEBIDE_ADR17 と同列）で弱い輪を直感的に見つけつつ、配下の実効レベル・4 つの低レベル理由分類・引き上げ余地・手書き集中度で掘り下げられるようにすることで、視覚と構造分析が一体になる。加えてアクターや ADR のようにハーネスを持たない要素を除外し、ビルド・テスト実行を外（CI／手元結果取込）へ委ねることで非エンジニア環境でも破綻しない。
-     * @adr.consequence どの作図の文脈からもノードのレベル数字アイコン切替で弱い輪を一目で発見し、原因分類・引き上げ余地・必須テスト充足度までシームレスに分析できる。非エンジニア環境でも CI 結果を取り込んで仕様遵守を判断でき、開発者・AI（MCP）も同じツールから未実装・未実行・失敗・`stale`・引き上げ候補を構造データとして取得できる。
+     * @adr.context ハーネス状況は特定の 1 画面へ隔離すると設計・レビュー作業と分断され、また `1 / 2 / 3 / 4` の数字と凡例表を並べる表現は採点表のようで凡例を暗記しないと意味が伝わらず、建築製図の静けさ（決定 REPO_ADR182）とも噛み合わない。ノードのアイコン自体を構造の剛性（筋交い密度）が一目で伝わる建築トラスの 4 段階個別アイコンへ切り替え、かつ要素をフォーカスした瞬間にインスペクタ最上段へ大きな建築トラスアイコンと「ハーネスレベル: 最高（自動生成）」等の言語化表記をセット表示することで、凡例表なしでも弱い輪の発見と学習が両立する。加えてアクターや ADR のようにハーネスを持たない要素を除外し、ビルド・テスト実行を外（CI／手元結果取込）へ委ねることで非エンジニア環境でも破綻しない。
+     * @adr.consequence どの作図の文脈からも建築トラス強度アイコン切替で弱い輪を一目で発見し、フォーカス先頭の大アイコン＋表記から原因分類・引き上げ余地・必須テスト充足度までシームレスに分析できる。非エンジニア環境でも CI 結果を取り込んで仕様遵守を判断でき、開発者・AI（MCP）も同じツールから未実装・未実行・失敗・`stale`・引き上げ候補を構造データとして取得できる。
      * @adr.alternative ハーネス専用の 1 画面（固定 `/harness` ダッシュボード）とフラットなレベル別一覧だけを設ける: 配線上のどの経路に弱い輪が混ざっているか見えず、素の DTO 等の妥当な低レベルと引き上げ可能な低レベルも区別できない
-     * @adr.alternative アクターや ADR も含めてすべての設計要素をハーネス対象・統計単位に含める: 実行時制約もテストの枠も持たないレベル 1 注記要素が混ざり、ハーネス充足度の指標が歪む
+     * @adr.alternative ノードに `1 / 2 / 3 / 4` の数字アイコンと凡例表を常時表示する: 凡例を参照しないと意味が分からず、製図面の静けさを損なう
+     * @adr.alternative アクターや ADR も含めてすべての設計要素をハーネス対象・統計単位に含める: 実行時制約もテストの枠も持たない注記要素が混ざり、ハーネス充足度の指標が歪む
      * @adr.alternative Web IDE 本体から各言語のビルド・テストコマンドを直接実行する: 非エンジニア環境やブラウザ単体動作との不整合を生み、任意コマンド実行の安全管理とツールチェーン依存を IDE コアへ抱え込むことになる
      */
     @adr.amends(Decision000.WEBIDE_ADR5)
@@ -434,15 +435,24 @@ namespace hozo.decisions.web_ide {
     WEBIDE_ADR24;
 
     /**
-     * Web IDE の画面骨格・状態遷移・判断ルール（`statetables.hozo`・`decisions-rules.hozo`・`ui-canvas.hozo`）は、**全面製図紙主役＋呼び出し式オーバーレイ＋必要時 2 面スプリット**の画面構成を `plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）で直接モデル化する。
+     * Web IDE の画面骨格・デザインシステム・状態遷移・判断ルール（`components.hozo`・`statetables.hozo`・`decisions-rules.hozo`・`ui-canvas.hozo`）は、**全面製図紙主役＋ドラッグ＆エッジ最小化可能なフローティングウィンドウ群＋画面下 3 構成コンテキストドック＋表集中オーバーレイ＋必要時フルブリード 2 面スプリット**の画面構成を、**`brand/`（トークン＆統一アイコン）→ `hozo.ide.components`（Atoms / Molecules）→ `hozo.ide.ui`（Organisms）**の 3 層デザインシステムと `plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）で直接モデル化する。
      *
-     * - **画面コンテナ構成（決定 REPO_ADR182・WEBIDE_ADR1・WEBIDE_ADR21）**: 常時の主役は全面の自由製図紙（ボードキャンバス）と最小限のフローティング操作帯のみとし、固定サイドバーの多段化を行わない。表編集（状態遷移表・DMN 決定表・IFML 意味要素／表示出し分け表）はノードから開く集中オーバーレイ（`TableSheetVisibility`）、インスペクタ／アウトライン／AI 下描き一覧は必要時だけ呼ぶ折りたたみドロワー（`DrawerState`）に分離し、例外設計表×配線図 D&D（決定 WEBIDE_ADR21）と 2 図比較（`compareDiagrams`）の場面だけ 2 面スプリット（`SplitState`）を許可する。
-     * - **UI 状態の厳密分離と描画シミュレーション（決定 UI_ADR1〜UI_ADR3）**: 表示データ（`CanvasVm` / `TableSheetVm` / `SideDrawerVm` / `SplitPaneVm`）・非同期進行（3 段階 `ui.Loading`）・場（`WorkPlace`）・開閉／スプリット状態を別 `state` に分離し、各領域の平たい 1 段 `classify` による `render*(): ui.Simulate` / `ui.Simulate?` と、`@ui.onLoad` / `@ui.onClick` ＋ `@ui.async` / `@ui.effectAfter` / `@ui.simulate` のユーザーアクションを宣言する。Web 固有の WAI-ARIA 接地（`@html.*`）はプラットフォーム接地層へ分離して後載せする。
-     * - **状態遷移表と DMN 決定表**: `ProposalLifecycle`（`Pending` → `Accepted`/`Rejected`/`Withdrawn`/`Conflicted`、再照合での `Conflicted` → `Pending` 復帰あり）とローカルブリッジ同期 `SyncState`（`Disconnected` ↔ `Loading` ↔ `Synced` ↔ `WriteConflict`）をステートマシンで定義し、書き戻し可否判定（`PatchVerdict`）・ハーネスレベル判定（`ElementHarnessRule`）・ノード描画スタイル（`NodeRenderStyle`：実線墨藍／破線藍紫／診断朱赤／ロバストネス／ハーネス数字）を DMN 決定表（`classify`）として明文化する。
+     * - **3 層デザインシステム構成（決定 REPO_ADR182・UI_ADR1）**:
+     *   - **Layer 1〜2（`brand/`）**: 基本トークンに加え、6 複合意味ロール（`base` / `primary` / `accent` / `proposal` / `warning` / `error`）・作図共通規格 5 色パレット（`diagram-teal`〜`slate`）・24×24/1.5px 統一製図アイコン（建築トラス 4 段階ハーネス強度アイコン含む）を正本管理する。
+     *   - **Layer 3a（`hozo.ide.components`、`components.hozo`）**: 要件とプロトタイプから導いた再利用パーツ（`DraftingSurface`・`DraftingIcon`・`HarnessStrengthIcon`・`HarnessStrengthHeader`・`BezierConnector`〔中央ハンドルなし・両端ドラッグハンドル〕・`NamespaceFrame`〔ネスト可能・Figma 風タブ〕・`SwimlaneFrame`・`WiringNode`・`StickyNote`・`CommentPin`・`CommentThreadPopover`・`EditableMatrix`・`TableSheetOverlay`・`BrandHeaderPill`・`FloatingWindow`・`SourceCodeViewer`・`DiagramPickerPopover`・`ContextDock`・`ZoomScaleFooter`・`ProposalDecisionFooter`・`FullBleedSplitViewport` 等）を `export ambient`＋`@ui.component` で定義する。
+     *   - **Layer 3b（`hozo.ide.ui`、`ui-canvas.hozo`）**: `hozo.ide.components` を `uses` で組み上げた画面固有 Organisms と ViewModel・UI 状態・描画シミュレーションを定義する。
+     * - **画面シェル構成（決定 REPO_ADR182・WEBIDE_ADR1・WEBIDE_ADR21・WEBIDE_ADR30）**:
+     *   - 常時の主役は全面の自由製図紙（複数手法を枠なし並置するボードキャンバス）とし、固定サイドバーの多段化は行わない。左上は `BrandHeaderPill`（記述／レビューの場切替含む）のみを置き、右上は余白を保って診断はファイル単位＆図上インラインへ出す。
+     *   - `.hozo` ファイル一覧・ミニマップ・要素インスペクタ・保留中 AI 提案一覧は、ドラッグ移動と画面端エッジ最小化に対応した統一 `FloatingWindow` 体系へ揃え、`.hozo` ファイル選択時は中央ステージを `SourceCodeViewer`（「ボードへ戻る」付き）へ切り替える。要素フォーカス時のインスペクタ最上段には `HarnessStrengthHeader`（大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等の表記）を必ず先頭表示する（決定 WEBIDE_ADR18）。
+     *   - 画面下中央に 3 構成の `ContextDock`（左ウィング: 種別／建築トラスハーネス切替・選択 `V`／パン `H`／付箋 `S`／Figma 式コメント `C`、中央ハブ: `+` 図追加ピッカー＋AI 提案時 3 モード切替〔`元の設計` / `提案の設計` / `比較`〕、右ウィング: 選択中の図専用スロット）を置き、画面右下に `ZoomScaleFooter`（Undo/Redo＋ズームメニュー）と AI 提案時の `ProposalDecisionFooter`（承諾／修正依頼／却下の 3 択）を積む。
+     *   - 表編集はノードから開く集中オーバーレイ（`TableSheetOverlay`）とし、AI 提案の `比較` モード・2 図比較（`compareDiagrams`）・例外設計表×配線図 D&D（決定 WEBIDE_ADR21）の場面だけ無限製図紙自体を左右 2 分割する `FullBleedSplitViewport`（`SplitState`）を許可する。
+     * - **UI 状態の厳密分離と描画シミュレーション（決定 UI_ADR1〜UI_ADR3）**: 表示データ（`CanvasVm` / `SourceViewerVm` / `InspectorVm` / `ProposalsVm` / `TableSheetVm` / `SplitPaneVm`）・非同期進行（3 段階 `ui.Loading`）・ステージ／場／比較モード／各ウィンドウ開閉状態を別 `state` に分離し、各領域の平たい 1 段 `classify` による `render*(): ui.Simulate` / `ui.Simulate?` と `@ui.onLoad` / `@ui.onClick` ＋ `@ui.async` / `@ui.effectAfter` / `@ui.simulate` を宣言する。Web 固有の WAI-ARIA 接地（`@html.*`）はプラットフォーム接地層へ分離して後載せする。
+     * - **状態遷移表と DMN 決定表**: `ProposalLifecycle` と `SyncState` をステートマシンで定義し、書き戻し可否判定（`PatchVerdict`）・ハーネスレベル判定（`ElementHarnessRule`）・ノード描画スタイル（`NodeRenderStyle`：実線墨藍／破線藍紫／診断朱赤／ロバストネス／建築トラスハーネス強度）を DMN 決定表（`classify`）として明文化する。
      *
-     * @adr.context `spec/branding.hozo`（決定 REPO_ADR182：`FreeformDrafting`・`SharedDraftingSplitResponsibility`・`QuietJoineryAndDrafting`・`NoNails`）と、例外設計表からの配線図 D&D・2 図比較・`authoring`/`review` 分離を矛盾なく満たす画面骨格と状態機械を、実装前に `plugins/ui` 語彙で検証可能な形へ落とす必要があった。
-     * @adr.consequence Web IDE 自身の画面仕様が `plugins/ui` 語彙の dogfooding となり、状態分離・純粋 UI 操作・描画結果テストハーネスの土台がコンパイラ検査付きで閉じる。
+     * @adr.context `spec/branding.hozo`（決定 REPO_ADR182）と Stitch プロトタイプによる実画面検証を踏まえ、全面製図紙の開放感を保ちつつ `.hozo` ソース閲覧・ミニマップ・インスペクタ・14 手法追加・AI 3 モード比較・Figma 式コメント・建築トラスハーネス強度表示を破綻なく収める画面骨格と、`hozo.ide.components` → `hozo.ide.ui` の再利用コンポーネント階層を正本仕様へ統合する必要があった。
+     * @adr.consequence Web IDE 自身の画面仕様が `export ambient`＋`@ui.component`＋`plugins/ui` 語彙の dogfooding となり、デザインシステム部品（Atoms / Molecules）と画面固有配線（Organisms）・描画結果テストハーネスがコンパイラ検査付きで一貫する。
      * @adr.alternative 従来 IDE 風の 3 ペイン固定レイアウト（左ツリー・中央キャンバス・右インスペクタ常時固定）を採る: `REPO_ADR182`（`FreeformDrafting` / `NoNails`）と正面から衝突する
+     * @adr.alternative AI 提案時のドック中央へ専用の大型コメントハブボタンを置く: 通常のコメント操作と役割が重複し操作意図が分かりにくいため、Figma 式のコメントツール＋キャンバス／要素上ピン留めスレッドへ統一する
      * @adr.alternative 任意の複数ペインを自由にドッキング分割できるマルチウィンドウ型を最初から採用する: UI 状態と描画シミュレーションケースが爆発し、MVP 実装と検証が重くなる
      */
     @adr.accepted
@@ -517,7 +527,7 @@ namespace hozo.decisions.web_ide {
      *
      * - **MCP 単独連携と双方向ローカル共有（`.hozo/local/`）**: Web IDE は AI チャット欄・LLM API キー管理・エージェントループを一切持たず、「外部 AI エージェント（Claude Code / Antigravity / Codex 等）が `hozoc mcp` 経由で起案した下描きを、人が図・表で視覚レビューしてコメント付きで承諾・修正依頼・却下する製図台」に徹する。`MCP → IDE` の `.hozo/local/proposals/*.json` と対称に、`IDE → MCP` の `.hozo/local/context.json`（現在開いているボード・表示手法・選択中 `ElementRef[]`）を IDE が書き出し、`hozoc mcp` から作業文脈を参照できるようにする。
      * - **座標非保持と IDE 側の決定的仮配置（`GhostPlacement`）**: `ProposalDocument` には `(x, y)` 座標を一切含めず、意味的操作（`SpecOp[]`）と任意の表示先ボードヒント（`hintBoardId`）だけを持たせる。既存要素の変更・削除・エッジ差分・リネーム／移動は既存 `NodePlacement.rect` をそのまま引き継ぎ、新規ノード（`Added`）のみ IDE（`WasmCore`）が「接続先エッジのアンカー → 同一 `namespace` 枠内空き領域 → ビューポート空き領域」の優先順と `FQN` 昇順の衝突回避で決定的に仮配置する。仮座標はプレビュー中（`ShownSketch`）メモリ上のみに保持し、採択（墨入れ）時にのみ `.hozo/boards/<id>.json` へ確定する（プレビュー中に人がドラッグ微調整していればその座標を確定）。
-     * - **複数択の廃止とコメント駆動の反復レビュー**: `ProposalKind`（`YesNo` / `Choice`）と `ProposalCandidate[]` を廃止し、1 件の `ProposalDocument` が単一の変更セット（`ops: SpecOp[]`）と、提案全体または特定ノード（`ElementRef`）へ紐づくレビューコメント（`comments: ProposalComment[]`）・修正依頼（`revisionRequest`、決定 WEBIDE_ADR29）・最終返答コメント（`decisionComment`）・再起案元（`supersedes`）を持つ。
+     * - **複数択の廃止と 3 モード比較＋Figma 式ピン留めコメント駆動の反復レビュー**: `ProposalKind`（`YesNo` / `Choice`）と `ProposalCandidate[]` を廃止し、1 件の `ProposalDocument` が単一の変更セット（`ops: SpecOp[]`）と、提案全体または特定ノード（`ElementRef`）へ紐づくレビューコメント（`comments: ProposalComment[]`）・修正依頼（`revisionRequest`、決定 WEBIDE_ADR29）・最終返答コメント（`decisionComment`）・再起案元（`supersedes`）を持つ。画面上では `SuggestViewMode`（`元の設計` / `提案の設計` / `比較`〔フルブリード左右 2 面分割〕）で差分を確認しつつ、Figma 式のコメントツール＋ピン留めスレッドで任意要素へコメントを付け、右下の確定バーから「承諾 / 修正依頼 / 却下」の 3 択で返答する。
      * - **MCP プロトコル層ポーリングによる応答回収**: AI が提案を出して画面上の判断を待つ場合、LLM 自身のツール呼び出しループではなく **MCP Tasks（`tasks/get` によるプロトコル層定期ポーリング）** で `.hozo/local/proposals/<id>.json` の終端遷移（`Accepted` / `Rejected` / `Withdrawn`）または修正依頼（`revisionRequest`）を監視し、人が IDE 上で承諾・修正依頼・却下を確定した瞬間に `ProposalOutcome`（採否状態・`revisionRequest`・`comments`・`decisionComment`）を AI セッションへ自動返却する。MCP Tasks 非対応クライアントでは非同期フォールバック（提案 ID を即返して次ターンで結果回収）へ切り替える。
      *
      * @adr.context Web IDE 内に AI チャットを内蔵すると認証・課金・モデル差分・外部コード／議事録コンテキストの統合で保守負担が膨らみ、Hozo 本来の価値（製図・レビュー・墨入れ）から逸れる。一方、MCP 単独連携では「選択要素の共有」「新規サジェストノードの座標整合」「画面上で承諾・修正依頼・却下した返答とコメントを AI セッションへどう返すか」の 3 課題を構造的に解く必要があり、あわせて複数択 UI よりも単一案＋コメント差し戻しループのほうが設計レビューと UI 簡潔性の双方で優れていると判断した。
