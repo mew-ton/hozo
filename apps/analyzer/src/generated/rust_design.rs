@@ -1065,7 +1065,7 @@ pub trait Requirements {
     /// | `of` | `any` の後ろの語。`case`（`of` を続けたものを含む）は、`case` |
     /// | `on` | `any effect on 状態.操作` を書いたときだけ、持つ。`state` は、最後の要素の前までの名前が、state を指せば、その state の `name`。ほかは、代わり `$missing:state`。`operation` は、最後の要素。`effect` のほかの語に続けた `on` は、持たない（その誤りの診断は、未決: #737） |
     /// | `case` | `of` が `case` のときだけ、持つ。ケースの絞りの表の `CaseKind` |
-    /// | `ambient` | `any ambient of X` を書いたときだけ、持つ。`X` の型（`Requirement.ANALYZER_REQ28` の表）。`X` の末尾の `?` 一つは、`optional` の印で、`X` に入らない（`??` は、一つを `X` に残す） |
+    /// | `ambient` | `any ambient of X` を書いたときだけ、持つ。`X` の型（`Requirement.ANALYZER_REQ28` の表）。`X` の末尾の `?` 一つは、引数を省ける印（`optional`）で、`X` に入らない（`??` は、一つを `X` に残す） |
     ///
     /// ほかの型の表:
     ///
