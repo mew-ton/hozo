@@ -6,7 +6,7 @@ pub(super) fn config_req28(t: &mut Suite) {
     t.case(
         "使える単位のトランスパイラから、語彙を選ぶ: どの単位のものも",
         || {
-            let loaded = with_units(vec![unit(1, &["go"]), unit(2, &["go-http"])]);
+            let loaded = with_units(vec![unit(1, &["go"]), unit(2, &["go-http-server"])]);
             assert_selected(
                 &loaded,
                 &plugins(),
@@ -23,7 +23,7 @@ pub(super) fn config_req28(t: &mut Suite) {
             };
             let outside = Unit {
                 out: "..".to_string(),
-                ..unit(2, &["go-http"])
+                ..unit(2, &["go-http-server"])
             };
             let doubled = unit(3, &["go-valid", "go-valid"]);
             assert_selected(

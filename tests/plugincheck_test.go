@@ -45,12 +45,12 @@ func pluginCheckProject(t *testing.T, plugin, pkg, name string) string {
 	return root
 }
 
-// TestPluginDiagnosticsAtCheck は、トランスパイラの診断（省略可能な配列を返す経路の GOHTTP_REQ13。plugins/go-http/spec/go-http.hozo）が、
+// TestPluginDiagnosticsAtCheck は、トランスパイラの診断（省略可能な配列を返す経路の GOHTTP_REQ13。plugins/go-http-server/spec/go-http-server.hozo）が、
 // hozoc build --no-emit で、位置と一緒に出て、0 でない終了コードで終わること。hozoc build も、同じ診断で止まり、何も書き出さない。
-// この入力は、http の語彙の検査（語彙のプラグイン http）を通る: 語彙のプラグインの後に、go-http が、頼まれている。
+// この入力は、http の語彙の検査（語彙のプラグイン http）を通る: 語彙のプラグインの後に、go-http-server が、頼まれている。
 func TestPluginDiagnosticsAtCheck(t *testing.T) {
-	root := pluginCheckProject(t, "go-http", "gohttp", "gohttp16")
-	want, err := os.ReadFile(filepath.Join(repoPluginsDir, "go-http", "internal", "gohttp", "testdata", "gohttp16", "expected", "errors.txt"))
+	root := pluginCheckProject(t, "go-http-server", "gohttp", "gohttp16")
+	want, err := os.ReadFile(filepath.Join(repoPluginsDir, "go-http-server", "internal", "gohttp", "testdata", "gohttp16", "expected", "errors.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,9 +89,9 @@ func TestPluginDiagnosticsAtCheck(t *testing.T) {
 }
 
 // TestCheckPassesThenEmitPasses は、hozoc build --no-emit が通った仕様は、hozoc build で、プラグインの errors に止められないこと:
-// 通信に出せる union を持つ入力（go-http の unions）で、check も emit も、0 で終わる。
+// 通信に出せる union を持つ入力（go-http-server の unions）で、check も emit も、0 で終わる。
 func TestCheckPassesThenEmitPasses(t *testing.T) {
-	root := pluginCheckProject(t, "go-http", "gohttp", "unions")
+	root := pluginCheckProject(t, "go-http-server", "gohttp", "unions")
 	var stdout, stderr bytes.Buffer
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 0 || stdout.String() != "0 errors, 0 warnings\n" {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d\n%s%s", code, stdout.String(), stderr.String())
@@ -183,11 +183,11 @@ func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
 	}
 }
 
-// TestVocabularyDiagnosticsBeforeEmit は、同じ仕様に、go-http の単位を足しても、語彙の使い方の診断（HTTP_REQ11）が、一度だけ出ること
-// （plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 語彙のプラグインが error を返したら、emit は、頼まない。go-http は、同じ診断を、
+// TestVocabularyDiagnosticsBeforeEmit は、同じ仕様に、go-http-server の単位を足しても、語彙の使い方の診断（HTTP_REQ11）が、一度だけ出ること
+// （plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 語彙のプラグインが error を返したら、emit は、頼まない。go-http-server は、同じ診断を、
 // 自分では返さない）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
-	config := "[options.go]\nmodule = \"example.com/app\"\n\n[[emit]]\nnamespace = \"app\"\ntranspilers = [\"go\", \"go-valid\", \"go-http\"]\nout = \"gen/app\"\n"
+	config := "[options.go]\nmodule = \"example.com/app\"\n\n[[emit]]\nnamespace = \"app\"\ntranspilers = [\"go\", \"go-valid\", \"go-http-server\"]\nout = \"gen/app\"\n"
 	root, lines := vocabularyProject(t, "httpvocab", "http5", config)
 	var stdout, stderr bytes.Buffer
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
@@ -195,7 +195,7 @@ func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
 	}
 	wantVocabularyDiagnostics(t, stderr.String(), "HTTP_REQ11", lines)
 	if strings.Contains(stderr.String(), "GOHTTP-") {
-		t.Errorf("語彙の使い方の誤りが、go-http の診断としても出た\n%s", stderr.String())
+		t.Errorf("語彙の使い方の誤りが、go-http-server の診断としても出た\n%s", stderr.String())
 	}
 	stdout.Reset()
 	stderr.Reset()

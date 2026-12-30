@@ -8,7 +8,7 @@ namespace hozo.decisions.go_valid {
     /**
      * `go-valid` は型に付いた `@valid.*` 制約から `Validate` メソッドのみを生成し、呼び出し時期と失敗伝達は境界プラグインへ委ねる。配列・union・インデックス model・正規表現の Go 実装方針を定める。
      *
-     * - **責務分離**: 制約は型に一度だけ書き、`go-valid` が `Validate` を生成する。いつ呼ぶかと失敗時の表現は境界側相乗り（`go-http` は `validate = true` 時、`go-cli` は常時）が決める。
+     * - **責務分離**: 制約は型に一度だけ書き、`go-valid` が `Validate` を生成する。いつ呼ぶかと失敗時の表現は境界側相乗り（`go-http-server` は `validate = true` 時、`go-cli` は常時）が決める。
      * - **配列・union・インデックス model**: 配列フィールドの `@valid.length` は要素数に掛かり、違反文言は文字列長と言い分ける。union のアーム検証は実行時に値が `Validate() error` を持つかで呼び出し（他名前空間 `ref` ラッパにも委譲、検証不能アームは `GOVALID-4`）、インデックス model 自体は `Validate` を持たず親 model 側で要素を回す。
      * - **正規表現**: `@valid.pattern` の解釈には Go 標準ライブラリの `regexp` を用いる（RE2 準拠）。
      *

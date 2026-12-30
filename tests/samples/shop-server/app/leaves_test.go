@@ -65,7 +65,7 @@ func TestLeaves(t *testing.T) {
 	ctx := context.Background()
 	alice := pkgtype.User{Id: "u1", Email: "alice@example.com", Name: "Alice", Hash: HashPassword("password123")}
 
-	// checkPassword: 合わなければ、仕様の例外を値で返す（go-http は値の型で見分ける）
+	// checkPassword: 合わなければ、仕様の例外を値で返す（go-http-server は値の型で見分ける）
 	if err := leaves.CheckPassword(ctx, alice, "password123"); err != nil {
 		t.Errorf("checkPassword = %v", err)
 	}

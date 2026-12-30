@@ -34,7 +34,7 @@ tests/samples/<名前>/
 {
   "transpilers": {
     "go":           { "files": ["gen/go/server/doc.go", "gen/go/server/ops.go"] },
-    "go-http":      { "files": ["gen/go/server/http.go"] }
+    "go-http-server":      { "files": ["gen/go/server/http.go"] }
   },
   "handwritten": ["gen/rust/lib.rs"],
   "tests": { "skip": "^TestFlows$", "missing": ["go-design: flows.signInAndOrder"] }
@@ -79,4 +79,4 @@ tests/samples/<名前>/
 | サンプル | 役割 |
 |---|---|
 | [`order-app`](order-app/README.md) | **仕様だけのサンプル**: 27 名前空間の EC 注文・製作・梱包・発送アプリ（サーバー・外部連携・2 画面） |
-| [`shop-server`](shop-server/README.md) | **Go + Rust 期待出力サンプル**: Go 7 単位（`go`・`go-valid`・`go-sqlite`・`go-http`・`go-design`・サンプル内 `go-ratelimit`）と Rust 2 単位（`type`・`store`） |
+| [`shop-server`](shop-server/README.md) | **Go + Rust 期待出力サンプル**: Go 7 単位（`go`・`go-valid`・`go-sqlite`・`go-http-server`・`go-design`・サンプル内 `go-ratelimit`）と Rust 2 単位（`type`・`store`） |

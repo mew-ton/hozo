@@ -57,8 +57,8 @@
     "go-sqlite": {
       "files": ["gen/go/store/db.go"]
     },
-    "go-http": {
-      "files": ["gen/go/server/http.go", "gen/go/server/servertest/http.go", "gen/go/server/servertest/hozo-tests.go-http.json"]
+    "go-http-server": {
+      "files": ["gen/go/server/http.go", "gen/go/server/servertest/http.go", "gen/go/server/servertest/hozo-tests.go-http-server.json"]
     },
     "go-ratelimit": {
       "files": ["gen/go/server/ratelimit.go"]

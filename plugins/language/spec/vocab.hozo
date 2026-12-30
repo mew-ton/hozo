@@ -59,7 +59,7 @@ namespace hozo.vocab {
     /**
      * 語彙宣言と意味実装の対応関係。
      *
-     * @spec.rule 語彙宣言は名前・説明・関係のみを持ち、言語非依存の決まりは語彙プラグインが、言語固有の出力は各アドオントランスパイラ（`go-valid`・`go-cli`・`go-http`・`go-sqlite`・`go-design`・`rust-valid`・`rust-cli`・`rust-design` 等）が実装する
+     * @spec.rule 語彙宣言は名前・説明・関係のみを持ち、言語非依存の決まりは語彙プラグインが、言語固有の出力は各アドオントランスパイラ（`go-valid`・`go-cli`・`go-http-server`・`go-sqlite`・`go-design`・`rust-valid`・`rust-cli`・`rust-design` 等）が実装する
      * @spec.scope 境界注記のみ（実装プラグインを持たない）: `fs`（`@fs.file`・`@fs.files`・`@fs.globs` は `@hint` 付きの境界注記、決定 FS_ADR1）、`l10n`（`@l10n.label` は `@hint` 付きの多言語ラベル注記、決定 L10N_ADR1）、`prd.actor`（`@hint` のため警告なし）。未実装の語彙: `http` クライアントおよび `browser` 系（段階 5）
      */
     Implementations;

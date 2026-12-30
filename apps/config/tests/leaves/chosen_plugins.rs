@@ -45,8 +45,8 @@ fn chosen_plugins() {
     s.case(
         "required: 並びは、requires の順でなく、plugins の順",
         || {
-            let plugins = vec![valid(), go_http(), http(), go_valid(), go()];
-            let got = Config.required(&strings(&["go-http"]), &plugins);
+            let plugins = vec![valid(), go_http_server(), http(), go_valid(), go()];
+            let got = Config.required(&strings(&["go-http-server"]), &plugins);
             assert_eq!(names(value(&got)), vec!["http", "go-valid", "go"]);
         },
     );
@@ -60,8 +60,8 @@ fn chosen_plugins() {
     s.case(
         "required: requires の名前のうち、入っているプラグインだけ",
         || {
-            let plugins = vec![go_http(), http()];
-            let got = Config.required(&strings(&["go-http"]), &plugins);
+            let plugins = vec![go_http_server(), http()];
+            let got = Config.required(&strings(&["go-http-server"]), &plugins);
             assert_eq!(names(value(&got)), vec!["http"]);
         },
     );
@@ -228,7 +228,7 @@ fn sequences() {
     s.case(
         "filesOf: 語彙を配らないプラグインは、空",
         || {
-            assert_eq!(*value(&Config.files_of(&go_http())), vec![]);
+            assert_eq!(*value(&Config.files_of(&go_http_server())), vec![]);
         },
     );
     s.case(

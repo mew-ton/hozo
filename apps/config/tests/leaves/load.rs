@@ -2,7 +2,7 @@ use super::*;
 
 impl LoadCases for Cases {
     fn ok(&self) -> LoadCase {
-        let content = "[hozo]\nsources = [\"spec/**/*.hozo\"]\nimports = [\"../shared/*.hozo\", \"types.hozo\"]\nprojects = [\"other\", \"../third\"]\nplugin_dirs = [\"plugins\", \"vendor\"]\nvocabularies = [\"http\"]\nmax_bindings = 8\nmax_nesting = 2\n[lint]\nunused-val = \"error\"\nnaming = \"off\"\n[options.go]\nmodule = \"m\"\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\", \"go-http\"]\nout = \"gen/a\"\nin = [\"spec/*.hozo\"]\n[emit.options.go-http]\nstrict = true\n[emit.options.go]\n";
+        let content = "[hozo]\nsources = [\"spec/**/*.hozo\"]\nimports = [\"../shared/*.hozo\", \"types.hozo\"]\nprojects = [\"other\", \"../third\"]\nplugin_dirs = [\"plugins\", \"vendor\"]\nvocabularies = [\"http\"]\nmax_bindings = 8\nmax_nesting = 2\n[lint]\nunused-val = \"error\"\nnaming = \"off\"\n[options.go]\nmodule = \"m\"\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\", \"go-http-server\"]\nout = \"gen/a\"\nin = [\"spec/*.hozo\"]\n[emit.options.go-http-server]\nstrict = true\n[emit.options.go]\n";
         LoadCase {
             file: Some(source("conf/hozo.toml", content)),
             then: then(|got: &Got<Loaded>| {
@@ -18,11 +18,11 @@ impl LoadCases for Cases {
                         units: vec![Unit {
                             index: 1,
                             namespace: "a".to_string(),
-                            transpilers: strings(&["go", "go-http"]),
+                            transpilers: strings(&["go", "go-http-server"]),
                             out: "gen/a".to_string(),
                             options: valued(&[
                                 ("go", json!({})),
-                                ("go-http", json!({"strict": true}))
+                                ("go-http-server", json!({"strict": true}))
                             ]),
                             scope: strings(&["spec/*.hozo"]),
                             rejected: vec![],
@@ -71,17 +71,17 @@ impl NearestCases for Cases {
 
 impl ManifestCases for Cases {
     fn ok(&self) -> ManifestCase {
-        let content = "name = \"other\"\nwasm = \"bin/../plugin.wasm\"\nvocabulary = [\"spec/b.hozo\", \"spec/a.hozo\"]\n[[transpiler]]\nname = \"go-http\"\nlanguage = \"go\"\nrequires = [\"go\", \"http\"]\nseams = [\"http.get\", \"a.dec\"]\n[transpiler.language_options]\nfills = [\"a\", 1]\ndeep = { on = true }\n[[transpiler]]\nname = \"go-http-client\"\nlanguage = \"ts\"\nrequires = []\n[read]\nnamespaces = [\"http\", \"a\"]\n";
+        let content = "name = \"other\"\nwasm = \"bin/../plugin.wasm\"\nvocabulary = [\"spec/b.hozo\", \"spec/a.hozo\"]\n[[transpiler]]\nname = \"go-http-server\"\nlanguage = \"go\"\nrequires = [\"go\", \"http\"]\nseams = [\"http.get\", \"a.dec\"]\n[transpiler.language_options]\nfills = [\"a\", 1]\ndeep = { on = true }\n[[transpiler]]\nname = \"go-http-client\"\nlanguage = \"ts\"\nrequires = []\n[read]\nnamespaces = [\"http\", \"a\"]\n";
         ManifestCase {
-            file: source("vendor/hozo/go-http/hozo-plugin.toml", content),
+            file: source("vendor/hozo/go-http-server/hozo-plugin.toml", content),
             then: then(|got: &Got<Option<Manifest>>| {
                 assert_eq!(
                     *value(got),
                     Some(Manifest {
-                        plugin: "go-http".to_string(),
+                        plugin: "go-http-server".to_string(),
                         name: "other".to_string(),
                         protocol: None,
-                        dir: "vendor/hozo/go-http".to_string(),
+                        dir: "vendor/hozo/go-http-server".to_string(),
                         vocabulary: strings(&["spec/b.hozo", "spec/a.hozo"]),
                         transpilers: vec![
                             Transpiler {
@@ -93,7 +93,7 @@ impl ManifestCases for Cases {
                                     ]
                                     .into(),
                                 )),
-                                ..transpiler("go-http", &["go", "http"])
+                                ..transpiler("go-http-server", &["go", "http"])
                             },
                             speaking("go-http-client", "ts"),
                         ],

@@ -1,0 +1,18 @@
+# プラグイン go-http-server の要求と ADR
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+vocabularies = ["language", "http"]
+
+[options.go]
+module = "github.com/mew-ton/hozo/plugins/go-http-server"
+
+[[emit]]
+namespace   = "hozo.gohttp"
+transpilers = ["go", "go-design"]
+out         = "internal/spec"
+# 補助設計（hozo.gohttp.runtime）は未生成のため対象外
+in          = ["spec/go-http-server.hozo"]
+
+[emit.options.go-design]
+requirements = ["hozo.gohttp.Requirement", "http.contracts.Wire"]

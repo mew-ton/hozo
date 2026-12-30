@@ -215,21 +215,21 @@ impl LaunchableCases for Cases {
     fn ok(&self) -> LaunchableCase {
         let running = Manifest {
             name: "other".to_string(),
-            dir: "/abs/go-http".to_string(),
+            dir: "/abs/go-http-server".to_string(),
             wasm: Some("./bin/plugin.wasm".to_string()),
             reads: strings(&["http"]),
             coverage: true,
-            ..go_http()
+            ..go_http_server()
         };
         LaunchableCase {
             plugins: vec![http(), running],
             then: then(|got: &Got<Vec<Launchable>>| {
                 let want = Launchable {
-                    name: "go-http".to_string(),
-                    manifest: "/abs/go-http/hozo-plugin.toml".to_string(),
-                    wasm: "/abs/go-http/bin/plugin.wasm".to_string(),
+                    name: "go-http-server".to_string(),
+                    manifest: "/abs/go-http-server/hozo-plugin.toml".to_string(),
+                    wasm: "/abs/go-http-server/bin/plugin.wasm".to_string(),
                     namespaces: strings(&["http"]),
-                    transpilers: strings(&["go-http"]),
+                    transpilers: strings(&["go-http-server"]),
                     coverage: true,
                 };
                 assert_eq!(*value(got), vec![want]);

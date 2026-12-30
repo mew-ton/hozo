@@ -38,10 +38,10 @@ out         = "gen/go/store"
 # 4: HTTP の入口と業務の流れ。go-ratelimit が @rate.limited の継ぎ目を宣言しているので、login は二層になる
 [[emit]]
 namespace   = "server"
-transpilers = ["go", "go-valid", "go-http", "go-ratelimit"]
+transpilers = ["go", "go-valid", "go-http-server", "go-ratelimit"]
 out         = "gen/go/server"
 
-[emit.options.go-http]
+[emit.options.go-http-server]
 validate = true                 # 要求を受けたときに制約を確かめる（P15、P16）
 
 # 5: 語彙 http の型（例外 http.ServerError、http.NetworkError）。client と flows が、throws に書くので、同じ基底の単位が要る（P7）

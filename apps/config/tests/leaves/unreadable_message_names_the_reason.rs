@@ -207,10 +207,10 @@ impl StrayingMessageCases for Cases {
 impl UsedCases for Cases {
     fn ok(&self) -> UsedCase {
         UsedCase {
-            transpilers: strings(&["go-http", "nope", "go"]),
+            transpilers: strings(&["go-http-server", "nope", "go"]),
             plugins: installed(),
             then: then(|got: &Got<Vec<Manifest>>| {
-                assert_eq!(names(value(got)), vec!["go", "go-http"]);
+                assert_eq!(names(value(got)), vec!["go", "go-http-server"]);
             }),
         }
     }
@@ -219,7 +219,7 @@ impl UsedCases for Cases {
 impl RequiredCases for Cases {
     fn ok(&self) -> RequiredCase {
         RequiredCase {
-            transpilers: strings(&["go-http"]),
+            transpilers: strings(&["go-http-server"]),
             plugins: installed(),
             then: then(|got: &Got<Vec<Manifest>>| {
                 assert_eq!(names(value(got)), vec!["http", "go", "go-valid"]);

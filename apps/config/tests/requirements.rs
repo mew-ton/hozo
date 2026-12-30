@@ -265,8 +265,8 @@ fn file(plugin: &str, relative: &str) -> VocabularyFile {
 }
 
 /// 語彙 http を配るプラグイン http、語彙 valid を配るプラグイン valid、語彙を二つ配るプラグイン design、トランスパイラ `go` を
-/// 提供し、語彙 `spec/go.hozo` を配るプラグイン go、トランスパイラ `go-http`（`requires` は `go`、`go-valid`、`http`）を提供する
-/// プラグイン go-http、トランスパイラ `go-valid`（`requires` は `go`、`valid`）を提供するプラグイン go-valid。
+/// 提供し、語彙 `spec/go.hozo` を配るプラグイン go、トランスパイラ `go-http-server`（`requires` は `go`、`go-valid`、`http`）を提供する
+/// プラグイン go-http-server、トランスパイラ `go-valid`（`requires` は `go`、`valid`）を提供するプラグイン go-valid。
 fn plugins() -> Vec<SourceFile> {
     vec![
         manifest(
@@ -283,8 +283,8 @@ fn plugins() -> Vec<SourceFile> {
             "vocabulary = [\"spec/go.hozo\"]\n[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\nrequires = []\n",
         ),
         manifest(
-            "go-http",
-            "[[transpiler]]\nname = \"go-http\"\nlanguage = \"go\"\nrequires = [\"go\", \"go-valid\", \"http\"]\n",
+            "go-http-server",
+            "[[transpiler]]\nname = \"go-http-server\"\nlanguage = \"go\"\nrequires = [\"go\", \"go-valid\", \"http\"]\n",
         ),
         manifest(
             "go-valid",

@@ -15,7 +15,7 @@ pub(super) fn config_req34(t: &mut Suite) {
     const VOCABULARY: &str = "vocabulary = [\"v.hozo\"]\n";
     const GO: &str = "[[transpiler]]\nname = \"go\"\nlanguage = \"go\"\n";
     const GO_HTTP: &str =
-        "[[transpiler]]\nname = \"go-http\"\nlanguage = \"go\"\nrequires = [\"go\", \"http\"]\n";
+        "[[transpiler]]\nname = \"go-http-server\"\nlanguage = \"go\"\nrequires = [\"go\", \"http\"]\n";
     t.case(
         "語彙を読むプラグインの protocol が、版と合えば、診断にしない",
         || {
@@ -43,14 +43,14 @@ pub(super) fn config_req34(t: &mut Suite) {
         || {
             let manifests = [
                 speaking("go", Some("0.6"), GO),
-                speaking("go-http", Some("0.5"), GO_HTTP),
+                speaking("go-http-server", Some("0.5"), GO_HTTP),
                 speaking("http", None, VOCABULARY),
             ];
-            let got = protocols(&loaded(&[], &["go", "go-http"]), &manifests, "0.7");
+            let got = protocols(&loaded(&[], &["go", "go-http-server"]), &manifests, "0.7");
             assert_diagnostics(
                 &got,
                 &[
-                    ("MAN_REQ1", "plugins/go-http/hozo-plugin.toml"),
+                    ("MAN_REQ1", "plugins/go-http-server/hozo-plugin.toml"),
                     ("MAN_REQ1", "plugins/go/hozo-plugin.toml"),
                     ("MAN_REQ1", "plugins/http/hozo-plugin.toml"),
                 ],
@@ -62,7 +62,7 @@ pub(super) fn config_req34(t: &mut Suite) {
         || {
             let manifests = [
                 speaking("go", Some("0.7"), GO),
-                speaking("go-http", Some("0.7"), GO_HTTP),
+                speaking("go-http-server", Some("0.7"), GO_HTTP),
                 speaking("http", None, VOCABULARY),
             ];
             assert_eq!(protocols(&loaded(&[], &["go"]), &manifests, "0.7"), vec![]);
@@ -73,10 +73,14 @@ pub(super) fn config_req34(t: &mut Suite) {
         || {
             let manifests = [
                 speaking("go", Some("0.7"), GO),
-                speaking("go-http", Some("0.7"), GO_HTTP),
+                speaking("go-http-server", Some("0.7"), GO_HTTP),
                 speaking("http", None, VOCABULARY),
             ];
-            let got = protocols(&loaded(&["http"], &["go", "go-http"]), &manifests, "0.7");
+            let got = protocols(
+                &loaded(&["http"], &["go", "go-http-server"]),
+                &manifests,
+                "0.7",
+            );
             assert_diagnostics(&got, &[("MAN_REQ1", "plugins/http/hozo-plugin.toml")]);
         },
     );

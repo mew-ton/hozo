@@ -52,14 +52,14 @@ impl Requirements for Cases {
             "プラグインごとに、そのトランスパイラのある出力を、views の順に",
             || {
                 let views = vec![
-                    view(1, "server", "gen/server", &["go", "go-http", "ts"]),
+                    view(1, "server", "gen/server", &["go", "go-http-server", "ts"]),
                     view(2, "client", "gen/client", &["ts"]),
-                    view(3, "batch", "gen/batch", &["go-http", "go"]),
+                    view(3, "batch", "gen/batch", &["go-http-server", "go"]),
                 ];
                 let carriers = vec![
                     carrier("typescript", &["ts"]),
                     carrier("idle", &["rust"]),
-                    carrier("golang", &["go", "go-http"]),
+                    carrier("golang", &["go", "go-http-server"]),
                 ];
                 let got = ops().requests(&spec(), &views, &carriers).unwrap();
                 let seen: Vec<_> = got
@@ -83,7 +83,10 @@ impl Requirements for Cases {
                     [
                         (
                             "golang",
-                            text(&[("server", "go,go-http"), ("batch", "go-http,go")])
+                            text(&[
+                                ("server", "go,go-http-server"),
+                                ("batch", "go-http-server,go")
+                            ])
                         ),
                         ("typescript", text(&[("server", "ts"), ("client", "ts")])),
                     ]
@@ -100,13 +103,13 @@ impl Requirements for Cases {
             "views の順、transpilers の順に集める。path は、きれいにする",
             || {
                 let views = vec![
-                    view(1, "server", "gen/server", &["go", "ts", "go-http"]),
+                    view(1, "server", "gen/server", &["go", "ts", "go-http-server"]),
                     view(2, "client", "", &["ts", "idle"]),
                     view(3, "server", "gen/again", &["go"]),
                 ];
                 let carriers = vec![
                     carrier("typescript", &["ts"]),
-                    carrier("golang", &["go", "go-http"]),
+                    carrier("golang", &["go", "go-http-server"]),
                 ];
                 let requests = ops().requests(&spec(), &views, &carriers).unwrap();
                 let answers = vec![

@@ -53,7 +53,7 @@ impl Requirements for Cases {
             "並びは、views の順、transpilers の順、files の順、tests の順",
             || {
                 let views = vec![
-                    view(config(2, "go", "gen/b", &["go-http", "go"])),
+                    view(config(2, "go", "gen/b", &["go-http-server", "go"])),
                     view(config(1, "go", "gen/a", &["go"])),
                 ];
                 let files = vec![
@@ -63,7 +63,7 @@ impl Requirements for Cases {
                         "gen/a",
                     ),
                     emitted(
-                        "gen/b/hozo-tests.go-http.json",
+                        "gen/b/hozo-tests.go-http-server.json",
                         &map(&[entry("h1", "gen/b/h.go", 3, 4)]),
                         "gen/b",
                     ),
@@ -85,7 +85,7 @@ impl Requirements for Cases {
                 assert_eq!(
                     labels(&got),
                     [
-                        "go-http: h1 @gen/b/h.go 3-4 [gen/b/hozo-tests.go-http.json] 2",
+                        "go-http-server: h1 @gen/b/h.go 3-4 [gen/b/hozo-tests.go-http-server.json] 2",
                         "go: b2 @gen/b/x.go 7-9 [gen/b/hozo-tests.go.json] 2",
                         "go: b1 @gen/b/x.go 1-2 [gen/b/hozo-tests.go.json] 2",
                         "go: b3 @gen/b/in/y.go 5-5 [gen/b/in/hozo-tests.go.json] 2",
@@ -159,15 +159,15 @@ impl Requirements for Cases {
     }
 
     fn coverage_req2(&self, t: &mut Suite) {
-        let server = config(1, "go", "gen/a", &["go", "go-http"]);
+        let server = config(1, "go", "gen/a", &["go", "go-http-server"]);
         let wanted = vec![
-            test("go-http", "h", "gen/a/x.go", (1, 2), &server),
+            test("go-http-server", "h", "gen/a/x.go", (1, 2), &server),
             test("go", "b", "gen/a/x.go", (4, 5), &server),
             test("go", "a", "gen/a/B.go", (1, 2), &server),
         ];
         let files = vec![
             emitted("gen/a/B.go", "B", "gen/a"),
-            emitted("gen/a/hozo-tests.go-http.json", "H", "gen/a"),
+            emitted("gen/a/hozo-tests.go-http-server.json", "H", "gen/a"),
             emitted("gen/a/hozo-tests.go.json", "G", "gen/a"),
             emitted("gen/a/other.go", "O", "gen/a"),
             emitted("gen/a/x.go", "X", "gen/a"),
@@ -179,7 +179,7 @@ impl Requirements for Cases {
                     ops().watched(&wanted).unwrap(),
                     [
                         "gen/a/B.go",
-                        "gen/a/hozo-tests.go-http.json",
+                        "gen/a/hozo-tests.go-http-server.json",
                         "gen/a/hozo-tests.go.json",
                         "gen/a/x.go"
                     ]
@@ -192,7 +192,7 @@ impl Requirements for Cases {
                 let placed = vec![
                     placed("gen/a/x.go", Some("X")),
                     placed("gen/a/hozo-tests.go.json", Some("G")),
-                    placed("gen/a/hozo-tests.go-http.json", Some("H")),
+                    placed("gen/a/hozo-tests.go-http-server.json", Some("H")),
                     placed("gen/a/B.go", Some("B")),
                 ];
                 assert_eq!(ops().stale(&wanted, &files, &placed).unwrap(), vec![]);
@@ -205,7 +205,7 @@ impl Requirements for Cases {
                     placed("gen/a/x.go", None),
                     Placed {
                         found: false,
-                        ..placed("gen/a/hozo-tests.go-http.json", Some("H"))
+                        ..placed("gen/a/hozo-tests.go-http-server.json", Some("H"))
                     },
                     placed("gen/a/B.go", Some("b")),
                 ];
@@ -223,9 +223,9 @@ impl Requirements for Cases {
                         ),
                         (
                             "TESTS_REQ2",
-                            Some("gen/a/hozo-tests.go-http.json"),
+                            Some("gen/a/hozo-tests.go-http-server.json"),
                             None,
-                            format!("gen/a/hozo-tests.go-http.json が、置き場にない{AGAIN}")
+                            format!("gen/a/hozo-tests.go-http-server.json が、置き場にない{AGAIN}")
                                 .as_str()
                         ),
                         (
@@ -248,12 +248,12 @@ impl Requirements for Cases {
     }
 
     fn coverage_req3(&self, t: &mut Suite) {
-        let a = config(4, "go", "gen/a", &["go", "go-http"]);
+        let a = config(4, "go", "gen/a", &["go", "go-http-server"]);
         let b = config(1, "rust", "gen/b", &["rust"]);
         let c = config(3, "go", "gen/c", &["go"]);
         let d = config(3, "go", "gen/c/sub", &["go"]);
         let wanted = vec![
-            test("go-http", "h", "gen/a/x.go", (1, 2), &a),
+            test("go-http-server", "h", "gen/a/x.go", (1, 2), &a),
             test("go", "g", "gen/a/B.go", (1, 2), &a),
             test("go", "g2", "gen/a/x.go", (4, 5), &a),
             test("rust", "r", "gen/b/r.rs", (1, 2), &b),
@@ -266,7 +266,7 @@ impl Requirements for Cases {
             || {
                 let readers = vec![
                     reader("golang", &["go"], true),
-                    reader("http", &["go-http"], true),
+                    reader("http", &["go-http-server"], true),
                     reader("rs", &["rust", "rust-cli"], true),
                 ];
                 let got = ops()
@@ -367,14 +367,14 @@ impl Requirements for Cases {
     }
 
     fn coverage_req4(&self, t: &mut Suite) {
-        let a = config(1, "go", "gen/a", &["go", "go-http"]);
+        let a = config(1, "go", "gen/a", &["go", "go-http-server"]);
         let b = config(2, "rust", "gen/b", &["rust"]);
         let readers = vec![
             reader("golang", &["go"], true),
             reader("rs", &["rust"], true),
         ];
         let wanted = vec![
-            test("go-http", "h", "gen/a/x.go", (10, 12), &a),
+            test("go-http-server", "h", "gen/a/x.go", (10, 12), &a),
             test("go", "g", "gen/a/y.go", (3, 5), &a),
             test("rust", "r", "gen/b/r.rs", (1, 2), &b),
         ];
@@ -395,7 +395,7 @@ impl Requirements for Cases {
                 ];
                 let got = ops().matched(&wanted, &readers, &answers, &shown).unwrap();
                 assert_eq!(got.diagnostics, vec![]);
-                assert_eq!(got.ran, ["go-http: h", "go: g", "rust: r"]);
+                assert_eq!(got.ran, ["go-http-server: h", "go: g", "rust: r"]);
             },
         );
         t.case("重ならないテストと、ファイルのないテストは、TESTS_REQ1。ほかのプラグインの応答のファイルは、見ない", || {
@@ -408,7 +408,7 @@ impl Requirements for Cases {
             assert_eq!(
                 seen(&got.diagnostics),
                 [
-                    ("TESTS_REQ1", Some("gen/a/x.go"), Some([10, 1, 10, 1]), "求めるテスト go-http: h が、走っていない（カバレッジが、gen/a/x.go の 10〜12 行目を、実行済みと言っていない）"),
+                    ("TESTS_REQ1", Some("gen/a/x.go"), Some([10, 1, 10, 1]), "求めるテスト go-http-server: h が、走っていない（カバレッジが、gen/a/x.go の 10〜12 行目を、実行済みと言っていない）"),
                     ("TESTS_REQ1", Some("gen/a/y.go"), Some([3, 1, 3, 1]), "求めるテスト go: g が、走ったと確かめられない（カバレッジが、ファイル gen/a/y.go を測っていない）"),
                     ("TESTS_REQ1", Some("gen/b/r.rs"), Some([1, 1, 1, 1]), "求めるテスト rust: r が、走ったと確かめられない（カバレッジが、ファイル gen/b/r.rs を測っていない）"),
                 ]
@@ -426,7 +426,7 @@ impl Requirements for Cases {
                     answer("rs", true, &[("gen/b/r.rs", &[(1, 1)])]),
                 ];
                 let got = ops().matched(&wanted, &readers, &answers, &shown).unwrap();
-                assert_eq!(got.ran, ["go-http: h", "rust: r"]);
+                assert_eq!(got.ran, ["go-http-server: h", "rust: r"]);
                 assert_eq!(got.diagnostics.len(), 1);
             },
         );

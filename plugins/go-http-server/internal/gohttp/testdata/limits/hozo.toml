@@ -1,0 +1,17 @@
+[options.go]
+module = "example.com/app"
+
+# plugins/go-http-server の単体テストの入力（plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ5（request body の上限））: request body の上限。
+# small は、オプション maxBodyBytes で上限を 64 バイトにする。plain は、オプションを書かない（既定の 1 MiB）。
+[[emit]]
+namespace   = "small"
+transpilers = ["go", "go-valid", "go-http-server"]
+out         = "gen/small"
+
+[emit.options.go-http-server]
+maxBodyBytes = 64
+
+[[emit]]
+namespace   = "plain"
+transpilers = ["go", "go-valid", "go-http-server"]
+out         = "gen/plain"

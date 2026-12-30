@@ -14,7 +14,7 @@ pub(super) fn config_req9(t: &mut Suite) {
     t.case(
         "入っているが、語彙を配らないプラグインの名前は、CFG_REQ20",
         || {
-            let got = vocabulary(&loaded(&["go-http"], &[]), &plugins());
+            let got = vocabulary(&loaded(&["go-http-server"], &[]), &plugins());
             assert_diagnostics(&got.diagnostics, &[("CFG_REQ20", PATH)]);
             assert_eq!(got.files, vec![]);
         },
@@ -57,7 +57,10 @@ pub(super) fn config_req9(t: &mut Suite) {
     t.case(
         "使うプラグインでも、語彙を配らなければ、vocabularies の名前は、CFG_REQ20",
         || {
-            let got = vocabulary(&loaded(&["go-http"], &["go-http"]), &plugins());
+            let got = vocabulary(
+                &loaded(&["go-http-server"], &["go-http-server"]),
+                &plugins(),
+            );
             assert_diagnostics(&got.diagnostics, &[("CFG_REQ20", PATH)]);
         },
     );
@@ -105,7 +108,10 @@ pub(super) fn config_req9(t: &mut Suite) {
         "読めない名前を、三度書いても、CFG_REQ20 は、一つ。CFG_REQ3 は、二つ",
         || {
             let got = vocabulary(
-                &loaded(&["go-http", "nope", "go-http", "go-http"], &[]),
+                &loaded(
+                    &["go-http-server", "nope", "go-http-server", "go-http-server"],
+                    &[],
+                ),
                 &plugins(),
             );
             assert_diagnostics(

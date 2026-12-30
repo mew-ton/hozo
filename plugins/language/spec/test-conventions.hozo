@@ -53,7 +53,7 @@ namespace hozo.language {
      * @spec.rule フェイクへ置き換えるのは終端（`read fn`・`effect fn`・外部システムの op・他名前空間の `@entry` op。判定は `plugins/language/spec/check.hozo`「入口ごとの、求めるケース」）のみとし、ケースごとに新品のフェイクで組み立て直して状態汚染を防ぐ
      * @spec.rule 本体ありデコレータは本物を通し、本体なしデコレータ（シーム）は通常素通し・例外ケース時のみ例外を投げるフェイクにする
      * @spec.rule 例外ケースは発生源ごとに 1 件とし、仕様だけで差し替え手順が決まるもの（端・葉・シームの例外注入、`outer throws`、`match` の `throw`、`try`/`catch` 回復経路）は正常ケースの用意を流用して自動生成し、自動生成不能分のみ手書きする
-     * @spec.scope HTTP（`go-http`）は実装済み（`GOHTTP_REQ4`、`GO_REQ13`）。フロント〜バック横断や本物 DB は E2E の責務。CLI 入口や複数単位呼び先等の残件は未決: #742
+     * @spec.scope HTTP（`go-http-server`）は実装済み（`GOHTTP_REQ4`、`GO_REQ13`）。フロント〜バック横断や本物 DB は E2E の責務。CLI 入口や複数単位呼び先等の残件は未決: #742
      */
     @adr.decided(hozo.decisions.language.Decision000.LANG_ADR39)
     Integration;

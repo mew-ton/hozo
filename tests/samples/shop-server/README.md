@@ -2,7 +2,7 @@
 
 小さな店のサーバー（ログイン・ユーザー情報・注文）を Hozo で書き、Go 7 単位と Rust 2 単位の手書き期待出力および動作する実装（`app/`・`app-rust/`）を備えたサンプルです。サンプル規約は [`../README.md`](../README.md) を参照してください。
 
-各標準トランスパイラ（`go`・`go-valid`・`go-sqlite`・`go-http`・`go-design`・`rust`）の出力規則の正本は各 `plugins/<名前>/spec/*.hozo` にあります。この文書はサンプル固有の構成と、サンプル内プラグイン `go-ratelimit` の規則だけを記します。
+各標準トランスパイラ（`go`・`go-valid`・`go-sqlite`・`go-http-server`・`go-design`・`rust`）の出力規則の正本は各 `plugins/<名前>/spec/*.hozo` にあります。この文書はサンプル固有の構成と、サンプル内プラグイン `go-ratelimit` の規則だけを記します。
 
 ## 入力と単位構成
 

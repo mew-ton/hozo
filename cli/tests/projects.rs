@@ -26,7 +26,7 @@ const PROJECTS: &[&str] = &[
     "plugins/go",
     "plugins/go-cli",
     "plugins/go-design",
-    "plugins/go-http",
+    "plugins/go-http-server",
     "plugins/go-sqlite",
     "plugins/go-valid",
     "plugins/http",

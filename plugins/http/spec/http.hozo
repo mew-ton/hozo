@@ -1,9 +1,9 @@
 // 語彙 http（決定 REPO_ADR118、LANG_ADR517、HTTP_ADR5、LANG_ADR57）。**オーナーは、このファイル**: 語彙のプラグイン http が、マニフェストの vocabulary で配る
 // （読み込みの規則は plugins/language/spec/vocab.hozo「読み込み」）。名前空間は二つ。
 //   - http: 語彙の宣言（デコレータ、例外、model）と、その意味。語彙を使う仕様が読む。
-//   - http.contracts: 語彙 http を実装するトランスパイラが、振る舞いで満たす契約（通信の形）。実装するプラグイン（Go は go-http）の
+//   - http.contracts: 語彙 http を実装するトランスパイラが、振る舞いで満たす契約（通信の形）。実装するプラグイン（Go は go-http-server）の
 //     プロジェクトが、要求ごとの、テストの枠を作って、満たす。語彙を使うだけの仕様は、使わない。
-// 実装するプラグインの仕様（plugins/go-http/spec/go-http.hozo）は、ここの意味の上に、その言語での具体の意味を重ねる。
+// 実装するプラグインの仕様（plugins/go-http-server/spec/go-http-server.hozo）は、ここの意味の上に、その言語での具体の意味を重ねる。
 // どの op が経路かは plugins/http/spec/requirements.hozo。語彙を使う仕様が守る、使い方の決まり（反した仕様は、語彙のプラグイン http が拒否する）の
 // オーナーは、配らない仕様のファイル plugins/http/spec/requirements.hozo の要求 hozo.http.Requirement（決定 LANG_ADR109）。
 // 契約のケースの名前は、番号（HTTP_REQ1〜HTTP_REQ6。宣言の順）で、使い方の決まりの番号（HTTP_REQ7〜）は、その続き。
@@ -81,7 +81,7 @@ namespace http {
   /** 語彙 http の、言語に依らない契約 */
   namespace contracts {
     /**
-     * 通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。
+     * 通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http-server: plugins/go-http-server/spec/go-http-server.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。
      *
      * この分類の細部は、決定 HTTP_ADR22 が決めた。
      */
@@ -143,7 +143,7 @@ namespace http {
        * | ない（戻り値のない op。省略可能な戻り値で、値がない） | 204 | なし |
        *
        * - 一つの op が、呼び出しによって 200 も 204 も返す（省略可能な戻り値）。op の型では決まらず、返す値で決まる。`null` は返さない。
-       * - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で拒否する（`go-http` は GOHTTP_REQ13: plugins/go-http/spec/go-http.hozo）。
+       * - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で拒否する（`go-http-server` は GOHTTP_REQ13: plugins/go-http-server/spec/go-http-server.hozo）。
        */
       HTTP_REQ4;
 
@@ -166,10 +166,10 @@ namespace http {
        * | op を呼ぶ前の失敗（Wire.HTTP_REQ6） | 400（request body が上限を超えたときだけ 413） | `{"error":"http.BadRequest","value":{"message":…,"violations":[…]}}` |
        * | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
        *
-       * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR23）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。
+       * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR23）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。
        * - ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR23、LANG_ADR297。作業: #738）。
        * - 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。
-       * - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。
+       * - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http-server` は plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ2）。
        */
       HTTP_REQ5;
 
@@ -182,10 +182,10 @@ namespace http {
        * |---|---|---|
        * | request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `<場所>: <理由>` の決まった文言: `body: invalid JSON`、`query <名前>: invalid int`（`float`、`boolean`）、`<場所> <名前>: missing`（場所は `header`、`query`、`body`） | `[]` |
        * | request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |
-       * | 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http` では `validate = true`: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ3） | `invalid input` | 違反の一覧。確かめた順 |
+       * | 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http-server` では `validate = true`: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ3） | `invalid input` | 違反の一覧。確かめた順 |
        *
        * - 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.<名前>`、`query.<名前>`、`body.<名前>`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。
-       * - **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http` は、オプション `maxBodyBytes`: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ1）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。
+       * - **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http-server` は、オプション `maxBodyBytes`: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ1）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。
        * - 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。
        */
       HTTP_REQ6;

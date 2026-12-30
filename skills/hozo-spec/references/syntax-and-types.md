@@ -331,7 +331,7 @@ transpilers = ["go", "go-valid", "go-sqlite"]   # ベースちょうど 1 つ＋
 out         = "gen/go/ordering"
 in          = ["spec/ordering/*.hozo"]          # 省略時は全ソース
 
-[emit.options.go-http]
+[emit.options.go-http-server]
 validate = true
 ```
 

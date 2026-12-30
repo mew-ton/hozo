@@ -22,11 +22,11 @@ func sampleView() *View {
 				Seams:           map[string]string{"rate.limited": "go-ratelimit"},
 				LanguageOptions: TranspilerOptions{"go-cli": {"fills": []any{"validate"}}}}},
 			"server": {
-				{Index: 2, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server", Transpilers: []string{"go", "go-http"}},
+				{Index: 2, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server", Transpilers: []string{"go", "go-http-server"}},
 				{Index: 3, Language: "go", Base: "go", Out: "cmd/gen", Dir: "cmd/gen", Transpilers: []string{"go", "go-cli"}},
 			},
 			"server.admin": {
-				{Index: 2, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server/admin", Transpilers: []string{"go", "go-http"}},
+				{Index: 2, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server/admin", Transpilers: []string{"go", "go-http-server"}},
 				{Index: 3, Language: "go", Base: "go", Out: "cmd/gen", Dir: "cmd/gen/admin", Transpilers: []string{"go", "go-cli"}},
 			},
 		},

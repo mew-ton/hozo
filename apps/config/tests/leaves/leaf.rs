@@ -202,7 +202,7 @@ fn leaves() {
 
 impl NamedExamples for Cases {
     fn silent(&self) -> Option<Manifest> {
-        Some(go_http())
+        Some(go_http_server())
     }
     fn supplying(&self) -> Option<Manifest> {
         Some(http())

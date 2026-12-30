@@ -240,7 +240,7 @@ func TestHandler(t *testing.T) {
 		t.Errorf("files=%d errors=%+v, want GOCLI_REQ13", len(resp.Files), resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
-	for _, name := range []string{"", "go", "go-http"} {
+	for _, name := range []string{"", "go", "go-http-server"} {
 		if _, err := h.Emit(request(view, name)); !errors.Is(err, sdk.ErrUnsupported) {
 			t.Errorf("transpiler %q の err = %v, want ErrUnsupported", name, err)
 		}

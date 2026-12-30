@@ -32,7 +32,7 @@ func TestModuleOf(t *testing.T) {
 		"module がない":   {"go": {}},
 		"文字列でない":       {"go": {"module": 1}},
 		"空":            {"go": {"module": ""}},
-		"別のトランスパイラのもの": {"go-http": {"module": "example.com/app"}},
+		"別のトランスパイラのもの": {"go-http-server": {"module": "example.com/app"}},
 	} {
 		c.Options = options
 		if _, err := ModuleOf(c); !errors.Is(err, ErrNoModule) {

@@ -1,9 +1,9 @@
-// Package handlertest は、サンプル shop-server のハンドラ（go-http の出力 server.NewHandler）の振る舞いのテスト。
+// Package handlertest は、サンプル shop-server のハンドラ（go-http-server の出力 server.NewHandler）の振る舞いのテスト。
 // 人が書いたもので、組み立て（onsqlite: store は SQLite）が走らせる。試す相手は、組み立てる関数で受け取るので、
 // ここは、保存先を知らない。
 //
 // 応答の本文は文字列のまま比べる。ここに書いた JSON が、このサーバーを呼ぶクライアント（TS のトランスパイラなど）が
-// 合わせる形になる（../../README.md「go-http が従う規則」）。
+// 合わせる形になる（../../README.md「go-http-server が従う規則」）。
 package handlertest
 
 import (
@@ -145,7 +145,7 @@ func Run(t *testing.T, newServer func(t *testing.T, f *Fixture) Server) {
 			want(t, 401, `{"error":"type.InvalidCredentials"}`)
 		s.post(t, "/login", "", `{"email":"bob@example.com","password":"password123"}`).
 			want(t, 401, `{"error":"type.InvalidCredentials"}`)
-		// 入力が制約に合わない: go-http が op を呼ぶ前に確かめて 400 http.BadRequest。違反の場所は、通信の上の場所。
+		// 入力が制約に合わない: go-http-server が op を呼ぶ前に確かめて 400 http.BadRequest。違反の場所は、通信の上の場所。
 		// op は呼ばれていない: 呼ばれていれば、この email のユーザーはいないので 401 になる
 		s.post(t, "/login", "", `{"email":"not-an-email","password":"short"}`).
 			want(t, 400, `{"error":"http.BadRequest","value":{"message":"invalid input","violations":[`+
@@ -177,7 +177,7 @@ func Run(t *testing.T, newServer func(t *testing.T, f *Fixture) Server) {
 			want(t, 429, `{"error":"rate.LimitExceeded"}`)
 		s.post(t, "/login", "", `{"email":"bob@example.com","password":"password123"}`).
 			want(t, 429, `{"error":"rate.LimitExceeded"}`)
-		// 制約の検査は op を呼ぶ前（go-http）なので、制限を超えていても 400 が先になる。op を呼ばないので、数えない
+		// 制約の検査は op を呼ぶ前（go-http-server）なので、制限を超えていても 400 が先になる。op を呼ばないので、数えない
 		s.post(t, "/login", "", `{"email":"alice@example.com","password":"short"}`).
 			want(t, 400, `{"error":"http.BadRequest","value":{"message":"invalid input","violations":[`+
 				`{"path":"body.password","constraint":"length"}]}}`)

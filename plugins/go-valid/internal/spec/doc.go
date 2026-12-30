@@ -7,7 +7,7 @@
 // サンプル tests/samples/shop-server/ の gen/go/type/validate.go と gen/go/server/inner/validate.go。
 //
 // go-valid が出すのは、**確かめる関数**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ
-// アドオン（plugins/go-http/spec/go-http.hozo、plugins/go-cli/spec/go-cli.hozo）が決め、失敗をその語彙の形で伝える。Validate を呼ぶアドオンは
+// アドオン（plugins/go-http-server/spec/go-http-server.hozo、plugins/go-cli/spec/go-cli.hozo）が決め、失敗をその語彙の形で伝える。Validate を呼ぶアドオンは
 // requires に go-valid を書き、相手の型が Validate を持つかで出力コードを変えず実行時インターフェース検査で呼び、別名前空間の型が go-valid 未設定の
 // 漏れは govalid.Unlisted で自身の診断にする。語彙ごとに制約のデコレータを持つ形（http.valid の下のデコレータ）は採らない。
 package govalid

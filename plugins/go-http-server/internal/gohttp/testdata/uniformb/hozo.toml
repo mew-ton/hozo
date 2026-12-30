@@ -1,0 +1,12 @@
+[options.go]
+module = "example.com/app"
+
+# plugins/go-http-server の単体テストの入力（CONTRIBUTING.md「単体テスト」の「型に依らない形の確かめ」）: uniforma と uniformb は、
+# フィールドの型、例外が運ぶ値、戻り値の型だけが違う。二つの http.go は、同じテキストになる。
+[[emit]]
+namespace   = "app"
+transpilers = ["go", "go-valid", "go-http-server"]
+out         = "gen/app"
+
+[emit.options.go-http-server]
+validate = true

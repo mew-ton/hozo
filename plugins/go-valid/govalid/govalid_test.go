@@ -48,14 +48,14 @@ func TestUnlisted(t *testing.T) {
 	}
 	view := &ir.View{
 		Viewer: "app",
-		Config: conf(3, "go", "go", "go-valid", "go-http"),
+		Config: conf(3, "go", "go", "go-valid", "go-http-server"),
 		Namespaces: map[string][]ir.NamespaceConfig{
-			"app": {conf(3, "go", "go", "go-valid", "go-http")},
+			"app": {conf(3, "go", "go", "go-valid", "go-http-server")},
 			// 置き場は、基底が同じ最初の単位（2 番目。1 番目は基底が違う）
 			"plain":   {conf(1, "ts", "ts", "go-valid"), conf(2, "go", "go"), conf(4, "go", "go", "go-valid")},
 			"checked": {conf(2, "go", "go", "go-valid")},
 			// 自分の単位も出力しているなら、置き場は自分の単位（設定の順で前に、並べていない単位があっても）
-			"own": {conf(2, "go", "go"), conf(3, "go", "go", "go-valid", "go-http")},
+			"own": {conf(2, "go", "go"), conf(3, "go", "go", "go-valid", "go-http-server")},
 			// 基底の違う単位だけ: 置き場がない
 			"other": {conf(1, "ts", "ts")},
 		},

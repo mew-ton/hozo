@@ -25,11 +25,11 @@ var (
 	mixed   = map[string]string{filepath.Join("plugins", "language", "go", "ir"): filepath.Join("go", "ir")}
 	plugins = []string{"go", "go-valid", "go-cli", "go-design", "rust", "rust-cli", "rust-design"}
 
-	pluginProjects = []string{"cli", "db", "go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid", "http", "rust", "rust-cli", "rust-design", "rust-valid", "valid"}
+	pluginProjects = []string{"cli", "db", "go", "go-cli", "go-design", "go-http-server", "go-sqlite", "go-valid", "http", "rust", "rust-cli", "rust-design", "rust-valid", "valid"}
 	languageDirs   = []string{filepath.Join("plugins", "language", "go", "ir"), filepath.Join("plugins", "language", "go", "plugin")}
 	// languageRust は Go のコンパイル検証の対象外で、生成されたことだけを確かめて反映する。
 	languageRust  = []string{filepath.Join("plugins", "language", "rust", "src", "generated"), filepath.Join("plugins", "language", "rust", "src", "plugin")}
-	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli"}
+	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http-server", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli"}
 	// rustProjects は依存される側が先になる順序。
 	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), filepath.Join("apps", "lint"), filepath.Join("apps", "plugin-host"), filepath.Join("apps", "transpile"), filepath.Join("apps", "coverage"), "cli"}
 )

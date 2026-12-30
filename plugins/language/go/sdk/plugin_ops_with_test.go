@@ -196,11 +196,11 @@ func TestCoverage(t *testing.T) {
 
 // テストの対応表のファイル（書き方は plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。
 func TestTestMapFile(t *testing.T) {
-	f := TestMapFile("gen/server/servertest", "go-http", []plugin.RequiredTest{
+	f := TestMapFile("gen/server/servertest", "go-http-server", []plugin.RequiredTest{
 		{Name: "server.login/OK", File: "gen/server/servertest/http.go", Lines: plugin.LineRange{Start: 216, End: 222}},
 		{Name: `server.search/OK/GET /search?q=<a>&"b"`, File: "gen/server/servertest/http.go", Lines: plugin.LineRange{Start: 230, End: 230}},
 	})
-	if f.Path != "gen/server/servertest/hozo-tests.go-http.json" {
+	if f.Path != "gen/server/servertest/hozo-tests.go-http-server.json" {
 		t.Errorf("path = %q", f.Path)
 	}
 	want := `{
@@ -224,7 +224,7 @@ func TestTestMapFile(t *testing.T) {
 		ok         bool
 	}{
 		{"gen/x/xtest/hozo-tests.go.json", "go", true},
-		{"hozo-tests.go-http.json", "go-http", true},
+		{"hozo-tests.go-http-server.json", "go-http-server", true},
 		{"gen/hozo-tests..json", "", true},
 		{"gen/hozo-tests.json", "", false},
 		{"gen/tests.go.json", "", false},

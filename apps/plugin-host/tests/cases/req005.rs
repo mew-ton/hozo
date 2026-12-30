@@ -62,7 +62,7 @@ pub(super) fn pluginhost_req5(t: &mut Suite) {
             let asked = ask(
                 &[],
                 &program(vec![]),
-                &[order_on("go", &[&["go", "go-http"], &["ts"]], decls)],
+                &[order_on("go", &[&["go", "go-http-server"], &["ts"]], decls)],
                 &[("emit go", exited(0, &stdout))],
             );
             let placed = |message: &str| {
@@ -73,7 +73,7 @@ pub(super) fn pluginhost_req5(t: &mut Suite) {
                 placed("a"),
                 warning("PLG_REQ4", "go: a"),
                 placed("b"),
-                warning("PLG_REQ4", "go-http: b"),
+                warning("PLG_REQ4", "go-http-server: b"),
                 placed("c"),
                 warning("PLG_REQ4", "ts: c"),
             ];
