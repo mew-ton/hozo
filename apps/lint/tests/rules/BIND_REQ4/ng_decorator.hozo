@@ -1,0 +1,9 @@
+// BIND_REQ4（plugins/language/spec/types.hozo「デコレータ引数」）: model の引数に書いたレコードリテラルに、必須のフィールドがない
+namespace a {
+  model Option { name: string; note: string?; }
+  @hint decorator fn option(value: Option);
+  @option({ note: "a" })    // ERROR: BIND_REQ4
+  fn f(): void;
+}
+namespace b {
+}

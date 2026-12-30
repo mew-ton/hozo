@@ -63,9 +63,9 @@ fn text_at(tokens: &[Token], at: usize) -> &str {
     tokens.get(at).map_or("", |token| token.text.as_str())
 }
 
-/// 対の `)` の位置（`;`・`{`・`}` の前に見つからなければ `None`）。
+/// 対の `)` の位置（`;` か対のない `}` の前に見つからなければ `None`。中の `{}` は引数のレコード）。
 fn closing_paren(tokens: &[Token], open: usize) -> Option<usize> {
-    let mut depth = 0;
+    let (mut depth, mut braces) = (0, 0);
     for (at, token) in tokens.iter().enumerate().skip(open) {
         match token.text.as_str() {
             "(" => depth += 1,
@@ -75,7 +75,9 @@ fn closing_paren(tokens: &[Token], open: usize) -> Option<usize> {
                     return Some(at);
                 }
             }
-            ";" | "{" | "}" => return None,
+            "{" => braces += 1,
+            "}" if braces > 0 => braces -= 1,
+            ";" | "}" => return None,
             _ => {}
         }
     }

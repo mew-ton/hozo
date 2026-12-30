@@ -257,7 +257,9 @@ pub(crate) fn targets(value: &ArgValue) -> Vec<&str> {
         ArgValue::Ref(value) => vec![value.target.as_str()],
         ArgValue::Refs(value) => value.targets.iter().map(String::as_str).collect(),
         ArgValue::List(value) => value.items.iter().flat_map(targets).collect(),
-        ArgValue::Literal(_) | ArgValue::Variant(_) | ArgValue::Case(_) => Vec::new(),
+        ArgValue::Literal(_) | ArgValue::Variant(_) | ArgValue::Case(_) | ArgValue::Record(_) => {
+            Vec::new()
+        }
     }
 }
 

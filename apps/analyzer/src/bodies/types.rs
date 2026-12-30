@@ -257,7 +257,7 @@ impl Body<'_> {
     }
 
     /// `extends` を辿った先に、代わりがある model か: どの名前の要素も持つ。
-    pub(super) fn open(&self, model: &Model) -> bool {
+    pub(crate) fn open(&self, model: &Model) -> bool {
         let mut passed = vec![&model.name];
         let mut at = model;
         while let Some(extends) = &at.extends {

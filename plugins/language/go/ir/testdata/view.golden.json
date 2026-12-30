@@ -1,5 +1,5 @@
 {
-  "version": "0.45",
+  "version": "0.46",
   "viewer": "browser",
   "config": {
     "index": 1,
@@ -133,7 +133,7 @@
     ]
   },
   "program": {
-    "version": "0.45",
+    "version": "0.46",
     "namespaces": [
       {
         "name": "",

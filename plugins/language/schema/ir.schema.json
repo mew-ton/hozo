@@ -160,6 +160,22 @@
       ],
       "type": "object"
     },
+    "ArgField": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/ArgValue"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "type": "object"
+    },
     "ArgValue": {
       "description": "デコレータの引数の値の種類（plugins/language/spec/ir-spec.hozo「デコレータの適用」）。kind で分ける。",
       "oneOf": [
@@ -180,6 +196,9 @@
         },
         {
           "$ref": "#/$defs/ListValue"
+        },
+        {
+          "$ref": "#/$defs/RecordValue"
         }
       ]
     },
@@ -1106,7 +1125,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.45"
+          "const": "0.46"
         }
       },
       "required": [
@@ -1726,7 +1745,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.45"
+          "const": "0.46"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -2123,7 +2142,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.45"
+          "const": "0.46"
         }
       },
       "required": [
@@ -3196,7 +3215,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.45"
+          "const": "0.46"
         },
         "vocabularyOwners": {
           "items": {
@@ -3335,7 +3354,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.45"
+          "const": "0.46"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -3409,6 +3428,25 @@
       "required": [
         "name",
         "value"
+      ],
+      "type": "object"
+    },
+    "RecordValue": {
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/ArgField"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "record"
+        }
+      },
+      "required": [
+        "kind",
+        "fields"
       ],
       "type": "object"
     },
@@ -4370,7 +4408,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.45"
+          "const": "0.46"
         },
         "viewer": {
           "type": "string"

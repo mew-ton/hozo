@@ -252,6 +252,14 @@ pub(super) fn told(value: &ArgValue) -> String {
             let items: Vec<String> = value.items.iter().map(told).collect();
             format!("[{}]", items.join(", "))
         }
+        ArgValue::Record(value) => {
+            let fields: Vec<String> = value
+                .fields
+                .iter()
+                .map(|field| format!("{}: {}", field.name, told(&field.value)))
+                .collect();
+            format!("{{{}}}", fields.join(", "))
+        }
     }
 }
 

@@ -62,6 +62,16 @@ impl Site<'_> {
             tree::ArgValue::List(list) => ArgValue::List(ListValue {
                 items: list.items.iter().map(|item| self.value(item)).collect(),
             }),
+            tree::ArgValue::Record(record) => ArgValue::Record(RecordValue {
+                fields: record
+                    .fields
+                    .iter()
+                    .map(|field| ArgField {
+                        name: field.name.text.clone(),
+                        value: self.value(&field.value),
+                    })
+                    .collect(),
+            }),
             tree::ArgValue::Terms(terms) => match terms.as_slice() {
                 [term] if lexeme(&term.text) == Lexeme::Duration => {
                     ArgValue::Literal(LiteralValue {

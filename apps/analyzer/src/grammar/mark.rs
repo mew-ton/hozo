@@ -246,6 +246,27 @@ pub(super) fn arg_value(r: &mut Reader<'_>) -> Checked<ArgValue> {
             range: r.since(&mark),
         }));
     }
+    if r.eat("{")? {
+        let mut fields = Vec::new();
+        if !r.is("}") {
+            r.list(|r| {
+                let name = r
+                    .expect_kind(&[Lexeme::Ident, Lexeme::Word], "フィールドの名前")?
+                    .clone();
+                r.expect(":")?;
+                fields.push(ArgField {
+                    name,
+                    value: arg_value(r)?,
+                });
+                Ok(())
+            })?;
+        }
+        r.expect("}")?;
+        return Ok(ArgValue::Record(ArgRecord {
+            fields,
+            range: r.since(&mark),
+        }));
+    }
     let mut terms = vec![arg_term(r)?.clone()];
     while r.eat("|")? {
         terms.push(arg_term(r)?.clone());

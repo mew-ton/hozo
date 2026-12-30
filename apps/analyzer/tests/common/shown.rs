@@ -177,6 +177,15 @@ impl Shown {
                 self.each(&list.items, ", ", Shown::arg_value);
                 self.put("]");
             }
+            ArgValue::Record(record) => {
+                self.put("{");
+                self.each(&record.fields, ", ", |shown, field| {
+                    shown.token(&field.name);
+                    shown.put(": ");
+                    shown.arg_value(&field.value);
+                });
+                self.put("}");
+            }
         }
     }
 

@@ -1315,6 +1315,7 @@ namespace language.ir {
     Variant: VariantValue;
     Case: CaseValue;
     List: ListValue;
+    Record: RecordValue;
   }
   /** リテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "literal"） */
   export model LiteralValue { kind: "literal"; literal: Literal; }
@@ -1342,6 +1343,14 @@ namespace language.ir {
   }
   /** 列の引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "list"） */
   export model ListValue { kind: "list"; items: ArgValue[]; }
+  /** レコードリテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "record"。決定 LANG_ADR512） */
+  export model RecordValue {
+    kind: "record";
+    /** フィールド（書かれた順） */
+    fields: ArgField[];
+  }
+  /** レコードリテラルの引数のフィールド */
+  export model ArgField { name: string; value: ArgValue; }
 
   /** bind 宣言（plugins/language/spec/ir-spec.hozo「bind」） */
   export model Bind {

@@ -1,4 +1,4 @@
 name     = "lean"
-protocol = "0.45"
+protocol = "0.46"
 
 vocabulary = ["spec/lean.hozo"]

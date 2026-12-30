@@ -398,6 +398,14 @@ impl Heads<'_> {
                 let items: Vec<String> = list.items.iter().map(|i| self.arg_value(i)).collect();
                 format!("[{}]", items.join(", "))
             }
+            ArgValue::Record(record) => {
+                let fields: Vec<String> = record
+                    .fields
+                    .iter()
+                    .map(|f| format!("{}: {}", f.name, self.arg_value(&f.value)))
+                    .collect();
+                format!("{{ {} }}", fields.join(", "))
+            }
         }
     }
 }

@@ -1,0 +1,9 @@
+// TYPE_REQ6（plugins/language/spec/types.hozo「デコレータ引数」）: デコレータの引数のレコードリテラルにも、同じフィールドは二度書けない。unknown の引数は、中の入れ子も見る
+namespace a {
+  model Option { name: string; }
+  @hint decorator fn option(value: Option);
+  @hint decorator fn extra(value: unknown);
+  @option({ name: "a", name: "b" })    // ERROR: TYPE_REQ6
+  @extra({ inner: { n: 1, n: 2 } })    // ERROR: TYPE_REQ6
+  fn f(): void;
+}
