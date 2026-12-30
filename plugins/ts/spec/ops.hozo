@@ -61,7 +61,7 @@ namespace hozo.tsbase {
     /**
      * 実装を受け取る口。
      *
-     * N の op と状態を持つ出力は、`<Dir(U, N)>/ops.ts` に、口の型と、それを受け取って `Ops` を返す関数 `create` を出す。口の渡し忘れと、
+     * N の op か基本状態を持つ出力は、`<Dir(U, N)>/ops.ts` に、口の型と、それを受け取って `Ops` を返す関数 `create` を出す。口の渡し忘れと、
      * 形の食い違いは、`create` を呼ぶところで、コンパイルエラーになる。
      *
      * ```ts
@@ -197,7 +197,6 @@ namespace hozo.tsbase {
      *
      * 頭は、Output.TS_REQ2 の頭と同じ形。`import` は、`$rt`、`./types.js` から N の名前、別の名前空間の型の順。N の名前は、一つの
      * `import { … } from "./types.js";` に辞書順で並べ、型としてだけ使う名前には `type` を付ける（`import { type Cart, Unauthorized } from "./types.js";`）。
-     * N の op と状態がなければ、`ops.ts` を出さない。
      */
     TS_REQ12;
   }
