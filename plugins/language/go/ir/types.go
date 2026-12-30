@@ -1761,10 +1761,9 @@ type ListValue struct {
 	Items []ArgValue `json:"items"`
 }
 
-// RecordValue はレコードリテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "record"。決定 LANG_ADR512）
+// RecordValue はレコードリテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "record"）
 type RecordValue struct {
 	// kind は、いつも "record"（Go の項目は、ない）
-	// フィールド（書かれた順）
 	Fields []ArgField `json:"fields"`
 }
 

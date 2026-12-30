@@ -10580,11 +10580,10 @@ impl ListValue {
     }
 }
 
-/// RecordValue はレコードリテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "record"。決定 LANG_ADR512）
+/// RecordValue はレコードリテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "record"）
 #[derive(Debug, Clone, PartialEq)]
 pub struct RecordValue {
     // kind は、いつも "record"（Rust のフィールドは、ない）
-    /// フィールド（書かれた順）
     pub fields: Vec<ArgField>,
 }
 
