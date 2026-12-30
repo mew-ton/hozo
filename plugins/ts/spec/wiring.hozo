@@ -40,7 +40,7 @@ namespace hozo.tsbase {
      * | 直に呼ぶ組み込みの効果（`users.post(user);`） | `$deps.<状態>.<操作>(<値>)`（`$deps.draft.delete()`） |
      *
      * - **引数**は、呼ぶ先の引数の順に、Wiring.TS_REQ15 の値。渡していない省略可能な引数は `undefined`。
-     * - **非同期**（Ops.TS_REQ11）の相手の呼び出しは、頭に `await` を付ける。非同期の相手を呼ぶ配線は、それ自身も非同期になっている。
+     * - **非同期**（Ops.TS_REQ11）の相手の呼び出しは、頭に `await` を付ける。
      * - **失敗**は、`throw` のまま伝わる: 呼び出しを包むコードは、出さない（契約 `language.contracts.Base.Failure`）。
      *
      * ### bind で埋まる位置
@@ -79,7 +79,7 @@ namespace hozo.tsbase {
      * | `coalesce` | `<value> ?? <fallback>` |
      *
      * - **型をそろえる**: `plugins/language/spec/types.hozo`「互換」の規則で渡せる組は、どれも、そのまま渡す（scalar は元の型の、`case` は元の型の、
-     *   リテラルの型はコア型の、部分型）。ただし、`unknown` の位置に、`unknown` でない型の値を置くことは、まだ形を持たない（Output.TS_REQ1）。
+     *   リテラルの型はコア型の、部分型）。
      * - **union に入れる**: 値を置く位置が `arm` を持つとき（`ArmRef`）、union の形（Types.TS_REQ6 の「union」）が三つ目の形なら、
      *   `{ kind: "<選択肢>", value: <値> }` で包む（リテラルの型の選択肢は `{ kind: "<選択肢>" }`）。一つ目と二つ目の形は、そのまま渡す。
      */
@@ -105,8 +105,6 @@ namespace hozo.tsbase {
      * - 型は Types.TS_REQ6 の表の「ほかの位置」。
      * - **`disjoint` は、直列に出す**（契約 `language.contracts.Base.Disjoint`）。非同期のアームも、`await` で一つずつ待つ。
      * - 字下げは、ブロックごとに空白二つ。
-     *
-     * まだ形を持たない文（Output.TS_REQ1）: `match`（式の `match` を含む）と、`try { … } catch (e) { … }`。
      */
     TS_REQ16;
   }
