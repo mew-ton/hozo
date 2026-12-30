@@ -321,11 +321,30 @@ namespace hozo.decisions.language {
     /**
      * 呼び出し式（`Call`）の直前にデコレータを前置できる構文（`Call = { Decorator } QualifiedName "(" [ Atom { "," Atom } ] ")"`）と、デコレータの付け先 `for call` を導入する。
      *
-     * - **表面構文**: 呼び出し式の直前に 0 個以上のデコレータを置ける（例: `val res = @http.retry(3) api.fetch(req);`、`@ignoreFailure staffApi.logout({});`、`return @prd.by(Actor.Author) sns.post();`、`match` / `disjoint` の `Call` アーム）。Hozo の配線式は A 正規形であり呼び出しが入れ子にならないため、前置デコレータは構文上の曖昧性も `val` のブロックスコープ問題も生じない。
+     * ```hozo
+     * namespace prd {
+     *   @hint
+     *   decorator by(actor: any case of never) for call;
+     * }
+     *
+     * namespace flows {
+     *   @prd.business.flow
+     *   export fn syncAndPost(req: api.Req): sns.PostItem {
+     *     val res = @http.retry(3) api.fetch(req);
+     *     @ignoreFailure staffApi.logout({});
+     *     match (res by api.Status) {
+     *       Ok => @prd.by(design.Actor.Author) sns.notify();
+     *       else => none;
+     *     };
+     *     return @prd.by(design.Actor.Author) sns.createPost();
+     *   }
+     * }
+     * ```
+     *
      * - **適用できるデコレータの 2 系統**:
-     *   1. `for call` を宣言したデコレータ（`@hint` 付き注記や語彙デコレータ。例: 業務フローの実行主語 `@prd.by`、テスト上書き `@e2e.with`、期待状態 `@e2e.expect`、呼び出し単位のリトライ・タイムアウト・トレース・非同期投入など）。
+     *   1. `for call` を宣言したデコレータ（`@hint` 付き注記や語彙デコレータ。例: `@prd.by`、`@e2e.with`、`@e2e.expect`、トレースや非同期投入など）。
      *   2. 既存の `decorator fn`（`next: fn` を包む振る舞い・シームデコレータ。ただし `@entry` を持つ入口専用デコレータは除く）。その 1 回の呼び出しを `next()` の本体と見なして展開・合成し、呼び出し元の `Signature`（`throws` / `catches` / `effects` / `reads`）へ反映する。
-     * - **IR と版**: `language.ir.DecoratorTarget` に `Call: "call";` を追加し、`language.ir.Call`（`CallStmt`・`CallExpr` 共通）に `decorators: Application[];` を持たせる。IR 構造の反映と版上げ、およびアナライザー・リンターの実装は別作業で進める（未決: #737）。
+     * - **構文と IR**: Hozo の配線式は A 正規形であり呼び出しが入れ子にならないため、前置デコレータは構文上の曖昧性も `val` のブロックスコープ問題も生じない。`language.ir.DecoratorTarget` に `Call: "call";` を追加し、`language.ir.Call`（`CallStmt`・`CallExpr` 共通）に `decorators: Application[];` を持たせる（IR 構造の反映・版上げ・アナライザー／リンター実装は別作業: 未決: #737）。
      *
      * @adr.context デコレータの付け先が宣言頭・フィールド・引数・分類ケースのみだと、「この 1 呼び出しだけ失敗を無視する（`@ignoreFailure`）」「この 1 呼び出しだけリトライ・タイムアウト・非同期投入する」「業務フロー内のこの呼び出しをどのアクターが実行するか（`@prd.by`）」といった呼び出し側（call site）固有の関心事を表現できず、デコレータを掛けるためだけの 1 行ラッパー関数を量産したり、複数アクターが呼べるユースケースの実行主語を業務フローで一意に表せない問題があった。
      * @adr.consequence 1 行ラッパー関数や不要な関数分割を排除し、例外回復・リトライ・非同期投入・トレーシング・業務フローの実行主語といった呼び出し箇所固有の関心事を、Hozo コアへドメイン固有キーワードを足さずに汎用デコレータとして型安全に記述できる。
