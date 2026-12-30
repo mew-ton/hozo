@@ -15,9 +15,31 @@ namespace app {
   }
 
   fn run(x: string): string;
-  fn total(x: string): string {
-    return run(x);
+  fn keep(v: string);
+  fn total(x: string?): string {
+    return match (x by nullable) {
+      Some => run(x);
+      None => "none";
+    };
   }
+  fn branch(x: string?) {
+    match (x by nullable) {
+      Some => keep(x);
+      None => none;
+    }
+  }
+  fn guarded(x: string): string {
+    try {
+      keep(x);
+    } catch (e) {
+      throw e;
+    }
+    return x;
+  }
+  fn stamped(): datetime {
+    return now;
+  }
+
   @traced
   fn watched(): string;
   @logged

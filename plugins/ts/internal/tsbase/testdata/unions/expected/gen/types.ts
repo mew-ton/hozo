@@ -59,7 +59,7 @@ export const OrderPageReady: $rt.Codec<OrderPageReady> = $rt.model("app.OrderPag
 
 export interface OrderPageWaiting {
   since: $rt.DateTime;
-  note?: string;
+  note?: string | undefined;
 }
 
 export const OrderPageWaiting: $rt.Codec<OrderPageWaiting> = $rt.model("app.OrderPage.Waiting", () => ({

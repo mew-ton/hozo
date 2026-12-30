@@ -1,0 +1,20 @@
+namespace app {
+  model Box { v: unknown; vs: unknown[]; }
+  fn keep(v: unknown);
+  fn pass(v: unknown) {
+    keep(v);
+  }
+  fn kept(x: string) {
+    keep(x);
+  }
+  fn gathered(xs: string[]): unknown[] {
+    val out: unknown[];
+    for (val x of xs) {
+      out collect x;
+    }
+    return out;
+  }
+  fn boxed(xs: string[]): Box {
+    return { v: 1, vs: xs };
+  }
+}

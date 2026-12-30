@@ -164,12 +164,16 @@ func (e *emitter) checkUnimplemented() {
 	}
 }
 
-// emitted は、types.ts に出す宣言（宣言の順）。
+// emitted は、types.ts に出す宣言（宣言の順）。見る側のために op の引数から合成した model は、出さない（TS_REQ1）。
 func (e *emitter) emitted() []ir.Decl {
 	var out []ir.Decl
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
-		case ir.Model, ir.Scalar, ir.Exception:
+		case ir.Model:
+			if _, fromOp := ir.As[ir.Op](e.p.Lookup(ir.Val(x.SynthesizedFrom))); !fromOp {
+				out = append(out, d)
+			}
+		case ir.Scalar, ir.Exception:
 			out = append(out, d)
 		case ir.Union:
 			if _, arms := x.Variant.(ir.UnionVariantArms); arms {
@@ -197,7 +201,7 @@ func (e *emitter) checkNames() {
 // checkUnitOp は、単位の対象の op の、この段で形を持たない書き方を断る（TS_REQ1）。
 func (e *emitter) checkUnitOp(o *ir.Op) {
 	if o.Body != nil {
-		e.notYet(o.Name, "配線")
+		e.checkWiring(o)
 	}
 	for _, a := range o.Decorators {
 		if _, seam := e.view.Config.Seams[a.Decorator]; seam {

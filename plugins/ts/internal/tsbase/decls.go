@@ -54,8 +54,8 @@ func (e *emitter) name(fqn string) string { return tslang.DeclName(fqn, e.ns.Nam
 
 // property は、model のフィールドか例外の引数一つの、プロパティの名前と型（省略可能なら name?）。
 func (e *emitter) property(name string, t ir.Type, at string) (string, string) {
-	if o, optional := t.(ir.OptionalType); optional {
-		return name + "?", e.tsType(o.Of, at)
+	if _, optional := t.(ir.OptionalType); optional {
+		return name + "?", e.tsType(t, at)
 	}
 	return name, e.tsType(t, at)
 }
@@ -149,6 +149,25 @@ func (e *emitter) exception(x *ir.Exception) string {
 	return b.String()
 }
 
+// literalsOnly は、u が、選択肢がすべてリテラルの型の union か（TS_REQ6 の「union」の一つ目の形）。
+func literalsOnly(u *ir.Union) bool {
+	for _, a := range u.Arms {
+		if _, lit := a.Type.(ir.LiteralType); !lit {
+			return false
+		}
+	}
+	return true
+}
+
+// boxed は、u が、選択肢の名前 kind を持つオブジェクトの和か（TS_REQ6 の「union」の三つ目の形）。
+func (e *emitter) boxed(u *ir.Union) bool {
+	if literalsOnly(u) {
+		return false
+	}
+	readable, _ := languagevocab.Analyze(e.p, u)
+	return readable == nil || readable.Tag == ""
+}
+
 // union は、union の型と定数（TS_REQ6 の三つの形）。
 func (e *emitter) union(u *ir.Union) []string {
 	name := e.name(u.Name)
@@ -156,22 +175,18 @@ func (e *emitter) union(u *ir.Union) []string {
 	head := "export const " + name + ": $rt.Codec<" + name + "> = "
 	types := make([]string, len(u.Arms))
 	codecs := make([]string, len(u.Arms))
-	literals := true
 	for i, a := range u.Arms {
 		types[i] = e.tsType(a.Type, u.Name)
 		codecs[i] = e.codec(a.Type, u.Name)
-		if _, lit := a.Type.(ir.LiteralType); !lit {
-			literals = false
-		}
 	}
-	if literals {
+	if literalsOnly(u) {
 		return []string{
 			"export type " + name + " = " + strings.Join(types, " | ") + ";\n",
 			head + "$rt.literals(" + fqn + ", [" + strings.Join(types, ", ") + "]);\n",
 		}
 	}
 	readable, _ := languagevocab.Analyze(e.p, u)
-	if readable != nil && readable.Tag != "" {
+	if !e.boxed(u) {
 		return []string{
 			"export type " + name + " = " + strings.Join(types, " | ") + ";\n",
 			head + "$rt.marked(" + fqn + ", " + tslang.String(readable.Tag) + ", () => [" + strings.Join(codecs, ", ") + "]);\n",

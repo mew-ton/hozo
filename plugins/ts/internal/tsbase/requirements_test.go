@@ -17,6 +17,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"ts5", codeOption},
 	{"ts9", codeTarget},
 	{"internal", codeInternal},
+	{"unknown", codeInternal},
 }
 
 func TestRejects(t *testing.T) {

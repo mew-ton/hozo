@@ -2,7 +2,7 @@
 // 対しても何を出すかは、ここのケースの説明が言う。形を、なぜ、そう決めたかのオーナーは、決定（plugins/ts/spec/decisions/）。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。
 //
-// ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo、op と実装を受け取る口は ops.hozo。
+// ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo、op と実装を受け取る口は ops.hozo、配線の本体は wiring.hozo。
 
 /**
  * TypeScript のベースのトランスパイラ ts（plugins/language/spec/config.hozo「ベースとアドオン」）が、出したコードについて、満たし続けること。
@@ -20,10 +20,10 @@ namespace hozo.tsbase {
      *
      * 出力 (U, N) に、どの宣言を出すかは、契約 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。
      * TypeScript の形を持つのは、N の model、scalar、union（`arms`）、exception（Types.TS_REQ6）と、その JSON の読み書き
-     * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）と、配線の本体（Wiring.TS_REQ13）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
      * 当て推量で出すと、仕様と出力が、黙って離れる。
      *
-     * - 単位の対象の配線（本体を持つ op）
+     * - 単位の対象の配線の中の、`match`、`try`、`ambient` の値と、`unknown` の位置に置く `unknown` でない値
      * - 述語で決まる分類（値、op、状態）と、それを使う効果の入口チェック（契約 `language.contracts.Base.EntryCheck`）
      * - 単位の対象の op に付いた、単位のシームにあるデコレータと、本体のあるデコレータ
      * - `ambient` の型と値、形と本体を持つ例外
@@ -78,7 +78,7 @@ namespace hozo.tsbase {
      * | 合成した model `OrderPage.Ready`（`plugins/language/spec/ir-spec.hozo`「正規化」） | 宣言した名前空間より後ろのセグメントを連結: `OrderPageReady` |
      * | フィールド名、例外の引数名、union の選択肢（アーム） | そのまま（プロパティの名前と、文字列のリテラル。予約語も、そのまま書ける） |
      *
-     * - **予約語**: 宣言名と、op、`read`、効果の引数の名前が、値の名前にできない語（JavaScript の予約語と、strict mode の予約語、`arguments`、`eval`）か、型の名前にできない語
+     * - **予約語**: 宣言名と、op、`read`、効果の引数の名前と、配線の `val` と `for` の変数の名前が、値の名前にできない語（JavaScript の予約語と、strict mode の予約語、`arguments`、`eval`）か、型の名前にできない語
      *   （`any`、`bigint`、`boolean`、`never`、`number`、`object`、`string`、`symbol`、`undefined`、`unknown`、`void`）なら、末尾に `_` を付ける。
      */
     TS_REQ3;

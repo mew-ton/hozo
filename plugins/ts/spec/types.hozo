@@ -13,7 +13,7 @@ namespace hozo.tsbase {
      * | `string` / `boolean` / `int` / `float` | `string` / `boolean` / `number` / `number`（決定 TS_ADR2） |
      * | `datetime` / `duration` / `date` / `time` | 対象（Output.TS_REQ8）が `"browser"` なら、ECMAScript の `Temporal` の型 `$rt.Temporal.ZonedDateTime`（時刻帯は、時差だけのもの）/ `$rt.Temporal.Duration` / `$rt.Temporal.PlainDate` / `$rt.Temporal.PlainTime`（`$rt.Temporal` は、組み込みの `Temporal`）。ほかの対象では、ランタイムの型 `$rt.DateTime` / `$rt.Duration` / `$rt.Date` / `$rt.Time`（`Temporal` を持たない Node.js の LTS があるため） |
      * | `unknown`（`plugins/language/spec/types.hozo`「型の種類」の「unknown」） | `$rt.Unknown` |
-     * | `optional(T)` | model のフィールドと例外の引数では、省略できるプロパティ（`note?: T`）。ほかの位置では `T \| undefined`（配列の要素なら `(T \| undefined)[]`） |
+     * | `optional(T)` | model のフィールドと例外の引数では、省略できるプロパティ（`note?: T \| undefined`。TypeScript の設定 `exactOptionalPropertyTypes` でも、`undefined` かもしれない値を、そのまま入れられる）。ほかの位置では `T \| undefined`（配列の要素なら `(T \| undefined)[]`） |
      * | `array(T)` | `T[]` |
      * | model / scalar / union（`arms`）への `ref` | その型の名前。別の名前空間なら `$<M>.<名前>`（Output.TS_REQ2 の `import`） |
      * | `case(C, cases, of)` | `of` の型（絞り込みは TypeScript の型にしない） |
@@ -27,7 +27,7 @@ namespace hozo.tsbase {
      *   kind: "order";
      *   id: OrderId;
      *   lines: Line[];
-     *   note?: string;
+     *   note?: string | undefined;
      * }
      * ```
      *
