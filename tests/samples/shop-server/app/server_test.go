@@ -472,7 +472,7 @@ func TestResendNoticesCatch(t *testing.T) {
 	}
 }
 
-// spyOps は、呼ばれた回数を数えるだけの server.Ops（go-http が受け取る、export を付けた八つの op）。
+// spyOps は、呼ばれた回数を数えるだけの server.Ops（go-http-server が受け取る、export を付けた八つの op）。
 // 数えない六つは、埋め込んだ nil のインターフェースのまま（呼べば panic）。
 type spyOps struct {
 	server.Ops
@@ -489,7 +489,7 @@ func (s *spyOps) PlaceOrder(context.Context, server.PlaceOrderInput) (pkgtype.Or
 	return pkgtype.Order{}, nil
 }
 
-// TestValidationPrecedesOp は、go-http（validate = true）が、読めない要求と制約に合わない入力では op を呼ばないこと。
+// TestValidationPrecedesOp は、go-http-server（validate = true）が、読めない要求と制約に合わない入力では op を呼ばないこと。
 func TestValidationPrecedesOp(t *testing.T) {
 	t.Parallel()
 	spy := &spyOps{}
@@ -552,7 +552,7 @@ func (s *seenInputs) PlaceOrder(_ context.Context, in server.PlaceOrderInput) (p
 	return pkgtype.Order{}, nil
 }
 
-// TestMissingItems は、要求に項目がないときの扱いが、フィールドのデコレータだけで決まること（go-http）:
+// TestMissingItems は、要求に項目がないときの扱いが、フィールドのデコレータだけで決まること（go-http-server）:
 // @http.required の項目（PlaceOrderInput の lines）がなければ、op を呼ばずに 400。
 // @http.default(1) の項目（GetOrdersInput の page）がなければ、op に 1 が渡る。
 // どちらもない項目（どの入力でも token）がなければ、op に零値（省略可能なので nil）が渡る。
@@ -675,7 +675,7 @@ func (r registered) AddSession(context.Context, pkgtype.Session) error {
 
 // TestLoginIsLimitedThroughOps は、@rate.limited が、HTTP のハンドラではなく op そのものに掛かること:
 // server.New が返す Ops の Login を直に呼んでも、制限を超えれば rate.LimitExceeded が返り、中身（配線の本体）は呼ばれない。
-// 継ぎ目は、基底が op の外側に出した口（server.Seams）で、go-http の出力とは関係がない。
+// 継ぎ目は、基底が op の外側に出した口（server.Seams）で、go-http-server の出力とは関係がない。
 func TestLoginIsLimitedThroughOps(t *testing.T) {
 	t.Parallel()
 	f := &handlertest.Fixture{}

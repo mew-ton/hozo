@@ -42,7 +42,7 @@ func newServer(t *testing.T, f *handlertest.Fixture) handlertest.Server {
 	}
 }
 
-// TestHandler は、go-http のハンドラ → 配線 → go-sqlite が出した read と効果、の全体の振る舞い。
+// TestHandler は、go-http-server のハンドラ → 配線 → go-sqlite が出した read と効果、の全体の振る舞い。
 // handlertest.Run を走らせる。
 func TestHandler(t *testing.T) {
 	t.Parallel()

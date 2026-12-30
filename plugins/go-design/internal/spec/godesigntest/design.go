@@ -63,7 +63,7 @@ type Requirements interface {
 	//   - <Op>FlowCase のフィールドは、この順: フローの引数（Op.params の順。名前は、フィールド名と同じ決まりで、Given、Then と当たれば、
 	//     末尾に _。型は、引数の型）、Given、Then。
 	//   - Given は func(ctx context.Context) error（nil なら、呼ばない）。
-	//   - Given か、フローが失敗を返せば、t.Fatalf で、そのテストを止める。例外の道は、入口ごとの、結果ごとのケース（plugins/go-http/spec/go-http.hozo の
+	//   - Given か、フローが失敗を返せば、t.Fatalf で、そのテストを止める。例外の道は、入口ごとの、結果ごとのケース（plugins/go-http-server/spec/go-http-server.hozo の
 	//     Requirement.GOHTTP_REQ4（インテグレーションテストの枠））が、確かめる。
 	//   - Then（nil なら、呼ばない）は、値を返すフローなら func(t *testing.T, got <結果の型>)、返さないフローなら func(t *testing.T)。
 	//   - RunFlows の引数は、t、ops（N の入口の Ops。New の戻り値）、c（FlowCases）。ops を、どう組み立てるか（操作の op の名前空間と、機能入口の

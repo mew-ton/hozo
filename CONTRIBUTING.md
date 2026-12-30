@@ -249,7 +249,7 @@ TypeScript のランタイムと、ベース ts の期待出力の型の検査�
 | `language` | `LANG` | `db` | `DB` |
 | `web-ide` | `WEBIDE` | `valid` | `VALID` |
 | `go` | `GO` | `browser` | `BROWSER` |
-| `go-http` | `GOHTTP` | `design` | `DESIGN` |
+| `go-http-server` | `GOHTTP` | `design` | `DESIGN` |
 | `go-sqlite` | `GOSQL` | `analyzer` | `ANALYZER` |
 | `go-valid` | `GOVALID` | `go-cli` | `GOCLI` |
 | `rust` | `RUST` | `rust-valid` | `RUSTVALID` |

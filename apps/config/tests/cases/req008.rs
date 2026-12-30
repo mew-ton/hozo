@@ -42,7 +42,7 @@ pub(super) fn config_req8(t: &mut Suite) {
         "使うトランスパイラが、requires に名前を書いたプラグイン",
         || {
             assert_selected(
-                &loaded(&[], &["go-http"]),
+                &loaded(&[], &["go-http-server"]),
                 &plugins(),
                 &[file("go", "spec/go.hozo"), file("http", "spec/http.hozo")],
             );
@@ -51,8 +51,8 @@ pub(super) fn config_req8(t: &mut Suite) {
     t.case(
         "requires に書かれたプラグインのトランスパイラの requires は、たどらない",
         || {
-            // go-http は go-valid を requires に書くが、go-valid は、単位の transpilers にないので、その requires の valid は、選ばない。
-            let got = vocabulary(&loaded(&[], &["go-http"]), &plugins());
+            // go-http-server は go-valid を requires に書くが、go-valid は、単位の transpilers にないので、その requires の valid は、選ばない。
+            let got = vocabulary(&loaded(&[], &["go-http-server"]), &plugins());
             assert!(
                 !got.files.contains(&file("valid", "spec/valid.hozo")),
                 "files: {:?}",
@@ -64,7 +64,7 @@ pub(super) fn config_req8(t: &mut Suite) {
         "単位に並べたトランスパイラごとに、requires を見る",
         || {
             assert_selected(
-                &loaded(&[], &["go", "go-http", "go-valid"]),
+                &loaded(&[], &["go", "go-http-server", "go-valid"]),
                 &plugins(),
                 &[
                     file("go", "spec/go.hozo"),
@@ -100,9 +100,9 @@ pub(super) fn config_req8(t: &mut Suite) {
     t.case(
         "三つの道で、同じプラグインに当たっても、語彙は、一度",
         || {
-            // go は、使うプラグインで、go-http の requires にあり、vocabularies にも書いてある。
+            // go は、使うプラグインで、go-http-server の requires にあり、vocabularies にも書いてある。
             assert_selected(
-                &loaded(&["go", "http"], &["go", "go-http", "go"]),
+                &loaded(&["go", "http"], &["go", "go-http-server", "go"]),
                 &plugins(),
                 &[file("go", "spec/go.hozo"), file("http", "spec/http.hozo")],
             );

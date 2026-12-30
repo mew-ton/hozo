@@ -1,0 +1,16 @@
+# Go 相乗りトランスパイラ go-http-server のマニフェスト
+name     = "go-http-server"
+wasm     = "plugin.wasm"
+protocol = "0.44"
+
+[[transpiler]]
+name     = "go-http-server"
+language = "go"
+# validate = false でも go-valid への依存は必要
+requires = ["go", "go-valid", "http"]
+# http.retry（印のみ）と http.badRequest（未対応）は解釈対象外
+interprets = [
+  "http.get", "http.post", "http.status", "http.header",
+  "http.query", "http.body", "http.headerObj", "http.queryObj",
+  "http.bodyObj", "http.required", "http.default",
+]

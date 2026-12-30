@@ -1,0 +1,38 @@
+// 相乗りのプラグイン go-http-server の決定の記録（1〜99 番台）。名前空間 hozo.decisions.go_http_server。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.go_http_server {
+  /** 相乗りのプラグイン go-http-server の決定（1〜99 番台） */
+  export classify Decision000 of never {
+    /**
+     * `go-http-server` が生成する HTTP ハンドラの構造・共通補助・設定・Go 固有制約を定める（振る舞いの正本は `plugins/go-http-server/spec/go-http-server.hozo`）。
+     *
+     * - **型非依存の生成形と `runtime/gohttp`**: 各 op・フィールドの生成コードは型によらず同じ補助呼び出しの形にし（決定 LANG_ADR22）、共通補助は Hozo 設計の `runtime/gohttp` パッケージ（`plugins/go-http-server/spec/runtime.hozo`）へ集約する。JSON 読取は常に基底 `go` の `runtime.UnmarshalJSON` を用い、`Validate` も共通補助から実行時インターフェース検査で呼ぶ。op 呼び出し行自体は基底メソッドの形に合わせて 2 形（戻り値有無）とし、成功応答の 204（戻り値なし・`nil` 省略可能値）と 200 JSON（空配列含む値あり）は共通関数が実行時に決める。
+     * - **ルーティング・オプション・サイズ上限**: パス引数は `http.ServeMux` のパターン（`"GET /orders/{key}"`）と `r.PathValue` で読む。`NewHandler` は `...HandlerOption`（`WithInternalError` 等）を受け取り、入力の `Validate` が `formatBy` を要する名前空間にだけ `formats` 引数を追加する。request body 上限は単位オプション `maxBodyBytes`（既定 1048576）で持ち、経路に本文がなくても常に `http.MaxBytesHandler` で包む。
+     * - **Go 固有制約と整合検査**: 省略可能な配列・インデックス model（`T[]?` 等）を返す経路は Go 上で `nil` が「なし」と空の区別を妨げるため `go-http-server` のエラーとする。`@http.default` と `@valid.*` の矛盾は生成時に静的に断る。union はタグ無しでアーム値をそのまま JSON 化し構造から判別する（インデックス model は入力全体には不可）。例外応答の `value` は引数名をキーとするオブジェクトで、`go-cli` の `JSONPresenter` と揃える。
+     *
+     * @adr.context 型ごとに生成コードを分岐させるとトランスパイラの条件爆発とテスト漏れを招く。一方、Go の `nil` スライス仕様や `ServeMux` パターンなど Go 固有の制約は相乗りプラグイン側で明快に処理する必要がある。
+     * @adr.consequence 生成ハンドラが簡潔で予測可能になり、ランタイム補助自体も Hozo 仕様で管理・検証できる。
+     * @adr.alternative 各フィールドの型ごとに固有のデコード・検証コードをインライン展開する: 生成コードとジェネレータの分岐が肥大化する
+     * @adr.alternative すべての名前空間の `NewHandler` に無条件で `formats` 引数を付ける: `formatBy` を使わない API の呼び出し側が煩雑になる
+     */
+    @adr.accepted
+    GOHTTP_ADR1;
+
+    /**
+     * `go-http-server` の HTTP 結合テスト（`<Op>HTTPCase` と `RunHTTP`）のケース数え方・要求組立て・検証深度・`Fakes` 分離を定める。
+     *
+     * - **ケース数と `<Op>HTTPCase` 形**: 言語方針（決定 LANG_ADR39）に沿って結果ごとにテストケースを求め、正常 `OK` に加え本文または `@http.required` を持つ op には `BadRequest` ケースを生成する。型付き入力値だけでは作れない不正要求を表現するため、送信前に要求を書き換える `Request` フックを持たせる。
+     * - **要求組立てと確かめの深さ**: `nil` ポインタ（未指定の省略可能値）以外は零値・既定値も含め常に送信する。ランナー `RunHTTP` は正常時にステータス（200/204）・`Content-Type`・結果型への JSON デコード成功までを検証し、値の中身は利用者の `Then` に委ねる。起きないと計算された効果の未呼出検証は生成しない。
+     * - **ケース毎 `Fakes` と引数なし `New`**: `RunHTTP` はケースごとに新しいにせもの `Fakes` を組み立てて状態汚染を防ぐ。`New` が引数を取らない出力には `Fakes` なしの口を出し、組み立て不能な出力にはエラーではなく warning のみ返す（複数単位出力を妨げないため）。
+     *
+     * @adr.context テストランナー側が値の中身まで勝手に比較したり全ケースで 1 つの `Fakes` を使い回したりすると、業務検証の自由度とケース独立性が損なわれる。
+     * @adr.consequence HTTP 境界の配線・ステータス・シリアライズ不整合を自動検査しつつ、業務固有のアサーションを `Then` へ集中できる。
+     * @adr.alternative 1 つの組み立て済みハンドラを全テストケースで使い回す: ケース間で偽造状態や呼び出し履歴が混ざる
+     * @adr.alternative 組み立てを作れない出力を error にする: 同じ名前空間を別単位へ出す正当な設定が `emit` できなくなる
+     */
+    @adr.accepted
+    GOHTTP_ADR12;
+  }
+}

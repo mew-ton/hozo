@@ -723,7 +723,7 @@ Hozo is unreleased at version 0.x, with no compatibility guarantees between vers
 - **Exists**:
   - Compiler `hozoc` (Rust implementation in `cli/` and `apps/*`), coverage verification (`hozoc coverage-analyze`), and language server (`hozoc lsp`).
   - WASM plugin ecosystem:
-    - **Go**: base `go`, plus `go-valid`, `go-sqlite`, `go-http`, `go-cli`, and `go-design`.
+    - **Go**: base `go`, plus `go-valid`, `go-sqlite`, `go-http-server`, `go-cli`, and `go-design`.
     - **Rust**: base `rust`, plus `rust-valid`, `rust-cli`, `rust-design`, and the `hozo-runtime` crate.
     - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `browser`, `fs`, `ui`, and `l10n`.
 - **Does not exist yet**:

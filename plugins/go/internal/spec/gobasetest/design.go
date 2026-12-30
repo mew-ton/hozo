@@ -131,12 +131,12 @@ type Requirements interface {
 	// |---|---|---|---|---|
 	// | `go-valid` | `validate.go` | 型 | `valid` | `plugins/go-valid/spec/go-valid.hozo` |
 	// | `go-sqlite` | `db.go` | 入口 | `db` | `plugins/go-sqlite/spec/go-sqlite.hozo` |
-	// | `go-http` | `http.go` | 入口 | `http` | plugins/go-http/spec/go-http.hozo |
-	// | `go-http` | `http.go` | テスト | `http` | plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 |
+	// | `go-http-server` | `http.go` | 入口 | `http` | plugins/go-http-server/spec/go-http-server.hozo |
+	// | `go-http-server` | `http.go` | テスト | `http` | plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ4 |
 	// | `go-cli` | `cli/cli.go`（パッケージ `cli`） | 自分のパッケージ | — | `plugins/go-cli/spec/go-cli.hozo` |
 	// | `go-design` | `design.go` | テスト | `design` | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` |
 	//
-	// - テストのコードを置くアドオン（表の、置くパッケージが「テスト」の行）は、同じディレクトリに、自分の、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` も置く（`hozo-tests.go-http.json`、`hozo-tests.go-design.json`。Requirement.GO_REQ12（単体テストの枠）の「テストの対応表」）。
+	// - テストのコードを置くアドオン（表の、置くパッケージが「テスト」の行）は、同じディレクトリに、自分の、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` も置く（`hozo-tests.go-http-server.json`、`hozo-tests.go-design.json`。Requirement.GO_REQ12（単体テストの枠）の「テストの対応表」）。
 	// - アドオンどうしの、テストのパッケージの公開の名前の当たりは、誰も見ない（当たれば、Go のコンパイルエラー）。未決: #742
 	// - アドオンは、置き場と名前を `plugins/go/golang`（`plugins/go/golang`）で求める。この仕様の規則を自分で書き写さない（`plugins/language/spec/plugin-protocol.hozo`「アドオンが出力形式を知る方法」）。
 	// - 表にないトランスパイラ（プロジェクトの中のプラグインのものなど）も、同じ決まりに従う: 表のファイル名、前置き、公開の名前を避け、自分のものを自分の文書に書く。
@@ -211,7 +211,7 @@ type Requirements interface {
 	// - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
 	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON に、その値を読み書きする処理は、パッケージ runtime が持ち、ベースは、そのための表を登録する（Requirement.GO_REQ5（JSON の表）。決定 GO_ADR64）。
 	// - **インデックスの model**（`Model.index`。`plugins/language/spec/types.hozo`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
-	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 LANG_ADR259）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読むアドオン（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
+	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 LANG_ADR259）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読むアドオン（plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
 	//
 	// この節の細部は、決定 GO_ADR20 が決めた。
 	//
@@ -1146,7 +1146,7 @@ type Requirements interface {
 	//
 	// | 形 | すること | 例 |
 	// |---|---|---|
-	// | 入口を作る | 外からの呼び出しを、入口の `Ops` のメソッドに届ける | `go-http` のハンドラ（`@http.get`）、`go-cli` の `Main`（`@cli.command`） |
+	// | 入口を作る | 外からの呼び出しを、入口の `Ops` のメソッドに届ける | `go-http-server` のハンドラ（`@http.get`）、`go-cli` の `Main`（`@cli.command`） |
 	// | 実装を出す | 口（状態ストア）を満たす型を出す | `go-sqlite` の `<状態>Table`（`@db.table`）と、そのメソッド（`read` の `@db.find` / `@db.list`、効果の `@db.insert` / `@db.update` / `@db.delete`） |
 	// | 材料にする | 自分が出すコードの中身を決めるために読む | `@http.header`、`@http.status`、`@db.text`、`@db.key`、`@db.where`、`@valid.*` |
 	// | シームを要る | op の中身の前後に処理を置く。口はベースが出し、中身はそのトランスパイラが出す（Requirement.GO_REQ10（シーム）） | `go-sqlite` の `@db.transaction`、サンプルの `go-ratelimit`（`@rate.limited`） |
@@ -1695,7 +1695,7 @@ type Requirements interface {
 	GO_REQ12(t *testing.T)
 	// GO_REQ13 は、要求 hozo.gobase.Requirement.GO_REQ13: テストのフェイク。
 	//
-	// ベースは、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のフェイクと、フェイクの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR39）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、フェイクにし、何を、本物で通すかの決まりのオーナーは、`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
+	// ベースは、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のフェイクと、フェイクの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR39）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、フェイクにし、何を、本物で通すかの決まりのオーナーは、`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
 	//
 	// ```go
 	// f := new(servertest.Fakes)                           // 零値のまま、使える
@@ -1824,7 +1824,7 @@ type Requirements interface {
 	//
 	// ### 求めるケースを、フェイクに当てる
 	//
-	// 本体が求めたケース（`View.entries`。`plugins/language/spec/check.hozo`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、フェイクに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`、`plugins/go/golang`）。発生源を求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 の「必要なケース」）。
+	// 本体が求めたケース（`View.entries`。`plugins/language/spec/check.hozo`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、フェイクに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`、`plugins/go/golang`）。発生源を求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ4 の「必要なケース」）。
 	//
 	// | `EntryStep` の `kind`（と `verb`） | 言う先（`Fakes` からの、フィールドの道） | 言うこと |
 	// |---|---|---|
@@ -1839,7 +1839,7 @@ type Requirements interface {
 	// - **`via`** の名前空間は、順に、その名前空間を通す出力の `Fakes`（フィールド `<M>`）へ進み、言う先の道の前に付く（`Store.Sessions.SessionByToken`）。
 	// - **Hozo が作れる**（`ThrowSource.Made`）のは、本体が、入れると言い（`EntrySource.why` が空）、`steps` のどれも、表で、言う先が見つかる発生源。
 	// - **言う先が見つからないのは**: `op` の名前空間を、本物で通している（「別の名前空間」）。`decorator` のシームが、この単位にない（そのデコレータを読むプラグインが、単位にない: Requirement.GO_REQ10（シーム））。`via` の先の出力が、`fakes.go` を持たない。作れない理由は、`ThrowSource.Why`（日本語の句）。
-	// - **口のメソッドの名前の、発生源の部分**（`ThrowSource.Ident`）のオーナーは、plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 の「必要なケース」。
+	// - **口のメソッドの名前の、発生源の部分**（`ThrowSource.Ident`）のオーナーは、plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ4 の「必要なケース」。
 	// 指している設計: なし
 	GO_REQ13(t *testing.T)
 	// GO_REQ14 は、要求 hozo.gobase.Requirement.GO_REQ14: コメント。

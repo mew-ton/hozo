@@ -137,17 +137,17 @@ func TestKinds(t *testing.T) {
 // キーの辞書順（入れ子のテーブルも）、なければ {}。
 func TestNamespaceConfigJSON(t *testing.T) {
 	c := NamespaceConfig{Index: 5, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server/admin",
-		Transpilers:     []string{"go", "go-http"},
-		Options:         TranspilerOptions{"go-http": {"validate": true, "limits": map[string]any{"b": int64(2), "a": 1.5}}, "go": {}},
+		Transpilers:     []string{"go", "go-http-server"},
+		Options:         TranspilerOptions{"go-http-server": {"validate": true, "limits": map[string]any{"b": int64(2), "a": 1.5}}, "go": {}},
 		Seams:           map[string]string{"trace.span": "go-trace", "rate.limited": "go-ratelimit"},
-		LanguageOptions: TranspilerOptions{"go-http": {"fills": []any{"validate"}}}}
+		LanguageOptions: TranspilerOptions{"go-http-server": {"fills": []any{"validate"}}}}
 	b, err := Marshal(c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"index":5,"language":"go","base":"go","out":"gen/server","dir":"gen/server/admin","transpilers":["go","go-http"],` +
-		`"options":{"go":{},"go-http":{"limits":{"a":1.5,"b":2},"validate":true}},"seams":{"rate.limited":"go-ratelimit","trace.span":"go-trace"},` +
-		`"languageOptions":{"go-http":{"fills":["validate"]}}}`
+	want := `{"index":5,"language":"go","base":"go","out":"gen/server","dir":"gen/server/admin","transpilers":["go","go-http-server"],` +
+		`"options":{"go":{},"go-http-server":{"limits":{"a":1.5,"b":2},"validate":true}},"seams":{"rate.limited":"go-ratelimit","trace.span":"go-trace"},` +
+		`"languageOptions":{"go-http-server":{"fills":["validate"]}}}`
 	if string(b) != want {
 		t.Errorf("got  %s\nwant %s", b, want)
 	}
@@ -155,8 +155,8 @@ func TestNamespaceConfigJSON(t *testing.T) {
 	if err := Unmarshal(b, &back); err != nil {
 		t.Fatal(err)
 	}
-	if int(back.Index) != 5 || back.Base != "go" || back.Seams["rate.limited"] != "go-ratelimit" || back.Options["go-http"]["validate"] != true ||
-		len(back.LanguageOptions["go-http"]["fills"].([]any)) != 1 {
+	if int(back.Index) != 5 || back.Base != "go" || back.Seams["rate.limited"] != "go-ratelimit" || back.Options["go-http-server"]["validate"] != true ||
+		len(back.LanguageOptions["go-http-server"]["fills"].([]any)) != 1 {
 		t.Errorf("読み戻した値が違う: %+v", back)
 	}
 	empty, _ := Marshal(NamespaceConfig{})

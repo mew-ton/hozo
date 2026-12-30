@@ -1,0 +1,4 @@
+GOHTTP_REQ10		1 番目の [[emit]] の [emit.options.go-http-server] の maxBodyBytes の値 0 が、正の整数でない
+GOHTTP_REQ10		1 番目の [[emit]] の [emit.options.go-http-server] の validate の値 "yes" が、真偽値でない
+GOHTTP_REQ10		1 番目の [[emit]] の [emit.options.go-http-server] に、知らないキー strict がある（あるのは validate と maxBodyBytes）
+GOHTTP_REQ10		1 番目の [[emit]] の [emit.options.go-http-server] に、知らないキー timeout がある（あるのは validate と maxBodyBytes）

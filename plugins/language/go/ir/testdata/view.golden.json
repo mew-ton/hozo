@@ -80,7 +80,7 @@
         "dir": "gen/server",
         "transpilers": [
           "go",
-          "go-http"
+          "go-http-server"
         ],
         "options": {},
         "seams": {},
@@ -110,7 +110,7 @@
         "dir": "gen/server/admin",
         "transpilers": [
           "go",
-          "go-http"
+          "go-http-server"
         ],
         "options": {},
         "seams": {},

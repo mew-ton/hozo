@@ -218,7 +218,7 @@ impl ReadFindingsCases for Cases {
 
 impl EmitRequestCases for Cases {
     fn ok(&self) -> EmitRequestCase {
-        let sent = order("go", &[&["go", "go-http"]]).request;
+        let sent = order("go", &[&["go", "go-http-server"]]).request;
         EmitRequestCase {
             request: sent.clone(),
             then: then(move |got: &Got<String>| {
@@ -294,7 +294,7 @@ impl EmitFindingsCases for Cases {
     fn ok(&self) -> EmitFindingsCase {
         EmitFindingsCase {
             answer: Answer {
-                order: order("go", &[&["go", "go-http"]]),
+                order: order("go", &[&["go", "go-http-server"]]),
                 response: EmitResponse {
                     outputs: vec![OutputResult {
                         results: vec![
@@ -307,7 +307,13 @@ impl EmitFindingsCases for Cases {
             files: files(),
             then: is(vec![
                 diagnostic(Severity::Warning, "GO_REQ1", "a", None, None),
-                diagnostic(Severity::Warning, "PLG_REQ4", "go-http: b", None, None),
+                diagnostic(
+                    Severity::Warning,
+                    "PLG_REQ4",
+                    "go-http-server: b",
+                    None,
+                    None,
+                ),
             ]),
         }
     }

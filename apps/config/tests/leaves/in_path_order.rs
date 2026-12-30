@@ -60,12 +60,15 @@ impl TranspilerNamesCases for Cases {
     fn ok(&self) -> TranspilerNamesCase {
         TranspilerNamesCase {
             units: vec![
-                unit(1, &["go", "go-http"]),
+                unit(1, &["go", "go-http-server"]),
                 unit(2, &[]),
                 unit(3, &["rust", "go"]),
             ],
             then: then(|got: &Got<Vec<String>>| {
-                assert_eq!(*value(got), strings(&["go", "go-http", "rust", "go"]));
+                assert_eq!(
+                    *value(got),
+                    strings(&["go", "go-http-server", "rust", "go"])
+                );
             }),
         }
     }
@@ -74,7 +77,10 @@ impl TranspilerNamesCases for Cases {
 impl StrayOptionsCases for Cases {
     fn ok(&self) -> StrayOptionsCase {
         StrayOptionsCase {
-            unit: optioned(&["go", "go-http"], &["go", "go-x", "go-http", "a"]),
+            unit: optioned(
+                &["go", "go-http-server"],
+                &["go", "go-x", "go-http-server", "a"],
+            ),
             then: then(|got: &Got<Vec<String>>| {
                 assert_eq!(*value(got), strings(&["a", "go-x"]));
             }),
@@ -85,8 +91,8 @@ impl StrayOptionsCases for Cases {
 impl IdleOptionsCases for Cases {
     fn ok(&self) -> IdleOptionsCase {
         IdleOptionsCase {
-            options: tables(&["go-http", "ts", "go", "rust"]),
-            units: vec![unit(1, &["go"]), unit(2, &["go-valid", "go-http"])],
+            options: tables(&["go-http-server", "ts", "go", "rust"]),
+            units: vec![unit(1, &["go"]), unit(2, &["go-valid", "go-http-server"])],
             then: then(|got: &Got<Vec<String>>| {
                 assert_eq!(*value(got), strings(&["rust", "ts"]));
             }),

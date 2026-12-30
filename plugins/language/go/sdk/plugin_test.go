@@ -217,9 +217,9 @@ func TestOptions(t *testing.T) {
 	}
 	t.Run("書かれたキーを読む", func(t *testing.T) {
 		o := opts{Prefix: "keep"}
-		unknown, err := Options(req("go-http", ir.TranspilerOptions{
-			"go-http": {"validate": true, "limits": map[string]any{"max": int64(3)}},
-			"go":      {"other": 1},
+		unknown, err := Options(req("go-http-server", ir.TranspilerOptions{
+			"go-http-server": {"validate": true, "limits": map[string]any{"max": int64(3)}},
+			"go":             {"other": 1},
 		}), &o)
 		if err != nil || len(unknown) != 0 {
 			t.Fatalf("unknown = %v, err = %v", unknown, err)
@@ -230,7 +230,7 @@ func TestOptions(t *testing.T) {
 	})
 	t.Run("書かれていなければそのまま", func(t *testing.T) {
 		o := opts{Validate: true, Prefix: "p"}
-		for _, r := range []*TranspileRequest{req("go-http", nil), req("go-http", ir.TranspilerOptions{"go": {"x": 1}}), {Transpiler: "go-http"}} {
+		for _, r := range []*TranspileRequest{req("go-http-server", nil), req("go-http-server", ir.TranspilerOptions{"go": {"x": 1}}), {Transpiler: "go-http-server"}} {
 			unknown, err := Options(r, &o)
 			if err != nil || len(unknown) != 0 || !o.Validate || o.Prefix != "p" {
 				t.Errorf("unknown = %v, err = %v, options = %+v", unknown, err, o)
@@ -239,7 +239,7 @@ func TestOptions(t *testing.T) {
 	})
 	t.Run("知らないキーは辞書順で返す", func(t *testing.T) {
 		var o opts
-		unknown, err := Options(req("go-http", ir.TranspilerOptions{"go-http": {"zeta": 1, "validate": true, "alpha": "x"}}), &o)
+		unknown, err := Options(req("go-http-server", ir.TranspilerOptions{"go-http-server": {"zeta": 1, "validate": true, "alpha": "x"}}), &o)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -249,7 +249,7 @@ func TestOptions(t *testing.T) {
 	})
 	t.Run("型の違う値は error", func(t *testing.T) {
 		var o opts
-		if _, err := Options(req("go-http", ir.TranspilerOptions{"go-http": {"validate": "yes"}}), &o); err == nil {
+		if _, err := Options(req("go-http-server", ir.TranspilerOptions{"go-http-server": {"validate": "yes"}}), &o); err == nil {
 			t.Error("want error")
 		}
 	})

@@ -723,7 +723,7 @@ Hozo は未公開の 0.x であり、バージョン間の互換性はまだ保�
 - **あるもの**:
   - コンパイラ `hozoc`（Rust 実装、`cli/` と `apps/*`）、カバレッジ照合（`hozoc coverage-analyze`）、言語サーバー（`hozoc lsp`）
   - WASM プラグイン群
-    - **Go 向け**: ベース `go`、アドオン `go-valid` / `go-sqlite` / `go-http` / `go-cli` / `go-design`
+    - **Go 向け**: ベース `go`、アドオン `go-valid` / `go-sqlite` / `go-http-server` / `go-cli` / `go-design`
     - **Rust 向け**: ベース `rust`、アドオン `rust-valid` / `rust-cli` / `rust-design`、ランタイム `hozo-runtime`
     - **語彙**: `language` / `valid` / `db` / `http` / `cli` / `design` / `browser` / `fs` / `ui` / `l10n`
 - **まだないもの**:

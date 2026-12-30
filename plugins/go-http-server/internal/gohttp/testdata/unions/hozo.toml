@@ -1,0 +1,17 @@
+# plugins/go-http-server の単体テストの入力（CONTRIBUTING.md「単体テスト」）: plugins/http/spec/http.hozo の Wire.HTTP_REQ3（union） と、
+# 「補助」の「union の読み書き」。
+
+[options.go]
+module = "example.com/app"
+
+# 1: 別の名前空間の model（union のアームにすると、包む型になる）
+[[emit]]
+namespace   = "shape"
+transpilers = ["go"]
+out         = "gen/shape"
+
+# 2: union を、本文、結果、例外の引数に持つ経路
+[[emit]]
+namespace   = "api"
+transpilers = ["go", "go-valid", "go-http-server"]
+out         = "gen/api"

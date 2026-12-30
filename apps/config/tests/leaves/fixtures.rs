@@ -202,11 +202,11 @@ pub(super) fn go() -> Manifest {
     plugin("go", &[], vec![transpiler("go", &[])])
 }
 
-pub(super) fn go_http() -> Manifest {
+pub(super) fn go_http_server() -> Manifest {
     plugin(
-        "go-http",
+        "go-http-server",
         &[],
-        vec![transpiler("go-http", &["go", "go-valid", "http"])],
+        vec![transpiler("go-http-server", &["go", "go-valid", "http"])],
     )
 }
 
@@ -219,7 +219,7 @@ pub(super) fn go_valid() -> Manifest {
 }
 
 pub(super) fn installed() -> Vec<Manifest> {
-    vec![http(), valid(), go(), go_http(), go_valid()]
+    vec![http(), valid(), go(), go_http_server(), go_valid()]
 }
 
 /// プラグインの名前。返った順。

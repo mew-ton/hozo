@@ -1,0 +1,61 @@
+// 生成したコードが import する補助の設計（plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ2（出力）の「補助の設計」、決定 GOHTTP_ADR1）。名前空間 hozo.gohttp.runtime。
+// **設計の段**: まだ、単位の対象ではなく、コードにならない。go-http-server が今出す補助（plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」）のうち、request body の
+// 読み方だけを書いた。型は、出力先の言語の語彙を持たない（spec/requirements.hozo「型の仕組みは、出力先の語彙を持たない」）ので、Go の
+// *http.Request や []byte ではなく、値の形で書く。書けなかった所（バイト列の型、葉の形の重さ）: 未決: #739
+
+/** go-http-server が生成したハンドラが使う、request body の読み方 */
+namespace hozo.gohttp.runtime {
+  /** 届いた request body。読む前のもの */
+  model RawBody {
+    /** 送られてきた大きさ（バイト） */
+    size: int;
+    /** 中身の文字列 */
+    text: string;
+  }
+
+  /** request body の JSON のオブジェクト（キーから、値の JSON へ） */
+  export model BodyObject {
+    /** キーの並び */
+    keys: string[];
+  }
+
+  /** 本文の項目一つの、値の JSON */
+  export model ItemJSON {
+    /** 値の JSON の文字列 */
+    text: string;
+  }
+
+  /** request body が上限より大きい */
+  @http.badRequest(413, "body: too large")
+  exception TooLarge;
+  /** request body が JSON のオブジェクトとして読めない */
+  @http.badRequest(400, "body: invalid JSON")
+  exception InvalidJSON;
+  /** 必須の項目がない。place は header、query、body のどれか */
+  @http.badRequest(400, "{place} {name}: missing")
+  export exception Missing(place: string, name: string);
+
+  /** request body を、上限まで読み、JSON のオブジェクトにする */
+  fn readBody(body: RawBody, limit: int): BodyObject
+    throws TooLarge, InvalidJSON;
+
+  /** オブジェクトの、キー name の値。キーがないか、値が null なら、ない */
+  fn bodyItem(object: BodyObject, name: string): ItemJSON?;
+
+  /** 本文の項目が、送られたか */
+  classify Sent of ItemJSON? {
+    /** 送られた（null でない値がある） */
+    Present: ItemJSON? as ItemJSON;
+    /** 送られていない（キーがないか、値が null） */
+    Absent: ItemJSON? as else;
+  }
+
+  /** 必須の項目一つを読む（http.required）。送られていなければ Missing */
+  export fn readRequiredItem(object: BodyObject, name: string): ItemJSON {
+    val item = bodyItem(object, name);
+    return match (item by Sent) {
+      Present => item;
+      Absent => throw Missing("body", name);
+    }
+  }
+}

@@ -188,7 +188,7 @@ fn answered(stdout: &str) -> Asked {
 
 /// `emit` の応答が `stdout` のときの結果。出力は二つで、トランスパイラは、二つと一つ。
 fn built(stdout: &str) -> Asked {
-    let sent = order("go", &[&["go", "go-http"], &["go"]]);
+    let sent = order("go", &[&["go", "go-http-server"], &["go"]]);
     ask(
         &[],
         &program(vec![]),

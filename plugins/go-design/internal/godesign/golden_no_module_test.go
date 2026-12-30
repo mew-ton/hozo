@@ -109,7 +109,7 @@ func TestHandler(t *testing.T) {
 		t.Errorf("files=%d warnings=%v errors=%+v, want GODESIGN_REQ10", len(resp.Files), resp.Warnings, resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
-	if _, err := h.Emit(request(view, "go-http")); !errors.Is(err, sdk.ErrUnsupported) {
+	if _, err := h.Emit(request(view, "go-http-server")); !errors.Is(err, sdk.ErrUnsupported) {
 		t.Errorf("知らない transpiler の err = %v, want ErrUnsupported", err)
 	}
 	if _, err := h.Emit(&sdk.TranspileRequest{Transpiler: TranspilerName}); err == nil {

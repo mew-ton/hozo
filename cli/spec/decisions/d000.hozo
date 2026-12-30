@@ -129,7 +129,7 @@ namespace hozo.decisions.hozoc {
      * 二つ以上のトランスパイラが、同じパスのファイルを返したら、warning（`CFG_REQ1`）にして、続ける。見るのは、同じパスに
      * 書こうとしたことだけで、中身が同じかは、見ない。
      *
-     * @adr.context 一つの単位に、同じパスへ書くトランスパイラを並べる（`go`、`go-http`、`go-http2` のような構成）のは、
+     * @adr.context 一つの単位に、同じパスへ書くトランスパイラを並べる（`go`、`go-http-server`、`go-http2` のような構成）のは、
      *   利用者の設定の責任。前は、error で、終了コード 3（例外 `OutputConflict`）だった。
      * @adr.consequence 例外 `OutputConflict` と、終了コード 3 は、なくなる。
      * @adr.alternative error で止める: 利用者が選んだ構成を、hozoc が断る

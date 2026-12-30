@@ -9,7 +9,7 @@
   "gen/go/server/ratelimit.go",
   "gen/go/server/servertest/doc.go",
   "gen/go/server/servertest/fakes.go",
-  "gen/go/server/servertest/hozo-tests.go-http.json",
+  "gen/go/server/servertest/hozo-tests.go-http-server.json",
   "gen/go/server/servertest/hozo-tests.go.json",
   "gen/go/server/servertest/http.go",
   "gen/go/server/servertest/leaves.go",

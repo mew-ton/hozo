@@ -14,8 +14,8 @@ import (
 	pkgtype "example.com/shop-server/gen/go/type"
 )
 
-// このファイルは、HTTP の入口の、インテグレーションテスト（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）。
-// go-http が出した口（servertest.HTTPCases）を満たす型を書き、servertest.RunHTTP に渡す。流れの組み立て（にせものの上の、
+// このファイルは、HTTP の入口の、インテグレーションテスト（plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ4）。
+// go-http-server が出した口（servertest.HTTPCases）を満たす型を書き、servertest.RunHTTP に渡す。流れの組み立て（にせものの上の、
 // server と store の配線）、要求の組み立て、送ること、結果の見分け（ステータスと、本文の形）は、生成したコードが持つ。
 // ここに書くのは、入力の値と、流れの端が返す値（Given）と、足りない確かめ（Then）だけ。DB は、要らない。
 //
@@ -381,7 +381,7 @@ func (withoutBadRequest) OK() servertest.LoginHTTPCase { return servertest.Login
 // <入口を一つ欠いた型>)）は、コンパイルできないので、ここには書けない。代わりに、口が求めるメソッドを、リフレクションで確かめる:
 // HTTPCases は、@http.* の付いた op ごとに一つ。<Op>HTTPCases は、人か AI が書くケースごとに一つ（正常、op を呼ぶ前の失敗、
 // Hozo が作れない例外の出どころ）。Hozo が作れる出どころ（login の InvalidCredentials と LimitExceeded など）は、口にない。
-// コンパイルできないことそのものは、リポジトリの plugins/go-http の TestIncompleteHTTPCasesDoNotCompile が、確かめる。
+// コンパイルできないことそのものは、リポジトリの plugins/go-http-server の TestIncompleteHTTPCasesDoNotCompile が、確かめる。
 func TestIncompleteHTTPCasesAreRejected(t *testing.T) {
 	cases := reflect.TypeOf((*servertest.HTTPCases)(nil)).Elem()
 	methods := func(typ reflect.Type) []string {

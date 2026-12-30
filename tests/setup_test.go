@@ -143,7 +143,7 @@ func placeStandInPlugin(t testing.TB, dir, name, language string, requires []str
 
 // TestLoadManifest は、本物のマニフェストを読めることを確かめる: ここが読めないと、サンプルのテストは、落ちずに飛ぶ。
 func TestLoadManifest(t *testing.T) {
-	dir := filepath.Join(repoPlugins(t), "go-http")
+	dir := filepath.Join(repoPlugins(t), "go-http-server")
 	m, problems := loadManifest(filepath.Join(dir, manifestFile))
 	if len(problems) > 0 {
 		t.Fatalf("problems = %v", problems)
@@ -151,7 +151,7 @@ func TestLoadManifest(t *testing.T) {
 	if want := filepath.Join(dir, standInWasm); m.Wasm != want {
 		t.Errorf("Wasm = %q、want %q", m.Wasm, want)
 	}
-	if len(m.Transpilers) != 1 || m.Transpilers[0] != (manifestTranspiler{Name: "go-http", Language: "go"}) {
+	if len(m.Transpilers) != 1 || m.Transpilers[0] != (manifestTranspiler{Name: "go-http-server", Language: "go"}) {
 		t.Errorf("Transpilers = %+v", m.Transpilers)
 	}
 }
