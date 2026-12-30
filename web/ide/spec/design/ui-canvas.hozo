@@ -1,15 +1,15 @@
 // Web IDE の画面仕様とユーザーアクション配線（`plugins/ui` 語彙 決定 UI_ADR1〜UI_ADR3・大原則 5 条 決定 REPO_ADR182・画面骨格＆デザインシステム 決定 WEBIDE_ADR25・配線 決定 WEBIDE_ADR26・例外対処 決定 WEBIDE_ADR28・提案採否 決定 WEBIDE_ADR29・MCP 単独連携 決定 WEBIDE_ADR30）。
 // 構成は「全面製図紙主役 ＋ 左上ブランドピル ＋ ドラッグ＆エッジ最小化可能なフローティングウィンドウ群（`.hozo` ファイル一覧・ミニマップ・インスペクタ・AI 提案一覧）＋ 画面下 3 構成コンテキストドック ＋ 右下 Undo/Redo＆ズーム（AI 提案時は直上に承諾／修正依頼／却下）＋ 表集中オーバーレイ ＋ 必要時フルブリード 2 面スプリット（AI 提案比較・2 図比較・例外設計表×配線図 D&D）」。AI チャット UI や中央コメントハブは内蔵せず、コメントは Figma 式のピン留めスレッドで扱う。
-// 汎用パーツ（Atoms / Molecules）は `hozo.ide.components`（`components.hozo`）に置き、本ファイルはそれらを `uses` で組み上げた画面固有の Organisms と UI 状態・描画シミュレーション・ユーザーアクションを定義する。
+// 汎用パーツ（Atoms / Molecules）は `design/components/`（`layout.hozo`・`icons.hozo`・`canvas.hozo`・`<作図種別>/*.hozo`）に置き、本ファイルはそれらを `uses` で組み上げた画面固有の Organisms と UI 状態・描画シミュレーション・ユーザーアクションを定義する。
 // 注: `@ui.component(uses: [...])`・`@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記する。
 
 /** Web IDE 自身のプラットフォーム非依存 UI 仕様と正常系配線（`plugins/ui`） */
 namespace hozo.ide.ui {
-  // ---- 画面固有 UI コンポーネント（Organisms：`hozo.ide.components` を `uses` で合成。決定 UI_ADR1・WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30） ----
+  // ---- 画面固有 UI コンポーネント（Organisms：`hozo.ide.components.*` を `uses` で合成。決定 UI_ADR1・WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30） ----
 
   /**
    * 全面自由製図紙（複数手法の図をネスト可能な名前空間枠・スイムレーン上へ枠なし並置するボードキャンバス）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.DraftingSurface, hozo.ide.components.NamespaceFrame, hozo.ide.components.SwimlaneFrame, hozo.ide.components.WiringNode, hozo.ide.components.UseCaseNode, hozo.ide.components.ActorNode, hozo.ide.components.SystemBoundaryFrame, hozo.ide.components.StickyNote, hozo.ide.components.BezierConnector, hozo.ide.components.CommentPin, hozo.ide.components.InlineDiagnosticCallout])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.DraftingSurface, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.canvas.Connector, hozo.ide.components.canvas.InlineDiagnosticCallout, hozo.ide.components.layout.CommentPin, hozo.ide.components.wiring.WiringNode, hozo.ide.components.wiring.WiringEdge, hozo.ide.components.swimlane.SwimlaneFrame, hozo.ide.components.swimlane.CrossBoundaryEdge, hozo.ide.components.usecase.ActorNode, hozo.ide.components.usecase.UseCaseNode, hozo.ide.components.usecase.SystemBoundaryFrame, hozo.ide.components.usecase.UseCaseRelationEdge, hozo.ide.components.eventstorming.StickyNote, hozo.ide.components.eventstorming.EventFlowEdge])`（未決: #396）
    */
   @ui.component
   ambient workspaceCanvas: ui.Semantic;
@@ -24,98 +24,98 @@ namespace hozo.ide.ui {
 
   /**
    * `.hozo` ファイル選択時に中央ステージへ切り替わるソースコードビューア。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.SourceCodeViewer])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SourceCodeViewer])`（未決: #396）
    */
   @ui.component
   ambient sourceViewerStage: ui.Semantic;
 
   /**
    * ソースビューアから製図ボードへ戻るボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ActionButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
   ambient returnToBoardButton: ui.Semantic;
 
   /**
    * 画面左上のブランドピル（蟻枘マーク・プロジェクト名・バージョン・記述／レビューの場切替。右上は余白を保つ）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.BrandHeaderPill])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BrandHeaderPill])`（未決: #396）
    */
   @ui.component
   ambient brandHeader: ui.Semantic;
 
   /**
    * 記述の場（`authoring`）へ切り替えるタブ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.SegmentedSwitch])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
    */
   @ui.component
   ambient authoringPlaceTab: ui.Semantic;
 
   /**
    * レビューの場（`review`）へ切り替えるタブ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.SegmentedSwitch])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
    */
   @ui.component
   ambient reviewPlaceTab: ui.Semantic;
 
   /**
    * 画面下中央の 3 構成コンテキストドック（左ウィング: 種別／建築トラスハーネス切替・選択/パン/付箋/Figma 式コメントツール、中央ハブ: `+` 図を追加＋AI 提案時 3 モード切替、右ウィング: 選択中の図専用スロット）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ContextDock])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ContextDock])`（未決: #396）
    */
   @ui.component
   ambient contextDock: ui.Semantic;
 
   /**
    * ノード見た目切替（種別アイコン／ロバストネス／建築トラスハーネス強度）スイッチ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.SegmentedSwitch])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
    */
   @ui.component
   ambient visualModeToggle: ui.Semantic;
 
   /**
    * Figma 式ピン留めコメントモード（`C`）へ切り替えるツールボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
    */
   @ui.component
   ambient commentToolButton: ui.Semantic;
 
   /**
    * AI サジェスト表示モード切替（`元の設計` / `提案の設計` / `比較`）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.SegmentedSwitch])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
    */
   @ui.component
   ambient suggestModeSwitch: ui.Semantic;
 
   /**
    * 画面右下の操作フッター（Undo / Redo・ズーム倍率コンテキストメニュー）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ZoomScaleFooter])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ZoomScaleFooter])`（未決: #396）
    */
   @ui.component
   ambient zoomFooter: ui.Semantic;
 
   /**
    * ドラッグ＆左端エッジ最小化可能な `.hozo` ファイル一覧フローティングウィンドウ（追加・削除・ソース表示起動）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.FloatingWindow, hozo.ide.components.TextInput, hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.TextInput, hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
   ambient fileTreeWindow: ui.Semantic;
 
   /**
    * `.hozo` ファイル一覧ウィンドウの開閉トグル（左端エッジボタン兼用）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
   ambient fileTreeToggleButton: ui.Semantic;
 
   /**
    * ドラッグ＆左下エッジ最小化可能なミニマップフローティングウィンドウ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.FloatingWindow])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow])`（未決: #396）
    */
   @ui.component
   ambient minimapWindow: ui.Semantic;
 
   /**
    * ミニマップウィンドウの開閉トグル（左下エッジボタン兼用）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
   ambient minimapToggleButton: ui.Semantic;
@@ -123,126 +123,126 @@ namespace hozo.ide.ui {
   /**
    * ドラッグ＆最小化可能な要素インスペクタフローティングウィンドウ。
    * `fn` 等のハーネス対象要素をフォーカスしたときは、最上段の一番最初に `HarnessStrengthHeader`（大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等の表記）を必ずセットで表示する。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.FloatingWindow, hozo.ide.components.HarnessStrengthHeader])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.HarnessStrengthHeader])`（未決: #396）
    */
   @ui.component
   ambient inspectorWindow: ui.Semantic;
 
   /**
    * インスペクタウィンドウを閉じるボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
   ambient closeInspectorButton: ui.Semantic;
 
   /**
    * ドラッグ＆最小化可能な保留中 AI 提案一覧フローティングウィンドウ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.FloatingWindow])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow])`（未決: #396）
    */
   @ui.component
   ambient proposalsWindow: ui.Semantic;
 
   /**
    * 保留中 AI 提案一覧からプレビュー・比較対象 1 件を選ぶ項目。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ActionButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
   ambient proposalListItem: ui.Semantic;
 
   /**
    * 保留中 AI 提案ウィンドウを開くボタン（件数表示付き）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton, hozo.ide.components.icons.SketchIcon])`（未決: #396）
    */
   @ui.component
   ambient openProposalsButton: ui.Semantic;
 
   /**
    * 保留中 AI 提案ウィンドウを閉じるボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
   ambient closeProposalsButton: ui.Semantic;
 
   /**
    * キャンバス／要素上の Figma 式ピン留めコメントスレッドポップオーバー（提案全体および特定ノード向けレビューコメント）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.CommentThreadPopover])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.CommentThreadPopover])`（未決: #396）
    */
   @ui.component
   ambient commentPopover: ui.Semantic;
 
   /**
    * ピン留めコメントスレッドへレビューコメントを送信するボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ActionButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
   ambient addProposalCommentButton: ui.Semantic;
 
   /**
    * AI サジェスト比較時に画面右下（`zoomFooter` 直上）へ表示する提案確定バー（承諾／修正依頼／却下の 3 択）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ProposalDecisionFooter])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ProposalDecisionFooter])`（未決: #396）
    */
   @ui.component
   ambient proposalDecisionBar: ui.Semantic;
 
   /**
    * AI 下描きをコメント付きで墨入れ承諾するボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ActionButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton, hozo.ide.components.icons.InkCommitIcon])`（未決: #396）
    */
   @ui.component
   ambient acceptProposalButton: ui.Semantic;
 
   /**
    * AI 下描きの修正を依頼するボタン（決定 WEBIDE_ADR29）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ActionButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton, hozo.ide.components.icons.RevisionRequestIcon])`（未決: #396）
    */
   @ui.component
   ambient requestRevisionButton: ui.Semantic;
 
   /**
    * AI 下描きをコメント付きで却下するボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ActionButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
   ambient rejectProposalButton: ui.Semantic;
 
   /**
    * 表編集用の集中オーバーレイ（状態遷移表・DMN 決定表・IFML 意味要素／表示出し分け表）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.TableSheetOverlay])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.TableSheetOverlay])`（未決: #396）
    */
   @ui.component
   ambient tableSheetOverlay: ui.Semantic;
 
   /**
    * 表編集オーバーレイを閉じるボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
   ambient closeTableSheetButton: ui.Semantic;
 
   /**
    * 無限製図紙そのものを左右フルブリードで 2 分割する比較・連携ビューポート（AI 提案の `比較` モード・2 図比較・例外設計表×配線図 D&D）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.FullBleedSplitViewport])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FullBleedSplitViewport])`（未決: #396）
    */
   @ui.component
   ambient fullBleedSplitViewport: ui.Semantic;
 
   /**
    * フルブリード 2 面スプリットを解除して単面製図紙へ戻すボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.IconButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
   ambient closeSplitButton: ui.Semantic;
 
   /**
    * 書き戻し競合・オフライン・構文エラー案内バナー。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.NoticeBanner, hozo.ide.components.ActionButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NoticeBanner, hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
   ambient conflictBanner: ui.Semantic;
 
   /**
    * 最新ワークスペースを再読み込みするボタン。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.ActionButton])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
   ambient reloadWorkspaceButton: ui.Semantic;

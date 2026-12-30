@@ -1,0 +1,33 @@
+// UML ユースケース図用の UI コンポーネント（Molecules：`canvas.IconNode` と個別アイコンを `uses` して構成。決定 WEBIDE_ADR6・WEBIDE_ADR19・WEBIDE_ADR25）。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** UML ユースケース図用の作図コンポーネント */
+namespace hozo.ide.components.usecase {
+  /**
+   * アクターノード（人間・ボット・AI アクターのアイコン＋ラベル）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.HumanIcon, hozo.ide.components.icons.BotIcon, hozo.ide.components.icons.AiIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ActorNode: ui.Semantic;
+
+  /**
+   * UML ユースケース楕円ノード（通常・読取・エラー・AI 下描き表現対応）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.UseCaseIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient UseCaseNode: ui.Semantic;
+
+  /**
+   * システム境界フレーム（内部見出し区画を持つ矩形境界枠）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.MoveHandle, hozo.ide.components.canvas.ResizeController, hozo.ide.components.icons.BoundaryBoxIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient SystemBoundaryFrame: ui.Semantic;
+
+  /**
+   * アクターとユースケース、またはユースケース間の関連線（`include` / `extend` 含む）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
+   */
+  @ui.component
+  export ambient UseCaseRelationEdge: ui.Semantic;
+}

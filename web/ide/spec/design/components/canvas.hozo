@@ -1,0 +1,88 @@
+// Web IDE 作図共通の基底 UI コンポーネントカタログ（Atoms / Molecules：`export ambient` ＋ `@ui.component`、決定 UI_ADR1・REPO_ADR182・WEBIDE_ADR18・WEBIDE_ADR25）。
+// 全作図種別で共有する製図紙・操作ハンドル・コネクター・ノード基底・名前空間枠・表マトリクス骨格を定義する。
+// 個別の作図種別パーツは `components/<作図種別>/` 配下で本ファイルの基底パーツを `uses` して組み立てる。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、Molecules の合成構成は doc コメントへ明記する。
+
+/** Web IDE 作図共通の基底 UI コンポーネント（Atoms / Molecules） */
+namespace hozo.ide.components.canvas {
+  // ---- Atoms（作図の最小葉パーツ） ----
+
+  /** 無限・自由製図紙の背景キャンバス面（方眼グリッド・パン／ズーム・範囲選択マーキー） */
+  @ui.component
+  export ambient DraftingSurface: ui.Semantic;
+
+  /** 枠・タブ・ノードを製図紙上でドラッグ移動するための移動ハンドラ */
+  @ui.component
+  export ambient MoveHandle: ui.Semantic;
+
+  /** 枠・ノードの四隅および辺をドラッグして寸法調整するためのリサイズコントローラー */
+  @ui.component
+  export ambient ResizeController: ui.Semantic;
+
+  /**
+   * 3 次ベジエ曲線の描画線（Atom）。
+   * 中央制御点を持たず、線種（`solid` / `dashed` / `dotted`）・6 複合意味ロール（`base` / `primary` / `accent` / `proposal` / `warning` / `error`）・始端／終端キャップ（`dot` / `hollow-dot` / `diamond` / `arrow` / `open-arrow` / `crowsfoot`）を担う。
+   */
+  @ui.component
+  export ambient BezierCurve: ui.Semantic;
+
+  /**
+   * 対象と対象の両端を接続し付け替えるための線コネクター機構（Atom：始端・終端の接続先追従とドラッグハンドル表示有無 `show` / `hide`）。
+   */
+  @ui.component
+  export ambient LineConnector: ui.Semantic;
+
+  /**
+   * キャンバス上の 1 設計要素を表す基底ノード枠（Atom：座標・選択フォーカス・状態ロール・接続点の器）。
+   * アイコン付きノード（`IconNode`）がこれをラップし、各作図種別のノードが `IconNode` を利用する。
+   */
+  @ui.component
+  export ambient NodeBase: ui.Semantic;
+
+  /** 診断エラー・警告を図上へ直接示すインラインコールアウト吹き出し（右上の全体警告欄ではなく図上・ファイル単位へ配置） */
+  @ui.component
+  export ambient InlineDiagnosticCallout: ui.Semantic;
+
+  /** 表手法（状態遷移表・DMN・IFML・例外設計表）の編集可能セル */
+  @ui.component
+  export ambient MatrixCell: ui.Semantic;
+
+  // ---- Molecules（Atoms を `uses` で合成する作図共通パーツ） ----
+
+  /**
+   * 作図共通コネクター（`BezierCurve` と `LineConnector` を合成した Molecule）。
+   * 合成構成: `@ui.component(uses: [BezierCurve, LineConnector])`（未決: #396）
+   */
+  @ui.component
+  export ambient Connector: ui.Semantic;
+
+  /**
+   * 基底ノード（`NodeBase`）をラップし、統一製図アイコンまたは建築トラスハーネス強度アイコン・ラベル・移動操作・インライン診断・コメントピンを載せるアイコンノード骨格。
+   * ワイヤリングノード・アクターノード・ユースケースノード等の各作図ノードは本コンポーネントを `uses` して具体化する。
+   * 合成構成: `@ui.component(uses: [NodeBase, MoveHandle, InlineDiagnosticCallout, hozo.ide.components.layout.CommentPin, hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient IconNode: ui.Semantic;
+
+  /**
+   * 名前空間フレーム（Figma 風タブ付き・角丸なし・透過背景・ネスト可能・範囲マーキー対応）。
+   * 同一ネームスペース枠の中に複数手法の図を枠なし・非ネストで並置できる。
+   * 合成構成: `@ui.component(uses: [MoveHandle, ResizeController, hozo.ide.components.icons.NamespaceIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient NamespaceFrame: ui.Semantic;
+
+  /**
+   * 4 つの表手法（状態遷移表・DMN・IFML・例外設計表）で共通利用する編集可能マトリクス骨格（例外設計表の行 D&D 対応）。
+   * 合成構成: `@ui.component(uses: [MatrixCell])`（未決: #396）
+   */
+  @ui.component
+  export ambient EditableMatrix: ui.Semantic;
+
+  /**
+   * ノードから呼び出す表編集用の集中オーバーレイ。
+   * 合成構成: `@ui.component(uses: [EditableMatrix, hozo.ide.components.layout.IconButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient TableSheetOverlay: ui.Semantic;
+}

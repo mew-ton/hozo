@@ -1,0 +1,19 @@
+// イベントストーミング図用の UI コンポーネント（Molecules：`canvas.IconNode` と個別アイコンを `uses` して構成。決定 DESIGN_ADR31・WEBIDE_ADR2・WEBIDE_ADR25）。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** イベントストーミング図用の作図コンポーネント */
+namespace hozo.ide.components.eventstorming {
+  /**
+   * 付箋カード（Command / Domain Event / Policy / Hotspot およびボード上の自由メモ、色覚多様性対応の図形＋アイコン併用）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.ResizeController, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.ExceptionIcon, hozo.ide.components.icons.SketchIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient StickyNote: ui.Semantic;
+
+  /**
+   * イベントストーミング上の因果フロー接続線（Command → Event → Policy 等）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
+   */
+  @ui.component
+  export ambient EventFlowEdge: ui.Semantic;
+}

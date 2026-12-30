@@ -1,0 +1,117 @@
+// Web IDE レイアウトシステム用の UI コンポーネントカタログ（Atoms / Molecules：`export ambient` ＋ `@ui.component`、決定 UI_ADR1・REPO_ADR182・WEBIDE_ADR18・WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30）。
+// 作図そのもののパーツは `canvas.hozo` および `components/<作図種別>/` へ分離し、本ファイルは製図紙を取り巻く静かな道具 UI（ヘッダピル・フローティングウィンドウ・下部コンテキストドック・ズームフッター・提案確定バー・ソースビューア・コメントスレッド・ハーネス強度見出し・通知バナー）を定義する。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、Molecules の合成構成は doc コメントへ明記する。
+
+/** Web IDE レイアウトシステム用の UI コンポーネント（Atoms / Molecules） */
+namespace hozo.ide.components.layout {
+  // ---- Atoms（葉コンポーネント） ----
+
+  /** ラベル付き操作ボタン（墨入れ承諾・修正依頼・却下・再読み込み・ボードへ戻る等） */
+  @ui.component
+  export ambient ActionButton: ui.Semantic;
+
+  /** アイコン単独ボタン（閉じる・エッジ最小化・Undo/Redo・ツール切替・ズーム操作等） */
+  @ui.component
+  export ambient IconButton: ui.Semantic;
+
+  /** 排他切替セグメントスイッチ（記述／レビューの場、種別／建築トラスハーネス表示、AI 提案の元の設計／提案の設計／比較） */
+  @ui.component
+  export ambient SegmentedSwitch: ui.Semantic;
+
+  /** 単一行テキスト入力欄（新規 `.hozo` ファイル名・ボード検索等） */
+  @ui.component
+  export ambient TextInput: ui.Semantic;
+
+  /** 複数行テキスト入力欄（ピン留めコメント・修正依頼・採否時返答コメント入力） */
+  @ui.component
+  export ambient TextArea: ui.Semantic;
+
+  /** 通知・競合・オフライン・構文エラー案内用のバナー帯 */
+  @ui.component
+  export ambient NoticeBanner: ui.Semantic;
+
+  /** キャンバス上の任意位置または特定の設計要素へピン留めする Figma 式コメントマーカー */
+  @ui.component
+  export ambient CommentPin: ui.Semantic;
+
+  // ---- Molecules（`uses` で合成するレイアウト部品） ----
+
+  /**
+   * 画面左上のブランドピル（蟻枘マーク・プロジェクト名・バージョン・記述／レビューの場切替）。
+   * 画面右上は意図的に余白を保ち、静かな製図面を維持する。
+   * 合成構成: `@ui.component(uses: [SegmentedSwitch])`（未決: #396）
+   */
+  @ui.component
+  export ambient BrandHeaderPill: ui.Semantic;
+
+  /**
+   * ドラッグ移動と画面端エッジボタンへの最小化に対応した汎用フローティングウィンドウ骨格。
+   * `.hozo` ファイル一覧・ミニマップ・要素インスペクタ・保留中 AI 提案一覧の共通器として固定サイドバーを排する。
+   * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.canvas.MoveHandle])`（未決: #396）
+   */
+  @ui.component
+  export ambient FloatingWindow: ui.Semantic;
+
+  /**
+   * `.hozo` ファイル選択時に中央ステージへ切り替わるソースコードビューア（「ボードへ戻る」付き）。
+   * 合成構成: `@ui.component(uses: [ActionButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient SourceCodeViewer: ui.Semantic;
+
+  /**
+   * 中央 `+` ハブの直上に開く、ネームスペースおよび 14 手法のアイコン・グリッド図種別ピッカー。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.RequirementsIcon, hozo.ide.components.icons.ActorsIcon, hozo.ide.components.icons.DecisionsIcon, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.UmlUseCaseIcon, hozo.ide.components.icons.BusinessFlowIcon, hozo.ide.components.icons.C4Icon, hozo.ide.components.icons.TypeModelingIcon, hozo.ide.components.icons.ErIcon, hozo.ide.components.icons.StateTableIcon, hozo.ide.components.icons.DmnIcon, hozo.ide.components.icons.IfmlIcon, hozo.ide.components.icons.WiringIcon, hozo.ide.components.icons.ExceptionTableIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient DiagramPickerPopover: ui.Semantic;
+
+  /**
+   * 画面下中央の 3 構成コンテキストドック（枠を抑えた翼型レイアウト）。
+   * - 左ウィング: 表示モード切替（種別アイコン／建築トラスハーネス強度）・基本ツール（選択 `V` / パン `H` / 付箋 `S` / Figma 式コメント `C`）
+   * - 中央ハブ: `+` 図を追加ボタン（`DiagramPickerPopover` 起動）＋ AI 提案レビュー時は直上に 3 モード切替（`元の設計` / `提案の設計` / `比較`）
+   * - 右ウィング: 選択中の図種別に応じた専用コンテキスト操作スロット（図未選択時は非表示）
+   * 合成構成: `@ui.component(uses: [SegmentedSwitch, IconButton, DiagramPickerPopover, hozo.ide.components.icons.StandardInkIcon, hozo.ide.components.icons.HarnessLevelIcon, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ContextDock: ui.Semantic;
+
+  /**
+   * 画面右下の操作フッター（Undo / Redo ボタンおよびズーム倍率コンテキストメニュー：`100%` / `+` / `−` / `⌘0` / `⌘1`）。
+   * 合成構成: `@ui.component(uses: [IconButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient ZoomScaleFooter: ui.Semantic;
+
+  /**
+   * AI サジェスト比較時に画面右下（`ZoomScaleFooter` 直上）へ積まれる提案確定操作バー。
+   * 正本仕様（決定 WEBIDE_ADR29・WEBIDE_ADR30）に従い「承諾 / 修正依頼 / 却下」の 3 択と任意コメント入力を提供する。
+   * 合成構成: `@ui.component(uses: [ActionButton, TextArea, hozo.ide.components.icons.InkCommitIcon, hozo.ide.components.icons.RevisionRequestIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ProposalDecisionFooter: ui.Semantic;
+
+  /**
+   * ピン留めコメントの Figma 式スレッドポップオーバー（コメント一覧・新規追記・削除・要素ターゲット指定）。
+   * 合成構成: `@ui.component(uses: [CommentPin, TextArea, ActionButton, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient CommentThreadPopover: ui.Semantic;
+
+  /**
+   * 要素フォーカス時にインスペクタ最上段へ最初に表示するハーネス強度見出し。
+   * 大きな建築トラスアイコンと「ハーネスレベル: 最高（自動生成）」等の言語化表記を必ずセットで提示し、
+   * 凡例表を常駐させずにハーネス強度アイコンの意味を直感的に理解できるようにする（決定 WEBIDE_ADR18・WEBIDE_ADR25）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient HarnessStrengthHeader: ui.Semantic;
+
+  /**
+   * 無限製図紙そのものを左右フルブリードで 2 分割する比較・連携ビューポート。
+   * AI サジェストの `比較` モード（左: 元の設計 / 右: 提案の設計）、2 図比較、および例外設計表×配線図 D&D で共用する。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.DraftingSurface])`（未決: #396）
+   */
+  @ui.component
+  export ambient FullBleedSplitViewport: ui.Semantic;
+}

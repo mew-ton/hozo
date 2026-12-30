@@ -1,0 +1,19 @@
+// 境界スイムレーン／業務フロー図用の UI コンポーネント（Molecules：決定 WEBIDE_ADR7・WEBIDE_ADR25・WEBIDE_ADR27）。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** 境界スイムレーン・業務フロー図用の作図コンポーネント */
+namespace hozo.ide.components.swimlane {
+  /**
+   * 境界スイムレーン枠（名前空間境界・アクター／レーン仕切り・変更案／エラー表示付き）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.MoveHandle, hozo.ide.components.canvas.ResizeController, hozo.ide.components.icons.BusinessFlowIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient SwimlaneFrame: ui.Semantic;
+
+  /**
+   * スイムレーン境界を跨ぐ業務手順・配線コネクター。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
+   */
+  @ui.component
+  export ambient CrossBoundaryEdge: ui.Semantic;
+}

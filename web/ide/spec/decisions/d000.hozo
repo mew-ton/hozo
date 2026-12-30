@@ -435,12 +435,16 @@ namespace hozo.decisions.web_ide {
     WEBIDE_ADR24;
 
     /**
-     * Web IDE の画面骨格・デザインシステム・状態遷移・判断ルール（`components.hozo`・`statetables.hozo`・`decisions-rules.hozo`・`ui-canvas.hozo`）は、**全面製図紙主役＋ドラッグ＆エッジ最小化可能なフローティングウィンドウ群＋画面下 3 構成コンテキストドック＋表集中オーバーレイ＋必要時フルブリード 2 面スプリット**の画面構成を、**`brand/`（トークン＆統一アイコン）→ `hozo.ide.components`（Atoms / Molecules）→ `hozo.ide.ui`（Organisms）**の 3 層デザインシステムと `plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）で直接モデル化する。
+     * Web IDE の画面骨格・デザインシステム・状態遷移・判断ルール（`components/*`・`statetables.hozo`・`decisions-rules.hozo`・`ui-canvas.hozo`）は、**全面製図紙主役＋ドラッグ＆エッジ最小化可能なフローティングウィンドウ群＋画面下 3 構成コンテキストドック＋表集中オーバーレイ＋必要時フルブリード 2 面スプリット**の画面構成を、**`brand/`（トークン＆統一アイコン）→ `hozo.ide.components.*`（Atoms / Molecules）→ `hozo.ide.ui`（Organisms）**の 3 層デザインシステムと `plugins/ui` 語彙（決定 UI_ADR1〜UI_ADR3）で直接モデル化する。
      *
      * - **3 層デザインシステム構成（決定 REPO_ADR182・UI_ADR1）**:
      *   - **Layer 1〜2（`brand/`）**: 基本トークンに加え、6 複合意味ロール（`base` / `primary` / `accent` / `proposal` / `warning` / `error`）・作図共通規格 5 色パレット（`diagram-teal`〜`slate`）・24×24/1.5px 統一製図アイコン（建築トラス 4 段階ハーネス強度アイコン含む）を正本管理する。
-     *   - **Layer 3a（`hozo.ide.components`、`components.hozo`）**: 要件とプロトタイプから導いた再利用パーツ（`DraftingSurface`・`DraftingIcon`・`HarnessStrengthIcon`・`HarnessStrengthHeader`・`BezierConnector`〔中央ハンドルなし・両端ドラッグハンドル〕・`NamespaceFrame`〔ネスト可能・Figma 風タブ〕・`SwimlaneFrame`・`WiringNode`・`StickyNote`・`CommentPin`・`CommentThreadPopover`・`EditableMatrix`・`TableSheetOverlay`・`BrandHeaderPill`・`FloatingWindow`・`SourceCodeViewer`・`DiagramPickerPopover`・`ContextDock`・`ZoomScaleFooter`・`ProposalDecisionFooter`・`FullBleedSplitViewport` 等）を `export ambient`＋`@ui.component` で定義する。
-     *   - **Layer 3b（`hozo.ide.ui`、`ui-canvas.hozo`）**: `hozo.ide.components` を `uses` で組み上げた画面固有 Organisms と ViewModel・UI 状態・描画シミュレーションを定義する。
+     *   - **Layer 3a（`hozo.ide.components.*`、`design/components/` 配下）**: 役割別にファイルを分離し `export ambient`＋`@ui.component` で定義する。
+     *     - `icons.hozo`（`hozo.ide.components.icons`）: 全 58 点を引数を持たない個別アイコン Atom（`FnIcon`・`HarnessHighestIcon` 等）として定義。
+     *     - `layout.hozo`（`hozo.ide.components.layout`）: レイアウトシステム用パーツ（`ActionButton`・`IconButton`・`SegmentedSwitch`・`BrandHeaderPill`・`FloatingWindow`・`SourceCodeViewer`・`DiagramPickerPopover`・`ContextDock`・`ZoomScaleFooter`・`ProposalDecisionFooter`・`CommentThreadPopover`・`HarnessStrengthHeader`・`FullBleedSplitViewport` 等）。
+     *     - `canvas.hozo`（`hozo.ide.components.canvas`）: 全作図共通の基底パーツ（Atoms: `DraftingSurface`・`MoveHandle`・`ResizeController`・`BezierCurve`・`LineConnector`・`NodeBase`・`InlineDiagnosticCallout`・`MatrixCell`、Molecules: `Connector`〔`BezierCurve`＋`LineConnector`〕・`IconNode`〔`NodeBase` ラップ〕・`NamespaceFrame`〔`MoveHandle`＋`ResizeController`〕・`EditableMatrix`・`TableSheetOverlay`）。
+     *     - `<作図種別>/*.hozo`（`wiring/`・`swimlane/`・`usecase/`・`eventstorming/` 等）: `IconNode`・`Connector`・`MoveHandle`・`ResizeController` と個別アイコンを `uses` して具体化する作図種別パーツ（`WiringNode`・`ActorNode`・`UseCaseNode`・`SwimlaneFrame`・`StickyNote` 等）。
+     *   - **Layer 3b（`hozo.ide.ui`、`ui-canvas.hozo`）**: `hozo.ide.components.*` を `uses` で組み上げた画面固有 Organisms と ViewModel・UI 状態・描画シミュレーションを定義する。
      * - **画面シェル構成（決定 REPO_ADR182・WEBIDE_ADR1・WEBIDE_ADR21・WEBIDE_ADR30）**:
      *   - 常時の主役は全面の自由製図紙（複数手法を枠なし並置するボードキャンバス）とし、固定サイドバーの多段化は行わない。左上は `BrandHeaderPill`（記述／レビューの場切替含む）のみを置き、右上は余白を保って診断はファイル単位＆図上インラインへ出す。
      *   - `.hozo` ファイル一覧・ミニマップ・要素インスペクタ・保留中 AI 提案一覧は、ドラッグ移動と画面端エッジ最小化に対応した統一 `FloatingWindow` 体系へ揃え、`.hozo` ファイル選択時は中央ステージを `SourceCodeViewer`（「ボードへ戻る」付き）へ切り替える。要素フォーカス時のインスペクタ最上段には `HarnessStrengthHeader`（大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等の表記）を必ず先頭表示する（決定 WEBIDE_ADR18）。
