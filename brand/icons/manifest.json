@@ -1,0 +1,506 @@
+{
+  "version": "1.2",
+  "viewBox": 24,
+  "padding": 2,
+  "strokeWidth": 1.5,
+  "categories": [
+    {
+      "id": "core",
+      "title": "Hozo コア言語要素"
+    },
+    {
+      "id": "wire",
+      "title": "配線制御・異常系"
+    },
+    {
+      "id": "classic",
+      "title": "UML / ICONIX / ER"
+    },
+    {
+      "id": "method",
+      "title": "14の設計手法"
+    },
+    {
+      "id": "review",
+      "title": "レビュー・切替"
+    },
+    {
+      "id": "collab",
+      "title": "人と AI の協働"
+    },
+    {
+      "id": "workspace",
+      "title": "ボード固有操作"
+    },
+    {
+      "id": "harness",
+      "title": "ハーネス強度（建築トラス 4 段階）"
+    }
+  ],
+  "icons": [
+    {
+      "id": "namespace",
+      "category": "core",
+      "label": "namespace（境界）",
+      "note": "四隅に製図トンボ／仕口角を持つ開いた囲み枠",
+      "tone": "ink",
+      "file": "namespace.svg"
+    },
+    {
+      "id": "model",
+      "category": "core",
+      "label": "model（構造型）",
+      "note": "ヘッダ線＋内部罫線がある建築図面ブロック",
+      "tone": "ink",
+      "file": "model.svg"
+    },
+    {
+      "id": "scalar",
+      "category": "core",
+      "label": "scalar（値型）",
+      "note": "面取り八角枠の中に小さな核点と寸法線",
+      "tone": "ink",
+      "file": "scalar.svg"
+    },
+    {
+      "id": "union",
+      "category": "core",
+      "label": "union（直和型）",
+      "note": "1本の幹から3つの独立小枠へ分かれる排他分岐",
+      "tone": "ink",
+      "file": "union.svg"
+    },
+    {
+      "id": "classify",
+      "category": "core",
+      "label": "classify（閉じた分類）",
+      "note": "1枠を隙間なく仕切る閉集合の区画線",
+      "tone": "ink",
+      "file": "classify.svg"
+    },
+    {
+      "id": "state",
+      "category": "core",
+      "label": "state（記憶・状態）",
+      "note": "建築製図線画のシンプルな円筒／記憶層",
+      "tone": "ink",
+      "file": "state.svg"
+    },
+    {
+      "id": "fn",
+      "category": "core",
+      "label": "fn（配線／処理関数）",
+      "note": "六角ノード＋貫通矢印（v1.0 仕様）",
+      "tone": "ink",
+      "file": "fn.svg"
+    },
+    {
+      "id": "read",
+      "category": "core",
+      "label": "read fn（純粋読取）",
+      "note": "右の境界線から左へ値を取り込む矢印（effect の対称形）",
+      "tone": "read",
+      "file": "read.svg"
+    },
+    {
+      "id": "effect",
+      "category": "core",
+      "label": "effect fn（副作用）",
+      "note": "境界縦線を越えて外へ作用する矢印（v1.0 仕様）",
+      "tone": "accent",
+      "file": "effect.svg"
+    },
+    {
+      "id": "exception",
+      "category": "core",
+      "label": "exception（想定例外）",
+      "note": "鋭角な菱形＋製図の破断警告",
+      "tone": "error",
+      "file": "exception.svg"
+    },
+    {
+      "id": "decorator",
+      "category": "core",
+      "label": "decorator / @",
+      "note": "対象を挟む幾何学 @ クリップ",
+      "tone": "ink",
+      "file": "decorator.svg"
+    },
+    {
+      "id": "match",
+      "category": "wire",
+      "label": "match（網羅分岐）",
+      "note": "菱形から複数ルートへ分かれる幾何学的分岐",
+      "tone": "ink",
+      "file": "match.svg"
+    },
+    {
+      "id": "for",
+      "category": "wire",
+      "label": "for（繰り返し）",
+      "note": "2px 余白内に収めた製図風の閉ループ矢印",
+      "tone": "ink",
+      "file": "for.svg"
+    },
+    {
+      "id": "disjoint",
+      "category": "wire",
+      "label": "disjoint（並行・独立）",
+      "note": "平行2本バー＋並列2経路",
+      "tone": "ink",
+      "file": "disjoint.svg"
+    },
+    {
+      "id": "try-catch",
+      "category": "wire",
+      "label": "try-catch（個別捕捉）",
+      "note": "上部の例外菱形を下から U 字受け皿で捕捉・迂回",
+      "tone": "ink",
+      "file": "try-catch.svg"
+    },
+    {
+      "id": "throw",
+      "category": "wire",
+      "label": "throw（例外送出）",
+      "note": "例外菱形から斜め上へ突き抜ける送出矢印",
+      "tone": "error",
+      "file": "throw.svg"
+    },
+    {
+      "id": "call-decorator",
+      "category": "wire",
+      "label": "呼び出し式デコレータ",
+      "note": "呼び出し矢印の上に乗る @ デコレータ（矢印を下げて @ の視認性を確保）",
+      "tone": "ink",
+      "file": "call-decorator.svg"
+    },
+    {
+      "id": "boundary-split",
+      "category": "wire",
+      "label": "境界分割（split）",
+      "note": "中央の縦破線を跨いで前後2ブロックが繋がる",
+      "tone": "ink",
+      "file": "boundary-split.svg"
+    },
+    {
+      "id": "human",
+      "category": "classic",
+      "label": "人間アクター",
+      "note": "幾何学線画へ洗練した UML スティックマン",
+      "tone": "ink",
+      "file": "human.svg"
+    },
+    {
+      "id": "bot",
+      "category": "classic",
+      "label": "ボットアクター",
+      "note": "機械的パルスを刻むシステム記号",
+      "tone": "ink",
+      "file": "bot.svg"
+    },
+    {
+      "id": "ai",
+      "category": "classic",
+      "label": "AI アクター",
+      "note": "独立シルエットの幾何学4点星＋衛星ノード",
+      "tone": "proposal",
+      "file": "ai.svg"
+    },
+    {
+      "id": "usecase",
+      "category": "classic",
+      "label": "UML ユースケース",
+      "note": "建築製図線幅の横長楕円",
+      "tone": "ink",
+      "file": "usecase.svg"
+    },
+    {
+      "id": "boundary-box",
+      "category": "classic",
+      "label": "システム境界",
+      "note": "内部見出し区画を持つ矩形境界枠（フォルダ誤認防止）",
+      "tone": "ink",
+      "file": "boundary-box.svg"
+    },
+    {
+      "id": "boundary",
+      "category": "classic",
+      "label": "ICONIX バウンダリ",
+      "note": "伝統的な |—○ を 1.5px 均等線幅で精密化",
+      "tone": "ink",
+      "file": "boundary.svg"
+    },
+    {
+      "id": "control",
+      "category": "classic",
+      "label": "ICONIX コントロール",
+      "note": "伝統的な上向き循環矢印付きの円",
+      "tone": "ink",
+      "file": "control.svg"
+    },
+    {
+      "id": "entity",
+      "category": "classic",
+      "label": "ICONIX エンティティ",
+      "note": "円の下端が底辺バーに直接接する伝統的記号",
+      "tone": "ink",
+      "file": "entity.svg"
+    },
+    {
+      "id": "crowsfoot",
+      "category": "classic",
+      "label": "ER 多重度（1:N）",
+      "note": "左に縦棒 |、右に3本分岐（カラスの足）",
+      "tone": "ink",
+      "file": "crowsfoot.svg"
+    },
+    {
+      "id": "requirements",
+      "category": "method",
+      "label": "要件 (Requirements)",
+      "note": "箇条リスト＋約定チェックマーク",
+      "tone": "ink",
+      "file": "requirements.svg"
+    },
+    {
+      "id": "actors",
+      "category": "method",
+      "label": "アクター (Actors)",
+      "note": "間隔を確保した人間アクター＋簡素なボット核ノード",
+      "tone": "ink",
+      "file": "actors.svg"
+    },
+    {
+      "id": "decisions",
+      "category": "method",
+      "label": "ADR（決定記録）",
+      "note": "文書＋明快な確定チェックマーク",
+      "tone": "ink",
+      "file": "decisions.svg"
+    },
+    {
+      "id": "eventstorming",
+      "category": "method",
+      "label": "イベントストーミング",
+      "note": "時間軸矢印の上に並ぶ3枚の付箋",
+      "tone": "accent",
+      "file": "eventstorming.svg"
+    },
+    {
+      "id": "uml-usecase",
+      "category": "method",
+      "label": "UML ユースケース図",
+      "note": "余白を確保したアクター・境界枠・楕円の構成",
+      "tone": "ink",
+      "file": "uml-usecase.svg"
+    },
+    {
+      "id": "businessflow",
+      "category": "method",
+      "label": "業務フロー / スイムレーン",
+      "note": "横レーン仕切りをまたぐ手順矢印",
+      "tone": "ink",
+      "file": "businessflow.svg"
+    },
+    {
+      "id": "c4",
+      "category": "method",
+      "label": "C4 モデル",
+      "note": "入れ子の外側システム枠＋内側コンテナ箱",
+      "tone": "ink",
+      "file": "c4.svg"
+    },
+    {
+      "id": "type-modeling",
+      "category": "method",
+      "label": "Hozo 型モデリング図",
+      "note": "参照線で結ばれた2つの model ブロック",
+      "tone": "ink",
+      "file": "type-modeling.svg"
+    },
+    {
+      "id": "er",
+      "category": "method",
+      "label": "ER 図",
+      "note": "カラスの足（1:N）で結ばれた2テーブル箱",
+      "tone": "ink",
+      "file": "er.svg"
+    },
+    {
+      "id": "statetable",
+      "category": "method",
+      "label": "状態遷移表",
+      "note": "状態丸の遷移矢印＋背後の表グリッド",
+      "tone": "ink",
+      "file": "statetable.svg"
+    },
+    {
+      "id": "dmn",
+      "category": "method",
+      "label": "DMN 決定表 / DRD",
+      "note": "条件列と結論列を太線で区切った決定表",
+      "tone": "ink",
+      "file": "dmn.svg"
+    },
+    {
+      "id": "ifml",
+      "category": "method",
+      "label": "IFML UI フロー",
+      "note": "入れ子画面枠（親＋子モーダル）と遷移矢印",
+      "tone": "ink",
+      "file": "ifml.svg"
+    },
+    {
+      "id": "wiring",
+      "category": "method",
+      "label": "Hozo ワイヤリング図",
+      "note": "ポート付き関数ノード群が配線で連なる図",
+      "tone": "accent",
+      "file": "wiring.svg"
+    },
+    {
+      "id": "exception-table",
+      "category": "method",
+      "label": "Hozo 例外設計表",
+      "note": "例外菱形＋3列グリッド",
+      "tone": "error",
+      "file": "exception-table.svg"
+    },
+    {
+      "id": "read-effect",
+      "category": "review",
+      "label": "Read/Effect 表",
+      "note": "名前空間グリッド内の入出小矢印",
+      "tone": "read",
+      "file": "read-effect.svg"
+    },
+    {
+      "id": "sequence",
+      "category": "review",
+      "label": "シーケンス図",
+      "note": "2本の縦破線ライフラインを往復するメッセージ矢印",
+      "tone": "ink",
+      "file": "sequence.svg"
+    },
+    {
+      "id": "activity",
+      "category": "review",
+      "label": "アクティビティ図",
+      "note": "開始点→処理箱→分岐菱形の縦フロー",
+      "tone": "ink",
+      "file": "activity.svg"
+    },
+    {
+      "id": "branch-inference",
+      "category": "review",
+      "label": "分類逆算表",
+      "note": "分岐配線から表へ逆算変換する矢印＋グリッド",
+      "tone": "ink",
+      "file": "branch-inference.svg"
+    },
+    {
+      "id": "standard-ink",
+      "category": "review",
+      "label": "通常表示切替（墨入れ）",
+      "note": "実線枠内の標準関数記号",
+      "tone": "ink",
+      "file": "standard-ink.svg"
+    },
+    {
+      "id": "harness-level",
+      "category": "review",
+      "label": "ハーネス強度切替（建築トラス）",
+      "note": "構造トラスの筋交い枠（ハーネス強度モード切替トグル）",
+      "tone": "read",
+      "file": "harness-level.svg"
+    },
+    {
+      "id": "sketch",
+      "category": "collab",
+      "label": "AI 下描き（Proposal）",
+      "note": "破線アウトラインの製図ノード",
+      "tone": "proposal",
+      "file": "sketch.svg"
+    },
+    {
+      "id": "ink-commit",
+      "category": "collab",
+      "label": "墨入れ採択（Accept）",
+      "note": "左半分の破線が右半分の実線へ確定する印",
+      "tone": "ink",
+      "file": "ink-commit.svg"
+    },
+    {
+      "id": "revision-request",
+      "category": "collab",
+      "label": "修正依頼（Request Revision）",
+      "note": "破線カードから戻し矢印が出る修正依頼アイコン（単一案レビュー）",
+      "tone": "proposal",
+      "file": "revision-request.svg"
+    },
+    {
+      "id": "comment-pin",
+      "category": "collab",
+      "label": "ピン留めコメント（Comment Pin）",
+      "note": "図上・要素上に置く Figma 式コメントピン",
+      "tone": "ink",
+      "file": "comment-pin.svg"
+    },
+    {
+      "id": "split-dnd",
+      "category": "workspace",
+      "label": "2面スプリット D&D",
+      "note": "左表行から右キャンバスへ伸びる破線矢印",
+      "tone": "ink",
+      "file": "split-dnd.svg"
+    },
+    {
+      "id": "compare",
+      "category": "workspace",
+      "label": "2図比較 / 2版差分",
+      "note": "左右の図面＋中央の差分記号",
+      "tone": "ink",
+      "file": "compare.svg"
+    },
+    {
+      "id": "unplaced",
+      "category": "workspace",
+      "label": "ボード外要素",
+      "note": "破線ボード枠の外側に浮いている実体ノード",
+      "tone": "ink",
+      "file": "unplaced.svg"
+    },
+    {
+      "id": "harness-highest",
+      "category": "harness",
+      "label": "ハーネスレベル: 最高（自動生成）",
+      "note": "二重枠＋クロス筋交い（×）の建築トラス（完全自動生成）",
+      "tone": "harness-4",
+      "file": "harness-highest.svg"
+    },
+    {
+      "id": "harness-high",
+      "category": "harness",
+      "label": "ハーネスレベル: 高い（テスト契約）",
+      "note": "実線枠＋片筋交い（／）＋隅点の建築トラス（テスト契約で保証）",
+      "tone": "harness-3",
+      "file": "harness-high.svg"
+    },
+    {
+      "id": "harness-low",
+      "category": "harness",
+      "label": "ハーネスレベル: 低い（スケルトン）",
+      "note": "実線外枠のみ・中空の建築トラス（型枠のみ・手書き責任あり）",
+      "tone": "harness-2",
+      "file": "harness-low.svg"
+    },
+    {
+      "id": "harness-lowest",
+      "category": "harness",
+      "label": "ハーネスレベル: 最低（注記のみ）",
+      "note": "破線外枠の建築トラス（機械的歯止めなし・注記のみ）",
+      "tone": "harness-1",
+      "file": "harness-lowest.svg"
+    }
+  ]
+}

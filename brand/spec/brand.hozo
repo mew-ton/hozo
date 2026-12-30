@@ -47,9 +47,34 @@ namespace hozo.brand.visual {
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
   state tokensCss: single<BrandFile>;
 
+  /** 統一製図アイコン規格（24×24 / 1.5px stroke）の目録（`icons/manifest.json`） */
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  export model IconManifest {
+    /** 規格バージョン */
+    version: string;
+    /** 標準 viewBox 寸法（24） */
+    viewBox: int;
+    /** 標準線幅（1.5） */
+    strokeWidth: float;
+    /** アイコン定義一覧 */
+    icons: unknown;
+  }
+
   /** 暫定シンボル SVG アセット群 */
   @fs.globs(["assets/*.svg"])
   @spec.follows(hozo.brand.VisualDirection.SymbolMark)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
   state symbolAssets: list<BrandFile>;
+
+  /** 統一製図アイコン目録（`icons/manifest.json`） */
+  @fs.file("icons/manifest.json", format: "json")
+  @spec.follows(hozo.brand.VisualDirection.DraftingIconography)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  state draftingIconManifest: single<IconManifest>;
+
+  /** 統一製図アイコン SVG アセット群（Hozo コア・14 手法・建築トラス 4 段階ハーネス強度アイコン等） */
+  @fs.globs(["icons/*.svg"])
+  @spec.follows(hozo.brand.VisualDirection.DraftingIconography)
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+  state draftingIconAssets: list<BrandFile>;
 }

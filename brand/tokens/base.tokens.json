@@ -54,7 +54,35 @@
       },
       "proposal": {
         "$value": "dashed",
-        "$description": "AI による未承認提案（下描き）"
+        "$description": "AI による未承認提案（下描き）および診断エラー強調"
+      },
+      "warning": {
+        "$value": "dotted",
+        "$description": "注意・未接続・補助参照"
+      }
+    },
+    "icon": {
+      "$description": "統一製図アイコン規格（Drafting Iconography：24×24 viewBox・2px 余白・1.5px 均等線幅）",
+      "viewBox": {
+        "$type": "number",
+        "$value": 24,
+        "$description": "標準 viewBox 寸法"
+      },
+      "padding": {
+        "$type": "dimension",
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$description": "アイコン内側の製図余白"
+      },
+      "width": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.5,
+          "unit": "px"
+        },
+        "$description": "統一製図アイコンの基本ストローク幅（round cap / join）"
       }
     },
     "mark": {
@@ -94,7 +122,7 @@
           "Menlo",
           "monospace"
         ],
-        "$description": "仕様識別子・診断コード・ハーネスレベル数字用等幅"
+        "$description": "仕様識別子・FQN・診断コード・ズーム倍率用等幅"
       }
     }
   }

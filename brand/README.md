@@ -27,19 +27,26 @@ AI 駆動で Hozo の UI・図面・ドキュメントを設計する際に参�
 
 | ファイル | 役割（DTCG 2025.10） |
 |---|---|
-| [`tokens/hozo.resolver.json`](tokens/hozo.resolver.json) | Resolver Module 2025.10（`theme` modifier: `light` 既定 / `dark`） |
-| [`tokens/base.tokens.json`](tokens/base.tokens.json) | Format Module 2025.10（線幅 `dimension`・線種 `strokeStyle`・書体 `fontFamily`・マーク寸法 `number`・`$extensions`） |
-| [`tokens/light.tokens.json`](tokens/light.tokens.json) | Color Module 2025.10（ライトテーマ：製図和紙・`srgb`） |
-| [`tokens/dark.tokens.json`](tokens/dark.tokens.json) | Color Module 2025.10（ダークテーマ：墨盤・`srgb`） |
+| [`tokens/hozo.resolver.json`](tokens/hozo.resolver.json) | Resolver Module 2025.10（`base` → `semantic` → `theme` modifier: `light` 既定 / `dark`） |
+| [`tokens/base.tokens.json`](tokens/base.tokens.json) | Format Module 2025.10（線幅・線種・アイコン規格 24×24/1.5px・書体・マーク寸法） |
+| [`tokens/semantic.tokens.json`](tokens/semantic.tokens.json) | Layer 2 複合意味ロール（`base` / `primary` / `accent` / `proposal` / `warning` / `error`） |
+| [`tokens/light.tokens.json`](tokens/light.tokens.json) | Color Module 2025.10（ライトテーマ：製図和紙・作図 5 色・ハーネス色） |
+| [`tokens/dark.tokens.json`](tokens/dark.tokens.json) | Color Module 2025.10（ダークテーマ：墨盤・作図 5 色・ハーネス色） |
 | [`tokens.css`](tokens.css) | ブラウザ・Web UI から直接読み込む CSS カスタムプロパティ |
 
 - **紙面と墨（構造の主体）**: 製図和紙 `--hozo-canvas`（`#F6F4EE`）・墨藍 `--hozo-ink`（`#1E2A38`）
 - **ブランド主軸（印・選択・主要操作）**: 檜・真鍮 `--hozo-accent`（`#A67238` / ダーク `#D49E62`）
-- **責務の分離（下描きと墨入れの具現化例）**: 確定した設計は実線・墨藍、AI の未承認提案（`Proposal`）は破線・藍紫 `--hozo-proposal`（`#5E509E`）のように視覚的に明確に区別する
-- **診断エラー専用**: 朱赤 `--hozo-error`（`#C0392B`）は診断エラー・契約違反・未処理例外に限定し、ブランド装飾に使わない
-- **ハーネスレベル**: `--hozo-harness-4`〜`0` を用い、色だけに頼らず必ずレベルの数字（`4`〜`0`）を併記する
+- **Layer 2 複合意味ロール（色 × 書体ウェイト × 線幅・線種 × 補助記号）**:
+  - `base`（1px solid）／`primary`（1.5px solid・確定）／`accent`（2px solid・選択）／`proposal`（1.5px dashed・藍紫 `--hozo-proposal`・AI 下描き）／`warning`（1.5px dotted・注意）／`error`（2px dashed・朱赤 `--hozo-error`・診断エラー専用）
+- **作図共通規格カラー 5 色（必ず統一アイコン・図形・ラベルを併用）**:
+  - `--hozo-diagram-teal`（読取・参照）／`--hozo-diagram-cobalt`（コマンド・入口）／`--hozo-diagram-ochre`（イベント・副作用）／`--hozo-diagram-sage`（ポリシー・集約）／`--hozo-diagram-slate`（中立・アクター）
+- **ハーネス強度（建築トラス 4 段階アイコン）**: `--hozo-harness-4`〜`1` と併せて、数字と凡例表ではなく 4 段階の強さ（最高／高い／低い／最低）を示す個別アイコン（`icons/harness-highest.svg`〜`icons/harness-lowest.svg`）を用いる。要素フォーカス時は大きな建築トラスアイコンと「ハーネスレベル: 最高（自動生成）」等のラベルを必ずセットで示す。
 
-## 4. AI が UI を設計するときの確認ポイント
+## 4. 統一製図アイコン規格（Drafting Iconography）
+
+`brand/icons/` に 24×24 viewBox・2px 余白・1.5px 均等線幅（round cap / join）で統一した製図アイコン群と [`icons/manifest.json`](icons/manifest.json) を置いています（Hozo コア 11 / 配線制御 7 / UML・ICONIX・ER 9 / 14 手法 14 / レビュー切替 6 / 協働 4 / ボード操作 3 / 建築トラス 4 段階ハーネス強度 4 = 計 58 点）。
+
+## 5. AI が UI を設計するときの確認ポイント
 
 UI 案・プロトタイプ・画面設計を作るときは、以下を自己点検します。
 

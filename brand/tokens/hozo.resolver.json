@@ -5,10 +5,18 @@
   "description": "Hozo ブランドのデザイントークン解決定義（W3C DTCG 2025.10 Resolver Module 準拠）",
   "sets": {
     "base": {
-      "description": "テーマ非依存の基本トークン（線幅・線種・書体・マーク寸法）",
+      "description": "テーマ非依存の基本トークン（線幅・線種・書体・マーク寸法・アイコン規格）",
       "sources": [
         {
           "$ref": "base.tokens.json"
+        }
+      ]
+    },
+    "semantic": {
+      "description": "Layer 2 複合意味ロール（base / primary / accent / proposal / warning / error）",
+      "sources": [
+        {
+          "$ref": "semantic.tokens.json"
         }
       ]
     }
@@ -34,6 +42,9 @@
   "resolutionOrder": [
     {
       "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/sets/semantic"
     },
     {
       "$ref": "#/modifiers/theme"
