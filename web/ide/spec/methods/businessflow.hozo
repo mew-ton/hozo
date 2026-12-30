@@ -82,14 +82,13 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn removeFlow(flow: Flow);
 
-    /** フローにユースケースの呼び出し手順（実行アクターと任意のレーン名 `@prd.by(Actor, lane?)` 付き）を足す */
+    /** フローにユースケースの呼び出し手順（実行アクター `@prd.by(Actor)` 付き）を足す */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
     export fn addStep(
       flow: Flow,
       actor: hozo.ide.authoring.actors.Actor,
-      usecase: hozo.ide.authoring.uml_usecase.Usecase,
-      lane: string?
+      usecase: hozo.ide.authoring.uml_usecase.Usecase
     ): Step;
 
     /** フロー内の手順の順番を並べ替える */
@@ -177,14 +176,13 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn proposeRemoveFlow(flow: Flow): hozo.ide.authoring.drafting.Proposal;
 
-    /** フローへ手順（実行アクターと任意のレーン名 `@prd.by(Actor, lane?)` 付き）を追加する案を作る */
+    /** フローへ手順（実行アクター `@prd.by(Actor)` 付き）を追加する案を作る */
     @prd.usecase.of(hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
     export fn proposeAddStep(
       flow: Flow,
       actor: hozo.ide.authoring.actors.Actor,
       usecase: hozo.ide.authoring.uml_usecase.Usecase,
-      lane: string?,
       position: int?
     ): hozo.ide.authoring.drafting.Proposal;
 
@@ -225,7 +223,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
     export ambient scalar FlowTestStatus;
 
-    /** 各手順の `@prd.by(Actor, lane?)`（未指定時は単一 `@prd.usecase.of`）から自動描画したスイムレーン図（サービスブループリント的な見え方）を見る */
+    /** 各手順の `@prd.by(Actor)`（未指定時は単一 `@prd.usecase.of`）から自動描画したスイムレーン図（サービスブループリント的な見え方）を見る */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR27)
     export fn swimlane(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.review.ReviewDiagram;
