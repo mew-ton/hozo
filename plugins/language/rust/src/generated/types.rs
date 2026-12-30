@@ -348,6 +348,8 @@ pub enum AnyOf {
     Variant,
     /// 分類のケース（`any case`、`any case of never`、`any case of Actor`）。絞りは、AnyParam の case
     Case,
+    /// ambient の値（`any ambient`、`any ambient of string`）。型の絞りは、AnyParam の ambient
+    Ambient,
 }
 
 impl hozo_runtime::Json for AnyOf {
@@ -360,6 +362,7 @@ impl hozo_runtime::Json for AnyOf {
             Self::Model => hozo_runtime::json::write_literal_value(s, "\"model\""),
             Self::Variant => hozo_runtime::json::write_literal_value(s, "\"variant\""),
             Self::Case => hozo_runtime::json::write_literal_value(s, "\"case\""),
+            Self::Ambient => hozo_runtime::json::write_literal_value(s, "\"ambient\""),
         }
     }
 
@@ -373,6 +376,7 @@ impl hozo_runtime::Json for AnyOf {
             hozo_runtime::json::Arm::Literal("\"model\""),
             hozo_runtime::json::Arm::Literal("\"variant\""),
             hozo_runtime::json::Arm::Literal("\"case\""),
+            hozo_runtime::json::Arm::Literal("\"ambient\""),
         ])?;
         match arm {
             0 => Ok(Self::Exception),
@@ -382,6 +386,7 @@ impl hozo_runtime::Json for AnyOf {
             4 => Ok(Self::Model),
             5 => Ok(Self::Variant),
             6 => Ok(Self::Case),
+            7 => Ok(Self::Ambient),
             _ => Err(v.unreadable("language.ir.AnyOf")),
         }
     }
@@ -4371,6 +4376,8 @@ pub struct Decorator {
     pub repeatable: bool,
     /// 宣言に `@fakeable` が付いているか（意味は LANG_ADR281）
     pub fakeable: bool,
+    /// `@deprecated("理由")` の理由。付いていなければ、ない（DEC_REQ30）
+    pub deprecated: Option<String>,
     /// `throws` の節（包むことで、その fn が投げる）
     pub throws: Vec<ThrowsClause>,
     /// `outer throws` の節（fn の外で起きる例外。境界の外から見たときだけ、加わる: DEC_REQ10）。書かれた順
@@ -4408,6 +4415,7 @@ impl hozo_runtime::Json for Decorator {
         hozo_runtime::json::write_field(&mut m, "hint", &self.hint)?;
         hozo_runtime::json::write_field(&mut m, "repeatable", &self.repeatable)?;
         hozo_runtime::json::write_field(&mut m, "fakeable", &self.fakeable)?;
+        hozo_runtime::json::write_optional(&mut m, "deprecated", &self.deprecated)?;
         hozo_runtime::json::write_field(&mut m, "throws", &self.throws)?;
         hozo_runtime::json::write_field(&mut m, "outerThrows", &self.outer_throws)?;
         hozo_runtime::json::write_field(&mut m, "catches", &self.catches)?;
@@ -4451,6 +4459,7 @@ impl hozo_runtime::json::Object for Decorator {
         let mut f20 = None;
         let mut f21 = None;
         let mut f22 = None;
+        let mut f23 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"decorator\"")?,
@@ -4468,14 +4477,15 @@ impl hozo_runtime::json::Object for Decorator {
                 "hint" => f12 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "repeatable" => f13 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "fakeable" => f14 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "throws" => f15 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "outerThrows" => f16 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "catches" => f17 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "reads" => f18 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "effects" => f19 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "implicitCalls" => f20 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "body" => f21 = hozo_runtime::json::read_field(&mut a)?,
-                "alias" => f22 = hozo_runtime::json::read_field(&mut a)?,
+                "deprecated" => f15 = hozo_runtime::json::read_field(&mut a)?,
+                "throws" => f16 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "outerThrows" => f17 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "catches" => f18 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f19 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "effects" => f20 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "implicitCalls" => f21 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "body" => f22 = hozo_runtime::json::read_field(&mut a)?,
+                "alias" => f23 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -4495,14 +4505,15 @@ impl hozo_runtime::json::Object for Decorator {
             hint: hozo_runtime::json::required(f12, "hint")?,
             repeatable: hozo_runtime::json::required(f13, "repeatable")?,
             fakeable: hozo_runtime::json::required(f14, "fakeable")?,
-            throws: hozo_runtime::json::required(f15, "throws")?,
-            outer_throws: hozo_runtime::json::required(f16, "outerThrows")?,
-            catches: hozo_runtime::json::required(f17, "catches")?,
-            reads: hozo_runtime::json::required(f18, "reads")?,
-            effects: hozo_runtime::json::required(f19, "effects")?,
-            implicit_calls: hozo_runtime::json::required(f20, "implicitCalls")?,
-            body: f21,
-            alias: f22,
+            deprecated: f15,
+            throws: hozo_runtime::json::required(f16, "throws")?,
+            outer_throws: hozo_runtime::json::required(f17, "outerThrows")?,
+            catches: hozo_runtime::json::required(f18, "catches")?,
+            reads: hozo_runtime::json::required(f19, "reads")?,
+            effects: hozo_runtime::json::required(f20, "effects")?,
+            implicit_calls: hozo_runtime::json::required(f21, "implicitCalls")?,
+            body: f22,
+            alias: f23,
         })
     }
 }
@@ -4525,6 +4536,7 @@ pub struct DecoratorDraft {
     pub hint: bool,
     pub repeatable: bool,
     pub fakeable: bool,
+    pub deprecated: Option<String>,
     pub throws: Vec<ThrowsClause>,
     pub outer_throws: Vec<ThrowsClause>,
     pub catches: Vec<CatchesClause>,
@@ -4553,6 +4565,7 @@ impl Decorator {
             hint: draft.hint,
             repeatable: draft.repeatable,
             fakeable: draft.fakeable,
+            deprecated: draft.deprecated,
             throws: draft.throws,
             outer_throws: draft.outer_throws,
             catches: draft.catches,
@@ -4864,6 +4877,8 @@ pub struct AnyParam {
     pub on: Option<EffectOn>,
     /// of が case のときの、分類のケースの絞り。ほかは、ない
     pub case: Option<CaseKind>,
+    /// of が ambient で、`of T` を書いたときの T。ほかは、ない
+    pub ambient: Option<Type>,
 }
 
 impl hozo_runtime::Json for AnyParam {
@@ -4873,6 +4888,7 @@ impl hozo_runtime::Json for AnyParam {
         hozo_runtime::json::write_field(&mut m, "of", &self.of)?;
         hozo_runtime::json::write_optional(&mut m, "on", &self.on)?;
         hozo_runtime::json::write_optional(&mut m, "case", &self.case)?;
+        hozo_runtime::json::write_optional(&mut m, "ambient", &self.ambient)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -4889,12 +4905,14 @@ impl hozo_runtime::json::Object for AnyParam {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"any\"")?,
                 "of" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "on" => f2 = hozo_runtime::json::read_field(&mut a)?,
                 "case" => f3 = hozo_runtime::json::read_field(&mut a)?,
+                "ambient" => f4 = hozo_runtime::json::read_field(&mut a)?,
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -4903,6 +4921,7 @@ impl hozo_runtime::json::Object for AnyParam {
             of: hozo_runtime::json::required(f1, "of")?,
             on: f2,
             case: f3,
+            ambient: f4,
         })
     }
 }
@@ -4914,6 +4933,7 @@ pub struct AnyParamDraft {
     pub of: AnyOf,
     pub on: Option<EffectOn>,
     pub case: Option<CaseKind>,
+    pub ambient: Option<Type>,
 }
 
 impl AnyParam {
@@ -4923,6 +4943,7 @@ impl AnyParam {
             of: draft.of,
             on: draft.on,
             case: draft.case,
+            ambient: draft.ambient,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

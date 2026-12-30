@@ -1,0 +1,17 @@
+// DEC_REQ30（plugins/language/spec/check.hozo「デコレータ」。warning）: 核の印 @deprecated を持つデコレータを使った。要素の前の適用、
+// 名前付きデコレータを経た適用、呼び出しの前の適用、それを = の後ろに書いた名前付きデコレータの宣言の、どれも、一つずつ
+namespace a {
+  model M { id: string; }
+  @deprecated("tag2 を使う") decorator tag(text: string) for model, op, call;
+  @hint @deprecated("note2 を使う") decorator fn note();
+  decorator short = tag("x");                    // WARN: DEC_REQ30
+  @tag("y")                                      // WARN: DEC_REQ30
+  model N { id: string; }
+  @short                                         // WARN: DEC_REQ30
+  model O { id: string; }
+  fn send(m: M);
+  @note                                          // WARN: DEC_REQ30
+  fn flow(m: M) {
+    @tag("z") send(m);                           // WARN: DEC_REQ30
+  }
+}

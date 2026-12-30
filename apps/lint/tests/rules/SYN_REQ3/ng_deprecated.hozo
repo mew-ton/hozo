@@ -1,0 +1,15 @@
+// SYN_REQ3（plugins/language/spec/grammar.hozo「decorator の宣言」の CoreMark）: @deprecated は、文字列のリテラル一つを括弧に書き、
+// decorator fn と decorator … for の宣言の直前に一度だけ書ける。名前付きデコレータと、ほかの宣言には書けない
+namespace a {
+  decorator plain(text: string) for model;
+  @deprecated                                    // ERROR: SYN_REQ3
+  decorator noReason for model;
+  @deprecated(1)                                 // ERROR: SYN_REQ3
+  decorator numberReason for model;
+  @deprecated("a") @deprecated("b")              // ERROR: SYN_REQ3
+  decorator fn twice();
+  @deprecated("a")                               // ERROR: SYN_REQ3
+  decorator alias = plain("x");
+  @deprecated("a")                               // ERROR: SYN_REQ3
+  model M { id: string; }
+}

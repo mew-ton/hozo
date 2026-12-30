@@ -1,0 +1,14 @@
+// DEC_REQ7（plugins/language/spec/types.hozo「デコレータ引数」）: any ambient の引数に、ambient の値でない名前。any ambient of T の引数に、
+// 型が T に当てはまらない ambient の値
+namespace a {
+  model M { id: string; }
+  ambient baseUrl: string;
+  ambient port: int;
+  @hint decorator fn env(value: any ambient);
+  @hint decorator fn url(value: any ambient of string);
+  @env(M)                                        // ERROR: DEC_REQ7
+  @url(port)                                     // ERROR: DEC_REQ7
+  fn f();
+  @env(port) @url(baseUrl)
+  fn g();
+}

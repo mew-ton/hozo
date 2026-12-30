@@ -16,6 +16,9 @@ impl RuleExamples for Cases {
     fn dec_req28(&self) -> LintError {
         error_of("DEC_REQ28")
     }
+    fn dec_req30(&self) -> LintError {
+        error_of("DEC_REQ30")
+    }
     fn cls_req1(&self) -> LintError {
         error_of("CLS_REQ1")
     }

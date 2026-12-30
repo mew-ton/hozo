@@ -24,6 +24,7 @@ mod classified;
 mod cycles;
 mod declared;
 mod decorated;
+mod deprecated;
 mod exported;
 mod find;
 mod leaves;

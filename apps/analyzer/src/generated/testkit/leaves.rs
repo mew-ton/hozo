@@ -686,6 +686,7 @@ pub trait ValidAppliedNamesCases {
 
 /// ValidAppliedNamesCase は、op hozo.analyzer.validAppliedNames の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ValidAppliedNamesCase {
+    pub calls: Box<dyn crate::generated::ValidAppliedNamesCalls>,
     pub names: crate::generated::Names,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
@@ -1454,7 +1455,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.validAppliedNames/OK", || {
         let k = c.valid_applied_names().ok();
-        let got = leaves.valid_applied_names(&k.names);
+        let got = leaves.valid_applied_names(&*k.calls, &k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

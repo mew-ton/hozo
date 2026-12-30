@@ -1036,6 +1036,7 @@ pub trait Requirements {
     /// | `targets` | `decorator fn` は、`op` 一つ。`for` の後ろの付け先を、書いた順に: `read fn` は `read`、`effect fn` は `effect`、`case`（`of` を続けたものを含む）は `case`、ほかは、書いた語 |
     /// | `caseTargets` | 付け先の `case` ごとに、書いた順に、ケースの絞りの表の `CaseKind` |
     /// | `entry`、`hint`、`repeatable`、`fakeable` | コアマーカー `@entry`、`@hint`、`@repeatable`、`@fakeable` を書いたか |
+    /// | `deprecated` | コアマーカー `@deprecated(…)` を書いたときだけ、持つ。括弧の中の文字列のリテラルを、`plugins/language/spec/grammar.hozo` のリテラルの決まりで読んだ値 |
     /// | `throws` | `outer` のない `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ（`Requirement.ANALYZER_REQ58` の `throws` と同じ） |
     /// | `outerThrows` | `outer throws` の節ごとに、同じ |
     /// | `catches` | `catches` の節ごとに、書いた順に、`CatchesClause` 一つ。`exceptions` は、`throws` の節と同じ。`mode` は、書いた語（`recovers`、`halts`、`ignores`）。`halts` は、`halts` の後ろの名前が、効果を指せば、その効果の `name`。ほかは、代わり `$missing:effect`（`language.IRSpec.Missing`）。`halts` を書かなければ、持たない |
@@ -1064,6 +1065,7 @@ pub trait Requirements {
     /// | `of` | `any` の後ろの語。`case`（`of` を続けたものを含む）は、`case` |
     /// | `on` | `any effect on 状態.操作` を書いたときだけ、持つ。`state` は、最後の要素の前までの名前が、state を指せば、その state の `name`。ほかは、代わり `$missing:state`。`operation` は、最後の要素。`effect` のほかの語に続けた `on` は、持たない（その誤りの診断は、未決: #737） |
     /// | `case` | `of` が `case` のときだけ、持つ。ケースの絞りの表の `CaseKind` |
+    /// | `ambient` | `any ambient of X` を書いたときだけ、持つ。`X` の型（`Requirement.ANALYZER_REQ28` の表）。`X` の末尾の `?` 一つは、`optional` の印で、`X` に入らない（`??` は、一つを `X` に残す） |
     ///
     /// ほかの型の表:
     ///
@@ -1086,7 +1088,7 @@ pub trait Requirements {
     ///   `put`）は、IR に残らず、引数の種類が、節に合うかは、見ない（未決: #737）。`implicit calls` の名前は、引数の名前で
     ///   始まっても、呼び出し先の表を引く。
     /// - `decorator fn` の前に書いた `implicit` は、`language.ir.Decorator` に項目がなく、IR に残らない。
-    /// - 名前付きデコレータは、`params`、`targets`、`caseTargets`、節の並びが、空で、`fn` と、コアマーカーの四つが、偽。
+    /// - 名前付きデコレータは、`params`、`targets`、`caseTargets`、節の並びが、空で、`fn` と、コアマーカーの四つが、偽で、`deprecated` を持たない。
     /// - 名前の探し方と、同じ名前の宣言、頭に誤りのある宣言の扱いは、`Requirement.ANALYZER_REQ58` と同じ。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req59(&self, t: &mut hozo_runtime::testing::Suite);
@@ -2382,6 +2384,7 @@ pub trait Requirements {
     /// |---|---|
     /// | `on` を持つ `AnyParam`（`any effect on 状態.操作`） | 指す効果（下）のどれかの `target` が、`on` と同じ `state` と `operation` の `BuiltinTarget` でないもの |
     /// | `case` を持つ `AnyParam`（`any case of …`） | classify のケース（`language.ir.CaseValue`）で、その classify に、`case` が当たらない（`Requirement.ANALYZER_REQ62` の `caseTargets` の表）もの |
+    /// | `of` が `ambient` の `AnyParam`（`any ambient [of T]`） | 指す宣言（下）のどれかが、ambient の値でないもの。`ambient`（`T`）を持てば、加えて、指す ambient の値の `type` が、`T` の部分集合（`Requirement.ANALYZER_REQ49`）でないもの |
     /// | `TypeParam` で、`types` のどれもが、名前だけの union（`Requirement.ANALYZER_REQ25`）を指す `RefType` | 指す宣言（下）のどれかが、それらの union のメンバー（`Requirement.ANALYZER_REQ55` の `members`）のどれでもないもの |
     ///
     /// 名前の指すもの:
@@ -2393,7 +2396,8 @@ pub trait Requirements {
     /// | ほかの宣言を指す | なし | その宣言 |
     /// | `$param:名前` になる名前（`Requirement.ANALYZER_REQ62`）、classify のケース、宣言を指さない名前、リテラル | なし | なし |
     ///
-    /// - 代わりの `members` を持つ union に触れる名前と、`on` の `state` が、代わりの引数の受ける名前は、診断にしない。
+    /// - 代わりの `members` を持つ union に触れる名前と、`on` の `state` が、代わりの引数の受ける名前と、`T` か ambient の値の
+    ///   `type` が代わり（`language.IRSpec.Missing`）を含むときの、型の部分集合は、診断にしない。
     /// - 名前付きデコレータの宣言の、`=` の後ろの適用でも、コードは `DEC_REQ7`。
     /// - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ83` の診断の後ろ。適用を
     ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。

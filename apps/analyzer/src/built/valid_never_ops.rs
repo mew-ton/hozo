@@ -94,8 +94,12 @@ pub(crate) fn valid_application_arguments(names: &Names) -> Vec<ParseError> {
 }
 
 /// ANALYZER_REQ88
-pub(crate) fn valid_applied_names(names: &Names) -> Vec<ParseError> {
-    arguments::misdirected_applications(names, &declared(names))
+pub(crate) fn valid_applied_names(
+    calls: &dyn ValidAppliedNamesCalls,
+    names: &Names,
+) -> Result<Vec<ParseError>, Error> {
+    let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
+    arguments::misdirected_applications(&subset, names, &declared(names))
 }
 
 /// ANALYZER_REQ89

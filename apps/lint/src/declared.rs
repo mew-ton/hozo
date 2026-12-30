@@ -18,6 +18,7 @@ pub(crate) fn declared(
         errors.extend(calls.valid_exported_arguments(program, unit)?);
         errors.extend(calls.valid_repeats(program, unit)?);
         errors.extend(calls.valid_carried_calls(program, unit)?);
+        errors.extend(calls.valid_deprecated(program, unit)?);
     }
     Ok(errors)
 }

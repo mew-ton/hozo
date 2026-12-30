@@ -1,0 +1,7 @@
+// DEC_REQ30（plugins/language/spec/check.hozo「デコレータ」）: @deprecated を持たないデコレータの適用と、使っていない @deprecated のデコレータは、何も出さない
+namespace a {
+  @deprecated("tag2 を使う") decorator tag(text: string) for model;
+  @hint decorator tag2(text: string) for model;
+  @tag2("x")
+  model M { id: string; }
+}

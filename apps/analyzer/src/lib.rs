@@ -9,8 +9,9 @@ use hozo_runtime::Error;
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
     BuiltCalls, HeadedCalls, Mistakes, Output, ParseError, ProjectFiles, Reference, ResolvedCalls,
-    Rule, ScopedCalls, Symbol, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
-    ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, WiredCalls,
+    Rule, ScopedCalls, Symbol, ValidAppliedNamesCalls, ValidAppliedValuesCalls,
+    ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls,
+    ValidRelationsCalls, Viewed, WiredCalls,
 };
 use hozo_ir::generated::Type;
 

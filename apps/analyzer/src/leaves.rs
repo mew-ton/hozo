@@ -296,8 +296,12 @@ impl generated::Leaves for Analyzer {
         Ok(built::valid_application_arguments(names))
     }
 
-    fn valid_applied_names(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
-        Ok(built::valid_applied_names(names))
+    fn valid_applied_names(
+        &self,
+        calls: &dyn ValidAppliedNamesCalls,
+        names: &Names,
+    ) -> Result<Vec<ParseError>, Error> {
+        built::valid_applied_names(calls, names)
     }
 
     fn valid_comment_tags(

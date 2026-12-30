@@ -25,6 +25,10 @@ impl generated::Leaves for Lint {
         Ok(carried::unfit(program, unit))
     }
 
+    fn valid_deprecated(&self, program: &Program, unit: &Decl) -> Result<Vec<LintError>, Error> {
+        Ok(deprecated::used(program, unit))
+    }
+
     fn declared(
         &self,
         calls: &dyn DeclaredCalls,

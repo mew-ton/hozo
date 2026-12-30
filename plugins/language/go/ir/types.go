@@ -211,6 +211,7 @@ func (AnyOfOp) isAnyOf()        {}
 func (AnyOfModel) isAnyOf()     {}
 func (AnyOfVariant) isAnyOf()   {}
 func (AnyOfCase) isAnyOf()      {}
+func (AnyOfAmbient) isAnyOf()   {}
 
 // AnyOfException は union language.ir.AnyOf のアーム Exception（"exception"）を包む型。
 type AnyOfException struct{}
@@ -232,6 +233,9 @@ type AnyOfVariant struct{}
 
 // AnyOfCase は union language.ir.AnyOf のアーム Case（"case"）を包む型。
 type AnyOfCase struct{}
+
+// AnyOfAmbient は union language.ir.AnyOf のアーム Ambient（"ambient"）を包む型。
+type AnyOfAmbient struct{}
 
 // RelationKind は例外と効果の関係の種類
 type RelationKind interface{ isRelationKind() }
@@ -947,6 +951,8 @@ type Decorator struct {
 	Repeatable bool `json:"repeatable"`
 	// 宣言に `@fakeable` が付いているか（意味は LANG_ADR281）
 	Fakeable bool `json:"fakeable"`
+	// `@deprecated("理由")` の理由。付いていなければ、ない（DEC_REQ30）
+	Deprecated *string `json:"deprecated,omitempty"`
 	// `throws` の節（包むことで、その fn が投げる）
 	Throws []ThrowsClause `json:"throws"`
 	// `outer throws` の節（fn の外で起きる例外。境界の外から見たときだけ、加わる: DEC_REQ10）。書かれた順
@@ -1011,6 +1017,8 @@ type AnyParam struct {
 	On *EffectOn `json:"on,omitempty"`
 	// of が case のときの、分類のケースの絞り。ほかは、ない
 	Case *CaseKind `json:"case,omitempty"`
+	// of が ambient で、`of T` を書いたときの T。ほかは、ない
+	Ambient Type `json:"ambient,omitempty"`
 }
 
 // EffectOn は `any effect on <state>.<operation>` の制約（plugins/language/spec/ir-spec.hozo「decorator」の on）
@@ -2022,6 +2030,7 @@ func init() {
 		{Type: reflect.TypeFor[AnyOfModel](), Value: `"model"`},
 		{Type: reflect.TypeFor[AnyOfVariant](), Value: `"variant"`},
 		{Type: reflect.TypeFor[AnyOfCase](), Value: `"case"`},
+		{Type: reflect.TypeFor[AnyOfAmbient](), Value: `"ambient"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[RelationKind](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[RelationKindPrevents](), Value: `"prevents"`},
