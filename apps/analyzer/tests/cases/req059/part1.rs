@@ -93,7 +93,7 @@ pub(super) fn cases(t: &mut Suite) {
     t.case(
             "`targets` と `caseTargets`: `for` の後ろを、書いた順に。`read fn` は `read`、`effect fn` は `effect`、`case` は `case` で、絞りを `caseTargets` に",
             || {
-                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  classify S of rows { Empty; Full; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator, ambient;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[], case of S;\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  classify S of rows { Empty; Full; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator, ambient, call;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[], case of S;\n}\n");
                 let found = decorators(&got, "a");
                 assert!(!found[0].fn_);
                 assert_eq!(
@@ -112,6 +112,7 @@ pub(super) fn cases(t: &mut Suite) {
                         DecoratorTarget::Classify,
                         DecoratorTarget::Decorator,
                         DecoratorTarget::Ambient,
+                        DecoratorTarget::Call,
                     ]
                 );
                 assert!(found[0].case_targets.is_empty());

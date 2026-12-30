@@ -96,10 +96,14 @@ pub(super) fn statements<'a>(written: &'a [Stmt], found: &mut Vec<&'a TypeExpr>)
     }
 }
 
-/// 配線の本体の `val` の型の式内の名前。
+/// 配線の本体の `val` の型の式内の名前と、呼び出しの前の適用の名前。
 pub(super) fn body(block: Option<&Block>, found: &mut Found) {
     for expr in block.map(val_types).unwrap_or_default() {
         typed(expr, Place::Type, found);
+    }
+    for call in block.map(called::written).unwrap_or_default() {
+        let applied = call.decorators.iter();
+        found.extend(applied.map(|decorator| &decorator.name), Place::Decorator);
     }
 }
 

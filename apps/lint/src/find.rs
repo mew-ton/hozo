@@ -5,6 +5,8 @@ use hozo_ir::generated::{
     Operation, Program, Read, Span, State,
 };
 
+use crate::walk;
+
 /// 宣言の FQN。
 pub(crate) fn name(decl: &Decl) -> &str {
     match decl {
@@ -137,6 +139,21 @@ pub(crate) fn sites(decl: &Decl) -> Vec<Site<'_>> {
                 applications: &case.decorators,
             });
         }
+    }
+    let body = match decl {
+        Decl::Op(x) => x.body.as_ref(),
+        Decl::Exception(x) => x.body.as_ref(),
+        Decl::Decorator(x) => x.body.as_ref(),
+        _ => None,
+    };
+    for call in body
+        .map(|body| walk::seen(&body.statements).calls)
+        .unwrap_or_default()
+    {
+        sites.push(Site {
+            what: "呼び出し".to_string(),
+            applications: &call.decorators,
+        });
     }
     sites
 }

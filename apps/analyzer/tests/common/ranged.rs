@@ -183,6 +183,10 @@ impl Shown {
     }
 
     pub(super) fn call(&mut self, call: &Call) {
+        for decorator in &call.decorators {
+            self.decorator(decorator);
+            self.put(" ");
+        }
         self.ranged("Call", &call.range, |s| {
             s.token(&call.name);
             s.put("(");

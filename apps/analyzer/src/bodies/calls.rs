@@ -162,6 +162,7 @@ impl Body<'_> {
             callee,
             args,
             bound,
+            decorators: applied_to_call(self.names, (self.file, self.namespace), &call.decorators),
             span: self.span(&call.range),
         }
     }

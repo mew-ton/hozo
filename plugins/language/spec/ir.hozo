@@ -58,6 +58,8 @@ namespace language.ir {
     Case: "case";
     /** ambient 値宣言（`ambient 名前: 型;`） */
     Ambient: "ambient";
+    /** 配線の呼び出し（Call の decorators。決定 LANG_ADR512） */
+    Call: "call";
   }
 
   /** `any <種類>` の種類（case を除く） */
@@ -1056,6 +1058,8 @@ namespace language.ir {
     args: CallArg[];
     /** bind で埋まる位置（plugins/language/spec/check.hozo「bind」）。計算結果。呼び出し先が op でなければ空 */
     bound: BoundPosition[];
+    /** 呼び出しの前に付けたデコレータの適用（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
+    decorators: Application[];
     span: Span;
   }
   /** 呼び出しの引数（plugins/language/spec/ir-spec.hozo「配線」の Call の args） */

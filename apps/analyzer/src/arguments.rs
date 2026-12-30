@@ -134,7 +134,7 @@ pub(crate) fn wrongly_applied(
         let place = (file, namespace);
         let checked = Checked {
             body: Body::new(names, &seen, place, &firsts, subset, typed.collect()),
-            own: &own,
+            own: std::cell::Cell::new(&own),
             firsts: &firsts,
         };
         let of = classified
@@ -145,10 +145,11 @@ pub(crate) fn wrongly_applied(
             file,
             namespace,
             kind,
-            own: &own,
+            own: if kind == "call" { &[] } else { &own },
             of: of.filter(|_| kind == "case"),
         };
         for (kind, _, written) in sites(&placed.tree) {
+            checked.own.set(if kind == "call" { &[] } else { &own });
             for decorator in written {
                 let declared = site(kind)
                     .hit(&decorator.name)
@@ -159,6 +160,7 @@ pub(crate) fn wrongly_applied(
             }
         }
         if let Tree::Decorator(DecoratorDecl::Alias(alias)) = &placed.tree {
+            checked.own.set(&own);
             let origin = site("decorator").origin(&alias.target.name);
             let declared = origin.and_then(|name| decorators.get(name.as_str())?.first().copied());
             if let Some(declared) = declared {

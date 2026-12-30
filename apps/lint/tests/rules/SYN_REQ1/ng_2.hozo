@@ -1,9 +1,9 @@
-// SYN_REQ1（plugins/language/spec/diagnostics/rule.hozo。文法で閉じる）: 配線の文には付けられない
+// SYN_REQ1（plugins/language/spec/diagnostics/rule.hozo。文法で閉じる）: 呼び出しでない配線の文には付けられない
 namespace a {
-  decorator fn mark();
+  @hint decorator mark for call;
   fn g();
   fn f() {
-    @mark                              // ERROR: SYN_REQ3
-    g();
+    @mark
+    disjoint { g(); g(); }             // ERROR: SYN_REQ3
   }
 }

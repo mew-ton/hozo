@@ -2,7 +2,7 @@
 # 読むのは View.config.seams だけで、このプラグインは起動しない（wasm のファイルは、置いていない）。
 name     = "tracer"
 wasm     = "plugin.wasm"
-protocol = "0.44"
+protocol = "0.45"
 
 [[transpiler]]
 name     = "go-trace"

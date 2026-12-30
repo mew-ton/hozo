@@ -135,7 +135,7 @@ pub trait Requirements {
     /// - `val`、`return`、`match`、`for`、`try` は、その文。
     /// - `disjoint` は、次の字句が `for` なら、前に `disjoint` を書いた `For`、ほかは `Disjoint`。
     /// - 修飾しない名前（`Ident`）で、次の字句が `=` なら `Assign`、`collect` なら `Collect`。
-    /// - ほかの名前は `Call`。
+    /// - ほかの名前と、`@` は `Call`。
     /// - 頭の字句が `const` で、次の字句が名前（なくした書き方 `const 名前 = 式;`）なら、その文の頭の誤りで、来た字句は、`const`
     ///   の字句。
     /// - `disjoint` のアームは、頭の字句が `{` なら、ブロックのアーム（`Block End`）、ほかは、文のアーム（`ArmStmt`）。文のアームに
@@ -145,7 +145,8 @@ pub trait Requirements {
     /// - `val` の文で、最初の `ValName` の後ろが `=` なら、二つ目の形（`"val" Ident [ ":" Type ] "=" Expr`）。`,` で名前を並べた
     ///   後ろの `=` は、順序の違反。
     /// - `throw` の文は、`ArmBlock` と `CatchBlock` の最後の文としてだけ、木に入る（`Requirement.ANALYZER_REQ13`）。
-    /// - 文と、アームは、修飾（説明のコメントと、デコレータの適用）を持てない: 書いてあれば、その要素の頭の誤り。
+    /// - 文と、アームは、修飾（説明のコメントと、デコレータの適用）を持てない: 書いてあれば、その要素の頭の誤り。呼び出しの前の
+    ///   デコレータの適用（`Requirement.ANALYZER_REQ15`）は、修飾でない。
     /// - 文の終わりの `;` を省けるのは、すぐ前の字句が `}` のときだけ。`try` のブロックの `}` と `catch` の間に、`;` は、書けない。
     /// 指している設計: hozo.analyzer.validBody、hozo.analyzer.wired、hozo.analyzer.trees
     fn analyzer_req14(&self, t: &mut hozo_runtime::testing::Suite);
@@ -153,7 +154,7 @@ pub trait Requirements {
     ///
     /// - `Atom` は、`??` で区切った `Primary` の並び（書いた順）で、右へ結ぶ: 後ろの項は、その前の項に値がないときの値（`a ?? b ?? c` は、
     ///   `a ?? (b ?? c)`）。`??` は、字句一つ。
-    /// - 名前の字句のすぐ後ろが `(` なら `Call`、そうでなければ、名前の値（`Primary` の `QualifiedName`）。どちらの名前も、字句一つ。`Call` の
+    /// - `@` なら、デコレータの適用を前に書いた `Call`。名前の字句のすぐ後ろが `(` なら `Call`、そうでなければ、名前の値（`Primary` の `QualifiedName`）。どちらの名前も、字句一つ。`Call` の
     ///   名前と、`Throw` の名前の、二つ目から後ろの要素に、予約語は、書けない。名前の値の、二つ目から後ろの要素（`FieldName`）には、
     ///   書ける（`res.op`）。
     /// - リテラルの字句（`true` と `false` も）は、リテラルの値。`none` は、値のないこと。
@@ -170,7 +171,7 @@ pub trait Requirements {
     ///   ほかは、`ArmBlock`。
     /// - `else` のアームは、`else` でないアームの並びと別に、アームの並びの最後のアームとして持つ。
     /// - `throw` の後ろの丸括弧は、引数を一つ以上持つ（`throw X()` は、順序の違反）。`Call` の丸括弧は、空でもよい。
-    /// - 位置: 呼び出しは、名前から `)` まで（引数を書いていなければ、名前）。レコードリテラルは `{` から `}` まで。並びのリテラルは
+    /// - 位置: 呼び出しは、名前から `)` まで（引数を書いていなければ、名前）。前に書いたデコレータの適用は、含まない。レコードリテラルは `{` から `}` まで。並びのリテラルは
     ///   `[` から `]` まで。`match` は、`match` から、波括弧を閉じる `}` まで。アームは、最初のケースの名前（`else` のアームは、
     ///   `else`）から、アームの終わりの `;` まで。`throw` は、`throw` から、名前か `)` まで。
     /// 指している設計: hozo.analyzer.validBody、hozo.analyzer.wired、hozo.analyzer.trees
@@ -232,7 +233,7 @@ pub trait Requirements {
     /// - 解決する名前は、宣言の名前を書く位置の字句: 型の式、`extends` の先、節と効果の `throws`、`read` の `reads` の先、効果の
     ///   宛先、union の名前だけのメンバー、デコレータの適用と、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元、
     ///   `bind` の状態、`calls` と `implicit calls` の相手、型の式の `on` の後ろのケース、行の遷移の `as` の後ろの名前。型の式は、
-    ///   配線の本体の `val` の型を含む。配線の本体の中の、ほかの名前は、ここでは、解決しない（診断は、
+    ///   配線の本体の `val` の型を含む。デコレータの適用は、配線の呼び出しの前に書いたものを含む。配線の本体の中の、ほかの名前は、ここでは、解決しない（診断は、
     ///   `Requirement.ANALYZER_REQ81`。IR に写す決まりは、`Requirement.ANALYZER_REQ64`）。型の式の、コア型と形の名前は、
     ///   解決しない。
     /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
@@ -1148,6 +1149,7 @@ pub trait Requirements {
     /// | model のフィールドと `override` | `field` |
     /// | classify のケース | `case` |
     /// | op、exception、effect、read の引数 | `param` |
+    /// | 配線の呼び出し（`language.ir.Call`） | `call` |
     ///
     /// 並びは、説明のコメントのタグを、書いた順に、その後ろに、要素の前の適用を、書いた順に。タグは、タグの後ろの文章
     /// （`Requirement.ANALYZER_REQ61` の文章）を、文字列のリテラル一つの、位置の引数に書いた適用として読む。
@@ -1311,6 +1313,7 @@ pub trait Requirements {
     /// |---|---|
     /// | `callee` | 呼び出し先の表 |
     /// | `args` | 引数ごとに、書いた順に、`CallArg` 一つ。`value` は、値の表。`param` は、相手の引数のうち、同じ番号のものの `name`。その番号の引数がなければ、`$missing:param`（`language.IRSpec.Missing`） |
+    /// | `decorators` | 呼び出しの前に書いた、デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 呼び出し先の表。上の行が、先:
     ///

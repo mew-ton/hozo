@@ -1,5 +1,5 @@
 {
-  "version": "0.44",
+  "version": "0.45",
   "viewer": "browser",
   "config": {
     "index": 1,
@@ -133,7 +133,7 @@
     ]
   },
   "program": {
-    "version": "0.44",
+    "version": "0.45",
     "namespaces": [
       {
         "name": "",
@@ -2356,6 +2356,7 @@
                     },
                     "args": [],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "server.hozo",
                       "start": {
@@ -3210,6 +3211,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "server.hozo",
                         "start": {
@@ -3332,6 +3334,7 @@
                         "state": "db"
                       }
                     ],
+                    "decorators": [],
                     "span": {
                       "file": "server.hozo",
                       "start": {
@@ -3416,6 +3419,7 @@
                               }
                             ],
                             "bound": [],
+                            "decorators": [],
                             "span": {
                               "file": "server.hozo",
                               "start": {
@@ -3459,6 +3463,7 @@
                                 },
                                 "args": [],
                                 "bound": [],
+                                "decorators": [],
                                 "span": {
                                   "file": "server.hozo",
                                   "start": {
@@ -3588,6 +3593,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "server.hozo",
                                 "start": {
@@ -3734,6 +3740,7 @@
                             },
                             "args": [],
                             "bound": [],
+                            "decorators": [],
                             "span": {
                               "file": "server.hozo",
                               "start": {
@@ -3832,6 +3839,7 @@
                         }
                       ],
                       "bound": [],
+                      "decorators": [],
                       "span": {
                         "file": "server.hozo",
                         "start": {
@@ -3891,6 +3899,7 @@
                       }
                     ],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "server.hozo",
                       "start": {
@@ -3928,6 +3937,7 @@
                     },
                     "args": [],
                     "bound": [],
+                    "decorators": [],
                     "span": {
                       "file": "server.hozo",
                       "start": {
@@ -4183,6 +4193,7 @@
                                 }
                               ],
                               "bound": [],
+                              "decorators": [],
                               "span": {
                                 "file": "server.hozo",
                                 "start": {
@@ -4237,6 +4248,7 @@
                             },
                             "args": [],
                             "bound": [],
+                            "decorators": [],
                             "span": {
                               "file": "server.hozo",
                               "start": {
@@ -4373,6 +4385,7 @@
                         },
                         "args": [],
                         "bound": [],
+                        "decorators": [],
                         "span": {
                           "file": "server.hozo",
                           "start": {

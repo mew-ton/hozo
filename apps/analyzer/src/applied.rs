@@ -13,6 +13,7 @@ use hozo_ir::generated::{
 
 use crate::ambient::hozo::analyzer::{self as tree, DecoratorDecl, Modifiers, Tree};
 use crate::built::{fqn, literal, missing, span, target};
+use crate::called;
 use crate::classifies;
 use crate::decorators::{case_kind, MISSING_DECORATOR};
 use crate::docs::MISSING_DECL;
@@ -45,7 +46,7 @@ pub(crate) struct Site<'a> {
     pub(crate) namespace: &'a str,
     /// 付け先の種類。
     pub(crate) kind: &'a str,
-    /// 値に、名前を書ける、宣言の引数の名前。
+    /// 値に、名前を書ける、宣言の引数の名前（呼び出しの前の適用には、ない）。
     pub(crate) own: &'a [String],
     /// 付けた要素が、ケースなら、その classify。
     pub(crate) of: Option<Classified<'a>>,
@@ -91,6 +92,23 @@ pub(crate) fn applied_to_case(
         of: Some(of),
     };
     site.applied(modifiers.doc.as_ref(), &modifiers.decorators)
+}
+
+/// 呼び出しの前に書いた適用の IR。
+pub(crate) fn applied_to_call(
+    names: &Names,
+    (file, namespace): (&str, &str),
+    written: &[tree::Decorator],
+) -> Vec<Application> {
+    let site = Site {
+        names,
+        file,
+        namespace,
+        kind: "call",
+        own: &[],
+        of: None,
+    };
+    site.applied(None, written)
 }
 
 /// 適用を書ける所: 付け先の種類と、そこに書いた、説明のコメントと、適用。
@@ -146,6 +164,9 @@ pub(crate) fn sites(tree: &Tree) -> Vec<Placed<'_>> {
         }
         Tree::Ambient(decl) => found.push(head("ambient", &decl.modifiers)),
         Tree::Bind(_) => {}
+    }
+    for call in called::calls(tree) {
+        found.push(("call", None, &call.decorators));
     }
     found
 }

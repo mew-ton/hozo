@@ -16,7 +16,7 @@ use crate::ambient::hozo::analyzer::{
 };
 use crate::generated::{ParseError, Token};
 use crate::grammar::{
-    lexical, out_of_order, out_of_sequence, span, type_expr, Checked, Failure, Reader,
+    decorators, lexical, out_of_order, out_of_sequence, span, type_expr, Checked, Failure, Reader,
 };
 use crate::lexeme::{lexeme, Lexeme};
 use crate::ranges::{first_token, Chunk};

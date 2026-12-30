@@ -177,7 +177,7 @@ func TestRoundTripAtoms(t *testing.T) {
 
 func TestRoundTripExprsAndStatements(t *testing.T) {
 	call := Call{Callee: OpCallee{Op: "s.f"}, Args: []CallArg{{Param: "x", Value: NoneAtom{Span: sp()}}}, Bound: []BoundPosition{{Path: []string{"x", "y"}, State: "db"}}, Span: sp()}
-	callJSON := `{"callee":{"kind":"op","op":"s.f"},"args":[{"param":"x","value":{"kind":"none",` + spJSON + `}}],"bound":[{"path":["x","y"],"state":"db"}],` + spJSON + `}`
+	callJSON := `{"callee":{"kind":"op","op":"s.f"},"args":[{"param":"x","value":{"kind":"none",` + spJSON + `}}],"bound":[{"path":["x","y"],"state":"db"}],"decorators":[],` + spJSON + `}`
 	match := Match{
 		Subject:  ValueSubject{Atom: NameAtom{Path: []string{"u"}, Span: sp()}},
 		Classify: "s.C",
@@ -226,7 +226,7 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 	unionRoundTrip(t, Atom(RecordAtom{Fields: []RecordField{{Name: "pet", Value: dog, Arm: into}, {Name: "id", Value: dog}}, Span: sp()}),
 		`{"kind":"record","fields":[{"name":"pet","value":`+atomJSON+`,`+armJSON+`},{"name":"id","value":`+atomJSON+`}],`+spJSON+`}`)
 	if b := roundTrip(t, Call{Callee: OpCallee{Op: "s.f"}, Args: []CallArg{{Param: "pet", Value: dog, Arm: into}}, Span: sp()}); string(b) !=
-		`{"callee":{"kind":"op","op":"s.f"},"args":[{"param":"pet","value":`+atomJSON+`,`+armJSON+`}],"bound":[],`+spJSON+`}` {
+		`{"callee":{"kind":"op","op":"s.f"},"args":[{"param":"pet","value":`+atomJSON+`,`+armJSON+`}],"bound":[],"decorators":[],`+spJSON+`}` {
 		t.Errorf("arm を持つ引数: %s", b)
 	}
 
@@ -240,7 +240,7 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 	direct := Call{Callee: EffectCallee{Effect: DirectEffect{State: "s.orders", Operation: OpPost}},
 		Args: []CallArg{{Param: DirectEffectParam, Value: NameAtom{Path: []string{"order"}, Span: sp()}}}, Span: sp()}
 	if b := roundTrip(t, direct); string(b) != `{"callee":{"kind":"effect","effect":{"kind":"direct","state":"s.orders","operation":"post"}},`+
-		`"args":[{"param":"value","value":{"kind":"name","path":["order"],`+spJSON+`}}],"bound":[],`+spJSON+`}` {
+		`"args":[{"param":"value","value":{"kind":"name","path":["order"],`+spJSON+`}}],"bound":[],"decorators":[],`+spJSON+`}` {
 		t.Errorf("direct effect call: %s", b)
 	}
 	if call.CalledOp() != "s.f" || direct.CalledOp() != "" || (Call{}).CalledOp() != "" {

@@ -36,8 +36,8 @@ pub(super) fn is_literal(term: &Token) -> bool {
 
 pub(super) struct Checked<'a> {
     pub(super) body: Body<'a>,
-    /// 値に、名前を書ける、宣言の引数の名前。
-    pub(super) own: &'a [String],
+    /// 値に、名前を書ける、宣言の引数の名前。読む適用の付け先で替わる。
+    pub(super) own: std::cell::Cell<&'a [String]>,
     pub(super) firsts: &'a HashMap<String, Decl>,
 }
 
@@ -73,7 +73,7 @@ impl Checked<'_> {
                     literal: literal(term),
                     span: self.body.span(&term.range),
                 }),
-                [term] if self.own.contains(&term.text) => name(&term.text, &term.range),
+                [term] if self.own.get().contains(&term.text) => name(&term.text, &term.range),
                 _ => name(UNTYPED, &token(written).range),
             },
         }

@@ -1,0 +1,20 @@
+// DEC_REQ1（決定 LANG_ADR512）: 付け先 call のデコレータは、配線の呼び出しの前に付く。文と、値の位置と、入れ子のブロックの呼び出しも
+namespace a {
+  model M { id: string; }
+  classify Actor of never { Author; Other; }
+  @hint decorator by(actor: any case of never) for call;
+  @hint @repeatable decorator note(text: string) for call;
+  fn get(): M;
+  fn send(m: M);
+  fn flow(): M {
+    @by(Actor.Author) send({ id: "x" });
+    @by(Actor.Other)
+    @note("一つ目") @note("二つ目")
+    send({ id: "y" });
+    val m = @by(Actor.Author) get();
+    for (val each of [m]) {
+      @by(Actor.Other) send(each);
+    }
+    return @by(Actor.Author) get();
+  }
+}
