@@ -56,6 +56,7 @@ func (requirements) GODESIGN_REQ8(t *testing.T)  { rejects(t, "godesign3", codeF
 func (requirements) GODESIGN_REQ9(t *testing.T)  { rejects(t, "godesign4", codeFlowHome) }
 func (requirements) GODESIGN_REQ10(t *testing.T) { rejects(t, "godesign5", codeOption) }
 func (requirements) GODESIGN_REQ11(t *testing.T) { rejects(t, "godesign6", codeTestName) }
+func (requirements) GODESIGN_REQ15(t *testing.T) { rejects(t, "godesign8", codeFlowBy) }
 func (requirements) GODESIGN_REQ12(t *testing.T) {
 	rejects(t, "godesign7", codeTestDir)
 	t.Run("skipped", testDirSkipped)
@@ -94,3 +95,4 @@ func (requirements) Export(t *testing.T) { rejects(t, "godesign1", codeFlowExpor
 func (requirements) Wiring(t *testing.T) { rejects(t, "godesign2", codeFlowShape) }
 func (requirements) Calls(t *testing.T)  { rejects(t, "godesign3", codeFlowCalls) }
 func (requirements) Home(t *testing.T)   { rejects(t, "godesign4", codeFlowHome) }
+func (requirements) By(t *testing.T)     { rejects(t, "godesign8", codeFlowBy) }

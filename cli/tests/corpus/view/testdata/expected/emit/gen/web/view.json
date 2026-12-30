@@ -21,6 +21,7 @@
     "hozo:plugin/browser/spec/browser.hozo",
     "hozo:plugin/db/spec/db.hozo",
     "hozo:plugin/design/spec/adr.hozo",
+    "hozo:plugin/design/spec/e2e.hozo",
     "hozo:plugin/design/spec/prd.hozo",
     "hozo:plugin/design/spec/spec.hozo",
     "hozo:plugin/fs/spec/fs.hozo",
@@ -18572,6 +18573,447 @@
         ]
       },
       {
+        "name": "e2e",
+        "description": {
+          "summary": "業務フローの E2E テストの語彙",
+          "body": "業務フローの E2E テストの語彙",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "e2e.example",
+            "description": {
+              "summary": "actor の初期値。付けた model の形のレコードで、フローの初めに、アクターの値になる。",
+              "body": "actor の初期値。付けた model の形のレコードで、フローの初めに、アクターの値になる。",
+              "params": [
+                {
+                  "name": "actor",
+                  "text": "アクター。対象のない分類のケース"
+                },
+                {
+                  "name": "params",
+                  "text": "値。付けた model の形のレコード"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/e2e.hozo",
+              "start": {
+                "line": 16,
+                "col": 3
+              },
+              "end": {
+                "line": 17,
+                "col": 74
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "actor",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "params",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "unknown"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "model"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "e2e.seed",
+            "description": {
+              "summary": "データベースに、フローの前に入れる行。付けた model の形のレコード。",
+              "body": "データベースに、フローの前に入れる行。付けた model の形のレコード。",
+              "params": [
+                {
+                  "name": "row",
+                  "text": "行"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/e2e.hozo",
+              "start": {
+                "line": 24,
+                "col": 3
+              },
+              "end": {
+                "line": 25,
+                "col": 42
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "row",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "unknown"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "model"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "e2e.param",
+            "description": {
+              "summary": "この入力の状態の値を、行うアクターの値の、name の項目から取る。",
+              "body": "この入力の状態の値を、行うアクターの値の、name の項目から取る。",
+              "params": [
+                {
+                  "name": "name",
+                  "text": "アクターの値の項目の名前"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/e2e.hozo",
+              "start": {
+                "line": 32,
+                "col": 3
+              },
+              "end": {
+                "line": 33,
+                "col": 43
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "name",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "e2e.updateActorParams",
+            "description": {
+              "summary": "操作が正常に終われば、行うアクターの値の、name の項目を、この入力の状態の値に替える。",
+              "body": "操作が正常に終われば、行うアクターの値の、name の項目を、この入力の状態の値に替える。",
+              "params": [
+                {
+                  "name": "name",
+                  "text": "アクターの値の項目の名前"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/e2e.hozo",
+              "start": {
+                "line": 40,
+                "col": 3
+              },
+              "end": {
+                "line": 41,
+                "col": 55
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "name",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "e2e.with",
+            "description": {
+              "summary": "この呼び出しの間だけ、行うアクターの値を、params の項目で替える。",
+              "body": "この呼び出しの間だけ、行うアクターの値を、params の項目で替える。",
+              "params": [
+                {
+                  "name": "params",
+                  "text": "替える項目のレコード"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/e2e.hozo",
+              "start": {
+                "line": 48,
+                "col": 3
+              },
+              "end": {
+                "line": 49,
+                "col": 44
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "params",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "unknown"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "call"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "e2e.expect",
+            "description": {
+              "summary": "この呼び出しの後、表示が、cases の状態の分類のケースになっていることを確かめる。",
+              "body": "この呼び出しの後、表示が、cases の状態の分類のケースになっていることを確かめる。",
+              "params": [
+                {
+                  "name": "cases",
+                  "text": "状態の分類のケース"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/e2e.hozo",
+              "start": {
+                "line": 56,
+                "col": 3
+              },
+              "end": {
+                "line": 57,
+                "col": 49
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "cases",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {}
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "call"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "e2e.after",
+            "description": {
+              "summary": "このフローを、flow の後に続けて走らせ、flow のデータベースとアクターを引き継ぐ。付けないフローは、ほかのフローと独立に走る。",
+              "body": "このフローを、flow の後に続けて走らせ、flow のデータベースとアクターを引き継ぐ。付けないフローは、ほかのフローと独立に走る。",
+              "params": [
+                {
+                  "name": "flow",
+                  "text": "先に走らせるフロー"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/e2e.hozo",
+              "start": {
+                "line": 64,
+                "col": 3
+              },
+              "end": {
+                "line": 65,
+                "col": 36
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "flow",
+                "type": {
+                  "kind": "any",
+                  "of": "op"
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          }
+        ]
+      },
+      {
         "name": "prd",
         "description": {
           "summary": "製品の要求（PRD）の語彙: 要求を指す印と、アクター（prd.actor）、ユースケース（prd.usecase）、業務フロー（prd.business）",
@@ -18600,11 +19042,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 86,
+                "line": 88,
                 "col": 3
               },
               "end": {
-                "line": 88,
+                "line": 90,
                 "col": 100
               }
             },
@@ -18673,11 +19115,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 96,
+                "line": 98,
                 "col": 3
               },
               "end": {
-                "line": 97,
+                "line": 99,
                 "col": 73
               }
             },
@@ -18719,6 +19161,66 @@
             "reads": [],
             "effects": [],
             "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "prd.by",
+            "description": {
+              "summary": "この呼び出しの操作（ユースケース）を、actor が行う（業務フロー図。決定 DESIGN_ADR36）。",
+              "body": "この呼び出しの操作（ユースケース）を、actor が行う（業務フロー図。決定 DESIGN_ADR36）。",
+              "params": [
+                {
+                  "name": "actor",
+                  "text": "行うアクター。対象のない分類のケース"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 106,
+                "col": 3
+              },
+              "end": {
+                "line": 107,
+                "col": 51
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "actor",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "call"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
           }
         ]
       },
@@ -18746,11 +19248,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 102,
+                "line": 112,
                 "col": 5
               },
               "end": {
-                "line": 103,
+                "line": 113,
                 "col": 39
               }
             },
@@ -18792,11 +19294,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 106,
+                "line": 116,
                 "col": 5
               },
               "end": {
-                "line": 107,
+                "line": 117,
                 "col": 37
               }
             },
@@ -18838,11 +19340,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 110,
+                "line": 120,
                 "col": 5
               },
               "end": {
-                "line": 111,
+                "line": 121,
                 "col": 36
               }
             },
@@ -18901,11 +19403,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 121,
+                "line": 131,
                 "col": 5
               },
               "end": {
-                "line": 122,
+                "line": 132,
                 "col": 51
               }
             },
@@ -18968,11 +19470,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 128,
+                "line": 138,
                 "col": 5
               },
               "end": {
-                "line": 129,
+                "line": 139,
                 "col": 25
               }
             },
@@ -19020,11 +19522,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 143,
+                "line": 153,
                 "col": 5
               },
               "end": {
-                "line": 191,
+                "line": 201,
                 "col": 6
               }
             },
@@ -19051,11 +19553,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 159,
+                    "line": 169,
                     "col": 7
                   },
                   "end": {
-                    "line": 159,
+                    "line": 169,
                     "col": 17
                   }
                 }
@@ -19074,11 +19576,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 170,
+                    "line": 180,
                     "col": 7
                   },
                   "end": {
-                    "line": 170,
+                    "line": 180,
                     "col": 14
                   }
                 }
@@ -19097,11 +19599,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 181,
+                    "line": 191,
                     "col": 7
                   },
                   "end": {
-                    "line": 181,
+                    "line": 191,
                     "col": 13
                   }
                 }
@@ -19120,11 +19622,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 190,
+                    "line": 200,
                     "col": 7
                   },
                   "end": {
-                    "line": 190,
+                    "line": 200,
                     "col": 20
                   }
                 }
@@ -19146,11 +19648,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 205,
+                "line": 215,
                 "col": 5
               },
               "end": {
-                "line": 261,
+                "line": 279,
                 "col": 6
               }
             },
@@ -19177,11 +19679,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 212,
+                    "line": 222,
                     "col": 7
                   },
                   "end": {
-                    "line": 212,
+                    "line": 222,
                     "col": 13
                   }
                 }
@@ -19200,11 +19702,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 233,
+                    "line": 243,
                     "col": 7
                   },
                   "end": {
-                    "line": 233,
+                    "line": 243,
                     "col": 11
                   }
                 }
@@ -19223,11 +19725,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 238,
+                    "line": 248,
                     "col": 7
                   },
                   "end": {
-                    "line": 238,
+                    "line": 248,
                     "col": 14
                   }
                 }
@@ -19246,11 +19748,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 244,
+                    "line": 254,
                     "col": 7
                   },
                   "end": {
-                    "line": 244,
+                    "line": 254,
                     "col": 14
                   }
                 }
@@ -19269,12 +19771,35 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 253,
+                    "line": 263,
                     "col": 7
                   },
                   "end": {
-                    "line": 253,
+                    "line": 263,
                     "col": 13
+                  }
+                }
+              },
+              {
+                "name": "By",
+                "description": {
+                  "summary": "呼び出しを行うアクターは、そのユースケースのアクター。",
+                  "body": "呼び出しを行うアクターは、そのユースケースのアクター。\n\nフローの配線の、操作の op の呼び出しに付けた `@prd.by(A)` の `A` が、呼んだ op の `@prd.usecase.of` の引数にない仕様は、拒否する（決定\nDESIGN_ADR36）。見る呼び出しは、契約 `Calls` と同じ。拒否する誤りは、呼んだ先とアクターの組ごとに一つ（同じ組を二度書いても、一つ）。`@prd.by` を付けない呼び出しは、見ない。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 271,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 271,
+                    "col": 10
                   }
                 }
               },
@@ -19292,11 +19817,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 260,
+                    "line": 278,
                     "col": 7
                   },
                   "end": {
-                    "line": 260,
+                    "line": 278,
                     "col": 12
                   }
                 }

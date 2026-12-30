@@ -1,0 +1,65 @@
+// 語彙 e2e（業務フローの E2E テストの語彙。決定 DESIGN_ADR36）。**オーナーは、このファイル**: 語彙のプラグイン design が、
+// マニフェストの vocabulary で配る（読み込みの規則は plugins/language/spec/vocab.hozo「読み込み」）。
+//
+// - 値は、仕様に直に書く: アクターの初期値と、データベースに入れる行は、付けた model の形のレコード。
+// - 詳しい期待結果（ゴールデンファイルとの比較など）は、ここに置かない（決定 DESIGN_ADR35）。
+
+/** 業務フローの E2E テストの語彙 */
+namespace e2e {
+  /**
+   * actor の初期値。付けた model の形のレコードで、フローの初めに、アクターの値になる。
+   *
+   * @param actor アクター。対象のない分類のケース
+   * @param params 値。付けた model の形のレコード
+   */
+  @hint @repeatable
+  decorator example(actor: any case of never, params: unknown) for model;
+
+  /**
+   * データベースに、フローの前に入れる行。付けた model の形のレコード。
+   *
+   * @param row 行
+   */
+  @hint @repeatable
+  decorator seed(row: unknown) for model;
+
+  /**
+   * この入力の状態の値を、行うアクターの値の、name の項目から取る。
+   *
+   * @param name アクターの値の項目の名前
+   */
+  @hint
+  decorator param(name: string) for state;
+
+  /**
+   * 操作が正常に終われば、行うアクターの値の、name の項目を、この入力の状態の値に替える。
+   *
+   * @param name アクターの値の項目の名前
+   */
+  @hint
+  decorator updateActorParams(name: string) for state;
+
+  /**
+   * この呼び出しの間だけ、行うアクターの値を、params の項目で替える。
+   *
+   * @param params 替える項目のレコード
+   */
+  @hint
+  decorator with(params: unknown) for call;
+
+  /**
+   * この呼び出しの後、表示が、cases の状態の分類のケースになっていることを確かめる。
+   *
+   * @param cases 状態の分類のケース
+   */
+  @hint
+  decorator expect(...cases: any case) for call;
+
+  /**
+   * このフローを、flow の後に続けて走らせ、flow のデータベースとアクターを引き継ぐ。付けないフローは、ほかのフローと独立に走る。
+   *
+   * @param flow 先に走らせるフロー
+   */
+  @hint
+  decorator fn after(flow: any op);
+}

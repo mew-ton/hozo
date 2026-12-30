@@ -2,5 +2,5 @@
 name     = "design"
 protocol = "0.47"
 
-vocabulary = ["spec/prd.hozo", "spec/adr.hozo", "spec/spec.hozo"]
+vocabulary = ["spec/prd.hozo", "spec/adr.hozo", "spec/spec.hozo", "spec/e2e.hozo"]
 contracts  = ["prd.contracts"]

@@ -313,6 +313,11 @@ type Requirements interface {
 	// 条件と理由は、契約 `prd.contracts.FlowTests.Home`（`plugins/design/spec/prd.hozo`）。
 	// 指している設計: hozo.rustdesign.UsecaseBesideFlow
 	RUSTDESIGN_REQ14(t *testing.T)
+	// RUSTDESIGN_REQ16 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ16: フローの op の配線の、操作の op の呼び出しに付けた `@prd.by` のアクターは、呼んだ op の `@prd.usecase.of` にある。
+	//
+	// 条件は、契約 `prd.contracts.FlowTests.By`（`plugins/design/spec/prd.hozo`）。見る呼び出しは、`Requirement.RUSTDESIGN_REQ13` と同じ。
+	// 指している設計: hozo.rustdesign.ActorOutsideUsecase
+	RUSTDESIGN_REQ16(t *testing.T)
 	// Selection は、要求 prd.contracts.RequirementTests.Selection: どのケースが要求か。
 	//
 	//   - 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類
@@ -395,6 +400,12 @@ type Requirements interface {
 	// 拒否する誤りは、呼んだ先ごとに一つ（同じ先を二度呼んでも、一つ）。
 	// 指している設計: なし
 	Calls(t *testing.T)
+	// By は、要求 prd.contracts.FlowTests.By: 呼び出しを行うアクターは、そのユースケースのアクター。
+	//
+	// フローの配線の、操作の op の呼び出しに付けた `@prd.by(A)` の `A` が、呼んだ op の `@prd.usecase.of` の引数にない仕様は、拒否する（決定
+	// DESIGN_ADR36）。見る呼び出しは、契約 `Calls` と同じ。拒否する誤りは、呼んだ先とアクターの組ごとに一つ（同じ組を二度書いても、一つ）。`@prd.by` を付けない呼び出しは、見ない。
+	// 指している設計: なし
+	By(t *testing.T)
 	// Home は、要求 prd.contracts.FlowTests.Home: フローを持つ名前空間は、操作の op を持たない。フローを持つ名前空間 N に、操作の op（単位の対象でないものも。フローでもある op も）が
 	// ある仕様は、拒否する: フローの名前空間は、テスト用の単位だけの対象にする（このファイルの頭の「アクターの種類と、フローの名前空間」）ので、操作の op は、
 	// 別の名前空間に置く。
@@ -443,6 +454,9 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.rustdesign.Requirement.RUSTDESIGN_REQ14", func(t *testing.T) {
 		c.RUSTDESIGN_REQ14(t)
 	})
+	t.Run("hozo.rustdesign.Requirement.RUSTDESIGN_REQ16", func(t *testing.T) {
+		c.RUSTDESIGN_REQ16(t)
+	})
 	t.Run("prd.contracts.RequirementTests.Selection", func(t *testing.T) {
 		c.Selection(t)
 	})
@@ -469,6 +483,9 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("prd.contracts.FlowTests.Calls", func(t *testing.T) {
 		c.Calls(t)
+	})
+	t.Run("prd.contracts.FlowTests.By", func(t *testing.T) {
+		c.By(t)
 	})
 	t.Run("prd.contracts.FlowTests.Home", func(t *testing.T) {
 		c.Home(t)

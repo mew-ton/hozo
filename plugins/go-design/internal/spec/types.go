@@ -77,3 +77,11 @@ func (UnreferencedRequirement) Error() string         { return "hozo.godesign.Un
 func (UnreferencedRequirement) HozoException() string { return "hozo.godesign.UnreferencedRequirement" }
 
 var _ runtime.Exception = UnreferencedRequirement{}
+
+// ActorOutsideUsecase: メッセージに、呼んだ先と、アクターを示す。位置は、フローの op
+type ActorOutsideUsecase struct{}
+
+func (ActorOutsideUsecase) Error() string         { return "hozo.godesign.ActorOutsideUsecase" }
+func (ActorOutsideUsecase) HozoException() string { return "hozo.godesign.ActorOutsideUsecase" }
+
+var _ runtime.Exception = ActorOutsideUsecase{}

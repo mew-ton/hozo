@@ -71,3 +71,11 @@ func (UsecaseBesideFlow) Error() string         { return "hozo.rustdesign.Usecas
 func (UsecaseBesideFlow) HozoException() string { return "hozo.rustdesign.UsecaseBesideFlow" }
 
 var _ runtime.Exception = UsecaseBesideFlow{}
+
+// ActorOutsideUsecase: メッセージに、呼んだ先と、アクターを示す。位置は、フローの op
+type ActorOutsideUsecase struct{}
+
+func (ActorOutsideUsecase) Error() string         { return "hozo.rustdesign.ActorOutsideUsecase" }
+func (ActorOutsideUsecase) HozoException() string { return "hozo.rustdesign.ActorOutsideUsecase" }
+
+var _ runtime.Exception = ActorOutsideUsecase{}

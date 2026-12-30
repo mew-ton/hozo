@@ -1,0 +1,13 @@
+[options.go]
+module = "example.com/app"
+
+# plugins/go-design の単体テストの入力（CONTRIBUTING.md「単体テスト」）: GODESIGN_REQ15（フローの呼び出しの @prd.by のアクターが、呼んだ op の @prd.usecase.of にない）。
+[[emit]]
+namespace   = "act"
+transpilers = ["go"]
+out         = "gen/act"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["go", "go-design"]
+out         = "gen/flows"

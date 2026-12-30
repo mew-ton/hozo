@@ -59,6 +59,7 @@ func (requirements) RUSTDESIGN_REQ11(t *testing.T) { rejects(t, "rustdesign11", 
 func (requirements) RUSTDESIGN_REQ12(t *testing.T) { rejects(t, "rustdesign12", codeFlowShape) }
 func (requirements) RUSTDESIGN_REQ13(t *testing.T) { rejects(t, "rustdesign13", codeFlowCalls) }
 func (requirements) RUSTDESIGN_REQ14(t *testing.T) { rejects(t, "rustdesign14", codeFlowHome) }
+func (requirements) RUSTDESIGN_REQ16(t *testing.T) { rejects(t, "rustdesign16", codeFlowBy) }
 
 // ---- 断らずに、warning で知らせる要求。入力は、warning のゴールデン（testdata/<名前>/expected/warnings.txt）
 
@@ -112,6 +113,7 @@ func (requirements) Calls(t *testing.T) {
 	t.Run("accepts", flowTargets)
 }
 func (requirements) Home(t *testing.T) { rejects(t, "rustdesign14", codeFlowHome) }
+func (requirements) By(t *testing.T)   { rejects(t, "rustdesign16", codeFlowBy) }
 
 // flowBehavior は、入力 flows の behavior.rs のテスト（約束 prd.contracts.FlowTests.Run と、Requirement.RUSTDESIGN_REQ10 の振る舞い）。
 var flowBehavior = []string{"test_all_pass", "test_flow_fails", "test_given_fails", "test_no_steps", "test_solo", "test_state_is_shared"}

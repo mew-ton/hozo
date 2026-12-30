@@ -24,7 +24,7 @@
 // - **アクターと、要求は、対象のない分類（`classify … of never`）のケース**（`plugins/language/spec/check.hozo`「分類」の「対象のない分類」）。使う人が、自分の名前空間に宣言する。語彙が持つのは、それに付けるデコレータと、それを指すデコレータだけ。なので、どのデコレータも、対象で絞る形（`case of never`）で、ケースを受ける（`plugins/language/spec/grammar.hozo`「decorator の宣言」）。
 // - **名前は、仮**。図に対応するデコレータの名前は、後で変えてよい（同 DESIGN_ADR1）。
 // - **検査が見るのは、付ける先（DEC_REQ1）と、引数のケース（DEC_REQ7）だけ。** 読むトランスパイラは「語彙の意味の実装」。
-// - **七つのデコレータは、コアマーカー `@hint` を持つ**（`plugins/language/spec/vocab.hozo`plugins/language/spec/vocab.hozo「解釈されなくてよいデコレータ」）。
+// - **八つのデコレータは、コアマーカー `@hint` を持つ**（`plugins/language/spec/vocab.hozo`plugins/language/spec/vocab.hozo「解釈されなくてよいデコレータ」）。
 //
 // 使う側の例:
 //
@@ -58,6 +58,8 @@
 //
 // - **`prd.actor.human` / `prd.actor.bot` / `prd.actor.ai`** は、アクターのケースに付ける。分けるのは、何が、処理を呼び出すことを決めるか（下の「アクターの種類と、フローの名前空間」）。
 // - **`prd.usecase.of`** は、op に付ける。アクターは、一つのユースケースに、いくつでも書ける。
+// - **`prd.by`** は、フローの配線の、操作の op の呼び出しの前に付け、その操作を行うアクターを言う（決定 DESIGN_ADR36）。アクターが、呼んだ
+//   op の `@prd.usecase.of` にあるかは、検査器は見ない。見るのは、フローの E2E テストの枠を出すトランスパイラ（契約 `prd.contracts.FlowTests.By`）。
 // - **`prd.business.flow`** は、op に付ける。その op の配線が呼べるのは、操作の op（`@prd.usecase.of` を付けた op）だけ、という決まりは、検査器は見ない。見るのは、フローの E2E テストの枠を出すトランスパイラ（契約 `prd.contracts.FlowTests.Calls`）。
 // - **`prd.retired`** は、なくした要求のケースに付ける（決定 DESIGN_ADR7）。
 // - **`prd.satisfies`** は、op、model、状態、効果、`read`、例外に付ける（例外は、決定 DESIGN_ADR7）。辿るための印で、テストの中身は、ここから作らない（決定 DESIGN_ADR7）。
@@ -95,6 +97,14 @@ namespace prd {
    */
   @hint
   decorator retired(...replacedBy: any case of never) for case of never;
+
+  /**
+   * この呼び出しの操作（ユースケース）を、actor が行う（業務フロー図。決定 DESIGN_ADR36）。
+   *
+   * @param actor 行うアクター。対象のない分類のケース
+   */
+  @hint
+  decorator by(actor: any case of never) for call;
 
   /** アクターの種類の語彙（ユースケース図）。アクターは、対象のない分類のケースで、種類は、そのケースに付ける */
   namespace actor {
@@ -251,6 +261,14 @@ namespace prd {
        * 拒否する誤りは、呼んだ先ごとに一つ（同じ先を二度呼んでも、一つ）。
        */
       Calls;
+
+      /**
+       * 呼び出しを行うアクターは、そのユースケースのアクター。
+       *
+       * フローの配線の、操作の op の呼び出しに付けた `@prd.by(A)` の `A` が、呼んだ op の `@prd.usecase.of` の引数にない仕様は、拒否する（決定
+       * DESIGN_ADR36）。見る呼び出しは、契約 `Calls` と同じ。拒否する誤りは、呼んだ先とアクターの組ごとに一つ（同じ組を二度書いても、一つ）。`@prd.by` を付けない呼び出しは、見ない。
+       */
+      By;
 
       /**
        * フローを持つ名前空間は、操作の op を持たない。フローを持つ名前空間 N に、操作の op（単位の対象でないものも。フローでもある op も）が

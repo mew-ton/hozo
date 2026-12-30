@@ -1,0 +1,5 @@
+GODESIGN_REQ15	flows.wrongActor	フローの op flows.wrongActor が、op act.write を、アクター design.Actor.Reader で呼ぶが、act.write の @prd.usecase.of に、design.Actor.Reader がない
+GODESIGN_REQ15	flows.wrongActor	フローの op flows.wrongActor が、op act.edit を、アクター design.Actor.Reader で呼ぶが、act.edit の @prd.usecase.of に、design.Actor.Reader がない
+GODESIGN_REQ15	flows.wrongActor	フローの op flows.wrongActor が、op act.edit を、アクター design.Actor.Guest で呼ぶが、act.edit の @prd.usecase.of に、design.Actor.Guest がない
+GODESIGN_REQ15	flows.nested	フローの op flows.nested が、op act.write を、アクター design.Actor.Reader で呼ぶが、act.write の @prd.usecase.of に、design.Actor.Reader がない
+GODESIGN_REQ15	flows.nested	フローの op flows.nested が、op act.write を、アクター design.Actor.Guest で呼ぶが、act.write の @prd.usecase.of に、design.Actor.Guest がない

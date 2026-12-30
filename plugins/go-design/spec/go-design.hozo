@@ -1,5 +1,5 @@
 // go-design 自身の要求（決定 REPO_ADR118、GODESIGN_ADR1）。名前空間 hozo.godesign。**オーナーは、このファイル**: go-design が出すテスト受け取り口の
-// 形と振る舞い、仕様を拒否する決まり（GODESIGN_REQ6〜GODESIGN_REQ12）、warning（GODESIGN_REQ13、GODESIGN_REQ14）は、ここのケースの説明が言う（マニフェストは plugins/go-design/hozo-plugin.toml）。
+// 形と振る舞い、仕様を拒否する決まり（GODESIGN_REQ6〜GODESIGN_REQ12、GODESIGN_REQ15）、warning（GODESIGN_REQ13、GODESIGN_REQ14）は、ここのケースの説明が言う（マニフェストは plugins/go-design/hozo-plugin.toml）。
 // ベースのオプション module がないときはファイルを返さず、GO_REQ22 も重ねて返さず、GODESIGN_REQ12 は確かめない（ほかの診断と warning は返す）。生成器の不具合（View 欠落、go/format 不能）は異常終了（Crashed）。
 //
 // plugins/go-design/hozo.toml の単位が、go-design 自身で、要求ごとの、テストの枠（plugins/go-design/internal/spec/godesigntest の
@@ -214,7 +214,7 @@ namespace hozo.godesign {
      * go-design を並べた単位の名前空間は、フローか、要求を持つ。
      *
      * 要求が一つもない単位の warning と、単位がフローを持てば返さないことは、契約 prd.contracts.RequirementTests.Empty
-     * （plugins/design/spec/prd.hozo）。出すファイルは、Requirement.GODESIGN_REQ1（対象）のとおり。拒否する error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。ベースのオプション module が
+     * （plugins/design/spec/prd.hozo）。出すファイルは、Requirement.GODESIGN_REQ1（対象）のとおり。拒否する error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12 と、GODESIGN_REQ15。ベースのオプション module が
      * ないときも、この warning は、返す。
      */
     GODESIGN_REQ13;
@@ -223,10 +223,17 @@ namespace hozo.godesign {
      * 要求は、どれかの設計から指される。
      *
      * 条件と、error にしない理由は、契約 prd.contracts.RequirementTests.Unreferenced（plugins/design/spec/prd.hozo）。テストの枠は、
-     * Requirement.GODESIGN_REQ5（指している設計）のとおり、指されていなくても出す。拒否する error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。
+     * Requirement.GODESIGN_REQ5（指している設計）のとおり、指されていなくても出す。拒否する error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12 と、GODESIGN_REQ15。
      * ベースのオプション module がないときも、この warning は、返す。
      */
     GODESIGN_REQ14;
+
+    /**
+     * フローの op の配線の、操作の op の呼び出しに付けた `@prd.by` のアクターは、呼んだ op の `@prd.usecase.of` にある。
+     *
+     * 条件は、契約 `prd.contracts.FlowTests.By`（`plugins/design/spec/prd.hozo`）。見る呼び出しは、Requirement.GODESIGN_REQ8 と同じ。
+     */
+    GODESIGN_REQ15;
   }
 
   // ---- 仕様を拒否するときと、warning で知らせるときの例外。書き方（説明に書くこと、条件のオーナー）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -279,4 +286,9 @@ namespace hozo.godesign {
   @prd.satisfies(Requirement.GODESIGN_REQ14)
   @error(Requirement.GODESIGN_REQ14, error.Severity.Warning)
   exception UnreferencedRequirement;
+
+  /** メッセージに、呼んだ先と、アクターを示す。位置は、フローの op */
+  @prd.satisfies(Requirement.GODESIGN_REQ15)
+  @error(Requirement.GODESIGN_REQ15)
+  exception ActorOutsideUsecase;
 }

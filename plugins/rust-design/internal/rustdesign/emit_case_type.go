@@ -70,6 +70,7 @@ func (g *generator) checkCalls(op *ir.Op) {
 		switch c := call.Callee.(type) {
 		case ir.OpCallee:
 			if callee, ok := ir.As[ir.Op](g.p.Lookup(c.Op)); ok && has(ir.Base(*callee), usecaseOf) {
+				g.checkBy(op, c.Op, call.Decorators, ir.Base(*callee).Decorators)
 				return
 			}
 			g.errorf(codeFlowCalls, op.Name, "フローの op %s が、op %s を呼ぶが、@%s が付いていない（フローが呼べるのは、操作の op だけ）", op.Name, c.Op, usecaseOf)

@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 )
 
-// 診断コード（RUSTDESIGN_REQ5〜6 / RUSTDESIGN_REQ11〜14、warning は RUSTDESIGN_REQ8〜9。TestErrorCodes で仕様と照合）。
+// 診断コード（RUSTDESIGN_REQ5〜6 / RUSTDESIGN_REQ11〜14 / RUSTDESIGN_REQ16、warning は RUSTDESIGN_REQ8〜9。TestErrorCodes で仕様と照合）。
 const (
 	codeOption       = "RUSTDESIGN_REQ5"  // [emit.options.rust-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
 	codeMethod       = "RUSTDESIGN_REQ6"  // Requirements のメソッドの名前が、語を持たないか、当たる
@@ -22,11 +22,13 @@ const (
 	codeFlowShape    = "RUSTDESIGN_REQ12" // フローが、本体を持たない（葉）、または never を返す
 	codeFlowCalls    = "RUSTDESIGN_REQ13" // フローの配線が、操作の op（@prd.usecase.of の付いた op）でないものを呼ぶ
 	codeFlowHome     = "RUSTDESIGN_REQ14" // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
+	codeFlowBy       = "RUSTDESIGN_REQ16" // フローの呼び出しの @prd.by のアクターが、呼んだ op の @prd.usecase.of にない
 )
 
 const (
 	businessFlow = "prd.business.flow"
 	usecaseOf    = "prd.usecase.of"
+	prdBy        = "prd.by"
 	prdRef       = "prd.satisfies"
 	prdRetired   = "prd.retired"
 )
