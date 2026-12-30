@@ -1,6 +1,6 @@
 // Web IDE の画面仕様とユーザーアクション配線（`plugins/ui` 語彙 決定 UI_ADR1〜UI_ADR3・大原則 5 条 決定 REPO_ADR182・画面骨格＆デザインシステム 決定 WEBIDE_ADR25・配線 決定 WEBIDE_ADR26・例外対処 決定 WEBIDE_ADR28・提案採否 決定 WEBIDE_ADR29・MCP 単独連携 決定 WEBIDE_ADR30）。
 // 画面状態は「通常ボード」と「AI 提案レビュー（`previewDiff` あり）」の 2 態のみとし、手動の「記述／レビュー」モードトグルは持たない。
-// 構成は「全面製図紙主役 ＋ 左上ブランドピル（Hozo ロゴ重要メニュー・ボードスイッチャーのみ）＋ 右上トランスパイル状態アイコン 1 つ ＋ 左端エッジ浮遊ナビゲーション群（アイコンのみ 4 ビュー切替の単一ウィンドウ）＋ 外枠 `FloatingWindow` と独立内側ビュー群（ミニマップ・フォーカス時のみ現れる要素インスペクタ・保留中 AI 提案一覧）＋ 画面下 3 構成コンテキストドック（3 レンズ切替・通常＝`+`/提案レビュー＝ピン留めコメント `C`・右ウィングは提案レビュー時非編集のみ）＋ 右下 Undo/Redo＆ズーム（AI 提案時は直上にキャンセル｜却下／修正依頼／承諾）＋ 小さい表はボード直置／大きい表はたたみ＋展開オーバーレイ ＋ 必要時フルブリード 2 面スプリット」。
+// 構成は「左端フルハイト極細 `WorkspaceRail`（最上部 `hozo` 重要メニュー＋縦ナビアイコン群）＋ レール右隣へ展開するフルハイト `NavigationDrawer`（純粋なラベルヘッダ＋角丸なし独立ビュー）＋ 全面製図紙主役（キャンバス左上に現在ボード専用の `BoardHeaderPill`、右上にトランスパイル状態アイコン 1 つ）＋ キャンバス上 `FloatingWindow` 群（ミニマップ・フォーカス時のみ現れる要素インスペクタ・保留中 AI 提案一覧）＋ 画面下 3 構成コンテキストドック（3 レンズ切替・通常＝`+`/提案レビュー＝ピン留めコメント `C`・右ウィングは提案レビュー時非編集のみ）＋ 右下 Undo/Redo＆ズーム（AI 提案時は直上にキャンセル｜却下／修正依頼／承諾）＋ 小さい表はボード直置／大きい表はたたみ＋展開オーバーレイ ＋ 必要時フルブリード 2 面スプリット」。
 // 汎用パーツ（Atoms / Molecules）は `design/components/`（`layout.hozo`・`icons.hozo`・`canvas.hozo`・`<作図種別>/*.hozo`）に置き、本ファイルはそれらを `uses` で組み上げた画面固有の Organisms と UI 状態・描画シミュレーション・ユーザーアクションを定義する。
 // 注: `@ui.component(uses: [...])`・`@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記する。
 
@@ -39,21 +39,21 @@ namespace hozo.ide.ui {
   ambient returnToBoardButton: ui.Semantic;
 
   /**
-   * 画面左上のブランドピル（Hozo ロゴメニュー入口・プロジェクト名／現在ボード名スイッチャーのみ。手動の「記述／レビュー」トグルは持たない）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BrandHeaderPill])`（未決: #396）
+   * 製図紙キャンバス左上に静かに浮かぶ現在ボード名ピル（ボードスイッチャー専用。プロジェクト全体の `hozo` メニューは左端 `WorkspaceRail` 側へ分離）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BoardHeaderPill])`（未決: #396）
    */
   @ui.component
   ambient brandHeader: ui.Semantic;
 
   /**
-   * 左上 Hozo ロゴクリックで開く重要メニュー（プロジェクトフォルダ切替・設定 `Settings`・同期操作等）。
+   * 左端フルハイト `WorkspaceRail` 最上部の `hozo` ロゴクリックで開く重要メニュー（プロジェクトフォルダ切替・設定 `Settings`・同期操作等）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BrandMenuPopover])`（未決: #396）
    */
   @ui.component
   ambient brandMenuPopover: ui.Semantic;
 
   /**
-   * 左上ボード名クリックで開くボード＆フォルダスイッチャーポップオーバー（検索・切替・新規ボード）。
+   * キャンバス左上 `BoardHeaderPill` のボード名クリックで開くボード＆フォルダスイッチャーポップオーバー（検索・切替・新規ボード）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BoardSwitcherPopover])`（未決: #396）
    */
   @ui.component
@@ -119,16 +119,16 @@ namespace hozo.ide.ui {
   ambient zoomFooter: ui.Semantic;
 
   /**
-   * 左上 `BrandHeaderPill`（`hozo`）直下に常駐する縦 4 アイコンのナビゲーション切替レール（選択中ビューをアクティブ表示・別アイコンで即切替・同じアイコン再押下で最小化）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationEdgeRail])`（未決: #396）
+   * 画面左端に常駐するフルハイト極細ワークスペースレール（最上部に `hozo` 重要メニュー、区切り線の下に縦ナビアイコン群。選択中ビューをアクティブ表示・別アイコンで即切替・同じアイコン再押下でドロワーを閉じる）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.WorkspaceRail])`（未決: #396）
    */
   @ui.component
   ambient navigationEdgeRail: ui.Semantic;
 
   /**
-   * 常駐 `navigationEdgeRail` の右隣に開くドラッグ＆最小化可能な単一ナビゲーションフローティングウィンドウ。
-   * ヘッダは純粋に現在のビューのラベルのみとし、左端レールの切替に応じて内側スロットの `FileListView` / `NamespaceDiagramTreeView` / `NamespaceOutlineView` / `DiagnosticsListView` を差し替える。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationWindow])`（未決: #396）
+   * 左端 `WorkspaceRail` の右隣へスライド展開するフルハイト左サイドドロワー（角丸なし）。
+   * ヘッダは純粋に現在のビュー名ラベル＋閉じるボタンのみとし、左端レールの切替に応じて内側スロットの `FileListView` / `NamespaceDiagramTreeView` / `NamespaceOutlineView` / `DiagnosticsListView` を角丸なしフラット面で差し替える。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationDrawer])`（未決: #396）
    */
   @ui.component
   ambient navigationWindow: ui.Semantic;

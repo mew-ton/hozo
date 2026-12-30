@@ -1,4 +1,4 @@
-// 診断（エラー／警告一覧）パネル単体の UI コンポーネント（Molecules：`NavigationWindow` 内スロットへ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR25）。
+// 診断（エラー／警告一覧）パネル単体の UI コンポーネント（Molecules：`NavigationDrawer` 内スロットへ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR25）。
 // 右上 `TranspileStatusButton` のポップオーバーからも遷移し、ワークスペース全体のエラー・警告を一覧巡回して図上ノードフォーカスまたは `.hozo` ソース該当行へジャンプする。
 // 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
 
@@ -12,7 +12,7 @@ namespace hozo.ide.components.panels.diagnostics {
   export ambient DiagnosticListItem: ui.Semantic;
 
   /**
-   * 診断一覧パネル本体（`NavigationWindow` の診断ビューとして差し込む独立コンポーネント）。
+   * 診断一覧パネル本体（`NavigationDrawer` の診断ビューとして差し込む独立コンポーネント）。
    * 合成構成: `@ui.component(uses: [DiagnosticListItem, hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
    */
   @ui.component

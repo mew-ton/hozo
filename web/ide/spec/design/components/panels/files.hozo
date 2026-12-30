@@ -1,4 +1,4 @@
-// `.hozo` ファイル一覧パネル単体の UI コンポーネント（Molecules：`NavigationWindow` 内スロットへ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR25）。
+// `.hozo` ファイル一覧パネル単体の UI コンポーネント（Molecules：`NavigationDrawer` 内スロットへ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR25）。
 // ファイルの閲覧・単一 `SourceCodeViewer` 起動・新規追加・名前変更・削除（確認ダイアログ付き）をパネル単体で完結設計する。
 // 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
 
@@ -26,7 +26,7 @@ namespace hozo.ide.components.panels.files {
   export ambient InlineNewFileInput: ui.Semantic;
 
   /**
-   * `.hozo` ファイル一覧パネル本体（`NavigationWindow` のファイル一覧ビューとして差し込む独立コンポーネント）。
+   * `.hozo` ファイル一覧パネル本体（`NavigationDrawer` のファイル一覧ビューとして差し込む独立コンポーネント）。
    * 合成構成: `@ui.component(uses: [FileListRow, FileRowActionMenu, InlineNewFileInput, hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component

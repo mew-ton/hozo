@@ -48,7 +48,7 @@ namespace hozo.ide.components.layout {
   // ---- Molecules（シェル外枠・メニュー・オーバーレイ） ----
 
   /**
-   * 左上 `BrandHeaderPill` の Hozo ロゴクリックで開くシステム／プロジェクトコンテキストメニュー。
+   * 左端フルハイト `WorkspaceRail` 最上部の `hozo` ロゴクリックで開くシステム／プロジェクトコンテキストメニュー。
    * プロジェクトフォルダ切替・設定（`Settings`）・ワークスペース再同期などの重要操作を静かに集約する。
    * 合成構成: `@ui.component(uses: [ActionButton])`（未決: #396）
    */
@@ -56,18 +56,18 @@ namespace hozo.ide.components.layout {
   export ambient BrandMenuPopover: ui.Semantic;
 
   /**
-   * 左上 `BrandHeaderPill` のボード名クリックで開くボード＆フォルダスイッチャーポップオーバー（検索・新規ボード・フォルダ切替）。
+   * キャンバス左上 `BoardHeaderPill` のボード名クリックで開くボード＆フォルダスイッチャーポップオーバー（検索・新規ボード・フォルダ切替）。
    * 合成構成: `@ui.component(uses: [TextInput, ActionButton, IconButton])`（未決: #396）
    */
   @ui.component
   export ambient BoardSwitcherPopover: ui.Semantic;
 
   /**
-   * 画面左上のブランドピル（Hozo ロゴ重要メニュー入口 ＋ プロジェクト名／現在ボード名スイッチャーのみ。手動の「記述／レビュー」トグルは置かない）。
-   * 合成構成: `@ui.component(uses: [BrandMenuPopover, BoardSwitcherPopover])`（未決: #396）
+   * 製図紙キャンバス左上に静かに浮かぶ現在ボード名ピル（ボード領域の軸：`BoardSwitcherPopover` の入口。プロジェクト全体の `hozo` メニューは左端 `WorkspaceRail` 側へ分離）。
+   * 合成構成: `@ui.component(uses: [BoardSwitcherPopover])`（未決: #396）
    */
   @ui.component
-  export ambient BrandHeaderPill: ui.Semantic;
+  export ambient BoardHeaderPill: ui.Semantic;
 
   /**
    * 右上 `TranspileStatusButton` クリックで開くトランスパイル情報ポップオーバー（対象ファイル数・出力状態・エラー／警告件数サマリと左ナビ「診断」への導線）。
@@ -77,28 +77,28 @@ namespace hozo.ide.components.layout {
   export ambient TranspileStatusPopover: ui.Semantic;
 
   /**
-   * ドラッグ移動と画面端エッジボタンへの最小化に対応した汎用フローティングウィンドウ外枠（器）。
-   * 外枠・角丸・ヘッダ・クリップ領域は `FloatingWindow` 自身が担い、内側へ差し込む `components/panels/*.hozo` 配下の独立ビュー（`panels.files.FileListView`・`panels.diagrams.NamespaceDiagramTreeView`・`panels.outline.NamespaceOutlineView`・`panels.diagnostics.DiagnosticsListView`・`panels.minimap.MinimapView`・`panels.inspector.ElementInspectorView`・`panels.proposals.PendingProposalsView`）は角丸・独立外枠を持たずウィンドウ内側へそのまま収まる形で単体設計する。
+   * キャンバス上に浮かぶコンテキスト／補助パネル（要素インスペクタ・ミニマップ・保留中 AI 提案一覧）用の汎用フローティングウィンドウ外枠（器）。
+   * ドラッグ移動・外枠・角丸・純粋なタイトルラベルヘッダ・最小化／閉じる・クリップ領域は `FloatingWindow` 自身が担い、内側へ差し込む `components/panels/*.hozo` 配下の独立ビューは角丸・独立外枠を持たずそのまま収まる形で単体設計する。
    * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.canvas.MoveHandle])`（未決: #396）
    */
   @ui.component
   export ambient FloatingWindow: ui.Semantic;
 
   /**
-   * 左上 `BrandHeaderPill`（`hozo` ロゴ）の直下に常駐する縦 4 アイコンのナビゲーション切替レール。
-   * 文字列ラベルではなく 4 つのアイコン＋ツールチップ（① `.hozo` ファイル一覧 / ② 名前空間 > 作図別一覧 / ③ 名前空間 > アウトライン / ④ 診断〔エラー時ドット付き〕）で構成し、ウィンドウ展開中も常駐して現在ビューをアクティブ表示する（別アイコンでビュー切替・同じアイコン再押下でウィンドウを閉じる）。
-   * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
+   * 画面左端に常駐するフルハイト極細ワークスペースレール（プロジェクト全体・アプリ機能の軸）。
+   * 最上部に `hozo` ブランドロゴ（クリックで `BrandMenuPopover`：プロジェクト切替・設定・再同期）、区切り線の下に縦アイコン群＋ツールチップ（① `.hozo` ファイル一覧 / ② 名前空間 > 作図別一覧 / ③ 名前空間 > アウトライン / ④ 診断〔エラー時ドット付き〕）を並べ、将来の機能追加も縦方向へ自然に拡張できる。選択中ビューをアクティブ表示し、別アイコンで `NavigationDrawer` を即切替・同じアイコン再押下でドロワーを閉じる。
+   * 合成構成: `@ui.component(uses: [BrandMenuPopover, IconButton, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
    */
   @ui.component
-  export ambient NavigationEdgeRail: ui.Semantic;
+  export ambient WorkspaceRail: ui.Semantic;
 
   /**
-   * 常駐 `NavigationEdgeRail` の右隣に開く単一ナビゲーションウィンドウの器。
-   * 外枠 `FloatingWindow` のヘッダは他のウィンドウと統一された **純粋な現在のビューのラベル（例: `.hozo ファイル` / `名前空間 > 作図` / `名前空間 > アウトライン` / `診断`）＋グリップ＋最小化** のみとし（切替タブはヘッダに置かず左端 `NavigationEdgeRail` に一本化）、内側スロットへ `components/panels/` 配下の角丸なしフラットビューを差し替えて表示する。
-   * 合成構成: `@ui.component(uses: [FloatingWindow, hozo.ide.components.panels.files.FileListView, hozo.ide.components.panels.diagrams.NamespaceDiagramTreeView, hozo.ide.components.panels.outline.NamespaceOutlineView, hozo.ide.components.panels.diagnostics.DiagnosticsListView])`（未決: #396）
+   * 左端 `WorkspaceRail` の右隣へスライド展開するフルハイト左サイドドロワー（角丸なし・外枠は右端境界線のみ）。
+   * ヘッダは **純粋な現在のビュー名ラベル（例: `.hozo ファイル` / `名前空間 > 作図` / `名前空間 > アウトライン` / `診断`）＋閉じるボタン** のみとし（切替 UI は左端 `WorkspaceRail` に一本化）、内側スロットへ `components/panels/` 配下の角丸なしフラットビューをそのまま収める。
+   * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.panels.files.FileListView, hozo.ide.components.panels.diagrams.NamespaceDiagramTreeView, hozo.ide.components.panels.outline.NamespaceOutlineView, hozo.ide.components.panels.diagnostics.DiagnosticsListView])`（未決: #396）
    */
   @ui.component
-  export ambient NavigationWindow: ui.Semantic;
+  export ambient NavigationDrawer: ui.Semantic;
 
   /**
    * `.hozo` ファイル選択時に中央ステージへ切り替わる単一ファイル用ソースコードビューア（「ボードへ戻る」付き、複数ファイルタブは持たない）。
