@@ -9,6 +9,10 @@ namespace app {
     stamp: Stamp;
     place: shared.Place;
   }
+
+  fn wait(): duration {
+    return 90500ms;
+  }
 }
 
 namespace shared {

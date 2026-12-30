@@ -1,0 +1,3 @@
+TS-INTERNAL	app.kept	まだ実装していない: unknown の位置に置く、unknown でない値（app.kept）
+TS-INTERNAL	app.gathered	まだ実装していない: unknown の位置に置く、unknown でない値（app.gathered）
+TS-INTERNAL	app.boxed	まだ実装していない: unknown の位置に置く、unknown でない値（app.boxed）

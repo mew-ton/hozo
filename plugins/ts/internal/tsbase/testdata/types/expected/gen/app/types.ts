@@ -47,11 +47,11 @@ export const symbol_: $rt.ScalarCodec<symbol_, string> = $rt.scalar("app.symbol"
 export interface User {
   id: Id;
   name: string;
-  nick?: string;
+  nick?: string | undefined;
   tags: string[];
   maybe: (string | undefined)[];
   born: $rt.DateTime;
-  wait?: $rt.Duration;
+  wait?: $rt.Duration | undefined;
   birthday: $rt.Date;
   alarm: Clock;
   count: number;
@@ -59,7 +59,7 @@ export interface User {
   active: boolean;
   extra: $rt.Unknown;
   home: $shop$admin.Address;
-  homes?: $shop$admin.Address[];
+  homes?: $shop$admin.Address[] | undefined;
   type: string;
   kind: symbol_;
   badge: $app$sub.Badge;
@@ -89,11 +89,11 @@ export const User: $rt.Codec<User> = $rt.model("app.User", () => ({
 export interface Public {
   id: AdminId;
   name: string;
-  nick?: string;
+  nick?: string | undefined;
   tags: string[];
   maybe: (string | undefined)[];
   born: $rt.DateTime;
-  wait?: $rt.Duration;
+  wait?: $rt.Duration | undefined;
   birthday: $rt.Date;
   alarm: Clock;
   count: number;
@@ -101,7 +101,7 @@ export interface Public {
   active: boolean;
   extra: $rt.Unknown;
   home: $shop$admin.Address;
-  homes?: $shop$admin.Address[];
+  homes?: $shop$admin.Address[] | undefined;
   type: string;
   kind: symbol_;
   badge: $app$sub.Badge;
@@ -150,7 +150,7 @@ export const Empty: $rt.Codec<Empty> = $rt.model("app.Empty", () => ({}));
 
 export interface Node {
   value: number;
-  next?: Node;
+  next?: Node | undefined;
 }
 
 export const Node: $rt.Codec<Node> = $rt.model("app.Node", () => ({
@@ -178,9 +178,9 @@ export class Plain extends $rt.Exception {
 
 export class Invalid extends $rt.Exception {
   declare readonly reason: string;
-  declare readonly at?: number;
+  declare readonly at?: number | undefined;
 
-  constructor(args: { reason: string; at?: number }) {
+  constructor(args: { reason: string; at?: number | undefined }) {
     super("app.Invalid", args);
   }
 }

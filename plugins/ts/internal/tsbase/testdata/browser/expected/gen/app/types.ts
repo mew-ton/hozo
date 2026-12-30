@@ -11,7 +11,7 @@ export interface Slot {
   at: $rt.Temporal.ZonedDateTime;
   length: $rt.Temporal.Duration;
   day: $rt.Temporal.PlainDate;
-  start?: $rt.Temporal.PlainTime;
+  start?: $rt.Temporal.PlainTime | undefined;
   stamp: Stamp;
   place: $shared.Place;
 }

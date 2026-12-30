@@ -2,6 +2,9 @@ TS-INTERNAL	app.Broken	まだ実装していない: 形を持つ例外（app.Bro
 TS-INTERNAL	app.Size	まだ実装していない: 述語で決まる分類（app.Size）
 TS-INTERNAL	app.now	まだ実装していない: ambient の値（app.now）
 TS-INTERNAL	app.Element	まだ実装していない: ambient の型（app.Element）
-TS-INTERNAL	app.total	まだ実装していない: 配線（app.total）
+TS-INTERNAL	app.total	まだ実装していない: 配線の中の match（app.total）
+TS-INTERNAL	app.branch	まだ実装していない: 配線の中の match（app.branch）
+TS-INTERNAL	app.guarded	まだ実装していない: 配線の中の try（app.guarded）
+TS-INTERNAL	app.stamped	まだ実装していない: 配線の中の ambient の値（app.stamped）
 TS-INTERNAL	app.watched	まだ実装していない: シーム（@app.traced）
 TS-INTERNAL	app.noted	まだ実装していない: 本体のあるデコレータ（@app.logged）

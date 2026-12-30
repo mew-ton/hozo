@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/ts/tslang"
 )
 
 // opsModel は、ops.ts に出すもの（TS_REQ12）。
@@ -15,10 +16,12 @@ type opsModel struct {
 	// reads と effects は、基本状態の FQN から、その状態ストアに置く read と効果（宣言順）。
 	reads   map[string][]*ir.Read
 	effects map[string][]*ir.Effect
-	// commands は、基本状態の FQN から、calls の op が呼ぶ組み込みの効果の操作。
+	// commands は、基本状態の FQN から、単位の対象の配線と calls の op が呼ぶ組み込みの効果の操作。
 	commands map[string]map[string]bool
-	// others は、calls の op が呼ぶ、別の名前空間の op の FQN の集まり（名前空間ごと）。
+	// others は、単位の対象の配線と calls の op が呼ぶ、別の名前空間の op の FQN の集まり（名前空間ごと）。
 	others map[string]map[string]bool
+	// wiring は、単位の対象の配線の FQN。
+	wiring map[string]bool
 }
 
 var operations = []string{"post", "put", "delete"}
@@ -43,7 +46,7 @@ func isNever(o *ir.Op) bool {
 
 // collectOps は、N の opsModel を集める。出すものがなければ nil。
 func (e *emitter) collectOps() *opsModel {
-	m := &opsModel{reads: map[string][]*ir.Read{}, effects: map[string][]*ir.Effect{}, commands: map[string]map[string]bool{}, others: map[string]map[string]bool{}}
+	m := &opsModel{reads: map[string][]*ir.Read{}, effects: map[string][]*ir.Effect{}, commands: map[string]map[string]bool{}, others: map[string]map[string]bool{}, wiring: map[string]bool{}}
 	var candidates []*ir.Op
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
@@ -69,23 +72,29 @@ func (e *emitter) collectOps() *opsModel {
 		}
 	}
 	called := map[string]bool{}
-	for _, o := range candidates {
-		if !e.isCallsOp(o) {
-			continue
-		}
-		for _, c := range o.Calls {
-			switch x := c.(type) {
-			case ir.OpCallee:
-				if ns := e.declNS[x.Op]; ns == e.ns.Name {
-					called[x.Op] = true
-				} else {
-					add(m.others, ns, x.Op)
-				}
-			case ir.EffectCallee:
-				if d, direct := x.Effect.(ir.DirectEffect); direct {
-					add(m.commands, d.State, operationName(d.Operation))
-				}
+	use := func(c ir.Callee) {
+		switch x := c.(type) {
+		case ir.OpCallee:
+			if ns := e.declNS[x.Op]; ns == e.ns.Name {
+				called[x.Op] = true
+			} else {
+				add(m.others, ns, x.Op)
 			}
+		case ir.EffectCallee:
+			if d, direct := x.Effect.(ir.DirectEffect); direct {
+				add(m.commands, d.State, operationName(d.Operation))
+			}
+		}
+	}
+	for _, o := range candidates {
+		if e.isCallsOp(o) {
+			for _, c := range o.Calls {
+				use(c)
+			}
+		}
+		if o.Body != nil && e.view.InUnit(o.Name) {
+			m.wiring[o.Name] = true
+			tslang.EachCall(o.Body, func(c *ir.Call) { use(c.Callee) })
 		}
 	}
 	for _, o := range candidates {
@@ -110,14 +119,14 @@ func add(m map[string]map[string]bool, key, value string) {
 func (m *opsModel) leaves() []*ir.Op {
 	var out []*ir.Op
 	for _, o := range m.ops {
-		if !isNever(o) {
+		if !isNever(o) && !m.wiring[o.Name] {
 			out = append(out, o)
 		}
 	}
 	return out
 }
 
-// otherNamespaces は、calls の op が呼ぶ別の名前空間（FQN の辞書順）。
+// otherNamespaces は、単位の対象の配線と calls の op が呼ぶ別の名前空間（FQN の辞書順）。
 func (m *opsModel) otherNamespaces() []string { return sortedSet(m.others) }
 
 func sortedSet[V any](m map[string]V) []string {

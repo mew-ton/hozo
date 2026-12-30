@@ -86,7 +86,7 @@ namespace hozo.tsbase {
      *
      * | # | op | 実装のある場所 |
      * |---|---|---|
-     * | 1 | 単位の対象の配線（本体を持つ op） | 生成した本体（段「配線」） |
+     * | 1 | 単位の対象の配線（本体を持つ op） | 生成した本体（Wiring.TS_REQ13） |
      * | 2 | `never` を返す op | 生成した本体: `throw new <例外>();` |
      * | 3 | 葉、単位の対象の `calls` の op（コアマーカー `extern` のないもの）、単位の対象でない配線と `calls` の op | `Leaves`。人が書く |
      *
@@ -189,7 +189,7 @@ namespace hozo.tsbase {
      * | 3 | 別の名前空間 M の FQN。FQN の辞書順 | `<M>Ops` |
      *
      * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、calls の op があれば、その後ろに `$calls` を作って、
-     * `$ops` を返す。`create` は、`$deps` の中身を確かめない。
+     * `$ops` を返す。`create` は、`$deps` の中身を確かめない。`$ops` が `$deps` を使わなければ（N の op がないか、どの op も使わない）、`$ops` の前に `void $deps;` を置く（Wiring.TS_REQ13 の「本体が読まない引数」と同じ）。
      *
      * ### ops.ts の並び
      *

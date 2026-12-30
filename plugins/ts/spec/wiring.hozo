@@ -1,0 +1,113 @@
+// ts が出す配線の本体。名前空間 hozo.tsbase の、段「配線」（ファイルの分け方は ts.hozo の頭のコメント）。
+
+namespace hozo.tsbase {
+  /** 要求: 配線の本体 */
+  classify Wiring of never {
+    /**
+     * 配線の本体の置き場と、中の名前。
+     *
+     * 単位の対象の配線（本体を持つ op）は、`create` の `$ops` のメソッドに、本体を、そのまま書く（Ops.TS_REQ12 の「op の置き場」の 1）。
+     * メソッドの頭は Ops.TS_REQ10 の形で、非同期の op は、頭に `async` を付ける。動く順のオーナーは、契約 `language.contracts.Base.Order`。
+     *
+     * ```ts
+     * async checkout(cart: Cart): Promise<Order> {
+     *   const total: Yen = $ops.sum(cart.items);
+     *   await $deps.orders.post({ total });
+     *   return { total };
+     * },
+     * ```
+     *
+     * - **名前**: 引数と、`val` と `for` の変数は、仕様の名前を、Output.TS_REQ3 の予約語の規則で写したもの。写した名前どうしが当たる仕様は、
+     *   ベースに届く前に、言語の検査が拒否する（`plugins/language/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`）。
+     * - **状態を読んだ値**の名前は `$0`、`$1`、…（メソッドの中の通し番号。読む順）。`$` と数字だけの名前は、仕様の名前とも、`import` の
+     *   名前（Output.TS_REQ2）とも、当たらない。
+     * - **本体が読まない引数**は、本体の頭に、引数の順に `void <引数>;` を置く。`val` と `for` の変数も、読まなければ、値が入る文の直後
+     *   （`for` はブロックの頭）に置く。集める先の `val` には置かない（`push` が読む）。TypeScript の設定 `noUnusedLocals`、`noUnusedParameters` を使う利用者のコードでも、コンパイルできる。
+     */
+    TS_REQ13;
+
+    /**
+     * 呼び出しと、状態の参照。
+     *
+     * 呼び出し（`Call.callee`。`plugins/language/spec/ir-spec.hozo`「配線」）は、口のメソッドの呼び出しになる。
+     *
+     * | 呼ぶもの | TypeScript |
+     * |---|---|
+     * | 同じ名前空間の op（葉でも配線でも、`export` の有無によらず） | `$ops.<op>(<引数>)` |
+     * | 別の名前空間 M の op | `$deps.<M のキー>.<op>(<引数>)`（キーは Ops.TS_REQ12 の「Deps と create」。`.` を含めば `$deps["remote.api"]`） |
+     * | `read` | `$deps.<読む状態>.<read>(<引数>)` |
+     * | 効果 | `$deps.<宛先の状態>.<効果>(<引数>)` |
+     * | 直に呼ぶ組み込みの効果（`users.post(user);`） | `$deps.<状態>.<操作>(<値>)`（`$deps.draft.delete()`） |
+     *
+     * - **引数**は、呼ぶ先の引数の順に、Wiring.TS_REQ15 の値。渡していない省略可能な引数は `undefined`。
+     * - **非同期**（Ops.TS_REQ11）の相手の呼び出しは、頭に `await` を付ける。非同期の相手を呼ぶ配線は、それ自身も非同期になっている。
+     * - **失敗**は、`throw` のまま伝わる: 呼び出しを包むコードは、出さない（契約 `language.contracts.Base.Failure`）。
+     *
+     * ### bind で埋まる位置
+     *
+     * op の呼び出しの `Call.bound`（`plugins/language/spec/check.hozo`「bind」）の位置は、呼ぶ先の名前空間によらず、配線が、状態を読んで埋める。
+     *
+     * | 位置 | 埋め方 |
+     * |---|---|
+     * | 引数そのもの（パスが `[p]`） | 読んだ値を、その引数に渡す |
+     * | レコードリテラルで渡した引数の中のフィールド | そのリテラルに、そのフィールドを足す（入れ子のリテラルも同じ） |
+     * | 渡していない引数の中のフィールド | そのフィールドだけを持つレコードリテラルを作って渡す（`{ token: $0 }`） |
+     *
+     * ### 状態の参照
+     *
+     * 状態を名前で読む位置（`Atom` の `state`。bind で埋まる位置も）は、その状態を使う文の前に、`const $<n> = $deps.<状態>.get();`（非同期なら
+     * `await` を付ける）を置いて、`$<n>` を使う。
+     *
+     * - 読む時点のオーナーは、契約 `language.contracts.Base.StateRead`: 一つの文の中の、同じ状態の参照は、一度だけ読む。別の文は、もう一度読む。
+     * - リテラルの型のフィールドだけを読むパス（`me.kind`）も、ほかのパスと同じに読む（読むかは未決: #739。決まるまで、読む方を取る）。
+     */
+    TS_REQ14;
+
+    /**
+     * 値。
+     *
+     * `Atom` を TypeScript の式にする規則。「当てはめる型」は、その値を置く位置の型（引数、フィールド、戻り値、`val` の型）。
+     *
+     * | `Atom` | TypeScript |
+     * |---|---|
+     * | `name` | 名前（Wiring.TS_REQ13）と、パスのフィールドを `.` でつないだもの。省略可能な値の後ろのフィールドは `?.` でつなぐ（`order.previous?.total`）。その先は `.` のまま（`ship?.order.id`: TypeScript は、`?.` の先を、まとめて飛ばす） |
+     * | `state` | 読んだ値 `$<n>`（Wiring.TS_REQ14）と、パス |
+     * | `literal` | 文字列は `"`（Output.TS_REQ2）で、`\\`、`\"`、`\n`、`\r`、`\t`、ほかの制御文字と U+2028・U+2029 は `\u` の 4 桁で逃がす。数は、JavaScript の `String(数)` と同じ字（`3`、`0.5`、`1e+21`）。真偽値は `true` / `false`。`duration` は、対象が `"browser"` なら `$rt.Temporal.Duration.from({ seconds: <秒>, nanoseconds: <残りのナノ秒> })`、ほかは `new $rt.Duration(<ナノ秒>n)` |
+     * | `none` | `undefined` |
+     * | `record` | オブジェクトのリテラル `{ <フィールド>: <値>, … }`。並びは、当てはめる model のフィールドの順。書いていないフィールドは、書かない。値が、フィールドと同じ名前だけなら `{ total }` と縮める |
+     * | `list` | 配列のリテラル `[<値>, …]`。要素の当てはめる型は、`ListAtom.type` の要素の型 |
+     * | `coalesce` | `<value> ?? <fallback>` |
+     *
+     * - **型をそろえる**: `plugins/language/spec/types.hozo`「互換」の規則で渡せる組は、どれも、そのまま渡す（scalar は元の型の、`case` は元の型の、
+     *   リテラルの型はコア型の、部分型）。ただし、`unknown` の位置に、`unknown` でない型の値を置くことは、まだ形を持たない（Output.TS_REQ1）。
+     * - **union に入れる**: 値を置く位置が `arm` を持つとき（`ArmRef`）、union の形（Types.TS_REQ6 の「union」）が三つ目の形なら、
+     *   `{ kind: "<選択肢>", value: <値> }` で包む（リテラルの型の選択肢は `{ kind: "<選択肢>" }`）。一つ目と二つ目の形は、そのまま渡す。
+     */
+    TS_REQ15;
+
+    /**
+     * 文。
+     *
+     * | 文 | TypeScript |
+     * |---|---|
+     * | `val x = 式` | `const x: <型> = <式>;`。型は `ValStmt.type` で、いつも書く（オブジェクトのリテラルの、リテラルの型のプロパティが広がらない） |
+     * | `val x;`（値を入れる文で入る） | `let x: <型>;` |
+     * | `val xs;`（集める文で入る） | `const xs: <型> = [];` |
+     * | `x = 式` | `x = <式>;` |
+     * | `xs collect 式` | `xs.push(<式>);` |
+     * | 呼び出しの文 | `<呼び出し>;`（値は捨てる） |
+     * | `return 式` | `return <式>;` |
+     * | 「返らない」呼び出し（`never` を返す op）の文 | `return <呼び出し>;`（TypeScript は、`$ops` のメソッドが返らないことを、制御の流れで知らない） |
+     * | `for (val v of 並び) { … }` | `for (const v of <並び>) { … }` |
+     * | `disjoint { アーム … }` | `// disjoint` の一行と、ブロック `{ … }`。中に、アームを、書いた順に並べる。ブロックのアームは `{ … }`、文の一つのアームは、その文 |
+     * | `disjoint for (…) { … }` | `// disjoint` の一行と、上の `for` |
+     *
+     * - 型は Types.TS_REQ6 の表の「ほかの位置」。
+     * - **`disjoint` は、直列に出す**（契約 `language.contracts.Base.Disjoint`）。非同期のアームも、`await` で一つずつ待つ。
+     * - 字下げは、ブロックごとに空白二つ。
+     *
+     * まだ形を持たない文（Output.TS_REQ1）: `match`（式の `match` を含む）と、`try { … } catch (e) { … }`。
+     */
+    TS_REQ16;
+  }
+}

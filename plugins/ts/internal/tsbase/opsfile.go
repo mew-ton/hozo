@@ -254,14 +254,17 @@ func deps(m *opsModel, leaves bool) string {
 
 // create は、関数 create（TS_REQ12 の「Deps と create」）。
 func (e *emitter) create(m *opsModel, callsOps []*ir.Op, calls map[string][]method) string {
-	var b strings.Builder
-	b.WriteString("export function " + tslang.CreateFunc + "($deps: " + tslang.DepsIface + "): " + tslang.OpsIface + " {\n")
+	head := "export function " + tslang.CreateFunc + "($deps: " + tslang.DepsIface + "): " + tslang.OpsIface + " {\n"
 	if len(m.ops) == 0 {
-		b.WriteString("  const $ops = {};\n  return $ops;\n}\n")
-		return b.String()
+		return head + "  void $deps;\n  const $ops = {};\n  return $ops;\n}\n"
 	}
+	var b strings.Builder
 	b.WriteString("  const $ops = {\n")
 	for _, o := range m.ops {
+		if m.wiring[o.Name] {
+			b.WriteString(e.wiringMethod(o))
+			continue
+		}
 		if isNever(o) {
 			m := e.opMethod(o)
 			b.WriteString("    " + m.head() + " {\n      throw new " + e.valueRef(o.Signature.Exceptions[0], o.Name) + "();\n    },\n")
@@ -287,7 +290,10 @@ func (e *emitter) create(m *opsModel, callsOps []*ir.Op, calls map[string][]meth
 		b.WriteString("  };\n")
 	}
 	b.WriteString("  return $ops;\n}\n")
-	return b.String()
+	if !strings.Contains(b.String(), "$deps") {
+		head += "  void $deps;\n"
+	}
+	return head + b.String()
 }
 
 // valueRef は、例外 fqn を値として引く名前。

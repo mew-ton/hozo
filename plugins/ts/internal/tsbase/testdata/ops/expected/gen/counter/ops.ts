@@ -11,6 +11,7 @@ export interface Deps {
 }
 
 export function create($deps: Deps): Ops {
+  void $deps;
   const $ops = {};
   return $ops;
 }

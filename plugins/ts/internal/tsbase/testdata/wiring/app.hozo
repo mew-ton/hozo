@@ -1,0 +1,133 @@
+namespace net {
+  decorator fn get(path: string);
+  decorator remote for state;
+  decorator remoteRead for read;
+}
+
+namespace ext.api {
+  export scalar Token extends string;
+  export model Auth { token: Token?; locale: string?; }
+  export model Query { auth: Auth; id: string; }
+
+  @net.get("/stock")
+  export fn stock(sku: string): int;
+  export fn find(q: Query): string;
+  export fn ping(auth: Auth?): string;
+  export fn logout(token: Token?);
+  export fn log(msg: string, tag: string?);
+}
+
+namespace shop {
+  export scalar Sku extends string;
+  export model Line { sku: Sku; qty: int; note: string?; }
+  export model Order { kind: "order"; id: string; lines: Line[]; previous: Order?; total: float; wait: duration?; }
+  export union Level { Low: "low"; High: "high"; }
+  export union Contact { Email: string; Code: int; Off: false; Post: Address; }
+  export model Notice { level: Level; contact: Contact; }
+  export model Address { city: string; zip: string?; }
+  export model Shipment { order: Order; }
+  export exception Unauthorized;
+
+  state token: nullable<ext.api.Token>;
+  state current: single<Order>;
+  @net.remote
+  state orders: list<Order>;
+  state notices: list<Notice>;
+
+  bind token to ext.api.*;
+
+  @net.remoteRead
+  read fn orderById(id: string): Order? reads orders;
+  effect fn record(order: Order): effects orders.post;
+
+  fn priceOf(line: Line): float;
+  export fn deny(): never throws Unauthorized;
+
+  // 呼び出しの表: 同じ名前空間の op、別の名前空間の op、read、効果、組み込みの効果。非同期の相手には await
+  export fn place(order: Order): Order {
+    val found = orderById(order.id);
+    val stock = ext.api.stock("a\"b\\c\n");
+    record(order);
+    notices.post({ level: "high", contact: 7 });
+    return order;
+  }
+
+  // 状態の参照: 一つの文の中は一度、別の文は読み直す
+  export fn twice(): Line[] {
+    val a: Order = { kind: "order", id: current.id, lines: current.lines, total: 1.5 };
+    val b = current.id;
+    return a.lines;
+  }
+
+  // 値: パス（省略可能を通る）、リテラル、none、レコード（縮める、書かないフィールド）、並び、??、union に入れる
+  export fn values(order: Order, note: string?, alt: string, level: Level, ship: Shipment?): Order {
+    val prev = order.previous.previous.id;
+    val sid = ship.order.id;
+    val auth: ext.api.Auth = {};
+    val n: Notice = { level: "low", contact: false };
+    val m: Notice = { level, contact: note ?? alt };
+    return { kind: "order", id: order.id, lines: [], previous: order, total: 3, wait: 1500ms };
+  }
+
+  // 文: 空の val と値を入れる文、集める文、disjoint、disjoint for、読まない引数と変数、返らない呼び出し
+  export fn summarize(order: Order, first: Line, unused: int): float {
+    val latest: Order?;
+    val sum: float;
+    disjoint {
+      latest = orderById(order.id);
+      {
+        sum = priceOf(first);
+      }
+    }
+    val prices;
+    disjoint for (val line of order.lines) {
+      prices collect priceOf(line);
+    }
+    for (val skip of order.lines) {
+      record(order);
+    }
+    val all = orders;
+    return sum;
+  }
+
+  // bind: 引数そのもの、レコードで渡した引数の中、渡していない引数の中
+  export fn signOut(): string {
+    ext.api.logout();
+    val a = ext.api.find({ auth: { locale: "en" }, id: "1" });
+    return ext.api.ping();
+  }
+
+  export fn guard(): Order {
+    return deny();
+  }
+
+  fn level(): Level;
+  fn code(n: int): int;
+
+  // 値の残り: 予約語の名前、選択肢に入れる呼び出しと並びの要素、渡さない省略可能な引数、文字の逃がし方、数の字
+  export fn rest(in: Line, k: int): Contact[] {
+    val delete = level();
+    val c: Contact = code(1);
+    ext.api.log("t\tb\u{1}\u{2028}", none);
+    ext.api.log("x");
+    val tiny: float = 0.000000001;
+    val huge: float = 1000000000000000000000.0;
+    val neg: float = -0.5;
+    val cs: Contact[] = [k, "a", false];
+    val p: Contact = { zip: "1", city: "c" };
+    return cs;
+  }
+
+  export fn tally(lines: Line[]): float[] {
+    val out;
+    for (val l of lines) {
+      out collect priceOf(l);
+    }
+    return out;
+  }
+
+  export fn stop() {
+    record(current);
+    deny();
+  }
+}
