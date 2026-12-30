@@ -78,7 +78,7 @@ namespace hozo.ide.components.layout {
 
   /**
    * ドラッグ移動と画面端エッジボタンへの最小化に対応した汎用フローティングウィンドウ外枠（器）。
-   * 内側のコンテンツは `components/panels/*.hozo` 配下の独立ビューコンポーネント（`panels.files.FileListView`・`panels.diagrams.NamespaceDiagramTreeView`・`panels.outline.NamespaceOutlineView`・`panels.diagnostics.DiagnosticsListView`・`panels.minimap.MinimapView`・`panels.inspector.ElementInspectorView`・`panels.proposals.PendingProposalsView`）として単体設計し差し込む。
+   * 外枠・角丸・ヘッダ・クリップ領域は `FloatingWindow` 自身が担い、内側へ差し込む `components/panels/*.hozo` 配下の独立ビュー（`panels.files.FileListView`・`panels.diagrams.NamespaceDiagramTreeView`・`panels.outline.NamespaceOutlineView`・`panels.diagnostics.DiagnosticsListView`・`panels.minimap.MinimapView`・`panels.inspector.ElementInspectorView`・`panels.proposals.PendingProposalsView`）は角丸・独立外枠を持たずウィンドウ内側へそのまま収まる形で単体設計する。
    * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.canvas.MoveHandle])`（未決: #396）
    */
   @ui.component
