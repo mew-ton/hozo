@@ -17,7 +17,7 @@ use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
 use crate::applied::{classified, sites, Classified, Site};
 use crate::bodies::{bare, firsts, missing_type, optional, seen, Body, Position, Put, Subset};
-use crate::built::literal;
+use crate::built::{literal, missing};
 use crate::generated::{ParseError, Rule, Token};
 use crate::lexeme::{duration_nanos, lexeme, Lexeme};
 use crate::message::{error, shown};
@@ -65,13 +65,16 @@ pub(crate) fn miscounted_applications(
 
 /// ANALYZER_REQ88
 pub(crate) fn misdirected_applications(
+    subset: Subset<'_>,
     names: &Names,
     decls: &[(usize, &str, Decl)],
-) -> Vec<ParseError> {
+) -> Result<Vec<ParseError>, Error> {
     let mut pointed = Pointed {
         members: HashMap::new(),
         effects: HashMap::new(),
         classifies: HashMap::new(),
+        ambients: HashMap::new(),
+        subset,
     };
     for (name, members) in member_targets(names) {
         let targets = members.into_iter().map(|(target, _)| target).collect();
@@ -89,17 +92,31 @@ pub(crate) fn misdirected_applications(
                 let of = Classified::new(classify);
                 pointed.classifies.entry(&classify.name).or_insert(of);
             }
+            Decl::Ambient(ambient) => {
+                pointed
+                    .ambients
+                    .entry(&ambient.name)
+                    .or_insert(&ambient.type_);
+            }
             _ => {}
         }
     }
     let mut mistakes = Vec::new();
+    let mut failed = None;
     applications(names, decls, &mut |site, applied, declared, _| {
         for (arg, param) in received(&applied.args, &declared.params) {
             let tree::ArgValue::Terms(terms) = &arg.value else {
                 continue;
             };
             for term in terms {
-                if let Some(reason) = pointed.refused(&site.reference(term), param) {
+                let refused = match pointed.refused(&site.reference(term), param) {
+                    Ok(refused) => refused,
+                    Err(error) => {
+                        failed.get_or_insert(error);
+                        None
+                    }
+                };
+                if let Some(reason) = refused {
                     let message = format!(
                         "{} は、引数 `{}` に渡せない: {reason}",
                         shown(term),
@@ -110,7 +127,10 @@ pub(crate) fn misdirected_applications(
             }
         }
     });
-    mistakes
+    match failed {
+        Some(error) => Err(error),
+        None => Ok(mistakes),
+    }
 }
 
 /// ANALYZER_REQ83

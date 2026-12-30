@@ -227,6 +227,38 @@ pub(super) fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind
     Ok((kind, optional))
 }
 
+/// 型の式と、省略可印の位置での、末尾の `?` 一つ（印。`??` は、一つを型に残す。`on` 付きの型は、印を持たない）。
+fn marked_type(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(TypeExpr, Option<Token>)> {
+    let mark = r.mark();
+    let first = mark.first;
+    let prefix = type_prefix(r)?;
+    let mut suffixes = type_suffixes(r)?;
+    let marked = at == CaseTypeAt::Optional && !r.is("on");
+    let optional = if marked && suffixes.last().is_some_and(|mark| mark.text == "?") {
+        suffixes.pop().cloned()
+    } else {
+        None
+    };
+    let mut typed = r.after(&mark);
+    if optional.is_some() {
+        typed.next_back();
+    }
+    let last = typed.next_back().unwrap_or(first);
+    let cases = on_cases(r)?;
+    let range = if cases.is_empty() {
+        span(first, last)
+    } else {
+        r.since(&mark)
+    };
+    let of = TypeExpr {
+        range,
+        prefix,
+        suffixes: suffixes.into_iter().cloned().collect(),
+        cases,
+    };
+    Ok((of, optional))
+}
+
 pub(super) fn optional_mark(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<Option<Token>> {
     if at == CaseTypeAt::Optional && r.is("?") {
         return Ok(Some(r.bump()?.clone()));
@@ -241,6 +273,26 @@ pub(super) fn any_type(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<AnyType> {
             kind: KindRef::Case(kind),
             on: None,
             optional,
+            of: None,
+        });
+    }
+    if r.is("ambient") {
+        let kind = KindRef::Word(r.bump()?.clone());
+        if !r.eat("of")? {
+            let optional = optional_mark(r, at)?;
+            return Ok(AnyType {
+                kind,
+                on: None,
+                optional,
+                of: None,
+            });
+        }
+        let (of, optional) = marked_type(r, at)?;
+        return Ok(AnyType {
+            kind,
+            on: None,
+            optional,
+            of: Some(of),
         });
     }
     let kinds = ["exception", "effect", "state", "op", "model", "variant"];
@@ -257,5 +309,10 @@ pub(super) fn any_type(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<AnyType> {
         None
     };
     let optional = optional_mark(r, at)?;
-    Ok(AnyType { kind, on, optional })
+    Ok(AnyType {
+        kind,
+        on,
+        optional,
+        of: None,
+    })
 }

@@ -48,6 +48,7 @@ passing! {
     ns_req4 => "NS_REQ4",
     dec_req13 => "DEC_REQ13",
     dec_req28 => "DEC_REQ28",
+    dec_req30 => "DEC_REQ30",
     cls_req1 => "CLS_REQ1",
     cls_req2 => "CLS_REQ2",
     cls_req9 => "CLS_REQ9",

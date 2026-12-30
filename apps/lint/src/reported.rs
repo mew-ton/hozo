@@ -14,6 +14,7 @@ const CONFIGURABLE: &[(Rule, &str, Level)] = &[
     (Rule::DecReq5, "unknown-effect-recovery", Level::Warning),
     (Rule::DecReq14, "unthrown-catch", Level::Warning),
     (Rule::DecReq29, "repeated-catch", Level::Warning),
+    (Rule::DecReq30, "deprecated", Level::Warning),
     (Rule::WireReq6, "val-count", Level::Warning),
     (Rule::WireReq8, "unused-val", Level::Warning),
     (Rule::WireReq18, "nesting", Level::Warning),

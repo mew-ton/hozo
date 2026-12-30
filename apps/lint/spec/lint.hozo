@@ -113,6 +113,8 @@ namespace hozo.lint {
     NS_REQ4;
     DEC_REQ13;
     DEC_REQ28;
+    @configurable("deprecated", "warning")
+    DEC_REQ30;
 
     // 段 `classified`
     CLS_REQ1;
@@ -210,11 +212,14 @@ namespace hozo.lint {
   /** `read fn` と `effect fn` に、デコレータが運ぶ呼び出しのうち、相手が、付け先の持てない作用を持つものを探す */
   fn validCarriedCalls(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ28>;
 
+  /** `@deprecated` の印を持つデコレータの適用と、それを `=` の後ろに書いた名前付きデコレータの宣言を探す */
+  fn validDeprecated(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ30>;
+
   /** 段: 宣言ごとに、名前の書き方、`export`、付けたデコレータを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn declared(program: language.ir.Program): list<LintError on
-    Rule.NAME_REQ1 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ13 | Rule.DEC_REQ28>
-    calls validNaming, validExported, validExportedArguments, validRepeats, validCarriedCalls;
+    Rule.NAME_REQ1 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ13 | Rule.DEC_REQ28 | Rule.DEC_REQ30>
+    calls validNaming, validExported, validExportedArguments, validRepeats, validCarriedCalls, validDeprecated;
 
   // ---- 段 `classified`: 分類の宣言一つ ----
 

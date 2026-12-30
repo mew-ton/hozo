@@ -84,6 +84,8 @@ pub struct AnyType {
     /// `case of 型` では末尾の `?` 一つがこの印になり、`TypeExpr.suffixes` には入らない
     /// （`any case of M??` は `?` 一つが型に残る）。`on` の前の `?` の扱いは未決（#733）。
     pub optional: Option<Token>,
+    /// `ambient of 型` の型。
+    pub of: Option<TypeExpr>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -103,6 +105,8 @@ pub struct FnDecorator {
     pub modifiers: Modifiers,
     /// 核の印（`@` の後ろの名前）。
     pub marks: Vec<Token>,
+    /// `@deprecated(…)` の、括弧の中の文字列のリテラル。
+    pub deprecated: Option<Token>,
     pub implicit: Option<Token>,
     pub name: Token,
     /// 包む関数の引数名。
@@ -119,6 +123,8 @@ pub struct ForDecorator {
     pub modifiers: Modifiers,
     /// 核の印（`@` の後ろの名前）。
     pub marks: Vec<Token>,
+    /// `@deprecated(…)` の、括弧の中の文字列のリテラル。
+    pub deprecated: Option<Token>,
     pub name: Token,
     pub params: Vec<DecoratorParam>,
     pub rest: Option<DecoratorParam>,

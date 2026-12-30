@@ -31,8 +31,8 @@ use crate::docs::{described, doc_of};
 use crate::effects::{self, MISSING_CLASSIFY};
 use crate::exceptions;
 use crate::generated::{
-    BuiltCalls, ParseError, Reference, ResolvedCalls, Rule, Token, ValidAppliedValuesCalls,
-    ValidCommentTagsCalls, ValidPlacedValuesCalls, ValidRelationsCalls,
+    BuiltCalls, ParseError, Reference, ResolvedCalls, Rule, Token, ValidAppliedNamesCalls,
+    ValidAppliedValuesCalls, ValidCommentTagsCalls, ValidPlacedValuesCalls, ValidRelationsCalls,
 };
 use crate::headed::{Entry, Sort};
 use crate::lexeme::elements;

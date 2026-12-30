@@ -351,7 +351,7 @@ pub trait Leaves {
     }
 
     /// valid_applied_names はデコレータの適用の引数の値のうち、名前の指す宣言が、宣言の引数の型の受けるものでないものを探す
-    fn valid_applied_names(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+    fn valid_applied_names(&self, calls: &dyn ValidAppliedNamesCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAppliedNames"))
     }
 
@@ -474,6 +474,12 @@ pub trait ValidNarrowedTypesCalls {
 
 /// ValidPlacedValuesCalls は、op hozo.analyzer.validPlacedValues の calls に書いた相手。Leaves::valid_placed_values の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait ValidPlacedValuesCalls {
+    /// subset は op hozo.analyzer.subset を呼ぶ。
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// ValidAppliedNamesCalls は、op hozo.analyzer.validAppliedNames の calls に書いた相手。Leaves::valid_applied_names の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ValidAppliedNamesCalls {
     /// subset は op hozo.analyzer.subset を呼ぶ。
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
 }
@@ -797,7 +803,7 @@ impl Impl {
 
     /// valid_applied_names はデコレータの適用の引数の値のうち、名前の指す宣言が、宣言の引数の型の受けるものでないものを探す
     pub(crate) fn valid_applied_names(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        self.leaves.valid_applied_names(names)
+        self.leaves.valid_applied_names(self, names)
     }
 
     /// valid_applied_values はデコレータの適用の引数の値の、型の誤りを探す
@@ -942,6 +948,12 @@ impl ValidNarrowedTypesCalls for Impl {
 }
 
 impl ValidPlacedValuesCalls for Impl {
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.subset(names, part, whole)
+    }
+}
+
+impl ValidAppliedNamesCalls for Impl {
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
         self.subset(names, part, whole)
     }

@@ -39,6 +39,7 @@ pub(super) fn decorator(
         hint: false,
         repeatable: false,
         fakeable: false,
+        deprecated: None,
         throws: Vec::new(),
         outer_throws: Vec::new(),
         catches: Vec::new(),
@@ -65,6 +66,7 @@ pub(super) fn decorator(
         DecoratorDecl::Fn(decl) => {
             found.fn_ = true;
             found.targets = vec![DecoratorTarget::Op];
+            found.deprecated = decl.deprecated.as_ref().map(reason);
             (&decl.marks, &decl.params, decl.rest.as_ref(), &decl.clauses)
         }
         DecoratorDecl::For(decl) => {
@@ -81,6 +83,7 @@ pub(super) fn decorator(
                     }
                 });
             }
+            found.deprecated = decl.deprecated.as_ref().map(reason);
             (&decl.marks, &decl.params, decl.rest.as_ref(), &decl.clauses)
         }
     };
@@ -209,4 +212,12 @@ pub(super) fn arms(arms: &tree::MatchArms, wrapped: &str) -> Counts {
         };
     }
     found
+}
+
+/// `@deprecated(…)` に書いた文字列のリテラルの値。
+fn reason(written: &Token) -> String {
+    match crate::built::literal(written) {
+        hozo_ir::generated::Literal::String(literal) => literal.value,
+        _ => unreachable!("the grammar takes a string literal"),
+    }
 }

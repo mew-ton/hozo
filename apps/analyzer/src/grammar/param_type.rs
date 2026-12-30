@@ -103,11 +103,12 @@ pub(super) fn target(r: &mut Reader<'_>) -> Checked<KindRef> {
     Ok(KindRef::Word(word))
 }
 
-/// デコレータ宣言の修飾と核の印（各印は一度まで、別名形不可、`@entry` は `decorator fn` のみ、`@external` 不可）。
+/// デコレータ宣言の修飾と核の印と、`@deprecated(…)` の文字列（各印は一度まで、別名形不可、`@entry` は `decorator fn` のみ、
+/// `@external` 不可）。
 pub(super) fn decorator_modifiers(
     chunk: &Chunk,
     form: DecoratorForm,
-) -> Checked<(Modifiers, Vec<Token>)> {
+) -> Checked<(Modifiers, Vec<Token>, Option<Token>)> {
     let mut r = Reader::new(&chunk.modifiers);
     let doc = if r.kind() == Lexeme::DocComment {
         Some(r.bump()?.clone())
@@ -116,9 +117,24 @@ pub(super) fn decorator_modifiers(
     };
     let mut decorators = Vec::new();
     let mut marks: Vec<Token> = Vec::new();
+    let mut deprecated = None;
     while r.is("@") {
         let name = r.ahead(1);
-        if CORE_MARKS.contains(&name.text.as_str()) {
+        if name.text == "deprecated" {
+            let twice = marks.iter().any(|mark| mark.text == name.text);
+            if form == DecoratorForm::Alias || twice {
+                return Err(r.fail("この宣言に書ける核の印を、一度ずつ"));
+            }
+            if r.ahead(2).text != "(" {
+                return Err(r.fail("理由の文字列を書いた @deprecated(\"…\")"));
+            }
+            marks.push(name.clone());
+            r.bump()?;
+            r.bump()?;
+            r.expect("(")?;
+            deprecated = Some(r.expect_kind(&[Lexeme::Str], "理由の文字列")?.clone());
+            r.expect(")")?;
+        } else if CORE_MARKS.contains(&name.text.as_str()) {
             let allowed = match form {
                 DecoratorForm::Function => true,
                 DecoratorForm::Targets => name.text != "entry",
@@ -150,7 +166,7 @@ pub(super) fn decorator_modifiers(
         decorators,
         exported,
     };
-    Ok((modifiers, marks))
+    Ok((modifiers, marks, deprecated))
 }
 
 /// 並びを外した要素の先頭字句で順序違反を作る。

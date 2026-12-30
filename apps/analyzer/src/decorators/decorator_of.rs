@@ -42,6 +42,7 @@ impl Site<'_> {
                             "state" => AnyOf::State,
                             "op" => AnyOf::Op,
                             "model" => AnyOf::Model,
+                            "ambient" => AnyOf::Ambient,
                             // 文法が、ほかの語を、通さない
                             _ => AnyOf::Variant,
                         };
@@ -60,7 +61,16 @@ impl Site<'_> {
                         operation: operation.unwrap_or(hozo_ir::generated::Operation::Delete),
                     }
                 });
-                let type_ = ParamType::Any(AnyParam { of, on, case });
+                let ambient = any.of.as_ref().map(|expr| {
+                    let place = Place::ParamType;
+                    lowered(self.names, expr, self.namespace(), place, MISSING_TYPE)
+                });
+                let type_ = ParamType::Any(AnyParam {
+                    of,
+                    on,
+                    case,
+                    ambient,
+                });
                 (type_, any.optional.is_some())
             }
             tree::ParamType::Types(exprs) => {

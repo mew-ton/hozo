@@ -11,6 +11,7 @@ pub struct LeavesFake {
     pub valid_exported_arguments: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_repeats: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub valid_carried_calls: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
+    pub valid_deprecated: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Decl), Vec<crate::generated::LintError>>,
     pub declared: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
     pub valid_case_names: hozo_runtime::testing::Fake<(hozo_ir::generated::Classify,), Vec<crate::generated::LintError>>,
     pub valid_case_count: hozo_runtime::testing::Fake<(hozo_ir::generated::Classify,), Vec<crate::generated::LintError>>,
@@ -109,6 +110,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_carried_calls.call("LeavesFake.valid_carried_calls", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_carried_calls(program, unit)))
+    }
+
+    fn valid_deprecated(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
+        self.fake.valid_deprecated.call("LeavesFake.valid_deprecated", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Decl>::clone(unit)), Some(&|| self.real.valid_deprecated(program, unit)))
     }
 
     fn declared(&self, calls: &dyn crate::generated::DeclaredCalls, program: &hozo_ir::generated::Program) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

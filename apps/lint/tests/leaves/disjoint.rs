@@ -76,6 +76,20 @@ case!(
 );
 
 case!(
+    ValidDeprecatedCases,
+    ValidDeprecatedCase,
+    concat!(
+        "namespace a {\n",
+        "  @deprecated(\"新しい形へ\") decorator fn old();\n",
+        "  @old\n",
+        "  fn f();\n",
+        "}\n",
+    ),
+    &[("DEC_REQ30", "@old")],
+    |program| { unit: decl(&program, "a.f"), program }
+);
+
+case!(
     ValidCarriedCallsCases,
     ValidCarriedCallsCase,
     concat!(

@@ -158,6 +158,7 @@ var (
 	AnyVariant   AnyOf = AnyOfVariant{}
 	// AnyClassifyCase は、分類のケース（`any case`、`any case of never`、`any case of Actor`）。絞りは AnyParam.Case。
 	AnyClassifyCase AnyOf = AnyOfCase{}
+	AnyAmbient      AnyOf = AnyOfAmbient{}
 )
 
 func (AnyOfException) String() string { return "exception" }
@@ -173,6 +174,8 @@ func (AnyOfModel) String() string { return "model" }
 func (AnyOfVariant) String() string { return "variant" }
 
 func (AnyOfCase) String() string { return "case" }
+
+func (AnyOfAmbient) String() string { return "ambient" }
 
 var (
 	Prevents RelationKind = RelationKindPrevents{}
@@ -284,4 +287,4 @@ func (EntryTargetKindDecorator) String() string { return "decorator" }
 func (EntryTargetKindClassify) String() string { return "classify" }
 
 // values は網羅性テスト用の全値一覧。
-var values = []any{CoreString, CoreBoolean, CoreInt, CoreFloat, CoreDatetime, CoreDate, CoreTime, CoreDuration, CoreUnknown, UnionArms, UnionSet, StateList, StateNullable, StateSingle, OpPost, OpPut, OpDelete, DecidedType, DecidedPredicate, DecidedNone, NarrowPresence, NarrowVariant, NarrowLiteral, NarrowPredicate, NarrowElse, NarrowNone, TargetOp, TargetField, TargetState, TargetException, TargetScalar, TargetModel, TargetUnion, TargetEffect, TargetRead, TargetParam, TargetClassify, TargetDecorator, TargetCase, TargetAmbient, TargetCall, AnyException, AnyEffect, AnyState, AnyOp, AnyModel, AnyVariant, AnyClassifyCase, Prevents, Keeps, Recovers, Halts, Ignores, Prevented, Kept, Unknown, SourceLeaf, SourceEffect, SourceExternal, SourceBoundary, SourceDecorator, SourceArm, SourceNever, SourceUnknown, StepThrows, StepNone, StepIs, StepLeaf, StepEffect, StepRead, StepState, StepOp, StepDecorator, StepClassify}
+var values = []any{CoreString, CoreBoolean, CoreInt, CoreFloat, CoreDatetime, CoreDate, CoreTime, CoreDuration, CoreUnknown, UnionArms, UnionSet, StateList, StateNullable, StateSingle, OpPost, OpPut, OpDelete, DecidedType, DecidedPredicate, DecidedNone, NarrowPresence, NarrowVariant, NarrowLiteral, NarrowPredicate, NarrowElse, NarrowNone, TargetOp, TargetField, TargetState, TargetException, TargetScalar, TargetModel, TargetUnion, TargetEffect, TargetRead, TargetParam, TargetClassify, TargetDecorator, TargetCase, TargetAmbient, TargetCall, AnyException, AnyEffect, AnyState, AnyOp, AnyModel, AnyVariant, AnyClassifyCase, AnyAmbient, Prevents, Keeps, Recovers, Halts, Ignores, Prevented, Kept, Unknown, SourceLeaf, SourceEffect, SourceExternal, SourceBoundary, SourceDecorator, SourceArm, SourceNever, SourceUnknown, StepThrows, StepNone, StepIs, StepLeaf, StepEffect, StepRead, StepState, StepOp, StepDecorator, StepClassify}

@@ -204,9 +204,17 @@ pub(super) fn decorator_params<'a>(
                     typed(expr, Place::Unjudged, found);
                 }
             }
-            ParamType::Any(AnyType { kind: of, on, .. }) => {
+            ParamType::Any(AnyType {
+                kind: of,
+                on,
+                of: ambient,
+                ..
+            }) => {
                 kind(of, found);
                 found.extend(on, Place::Unjudged);
+                if let Some(ambient) = ambient {
+                    typed(ambient, Place::Unjudged, found);
+                }
             }
         }
     }

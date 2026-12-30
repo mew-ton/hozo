@@ -47,6 +47,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCarriedCalls"))
     }
 
+    /// valid_deprecated は `@deprecated` の印を持つデコレータの適用と、それを `=` の後ろに書いた名前付きデコレータの宣言を探す
+    fn valid_deprecated(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.validDeprecated"))
+    }
+
     /// declared は段: 宣言ごとに、名前の書き方、`export`、付けたデコレータを確かめる
     fn declared(&self, calls: &dyn DeclaredCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.declared"))
@@ -440,6 +445,8 @@ pub trait DeclaredCalls {
     fn valid_repeats(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_carried_calls は op hozo.lint.validCarriedCalls を呼ぶ。
     fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    /// valid_deprecated は op hozo.lint.validDeprecated を呼ぶ。
+    fn valid_deprecated(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
 }
 
 /// ClassifiedCalls は、op hozo.lint.classified の calls に書いた相手。Leaves::classified の中身が呼べるのは、これだけ。Impl が実装する。
@@ -635,6 +642,11 @@ impl Impl {
     /// valid_carried_calls は `read fn` と `effect fn` に、デコレータが運ぶ呼び出しのうち、相手が、付け先の持てない作用を持つものを探す
     pub(crate) fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_carried_calls(program, unit)
+    }
+
+    /// valid_deprecated は `@deprecated` の印を持つデコレータの適用と、それを `=` の後ろに書いた名前付きデコレータの宣言を探す
+    pub(crate) fn valid_deprecated(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_deprecated(program, unit)
     }
 
     /// declared は段: 宣言ごとに、名前の書き方、`export`、付けたデコレータを確かめる
@@ -1043,6 +1055,10 @@ impl DeclaredCalls for Impl {
 
     fn valid_carried_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_carried_calls(program, unit)
+    }
+
+    fn valid_deprecated(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_deprecated(program, unit)
     }
 }
 

@@ -89,7 +89,8 @@
         "op",
         "model",
         "variant",
-        "case"
+        "case",
+        "ambient"
       ],
       "type": "string"
     },
@@ -97,6 +98,9 @@
       "additionalProperties": false,
       "description": "`any exception` のように宣言の参照で受ける引数（plugins/language/spec/ir-spec.hozo「decorator」の ParamType kind \"any\"）。",
       "properties": {
+        "ambient": {
+          "$ref": "#/$defs/Type"
+        },
         "case": {
           "$ref": "#/$defs/CaseKind"
         },
@@ -1125,7 +1129,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.46"
+          "const": "0.47"
         }
       },
       "required": [
@@ -1267,6 +1271,9 @@
             "$ref": "#/$defs/Application"
           },
           "type": "array"
+        },
+        "deprecated": {
+          "type": "string"
         },
         "description": {
           "$ref": "#/$defs/Doc"
@@ -1745,7 +1752,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.46"
+          "const": "0.47"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -2142,7 +2149,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.46"
+          "const": "0.47"
         }
       },
       "required": [
@@ -3215,7 +3222,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.46"
+          "const": "0.47"
         },
         "vocabularyOwners": {
           "items": {
@@ -3354,7 +3361,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.46"
+          "const": "0.47"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -4408,7 +4415,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.46"
+          "const": "0.47"
         },
         "viewer": {
           "type": "string"

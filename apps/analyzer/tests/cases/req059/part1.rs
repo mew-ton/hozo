@@ -39,6 +39,7 @@ pub(super) fn cases(t: &mut Suite) {
                         hint: false,
                         repeatable: true,
                         fakeable: false,
+                        deprecated: None,
                         throws: vec![],
                         outer_throws: vec![ThrowsClause { exceptions: vec!["a.Offline".to_string()], relations: vec![] }],
                         catches: vec![CatchesClause {
@@ -156,15 +157,16 @@ pub(super) fn cases(t: &mut Suite) {
             || {
                 let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  exception Gone;\n  classify Failure of any exception { Soft: any exception as Gone; }\n  decorator fn d(a: any exception, b: any effect?, c: any state, d: any op, e: any model, f: any variant, g: any effect on rows.put, h: any effect on nope.post?, n: any effect on M.delete, o: any state on rows.put, i: any case, j: any case of K?, k: any case of never, l: any case of M, p: any case of Failure, ...m: any op);\n}\n");
                 let found = decorators(&got, "a");
-                let any = |of: AnyOf| ParamType::Any(AnyParam { of, on: None, case: None });
+                let any = |of: AnyOf| ParamType::Any(AnyParam { of, on: None, case: None, ambient: None });
                 let on = |state: &str, operation: Operation| {
                     ParamType::Any(AnyParam {
                         of: AnyOf::Effect,
                         on: Some(EffectOn { state: state.to_string(), operation }),
                         case: None,
+                        ambient: None,
                     })
                 };
-                let case = |case: CaseKind| ParamType::Any(AnyParam { of: AnyOf::Case, on: None, case: Some(case) });
+                let case = |case: CaseKind| ParamType::Any(AnyParam { of: AnyOf::Case, on: None, case: Some(case), ambient: None });
                 let params: Vec<(&str, ParamType, bool, bool)> = found[0]
                     .params
                     .iter()

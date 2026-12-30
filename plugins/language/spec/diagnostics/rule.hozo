@@ -287,7 +287,7 @@ namespace hozo.diagnostics {
     /**
      * デコレータに渡す引数の中身は、宣言の引数の型が受けるものに合う（`any effect on s.put` の性質、ユニオンのメンバー、オーナーでない状態への効果など）。
      *
-     * 確かめるのは、本体仕様の、`any effect on` と、ユニオンのメンバーと、分類のケース（`any case of never`、`any case of Order`、`any case of Actor` の、絞りに合わないケース）の照合。合わない仕様は、拒否する。
+     * 確かめるのは、本体仕様の、`any effect on` と、ユニオンのメンバーと、分類のケース（`any case of never`、`any case of Order`、`any case of Actor` の、絞りに合わないケース）と、`any ambient`（ambient の値でない名前と、`of T` の `T` に当てはまらない型の ambient の値）の照合。合わない仕様は、拒否する。
      */
     DEC_REQ7;
 
@@ -474,6 +474,13 @@ namespace hozo.diagnostics {
      * 前に書いた適用のデコレータが `catches` に持つ例外を、`catches` に持つデコレータの適用がある仕様は、断らずに、warning を返す。位置は、後ろの適用で、適用ごとに、一つ。デコレータは、どれも、デコレータを当てる前の関数だけを見るので、二つとも、同じ例外を受ける。
      */
     DEC_REQ29;
+
+    /**
+     * 核の印 `@deprecated("理由")` を持つデコレータは、使わない。
+     *
+     * そのデコレータの適用（名前付きデコレータを経た適用と、呼び出しの前の適用を含む）と、そのデコレータを `=` の後ろに書いた名前付きデコレータの宣言がある仕様は、断らずに、warning を返す。位置は、その適用か、名前付きデコレータの宣言で、一つずつ。メッセージに、理由を示す。
+     */
+    DEC_REQ30;
 
     // 配線
 
@@ -1779,6 +1786,11 @@ namespace hozo.diagnostics {
   @prd.satisfies(Rule.DEC_REQ29)
   @error(Rule.DEC_REQ29, error.Severity.Warning)
   exception ExceptionCaughtTwice;
+
+  /** 位置は、その適用か、名前付きデコレータの宣言。メッセージに、`@deprecated` の理由を示す */
+  @prd.satisfies(Rule.DEC_REQ30)
+  @error(Rule.DEC_REQ30, error.Severity.Warning)
+  exception DeprecatedDecoratorUsed;
 
   // 配線
 

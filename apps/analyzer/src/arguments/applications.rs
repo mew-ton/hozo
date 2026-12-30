@@ -53,6 +53,9 @@ pub(super) struct Pointed<'a> {
     pub(super) effects: HashMap<&'a str, &'a Option<EffectTarget>>,
     /// ケースを持つ classify の `name` ごとの、classify。
     pub(super) classifies: HashMap<&'a str, Classified<'a>>,
+    /// ambient の値の `name` ごとの、型。
+    pub(super) ambients: HashMap<&'a str, &'a Type>,
+    pub(super) subset: Subset<'a>,
 }
 
 impl Pointed<'_> {
@@ -67,7 +70,32 @@ impl Pointed<'_> {
     }
 
     /// 宣言の引数 `param` が、値 `value` を受けないなら、その文。
-    pub(super) fn refused(&self, value: &ArgValue, param: &Param) -> Option<String> {
+    pub(super) fn refused(&self, value: &ArgValue, param: &Param) -> Result<Option<String>, Error> {
+        match (&param.type_, value) {
+            (ParamType::Any(any), ArgValue::Ref(pointed)) if any.of == AnyOf::Ambient => {
+                let Some(given) = self.opened(&pointed.target) else {
+                    return Ok(None);
+                };
+                for target in given {
+                    let Some(type_) = self.ambients.get(target) else {
+                        return Ok(Some("ambient の値でない".to_string()));
+                    };
+                    let Some(of) = any.ambient.as_ref() else {
+                        continue;
+                    };
+                    if !missing(of) && !missing(type_) && !(self.subset)(type_, of)? {
+                        return Ok(Some(
+                            "ambient の値の型が、`of` の型に当てはまらない".to_string(),
+                        ));
+                    }
+                }
+                Ok(None)
+            }
+            _ => Ok(self.refused_by_kind(value, param)),
+        }
+    }
+
+    fn refused_by_kind(&self, value: &ArgValue, param: &Param) -> Option<String> {
         match (&param.type_, value) {
             (ParamType::Any(any), ArgValue::Ref(pointed)) => {
                 let on = any.on.as_ref().filter(|on| !on.state.starts_with('$'))?;

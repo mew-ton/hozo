@@ -156,15 +156,22 @@ impl ValidApplicationArgumentsCases for Cases {
     }
 }
 
+impl ValidAppliedNamesCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
 impl ValidAppliedNamesCases for Cases {
-    /// union のメンバーの例外と、メンバーでない例外: 後ろのものだけが、DEC_REQ7。
+    /// 口が、部分集合でないと答える: 葉は、`any ambient of string` の引数に渡した、string の ambient の値も、DEC_REQ7 にする。
     fn ok(&self) -> ValidAppliedNamesCase {
         ValidAppliedNamesCase {
+            calls: Box::new(Disjoint),
             names: names(
-                "exception E;\nexception G;\nunion Errors { E; }\ndecorator fn onError(error: Errors);\n@onError(E)\nfn f();\n@onError(G)\nfn g();\n",
+                "ambient base: string;\ndecorator fn d(x: any ambient of string);\n@d(base)\nfn f();\n",
                 "",
             ),
-            then: then(|got| assert_eq!(place(only(got, "DEC_REQ7", PATH)), (7, "G"))),
+            then: then(|got| assert_eq!(place(only(got, "DEC_REQ7", PATH)), (3, "base"))),
         }
     }
 }

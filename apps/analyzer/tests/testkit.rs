@@ -19,8 +19,9 @@ use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, Output, ParseError,
     ProjectFiles, Reference, ResolvedCalls, Scoped, ScopedCalls, Symbol, Token, Tree,
-    ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls, ValidNarrowedTypesCalls,
-    ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, Wired, WiredCalls,
+    ValidAppliedNamesCalls, ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidCommentTagsCalls,
+    ValidNarrowedTypesCalls, ValidPlacedValuesCalls, ValidRelationsCalls, Viewed, Wired,
+    WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};

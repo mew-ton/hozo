@@ -28,6 +28,9 @@ impl LeafCases for Cases {
     fn valid_carried_calls(&self) -> &dyn ValidCarriedCallsCases {
         self
     }
+    fn valid_deprecated(&self) -> &dyn ValidDeprecatedCases {
+        self
+    }
     fn declared(&self) -> &dyn DeclaredCases {
         self
     }

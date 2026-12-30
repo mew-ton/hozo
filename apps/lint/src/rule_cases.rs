@@ -21,6 +21,9 @@ impl generated::RuleCases for Lint {
     fn dec_req28(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::DecReq28)
     }
+    fn dec_req30(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq30)
+    }
     fn cls_req1(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq1)
     }

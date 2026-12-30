@@ -27,6 +27,30 @@ pub(super) fn cases(t: &mut Suite) {
             },
         );
     t.case(
+            "`deprecated` は、`@deprecated(…)` に書いた文字列の値で、書かなければ、持たない。`any ambient` の `of` は `ambient` で、`of X` を書けば、`ambient` は `X` の型。末尾の `?` 一つは、引数を省ける印（`??` は、一つを型に残し、省ける印にならない）",
+            || {
+                let got = ir("namespace a {\n  model M { }\n  @deprecated(\"新しい形へ\\n移る\") decorator old for model;\n  @hint @deprecated(\"x\")\n  decorator fn env(a: any ambient, b: any ambient of string?, c: any ambient of M??, d: any ambient?);\n  decorator plain for model;\n}\n");
+                let found = decorators(&got, "a");
+                let reasons: Vec<Option<&str>> = found.iter().map(|each| each.deprecated.as_deref()).collect();
+                assert_eq!(reasons, [Some("新しい形へ\n移る"), Some("x"), None]);
+                let ambient = |of: Option<Type>| ParamType::Any(AnyParam { of: AnyOf::Ambient, on: None, case: None, ambient: of });
+                let params: Vec<(&str, ParamType, bool)> = found[1]
+                    .params
+                    .iter()
+                    .map(|param| (param.name.as_str(), param.type_.clone(), param.optional))
+                    .collect();
+                assert_eq!(
+                    params,
+                    [
+                        ("a", ambient(None), false),
+                        ("b", ambient(Some(core_type(CoreName::String))), true),
+                        ("c", ambient(Some(optional_type(ref_type("a.M")))), false),
+                        ("d", ambient(None), true),
+                    ]
+                );
+            },
+        );
+    t.case(
             "名前付きデコレータ: `alias` の `target` は、元のデコレータ。指さなければ、代わり。`args` は、`=` の後ろの適用の、引数の表。ほかの並びは、空で、`fn` は、偽",
             || {
                 let got = ir("namespace b { decorator far(name: string) for model; }\nnamespace a {\n  model M { }\n  decorator plain(name: string) for model;\n  decorator one = plain(\"x\");\n  decorator two = b.far(\"y\");\n  decorator three = Nope();\n  decorator four = M();\n}\n");

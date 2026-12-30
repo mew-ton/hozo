@@ -1,6 +1,6 @@
 name     = "addons"
 wasm     = "plugin.wasm"
-protocol = "0.46"
+protocol = "0.47"
 
 [[transpiler]]
 name     = "ts-node"

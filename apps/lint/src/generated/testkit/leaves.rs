@@ -72,6 +72,20 @@ pub struct ValidCarriedCallsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidDeprecatedCases は、op hozo.lint.validDeprecated の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidDeprecatedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidDeprecatedCase;
+}
+
+/// ValidDeprecatedCase は、op hozo.lint.validDeprecated の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidDeprecatedCase {
+    pub program: hozo_ir::generated::Program,
+    pub unit: hozo_ir::generated::Decl,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
+}
+
 /// DeclaredCases は、op hozo.lint.declared の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait DeclaredCases {
     /// ok は、正常に終わるケース。
@@ -1032,6 +1046,7 @@ pub trait LeafCases {
     fn valid_exported_arguments(&self) -> &dyn ValidExportedArgumentsCases;
     fn valid_repeats(&self) -> &dyn ValidRepeatsCases;
     fn valid_carried_calls(&self) -> &dyn ValidCarriedCallsCases;
+    fn valid_deprecated(&self) -> &dyn ValidDeprecatedCases;
     fn declared(&self) -> &dyn DeclaredCases;
     fn valid_case_names(&self) -> &dyn ValidCaseNamesCases;
     fn valid_case_count(&self) -> &dyn ValidCaseCountCases;
@@ -1152,6 +1167,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validCarriedCalls/OK", || {
         let k = c.valid_carried_calls().ok();
         let got = leaves.valid_carried_calls(&k.program, &k.unit);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.validDeprecated/OK", || {
+        let k = c.valid_deprecated().ok();
+        let got = leaves.valid_deprecated(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

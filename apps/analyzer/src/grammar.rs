@@ -145,7 +145,7 @@ pub(crate) fn return_type(r: &mut Reader<'_>) -> Checked<TypeOrKeyword> {
 pub(crate) fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
     let mark = r.mark();
     r.expect("@")?;
-    if CORE_MARKS.contains(&r.peek().text.as_str()) {
+    if CORE_MARKS.contains(&r.peek().text.as_str()) || r.is("deprecated") {
         return Err(r.fail("デコレータの名前（核の印は、デコレータの宣言の前にだけ書ける）"));
     }
     if r.is("extern") {
@@ -284,7 +284,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
     } else {
         DecoratorForm::Targets
     };
-    let (modifiers, marks) = decorator_modifiers(chunk, form)?;
+    let (modifiers, marks, deprecated) = decorator_modifiers(chunk, form)?;
     let implicit = head
         .first()
         .filter(|token| token.text == "implicit")
@@ -314,6 +314,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
                 range: chunk.range.clone(),
                 modifiers,
                 marks,
+                deprecated,
                 implicit,
                 name,
                 wrapped: params.wrapped,
@@ -369,6 +370,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
                 range: chunk.range.clone(),
                 modifiers,
                 marks,
+                deprecated,
                 name,
                 params: params.params,
                 rest: params.rest,

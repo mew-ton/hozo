@@ -284,8 +284,8 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.valid_application_arguments.call("LeavesFake.valid_application_arguments", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_application_arguments(names)))
     }
 
-    fn valid_applied_names(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
-        self.fake.valid_applied_names.call("LeavesFake.valid_applied_names", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_applied_names(names)))
+    fn valid_applied_names(&self, calls: &dyn crate::generated::ValidAppliedNamesCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_applied_names.call("LeavesFake.valid_applied_names", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_applied_names(calls, names)))
     }
 
     fn valid_applied_values(&self, calls: &dyn crate::generated::ValidAppliedValuesCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
