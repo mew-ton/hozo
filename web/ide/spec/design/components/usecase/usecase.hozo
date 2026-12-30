@@ -19,7 +19,7 @@ namespace hozo.ide.components.usecase {
 
   /**
    * システム境界フレーム（内部見出し区画を持つ矩形境界枠）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.MoveHandle, hozo.ide.components.canvas.ResizeController, hozo.ide.components.icons.BoundaryBoxIcon])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.BoundaryFrame])`（未決: #396）
    */
   @ui.component
   export ambient SystemBoundaryFrame: ui.Semantic;

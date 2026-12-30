@@ -1,0 +1,36 @@
+// 論理 ER 図（DB 設計手法）用の UI コンポーネント（Molecules：`canvas.CompartmentNode`・`canvas.BoundaryFrame`・`canvas.Connector` を `uses` して構成。決定 WEBIDE_ADR9・WEBIDE_ADR12・WEBIDE_ADR13・WEBIDE_ADR18・WEBIDE_ADR25）。
+// 特定 DB 製品の物理カラム型は持たず、Hozo の型定義を単一正本として論理 ER 構造を表示する。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** 論理 ER 図用の作図コンポーネント */
+namespace hozo.ide.components.er {
+  /**
+   * C4 の 1 つのデータストアコンテナ（1 つの DB）に対応する論理 ER 囲み枠（`@c4.host` 連動）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.ErIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient DatastoreFrame: ui.Semantic;
+
+  /**
+   * 論理 ER エンティティの区画カード（単一モデル由来または複数視点モデルの型レベル集約元タグを表示）。
+   * 各属性行には Hozo 正本型に加え `PK` / `UK` / `FK` / `IDX` / `埋込` バッジを載せ、複数視点集約時の同名型競合（`MergeConflict`）や主キー欠如をインライン診断で強調する。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.ErIcon, hozo.ide.components.icons.ModelIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient EntityCard: ui.Semantic;
+
+  /**
+   * エンティティ間の外部キー参照（FK）とカーディナリティ（`1:1` / `1:N` / `0..1` / `0..N`）を表すカラスの足（`crowsfoot`）コネクター。
+   * 異なる `DatastoreFrame`（別 DB）をまたぐ外部キー参照や型不一致参照は警告／エラーロールで強調する。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector, hozo.ide.components.canvas.InlineDiagnosticCallout, hozo.ide.components.icons.CrowsfootIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ErRelationshipEdge: ui.Semantic;
+
+  /**
+   * ER 図フォーカス時に右ウィング専用スロットへ載る結合点強調トグル（複数視点集約エンティティ・別データストアまたぎ FK のハイライトとデータストア絞り込み、非編集操作）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton, hozo.ide.components.icons.BoundarySplitIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ErCouplingHighlightToggle: ui.Semantic;
+}

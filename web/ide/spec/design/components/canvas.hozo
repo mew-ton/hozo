@@ -65,6 +65,22 @@ namespace hozo.ide.components.canvas {
   export ambient IconNode: ui.Semantic;
 
   /**
+   * ヘッダ帯（アイコン・名称・バッジ）と複数の行区画（フィールド・属性・状態ケース・直和メンバー等）を持つ区画カードノード骨格。
+   * Hozo 型モデリング図（`ModelCard`・`ClassificationCard`・`ExceptionCard`・`UnionCard`）および ER 図（`EntityCard`）で共通利用する。
+   * 合成構成: `@ui.component(uses: [NodeBase, MoveHandle, ResizeController, InlineDiagnosticCallout, hozo.ide.components.layout.CommentPin, hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient CompartmentNode: ui.Semantic;
+
+  /**
+   * 内部見出し区画を持ち、子要素を内包・リサイズできる矩形境界枠の共通骨格。
+   * UML ユースケース図の `SystemBoundaryFrame`、C4 モデルの `C4BoundaryFrame`、ER 図の `DatastoreFrame` で共通利用する（外タブ・透過背景の名前空間境界は `NamespaceFrame` として独立維持）。
+   * 合成構成: `@ui.component(uses: [MoveHandle, ResizeController, InlineDiagnosticCallout, hozo.ide.components.icons.BoundaryBoxIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient BoundaryFrame: ui.Semantic;
+
+  /**
    * 名前空間フレーム（Figma 風タブ付き・角丸なし・透過背景・ネスト可能・範囲マーキー対応）。
    * 同一ネームスペース枠の中に複数手法の図を枠なし・非ネストで並置できる。
    * 合成構成: `@ui.component(uses: [MoveHandle, ResizeController, hozo.ide.components.icons.NamespaceIcon])`（未決: #396）

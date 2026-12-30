@@ -1,0 +1,62 @@
+// Hozo 型モデリング図（概念モード / 型定義モード）用の UI コンポーネント（Molecules：`canvas.CompartmentNode`・`canvas.IconNode` を `uses` して構成。決定 WEBIDE_ADR9・WEBIDE_ADR10・WEBIDE_ADR18・WEBIDE_ADR25）。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** Hozo 型モデリング図用の作図コンポーネント */
+namespace hozo.ide.components.typemodeling {
+  /**
+   * 概念・構造体（`model`）の区画カード。
+   * 概念モードでは `unknown` 型を伏せて項目名と説明を中心に表示し、型定義モードでは具体型・`override`・`override f: never` 射影・`identity` / `unique`・バリデータ・`export` を露出する。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.ModelIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ModelCard: ui.Semantic;
+
+  /**
+   * 状態・見方の分類（`classify`）の区画カード（状態ケース一覧と状態遷移表 `statetable.Table` へのジャンプ操作を備える）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.layout.IconButton, hozo.ide.components.icons.ClassifyIcon, hozo.ide.components.icons.StateTableIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ClassificationCard: ui.Semantic;
+
+  /**
+   * 状態（Hozo コアの `state`：`single<T>` / `nullable<T>` / `list<T>`）ノード。特定 DB 製品属性は持たず多重度バッジと要素型参照を表示する。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.StateIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient StoreNode: ui.Semantic;
+
+  /**
+   * 想定異常（`exception`）の区画カード（異常名・説明および型定義モード時の引数一覧を表示）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ExceptionCard: ui.Semantic;
+
+  /**
+   * 意味を持つ値型（`scalar` / `ambient scalar`）ノード（型定義モードで表示。継承元型・`ambient` 識別バッジ・バリデータ制約を示す）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.ScalarIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ScalarNode: ui.Semantic;
+
+  /**
+   * 直和型・集合（`union`）の区画カード（型定義モードで表示。構成メンバー型一覧を区画行として並べる）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.UnionIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient UnionCard: ui.Semantic;
+
+  /**
+   * 型・概念間の関係エッジ（`extends` 継承＝白抜き三角終端、概念参照・包含＝実線＋多重度ラベル、`classify` 対象リンク＝破線）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
+   */
+  @ui.component
+  export ambient TypeRelationEdge: ui.Semantic;
+
+  /**
+   * Hozo 型モデリング図フォーカス時に右ウィング専用スロットへ載る `概念 / 型定義` モード切替スイッチ。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch, hozo.ide.components.icons.TypeModelingIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient TypeModelingModeSwitch: ui.Semantic;
+}

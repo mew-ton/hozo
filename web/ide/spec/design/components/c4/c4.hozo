@@ -1,0 +1,62 @@
+// C4 モデル（L1 システムコンテキスト / L2 コンテナ / L3 コンポーネント）用の UI コンポーネント（Molecules：決定 WEBIDE_ADR12・WEBIDE_ADR18・WEBIDE_ADR25）。
+// アクター要素は `hozo.ide.components.usecase.ActorNode` を再利用する。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** C4 モデル用の作図コンポーネント */
+namespace hozo.ide.components.c4 {
+  /**
+   * L1 対象ソフトウェアシステムノード（3 レンズ対応：作図最適＝実線システム箱 / Hozo スタイル＝構成名前空間＋`@c4` / ハーネス＝構成境界のため対象外または内包強度サマリ）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.C4Icon, hozo.ide.components.icons.NamespaceIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient C4SystemNode: ui.Semantic;
+
+  /**
+   * L1/L2/L3 外部システムノード（決済・外部 API・他社基盤。作図最適＝破線・薄墨の外部システム箱、AI 下描き破線とは線色・アイコンで区別）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.BoundaryBoxIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient C4ExternalSystemNode: ui.Semantic;
+
+  /**
+   * L2 コンテナノード（`ContainerKind` に応じてアプリ／サービス箱・データストア〔DB 円筒〕・メッセージ基盤を出し分け、割り当て済み操作／状態件数バッジを持つ）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.C4Icon])`（未決: #396）
+   */
+  @ui.component
+  export ambient C4ContainerNode: ui.Semantic;
+
+  /**
+   * L3 コンポーネントノード（`namespace` / `uml_usecase.Boundary` と連動し入れ子可能。公開 `export` 要素や配下 `fn` のハーネス強度を集約表示する）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.FnIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient C4ComponentNode: ui.Semantic;
+
+  /**
+   * L2 システム境界枠・L3 コンテナ境界枠（内部へコンテナ／コンポーネントを内包してドリルダウン構造を表す）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.icons.C4Icon])`（未決: #396）
+   */
+  @ui.component
+  export ambient C4BoundaryFrame: ui.Semantic;
+
+  /**
+   * C4 関係エッジ（設計意図としての `Relation` 矢印に加え、実依存重ね表示時は「一致・未実装意図・未宣言依存・コンテナ境界またぎ〔API 設計候補〕・循環依存」を線種と意味ロール色で描き分ける）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector, hozo.ide.components.canvas.InlineDiagnosticCallout])`（未決: #396）
+   */
+  @ui.component
+  export ambient C4RelationEdge: ui.Semantic;
+
+  /**
+   * C4 作図フォーカス時に右ウィング専用スロットへ載る詳細度レベル切替（`L1 コンテキスト` / `L2 コンテナ` / `L3 コンポーネント`、非編集の閲覧操作）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
+   */
+  @ui.component
+  export ambient C4LevelSwitch: ui.Semantic;
+
+  /**
+   * C4 作図フォーカス時に右ウィング専用スロットへ載る「設計意図 vs 実依存」重ね表示トグル（境界またぎ・循環依存・未実装／未宣言の強調）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton, hozo.ide.components.icons.CompareIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient C4DependencyOverlayToggle: ui.Semantic;
+}
