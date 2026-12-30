@@ -1,5 +1,5 @@
 // Web IDE の画面仕様とユーザーアクション配線（`plugins/ui` 語彙 決定 UI_ADR1〜UI_ADR3・大原則 5 条 決定 REPO_ADR182・画面骨格＆デザインシステム 決定 WEBIDE_ADR25・配線 決定 WEBIDE_ADR26・例外対処 決定 WEBIDE_ADR28・提案採否 決定 WEBIDE_ADR29・MCP 単独連携 決定 WEBIDE_ADR30）。
-// 構成は「全面製図紙主役 ＋ 左上ブランドピル ＋ ドラッグ＆エッジ最小化可能なフローティングウィンドウ群（`.hozo` ファイル一覧・ミニマップ・インスペクタ・AI 提案一覧）＋ 画面下 3 構成コンテキストドック ＋ 右下 Undo/Redo＆ズーム（AI 提案時は直上に承諾／修正依頼／却下）＋ 表集中オーバーレイ ＋ 必要時フルブリード 2 面スプリット（AI 提案比較・2 図比較・例外設計表×配線図 D&D）」。AI チャット UI や中央コメントハブは内蔵せず、コメントは Figma 式のピン留めスレッドで扱う。
+// 構成は「全面製図紙主役 ＋ 左上ブランドピル（Hozo ロゴ重要メニュー・ボードスイッチャー・記述／レビュー切替）＋ 右上トランスパイル状態アイコン 1 つ ＋ 左端エッジ浮遊ナビゲーション群（4 ビュー単一ウィンドウ）＋ ミニマップ／要素インスペクタ／保留中 AI 提案一覧のフローティングウィンドウ群 ＋ 画面下 3 構成コンテキストドック（3 レンズ切替・記述＝`+`/提案レビュー＝ピン留めコメント `C`・右ウィングはレビュー時非編集のみ）＋ 右下 Undo/Redo＆ズーム（AI 提案時は直上に承諾／修正依頼／却下）＋ 小さい表はボード直置／大きい表はたたみ＋展開オーバーレイ ＋ 必要時フルブリード 2 面スプリット」。
 // 汎用パーツ（Atoms / Molecules）は `design/components/`（`layout.hozo`・`icons.hozo`・`canvas.hozo`・`<作図種別>/*.hozo`）に置き、本ファイルはそれらを `uses` で組み上げた画面固有の Organisms と UI 状態・描画シミュレーション・ユーザーアクションを定義する。
 // 注: `@ui.component(uses: [...])`・`@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記する。
 
@@ -8,8 +8,9 @@ namespace hozo.ide.ui {
   // ---- 画面固有 UI コンポーネント（Organisms：`hozo.ide.components.*` を `uses` で合成。決定 UI_ADR1・WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30） ----
 
   /**
-   * 全面自由製図紙（複数手法の図をネスト可能な名前空間枠・スイムレーン上へ枠なし並置するボードキャンバス）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.DraftingSurface, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.canvas.Connector, hozo.ide.components.canvas.InlineDiagnosticCallout, hozo.ide.components.layout.CommentPin, hozo.ide.components.wiring.WiringNode, hozo.ide.components.wiring.WiringEdge, hozo.ide.components.swimlane.SwimlaneFrame, hozo.ide.components.swimlane.CrossBoundaryEdge, hozo.ide.components.usecase.ActorNode, hozo.ide.components.usecase.UseCaseNode, hozo.ide.components.usecase.SystemBoundaryFrame, hozo.ide.components.usecase.UseCaseRelationEdge, hozo.ide.components.eventstorming.StickyNote, hozo.ide.components.eventstorming.EventFlowEdge])`（未決: #396）
+   * 全面自由製図紙（複数手法の図および小さい表をネスト可能な名前空間枠・スイムレーン上へ枠なし並置するボードキャンバス）。
+   * 大きすぎる表やたたんだ表は `TableBoardCard` として収め、展開時に `tableSheetOverlay` を開く。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.DraftingSurface, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.canvas.Connector, hozo.ide.components.canvas.InlineDiagnosticCallout, hozo.ide.components.canvas.EditableMatrix, hozo.ide.components.canvas.TableBoardCard, hozo.ide.components.layout.CommentPin, hozo.ide.components.wiring.WiringNode, hozo.ide.components.wiring.WiringEdge, hozo.ide.components.swimlane.SwimlaneFrame, hozo.ide.components.swimlane.CrossBoundaryEdge, hozo.ide.components.usecase.ActorNode, hozo.ide.components.usecase.UseCaseNode, hozo.ide.components.usecase.SystemBoundaryFrame, hozo.ide.components.usecase.UseCaseRelationEdge, hozo.ide.components.eventstorming.StickyNote, hozo.ide.components.eventstorming.EventFlowEdge])`（未決: #396）
    */
   @ui.component
   ambient workspaceCanvas: ui.Semantic;
@@ -23,7 +24,7 @@ namespace hozo.ide.ui {
   ambient workspaceErrorView: ui.Semantic;
 
   /**
-   * `.hozo` ファイル選択時に中央ステージへ切り替わるソースコードビューア。
+   * `.hozo` ファイル選択時に中央ステージへ切り替わる単一ファイル用ソースコードビューア（タブ管理なし）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SourceCodeViewer])`（未決: #396）
    */
   @ui.component
@@ -37,11 +38,46 @@ namespace hozo.ide.ui {
   ambient returnToBoardButton: ui.Semantic;
 
   /**
-   * 画面左上のブランドピル（蟻枘マーク・プロジェクト名・バージョン・記述／レビューの場切替。右上は余白を保つ）。
+   * 画面左上のブランドピル（Hozo ロゴメニュー入口・プロジェクト名／現在ボード名スイッチャー・記述／レビューの場切替）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BrandHeaderPill])`（未決: #396）
    */
   @ui.component
   ambient brandHeader: ui.Semantic;
+
+  /**
+   * 左上 Hozo ロゴクリックで開く重要メニュー（プロジェクトフォルダ切替・設定 `Settings`・同期操作等）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BrandMenuPopover])`（未決: #396）
+   */
+  @ui.component
+  ambient brandMenuPopover: ui.Semantic;
+
+  /**
+   * 左上ボード名クリックで開くボード＆フォルダスイッチャーポップオーバー（検索・切替・新規ボード）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BoardSwitcherPopover])`（未決: #396）
+   */
+  @ui.component
+  ambient boardSwitcherPopover: ui.Semantic;
+
+  /**
+   * Hozo ロゴメニューから開く IDE 設定ダイアログ（`editSettings`）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SettingsDialog])`（未決: #396）
+   */
+  @ui.component
+  ambient settingsDialog: ui.Semantic;
+
+  /**
+   * 画面右上に 1 アイコンだけ静かに配置するトランスパイル状態アイコン（正常／警告／エラー／解析中で見た目変化）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.TranspileStatusButton])`（未決: #396）
+   */
+  @ui.component
+  ambient transpileStatusButton: ui.Semantic;
+
+  /**
+   * 右上トランスパイル状態アイコンクリックで開く情報ポップオーバー（サマリ表示＋左ナビ「診断」への遷移）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.TranspileStatusPopover])`（未決: #396）
+   */
+  @ui.component
+  ambient transpileStatusPopover: ui.Semantic;
 
   /**
    * 記述の場（`authoring`）へ切り替えるタブ。
@@ -58,21 +94,24 @@ namespace hozo.ide.ui {
   ambient reviewPlaceTab: ui.Semantic;
 
   /**
-   * 画面下中央の 3 構成コンテキストドック（左ウィング: 種別／建築トラスハーネス切替・選択/パン/付箋/Figma 式コメントツール、中央ハブ: `+` 図を追加＋AI 提案時 3 モード切替、右ウィング: 選択中の図専用スロット）。
+   * 画面下中央の 3 構成コンテキストドック。
+   * - 左ウィング: 3 レンズ切替（作図最適／Hozo スタイル／ハーネス）・基本ツール（記述: `V`/`H`/`S`、レビュー: `V`/`H`）
+   * - 中央ハブ: 記述時は `+` 図を追加、AI 提案レビュー時は Figma 式ピン留めコメント（`C`）＋ 3 モード切替
+   * - 右ウィング: 作図フォーカス時専用（レビュー時は編集を伴わないボタンだけを残す）
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ContextDock])`（未決: #396）
    */
   @ui.component
   ambient contextDock: ui.Semantic;
 
   /**
-   * ノード見た目切替（種別アイコン／ロバストネス／建築トラスハーネス強度）スイッチ。
+   * ノード見た目 3 レンズ切替（作図最適／Hozo スタイル／建築トラスハーネス強度）スイッチ。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
    */
   @ui.component
   ambient visualModeToggle: ui.Semantic;
 
   /**
-   * Figma 式ピン留めコメントモード（`C`）へ切り替えるツールボタン。
+   * AI 提案レビュー中のみ中央ハブに現れる Figma 式ピン留めコメント（`C`）ボタン（セッション限定・反論用）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
    */
   @ui.component
@@ -93,18 +132,19 @@ namespace hozo.ide.ui {
   ambient zoomFooter: ui.Semantic;
 
   /**
-   * ドラッグ＆左端エッジ最小化可能な `.hozo` ファイル一覧フローティングウィンドウ（追加・削除・ソース表示起動）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.TextInput, hozo.ide.components.layout.IconButton])`（未決: #396）
+   * 左端エッジの浮遊アイコングループ（1 クリックで単一 `navigationWindow` を 4 ビューのいずれかで起動・再押下で最小化）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationEdgeRail])`（未決: #396）
    */
   @ui.component
-  ambient fileTreeWindow: ui.Semantic;
+  ambient navigationEdgeRail: ui.Semantic;
 
   /**
-   * `.hozo` ファイル一覧ウィンドウの開閉トグル（左端エッジボタン兼用）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton])`（未決: #396）
+   * 左端エッジから起動するドラッグ＆最小化可能な単一ナビゲーションフローティングウィンドウ。
+   * 4 ビュー（① `.hozo` ファイル一覧 / ② 名前空間 > 作図別一覧 / ③ 名前空間 > アウトライン〔ボード外フィルタ＆D&D 含む〕 / ④ 診断）を切り替える。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationWindow])`（未決: #396）
    */
   @ui.component
-  ambient fileTreeToggleButton: ui.Semantic;
+  ambient navigationWindow: ui.Semantic;
 
   /**
    * ドラッグ＆左下エッジ最小化可能なミニマップフローティングウィンドウ。
@@ -122,8 +162,9 @@ namespace hozo.ide.ui {
 
   /**
    * ドラッグ＆最小化可能な要素インスペクタフローティングウィンドウ。
-   * `fn` 等のハーネス対象要素をフォーカスしたときは、最上段の一番最初に `HarnessStrengthHeader`（大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等の表記）を必ずセットで表示する。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.HarnessStrengthHeader])`（未決: #396）
+   * `fn` 等のハーネス対象要素をフォーカスしたときは最上段に `HarnessStrengthHeader`（大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等）を表示し、
+   * 本文は `作図`（作図ユースケース固有項目）と `Hozo 要素`（宣言種別項目）の 2 視点を切り替えて編集・閲覧できる。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ElementInspector])`（未決: #396）
    */
   @ui.component
   ambient inspectorWindow: ui.Semantic;
@@ -164,18 +205,25 @@ namespace hozo.ide.ui {
   ambient closeProposalsButton: ui.Semantic;
 
   /**
-   * キャンバス／要素上の Figma 式ピン留めコメントスレッドポップオーバー（提案全体および特定ノード向けレビューコメント）。
+   * AI 提案レビュー中のみ表示される Figma 式ピン留めコメントスレッドポップオーバー（セッション限定・反論用）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.CommentThreadPopover])`（未決: #396）
    */
   @ui.component
   ambient commentPopover: ui.Semantic;
 
   /**
-   * ピン留めコメントスレッドへレビューコメントを送信するボタン。
+   * ピン留めコメントスレッドへ反論コメントを追加するボタン。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
   ambient addProposalCommentButton: ui.Semantic;
+
+  /**
+   * 未送信のピン留めコメントが残る状態で AI 提案レビューをキャンセルするときに開く破棄確認ダイアログ。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ConfirmDialog])`（未決: #396）
+   */
+  @ui.component
+  ambient confirmDiscardCommentsDialog: ui.Semantic;
 
   /**
    * AI サジェスト比較時に画面右下（`zoomFooter` 直上）へ表示する提案確定バー（承諾／修正依頼／却下の 3 択）。
@@ -206,7 +254,7 @@ namespace hozo.ide.ui {
   ambient rejectProposalButton: ui.Semantic;
 
   /**
-   * 表編集用の集中オーバーレイ（状態遷移表・DMN 決定表・IFML 意味要素／表示出し分け表）。
+   * 大きすぎる表やたたんだ表（`TableBoardCard`）を展開したときに開く集中オーバーレイ（小さい表はボード上へ直接並置）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.TableSheetOverlay])`（未決: #396）
    */
   @ui.component
@@ -234,7 +282,7 @@ namespace hozo.ide.ui {
   ambient closeSplitButton: ui.Semantic;
 
   /**
-   * 書き戻し競合・オフライン・構文エラー案内バナー。
+   * 書き戻し競合・オフライン・メタデータ破損などシステム異常の一時通知バナー。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NoticeBanner, hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
@@ -256,13 +304,15 @@ namespace hozo.ide.ui {
     boardName: string;
     /** 表示先 `ui.Semantic`: `openProposalsButton`（`@ui.at(openProposalsButton)`、未決: #396） */
     pendingProposalCount: int;
-    /** 表示先 `ui.Semantic`: `workspaceCanvas`（図上インライン・ファイル単位のエラー件数、`@ui.at(workspaceCanvas)`、未決: #396） */
+    /** 表示先 `ui.Semantic`: `transpileStatusButton`（右上トランスパイル状態アイコンおよび図上・ナビ診断のエラー件数、`@ui.at(transpileStatusButton)`、未決: #396） */
     errorCount: int;
-    /** 表示先 `ui.Semantic`: `workspaceCanvas`（`@ui.at(workspaceCanvas)`、未決: #396） */
+    /** 表示先 `ui.Semantic`: `transpileStatusButton`（右上トランスパイル状態アイコンの警告件数、`@ui.at(transpileStatusButton)`、未決: #396） */
+    warningCount: int;
+    /** 表示先 `ui.Semantic`: `workspaceCanvas`（3 レンズ：`NotationOptimal` / `HozoStyle` / `HarnessLevel`、`@ui.at(workspaceCanvas)`、未決: #396） */
     visualMode: hozo.ide.core.board.VisualMode;
   }
 
-  /** `.hozo` ソースコードビューアの View Model */
+  /** `.hozo` ソースコードビューアの View Model（単一ファイル表示） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export model SourceViewerVm {
     /** 表示先 `ui.Semantic`: `sourceViewerStage`（`@ui.at(sourceViewerStage)`、未決: #396） */
@@ -271,7 +321,7 @@ namespace hozo.ide.ui {
     content: string;
   }
 
-  /** 要素フォーカス時インスペクタの View Model（最上段に大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等の表記をセット表示） */
+  /** 要素フォーカス時インスペクタの View Model（最上段に大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等の表記をセット表示し、`作図` / `Hozo 要素` 視点を切り替えられる） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export model InspectorVm {
     /** 表示先 `ui.Semantic`: `inspectorWindow`（`@ui.at(inspectorWindow)`、未決: #396） */
@@ -291,7 +341,7 @@ namespace hozo.ide.ui {
     itemCount: int;
     /** プレビュー・比較中の AI 提案 ID（未選択時は `none`） */
     previewProposalId: hozo.ide.core.types.ProposalId?;
-    /** 表示先 `ui.Semantic`: `commentPopover`（選択中提案のレビューコメント件数、`@ui.at(commentPopover)`、未決: #396） */
+    /** 表示先 `ui.Semantic`: `commentPopover`（選択中提案のセッション内ピン留めコメント件数、`@ui.at(commentPopover)`、未決: #396） */
     commentCount: int;
   }
 
@@ -338,7 +388,7 @@ namespace hozo.ide.ui {
   export classify StageMode of stageKind {
     /** 無限製図紙ボードを表示（既定） */
     Board;
-    /** 選択した `.hozo` ファイルのソースコードビューアを表示 */
+    /** 選択した `.hozo` ファイルの単一ソースコードビューアを表示 */
     SourceViewer;
   }
 
@@ -377,17 +427,61 @@ namespace hozo.ide.ui {
   export classify WorkPlace of activePlace {
     /** 記述の場（作図・表編集・AI 下描き採択が可能） */
     Authoring;
-    /** レビューの場（読み取り専用の俯瞰図・統計・検査・ハーネス確認） */
+    /** レビューの場（読み取り専用の俯瞰図・統計・検査・ハーネス確認。右ウィングは非編集操作のみ残す） */
     Review;
   }
 
-  /** `.hozo` ファイル一覧フローティングウィンドウの開閉状態 */
+  /** 左上 Hozo ロゴ重要メニューの開閉状態 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  state fileTreeOpen: single<boolean>;
+  state brandMenuOpen: single<boolean>;
 
-  export classify FileTreeVisibility of fileTreeOpen {
-    Minimized;
+  export classify BrandMenuVisibility of brandMenuOpen {
+    Closed;
     Open;
+  }
+
+  /** 左上ボード＆フォルダスイッチャーの開閉状態 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state boardSwitcherOpen: single<boolean>;
+
+  export classify BoardSwitcherVisibility of boardSwitcherOpen {
+    Closed;
+    Open;
+  }
+
+  /** Hozo メニューから開く IDE 設定ダイアログ（`editSettings`）の開閉状態 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state settingsDialogOpen: single<boolean>;
+
+  export classify SettingsDialogVisibility of settingsDialogOpen {
+    Closed;
+    Open;
+  }
+
+  /** 右上トランスパイル情報ポップオーバーの開閉状態 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state transpilePopoverOpen: single<boolean>;
+
+  export classify TranspilePopoverVisibility of transpilePopoverOpen {
+    Closed;
+    Open;
+  }
+
+  /** 左端エッジ浮遊ナビゲーション群と単一ナビゲーションウィンドウの表示ビュー状態 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state navigationMode: single<string>;
+
+  export classify NavigationState of navigationMode {
+    /** 左端エッジの浮遊アイコン列へ最小化中 */
+    Minimized;
+    /** ① `.hozo` ファイル一覧 */
+    Files;
+    /** ② 名前空間 > 作図別一覧（レビュー専用ビュー含む） */
+    NamespaceDiagrams;
+    /** ③ 名前空間 > アウトライン（`fn` 中心＋要素種別フィルタ＋ボード外のみフィルタ） */
+    NamespaceOutline;
+    /** ④ 診断（エラー／警告一覧→ノード／ソース該当行ジャンプ） */
+    Diagnostics;
   }
 
   /** ミニマップフローティングウィンドウの開閉状態 */
@@ -408,6 +502,17 @@ namespace hozo.ide.ui {
     Open;
   }
 
+  /** 要素インスペクタの表示視点（作図ユースケース視点 / Hozo 要素種別視点） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  state inspectorViewKind: single<string>;
+
+  export classify InspectorViewMode of inspectorViewKind {
+    /** 作図ユースケース固有の編集視点（例：ユースケース図のアクターなら名前・種別・説明） */
+    DiagramUsecase;
+    /** Hozo 言語要素種別の編集視点（`decorator` / `fn` / `read fn` / `effect fn` / `model` / `state` 等） */
+    HozoElement;
+  }
+
   /** 要素インスペクタの表示データ */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   state inspectorVm: nullable<InspectorVm>;
@@ -424,6 +529,15 @@ namespace hozo.ide.ui {
   /** 保留中 AI 提案一覧の表示データ */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   state proposalsVm: single<ProposalsVm>;
+
+  /** AI 提案レビューの未送信ピン留めコメント破棄確認ダイアログの開閉状態 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  state confirmDiscardOpen: single<boolean>;
+
+  export classify ConfirmDiscardVisibility of confirmDiscardOpen {
+    Hidden;
+    Visible;
+  }
 
   /** 表編集集中オーバーレイの開閉状態（表示データ `tableSheetVm` と非兼用） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
@@ -468,6 +582,7 @@ namespace hozo.ide.ui {
   read fn currentBoardId(): hozo.ide.core.types.BoardId? reads activeBoardId;
   read fn currentSketch(): ShownSketch? reads previewDiff;
   read fn currentSnapshot(): hozo.ide.bridge.WorkspaceSnapshot? reads cachedSnapshot;
+  read fn checkProposalSessionComments(): hozo.ide.core.projection.ProposalCancelInput reads proposalsVm;
 
   effect fn storeSnapshot(snapshot: hozo.ide.bridge.WorkspaceSnapshot): effects cachedSnapshot.put;
   effect fn applyCanvasVm(vm: CanvasVm): effects canvasVm.put;
@@ -483,8 +598,23 @@ namespace hozo.ide.ui {
   effect fn showSourceViewerStage(): effects StageMode as Board -> SourceViewer;
   effect fn showBoardStage(): effects StageMode as SourceViewer -> Board;
 
-  effect fn showFileTree(): effects FileTreeVisibility as Minimized -> Open;
-  effect fn minimizeFileTree(): effects FileTreeVisibility as Open -> Minimized;
+  effect fn showBrandMenu(): effects BrandMenuVisibility as Closed -> Open;
+  effect fn hideBrandMenu(): effects BrandMenuVisibility as Open -> Closed;
+
+  effect fn showBoardSwitcher(): effects BoardSwitcherVisibility as Closed -> Open;
+  effect fn hideBoardSwitcher(): effects BoardSwitcherVisibility as Open -> Closed;
+
+  effect fn showSettingsDialog(): effects SettingsDialogVisibility as Closed -> Open;
+  effect fn hideSettingsDialog(): effects SettingsDialogVisibility as Open -> Closed;
+
+  effect fn showTranspilePopover(): effects TranspilePopoverVisibility as Closed -> Open;
+  effect fn hideTranspilePopover(): effects TranspilePopoverVisibility as Open -> Closed;
+
+  effect fn openFilesNavigation(): effects NavigationState as Minimized, NamespaceDiagrams, NamespaceOutline, Diagnostics -> Files;
+  effect fn openDiagramsNavigation(): effects NavigationState as Minimized, Files, NamespaceOutline, Diagnostics -> NamespaceDiagrams;
+  effect fn openOutlineNavigation(): effects NavigationState as Minimized, Files, NamespaceDiagrams, Diagnostics -> NamespaceOutline;
+  effect fn openDiagnosticsNavigation(): effects NavigationState as Minimized, Files, NamespaceDiagrams, NamespaceOutline -> Diagnostics;
+  effect fn minimizeNavigation(): effects NavigationState as Files, NamespaceDiagrams, NamespaceOutline, Diagnostics -> Minimized;
 
   effect fn showMinimap(): effects MinimapVisibility as Minimized -> Open;
   effect fn minimizeMinimap(): effects MinimapVisibility as Open -> Minimized;
@@ -492,8 +622,14 @@ namespace hozo.ide.ui {
   effect fn showInspector(): effects InspectorVisibility as Closed -> Open;
   effect fn hideInspector(): effects InspectorVisibility as Open -> Closed;
 
+  effect fn switchInspectorToDiagram(): effects InspectorViewMode as HozoElement -> DiagramUsecase;
+  effect fn switchInspectorToHozo(): effects InspectorViewMode as DiagramUsecase -> HozoElement;
+
   effect fn showProposalsWindow(): effects ProposalsVisibility as Closed -> Open;
   effect fn hideProposalsWindow(): effects ProposalsVisibility as Open -> Closed;
+
+  effect fn showConfirmDiscardDialog(): effects ConfirmDiscardVisibility as Hidden -> Visible;
+  effect fn hideConfirmDiscardDialog(): effects ConfirmDiscardVisibility as Visible -> Hidden;
 
   effect fn showTableSheet(): effects TableSheetVisibility as Closed -> Open;
   effect fn hideTableSheet(): effects TableSheetVisibility as Open -> Closed;
@@ -625,19 +761,114 @@ namespace hozo.ide.ui {
     };
   }
 
-  /** `.hozo` ファイル一覧フローティングウィンドウの表示出し分け表 */
+  /** 右上トランスパイル状態アイコン（1 アイコンのみ）の表示出し分け表 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  classify FileTreeDisplay of fileTreeOpen {
-    Minimized;
+  classify TranspileStatusDisplay of workspaceLoading {
+    Hidden;
     Visible;
   }
 
-  /** `.hozo` ファイル一覧フローティングウィンドウの描画シミュレーション */
+  /** 右上トランスパイル状態アイコンの描画シミュレーション（正常／警告／エラー／解析中で見た目変化） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn renderFileTreeWindow(): ui.Simulate? {
-    return match (by FileTreeDisplay) {
+  export fn renderTranspileStatus(): ui.Simulate? {
+    val vm = currentCanvasVm();
+    return match (by TranspileStatusDisplay) {
+      Hidden => none;
+      Visible => ui.renderWith(transpileStatusButton, vm);
+    };
+  }
+
+  /** 右上トランスパイル情報ポップオーバーの表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify TranspilePopoverDisplay of transpilePopoverOpen {
+    Hidden;
+    Visible;
+  }
+
+  /** 右上トランスパイル情報ポップオーバーの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderTranspilePopover(): ui.Simulate? {
+    val vm = currentCanvasVm();
+    return match (by TranspilePopoverDisplay) {
+      Hidden => none;
+      Visible => ui.renderWith(transpileStatusPopover, vm);
+    };
+  }
+
+  /** 左上 Hozo ロゴ重要メニューの表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify BrandMenuDisplay of brandMenuOpen {
+    Hidden;
+    Visible;
+  }
+
+  /** 左上 Hozo ロゴ重要メニューの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderBrandMenu(): ui.Simulate? {
+    return match (by BrandMenuDisplay) {
+      Hidden => none;
+      Visible => ui.render(brandMenuPopover);
+    };
+  }
+
+  /** 左上ボード＆フォルダスイッチャーの表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify BoardSwitcherDisplay of boardSwitcherOpen {
+    Hidden;
+    Visible;
+  }
+
+  /** 左上ボード＆フォルダスイッチャーの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderBoardSwitcher(): ui.Simulate? {
+    return match (by BoardSwitcherDisplay) {
+      Hidden => none;
+      Visible => ui.render(boardSwitcherPopover);
+    };
+  }
+
+  /** IDE 設定ダイアログ（`editSettings`）の表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify SettingsDialogDisplay of settingsDialogOpen {
+    Hidden;
+    Visible;
+  }
+
+  /** IDE 設定ダイアログの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderSettingsDialog(): ui.Simulate? {
+    return match (by SettingsDialogDisplay) {
+      Hidden => none;
+      Visible => ui.render(settingsDialog);
+    };
+  }
+
+  /** 左端エッジの浮遊ナビゲーションアイコングループの表示出し分け表 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  classify NavigationRailDisplay of workspaceLoading {
+    Hidden;
+    Visible;
+  }
+
+  /** 左端エッジの浮遊ナビゲーションアイコングループの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderNavigationEdgeRail(): ui.Simulate? {
+    val vm = currentCanvasVm();
+    return match (by NavigationRailDisplay) {
+      Hidden => none;
+      Visible => ui.renderWith(navigationEdgeRail, vm);
+    };
+  }
+
+  /** 単一ナビゲーションフローティングウィンドウ（4 ビュー切替）の描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn renderNavigationWindow(): ui.Simulate? {
+    return match (by NavigationState) {
       Minimized => none;
-      Visible => ui.render(fileTreeWindow);
+      Files => ui.render(navigationWindow);
+      NamespaceDiagrams => ui.render(navigationWindow);
+      NamespaceOutline => ui.render(navigationWindow);
+      Diagnostics => ui.render(navigationWindow);
     };
   }
 
@@ -659,17 +890,19 @@ namespace hozo.ide.ui {
 
   /** 要素インスペクタフローティングウィンドウの表示出し分け表 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  classify InspectorDisplay of inspectorOpen {
+  classify InspectorDisplay of inspectorOpen, inspectorViewKind {
     Hidden;
-    Visible;
+    DiagramUsecaseVisible;
+    HozoElementVisible;
   }
 
-  /** 要素インスペクタフローティングウィンドウの描画シミュレーション（先頭に大きな建築トラスアイコン＋ハーネス表記を表示） */
+  /** 要素インスペクタフローティングウィンドウの描画シミュレーション（先頭に大きな建築トラスアイコン＋ハーネス表記、本文は作図／Hozo 要素切替） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn renderInspectorWindow(): ui.Simulate? {
     return match (by InspectorDisplay) {
       Hidden => none;
-      Visible => ui.render(inspectorWindow);
+      DiagramUsecaseVisible => ui.render(inspectorWindow);
+      HozoElementVisible => ui.render(inspectorWindow);
     };
   }
 
@@ -704,6 +937,15 @@ namespace hozo.ide.ui {
     return match (by ProposalDecisionDisplay) {
       Hidden => none;
       Visible => ui.renderWith(proposalDecisionBar, vm);
+    };
+  }
+
+  /** AI 提案レビューの未送信ピン留めコメント破棄確認ダイアログの描画シミュレーション */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn renderConfirmDiscardDialog(): ui.Simulate? {
+    return match (by ConfirmDiscardVisibility) {
+      Hidden => none;
+      Visible => ui.render(confirmDiscardCommentsDialog);
     };
   }
 
@@ -782,13 +1024,20 @@ namespace hozo.ide.ui {
   @ui.async(workspaceLoading)
   @ui.simulate(renderCanvas)
   @ui.simulate(renderBrandHeader)
+  @ui.simulate(renderBrandMenu)
+  @ui.simulate(renderBoardSwitcher)
+  @ui.simulate(renderSettingsDialog)
+  @ui.simulate(renderTranspileStatus)
+  @ui.simulate(renderTranspilePopover)
   @ui.simulate(renderContextDock)
   @ui.simulate(renderZoomFooter)
-  @ui.simulate(renderFileTreeWindow)
+  @ui.simulate(renderNavigationEdgeRail)
+  @ui.simulate(renderNavigationWindow)
   @ui.simulate(renderMinimapWindow)
   @ui.simulate(renderInspectorWindow)
   @ui.simulate(renderProposalsWindow)
   @ui.simulate(renderProposalDecisionBar)
+  @ui.simulate(renderConfirmDiscardDialog)
   @ui.simulate(renderTableSheet)
   @ui.simulate(renderSplitViewport)
   @ui.simulate(renderNoticeBanner)
@@ -801,6 +1050,7 @@ namespace hozo.ide.ui {
   /** レビューの場へ切り替える（操作対象 `@ui.onClick(reviewPlaceTab)`、未決: #396。純粋 UI 操作のため本体省略） */
   @ui.effectAfter(enterReviewPlace)
   @ui.simulate(renderCanvas)
+  @ui.simulate(renderContextDock)
   @ui.simulate(renderProposalDecisionBar)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn switchToReviewPlace();
@@ -808,11 +1058,61 @@ namespace hozo.ide.ui {
   /** 記述の場へ切り替える（操作対象 `@ui.onClick(authoringPlaceTab)`、未決: #396。純粋 UI 操作のため本体省略） */
   @ui.effectAfter(enterAuthoringPlace)
   @ui.simulate(renderCanvas)
+  @ui.simulate(renderContextDock)
   @ui.simulate(renderProposalDecisionBar)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn switchToAuthoringPlace();
 
-  /** `.hozo` ファイル一覧から指定ファイルを開き、中央ステージをソースビューアへ切り替える（純粋 UI 操作） */
+  /** 左上 Hozo ロゴメニューを開く（プロジェクトフォルダ切替・設定・同期操作） */
+  @ui.effectAfter(showBrandMenu)
+  @ui.simulate(renderBrandMenu)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn openBrandMenu();
+
+  /** 左上 Hozo ロゴメニューを閉じる */
+  @ui.effectAfter(hideBrandMenu)
+  @ui.simulate(renderBrandMenu)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn closeBrandMenu();
+
+  /** 左上ボード＆フォルダスイッチャーを開く */
+  @ui.effectAfter(showBoardSwitcher)
+  @ui.simulate(renderBoardSwitcher)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn openBoardSwitcher();
+
+  /** 左上ボード＆フォルダスイッチャーを閉じる */
+  @ui.effectAfter(hideBoardSwitcher)
+  @ui.simulate(renderBoardSwitcher)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn closeBoardSwitcher();
+
+  /** Hozo ロゴメニューから IDE 設定ダイアログ（`editSettings`）を開く */
+  @ui.effectAfter(hideBrandMenu, showSettingsDialog)
+  @ui.simulate(renderBrandMenu)
+  @ui.simulate(renderSettingsDialog)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn openSettingsDialog();
+
+  /** IDE 設定ダイアログを閉じる */
+  @ui.effectAfter(hideSettingsDialog)
+  @ui.simulate(renderSettingsDialog)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn closeSettingsDialog();
+
+  /** 右上トランスパイル状態アイコンから情報ポップオーバーを開く（操作対象 `@ui.onClick(transpileStatusButton)`、未決: #396） */
+  @ui.effectAfter(showTranspilePopover)
+  @ui.simulate(renderTranspilePopover)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn openTranspileStatusPopover();
+
+  /** 右上トランスパイル情報ポップオーバーを閉じる */
+  @ui.effectAfter(hideTranspilePopover)
+  @ui.simulate(renderTranspilePopover)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn closeTranspileStatusPopover();
+
+  /** `.hozo` ファイル一覧から指定ファイルを開き、中央ステージを単一ソースビューアへ切り替える（純粋 UI 操作） */
   @ui.effectAfter(showSourceViewerStage)
   @ui.simulate(renderCanvas)
   @ui.simulate(renderContextDock)
@@ -828,17 +1128,35 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn returnToBoardStage();
 
-  /** `.hozo` ファイル一覧ウィンドウを開く（操作対象 `@ui.onClick(fileTreeToggleButton)`、未決: #396） */
-  @ui.effectAfter(showFileTree)
-  @ui.simulate(renderFileTreeWindow)
+  /** 左端エッジから単一ナビゲーションを① `.hozo` ファイル一覧で開く（操作対象 `@ui.onClick(navigationEdgeRail)`、未決: #396） */
+  @ui.effectAfter(openFilesNavigation)
+  @ui.simulate(renderNavigationWindow)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn openFileTreeWindow();
+  export fn openNavigationFiles();
 
-  /** `.hozo` ファイル一覧ウィンドウを左端エッジへ最小化する（操作対象 `@ui.onClick(fileTreeToggleButton)`、未決: #396） */
-  @ui.effectAfter(minimizeFileTree)
-  @ui.simulate(renderFileTreeWindow)
+  /** 左端エッジから単一ナビゲーションを② 名前空間 > 作図別一覧で開く */
+  @ui.effectAfter(openDiagramsNavigation)
+  @ui.simulate(renderNavigationWindow)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn closeFileTreeWindow();
+  export fn openNavigationDiagrams();
+
+  /** 左端エッジから単一ナビゲーションを③ 名前空間 > アウトラインで開く（ボード外のみフィルタ＆D&D 対応） */
+  @ui.effectAfter(openOutlineNavigation)
+  @ui.simulate(renderNavigationWindow)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn openNavigationOutline();
+
+  /** 左端エッジまたは右上トランスパイルポップオーバーから単一ナビゲーションを④ 診断（エラー／警告一覧）で開く */
+  @ui.effectAfter(openDiagnosticsNavigation)
+  @ui.simulate(renderNavigationWindow)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn openNavigationDiagnostics();
+
+  /** 単一ナビゲーションウィンドウを左端エッジへ最小化する */
+  @ui.effectAfter(minimizeNavigation)
+  @ui.simulate(renderNavigationWindow)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn closeNavigationWindow();
 
   /** ミニマップウィンドウを開く（操作対象 `@ui.onClick(minimapToggleButton)`、未決: #396） */
   @ui.effectAfter(showMinimap)
@@ -858,17 +1176,67 @@ namespace hozo.ide.ui {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn focusElementInspector();
 
+  /** インスペクタ本文を作図ユースケース視点（例：アクター名・種別・説明）へ切り替える */
+  @ui.effectAfter(switchInspectorToDiagram)
+  @ui.simulate(renderInspectorWindow)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn switchInspectorToDiagramView();
+
+  /** インスペクタ本文を Hozo 要素種別視点（`decorator` / `fn` / `read fn` / `effect fn` / `model` / `state` 等）へ切り替える */
+  @ui.effectAfter(switchInspectorToHozo)
+  @ui.simulate(renderInspectorWindow)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn switchInspectorToHozoView();
+
   /** 要素インスペクタウィンドウを閉じる（操作対象 `@ui.onClick(closeInspectorButton)`、未決: #396） */
   @ui.effectAfter(hideInspector)
   @ui.simulate(renderInspectorWindow)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn closeInspectorWindow();
 
-  /** 表編集オーバーレイを閉じて全面製図紙へ戻る（操作対象 `@ui.onClick(closeTableSheetButton)`、未決: #396） */
+  /** 大きすぎる表やたたんだ表（`TableBoardCard`）を集中オーバーレイ（`tableSheetOverlay`）へ展開する */
+  @ui.effectAfter(showTableSheet)
+  @ui.simulate(renderTableSheet)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export fn expandTableToOverlay();
+
+  /** 表編集オーバーレイを閉じて全面製図紙（たたみカードまたはインライン表）へ戻る（操作対象 `@ui.onClick(closeTableSheetButton)`、未決: #396） */
   @ui.effectAfter(hideTableSheet)
   @ui.simulate(renderTableSheet)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export fn closeTableSheet();
+
+  /**
+   * AI 提案レビューをキャンセルする。
+   * セッション内の未送信ピン留めコメントが 0 件なら即終了し、1 件以上ある場合は確認ダイアログ（`confirmDiscardCommentsDialog`）でコメントが無効で終わることを確認する。
+   */
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderContextDock)
+  @ui.simulate(renderProposalDecisionBar)
+  @ui.simulate(renderConfirmDiscardDialog)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn cancelProposalReview() {
+    val input = checkProposalSessionComments();
+    match (input by hozo.ide.core.projection.ProposalCancelRule) {
+      CloseImmediately => clearPreviewDiff();
+      ConfirmDiscardComments => showConfirmDiscardDialog();
+    };
+  }
+
+  /** 未送信ピン留めコメントの破棄を確認して AI 提案レビューを終了する */
+  @ui.effectAfter(hideConfirmDiscardDialog, clearPreviewDiff)
+  @ui.simulate(renderCanvas)
+  @ui.simulate(renderContextDock)
+  @ui.simulate(renderProposalDecisionBar)
+  @ui.simulate(renderConfirmDiscardDialog)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn confirmDiscardProposalComments();
+
+  /** 未送信ピン留めコメントの破棄確認ダイアログを閉じて AI 提案レビューを継続する */
+  @ui.effectAfter(hideConfirmDiscardDialog)
+  @ui.simulate(renderConfirmDiscardDialog)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export fn abortDiscardProposalComments();
 
   /** 保留中 AI 提案一覧ウィンドウを開く（操作対象 `@ui.onClick(openProposalsButton)`、未決: #396） */
   @ui.effectAfter(showProposalsWindow)

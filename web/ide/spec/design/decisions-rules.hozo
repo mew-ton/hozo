@@ -73,19 +73,59 @@ namespace hozo.ide.core.projection {
 
   /**
    * ボード上 1 ノードの描画スタイル分類（DMN 決定表）。
-   * AI 下描き（破線・藍紫）と診断エラー（朱赤）を確定済み通常表示（実線・墨藍）から明確に分離する（決定 REPO_ADR182）。
+   * AI 下描き（破線・藍紫）と診断エラー（朱赤）を確定済み表示から明確に分離し、確定済み表示は 3 レンズ（作図最適／Hozo スタイル／建築トラスハーネス強度）へ写像する（決定 REPO_ADR182・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR25）。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export classify NodeRenderStyle of NodeStyleInput {
-    /** 確定済み通常表示（実線・墨藍） */
-    StandardInk;
+    /** 作図技法に最適なアイコン表現（ユースケースなら人＋楕円、ワイヤリングなら ICONIX ロバストネス等） */
+    NotationOptimalInk;
+    /** Hozo スタイル表現（裏側の言語要素アイコン：`decorator` / `fn` / `read fn` / `effect fn` 等） */
+    HozoStyleInk;
     /** AI 未承認下描き表示（破線・藍紫 `--hozo-proposal`） */
     ProposalSketch;
     /** 診断エラー強調表示（朱赤 `--hozo-error`、エラー・契約違反専用） */
     ErrorHighlighted;
-    /** ICONIX ロバストネスアイコン表示（境界／制御／実体） */
-    RobustnessOverlay;
-    /** 建築トラスによるハーネス 4 段階強度アイコン表示（最高／高い／低い／最低。フォーカス時インスペクタ先頭に大アイコン＋言語化表記を併記） */
+    /** 建築トラスによるハーネス 4 段階強度アイコン表示（対象外要素は Hozo スタイルのまま。フォーカス時インスペクタ先頭に大アイコン＋言語化表記を併記） */
     HarnessOverlay;
+  }
+
+  /** 表手法（状態遷移表・DMN・IFML・例外設計表等）のボード配置表現を決める入力条件 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model TableDisplayInput {
+    /** ボード上へ直接並置して収まる小規模サイズか */
+    fitsCompactlyOnBoard: boolean;
+    /** ユーザーが明示的にたたみ状態（`NodePlacement.collapsed`）へしているか */
+    userCollapsed: boolean;
+  }
+
+  /**
+   * 表のボード配置表現分類（DMN 決定表）。
+   * 小さくまとまる表は作図と同様にボードへ直接配置し、大きくなりすぎる表やたたんだ表は `TableBoardCard` としてたたんで展開時に `TableSheetOverlay` を開く。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export classify TableDisplayRule of TableDisplayInput {
+    /** 小さくまとまるためボード上へ `EditableMatrix` をそのまま直接並置する */
+    InlineOnBoard;
+    /** 大きすぎるまたはたたまれているため `TableBoardCard` で収め、展開時に `TableSheetOverlay` を開く */
+    CollapsedWithOverlay;
+  }
+
+  /** AI 提案レビューをキャンセル・終了するときの確認要否判定入力 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export model ProposalCancelInput {
+    /** 現在のセッション内に未送信のピン留めコメントが 1 件以上残っているか */
+    hasSessionComments: boolean;
+  }
+
+  /**
+   * AI 提案レビューのキャンセル時確認ルール（DMN 決定表）。
+   * ピン留めコメントはセッション限定の反論用であり、コメントが残っている状態でキャンセルした場合は無効破棄の確認ダイアログを出す。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
+  export classify ProposalCancelRule of ProposalCancelInput {
+    /** 未送信コメントがないため確認なしで即終了する */
+    CloseImmediately;
+    /** 未送信コメントがあるため `ConfirmDialog` でコメントが無効で終わることを確認する */
+    ConfirmDiscardComments;
   }
 }

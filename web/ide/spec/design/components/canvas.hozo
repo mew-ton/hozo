@@ -73,14 +73,24 @@ namespace hozo.ide.components.canvas {
   export ambient NamespaceFrame: ui.Semantic;
 
   /**
-   * 4 つの表手法（状態遷移表・DMN・IFML・例外設計表）で共通利用する編集可能マトリクス骨格（例外設計表の行 D&D 対応）。
-   * 合成構成: `@ui.component(uses: [MatrixCell])`（未決: #396）
+   * 4 つの表手法（状態遷移表・DMN・IFML・例外設計表）およびレビュー表で共通利用する編集可能マトリクス骨格（例外設計表の行 D&D 対応）。
+   * 小さくまとまる表は作図と同様にボード上へ直接並置でき、大きくなりすぎる場合は `TableBoardCard` として折りたたむ。
+   * 合成構成: `@ui.component(uses: [MatrixCell, MoveHandle, ResizeController])`（未決: #396）
    */
   @ui.component
   export ambient EditableMatrix: ui.Semantic;
 
   /**
-   * ノードから呼び出す表編集用の集中オーバーレイ。
+   * 大きくなりすぎる表やユーザーがたたんだ表をボード上へコンパクトに置く折りたたみカード（`NodePlacement.collapsed = true`）。
+   * 設計メタファー：ブループリント（製図紙）の上へ別の表の紙を折りたたんで 1 面だけ貼っている振る舞い（見た目をスキューモーフィックに折り紙風にする必要はない）。
+   * タイトル・手法アイコン・行列サマリ・診断ドット・展開ボタンを持ち、展開時は手前に `TableSheetOverlay` として広げる。
+   * 合成構成: `@ui.component(uses: [NodeBase, MoveHandle, InlineDiagnosticCallout, hozo.ide.components.layout.IconButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient TableBoardCard: ui.Semantic;
+
+  /**
+   * 大きすぎる表・たたんだ表（`TableBoardCard`）をブループリントの手前へ広げたときに開く表編集用の集中オーバーレイ。
    * 合成構成: `@ui.component(uses: [EditableMatrix, hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
