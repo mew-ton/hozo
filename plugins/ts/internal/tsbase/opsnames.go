@@ -1,0 +1,73 @@
+package tsbase
+
+import (
+	"fmt"
+
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/ts/tslang"
+)
+
+// names は、一つの場所（ファイル、interface、Deps のキー）の名前が当たるかを見る（TS_REQ4）。
+type names struct {
+	e     *emitter
+	where string
+	first map[string]string
+}
+
+func (e *emitter) names(where string) *names {
+	return &names{e: e, where: where, first: map[string]string{}}
+}
+
+// add は、名前 name を、出どころ from（メッセージでの呼び名）で足す。at は、診断の位置。
+func (n *names) add(name, from, at string) {
+	if prev, dup := n.first[name]; dup {
+		n.e.errorf(codeCollision, at, "%s の %s と %s が、どちらも TypeScript の名前 %s になる。どちらかの名前を変える", n.where, prev, from, name)
+		return
+	}
+	n.first[name] = from
+}
+
+// checkOpsNames は、ops.ts の名前が当たる仕様を断る（TS_REQ4）。
+func (e *emitter) checkOpsNames(m *opsModel) {
+	if m == nil {
+		return
+	}
+	file := e.names(tslang.OpsFile)
+	for _, d := range e.emitted() {
+		file.add(tslang.DeclName(ir.NameOf(d), e.ns.Name), ir.NameOf(d), ir.NameOf(d))
+	}
+	leaves := m.leaves()
+	for _, n := range []string{tslang.OpsIface, tslang.DepsIface, tslang.CreateFunc} {
+		file.add(n, n, "")
+	}
+	if len(leaves) > 0 {
+		file.add(tslang.LeavesIface, tslang.LeavesIface, "")
+	}
+	keys := e.names(tslang.DepsIface)
+	if len(leaves) > 0 {
+		keys.add(tslang.LeavesKey, tslang.LeavesKey, "")
+	}
+	for _, s := range m.states {
+		file.add(tslang.StateIface(s.Name), "状態 "+s.Name+" の状態ストア", s.Name)
+		keys.add(lastName(s.Name), "状態 "+s.Name, s.Name)
+		store := e.names(tslang.StateIface(s.Name))
+		for _, method := range e.stateMethods(m, s) {
+			store.add(method.name, method.name, s.Name)
+		}
+	}
+	for _, o := range leaves {
+		if !e.isCallsOp(o) {
+			continue
+		}
+		file.add(tslang.CallsIface(o.Name), "op "+o.Name+" の calls の口", o.Name)
+		port := e.names(tslang.CallsIface(o.Name))
+		for _, c := range o.Calls {
+			method := e.calleeMethod(c, o.Name)
+			port.add(method.name, c.(fmt.Stringer).String(), o.Name)
+		}
+	}
+	for _, ns := range m.otherNamespaces() {
+		file.add(tslang.NamespaceIface(ns), "名前空間 "+ns+" の口", "")
+		keys.add(ns, "名前空間 "+ns, "")
+	}
+}

@@ -161,6 +161,12 @@ test("例外の表示は FQN だけで、引数は列挙しない", () => {
   assert.equal(inspect(e).includes("secret"), false);
 });
 
+test("まだ中身がない関数の失敗は、FQN を持ち、仕様の例外ではない", () => {
+  const e = new $rt.Unwritten("server.priceOf");
+  assert.equal(String(e), "Unwritten: server.priceOf: まだ中身がない");
+  assert.equal(e instanceof $rt.Exception, false);
+});
+
 test("ランタイムの日時の型", () => {
   assert.equal(write($rt.datetime, parse($rt.datetime, '"2026-02-28T23:59:59.5+09:00"')), '"2026-02-28T23:59:59.5+09:00"');
   for (const bad of ['"2026-02-29T00:00:00Z"', '"2026-01-01t00:00:00Z"', '"2026-01-01T00:00:00z"', '"2026-01-01T23:59:60Z"', '"2026-01-01T00:00:00"']) {

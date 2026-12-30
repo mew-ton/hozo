@@ -13,6 +13,7 @@ import (
 // diagnosticFixtures は、断る要求ごとの入力（testdata/<名前>/）と、そのエラーコード。期待は testdata/<名前>/expected/errors.txt。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"ts4", codeCollision},
+	{"ts4ops", codeCollision},
 	{"ts5", codeOption},
 	{"ts9", codeTarget},
 	{"internal", codeInternal},
@@ -68,7 +69,7 @@ func TestErrorCodes(t *testing.T) {
 	}
 }
 
-// TestBadLanguageOptions は、TS_REQ8 の、ベースが読めない language_options を持つマニフェストで、異常終了すること。
+// TestBadLanguageOptions は、TS_REQ8 と TS_REQ11 の、ベースが読めない language_options を持つマニフェストで、異常終了すること。
 func TestBadLanguageOptions(t *testing.T) {
 	view := loadViews(t, "browser")[0]
 	for _, c := range []struct {
@@ -79,6 +80,8 @@ func TestBadLanguageOptions(t *testing.T) {
 		{"知らない鍵", ir.Options{"target": "node", "es": int64(2024)}, "知らない鍵 es"},
 		{"知らない値", ir.Options{"target": "deno"}, `"deno"`},
 		{"文字列でない", ir.Options{"target": int64(1)}, "でもない: 1"},
+		{"async が配列でない", ir.Options{"async": "net.get"}, "文字列の配列でない"},
+		{"async に文字列でない値", ir.Options{"async": []any{"net.get", int64(1)}}, "文字列でない値"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			v := *view

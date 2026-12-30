@@ -1,0 +1,204 @@
+// ts が出す op と、その実装を受け取る口。名前空間 hozo.tsbase の、段「op と実装を受け取る口」（ファイルの分け方は ts.hozo の頭のコメント）。
+
+namespace hozo.tsbase {
+  /** 要求: op の形と、実装を受け取る口 */
+  classify Ops of never {
+    /**
+     * op の形。
+     *
+     * op の関数の形は、その op の宣言と、同期か非同期か（Ops.TS_REQ11）だけで決まる。`export` の有無にも、`throws` の有無にもよらない。
+     *
+     * | 部分 | 規則 |
+     * |---|---|
+     * | 名前 | op 名、そのまま（Output.TS_REQ3） |
+     * | 引数 | `Op.params` の並びのまま、`<名前>: <型>`。型は Types.TS_REQ6 の表の「ほかの位置」（省略可能な引数は `T \| undefined`） |
+     * | 戻り値 | 同期なら T、非同期なら `Promise<T>`。T は、`returns` が型ならその型、ない（void）なら `void`、`never` なら `never` |
+     *
+     * ```ts
+     * priceOf(item: Item): Yen;
+     * getMe(): Promise<PublicUser>;
+     * unauthorized(): never;
+     * ```
+     *
+     * - `read`、効果、状態ストアの形で決まるメソッドも、同じ形（引数は `Read.params`、`Effect.params`）。
+     * - ベースは、どの関数が失敗しうるかを判定しない（`plugins/language/spec/plugin-requirements.hozo`「op の中身に立ち入らない」）。失敗は、
+     *   例外を `throw` する（非同期の関数は、拒否された `Promise` を返す）。仕様の例外でない失敗も、そのまま投げてよい。
+     * - 呼び出しの取り消しや期限を運ぶ引数（`AbortSignal`）は、取らない。
+     */
+    TS_REQ10;
+
+    /**
+     * 同期と非同期。
+     *
+     * 関数は、同期を基本にし、通信や保存のように、非同期の API でしか書けない処理を持つものだけを非同期にする（決定 TS_ADR3）。何が非同期かは、
+     * 仕様から決まる: 型や名前からは推測しない（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
+     *
+     * **非同期のデコレータ**: 単位の、`ts` にアドオンするトランスパイラは、マニフェストで、付いた宣言を非同期にするデコレータの FQN を並べる。
+     * 単位の非同期のデコレータは、単位のアドオンが並べたものの和。
+     *
+     * ```toml
+     * # plugins/ts-http-client/hozo-plugin.toml
+     * [transpiler.language_options]
+     * async = ["http.get", "http.post"]
+     * ```
+     *
+     * 単位 U の出力では、次のものが非同期。ほかは、同期。
+     *
+     * | もの | 非同期になるとき |
+     * |---|---|
+     * | op（どの名前空間のものも） | 非同期のデコレータが付いている（`Op.decorators`）。または、本体か `calls` の節が、非同期のもの（op、`read`、効果、組み込みの効果）を呼ぶか、非同期の基本状態を読む（`Op.inferred.reads`） |
+     * | `read`、効果 | 自分か、宛先の基本状態に、非同期のデコレータが付いている（`Read.decorators`、`Effect.decorators`、`State.decorators`） |
+     * | 組み込みの効果、状態ストアの形で決まるメソッド | その基本状態に、非同期のデコレータが付いている |
+     *
+     * - 呼び出しをたどって、非同期になるものがなくなるまで広げる（輪になる呼び出しは、輪の外から非同期にならなければ、同期のまま）。
+     * - 人が書く葉は、非同期のデコレータが付いていなければ、同期。中で非同期の API を使う処理は、非同期のデコレータを持つ語彙で書く。
+     * - 別の名前空間の op も、U の非同期のデコレータで決める: 同じ op が、通信のクライアントの単位では非同期、サーバーの単位では同期になりうる。
+     *   食い違う型を渡せば、`create` を呼ぶところで、コンパイルエラーになる。
+     * - ベースが `language_options` の `async` で読むのは、文字列の配列だけ。ほかの値を持つマニフェストは、Output.TS_REQ8 の `target` と同じに、異常終了する。
+     */
+    TS_REQ11;
+
+    /**
+     * 実装を受け取る口。
+     *
+     * N の op と状態を持つ出力は、`<Dir(U, N)>/ops.ts` に、口の型と、それを受け取って `Ops` を返す関数 `create` を出す。口の渡し忘れと、
+     * 形の食い違いは、`create` を呼ぶところで、コンパイルエラーになる。
+     *
+     * ```ts
+     * export interface Deps {
+     *   leaves: Partial<Leaves>;
+     *   users: UsersState;
+     *   store: StoreOps;
+     * }
+     *
+     * export function create($deps: Deps): Ops {
+     *   const $ops = {
+     *     checkPassword(user: User, password: Password): void { … },
+     *     …
+     *   };
+     *   return $ops;
+     * }
+     * ```
+     *
+     * ### op の置き場
+     *
+     * 上から順に、最初に当たる行。
+     *
+     * | # | op | 実装のある場所 |
+     * |---|---|---|
+     * | 1 | 単位の対象の配線（本体を持つ op） | 生成した本体（段「配線」） |
+     * | 2 | `never` を返す op | 生成した本体: `throw new <例外>();` |
+     * | 3 | 葉、単位の対象の `calls` の op（コアマーカー `extern` のないもの）、単位の対象でない配線と `calls` の op | `Leaves`。人が書く |
+     *
+     * `read` と効果は op ではなく、置き場は、いつも状態ストア。op のデコレータは、置き場を変えない。
+     *
+     * ### 名前
+     *
+     * `ops.ts` が宣言する名前と、`Deps` のキー。どれも、N の宣言の名前と、互いの名前と、当たらない（Output.TS_REQ4）。
+     *
+     * | もの | 名前 |
+     * |---|---|
+     * | 口と関数 | `Ops`、`Leaves`、`Deps`、`create` |
+     * | 状態ストア | 状態の名前の頭の字を大文字にして `State`（`users` は `UsersState`） |
+     * | calls の口 | op の名前の頭の字を大文字にして `Calls`（`checkout` は `CheckoutCalls`） |
+     * | 別の名前空間 M の口 | M の FQN のセグメントの頭の字を、それぞれ大文字にしてつなぎ、`Ops`（`shop.admin` は `ShopAdminOps`） |
+     * | `Deps` のキー | `leaves`、状態の名前、M の FQN（`.` を含めば `"shop.admin"` と書く） |
+     *
+     * 関数の中の名前は `$` で始める（`$deps`、`$ops`、`$calls`）: 引数の名前と、N の名前と、当たらない。
+     *
+     * ### Ops
+     *
+     * N の op のうち `export` を付けたもの（葉でも配線でも）のメソッドを、宣言順に持つ interface。一つもなくても `export interface Ops {}` を出す。
+     * `create` が返す値は、N の op のすべてを持つ（`$ops`）。配線と calls の口は、`$ops` から、`export` のない op も呼ぶ。
+     *
+     * ### Leaves
+     *
+     * 「op の置き場」の 3 の op のメソッドを、宣言順に持つ interface。一つもなければ出さない。
+     *
+     * - `Deps` の `leaves` は `Partial<Leaves>`: 書いていないメソッドを呼ぶと、ランタイムの `$rt.Unwritten`（仕様の例外ではない。`message` は
+     *   `<op の FQN>: まだ中身がない`）を投げる（決定 LANG_ADR39 の未実装スタブ）。書いたメソッドの形の食い違いは、コンパイルエラーになる。
+     * - `$ops` のメソッドの中身は、次の形（非同期の op は、頭に `async` を付ける）。メソッドを `this` 付きで呼ぶので、クラスのインスタンスも渡せる。
+     *
+     * ```ts
+     * checkPassword(user: User, password: Password): void {
+     *   if ($deps.leaves.checkPassword === undefined) throw new $rt.Unwritten("server.checkPassword");
+     *   return $deps.leaves.checkPassword(user, password);
+     * },
+     * ```
+     *
+     * ### calls の op
+     *
+     * 単位の対象の op のうち、`calls` の節を持ち、コアマーカー `extern` のないもの（`plugins/language/spec/check.hozo`「`calls` を持つ op」）は、
+     * `Leaves` のメソッドの最初の引数に、`calls` に書いた相手だけを呼べる口を受け取る。人の中身が、ほかの op、`read`、効果を呼ぶコードは、
+     * 口に、そのメソッドがないので、コンパイルできない。
+     *
+     * ```ts
+     * // fn checkout(cart: Cart): Order calls priceOf, store.saveOrder, orders.post;
+     * export interface Leaves {
+     *   checkout(calls: CheckoutCalls, cart: Cart): Promise<Order>;
+     * }
+     *
+     * export interface CheckoutCalls {
+     *   priceOf(item: Item): Yen;
+     *   saveOrder(order: $store.Order): Promise<void>;
+     *   ordersPost(value: Order): void;
+     * }
+     * ```
+     *
+     * - 口は、calls の op ごとに一つ、`Leaves` の後ろに、`Leaves` の並びで出す。メソッドは `Op.calls` の要素ごとに、書いた順。名前は、呼ぶ先の
+     *   宣言の名前（別の名前空間の op も、名前空間を付けない）。組み込みの効果は、状態の名前に、操作の頭の字を大文字にしてつなぐ（`ordersPost`）。
+     *   形は、呼ぶ先の形（op は Ops.TS_REQ10、`read` と効果と組み込みの効果は「状態ストア」）。
+     * - `create` の中の `$calls` は、calls の op の名前をキーに、口の実装を持つオブジェクト。メソッドの中身は、呼ぶ先を呼んで返すだけ
+     *   （同じ名前空間の op は `$ops.<op>(…)`、別の名前空間は `$deps.<M>.<op>(…)`、状態ストアは `$deps.<状態>.<メソッド>(…)`）。
+     *   `$ops` のメソッドは `return $deps.leaves.checkout($calls.checkout, cart);`。
+     * - 単位の対象でない `calls` の op は、口を取らない、ふつうの葉。
+     *
+     * ### never を返す op
+     *
+     * `$ops` のメソッドだけを出し、中身は `throw new <例外>();`（例外は、`throws` のただ一つの例外。`plugins/language/spec/check.hozo` の
+     * `THROWS_REQ1` が、引数のない op と、引数のない例外に限る）。`Leaves` には入らない。
+     *
+     * ### 状態ストア
+     *
+     * 基本状態ごとに一つ、interface `<状態>State` を出す。その状態に触れるもののすべてを、この順に持つ。保存場所は、実装する者が決める。
+     *
+     * | メソッド | 出すとき | 形 |
+     * |---|---|---|
+     * | 形で決まる問い合わせ | いつも | `list` は `isEmpty(): boolean` と `get(): T[]`（足した順）。`nullable` は `isEmpty` と `get(): T \| undefined`。`single` は `get(): T` |
+     * | 形で決まる命令 `post` / `put` / `delete` | 単位の対象の配線か calls の op が、その操作を呼ぶときだけ。この順 | `<操作>(value: T): void`。`nullable` の `delete` は引数なし（`plugins/language/spec/check.hozo`「直に呼ぶ組み込みの効果」） |
+     * | `read`（`Read.state` が、その状態） | N の `read` のすべて。宣言順 | Ops.TS_REQ10。引数は `Read.params` |
+     * | 効果（宛先が、その状態ストア） | N の効果のすべて。宣言順 | 同。引数は `Effect.params`、戻り値は `void` |
+     *
+     * - どのメソッドも、非同期なら、戻り値を `Promise<…>` にする（Ops.TS_REQ11）。T は `State.type` の型。効果の宛先は、組み込みの効果と基本状態の遷移なら、その状態。型で決まる状態の分類の遷移なら、その分類のただ一つの
+     *   対象の状態。
+     * - 例外を投げる効果と、行の遷移を持つ効果も、形は同じ。
+     *
+     * ### 別の名前空間の op
+     *
+     * 単位の対象の配線と calls の op が呼ぶ別の名前空間 M ごとに一つ、interface `<M>Ops`。メソッドは、M の op のうち、それらが呼ぶものだけを、
+     * M の宣言順に。形は、相手の宣言と、U から見た同期か非同期か（Ops.TS_REQ11）で決める。M の出力の `create` が返す `Ops` は、そのまま渡せる。
+     *
+     * ### Deps と create
+     *
+     * `Deps` のキーは、この順。当たるものがなければ、そのキーはない。一つもなければ `export interface Deps {}`。
+     *
+     * | # | キー | 型 |
+     * |---|---|---|
+     * | 1 | `leaves`（`Leaves` があるとき） | `Partial<Leaves>` |
+     * | 2 | 基本状態の名前。宣言順 | `<状態>State` |
+     * | 3 | 別の名前空間 M の FQN。FQN の辞書順 | `<M>Ops` |
+     *
+     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、calls の op があれば、その後ろに `$calls` を作って、
+     * `$ops` を返す。`create` は、`$deps` の中身を確かめない。
+     *
+     * ### ops.ts の並び
+     *
+     * `Ops`、`Leaves`、calls の口、状態ストア（基本状態の宣言順）、別の名前空間の口（FQN の辞書順）、`Deps`、`create` の順。
+     *
+     * 頭は、Output.TS_REQ2 の頭と同じ形。`import` は、`$rt`、`./types.js` から N の名前、別の名前空間の型の順。N の名前は、一つの
+     * `import { … } from "./types.js";` に辞書順で並べ、型としてだけ使う名前には `type` を付ける（`import { type Cart, Unauthorized } from "./types.js";`）。
+     * N の op と状態がなければ、`ops.ts` を出さない。
+     */
+    TS_REQ12;
+  }
+}

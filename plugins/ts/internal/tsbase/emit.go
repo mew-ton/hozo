@@ -26,7 +26,11 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 	if err != nil {
 		return nil, nil, err
 	}
-	e := &emitter{view: view, p: &view.Program, target: target, imports: map[string]string{}, declNS: map[string]string{}}
+	async, err := tslang.AsyncOf(view)
+	if err != nil {
+		return nil, nil, err
+	}
+	e := &emitter{view: view, p: &view.Program, target: target, async: async, imports: map[string]string{}, declNS: map[string]string{}}
 	e.ns = e.p.Namespace(view.Viewer)
 	if e.ns == nil {
 		e.errorf(codeInternal, "", "View に、名前空間 %s の Program がない", view.Viewer)
@@ -41,17 +45,32 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 	e.checkTargets(declared)
 	e.checkUnimplemented()
 	e.checkNames()
+	var ops *opsModel
+	if len(e.errs) == 0 {
+		ops = e.collectOps()
+		e.checkOpsNames(ops)
+	}
 	if len(e.errs) > 0 {
 		return nil, e.errs, nil
 	}
+	dir := path.Clean(view.Config.Dir)
+	e.imports = map[string]string{}
 	content, err := e.typesFile()
 	if err != nil {
 		return nil, nil, err
 	}
+	files := []plugin.File{{Path: path.Join(dir, tslang.TypesFile), Content: content}}
+	if ops != nil {
+		content, err := e.opsFile(ops)
+		if err != nil {
+			return nil, nil, err
+		}
+		files = append(files, plugin.File{Path: path.Join(dir, tslang.OpsFile), Content: content})
+	}
 	if len(e.errs) > 0 {
 		return nil, e.errs, nil
 	}
-	return []plugin.File{{Path: path.Join(path.Clean(view.Config.Dir), tslang.TypesFile), Content: content}}, nil, nil
+	return files, nil, nil
 }
 
 type emitter struct {
@@ -59,10 +78,14 @@ type emitter struct {
 	p      *ir.Program
 	ns     *ir.Namespace
 	target tslang.Target
+	async  tslang.Async
 	// declNS は、宣言の FQN から、宣言した名前空間。
 	declNS map[string]string
-	// imports は、types.ts が使う、別の名前空間の FQN から、import のパス。
+	// imports は、いま作っているファイルが使う、別の名前空間の FQN から、import のパス。
 	imports map[string]string
+	// local と values は、ops.ts が使う N の名前と、そのうち値として使う名前。
+	local  map[string]bool
+	values map[string]bool
 	// crash は、生成中に見つけた、マニフェストの誤り（異常終了: TS_REQ8）。
 	crash error
 	errs  []plugin.Diagnostic
@@ -121,18 +144,8 @@ func (e *emitter) checkUnimplemented() {
 		switch x := d.(type) {
 		case ir.Op:
 			if !x.Implicit && x.Extern == nil && e.view.InUnit(x.Name) {
-				e.notYet(name, "op")
+				e.checkUnitOp(&x)
 			}
-		case ir.Read:
-			if !x.Implicit {
-				e.notYet(name, "read")
-			}
-		case ir.Effect:
-			if !x.Implicit {
-				e.notYet(name, "効果")
-			}
-		case ir.State:
-			e.notYet(name, "状態")
 		case ir.Classify:
 			if _, predicate := x.DecidedBy.(ir.DecidedByPredicate); predicate {
 				e.notYet(name, "述語で決まる分類")
@@ -178,5 +191,19 @@ func (e *emitter) checkNames() {
 			continue
 		}
 		first[name] = fqn
+	}
+}
+
+// checkUnitOp は、単位の対象の op の、この段で形を持たない書き方を断る（TS_REQ1）。
+func (e *emitter) checkUnitOp(o *ir.Op) {
+	if o.Body != nil {
+		e.notYet(o.Name, "配線")
+	}
+	for _, a := range o.Decorators {
+		if _, seam := e.view.Config.Seams[a.Decorator]; seam {
+			e.errorf(codeInternal, o.Name, "まだ実装していない: シーム（@%s）", a.Decorator)
+		} else if d, ok := ir.As[ir.Decorator](e.p.Lookup(a.Decorator)); ok && d.Body != nil {
+			e.errorf(codeInternal, o.Name, "まだ実装していない: 本体のあるデコレータ（@%s）", a.Decorator)
+		}
 	}
 }

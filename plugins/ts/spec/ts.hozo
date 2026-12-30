@@ -2,7 +2,7 @@
 // 対しても何を出すかは、ここのケースの説明が言う。形を、なぜ、そう決めたかのオーナーは、決定（plugins/ts/spec/decisions/）。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。
 //
-// ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo。
+// ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo、op と実装を受け取る口は ops.hozo。
 
 /**
  * TypeScript のベースのトランスパイラ ts（plugins/language/spec/config.hozo「ベースとアドオン」）が、出したコードについて、満たし続けること。
@@ -19,10 +19,17 @@ namespace hozo.tsbase {
      * 出力の対象。
      *
      * 出力 (U, N) に、どの宣言を出すかは、契約 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。
-     * この段で TypeScript の形を持つのは、N の model、scalar、union（`arms`）、exception（Types.TS_REQ6）と、その JSON の読み書き
-     * （Types.TS_REQ7）。それ以外の対象（op、`read`、効果、状態、述語で決まる分類、`ambient` の型と値、形と本体を持つ例外）を持つ出力と、
-     * 別のプロジェクトから読んだ宣言を持つか使う出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     * TypeScript の形を持つのは、N の model、scalar、union（`arms`）、exception（Types.TS_REQ6）と、その JSON の読み書き
+     * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
      * 当て推量で出すと、仕様と出力が、黙って離れる。
+     *
+     * - 単位の対象の配線（本体を持つ op）
+     * - 述語で決まる分類（値、op、状態）と、それを使う効果の入口チェック（契約 `language.contracts.Base.EntryCheck`）
+     * - 単位の対象の op に付いた、単位のシームにあるデコレータと、本体のあるデコレータ
+     * - `ambient` の型と値、形と本体を持つ例外
+     * - 別のプロジェクトから読んだ宣言（持つか、使う）
+     *
+     * 効果を名指す値と、単体テストの枠（契約 `language.contracts.Base.UnitTests`）は、まだ出さない。
      */
     TS_REQ1;
 
@@ -30,7 +37,7 @@ namespace hozo.tsbase {
      * 置き場。
      *
      * - 出力 (U, N) のファイルは `<Dir(U, N)>/` の下に置く（`View.config.dir`）。名前空間一つが、ディレクトリ一つ。
-     * - この段のファイルは `types.ts` 一つ: model、scalar、union、exception を、宣言の順に一つずつ。
+     * - ファイルは `types.ts`（model、scalar、union、exception を、宣言の順に一つずつ）と `ops.ts`（Ops.TS_REQ12）。
      * - モジュールは ES モジュール。どのファイルも、相対パスの `import` に、拡張子 `.js` を付ける（TypeScript が、そのまま JavaScript の
      *   `import` にする形。`moduleResolution` が `nodenext` でも `bundler` でも解ける）。Node.js の API も、ブラウザの API も、使わない。
      * - 使う ECMAScript の機能は、単位の対象（Output.TS_REQ8）で使える機能だけ。
@@ -71,7 +78,7 @@ namespace hozo.tsbase {
      * | 合成した model `OrderPage.Ready`（`plugins/language/spec/ir-spec.hozo`「正規化」） | 宣言した名前空間より後ろのセグメントを連結: `OrderPageReady` |
      * | フィールド名、例外の引数名、union の選択肢（アーム） | そのまま（プロパティの名前と、文字列のリテラル。予約語も、そのまま書ける） |
      *
-     * - **予約語**: 宣言名が、値の名前にできない語（JavaScript の予約語と、strict mode の予約語、`arguments`、`eval`）か、型の名前にできない語
+     * - **予約語**: 宣言名と、op、`read`、効果の引数の名前が、値の名前にできない語（JavaScript の予約語と、strict mode の予約語、`arguments`、`eval`）か、型の名前にできない語
      *   （`any`、`bigint`、`boolean`、`never`、`number`、`object`、`string`、`symbol`、`undefined`、`unknown`、`void`）なら、末尾に `_` を付ける。
      */
     TS_REQ3;
@@ -79,8 +86,11 @@ namespace hozo.tsbase {
     /**
      * 生成する名前は、当たらない。
      *
-     * N の `types.ts` の、宣言の名前（Output.TS_REQ3 で写した後。合成した model を含む）が、ほかの宣言の名前と同じになる仕様は、拒否する
-     * （`model OrderPageReady` と、union `OrderPage` の選択肢 `Ready` の合成した model）。直すのは、仕様の名前: ベースは、名前を付け替えない。
+     * 次の名前（Output.TS_REQ3 で写した後）が同じになる仕様は、拒否する。直すのは、仕様の名前: ベースは、名前を付け替えない。
+     *
+     * - N の `types.ts` の宣言の名前（合成した model を含む）どうし（`model OrderPageReady` と、union `OrderPage` の選択肢 `Ready` の合成した model）。
+     * - N の `ops.ts` が宣言する名前（Ops.TS_REQ12 の「名前」）どうしと、それと N の宣言の名前（`model Deps`）。
+     * - 一つの interface のメソッドの名前どうし（状態 `users` の `read` `get` と、形で決まる `get`）と、`Deps` のキーどうし（状態 `store` と、名前空間 `store`）。
      */
     TS_REQ4;
 
@@ -112,7 +122,7 @@ namespace hozo.tsbase {
      * | どのアドオンも書かない | 両方 | 上の二つの、どちらにもある機能 |
      *
      * - 仕様の中身（付いているデコレータなど）からは、対象を決めない（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
-     * - ベースが `language_options` で読む鍵は `target` だけで、値は `"node"` か `"browser"`。それ以外の鍵か値を持つマニフェストのトランスパイラが
+     * - ベースが `language_options` で読む鍵は `target` と `async`（Ops.TS_REQ11）だけで、`target` の値は `"node"` か `"browser"`。それ以外の鍵か値を持つマニフェストのトランスパイラが
      *   単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/spec/plugin-protocol.hozo`「起動」）。
      * - 単位のアドオンが、違う `target` を書いている設定は、`Output.TS_REQ9`（対象は、食い違わない）が拒否する。
      * - 別の名前空間 M の型を使うとき、M の型の定義元（Output.TS_REQ2）の単位の対象は、U と同じか、両方でなければならない。そうでない設定は、

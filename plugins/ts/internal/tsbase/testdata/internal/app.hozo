@@ -4,14 +4,22 @@ namespace app {
     return { note: note };
   }
 
-  state lines: list<string>;
-  read fn countLines(): int reads lines;
-  effect fn dropLines(): effects lines.delete;
-
   classify Size of int { Big; Small; }
 
   ambient now: datetime;
   ambient scalar Element;
 
+  decorator fn traced();
+  decorator fn logged(next: fn) {
+    next();
+  }
+
   fn run(x: string): string;
+  fn total(x: string): string {
+    return run(x);
+  }
+  @traced
+  fn watched(): string;
+  @logged
+  fn noted(): string;
 }
