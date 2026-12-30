@@ -1,0 +1,28 @@
+# Go のモジュールのテスト。文書（README、CLAUDE.md、skills）と Lean の証明だけの変更では走らない。
+name: ci__go
+on:
+  push:
+    branches: [main]
+    paths: ["**", "!README.md", "!README.ja.md", "!CLAUDE.md", "!skills/**", "!plugins/language/proofs/**", "!.github/workflows/**", ".github/workflows/ci__go.yml"]
+  pull_request:
+    paths: ["**", "!README.md", "!README.ja.md", "!CLAUDE.md", "!skills/**", "!plugins/language/proofs/**", "!.github/workflows/**", ".github/workflows/ci__go.yml"]
+concurrency:
+  group: ci__go-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tests/go.mod
+          cache-dependency-path: "**/go.sum"
+      # tests/ が hozoc をビルドし、rustbase のテストがカバレッジを取る
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: rustup component add llvm-tools-preview
+      - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        with:
+          tool: cargo-llvm-cov@0.9.4
+      - run: make plugins
+      - run: make test-go
