@@ -78,7 +78,7 @@ namespace hozo.ide.components.layout {
 
   /**
    * ドラッグ移動と画面端エッジボタンへの最小化に対応した汎用フローティングウィンドウ外枠（器）。
-   * 内側のコンテンツは独立した `*View` コンポーネント（`FileListView`・`NamespaceDiagramTreeView`・`NamespaceOutlineView`・`DiagnosticsListView`・`MinimapView`・`ElementInspectorView`・`PendingProposalsView`）として分離設計し差し込む。
+   * 内側のコンテンツは `components/panels/*.hozo` 配下の独立ビューコンポーネント（`panels.files.FileListView`・`panels.diagrams.NamespaceDiagramTreeView`・`panels.outline.NamespaceOutlineView`・`panels.diagnostics.DiagnosticsListView`・`panels.minimap.MinimapView`・`panels.inspector.ElementInspectorView`・`panels.proposals.PendingProposalsView`）として単体設計し差し込む。
    * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.canvas.MoveHandle])`（未決: #396）
    */
   @ui.component
@@ -92,75 +92,10 @@ namespace hozo.ide.components.layout {
   @ui.component
   export ambient NavigationEdgeRail: ui.Semantic;
 
-  // ---- Molecules（フローティングウィンドウ内側の独立コンテンツビュー群） ----
-
   /**
-   * `.hozo` ファイル一覧コンテンツビュー（`NavigationWindow` 内に差し込む独立コンポーネント）。
-   * ファイル一覧表示・単一 `SourceCodeViewer` 起動に加え、リスト内のインライン `+ 新規ファイル` 作成、行メニュー（`⋯`／右クリック）からの名前変更・削除（`ConfirmDialog` 確認付き）、ファイル単位エラードットを自律的に持つ。
-   * 合成構成: `@ui.component(uses: [TextInput, IconButton, ActionButton, ConfirmDialog])`（未決: #396）
-   */
-  @ui.component
-  export ambient FileListView: ui.Semantic;
-
-  /**
-   * 名前空間 > 作図別一覧コンテンツビュー（`NavigationWindow` 内に差し込む独立コンポーネント）。
-   * 名前空間階層配下の設計図・表（レビュー専用ビュー含む）を一覧し、クリックで該当作図へフォーカスまたは `TableSheetOverlay` を開く。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.NamespaceIcon])`（未決: #396）
-   */
-  @ui.component
-  export ambient NamespaceDiagramTreeView: ui.Semantic;
-
-  /**
-   * 名前空間 > アウトラインコンテンツビュー（`NavigationWindow` 内に差し込む独立コンポーネント）。
-   * `fn` 系中心に要素種別フィルタ・建築トラスハーネス強度アイコン・「ボード外のみ」フィルタ（`UnplacedIcon`）とキャンバスへの D&D 配置を提供する。
-   * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.UnplacedIcon, hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
-   */
-  @ui.component
-  export ambient NamespaceOutlineView: ui.Semantic;
-
-  /**
-   * 診断（エラー／警告一覧）コンテンツビュー（`NavigationWindow` 内に差し込む独立コンポーネント）。
-   * ワークスペース全体の診断を一覧し、クリックで図上ノードへフォーカスまたは `SourceCodeViewer` の該当行へジャンプする。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
-   */
-  @ui.component
-  export ambient DiagnosticsListView: ui.Semantic;
-
-  /**
-   * ミニマップコンテンツビュー（`FloatingWindow` 内に差し込む独立コンポーネント）。
-   * 合成構成: `@ui.component(uses: [IconButton])`（未決: #396）
-   */
-  @ui.component
-  export ambient MinimapView: ui.Semantic;
-
-  /**
-   * 保留中 AI 提案一覧コンテンツビュー（`FloatingWindow` 内に差し込む独立コンポーネント）。
-   * 合成構成: `@ui.component(uses: [ActionButton, hozo.ide.components.icons.SketchIcon])`（未決: #396）
-   */
-  @ui.component
-  export ambient PendingProposalsView: ui.Semantic;
-
-  /**
-   * 要素フォーカス時にインスペクタ最上段へ最初に表示するハーネス強度見出し。
-   * 大きな建築トラスアイコンと「ハーネスレベル: 最高（自動生成）」等の言語化表記を必ずセットで提示し、
-   * 凡例表を常駐させずにハーネス強度アイコンの意味を直感的に理解できるようにする（決定 WEBIDE_ADR18・WEBIDE_ADR25）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
-   */
-  @ui.component
-  export ambient HarnessStrengthHeader: ui.Semantic;
-
-  /**
-   * 要素インスペクタコンテンツビュー（`FloatingWindow` 内に差し込む独立コンポーネント）。
-   * 要素フォーカス時のみ出現し、常設の画面端ドックアイコンは持たない。最上段に `HarnessStrengthHeader`（ハーネス対象要素時）・診断セクション・`作図` / `Hozo 要素` 視点切替スロット（作図ユースケース固有項目と `decorator`/`fn`/`read fn`/`effect fn`/`model`/`state` 等の要素種別項目を切替表示）・関連リンクを持つ。
-   * 合成構成: `@ui.component(uses: [HarnessStrengthHeader, SegmentedSwitch, TextInput, TextArea, ActionButton])`（未決: #396）
-   */
-  @ui.component
-  export ambient ElementInspectorView: ui.Semantic;
-
-  /**
-   * 左端 `NavigationEdgeRail` から 1 クリック起動する単一ナビゲーションウィンドウ。
-   * 外枠 `FloatingWindow` の上部に文字列タブではなく **アイコンのみ（ツールチップ付き）の 4 ビュー切替スイッチ** を持ち、内側に `FileListView` / `NamespaceDiagramTreeView` / `NamespaceOutlineView` / `DiagnosticsListView` を差し替えて表示する。
-   * 合成構成: `@ui.component(uses: [FloatingWindow, SegmentedSwitch, FileListView, NamespaceDiagramTreeView, NamespaceOutlineView, DiagnosticsListView])`（未決: #396）
+   * 左端 `NavigationEdgeRail` から 1 クリック起動する単一ナビゲーションウィンドウの器。
+   * 外枠 `FloatingWindow` の上部に文字列タブではなく **アイコンのみ（ツールチップ付き）の 4 ビュー切替スイッチ** を持ち、内側スロットへ `components/panels/` 配下の単体ビューを差し替えて表示する。
+   * 合成構成: `@ui.component(uses: [FloatingWindow, SegmentedSwitch, hozo.ide.components.panels.files.FileListView, hozo.ide.components.panels.diagrams.NamespaceDiagramTreeView, hozo.ide.components.panels.outline.NamespaceOutlineView, hozo.ide.components.panels.diagnostics.DiagnosticsListView])`（未決: #396）
    */
   @ui.component
   export ambient NavigationWindow: ui.Semantic;

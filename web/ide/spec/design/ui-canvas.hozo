@@ -135,7 +135,7 @@ namespace hozo.ide.ui {
 
   /**
    * ドラッグ＆左下エッジ最小化可能なミニマップフローティングウィンドウ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.MinimapView])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.panels.minimap.MinimapView])`（未決: #396）
    */
   @ui.component
   ambient minimapWindow: ui.Semantic;
@@ -151,7 +151,7 @@ namespace hozo.ide.ui {
    * 要素フォーカス時のみ出現する要素インスペクタフローティングウィンドウ（画面端の常設ドックアイコンは持たない）。
    * `fn` 等のハーネス対象要素をフォーカスしたときは最上段に `HarnessStrengthHeader`（大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等）を表示し、
    * 本文は `作図`（作図ユースケース固有項目）と `Hozo 要素`（宣言種別項目）の 2 視点を切り替えて編集・閲覧できる。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.ElementInspectorView])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.panels.inspector.ElementInspectorView])`（未決: #396）
    */
   @ui.component
   ambient inspectorWindow: ui.Semantic;
@@ -165,7 +165,7 @@ namespace hozo.ide.ui {
 
   /**
    * ドラッグ＆最小化可能な保留中 AI 提案一覧フローティングウィンドウ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.PendingProposalsView])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.panels.proposals.PendingProposalsView])`（未決: #396）
    */
   @ui.component
   ambient proposalsWindow: ui.Semantic;

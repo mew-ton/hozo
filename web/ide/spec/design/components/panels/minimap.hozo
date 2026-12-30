@@ -1,0 +1,12 @@
+// ミニマップパネル単体の UI コンポーネント（Molecules：左下エッジ最小化対応の `FloatingWindow` へ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR25）。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** ミニマップパネル単体のコンポーネント */
+namespace hozo.ide.components.panels.minimap {
+  /**
+   * ボード全体の名前空間枠・配置図・現在ビューポート枠を俯瞰しパン移動できるミニマップ本体。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient MinimapView: ui.Semantic;
+}

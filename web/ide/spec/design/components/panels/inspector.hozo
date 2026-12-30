@@ -1,0 +1,43 @@
+// 要素インスペクタパネル単体の UI コンポーネント（Molecules：要素フォーカス時のみ `FloatingWindow` へ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR18・WEBIDE_ADR25）。
+// 画面端に常設ドックアイコンは持たず、ボード上の要素をフォーカスしたときだけ出現する。最上段の `HarnessStrengthHeader`（大建築トラスアイコン＋言語化表記）と、`作図視点` / `Hozo 要素` 切替スロットを単体で設計する。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** 要素インスペクタパネル単体のコンポーネント */
+namespace hozo.ide.components.panels.inspector {
+  /**
+   * 要素フォーカス時にインスペクタ最上段へ最初に表示するハーネス強度見出し。
+   * 大きな建築トラスアイコンと「ハーネスレベル: 最高（自動生成）」等の言語化表記を必ずセットで提示し、
+   * 凡例表を常駐させずにハーネス強度アイコンの意味を直感的に理解できるようにする（決定 WEBIDE_ADR18・WEBIDE_ADR25）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient HarnessStrengthHeader: ui.Semantic;
+
+  /**
+   * フォーカス中要素に紐づく診断（エラー／警告）詳細と `.hozo` 該当行リンク（診断があるときだけ表示）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.ExceptionIcon, hozo.ide.components.layout.ActionButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient InspectorDiagnosticSection: ui.Semantic;
+
+  /**
+   * インスペクタ本文の視点切替スイッチ（`作図視点`〔作図ユースケース固有項目：例 アクター名・種別・説明〕 vs `Hozo 要素`〔`decorator`/`fn`/`read fn`/`effect fn`/`model`/`state` 等の宣言種別項目〕）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
+   */
+  @ui.component
+  export ambient InspectorPerspectiveSwitch: ui.Semantic;
+
+  /**
+   * インスペクタ下部の関連リンク群（定義元 `.hozo` ソース表示・関連表オーバーレイ展開・参照元／参照先ジャンプ）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient InspectorRelatedLinks: ui.Semantic;
+
+  /**
+   * 要素インスペクタパネル本体（要素フォーカス時のみ `FloatingWindow` へ差し込む独立コンポーネント）。
+   * 合成構成: `@ui.component(uses: [HarnessStrengthHeader, InspectorDiagnosticSection, InspectorPerspectiveSwitch, InspectorRelatedLinks, hozo.ide.components.layout.TextInput, hozo.ide.components.layout.TextArea])`（未決: #396）
+   */
+  @ui.component
+  export ambient ElementInspectorView: ui.Semantic;
+}
