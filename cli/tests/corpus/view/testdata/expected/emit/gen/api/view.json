@@ -18565,11 +18565,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/e2e.hozo",
               "start": {
-                "line": 16,
+                "line": 15,
                 "col": 3
               },
               "end": {
-                "line": 17,
+                "line": 16,
                 "col": 74
               }
             },
@@ -18639,11 +18639,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/e2e.hozo",
               "start": {
-                "line": 24,
+                "line": 23,
                 "col": 3
               },
               "end": {
-                "line": 25,
+                "line": 24,
                 "col": 42
               }
             },
@@ -18699,11 +18699,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/e2e.hozo",
               "start": {
-                "line": 32,
+                "line": 31,
                 "col": 3
               },
               "end": {
-                "line": 33,
+                "line": 32,
                 "col": 43
               }
             },
@@ -18759,11 +18759,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/e2e.hozo",
               "start": {
-                "line": 40,
+                "line": 39,
                 "col": 3
               },
               "end": {
-                "line": 41,
+                "line": 40,
                 "col": 55
               }
             },
@@ -18819,11 +18819,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/e2e.hozo",
               "start": {
-                "line": 48,
+                "line": 47,
                 "col": 3
               },
               "end": {
-                "line": 49,
+                "line": 48,
                 "col": 44
               }
             },
@@ -18879,11 +18879,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/e2e.hozo",
               "start": {
-                "line": 56,
+                "line": 55,
                 "col": 3
               },
               "end": {
-                "line": 57,
+                "line": 56,
                 "col": 49
               }
             },
@@ -18935,11 +18935,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/e2e.hozo",
               "start": {
-                "line": 64,
+                "line": 63,
                 "col": 3
               },
               "end": {
-                "line": 65,
+                "line": 64,
                 "col": 36
               }
             },
