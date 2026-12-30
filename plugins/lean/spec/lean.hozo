@@ -1,0 +1,12 @@
+// 語彙 lean（Lean の証明との紐づけ）。語彙プラグイン lean がマニフェストの vocabulary で配る（読み込みの規則は plugins/language/spec/vocab.hozo）。
+
+/** Lean の証明との紐づけの語彙 */
+namespace lean {
+  /**
+   * この分類か要件は、Lean の定理で設計を証明した。証明は、Lean で書いた判定式や定義についてのもので、Go や Rust などの実装が正しいことは示さない。
+   *
+   * @param theorems 定理の名前（`Proofs.gathered_exactlyOne` の形）
+   */
+  @hint
+  decorator designProof(...theorems: string) for classify, case of never;
+}

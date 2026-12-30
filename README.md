@@ -725,7 +725,7 @@ Hozo is unreleased at version 0.x, with no compatibility guarantees between vers
   - WASM plugin ecosystem:
     - **Go**: base `go`, plus `go-valid`, `go-sqlite`, `go-http-server`, `go-cli`, and `go-design`.
     - **Rust**: base `rust`, plus `rust-valid`, `rust-cli`, `rust-design`, and the `hozo-runtime` crate.
-    - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `browser`, `fs`, `ui`, and `l10n`.
+    - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `browser`, `fs`, `ui`, `l10n`, and `lean`.
 - **Does not exist yet**:
   - Web IDE for drawing, reviewing, and writing edits back to `.hozo` (being designed under `web/ide/`).
   - MCP server for AI agents (`apps/mcp/` planned).

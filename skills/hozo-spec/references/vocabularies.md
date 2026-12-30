@@ -126,6 +126,10 @@
 
 - `@l10n.label(lang, text)`（`@repeatable`, `for ambient`）: BCP 47 言語タグ（`"en"`, `"ja"` 等）で表示ラベルを定義。
 
+### `lean`（Lean の定理との紐づけ・`@hint`）
+
+- `@lean.designProof(...theorems)`（`for classify, case of never`）: 分類か要件を証明した Lean の定理の名前。設計の証明で、実装の正しさは示さない。
+
 ---
 
 ## 4. プロジェクト独自の語彙を作る原則
