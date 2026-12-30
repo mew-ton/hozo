@@ -1,5 +1,6 @@
 // Web IDE の画面仕様とユーザーアクション配線（`plugins/ui` 語彙 決定 UI_ADR1〜UI_ADR3・大原則 5 条 決定 REPO_ADR182・画面骨格＆デザインシステム 決定 WEBIDE_ADR25・配線 決定 WEBIDE_ADR26・例外対処 決定 WEBIDE_ADR28・提案採否 決定 WEBIDE_ADR29・MCP 単独連携 決定 WEBIDE_ADR30）。
-// 構成は「全面製図紙主役 ＋ 左上ブランドピル（Hozo ロゴ重要メニュー・ボードスイッチャー・記述／レビュー切替）＋ 右上トランスパイル状態アイコン 1 つ ＋ 左端エッジ浮遊ナビゲーション群（4 ビュー単一ウィンドウ）＋ ミニマップ／要素インスペクタ／保留中 AI 提案一覧のフローティングウィンドウ群 ＋ 画面下 3 構成コンテキストドック（3 レンズ切替・記述＝`+`/提案レビュー＝ピン留めコメント `C`・右ウィングはレビュー時非編集のみ）＋ 右下 Undo/Redo＆ズーム（AI 提案時は直上に承諾／修正依頼／却下）＋ 小さい表はボード直置／大きい表はたたみ＋展開オーバーレイ ＋ 必要時フルブリード 2 面スプリット」。
+// 画面状態は「通常ボード」と「AI 提案レビュー（`previewDiff` あり）」の 2 態のみとし、手動の「記述／レビュー」モードトグルは持たない。
+// 構成は「全面製図紙主役 ＋ 左上ブランドピル（Hozo ロゴ重要メニュー・ボードスイッチャーのみ）＋ 右上トランスパイル状態アイコン 1 つ ＋ 左端エッジ浮遊ナビゲーション群（アイコンのみ 4 ビュー切替の単一ウィンドウ）＋ 外枠 `FloatingWindow` と独立内側ビュー群（ミニマップ・フォーカス時のみ現れる要素インスペクタ・保留中 AI 提案一覧）＋ 画面下 3 構成コンテキストドック（3 レンズ切替・通常＝`+`/提案レビュー＝ピン留めコメント `C`・右ウィングは提案レビュー時非編集のみ）＋ 右下 Undo/Redo＆ズーム（AI 提案時は直上にキャンセル｜却下／修正依頼／承諾）＋ 小さい表はボード直置／大きい表はたたみ＋展開オーバーレイ ＋ 必要時フルブリード 2 面スプリット」。
 // 汎用パーツ（Atoms / Molecules）は `design/components/`（`layout.hozo`・`icons.hozo`・`canvas.hozo`・`<作図種別>/*.hozo`）に置き、本ファイルはそれらを `uses` で組み上げた画面固有の Organisms と UI 状態・描画シミュレーション・ユーザーアクションを定義する。
 // 注: `@ui.component(uses: [...])`・`@ui.at(ambient)`・`@ui.onClick(ambient)` のデコレータ引数渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、対応する `ui.Semantic` 要素名は doc コメントへ明記する。
 
@@ -38,7 +39,7 @@ namespace hozo.ide.ui {
   ambient returnToBoardButton: ui.Semantic;
 
   /**
-   * 画面左上のブランドピル（Hozo ロゴメニュー入口・プロジェクト名／現在ボード名スイッチャー・記述／レビューの場切替）。
+   * 画面左上のブランドピル（Hozo ロゴメニュー入口・プロジェクト名／現在ボード名スイッチャーのみ。手動の「記述／レビュー」トグルは持たない）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.BrandHeaderPill])`（未決: #396）
    */
   @ui.component
@@ -80,24 +81,10 @@ namespace hozo.ide.ui {
   ambient transpileStatusPopover: ui.Semantic;
 
   /**
-   * 記述の場（`authoring`）へ切り替えるタブ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
-   */
-  @ui.component
-  ambient authoringPlaceTab: ui.Semantic;
-
-  /**
-   * レビューの場（`review`）へ切り替えるタブ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
-   */
-  @ui.component
-  ambient reviewPlaceTab: ui.Semantic;
-
-  /**
    * 画面下中央の 3 構成コンテキストドック。
-   * - 左ウィング: 3 レンズ切替（作図最適／Hozo スタイル／ハーネス）・基本ツール（記述: `V`/`H`/`S`、レビュー: `V`/`H`）
-   * - 中央ハブ: 記述時は `+` 図を追加、AI 提案レビュー時は Figma 式ピン留めコメント（`C`）＋ 3 モード切替
-   * - 右ウィング: 作図フォーカス時専用（レビュー時は編集を伴わないボタンだけを残す）
+   * - 左ウィング: 3 レンズ切替（作図最適／Hozo スタイル／ハーネス）・基本ツール（通常ボード: `V`/`H`/`S`、AI 提案レビュー: `V`/`H`）
+   * - 中央ハブ: 通常ボードは `+` 図を追加、AI 提案レビュー時は Figma 式ピン留めコメント（`C`）＋ 3 モード切替
+   * - 右ウィング: 作図フォーカス時専用（AI 提案レビュー時は編集を伴わないボタンだけを残す）
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ContextDock])`（未決: #396）
    */
   @ui.component
@@ -132,7 +119,7 @@ namespace hozo.ide.ui {
   ambient zoomFooter: ui.Semantic;
 
   /**
-   * 左端エッジの浮遊アイコングループ（1 クリックで単一 `navigationWindow` を 4 ビューのいずれかで起動・再押下で最小化）。
+   * 左端エッジの浮遊アイコングループ（1 クリックで単一 `navigationWindow` をアイコンのみ 4 ビューのいずれかで起動・再押下で最小化）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationEdgeRail])`（未決: #396）
    */
   @ui.component
@@ -140,7 +127,7 @@ namespace hozo.ide.ui {
 
   /**
    * 左端エッジから起動するドラッグ＆最小化可能な単一ナビゲーションフローティングウィンドウ。
-   * 4 ビュー（① `.hozo` ファイル一覧 / ② 名前空間 > 作図別一覧 / ③ 名前空間 > アウトライン〔ボード外フィルタ＆D&D 含む〕 / ④ 診断）を切り替える。
+   * 上部のアイコンのみ切替で `FileListView` / `NamespaceDiagramTreeView` / `NamespaceOutlineView` / `DiagnosticsListView` を差し替える。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationWindow])`（未決: #396）
    */
   @ui.component
@@ -148,7 +135,7 @@ namespace hozo.ide.ui {
 
   /**
    * ドラッグ＆左下エッジ最小化可能なミニマップフローティングウィンドウ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.MinimapView])`（未決: #396）
    */
   @ui.component
   ambient minimapWindow: ui.Semantic;
@@ -161,10 +148,10 @@ namespace hozo.ide.ui {
   ambient minimapToggleButton: ui.Semantic;
 
   /**
-   * ドラッグ＆最小化可能な要素インスペクタフローティングウィンドウ。
+   * 要素フォーカス時のみ出現する要素インスペクタフローティングウィンドウ（画面端の常設ドックアイコンは持たない）。
    * `fn` 等のハーネス対象要素をフォーカスしたときは最上段に `HarnessStrengthHeader`（大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等）を表示し、
    * 本文は `作図`（作図ユースケース固有項目）と `Hozo 要素`（宣言種別項目）の 2 視点を切り替えて編集・閲覧できる。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ElementInspector])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.ElementInspectorView])`（未決: #396）
    */
   @ui.component
   ambient inspectorWindow: ui.Semantic;
@@ -178,7 +165,7 @@ namespace hozo.ide.ui {
 
   /**
    * ドラッグ＆最小化可能な保留中 AI 提案一覧フローティングウィンドウ。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.FloatingWindow, hozo.ide.components.layout.PendingProposalsView])`（未決: #396）
    */
   @ui.component
   ambient proposalsWindow: ui.Semantic;
@@ -420,17 +407,6 @@ namespace hozo.ide.ui {
     Compare;
   }
 
-  /** 現在の場（記述の場 `Authoring` / レビューの場 `Review`：決定 WEBIDE_ADR1） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  state activePlace: single<string>;
-
-  export classify WorkPlace of activePlace {
-    /** 記述の場（作図・表編集・AI 下描き採択が可能） */
-    Authoring;
-    /** レビューの場（読み取り専用の俯瞰図・統計・検査・ハーネス確認。右ウィングは非編集操作のみ残す） */
-    Review;
-  }
-
   /** 左上 Hozo ロゴ重要メニューの開閉状態 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   state brandMenuOpen: single<boolean>;
@@ -592,9 +568,6 @@ namespace hozo.ide.ui {
   effect fn clearPreviewDiff(): effects previewDiff.delete;
   effect fn updateProposalsVm(vm: ProposalsVm): effects proposalsVm.put;
 
-  effect fn enterReviewPlace(): effects WorkPlace as Authoring -> Review;
-  effect fn enterAuthoringPlace(): effects WorkPlace as Review -> Authoring;
-
   effect fn showSourceViewerStage(): effects StageMode as Board -> SourceViewer;
   effect fn showBoardStage(): effects StageMode as SourceViewer -> Board;
 
@@ -683,16 +656,16 @@ namespace hozo.ide.ui {
 
   // ---- 平たい 1 段 `classify` による部品ごとの描画シミュレーション関数（テストハーネス用：決定 UI_ADR1・UI_ADR2・UI_ADR3） ----
 
-  /** 中央ステージの表示出し分け表（`workspaceLoading` × `stageKind` × `activePlace`） */
+  /** 中央ステージの表示出し分け表（`workspaceLoading` × `stageKind` × `previewDiff`） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26)
-  classify CanvasDisplay of workspaceLoading, stageKind, activePlace {
+  classify CanvasDisplay of workspaceLoading, stageKind, previewDiff {
     /** 読み込み中 */
     Loading;
-    /** 記述の場で確定済み製図紙を表示 */
-    AuthoringBoard;
-    /** レビューの場で読み取り専用ビューを表示 */
-    ReviewBoard;
-    /** 選択した `.hozo` ファイルのソースビューアを表示 */
+    /** 通常ボードを表示（編集・閲覧・レビュー専用図表の閲覧を同じ場で扱う） */
+    WorkspaceBoard;
+    /** AI 提案レビュー状態（下描き比較・セッション限定ピン留めコメント・確定バーを表示） */
+    AiProposalReviewBoard;
+    /** 選択した `.hozo` ファイルの単一ソースビューアを表示 */
     SourceViewing;
     /** 読み込みまたは接続エラー */
     Failed;
@@ -704,8 +677,8 @@ namespace hozo.ide.ui {
     val vm = currentCanvasVm();
     return match (by CanvasDisplay) {
       Loading => ui.render(workspaceLoadingView);
-      AuthoringBoard => ui.renderWith(workspaceCanvas, vm);
-      ReviewBoard => ui.renderWith(workspaceCanvas, vm);
+      WorkspaceBoard => ui.renderWith(workspaceCanvas, vm);
+      AiProposalReviewBoard => ui.renderWith(workspaceCanvas, vm);
       SourceViewing => ui.render(sourceViewerStage);
       Failed => ui.render(workspaceErrorView);
     };
@@ -923,9 +896,9 @@ namespace hozo.ide.ui {
     };
   }
 
-  /** 右下の AI 提案確定バー（承諾／修正依頼／却下）の表示出し分け表 */
+  /** 右下の AI 提案確定バー（キャンセル｜却下／修正依頼／承諾）の表示出し分け表 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
-  classify ProposalDecisionDisplay of activePlace, previewDiff {
+  classify ProposalDecisionDisplay of previewDiff {
     Hidden;
     Visible;
   }
@@ -1046,22 +1019,6 @@ namespace hozo.ide.ui {
   export fn visitWorkspaceBoard() {
     syncAndProjectWorkspace();
   }
-
-  /** レビューの場へ切り替える（操作対象 `@ui.onClick(reviewPlaceTab)`、未決: #396。純粋 UI 操作のため本体省略） */
-  @ui.effectAfter(enterReviewPlace)
-  @ui.simulate(renderCanvas)
-  @ui.simulate(renderContextDock)
-  @ui.simulate(renderProposalDecisionBar)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn switchToReviewPlace();
-
-  /** 記述の場へ切り替える（操作対象 `@ui.onClick(authoringPlaceTab)`、未決: #396。純粋 UI 操作のため本体省略） */
-  @ui.effectAfter(enterAuthoringPlace)
-  @ui.simulate(renderCanvas)
-  @ui.simulate(renderContextDock)
-  @ui.simulate(renderProposalDecisionBar)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
-  export fn switchToAuthoringPlace();
 
   /** 左上 Hozo ロゴメニューを開く（プロジェクトフォルダ切替・設定・同期操作） */
   @ui.effectAfter(showBrandMenu)
