@@ -1,5 +1,3 @@
-// 語彙 lean（Lean の証明との紐づけ）。語彙プラグイン lean がマニフェストの vocabulary で配る（読み込みの規則は plugins/language/spec/vocab.hozo）。
-
 /** Lean の証明との紐づけの語彙 */
 namespace lean {
   /**
