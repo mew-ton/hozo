@@ -1,0 +1,15 @@
+namespace store {
+  export fn find(id: string): string;
+}
+
+namespace app {
+  export model Deps { id: string; }
+
+  state rows: list<string>;
+  read fn get(): string[] reads rows;
+
+  state store: single<string>;
+
+  fn find(id: string): string;
+  fn lookup(key: string): string calls find, store.find;
+}

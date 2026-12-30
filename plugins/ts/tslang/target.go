@@ -17,7 +17,7 @@ const (
 	Browser Target = "browser"
 )
 
-// OptionTarget は、ベースが language_options で読む、ただ一つの鍵。
+// OptionTarget は、対象を宣言する、language_options の鍵。
 const OptionTarget = "target"
 
 // Declared は、単位のトランスパイラ一つが宣言した target。
@@ -37,8 +37,11 @@ func TargetOf(cfg ir.NamespaceConfig) (Target, []Declared, error) {
 	var declared []Declared
 	for _, t := range names {
 		for key, v := range cfg.LanguageOptions[t] {
+			if key == OptionAsync {
+				continue
+			}
 			if key != OptionTarget {
-				return Both, nil, fmt.Errorf("トランスパイラ %s のマニフェストの language_options に、ベース ts の知らない鍵 %s がある（読むのは target だけ）", t, key)
+				return Both, nil, fmt.Errorf("トランスパイラ %s のマニフェストの language_options に、ベース ts の知らない鍵 %s がある（読むのは target と async だけ）", t, key)
 			}
 			s, _ := v.(string)
 			if Target(s) != Node && Target(s) != Browser {

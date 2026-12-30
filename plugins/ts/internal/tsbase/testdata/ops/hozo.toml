@@ -1,0 +1,18 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "server"
+transpilers = ["ts", "ts-net"]
+out         = "gen/server"
+in          = ["app.hozo"]
+
+[[emit]]
+namespace   = "store"
+transpilers = ["ts", "ts-net"]
+out         = "gen/store"
+
+[[emit]]
+namespace   = "counter"
+transpilers = ["ts"]
+out         = "gen/counter"

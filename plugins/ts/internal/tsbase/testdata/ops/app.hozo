@@ -1,0 +1,65 @@
+namespace net {
+  decorator fn get(path: string);
+  decorator remote for state;
+  decorator remoteRead for read;
+}
+
+namespace store {
+  export model Row { id: string; }
+
+  export fn save(row: Row);
+  @net.get("/rows")
+  export fn rows(): Row[];
+  export fn unused(): string;
+}
+
+namespace remote.api {
+  @net.remote
+  state cache: list<string>;
+
+  export fn pull(): store.Row[] {
+    return store.rows();
+  }
+  export fn ping(): string;
+  export fn cached(): string[] {
+    return cache;
+  }
+}
+
+namespace server {
+  export scalar Yen extends int;
+  export model Item { name: string; price: Yen; }
+  export model Cart { items: Item[]; }
+  export model Order { total: Yen; }
+  export model User { name: string; }
+  export model LoginInput { name: string; }
+  export exception Unauthorized;
+
+  state orders: list<Order>;
+  state draft: nullable<User>;
+  state count: single<int>;
+  @net.remote
+  state users: list<User>;
+
+  read fn userByName(name: string): User? reads users;
+  @net.remoteRead
+  read fn lastOrder(): Order? reads orders;
+  read fn orderCount(): int reads orders;
+  effect fn addUser(user: User): effects users.post;
+  effect fn dropDraft(): effects draft.delete;
+
+  fn priceOf(item: Item): Yen;
+  export fn login(in: LoginInput, delete: boolean?): User;
+  @net.get("/me")
+  export fn me(): User;
+  export fn checkout(cart: Cart): Order calls priceOf, discount, store.save, orders.post, draft.delete;
+  export fn sync(): calls users.post;
+  export fn mirror(): calls remote.api.pull, remote.api.ping, remote.api.cached, store.rows;
+  export fn deny(): never throws Unauthorized;
+  @extern("legacy.ts:old")
+  export fn old(): string;
+}
+
+namespace counter {
+  state hits: single<int>;
+}

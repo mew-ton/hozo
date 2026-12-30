@@ -1,0 +1,4 @@
+TS_REQ4		ops.ts の app.Deps と Deps が、どちらも TypeScript の名前 Deps になる。どちらかの名前を変える
+TS_REQ4	app.rows	RowsState の get と get が、どちらも TypeScript の名前 get になる。どちらかの名前を変える
+TS_REQ4	app.lookup	LookupCalls の app.find と store.find が、どちらも TypeScript の名前 find になる。どちらかの名前を変える
+TS_REQ4		Deps の 状態 app.store と 名前空間 store が、どちらも TypeScript の名前 store になる。どちらかの名前を変える

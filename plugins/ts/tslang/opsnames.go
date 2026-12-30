@@ -1,0 +1,59 @@
+package tslang
+
+import "strings"
+
+// OpsFile は、出力 (U, N) の op と実装を受け取る口のファイルの名前（TS_REQ12）。
+const OpsFile = "ops.ts"
+
+// 口と関数の名前（TS_REQ12）。
+const (
+	OpsIface    = "Ops"
+	LeavesIface = "Leaves"
+	DepsIface   = "Deps"
+	CreateFunc  = "create"
+	LeavesKey   = "leaves"
+	CallsParam  = "calls"
+)
+
+// ParamName は、op、read、効果の引数の名前（TS_REQ3）。
+func ParamName(name string) string {
+	if reserved[name] {
+		return name + "_"
+	}
+	return name
+}
+
+// StateIface は、基本状態 fqn の状態ストアの interface の名前: `users` は `UsersState`。
+func StateIface(fqn string) string { return upper(last(fqn)) + "State" }
+
+// CallsIface は、calls の op fqn の口の名前: `checkout` は `CheckoutCalls`。
+func CallsIface(fqn string) string { return upper(last(fqn)) + "Calls" }
+
+// NamespaceIface は、別の名前空間 m の口の名前: `shop.admin` は `ShopAdminOps`。
+func NamespaceIface(m string) string {
+	var b strings.Builder
+	for _, s := range strings.Split(m, ".") {
+		b.WriteString(upper(s))
+	}
+	return b.String() + OpsIface
+}
+
+// DepsKey は、別の名前空間 m の、Deps のキー: FQN。`.` を含めば文字列で書く。
+func DepsKey(m string) string {
+	if strings.Contains(m, ".") {
+		return String(m)
+	}
+	return m
+}
+
+// BuiltinMethod は、組み込みの効果の、calls の口のメソッドの名前: `orders.post` は `ordersPost`。
+func BuiltinMethod(state, operation string) string { return last(state) + upper(operation) }
+
+func last(fqn string) string { return fqn[strings.LastIndex(fqn, ".")+1:] }
+
+func upper(s string) string {
+	if s != "" && s[0] >= 'a' && s[0] <= 'z' {
+		return string(s[0]-'a'+'A') + s[1:]
+	}
+	return s
+}

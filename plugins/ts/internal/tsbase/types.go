@@ -117,6 +117,9 @@ func (e *emitter) ref(fqn, at string) string {
 	}
 	name := tslang.DeclName(fqn, ns)
 	if ns == e.ns.Name {
+		if e.local != nil {
+			e.local[name] = true
+		}
 		return name
 	}
 	if ir.Base(e.p.Lookup(fqn)).Project != nil {

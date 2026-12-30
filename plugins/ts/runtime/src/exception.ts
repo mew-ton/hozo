@@ -11,3 +11,11 @@ export class Exception extends Error {
     }
   }
 }
+
+/** 人が書く関数の中身が、まだ渡されていない。仕様の例外ではない。 */
+export class Unwritten extends Error {
+  constructor(fqn: string) {
+    super(`${fqn}: まだ中身がない`);
+    this.name = "Unwritten";
+  }
+}

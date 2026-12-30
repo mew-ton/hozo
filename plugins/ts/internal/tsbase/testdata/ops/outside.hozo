@@ -1,0 +1,4 @@
+namespace server {
+  fn discount(item: Item): Yen;
+  fn unusedOutside(): string;
+}

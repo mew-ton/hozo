@@ -1,0 +1,4 @@
+[[emit]]
+namespace   = "app"
+transpilers = ["ts"]
+out         = "gen"
