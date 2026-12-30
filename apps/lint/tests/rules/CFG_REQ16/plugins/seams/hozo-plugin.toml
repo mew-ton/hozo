@@ -2,7 +2,7 @@
 # 別のデコレータを書いた seam-other。どれも基底 go に相乗りする
 name     = "seams"
 wasm     = "plugin.wasm"
-protocol = "0.45"
+protocol = "0.46"
 
 [[transpiler]]
 name     = "seam-a"

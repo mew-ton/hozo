@@ -73,7 +73,7 @@ impl Body<'_> {
     }
 
     /// 型 `to` の位置に置いた値 `atom` の、欠けている道を、`found` に足す。`path` は、その値までの道。
-    pub(super) fn lacking(
+    pub(crate) fn lacking(
         &self,
         atom: &Atom,
         to: &Type,

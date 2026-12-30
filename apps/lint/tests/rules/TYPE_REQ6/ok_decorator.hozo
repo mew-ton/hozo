@@ -1,0 +1,7 @@
+// TYPE_REQ6（plugins/language/spec/types.hozo「デコレータ引数」）: unknown の引数のレコードリテラルは、フィールドを一度ずつ書けば、どんな形でも、ambient の値を持ってもよい
+namespace a {
+  ambient baseUrl: string;
+  @hint decorator fn extra(value: unknown);
+  @extra({ url: baseUrl, retry: { times: 3, waits: [1s, 2s] } })
+  fn f(): void;
+}

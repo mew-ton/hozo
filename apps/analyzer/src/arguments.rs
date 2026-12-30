@@ -7,8 +7,9 @@ use std::collections::HashMap;
 
 use hozo_common::generated::Range;
 use hozo_ir::generated::{
-    AnyOf, ArgValue, Atom, Decl, Decorator, DurationLiteral, EffectTarget, ListAtom, ListItem,
-    Literal, LiteralAtom, NameAtom, OpParam, Param, ParamType, Type,
+    AnyOf, ArgValue, Atom, CoreName, Decl, Decorator, DurationLiteral, EffectTarget, ListAtom,
+    ListItem, Literal, LiteralAtom, NameAtom, OpParam, Param, ParamType, RecordAtom, RecordField,
+    Type,
 };
 use hozo_runtime::Error;
 

@@ -10,6 +10,10 @@ pub(super) fn token(written: &tree::ArgValue) -> Token {
             text: "[…]".to_string(),
             range: list.range.clone(),
         },
+        tree::ArgValue::Record(record) => Token {
+            text: "{…}".to_string(),
+            range: record.range.clone(),
+        },
         tree::ArgValue::Terms(terms) => {
             let texts: Vec<&str> = terms.iter().map(|term| term.text.as_str()).collect();
             match (terms.first(), terms.last()) {
@@ -24,6 +28,10 @@ pub(super) fn token(written: &tree::ArgValue) -> Token {
             }
         }
     }
+}
+
+fn is_unknown(type_: &Type) -> bool {
+    matches!(bare(type_), Type::Core(core) if core.name == CoreName::Unknown)
 }
 
 pub(super) fn is_literal(term: &Token) -> bool {
@@ -62,6 +70,18 @@ impl Checked<'_> {
                     .collect(),
                 span: self.body.span(&list.range),
             }),
+            tree::ArgValue::Record(record) => Atom::Record(RecordAtom {
+                fields: record
+                    .fields
+                    .iter()
+                    .map(|field| RecordField {
+                        name: field.name.text.clone(),
+                        value: self.atom(&field.value),
+                        arm: None,
+                    })
+                    .collect(),
+                span: self.body.span(&record.range),
+            }),
             tree::ArgValue::Terms(terms) => match terms.as_slice() {
                 [term] if lexeme(&term.text) == Lexeme::Duration => Atom::Literal(LiteralAtom {
                     literal: Literal::Duration(DurationLiteral {
@@ -92,12 +112,88 @@ impl Checked<'_> {
             Some((_, arm)) => &arm.type_,
             None => to,
         };
-        if let (tree::ArgValue::List(written), Atom::List(list), Type::Array(inner)) =
-            (written, atom, bare(target))
-        {
-            for (written, item) in written.items.iter().zip(&list.items) {
-                self.check(written, &item.value, &inner.of);
+        match (written, atom) {
+            (tree::ArgValue::List(written), Atom::List(list)) => {
+                let Type::Array(inner) = bare(target) else {
+                    return;
+                };
+                for (written, item) in written.items.iter().zip(&list.items) {
+                    self.check(written, &item.value, &inner.of);
+                }
             }
+            (tree::ArgValue::Record(written), Atom::Record(record)) => {
+                let Some(model) = self.body.model(target) else {
+                    return;
+                };
+                for (at, (written, field)) in written.fields.iter().zip(&record.fields).enumerate()
+                {
+                    let name = &field.name;
+                    let earlier = record.fields[..at].iter().any(|each| &each.name == name);
+                    match model.fields.iter().find(|each| &each.name == name) {
+                        _ if earlier => self.twice(&written.name),
+                        None if self.body.open(model) => {}
+                        None => {
+                            let message =
+                                format!("model `{}` に、項目 `{name}` がない", model.name);
+                            self.body
+                                .mistake(Rule::TypeReq5, written.name.clone(), &message);
+                        }
+                        Some(found) => self.check(&written.value, &field.value, &found.type_),
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn twice(&self, name: &Token) {
+        let message = format!("項目 `{}` を、二度書いている", name.text);
+        self.body.mistake(Rule::TypeReq6, name.clone(), &message);
+    }
+
+    /// `unknown` の引数が受ける値 `written` の中の、二度書いた項目。
+    fn repeated(&self, written: &tree::ArgValue) {
+        match written {
+            tree::ArgValue::Record(record) => {
+                for (at, field) in record.fields.iter().enumerate() {
+                    let earlier = record.fields[..at]
+                        .iter()
+                        .any(|each| each.name.text == field.name.text);
+                    if earlier {
+                        self.twice(&field.name);
+                    }
+                    self.repeated(&field.value);
+                }
+            }
+            tree::ArgValue::List(list) => list.items.iter().for_each(|item| self.repeated(item)),
+            tree::ArgValue::Terms(_) => {}
+        }
+    }
+
+    /// 受ける側の型 `to` に書いた値 `written`（読んだ値は `atom`）の中の、最も外のレコードごとの、BIND_REQ4。
+    fn filled(&self, written: &tree::ArgValue, atom: &Atom, to: &Type) {
+        match (written, atom) {
+            (tree::ArgValue::Record(_), Atom::Record(_)) => {
+                let mut found = Vec::new();
+                self.body.lacking(atom, to, &[], &[], &mut found);
+                if !found.is_empty() {
+                    let message = format!("レコードの、必須の項目 {} が、ない", found.join("、"));
+                    self.body.mistake(Rule::BindReq4, token(written), &message);
+                }
+            }
+            (tree::ArgValue::List(written), Atom::List(list)) => {
+                let target = match self.body.slot(&Put::Atom(atom), Some(to)) {
+                    Some((_, arm)) => &arm.type_,
+                    None => to,
+                };
+                let Type::Array(inner) = bare(target) else {
+                    return;
+                };
+                for (written, item) in written.items.iter().zip(&list.items) {
+                    self.filled(written, &item.value, &inner.of);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -109,7 +205,7 @@ impl Checked<'_> {
             ParamType::Any(any) => {
                 let set = matches!(any.of, AnyOf::Exception | AnyOf::Effect);
                 let refused = match written {
-                    tree::ArgValue::List(_) => true,
+                    tree::ArgValue::List(_) | tree::ArgValue::Record(_) => true,
                     tree::ArgValue::Terms(terms) => match terms.as_slice() {
                         [term] => is_literal(term),
                         _ => !set,
@@ -138,7 +234,13 @@ impl Checked<'_> {
                     false => type_.clone(),
                 };
                 match taken.types.as_slice() {
-                    [only] => self.check(written, &atom, &receiving(only)),
+                    [only] if is_unknown(only) && matches!(written, tree::ArgValue::Record(_)) => {
+                        self.repeated(written)
+                    }
+                    [only] => {
+                        self.check(written, &atom, &receiving(only));
+                        self.filled(written, &atom, &receiving(only));
+                    }
                     types => {
                         let put = Put::Atom(&atom);
                         let fits = |type_: &Type| self.body.fits(&put, &receiving(type_), true);

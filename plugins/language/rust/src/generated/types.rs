@@ -10173,6 +10173,7 @@ pub enum ArgValue {
     Variant(VariantValue),
     Case(CaseValue),
     List(ListValue),
+    Record(RecordValue),
 }
 
 impl hozo_runtime::Json for ArgValue {
@@ -10184,6 +10185,7 @@ impl hozo_runtime::Json for ArgValue {
             Self::Variant(v) => hozo_runtime::Json::write(v, s),
             Self::Case(v) => hozo_runtime::Json::write(v, s),
             Self::List(v) => hozo_runtime::Json::write(v, s),
+            Self::Record(v) => hozo_runtime::Json::write(v, s),
         }
     }
 
@@ -10196,6 +10198,7 @@ impl hozo_runtime::Json for ArgValue {
             hozo_runtime::json::Arm::Tag("kind", "\"variant\""),
             hozo_runtime::json::Arm::Tag("kind", "\"case\""),
             hozo_runtime::json::Arm::Tag("kind", "\"list\""),
+            hozo_runtime::json::Arm::Tag("kind", "\"record\""),
         ])?;
         match arm {
             0 => Ok(Self::Literal(v.read()?)),
@@ -10204,6 +10207,7 @@ impl hozo_runtime::Json for ArgValue {
             3 => Ok(Self::Variant(v.read()?)),
             4 => Ok(Self::Case(v.read()?)),
             5 => Ok(Self::List(v.read()?)),
+            6 => Ok(Self::Record(v.read()?)),
             _ => Err(v.unreadable("language.ir.ArgValue")),
         }
     }
@@ -10570,6 +10574,124 @@ impl ListValue {
     pub fn build(draft: ListValueDraft) -> Result<ListValue, hozo_runtime::ValidationError> {
         let value = ListValue {
             items: draft.items,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// RecordValue はレコードリテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "record"）
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecordValue {
+    // kind は、いつも "record"（Rust のフィールドは、ない）
+    pub fields: Vec<ArgField>,
+}
+
+impl hozo_runtime::Json for RecordValue {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_literal(&mut m, "kind", "\"record\"")?;
+        hozo_runtime::json::write_field(&mut m, "fields", &self.fields)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for RecordValue {
+    const NAME: &'static str = "language.ir.RecordValue";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = false;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"record\"")?,
+                "fields" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        hozo_runtime::json::required_literal(f0, "kind")?;
+        Ok(Self {
+            fields: hozo_runtime::json::required(f1, "fields")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for RecordValue {}
+
+/// RecordValue の下書き。値を入れてから、RecordValue::build で仕上げる。
+pub struct RecordValueDraft {
+    pub fields: Vec<ArgField>,
+}
+
+impl RecordValue {
+    /// 下書きから RecordValue を仕上げる。
+    pub fn build(draft: RecordValueDraft) -> Result<RecordValue, hozo_runtime::ValidationError> {
+        let value = RecordValue {
+            fields: draft.fields,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// ArgField はレコードリテラルの引数のフィールド
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArgField {
+    pub name: String,
+    pub value: ArgValue,
+}
+
+impl hozo_runtime::Json for ArgField {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "value", &self.value)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for ArgField {
+    const NAME: &'static str = "language.ir.ArgField";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "value" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            value: hozo_runtime::json::required(f1, "value")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for ArgField {}
+
+/// ArgField の下書き。値を入れてから、ArgField::build で仕上げる。
+pub struct ArgFieldDraft {
+    pub name: String,
+    pub value: ArgValue,
+}
+
+impl ArgField {
+    /// 下書きから ArgField を仕上げる。
+    pub fn build(draft: ArgFieldDraft) -> Result<ArgField, hozo_runtime::ValidationError> {
+        let value = ArgField {
+            name: draft.name,
+            value: draft.value,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

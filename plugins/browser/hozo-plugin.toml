@@ -1,5 +1,5 @@
 # 語彙プラグイン browser（語彙配布のみ・実行本体なし）
 name     = "browser"
-protocol = "0.45"
+protocol = "0.46"
 
 vocabulary = ["spec/browser.hozo"]

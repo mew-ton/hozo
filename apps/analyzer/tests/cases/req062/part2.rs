@@ -54,6 +54,19 @@ pub(super) fn cases(t: &mut Suite) {
             },
         );
     t.case(
+            "値の表: `{…}` は `RecordValue`。項目は、書いた順に、名前と、この表で写した値",
+            || {
+                let content = "namespace a {\n  decorator d(v: unknown) for model;\n  ambient baseUrl: string;\n  model T { }\n  @d({ url: baseUrl, n: 1, inner: { t: T, items: [T | T, \"x\"] }, url: nope })\n  model M { }\n}\n";
+                let got = ir(content);
+                assert_eq!(
+                    bound(applications(&got, "a", "a.M")),
+                    [format!(
+                        "a.d(v: {{url: ref a.baseUrl, n: 1, inner: {{t: ref a.T, items: [refs a.T | a.T, \"x\"]}}, url: ref {MISSING_DECL}}})"
+                    )]
+                );
+            },
+        );
+    t.case(
             "説明のコメントの、文章のあるデコレータのタグは、文章を、位置の引数に書いた適用で、要素の前の適用より先に、書いた順に並ぶ。`span` は、`@` から、名前まで。名前付きデコレータを指すタグの `args` は、その `alias.args`",
             || {
                 let content = "namespace a {\n  decorator note(text: string) for op, field;\n  decorator other(words: string) for op, field;\n  decorator short = note(\"x\");\n  decorator fn tag(next: fn, label: string);\n  /**\n   * 説明。\n   * @a.note 一つ目の\n   *   続き\n   * @param p 引数\n   * @a.other 二つ目\n   * @b.nope 三つ目\n   * @a.short 四つ目\n   */\n  @tag(\"x\")\n  fn o(p: int): void;\n  model M {\n    /** @a.other フィールド */\n    f: string;\n  }\n}\n";

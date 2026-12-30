@@ -31,6 +31,24 @@ pub(super) fn analyzer_req83(t: &mut Suite) {
             },
         );
     t.case(
+            "`{…}` の値: model の引数は、項目を、その model に当てはめる（二度書いた項目は TYPE_REQ6、model にない項目は TYPE_REQ5、項目の値は、外れたときのコード）。必須の項目が欠けた、最も外のレコード（並びの要素は、要素ごと）は、型の診断の後ろに BIND_REQ4。model でない型と、`any` の引数は TYPE_REQ4",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; note: string?; }\n  model N { m: M; }\n  decorator fn m(x: M);\n  decorator fn n(x: N);\n  decorator fn ms(x: M[]);\n  decorator fn s(x: string);\n  decorator fn ae(x: any exception);\n  @m({ id: \"a\" }) @m({ id: \"b\", id: \"c\" }) @m({ id: 1 }) @m({ id: \"d\", zz: 2 }) @m({ note: \"e\", note: 3 }) @n({ m: { note: \"f\" } }) @ms([{ id: \"g\" }, {}]) @s({ id: \"h\" }) @ae({})\n  fn t(): void;\n}\n"),
+                    marks(&[("TYPE_REQ6", "id"), ("TYPE_REQ4", "1"), ("TYPE_REQ5", "zz"), ("TYPE_REQ6", "note"), ("BIND_REQ4", "{ note: \"e\", note: 3 }"), ("BIND_REQ4", "{ m: { note: \"f\" } }"), ("BIND_REQ4", "{}"), ("TYPE_REQ4", "{ id: \"h\" }"), ("TYPE_REQ4", "{}")]),
+                );
+            },
+        );
+    t.case(
+            "`{…}` の値: `unknown` の引数（省略できるものも）は、項目の名前だけを見る。中の `{…}` と `[…]` の中も、二度書いた項目は TYPE_REQ6。項目の値の名前は、何を指しても、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  ambient baseUrl: string;\n  decorator fn u(x: unknown);\n  decorator fn uo(x: unknown?);\n  @u({ a: 1, b: baseUrl, c: { d: [true, baseUrl] } }) @u({ a: 1, a: 2 }) @uo({ c: { d: 1, d: 2 }, e: [{ f: 1, f: 2 }] }) @u({}) @u(\"x\")\n  fn t(): void;\n}\n"),
+                    marks(&[("TYPE_REQ6", "a"), ("TYPE_REQ6", "d"), ("TYPE_REQ6", "f")]),
+                );
+            },
+        );
+    t.case(
             "`|` でつないだ値: 型の引数は TYPE_REQ4（位置は、最初の項から、最後の項まで）。名前だけの union を指す型があれば、受ける。並びの中では、型を持たない値",
             || {
                 assert_eq!(

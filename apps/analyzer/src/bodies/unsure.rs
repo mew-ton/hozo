@@ -215,7 +215,7 @@ impl Body<'_> {
         (local.at.is_some() && !local.written).then_some(at)
     }
 
-    pub(super) fn model(&self, type_: &Type) -> Option<&Model> {
+    pub(crate) fn model(&self, type_: &Type) -> Option<&Model> {
         match bare(type_) {
             Type::Ref(pointed) => match self.firsts.get(&pointed.target) {
                 Some(Decl::Model(model)) => Some(model),

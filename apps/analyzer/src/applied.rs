@@ -6,9 +6,9 @@ mod site;
 use std::collections::HashMap;
 
 use hozo_ir::generated::{
-    Application, Arg, ArgValue, CaseKind, CaseValue, Classify, ClassifySubject, Decl,
-    DurationLiteral, ListValue, Literal, LiteralValue, RefValue, RefsValue, Span, StringLiteral,
-    Type, VariantValue,
+    Application, Arg, ArgField, ArgValue, CaseKind, CaseValue, Classify, ClassifySubject, Decl,
+    DurationLiteral, ListValue, Literal, LiteralValue, RecordValue, RefValue, RefsValue, Span,
+    StringLiteral, Type, VariantValue,
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, DecoratorDecl, Modifiers, Tree};

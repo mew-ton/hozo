@@ -41,7 +41,7 @@ namespace hozo.grammar {
      * @spec.rule `File = { Decl }`, `Decl = [ DocComment ] { Decorator } Declaration | [ DocComment ] NamespaceDecl | BindDecl`, `NamespaceDecl = "namespace" QualifiedName "{" { Decl } "}"`, `BindDecl = "bind" Ident "to" QualifiedName "." ( "*" | "**" ) ";"`
      * @spec.rule `DocComment` → `Decorator` → `Declaration` の順とする。`namespace` は入れ子・分割可で `namespace` と `bind` にはデコレータ不可（`namespace` 拡張は作業 #737）
      * @spec.rule `export` は op・型宣言（`model`/`scalar`/`ambient scalar`/`union`/`exception`/`classify`）・`ambient` 値・デコレータ宣言の 4 種のみ、宣言先頭語の直前に 1 回だけ書ける（`state`/`read fn`/`effect fn`/`namespace`/`bind` は `SYN_REQ3`）
-     * @spec.rule デコレータ適用: `Decorator = "@" DecoratorRef [ Args ]`, `Args = "(" [ Arg { "," Arg } ] ")"`, `Arg = [ Ident ":" ] ArgValue`, `ArgValue = ArgTerm { "|" ArgTerm } | "[" [ ArgValue { "," ArgValue } [ "," ] ] "]" | "{" [ ArgField { "," ArgField } [ "," ] ] "}"`, `ArgField = FieldName ":" ArgValue`, `ArgTerm = Literal | QualifiedName`（名前付き引数の後ろに位置引数は不可、`|` はその場 union、残り引数への名前渡しは `DEC_REQ11`、レコードリテラル引数の実装は未決: #737）
+     * @spec.rule デコレータ適用: `Decorator = "@" DecoratorRef [ Args ]`, `Args = "(" [ Arg { "," Arg } ] ")"`, `Arg = [ Ident ":" ] ArgValue`, `ArgValue = ArgTerm { "|" ArgTerm } | "[" [ ArgValue { "," ArgValue } [ "," ] ] "]" | "{" [ ArgField { "," ArgField } [ "," ] ] "}"`, `ArgField = FieldName ":" ArgValue`, `ArgTerm = Literal | QualifiedName`（名前付き引数の後ろに位置引数は不可、`|` はその場 union、残り引数への名前渡しは `DEC_REQ11`）
      */
     @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281)
     FilesAndDeclarations;

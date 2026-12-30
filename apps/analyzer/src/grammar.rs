@@ -9,10 +9,11 @@ mod param_type;
 use hozo_common::generated::Range;
 
 use crate::ambient::hozo::analyzer::{
-    AliasDecorator, AnyType, Arg, ArgList, ArgValue, BuiltinEffect, CaseKind, CaseTyping,
-    CatchesClause, ClassifySubject, Clause, Decorator, DecoratorDecl, DecoratorParam, EffectTarget,
-    EffectType, ExceptionTyping, FnDecorator, FnType, ForDecorator, KindRef, Modifiers, ParamType,
-    ShapedType, ThrowsClause, Transition, TypeExpr, TypeOrKeyword, TypePrefix, ValueTyping,
+    AliasDecorator, AnyType, Arg, ArgField, ArgList, ArgRecord, ArgValue, BuiltinEffect, CaseKind,
+    CaseTyping, CatchesClause, ClassifySubject, Clause, Decorator, DecoratorDecl, DecoratorParam,
+    EffectTarget, EffectType, ExceptionTyping, FnDecorator, FnType, ForDecorator, KindRef,
+    Modifiers, ParamType, ShapedType, ThrowsClause, Transition, TypeExpr, TypeOrKeyword,
+    TypePrefix, ValueTyping,
 };
 use crate::cursor::{Cursor, Step};
 use crate::generated::Token;

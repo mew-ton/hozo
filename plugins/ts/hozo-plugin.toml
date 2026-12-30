@@ -1,6 +1,6 @@
 name     = "ts"
 wasm     = "plugin.wasm"
-protocol = "0.45"
+protocol = "0.46"
 
 [[transpiler]]
 name     = "ts"

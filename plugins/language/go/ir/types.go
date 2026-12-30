@@ -1718,6 +1718,7 @@ func (RefsValue) isArgValue()    {}
 func (VariantValue) isArgValue() {}
 func (CaseValue) isArgValue()    {}
 func (ListValue) isArgValue()    {}
+func (RecordValue) isArgValue()  {}
 
 // LiteralValue はリテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "literal"）
 type LiteralValue struct {
@@ -1758,6 +1759,18 @@ type CaseValue struct {
 type ListValue struct {
 	// kind は、いつも "list"（Go の項目は、ない）
 	Items []ArgValue `json:"items"`
+}
+
+// RecordValue はレコードリテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "record"）
+type RecordValue struct {
+	// kind は、いつも "record"（Go の項目は、ない）
+	Fields []ArgField `json:"fields"`
+}
+
+// ArgField はレコードリテラルの引数のフィールド
+type ArgField struct {
+	Name  string   `json:"name"`
+	Value ArgValue `json:"value"`
 }
 
 // Bind は bind 宣言（plugins/language/spec/ir-spec.hozo「bind」）
@@ -2160,6 +2173,7 @@ func init() {
 		{Type: reflect.TypeFor[VariantValue](), Tag: "kind", Value: `"variant"`},
 		{Type: reflect.TypeFor[CaseValue](), Tag: "kind", Value: `"case"`},
 		{Type: reflect.TypeFor[ListValue](), Tag: "kind", Value: `"list"`},
+		{Type: reflect.TypeFor[RecordValue](), Tag: "kind", Value: `"record"`},
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[CoreType](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"core"`},
@@ -2391,5 +2405,8 @@ func init() {
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[ListValue](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"list"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[RecordValue](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"record"`},
 	})
 }

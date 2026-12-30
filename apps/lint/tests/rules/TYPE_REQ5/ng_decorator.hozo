@@ -1,0 +1,7 @@
+// TYPE_REQ5（plugins/language/spec/types.hozo「デコレータ引数」）: model の引数に書いたレコードリテラルに、model にないフィールド
+namespace a {
+  model Option { name: string; }
+  @hint decorator fn option(value: Option);
+  @option({ name: "a", size: 1 })    // ERROR: TYPE_REQ5
+  fn f(): void;
+}

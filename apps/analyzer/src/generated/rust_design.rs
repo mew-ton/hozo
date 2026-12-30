@@ -1196,6 +1196,7 @@ pub trait Requirements {
     /// | 書いた値 | 値 |
     /// |---|---|
     /// | `[…]` | `ListValue`。`items` は、中の値を、書いた順に、この表で写したもの |
+    /// | `{…}` | `RecordValue`。`fields` は、項目ごとに、書いた順に、`name` が項目の名前、`value` が項目の値を、この表で写したもの |
     /// | リテラル一つ | `LiteralValue`。値は、`plugins/language/spec/grammar.hozo` のリテラルの決まりで読んだ値。`duration` は、ナノ秒の `DurationLiteral` |
     /// | 名前一つ | 名前の表 |
     /// | `\|` でつないだ、二つ以上 | `RefsValue`。`targets` は、項ごとに、書いた順に: 名前だけの union を指す名前は、その union の `members` の `target`（`Requirement.ANALYZER_REQ55`）で、代わり `$missing:member` は、代わり `$missing:decl` にする。ほかの宣言を指す名前は、その宣言の `name`。ほか（リテラルも）は、代わり `$missing:decl` |
@@ -2258,6 +2259,7 @@ pub trait Requirements {
     /// |---|---|
     /// | `\|` でつないだ、二つ以上で、`types` のどれかが、名前だけの union（`Requirement.ANALYZER_REQ25`）を指す `RefType` | なし |
     /// | `\|` でつないだ、二つ以上 | コードは `TYPE_REQ4` |
+    /// | `{…}` で、`types` が、一つで、その型が、`unknown` の `CoreType`（省略できる引数も） | 項目の名前だけを見る。`{…}` の中（中の `{…}` と `[…]` の中も）の項目ごとに、前に同じ名前の項目があれば、コードは `TYPE_REQ6`、位置は、項目の名前 |
     /// | `types` が、一つ | `Requirement.ANALYZER_REQ74` の値の表と、並びの中の検証。外れたときのコードは、「ほかの `CallArg.value`」の行のもの |
     /// | `types` が、二つ以上で、値が、どの受ける側の型にも、当てはまらない | コードは `TYPE_REQ4` |
     ///
@@ -2267,6 +2269,7 @@ pub trait Requirements {
     /// |---|---|
     /// | リテラル | `LiteralAtom` |
     /// | `[…]` | `ListAtom`。要素は、中の値を、この表で読んだもの |
+    /// | `{…}` | `RecordAtom`。項目は、書いた順に、名前と、値をこの表で読んだもの |
     /// | `Requirement.ANALYZER_REQ62` の名前の表で、`$param:名前` になる名前 | その引数の `type` を持つ値 |
     /// | ほかの名前と、並びの中の、`\|` でつないだ、二つ以上 | 型を持たない値 |
     ///
@@ -2274,11 +2277,14 @@ pub trait Requirements {
     ///
     /// | 値 | 診断 |
     /// |---|---|
-    /// | リテラル、`[…]` | コードは `TYPE_REQ4` |
+    /// | リテラル、`[…]`、`{…}` | コードは `TYPE_REQ4` |
     /// | `\|` でつないだ、二つ以上で、`of` が、`exception` でも、`effect` でもない | コードは `TYPE_REQ4` |
     /// | ほか | なし |
     ///
-    /// - 診断の位置は、その値: `[…]` は、`[` から `]` まで。`\|` でつないだ値は、最初の項から、最後の項まで。
+    /// - 診断の位置は、その値: `[…]` は、`[` から `]` まで。`{…}` は、`{` から `}` まで。`\|` でつないだ値は、最初の項から、最後の項まで。
+    /// - `types` が一つの引数が受ける値で、レコードの model を持つ、最も外の `RecordAtom`（並びの要素なら、要素ごと）に、
+    ///   欠けている道（`Requirement.ANALYZER_REQ84`）があれば、診断にする: コードは `BIND_REQ4`、位置は、そのレコード。
+    ///   その値の、型の診断の後ろ。
     /// - 受ける側の型が、代わりを含む値と、型を持たない値は、`Requirement.ANALYZER_REQ74` と同じく、診断にしない。
     /// - 名前の指す宣言が、引数の型の受けるものかの診断は、`Requirement.ANALYZER_REQ88`。それより広く、名前の指す宣言の種類が、
     ///   引数の型に合うかは、見ない。
@@ -2370,7 +2376,7 @@ pub trait Requirements {
     fn analyzer_req87(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req88 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ88: `Requirement.ANALYZER_REQ83` の見る適用に書いた引数の値のうち、名前の指す宣言が、値を受ける宣言の引数
     /// （`Requirement.ANALYZER_REQ83`）の型の、受けるものでない名前は、診断にする: 重要度は error、コードは `DEC_REQ7`、
-    /// 位置は、その名前。`|` でつないだ値は、項ごとに見る。`[…]` の中は、見ない。
+    /// 位置は、その名前。`|` でつないだ値は、項ごとに見る。`[…]` と `{…}` の中は、見ない。
     ///
     /// | 受ける宣言の引数の `type` | 診断にする名前 |
     /// |---|---|

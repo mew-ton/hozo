@@ -1,5 +1,5 @@
 # 語彙プラグイン l10n（語彙配布のみ・実行本体なし）
 name     = "l10n"
-protocol = "0.45"
+protocol = "0.46"
 
 vocabulary = ["spec/l10n.hozo"]

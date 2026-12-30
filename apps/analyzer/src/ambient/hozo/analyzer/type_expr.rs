@@ -39,6 +39,20 @@ pub enum ArgValue {
     /// `|` 区切りの項（リテラルまたは名前）。
     Terms(Vec<Token>),
     List(ArgList),
+    Record(ArgRecord),
+}
+
+/// `{` から `}` までの、名前と値の並び。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArgRecord {
+    pub fields: Vec<ArgField>,
+    pub range: hozo_common::generated::Range,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArgField {
+    pub name: Token,
+    pub value: ArgValue,
 }
 
 /// `[` から `]` までの、値の並び。
