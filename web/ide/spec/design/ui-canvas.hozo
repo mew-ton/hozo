@@ -119,15 +119,15 @@ namespace hozo.ide.ui {
   ambient zoomFooter: ui.Semantic;
 
   /**
-   * 左端エッジの浮遊アイコングループ（1 クリックで単一 `navigationWindow` をアイコンのみ 4 ビューのいずれかで起動・再押下で最小化）。
+   * 左上 `BrandHeaderPill`（`hozo`）直下に常駐する縦 4 アイコンのナビゲーション切替レール（選択中ビューをアクティブ表示・別アイコンで即切替・同じアイコン再押下で最小化）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationEdgeRail])`（未決: #396）
    */
   @ui.component
   ambient navigationEdgeRail: ui.Semantic;
 
   /**
-   * 左端エッジから起動するドラッグ＆最小化可能な単一ナビゲーションフローティングウィンドウ。
-   * 上部のアイコンのみ切替で `FileListView` / `NamespaceDiagramTreeView` / `NamespaceOutlineView` / `DiagnosticsListView` を差し替える。
+   * 常駐 `navigationEdgeRail` の右隣に開くドラッグ＆最小化可能な単一ナビゲーションフローティングウィンドウ。
+   * ヘッダは純粋に現在のビューのラベルのみとし、左端レールの切替に応じて内側スロットの `FileListView` / `NamespaceDiagramTreeView` / `NamespaceOutlineView` / `DiagnosticsListView` を差し替える。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.NavigationWindow])`（未決: #396）
    */
   @ui.component

@@ -85,17 +85,17 @@ namespace hozo.ide.components.layout {
   export ambient FloatingWindow: ui.Semantic;
 
   /**
-   * 左端エッジの浮遊アイコングループ（1 クリックで単一 `NavigationWindow` を指定ビューで起動・再押下で最小化）。
-   * 文字列ラベルではなく 4 つのアイコン＋ツールチップ（① `.hozo` ファイル一覧 / ② 名前空間 > 作図別一覧 / ③ 名前空間 > アウトライン / ④ 診断〔エラー時ドット付き〕）で構成する。
+   * 左上 `BrandHeaderPill`（`hozo` ロゴ）の直下に常駐する縦 4 アイコンのナビゲーション切替レール。
+   * 文字列ラベルではなく 4 つのアイコン＋ツールチップ（① `.hozo` ファイル一覧 / ② 名前空間 > 作図別一覧 / ③ 名前空間 > アウトライン / ④ 診断〔エラー時ドット付き〕）で構成し、ウィンドウ展開中も常駐して現在ビューをアクティブ表示する（別アイコンでビュー切替・同じアイコン再押下でウィンドウを閉じる）。
    * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
    */
   @ui.component
   export ambient NavigationEdgeRail: ui.Semantic;
 
   /**
-   * 左端 `NavigationEdgeRail` から 1 クリック起動する単一ナビゲーションウィンドウの器。
-   * 外枠 `FloatingWindow` の上部に文字列タブではなく **アイコンのみ（ツールチップ付き）の 4 ビュー切替スイッチ** を持ち、内側スロットへ `components/panels/` 配下の単体ビューを差し替えて表示する。
-   * 合成構成: `@ui.component(uses: [FloatingWindow, SegmentedSwitch, hozo.ide.components.panels.files.FileListView, hozo.ide.components.panels.diagrams.NamespaceDiagramTreeView, hozo.ide.components.panels.outline.NamespaceOutlineView, hozo.ide.components.panels.diagnostics.DiagnosticsListView])`（未決: #396）
+   * 常駐 `NavigationEdgeRail` の右隣に開く単一ナビゲーションウィンドウの器。
+   * 外枠 `FloatingWindow` のヘッダは他のウィンドウと統一された **純粋な現在のビューのラベル（例: `.hozo ファイル` / `名前空間 > 作図` / `名前空間 > アウトライン` / `診断`）＋グリップ＋最小化** のみとし（切替タブはヘッダに置かず左端 `NavigationEdgeRail` に一本化）、内側スロットへ `components/panels/` 配下の角丸なしフラットビューを差し替えて表示する。
+   * 合成構成: `@ui.component(uses: [FloatingWindow, hozo.ide.components.panels.files.FileListView, hozo.ide.components.panels.diagrams.NamespaceDiagramTreeView, hozo.ide.components.panels.outline.NamespaceOutlineView, hozo.ide.components.panels.diagnostics.DiagnosticsListView])`（未決: #396）
    */
   @ui.component
   export ambient NavigationWindow: ui.Semantic;
