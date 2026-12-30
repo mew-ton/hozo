@@ -168,13 +168,16 @@ TypeScript のランタイムと、ベース ts の期待出力の型の検査�
 - **`tools/selfgen` の安全な上書き手順**: 現在のソースで一時 `hozoc` と必要プラグイン WASM をビルドし、一時ディレクトリへ生成 → Go プロジェクトは `go vet` と `go build -overlay` でコンパイル成功を検証してから実出力先へ反映します（手書き混在ディレクトリ `plugins/language/go/ir` は `.hozoc-outputs.json` 記載分のみ更新）。Rust 再構築クレート（`src/generated`）はそのまま反映し、`make build` でコンパイルを検証します。
 - **生成は不動点**: `make generate` を 2 回続けて実行しても差分は出ません。出力形式が変わる変更で `make generate` が止まった場合は issue #735 を参照してください。`hozoc` の `src/generated/` が壊れた場合は git で戻してからやり直します。
 
-### CI（`.github/workflows/ci.yml`）
+### CI（`.github/workflows/ci__*.yml`）
 
-- **`go` ジョブ**: `make plugins` と `make test-go` を実行します。
-- **`rust` ジョブ**: `make build` / `make vet` を実行し、最後に `make generate && git diff --exit-code` で生成物一致を確認します。
-- **`rust-test` ジョブ**: `make plugins` と `make test-rust` を実行します。
-- **`lean` ジョブ**: `plugins/language/proofs/` を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
-- **`secretlint` ジョブ**: `tools/secretlint/` 固定設定で全ファイルを検査します。
+ワークフローは対象ごとに分け、走る条件（変わったファイル）は各ファイルの `on:` に書きます。
+
+- **`ci__go.yml`**: `make plugins` と `make test-go` を実行します。
+- **`ci__rust.yml`**: `rust` ジョブで `make build` / `make vet` と `make generate && git diff --exit-code`（生成物一致）、`rust-test` ジョブで `make plugins` と `make test-rust` を実行します。
+- **`ci__ts.yml`**: `plugins/ts/runtime` の型の検査とテストを実行します。
+- **`ci__lean.yml`**: `plugins/language/proofs/` を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
+- **`ci__secretlint.yml`**: `tools/secretlint/` 固定設定で全ファイルを検査します。
+- **`ci__windows.yml`**: PR では走りません。リリースの前に Actions の画面から手で 1 回走らせ、Windows で Rust のテストを実行します。
 
 ---
 

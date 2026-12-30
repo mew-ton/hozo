@@ -1,0 +1,22 @@
+# 言語の主張の証明。未完の証明（sorry）は warning なので、--wfail で失敗にする。証明が変わったときだけ走る。
+name: ci__lean
+on:
+  push:
+    branches: [main]
+    paths: ["plugins/language/proofs/**", ".github/workflows/ci__lean.yml"]
+  pull_request:
+    paths: ["plugins/language/proofs/**", ".github/workflows/ci__lean.yml"]
+concurrency:
+  group: ci__lean-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Lean の版は lean-toolchain から elan が選ぶ
+      - run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build --wfail
+        working-directory: plugins/language/proofs
