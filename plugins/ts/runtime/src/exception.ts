@@ -20,13 +20,15 @@ export class Unwritten extends Error {
   }
 }
 
-/** 値が、型で決まる分類の、どのケースにも当たらない。仕様の例外ではない。 */
+/** 値が、分類の、どのケースにも当たらない。`hits` は、真になったケースの名前（述語で決まる分類だけ）。仕様の例外ではない。 */
 export class ClassificationError extends Error {
   readonly classify: string;
+  readonly hits: readonly string[];
 
-  constructor(classify: string) {
-    super(`${classify}: どのケースにも当たらない`);
+  constructor(classify: string, hits: readonly string[] = []) {
+    super(`${classify}: どのケースにも当たらない` + (hits.length > 0 ? `（真: ${hits.join(", ")}）` : ""));
     this.name = "ClassificationError";
     this.classify = classify;
+    this.hits = hits;
   }
 }

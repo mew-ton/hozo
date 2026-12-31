@@ -73,44 +73,58 @@ func (g *body) sides(m *ir.Match, cls *ir.Classify, x string) []side {
 func (g *body) variants(t ir.Type, x string, taker func(hit func(a ir.CaseTyping) bool) (string, bool)) []side {
 	ref, _ := strip(t).(ir.RefType)
 	u, _ := ir.As[ir.Union](g.e.p.Lookup(ref.Target))
-	readable, _ := languagevocab.Analyze(g.e.p, u)
-	boxed := g.e.boxed(u)
-	object := ""
-	for _, a := range u.Arms {
-		if _, lit := a.Type.(ir.LiteralType); lit {
-			object = "typeof " + x + " === \"object\" && "
-		}
-	}
+	conds := g.e.choiceConds(u, x)
 	var out []side
 	for i, a := range u.Arms {
 		name, direct := taker(func(c ir.CaseTyping) bool {
 			_, variant := c.By.(ir.NarrowByVariant)
 			return variant && ir.TypeEqual(c.Type, a.Type)
 		})
-		sd := side{taker: name}
-		lit, isLit := a.Type.(ir.LiteralType)
-		switch {
-		case boxed:
-			sd.cond = x + ".kind === " + literal(ir.StringLiteral{Value: a.Name})
-			if direct {
-				sd.value = x + ".value"
-				if isLit {
-					sd.value = g.literal(lit.Literal)
-				}
-			}
-		case isLit:
-			sd.cond = x + " === " + g.literal(lit.Literal)
-		default:
-			arm := readable.Arms[i]
-			sd.cond = object + x + "." + readable.Tag + " === " + g.literal(arm.TagValue)
+		sd := side{taker: name, cond: conds[i]}
+		if direct && g.e.boxed(u) {
+			sd.value = g.e.choiceValue(&a, x)
 		}
 		out = append(out, sd)
 	}
 	return out
 }
 
-// arm は、アーム一つ。対象の名前か状態を、in の値（なければ、アームの中の型の対象）にして、本体を書く。
-func (g *body) arm(arm *ir.MatchArm, name, state string, in side, k sink) {
+// choiceConds は、union u の値 x が、選択肢ごとに、その選択肢である条件（TS_REQ17 の「側と条件」の variant）。
+func (e *emitter) choiceConds(u *ir.Union, x string) []string {
+	readable, _ := languagevocab.Analyze(e.p, u)
+	boxed := e.boxed(u)
+	object := ""
+	for _, a := range u.Arms {
+		if _, lit := a.Type.(ir.LiteralType); lit {
+			object = "typeof " + x + " === \"object\" && "
+		}
+	}
+	out := make([]string, len(u.Arms))
+	for i, a := range u.Arms {
+		lit, isLit := a.Type.(ir.LiteralType)
+		switch {
+		case boxed:
+			out[i] = x + ".kind === " + literal(ir.StringLiteral{Value: a.Name})
+		case isLit:
+			out[i] = x + " === " + e.valueLiteral(lit.Literal)
+		default:
+			out[i] = object + x + "." + readable.Tag + " === " + e.valueLiteral(readable.Arms[i].TagValue)
+		}
+	}
+	return out
+}
+
+// choiceValue は、union の三つ目の形の、選択肢 a に絞り込まれた値 x の、選択肢の値（TS_REQ17 の「絞り込んだ値」）。
+func (e *emitter) choiceValue(a *ir.UnionArm, x string) string {
+	if lit, ok := a.Type.(ir.LiteralType); ok {
+		return e.valueLiteral(lit.Literal)
+	}
+	return x + ".value"
+}
+
+// arm は、アーム一つ。対象の名前か状態を、in の値（なければ、アームの中の型の対象）にして、本体を書く。cast なら、対象の名前を、
+// アームの中の型に写す（TS_REQ21 の「絞り込んだ値」）。
+func (g *body) arm(arm *ir.MatchArm, name, state string, in side, cast bool, k sink) {
 	names, pinned, states := g.names, g.pinned, g.states
 	defer func() { g.names, g.pinned, g.states = names, pinned, states }()
 	g.states = maps.Clone(states)
@@ -119,8 +133,12 @@ func (g *body) arm(arm *ir.MatchArm, name, state string, in side, k sink) {
 		t = arm.Narrowed[0].Type
 	}
 	if name != "" && t != nil {
+		value := in.value
+		if cast {
+			value = g.castTo(in.value, g.atomType(ir.NameAtom{Path: []string{name}}), t)
+		}
 		g.names = maps.Clone(names)
-		g.names[name] = narrow{in.value, t}
+		g.names[name] = narrow{value, t}
 	}
 	if state != "" {
 		if t == nil {

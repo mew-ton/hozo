@@ -75,6 +75,9 @@ func (g *body) atom(a ir.Atom, to ir.Type) string {
 // path は、型 t の値 head から、フィールドの並び rest を読む式。省略可能な値の後ろは ?. でつなぐ（その先は、TypeScript が、まとめて飛ばす）。
 func (g *body) path(head string, t ir.Type, rest []string) string {
 	s := head
+	if len(rest) > 0 && !strings.HasPrefix(head, "(") && strings.Contains(head, " as ") {
+		s = "(" + head + ")"
+	}
 	for _, f := range rest {
 		sep := "."
 		if _, opt := t.(ir.OptionalType); opt {
@@ -255,13 +258,15 @@ func (g *body) wrap(s string, arm *ir.ArmRef) string {
 	return "{ kind: " + tslang.String(arm.Arm) + ", value: " + s + " }"
 }
 
-// literal は、リテラルの値の式（TS_REQ15）。
-func (g *body) literal(l ir.Literal) string {
+func (g *body) literal(l ir.Literal) string { return g.e.valueLiteral(l) }
+
+// valueLiteral は、リテラルの値の式（TS_REQ15）。
+func (e *emitter) valueLiteral(l ir.Literal) string {
 	switch x := l.(type) {
 	case ir.FloatLiteral:
 		return jsNumber(x.Value)
 	case ir.DurationLiteral:
-		if g.e.target == tslang.Browser {
+		if e.target == tslang.Browser {
 			return "$rt.Temporal.Duration.from({ seconds: " + strconv.FormatInt(x.Value/1e9, 10) + ", nanoseconds: " + strconv.FormatInt(x.Value%1e9, 10) + " })"
 		}
 		return "new $rt.Duration(" + strconv.FormatInt(x.Value, 10) + "n)"

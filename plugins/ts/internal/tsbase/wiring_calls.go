@@ -39,10 +39,14 @@ func (g *body) callee(c ir.Callee) (callee, bool) {
 		switch r := x.Effect.(type) {
 		case ir.NamedEffect:
 			f, ok := ir.As[ir.Effect](p.Lookup(r.Effect))
-			if !ok || len(f.Writes) != 1 {
+			if !ok {
 				break
 			}
-			return callee{method: depsAccess(lastName(f.Writes[0])) + "." + lastName(f.Name), params: f.Params}, true
+			store, ok := g.e.effectStore(f)
+			if !ok {
+				break
+			}
+			return callee{method: depsAccess(g.e.storeKey(store)) + "." + lastName(f.Name), params: f.Params}, true
 		case ir.DirectEffect:
 			s, ok := ir.As[ir.State](p.Lookup(r.State))
 			if !ok {
@@ -117,7 +121,9 @@ func (g *body) stateValue(fqn string) string {
 
 // checkWiring は、配線 o の、この段で形を持たない書き方を断る（TS_REQ1）。
 func (e *emitter) checkWiring(o *ir.Op) {
-	notYet := func(what string) { e.errorf(codeInternal, o.Name, "まだ実装していない: 配線の中の %s（%s）", what, o.Name) }
+	notYet := func(what string) {
+		e.errorf(codeInternal, o.Name, "まだ実装していない: 配線の中の %s（%s）", what, o.Name)
+	}
 	var atom func(a ir.Atom)
 	atom = func(a ir.Atom) {
 		switch x := a.(type) {
@@ -151,11 +157,6 @@ func (e *emitter) checkWiring(o *ir.Op) {
 		}
 		switch v := x.(type) {
 		case ir.MatchExpr:
-			if cls, ok := ir.As[ir.Classify](e.p.Lookup(v.Match.Classify)); ok {
-				if _, predicate := cls.DecidedBy.(ir.DecidedByPredicate); predicate {
-					notYet("述語で決まる分類での match")
-				}
-			}
 			if s, ok := v.Match.Subject.(ir.ValueSubject); ok {
 				atom(s.Atom)
 			}
