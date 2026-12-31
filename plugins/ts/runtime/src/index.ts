@@ -1,4 +1,4 @@
-export { array, boolean, float, int, literal, optional, scalar, string, unknown, type Codec, type ScalarCodec, type Unknown } from "./codec.js";
+export { ambient, array, boolean, float, int, literal, optional, scalar, string, unknown, type Codec, type ScalarCodec, type Unknown } from "./codec.js";
 export { classify, classifyAsync, unwritten } from "./classify.js";
 export { Date, DateTime, Duration, Time, date, datetime, duration, time } from "./dates.js";
 export { CaseError, ClassificationError, Exception, Unwritten } from "./exception.js";

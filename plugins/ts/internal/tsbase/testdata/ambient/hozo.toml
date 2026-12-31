@@ -1,0 +1,9 @@
+[[emit]]
+namespace   = "look"
+transpilers = ["ts"]
+out         = "gen/look"
+
+[[emit]]
+namespace   = "app"
+transpilers = ["ts"]
+out         = "gen/app"

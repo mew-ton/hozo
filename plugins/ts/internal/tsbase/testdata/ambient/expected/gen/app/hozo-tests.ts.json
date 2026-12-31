@@ -1,0 +1,6 @@
+{
+  "tests": [
+    {"name": "app.press/OK", "file": "gen/app/tests.ts", "lines": {"start": 19, "end": 21}},
+    {"name": "app.keep/OK", "file": "gen/app/tests.ts", "lines": {"start": 26, "end": 28}}
+  ]
+}

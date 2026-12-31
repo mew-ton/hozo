@@ -72,6 +72,7 @@ namespace hozo.tsbase {
      * |---|---|
      * | `name` | 名前（Wiring.TS_REQ13）と、パスのフィールドを `.` でつないだもの。省略可能な値の後ろのフィールドは `?.` でつなぐ（`order.previous?.total`）。その先は `.` のまま（`ship?.order.id`: TypeScript は、`?.` の先を、まとめて飛ばす） |
      * | `state` | 読んだ値 `$<n>`（Wiring.TS_REQ14）と、パス |
+     * | `ambient` | 宣言した名前空間の `ambient.ts` の値と、パス。`import` は `import * as <別名>$$ambient from "<置き場>/ambient.js"`（別名は、Output.TS_REQ2 の名前空間の別名。並びは、ほかの `import` の後ろに、名前空間の FQN の辞書順） |
      * | `literal` | 文字列は `"`（Output.TS_REQ2）で、`\\`、`\"`、`\n`、`\r`、`\t`、ほかの制御文字と U+2028・U+2029 は `\u` の 4 桁で逃がす。数は、JavaScript の `String(数)` と同じ字（`3`、`0.5`、`1e+21`）。真偽値は `true` / `false`。`duration` は、対象が `"browser"` なら `$rt.Temporal.Duration.from({ seconds: <秒>, nanoseconds: <残りのナノ秒> })`、ほかは `new $rt.Duration(<ナノ秒>n)` |
      * | `none` | `undefined` |
      * | `record` | オブジェクトのリテラル `{ <フィールド>: <値>, … }`。並びは、当てはめる model のフィールドの順。書いていないフィールドは、書かない。値が、フィールドと同じ名前だけなら `{ total }` と縮める |
