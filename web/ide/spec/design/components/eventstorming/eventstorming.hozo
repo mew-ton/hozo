@@ -5,10 +5,13 @@
 /** イベントストーミング図用の作図コンポーネント */
 namespace hozo.ide.components.eventstorming {
   /**
-   * イベントストーミング付箋ノード基底（DomainEvent / Command / Aggregate / Policy / ReadModel / ExternalSystem）。
-   * **2 次元隣接ショートハンド** を採用する：横（左→右）は因果順の異種タイプを密着配置（例：`[リードモデル]` `[アクター]` `[コマンド]` `[集約]` `[ドメインイベント]`）して詳細表示では間の配線を省略し、縦（上↓下）は **同種タイプのみ** を並列・分岐として隣接配置する（例：`在庫が引当てられた` / `在庫切れが発生した` の 2 ドメインイベント）。離れた串団子クラスター間のみ詳細表示でもベジエ配線で結び、囲み枠には既存の `canvas.NamespaceFrame` を用いる。
-   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率（`IconAndLabelOnly`）では全図共通ルールに従い、極薄破線化した付箋の中心にアイコンのみ＋付箋直下にラベルを配置し、隣接箇所も含め中心アイコン同士を直接配線する。
-   * アクターは他作図（ユースケース図・C4 等）と同一の `canvas.IconNode`（人アイコン＋直下ラベル）を共通利用し、右ウィングは全図共通の 1 つ目固定 `名前空間` ボタンに続けて無彩色 7 ボタン（ドメインイベント／コマンド／集約／ポリシー／リードモデル／アクター／外部システム）を並べる。
+   * イベントストーミング付箋ノード基底（DomainEvent / Command / Aggregate / Policy / ReadModel / Actor / ExternalSystem）。
+   * ノード間は通常の余白と明示的な配線を保ちつつ、配置・選択中ノードの上下左右に **`+` 隣接追加ショートハンド** を備えることで、配線を毎回手動ドラッグせずに因果の連なりや分岐を素早く追加できる：
+   * - **左右の `+`**: 上流（左）または下流（右）の関連ノードを自動配線つきで追加する（候補種別が複数ある方向はモノクロアイコンピッカーを展開。例：コマンドの左＝アクター／ポリシー／リードモデル、ドメインイベントの左＝集約／コマンド、ドメインイベントの右＝ポリシー／ドメインイベント）。
+   * - **上下の `+`**: **同種タイプのみ**の並列・分岐ノードを自動配線つきで追加する（例：1 つのコマンド・集約に対し `在庫が引当てられた` / `在庫切れが発生した` の 2 ドメインイベントを上下に並べる）。
+   * イベントストーミング図内のアクターは共通アイコン（`HumanIcon` / `DecoratorIcon` / `TrussLowest`）を保ちつつ、イベントストーミング専用の付箋カード表現（`diagram-slate`）として他要素と視覚的に統一する。囲み枠には既存の `canvas.NamespaceFrame` を用いる。
+   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率（`IconAndLabelOnly`）では全図共通ルールに従い、極薄破線化した付箋の中心にアイコンのみ＋付箋直下にラベルを配置し、中心アイコン同士を直接配線する。
+   * 右ウィングは全図共通の 1 つ目固定 `名前空間` ボタンに続けて無彩色 7 ボタン（ドメインイベント／コマンド／集約／ポリシー／リードモデル／アクター／外部システム）を並べる。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.ResizeController, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.ReadIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.ClassifyIcon, hozo.ide.components.icons.HumanIcon, hozo.ide.components.icons.DecoratorIcon, hozo.ide.components.icons.SketchIcon])`（未決: #396）
    */
   @ui.component
@@ -24,7 +27,7 @@ namespace hozo.ide.components.eventstorming {
   /**
    * イベントストーミング上の左→右の因果・参照・仮順序接続線。
    * 始端 × 終端の要素種別から `EventStormingEdgeKind` で線種・スタイルを自動判別する（確定因果＝実線、情報参照・外部連携＝破線、発散時の `Event → Event`＝琥珀点線、ポリシー省略 `Event → Command`＝琥珀破線）。
-   * 詳細表示では隣接ショートハンドで密着した串団子クラスター内の線を省略し離れた塊間のみ描画し、俯瞰表示では全作図共通で中心アイコン同士へ直接接続する（決定 WEBIDE_ADR33）。
+   * 詳細表示では通常の余白を挟んだ付箋辺同士を明示的に接続し、`+` 隣接追加ショートハンドで追加した隣接ノード間へも自動配線する。俯瞰表示では全作図共通で中心アイコン同士へ直接接続する（決定 WEBIDE_ADR33）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
    */
   @ui.component
