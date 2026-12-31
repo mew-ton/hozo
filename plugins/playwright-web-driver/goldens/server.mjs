@@ -14,8 +14,10 @@ const pages = {
   <button>Save</button>
 </form></div>`),
   "/": page(`<h1>Timeline</h1>
+<div role="feed">
 <article><p data-testid="body">hello world</p><form method="post" action="/repost/1"><button>Repost</button></form></article>
-<article><p data-testid="body">hello</p><form method="post" action="/repost/2"><button>Repost</button></form></article>`),
+<article><p data-testid="body">hello</p><form method="post" action="/repost/2"><button>Repost</button></form></article>
+</div>`),
 };
 
 createServer((req, res) => {

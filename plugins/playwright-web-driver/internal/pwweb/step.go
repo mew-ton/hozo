@@ -33,6 +33,7 @@ func (g *generator) step(op *ir.Op) (step, bool) {
 	}
 	entry := found[0]
 	s := step{op: op.Name}
+	s.checks, s.els = g.checks(op)
 	param, model, ok := g.param(op, entry)
 	if !ok {
 		return step{}, false

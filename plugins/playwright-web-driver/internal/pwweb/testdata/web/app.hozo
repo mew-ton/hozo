@@ -99,7 +99,30 @@ namespace sns {
   @ui.onClick(saveButton)
   export fn changePassword(): calls newPassword;
 
+  state feedMode: string;
+
+  classify Feed of feedMode {
+    Empty;
+    HasPosts;
+  }
+
+  @ui.component
+  @html.byText("No posts")
+  ambient emptyMessage: html.ParagraphElement;
+
+  @ui.component
+  @html.byRole("feed")
+  ambient postList: html.DivElement;
+
+  fn feedView(): ui.Simulate {
+    return match (by Feed) {
+      Empty => ui.render(emptyMessage);
+      HasPosts => ui.render(postList);
+    };
+  }
+
   @prd.usecase.of(design.Actor.Author, design.Actor.Reader)
+  @ui.simulate(feedView)
   @browser.onOpen(Page.Timeline)
   export fn viewTimeline();
 
@@ -129,7 +152,9 @@ namespace flows {
     @prd.by(design.Actor.Author)
     @e2e.with({ newPassword: "special-pass" })
     sns.changePassword();
-    @prd.by(design.Actor.Reader) sns.viewTimeline();
+    @prd.by(design.Actor.Reader)
+    @e2e.expect(sns.Feed.HasPosts)
+    sns.viewTimeline();
     @prd.by(design.Actor.Author) sns.audit();
     val post = @prd.by(design.Actor.Author) sns.latestPost();
     @prd.by(design.Actor.Reader) sns.repost(post);

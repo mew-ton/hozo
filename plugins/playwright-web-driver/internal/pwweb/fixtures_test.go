@@ -66,7 +66,7 @@ func readTree(t *testing.T, dir string) map[string]string {
 			}
 			return err
 		}
-		if d.IsDir() {
+		if d.IsDir() || d.Name() == humanAmbient {
 			return nil
 		}
 		rel, err := filepath.Rel(dir, p)
@@ -96,12 +96,17 @@ func sortedKeys(m map[string]string) []string {
 }
 
 // compareTree は、出力 got を、入力 name のゴールデンと比べる。-update なら、先に書き直す。
+// humanAmbient は、人が書く ambient の値のファイル（ts の TS_REQ1）。ゴールデンの木に置いて goldens の型の検査に使い、出力とは比べない。
+const humanAmbient = "ambient.ts"
+
 func compareTree(t *testing.T, name string, got map[string]string) {
 	t.Helper()
 	dir := filepath.Join("testdata", name, "expected")
 	if *update {
-		if err := os.RemoveAll(dir); err != nil {
-			t.Fatal(err)
+		for p := range readTree(t, dir) {
+			if err := os.Remove(filepath.Join(dir, filepath.FromSlash(p))); err != nil {
+				t.Fatal(err)
+			}
 		}
 		for p, content := range got {
 			full := filepath.Join(dir, filepath.FromSlash(p))

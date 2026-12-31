@@ -49,6 +49,37 @@ namespace sns {
   @ui.onClick(press)
   export fn act(@ui.locateIn(card) item: Item);
 
+  state level: string;
+
+  classify Level of level {
+    Low;
+    Mid;
+    High;
+    Off;
+  }
+
+  @ui.component
+  @html.byRole("meter")
+  ambient meter: html.DivElement;
+
+  @ui.component
+  @html.byRole("alert")
+  ambient alarm: html.DivElement;
+
+  fn levelView(): ui.Simulate? {
+    return match (by Level) {
+      Low => ui.render(meter);
+      Mid => ui.render(meter);
+      High => ui.render(alarm);
+      Off => none;
+    };
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.simulate(levelView)
+  @ui.onLoad
+  export fn watch();
+
   @html.valueOf(noteInput)
   state noteField: string;
 
@@ -66,6 +97,9 @@ namespace flows {
   @prd.business.flow
   export fn looking() {
     @prd.by(design.Actor.Author) sns.look();
+    @prd.by(design.Actor.Author) @e2e.expect(sns.Level.Mid) sns.watch();
+    @prd.by(design.Actor.Author) @e2e.expect(sns.Level.Mid) sns.watch();
+    @prd.by(design.Actor.Author) @e2e.expect(sns.Level.Off) sns.watch();
     val item = @prd.by(design.Actor.Author) sns.pick();
     @prd.by(design.Actor.Author) sns.act(item);
   }

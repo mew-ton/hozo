@@ -8,6 +8,11 @@ transpilers = ["ts"]
 out         = "gen/browser"
 
 [[emit]]
+namespace   = "ui"
+transpilers = ["ts"]
+out         = "gen/ui"
+
+[[emit]]
 namespace   = "sns"
 transpilers = ["ts"]
 out         = "gen/sns"

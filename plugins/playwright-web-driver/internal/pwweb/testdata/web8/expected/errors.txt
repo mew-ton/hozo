@@ -1,0 +1,1 @@
+PLAYWRIGHTWEB_REQ8	flows.run	フロー flows.run が op sns.look の呼び出しに @e2e.expect(sns.Shown.On) を付けたが、op の @ui.simulate に、sns.Shown で match する描画シミュレーションがない

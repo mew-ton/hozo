@@ -70,7 +70,7 @@ export function runFlows(u: Usecases): void {
     try {
       await u["sns.signIn"]($a["design.Actor.Author"], { expect: [] });
       await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), { expect: [] });
-      await u["sns.viewTimeline"]($a["design.Actor.Reader"], { expect: [] });
+      await u["sns.viewTimeline"]($a["design.Actor.Reader"], { expect: ["sns.Feed.HasPosts"] });
       await u["sns.audit"]($a["design.Actor.Author"], { expect: [] });
       const post = await u["sns.latestPost"]($a["design.Actor.Author"], { expect: [] });
       await u["sns.repost"]($a["design.Actor.Reader"], { expect: [] }, post);

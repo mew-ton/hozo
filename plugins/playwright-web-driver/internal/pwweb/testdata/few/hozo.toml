@@ -2,11 +2,17 @@
 vocabularies = ["browser", "design", "ui"]
 
 # plugins/playwright-web-driver の単体テストの入力: 使わない補う関数と import を出さないこと、@e2e.param のない入力を書かないこと、
-# 一歩のない単位に何も出さないこと、:名前 を持つページの @browser.at で移らないこと、入れ物の中を二段たどる Locator
+# 一歩のない単位に何も出さないこと、:名前 を持つページの @browser.at で移らないこと、入れ物の中を二段たどる Locator、
+# 二つのアームが描く要素を隠れる側に入れないこと、同じケースの確かめを一つにまとめること
 [[emit]]
 namespace   = "browser"
 transpilers = ["ts"]
 out         = "gen/browser"
+
+[[emit]]
+namespace   = "ui"
+transpilers = ["ts"]
+out         = "gen/ui"
 
 [[emit]]
 namespace   = "sns"

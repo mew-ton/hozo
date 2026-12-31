@@ -8,11 +8,12 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// 診断コード（PLAYWRIGHTWEB_REQ4〜6）。
+// 診断コード（PLAYWRIGHTWEB_REQ4〜6・8）。
 const (
 	codeLocator  = "PLAYWRIGHTWEB_REQ4" // 一歩が使う要素の見分け方が一つでない
 	codeWithin   = "PLAYWRIGHTWEB_REQ5" // @html.within が輪になる
 	codeOutside  = "PLAYWRIGHTWEB_REQ6" // 絞り込みの中の要素が、入れ物の中にない
+	codeExpect   = "PLAYWRIGHTWEB_REQ8" // @e2e.expect のケースの確かめ方がない
 	codeInternal = "PLAYWRIGHTWEB-INTERNAL"
 )
 
@@ -33,6 +34,10 @@ const (
 	uiAt         = "ui.at"
 	browserPath  = "browser.path"
 	browserQuery = "browser.query"
+	e2eExpect    = "e2e.expect"
+	uiSimulate   = "ui.simulate"
+	uiRender     = "ui.render"
+	uiRenderWith = "ui.renderWith"
 )
 
 // unsupportedEntries は、一歩を出さずに断る入口。
@@ -56,7 +61,15 @@ type step struct {
 	scope   string // 絞った入れ物 $in の Locator の式。絞らなければ空
 	trigger string // onClick か onSubmit。押さなければ空
 	target  string // 押す要素の Locator の式
+	checks  []check
 	els     []string
+}
+
+// check は、@e2e.expect のケース一つの確かめ方（PLAYWRIGHTWEB_REQ7）。
+type check struct {
+	key     string // ケースの FQN
+	visible []string
+	hidden  []string
 }
 
 type input struct {
@@ -72,6 +85,13 @@ type generator struct {
 	finders  map[string]string // 要素の FQN → 自分の見分け方の呼び出し
 	withins  map[string]string // 要素の FQN → @html.within の先
 	use      map[string]bool   // 使う補う関数
+	expects  map[string][]expectAt
+}
+
+// expectAt は、フローが op の呼び出しに付けた @e2e.expect のケース一つ。
+type expectAt struct {
+	flow string
+	c    ir.CaseValue
 }
 
 // Emit は、view の名前空間のフローが呼ぶ操作の op の一歩の中身を出す。
@@ -80,7 +100,7 @@ func Emit(view *ir.View) (*Output, error) {
 	if ns == nil {
 		return nil, fmt.Errorf("View に、名前空間 %s の Program がない", view.Viewer)
 	}
-	g := &generator{p: &view.Program, locators: map[string]string{}, finders: map[string]string{}, withins: map[string]string{}, use: map[string]bool{}}
+	g := &generator{p: &view.Program, locators: map[string]string{}, finders: map[string]string{}, withins: map[string]string{}, use: map[string]bool{}, expects: map[string][]expectAt{}}
 	var steps []step
 	for _, op := range g.usecases(view, ns) {
 		if s, ok := g.step(op); ok {
@@ -141,6 +161,13 @@ func (g *generator) usecases(view *ir.View, ns *ir.Namespace) []*ir.Op {
 			}
 			if op, ok := ir.As[ir.Op](g.p.Lookup(oc.Op)); ok && has(op.Decorators, usecaseOf) {
 				byName[op.Name] = op
+				for _, a := range applications(c.Decorators, e2eExpect) {
+					for _, arg := range a.Args {
+						for _, cv := range caseValues(arg.Value) {
+							g.expects[op.Name] = append(g.expects[op.Name], expectAt{flow: flow.Name, c: cv})
+						}
+					}
+				}
 			}
 		}
 	}

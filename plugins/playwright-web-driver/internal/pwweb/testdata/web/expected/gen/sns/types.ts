@@ -33,3 +33,5 @@ export const ItemRef: $rt.Codec<ItemRef> = $rt.model("sns.ItemRef", () => ({
   id: $rt.string,
   tab: $rt.optional($rt.string),
 }));
+
+export type Feed = "Empty" | "HasPosts";

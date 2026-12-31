@@ -28,16 +28,23 @@ export const webUsecases = {
     await $submit($els["sns.signInForm"](actor.page));
   },
   async "sns.viewTimeline"(actor, step) {
-    $expectNone(step);
     await $goto(actor.page, "/");
+    await $expect(step, {
+      "sns.Feed.HasPosts": async () => {
+        await $pw.expect($els["sns.postList"](actor.page)).toBeVisible();
+        await $pw.expect($els["sns.emptyMessage"](actor.page)).toBeHidden();
+      },
+    });
   },
 } satisfies Partial<Usecases>;
 
 const $els = {
   "sns.emailInput": (page: $pw.Page) => page.getByLabel("Email"),
+  "sns.emptyMessage": (page: $pw.Page) => page.getByText("No posts"),
   "sns.newPasswordInput": (page: $pw.Page) => page.getByTestId("settings").locator("input[name=new-password]"),
   "sns.passwordInput": (page: $pw.Page) => page.getByLabel("Password", { exact: true }),
   "sns.postCard": (page: $pw.Page) => page.getByRole("article"),
+  "sns.postList": (page: $pw.Page) => page.getByRole("feed"),
   "sns.saveButton": (page: $pw.Page) => page.getByTestId("settings").getByRole("button", { name: "Save" }),
   "sns.signInForm": (page: $pw.Page) => page.getByRole("form", { name: "Sign in" }),
 };
@@ -100,6 +107,16 @@ function $param(params: object, name: string): string {
 
 function $exact(v: unknown): RegExp {
   return new RegExp(`^${String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+}
+
+async function $expect(step: { readonly expect: readonly string[] }, checks: Readonly<Record<string, () => Promise<void>>>): Promise<void> {
+  for (const c of step.expect) {
+    const check = checks[c];
+    if (check === undefined) {
+      throw new Error(`cannot check ${c}`);
+    }
+    await check();
+  }
 }
 
 function $expectNone(step: { readonly expect: readonly string[] }): void {

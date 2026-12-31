@@ -35,7 +35,7 @@ namespace hozo.playwrightweb {
      * - 一歩を出すのは、N のフローが呼ぶ操作の op のうち、入口のデコレータ `@ui.onClick`、`@ui.onSubmit`、`@ui.onLoad`、`@browser.onOpen` の
      *   どれかを持つもの。どれも持たない op は、出さない（人が書く）。キーの並びは、FQN の辞書順。
      * - 頭と `import` は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`Usecases` は `./playwright.js` から引く。
-     * - 要素の見つけ方 `$els`（PLAYWRIGHTWEB_REQ3）と、補う関数（`$goto`、`$url`、`$set`、`$submit`、`$param`、`$exact`、`$expectNone`）の
+     * - 要素の見つけ方 `$els`（PLAYWRIGHTWEB_REQ3）と、補う関数（`$goto`、`$url`、`$set`、`$submit`、`$param`、`$exact`、`$expect`、`$expectNone`）の
      *   うち使うものを、`webUsecases` の後ろに置く。
      * - 一歩が一つもなければ、何も出さない。
      *
@@ -56,7 +56,8 @@ namespace hozo.playwrightweb {
      *
      * 一歩は、次の順に行う。
      *
-     * 1. `$expectNone(step)`: `step.expect` が空でなければ、「まだ確かめられない」で投げる（描画の確かめ方は、まだない。黙って通さない）。
+     * 1. `$expectNone(step)`: N のフローが、この op の呼び出しに `@e2e.expect` を付けていなければ、`step.expect` が空でないとき投げる
+     *    （確かめ方のない表示を、黙って通さない）。付けていれば、これを書かず、最後に `$expect` で確かめる（PLAYWRIGHTWEB_REQ7）。
      * 2. ページ: `@browser.onOpen(P)` か、`@browser.at(P)` の P の、`@browser.page` のパターンの URL へ、`$goto` で移る（今のパスとクエリが
      *    同じなら、移らない）。`@browser.onOpen` の引数 `x` の `@browser.path` のフィールド `f` は、パターンの `:f` を `encodeURIComponent` した
      *    `x.f` に替え、`@browser.query` のフィールドは、値のあるものを `$url` でクエリに足す。`@browser.at` がない op と、二つ以上のケースか、
@@ -72,6 +73,29 @@ namespace hozo.playwrightweb {
      * `$param` は、アクターの値の項目を文字列にする。項目がなければ投げる。
      */
     PLAYWRIGHTWEB_REQ2;
+
+    /**
+     * 表示の確かめ。
+     *
+     * N のフローが、op の呼び出しに付けた `@e2e.expect` のケース C.K ごとに、一歩の最後で、表示を確かめる:
+     *
+     * ```ts
+     * await $expect(step, {
+     *   "sns.Feed.HasPosts": async () => {
+     *     await $pw.expect($els["sns.postList"](actor.page)).toBeVisible();
+     *     await $pw.expect($els["sns.emptyMessage"](actor.page)).toBeHidden();
+     *   },
+     * });
+     * ```
+     *
+     * - 確かめ方は、op の `@ui.simulate(V)` の V のうち、本体が `return match (by C) { … };` 一つのもの。K を受けるアームの
+     *   `ui.render(E)` の E が見え、ほかのアームの `ui.render` の要素のうち、K のアームにないものが隠れている（`none` のアームは、見える要素を持たない）。
+     * - `$expect` は、`step.expect` のケースを順に確かめる。確かめ方のないケースは、投げる。キーの並びは、ケースの FQN の辞書順。
+     *
+     * 次のものは、PLAYWRIGHTWEB-INTERNAL で断る: C で match する V が二つ以上、K を受けるアームの `ui.renderWith`（値の確かめ方は、まだない）、
+     * 呼び出しと `none` のほかのアームの本体。
+     */
+    PLAYWRIGHTWEB_REQ7;
 
     /**
      * 要素の見つけ方。
@@ -113,6 +137,14 @@ namespace hozo.playwrightweb {
      * 絞った入れ物の中で、どれを探すかが決まらない。
      */
     PLAYWRIGHTWEB_REQ6;
+
+    /**
+     * `@e2e.expect` のケースには、確かめ方がある。
+     *
+     * フローが op の呼び出しに付けた `@e2e.expect` のケースの分類 C で match する描画シミュレーション（PLAYWRIGHTWEB_REQ7）を、op が
+     * `@ui.simulate` で持たない仕様は、拒否する: 確かめずに通すと、テストが表示を確かめたように見える。
+     */
+    PLAYWRIGHTWEB_REQ8;
   }
 
   // ---- 仕様を拒否するときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -131,4 +163,9 @@ namespace hozo.playwrightweb {
   @prd.satisfies(Requirement.PLAYWRIGHTWEB_REQ6)
   @error(Requirement.PLAYWRIGHTWEB_REQ6)
   exception OutsideContainer;
+
+  /** メッセージに、op と、ケースを示す。位置は、フロー */
+  @prd.satisfies(Requirement.PLAYWRIGHTWEB_REQ8)
+  @error(Requirement.PLAYWRIGHTWEB_REQ8)
+  exception ExpectWithoutView;
 }
