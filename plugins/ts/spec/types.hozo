@@ -145,7 +145,7 @@ namespace hozo.tsbase {
     /**
      * 効果を名指す値。
      *
-     * N の効果（`implicit effect fn` を除く）を、一つでも持てば、`types.ts` の最後に、効果の名前から効果の FQN を引く定数 `Effects` を出す。
+     * 出す効果（契約 `language.contracts.Base.Targets` の「N の effect」の行）が、一つでもあれば、`types.ts` の最後に、効果の名前から効果の FQN を引く定数 `Effects` を出す。
      * キーは、効果の名前のまま、並びは、宣言の順。
      *
      * ```ts

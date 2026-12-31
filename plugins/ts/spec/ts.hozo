@@ -36,7 +36,7 @@ namespace hozo.tsbase {
      * 置き場。
      *
      * - 出力 (U, N) のファイルは `<Dir(U, N)>/` の下に置く（`View.config.dir`）。名前空間一つが、ディレクトリ一つ。
-     * - ファイルは `types.ts`（model、scalar、union、exception、述語で決まる分類（Classify.TS_REQ19、TS_REQ20）を、宣言の順に一つずつ。最後に、効果を名指す値（Types.TS_REQ25））と `ops.ts`（Ops.TS_REQ12）。
+     * - ファイルは `types.ts`（model、scalar、union、exception、述語で決まる分類（Classify.TS_REQ19、TS_REQ20）を、宣言の順に一つずつと、効果を名指す値（Types.TS_REQ25））と `ops.ts`（Ops.TS_REQ12）。
      * - モジュールは ES モジュール。どのファイルも、相対パスの `import` に、拡張子 `.js` を付ける（TypeScript が、そのまま JavaScript の
      *   `import` にする形。`moduleResolution` が `nodenext` でも `bundler` でも解ける）。Node.js の API も、ブラウザの API も、使わない。
      * - 使う ECMAScript の機能は、単位の対象（Output.TS_REQ8）で使える機能だけ。
