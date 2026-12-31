@@ -55,8 +55,8 @@ namespace hozo.playwrightweb {
      *    `@browser.at` がない op と、二つ以上のケースか、`@browser.page` のないケース（レイアウト）を並べた op は、移らない。
      * 3. 入力: op が読む状態（本体と `calls` から決まるもの）のうち、`@html.valueOf(E)` と `@e2e.param(name)` を持つものごとに、
      *    `$set(<E>, $param(actor.params, name))`。並びは、状態の FQN の辞書順。`$set` は、要素が `select` なら選び、ほかは書き込む（実行時に見分ける）。
-     * 4. 入口: `@ui.onClick(E)` は `<E>.click()`、`@ui.onSubmit(E)` は `$submit(<E>)`（フォームか、要素を含むフォームを送る。送ってページが移るなら、読み込みを待つ）、`@ui.onLoad` と
-     *    `@browser.onOpen` は、何もしない。
+     * 4. 入口: `@ui.onClick(E)` は `<E>.click()`、`@ui.onSubmit(E)` は `$submit(<E>)`（フォームか、要素を含むフォームを送る。送って
+     *    ページが移るなら、読み込みを待つ）、`@ui.onLoad` と `@browser.onOpen` は、何もしない。
      *
      * `$param` は、アクターの値の項目を文字列にする。項目がなければ投げる。
      */
@@ -103,7 +103,7 @@ namespace hozo.playwrightweb {
   @error(Requirement.PLAYWRIGHTWEB_REQ4)
   exception LocatorCount;
 
-  /** メッセージに、輪を示す。位置は、輪の要素の一つ */
+  /** メッセージに、輪を示す。位置は、輪の要素のうち、FQN の辞書順で最初のもの */
   @prd.satisfies(Requirement.PLAYWRIGHTWEB_REQ5)
   @error(Requirement.PLAYWRIGHTWEB_REQ5)
   exception WithinCycle;
