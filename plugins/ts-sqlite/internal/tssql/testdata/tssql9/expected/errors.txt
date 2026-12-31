@@ -1,0 +1,1 @@
+warning	TSSQL_REQ9	app	名前空間 app に @db.table の付いた状態がないので、sqlite.ts を出していない

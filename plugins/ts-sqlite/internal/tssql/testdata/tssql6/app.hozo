@@ -1,0 +1,10 @@
+// TSSQL_REQ6: しまい方が、フィールドの型に合わない
+namespace app {
+  model Row {
+    @db.key @db.text id: string;
+    @db.int name: string;
+    @db.text count: int;
+    @db.float rate: float;
+  }
+  @db.table state rows: list<Row>;
+}

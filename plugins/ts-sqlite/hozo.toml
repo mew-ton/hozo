@@ -1,0 +1,5 @@
+# プラグイン ts-sqlite の要求
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+vocabularies = ["db", "design", "language"]

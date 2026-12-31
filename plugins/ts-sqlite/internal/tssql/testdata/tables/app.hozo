@@ -1,0 +1,33 @@
+namespace meta {
+  export model Tag { name: string; }
+}
+
+namespace shop {
+  scalar Email extends string;
+
+  // しまい方の全部と、省略可能な列、キー、一意
+  model UserRow {
+    @db.key @db.text id: string;
+    @db.unique @db.text email: Email;
+    @db.int age: int;
+    @db.int wait: duration;
+    @db.float score: float;
+    @db.bool active: boolean;
+    @db.datetime joined: datetime;
+    @db.date born: date;
+    @db.time wakes: time;
+    @db.json tags: meta.Tag[];
+    @db.json extra: unknown;
+    @db.text nickname: string?;
+  }
+
+  // 参照と、二つの列のキー
+  model StockRow {
+    @db.key @db.text @db.ref(UserRow) owner: string;
+    @db.key @db.text sku: string;
+    @db.json last: meta.Tag?;
+  }
+
+  @db.table state users: list<UserRow>;
+  @db.table state stocks: list<StockRow>;
+}

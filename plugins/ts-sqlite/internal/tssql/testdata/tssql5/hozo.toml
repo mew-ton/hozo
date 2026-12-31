@@ -1,0 +1,7 @@
+[hozo]
+
+[[emit]]
+namespace   = "app"
+transpilers = ["ts", "ts-sqlite"]
+out         = "gen/app"
+

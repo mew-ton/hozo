@@ -1,13 +1,14 @@
 # TypeScript のランタイム（plugins/ts/runtime）と、ベース ts の期待出力の型の検査と、期待出力を動かす確認（plugins/ts/goldens）と、
-# アドオン playwright と playwright-web-driver・playwright-cli-driver・playwright-http-driver の期待出力の型の検査と、Playwright で走らせる確認（plugins/playwright*/goldens）。
-# plugins/ts か plugins/playwright* が変わったときだけ走る。
+# アドオン playwright と playwright-web-driver・playwright-cli-driver・playwright-http-driver の期待出力の型の検査と、Playwright で走らせる確認（plugins/playwright*/goldens）と、
+# アドオン ts-sqlite の期待出力の型の検査と、node:sqlite で動かす確認（plugins/ts-sqlite/goldens）。
+# plugins/ts か plugins/playwright* か plugins/ts-sqlite が変わったときだけ走る。
 name: ci__ts
 on:
   push:
     branches: [main]
-    paths: ["plugins/ts/**", "plugins/playwright/**", "plugins/playwright-web-driver/**", "plugins/playwright-cli-driver/**", "plugins/playwright-http-driver/**", ".github/workflows/ci__ts.yml"]
+    paths: ["plugins/ts/**", "plugins/playwright/**", "plugins/playwright-web-driver/**", "plugins/playwright-cli-driver/**", "plugins/playwright-http-driver/**", "plugins/ts-sqlite/**", ".github/workflows/ci__ts.yml"]
   pull_request:
-    paths: ["plugins/ts/**", "plugins/playwright/**", "plugins/playwright-web-driver/**", "plugins/playwright-cli-driver/**", "plugins/playwright-http-driver/**", ".github/workflows/ci__ts.yml"]
+    paths: ["plugins/ts/**", "plugins/playwright/**", "plugins/playwright-web-driver/**", "plugins/playwright-cli-driver/**", "plugins/playwright-http-driver/**", "plugins/ts-sqlite/**", ".github/workflows/ci__ts.yml"]
 concurrency:
   group: ci__ts-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -44,6 +45,9 @@ jobs:
       # playwright-http-driver の httpUsecases を、小さなサーバーに対して Playwright で走らせる確認
       - run: pnpm install --frozen-lockfile && pnpm run check && pnpm test
         working-directory: plugins/playwright-http-driver/goldens
+      # ts-sqlite の sqlite.ts を、node:sqlite の DB で動かす確認
+      - run: pnpm install --frozen-lockfile && pnpm run check && pnpm test
+        working-directory: plugins/ts-sqlite/goldens
       # Temporal を持つ LTS で、ブラウザ向けの日時のテスト
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

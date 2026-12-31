@@ -1,0 +1,2 @@
+TSSQL_REQ6	app.Row	model app.Row のフィールド name のしまい方 @db.int が、型 string に合わない（@db.int に合う型は int、duration）
+TSSQL_REQ6	app.Row	model app.Row のフィールド count のしまい方 @db.text が、型 int に合わない（@db.text に合う型は string）

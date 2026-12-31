@@ -1,0 +1,11 @@
+// TSSQL_REQ5: しまい方のデコレータを、一つも持たないか、二つ以上持つフィールド。フィールドごとに一つ
+namespace app {
+  model Tag { name: string; }
+  model Row {
+    @db.key @db.text id: string;
+    note: string;
+    @db.text @db.json doc: Tag;
+    @db.json tag: Tag;
+  }
+  @db.table state rows: list<Row>;
+}

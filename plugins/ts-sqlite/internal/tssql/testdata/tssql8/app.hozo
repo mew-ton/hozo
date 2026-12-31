@@ -1,0 +1,5 @@
+// TSSQL_REQ8: [emit.options.ts-sqlite] に、知らないキーがある
+namespace app {
+  model Row { @db.key @db.text id: string; }
+  @db.table state rows: list<Row>;
+}

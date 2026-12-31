@@ -1,0 +1,2 @@
+TSSQL_REQ7	app.Row	model app.Row のフィールド fixed の型 app.Fixed は、列にできない（リテラルの型のフィールドを持つ model を中に持つ型。go-sqlite が読む JSON の形を、まだ決めていない）
+TSSQL_REQ7	app.Row	model app.Row のフィールド many の型 app.Fixed[] は、列にできない（リテラルの型のフィールドを持つ model を中に持つ型。go-sqlite が読む JSON の形を、まだ決めていない）
