@@ -1,0 +1,95 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+    @prd.actor.human Reader;
+  }
+}
+
+namespace sns {
+  @e2e.example(design.Actor.Author, { email: "author@example.com", password: "init-pass" })
+  export model AccountParams {
+    email: string;
+    password: string;
+    newPassword: string?;
+  }
+
+  @browser.location
+  state location: single<browser.Location>;
+
+  classify Page of location {
+    @browser.page("/login") Login;
+    @browser.page("/settings") Settings;
+    @browser.page("/") Timeline;
+  }
+
+  @ui.component
+  @html.byLabelText("Email")
+  ambient emailInput: html.InputElement;
+
+  @ui.component
+  @html.byLabelText("Password", { exact: true })
+  ambient passwordInput: html.InputElement;
+
+  @ui.component
+  @html.byRole("form", { name: "Sign in" })
+  ambient signInForm: html.FormElement;
+
+  @ui.component
+  @html.byTestId("settings")
+  ambient settingsPanel: html.DivElement;
+
+  @ui.component
+  @html.bySelector("input[name=new-password]")
+  @html.within(settingsPanel)
+  ambient newPasswordInput: html.InputElement;
+
+  @ui.component
+  @html.byRole("button", { name: "Save" })
+  @html.within(settingsPanel)
+  ambient saveButton: html.ButtonElement;
+
+  @html.valueOf(emailInput)
+  @e2e.param("email")
+  state emailField: string;
+
+  @html.valueOf(passwordInput)
+  @e2e.param("password")
+  state passwordField: string;
+
+  @html.valueOf(newPasswordInput)
+  @e2e.param("newPassword")
+  state newPasswordField: string;
+
+  read fn email(): string reads emailField;
+  read fn password(): string reads passwordField;
+  read fn newPassword(): string reads newPasswordField;
+
+  @prd.usecase.of(design.Actor.Author, design.Actor.Reader)
+  @browser.at(Page.Login)
+  @ui.onSubmit(signInForm)
+  export fn signIn(): calls email, password;
+
+  @prd.usecase.of(design.Actor.Author)
+  @browser.at(Page.Settings)
+  @ui.onClick(saveButton)
+  export fn changePassword(): calls newPassword;
+
+  @prd.usecase.of(design.Actor.Author, design.Actor.Reader)
+  @browser.onOpen(Page.Timeline)
+  export fn viewTimeline();
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn audit(): string;
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn changePasswordAndView() {
+    @prd.by(design.Actor.Author) sns.signIn();
+    @prd.by(design.Actor.Author)
+    @e2e.with({ newPassword: "special-pass" })
+    sns.changePassword();
+    @prd.by(design.Actor.Reader) sns.viewTimeline();
+    @prd.by(design.Actor.Author) sns.audit();
+  }
+}

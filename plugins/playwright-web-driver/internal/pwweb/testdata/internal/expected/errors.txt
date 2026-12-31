@@ -1,0 +1,7 @@
+PLAYWRIGHTWEB-INTERNAL	sns.noPattern	まだ実装していない: op sns.noPattern の、@browser.page のないページ sns.Page.Missing
+PLAYWRIGHTWEB-INTERNAL	sns.patterned	まだ実装していない: op sns.patterned の、:名前 を持つページのパターン "/item/:id"
+PLAYWRIGHTWEB-INTERNAL	sns.returning	まだ実装していない: 値を返す op sns.returning
+PLAYWRIGHTWEB-INTERNAL	sns.twoEntries	まだ実装していない: 入口のデコレータを二つ以上持つ op sns.twoEntries
+PLAYWRIGHTWEB-INTERNAL	sns.typing	まだ実装していない: op sns.typing の入口 @ui.onInput
+PLAYWRIGHTWEB-INTERNAL	sns.go	まだ実装していない: 要素 sns.go の @html.byRole の、選択肢 lang
+PLAYWRIGHTWEB-INTERNAL	sns.withParam	まだ実装していない: 引数を持つ op sns.withParam

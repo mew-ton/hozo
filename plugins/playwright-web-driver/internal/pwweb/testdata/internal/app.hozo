@@ -1,0 +1,66 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  @browser.location
+  state location: single<browser.Location>;
+
+  classify Page of location {
+    @browser.page("/item/:id") Item;
+    Missing;
+  }
+
+  @ui.component
+  @html.byRole("button", { name: "Go", lang: "en" })
+  ambient go: html.ButtonElement;
+
+  @ui.component
+  @html.byRole("button")
+  ambient ok: html.ButtonElement;
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(ok)
+  export fn withParam(n: string);
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(ok)
+  export fn returning(): string;
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(ok)
+  @ui.onLoad
+  export fn twoEntries();
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onInput(ok)
+  export fn typing();
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(go)
+  export fn withLang();
+
+  @prd.usecase.of(design.Actor.Author)
+  @browser.at(Page.Item)
+  @ui.onClick(ok)
+  export fn patterned();
+
+  @prd.usecase.of(design.Actor.Author)
+  @browser.onOpen(Page.Missing)
+  export fn noPattern();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn run() {
+    @prd.by(design.Actor.Author) sns.withParam("x");
+    val r = @prd.by(design.Actor.Author) sns.returning();
+    @prd.by(design.Actor.Author) sns.twoEntries();
+    @prd.by(design.Actor.Author) sns.typing();
+    @prd.by(design.Actor.Author) sns.withLang();
+    @prd.by(design.Actor.Author) sns.patterned();
+    @prd.by(design.Actor.Author) sns.noPattern();
+  }
+}

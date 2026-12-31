@@ -171,8 +171,6 @@ func (e *emitter) checkUnimplemented() {
 			if byPredicate(&x) && ofStates(&x) && narrows(&x) {
 				e.notYet(name, "型で決まる絞り込みの as を持つケースのある、述語で決まる状態の分類")
 			}
-		case ir.Ambient:
-			e.notYet(name, "ambient の値")
 		case ir.Scalar:
 			if x.Ambient != nil && *x.Ambient {
 				e.notYet(name, "ambient の型")

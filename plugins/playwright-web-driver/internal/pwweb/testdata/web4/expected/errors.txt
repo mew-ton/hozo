@@ -1,0 +1,2 @@
+PLAYWRIGHTWEB_REQ4	sns.bare	要素 sns.bare の見分け方 @html.by* が 0 個ある（一つのはず）
+PLAYWRIGHTWEB_REQ4	sns.two	要素 sns.two の見分け方 @html.by* が 2 個ある（一つのはず）

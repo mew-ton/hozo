@@ -1,0 +1,41 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  @ui.component
+  ambient bare: html.ButtonElement;
+
+  @ui.component
+  @html.byText("A")
+  @html.byTestId("a")
+  ambient two: html.ButtonElement;
+
+  @ui.component
+  @html.byRole("button")
+  @html.within(bare)
+  ambient inside: html.ButtonElement;
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(bare)
+  export fn pressBare();
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(two)
+  export fn pressTwo();
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(inside)
+  export fn pressInside();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn run() {
+    @prd.by(design.Actor.Author) sns.pressBare();
+    @prd.by(design.Actor.Author) sns.pressTwo();
+    @prd.by(design.Actor.Author) sns.pressInside();
+  }
+}

@@ -1,0 +1,110 @@
+// アドオン playwright-web-driver 自身の要求。名前空間 hozo.playwrightweb。**オーナーは、このファイル**: playwright-web-driver が、
+// 操作の op の画面の語彙（ui、browser、html）から何を出すかと、仕様を拒否する決まりは、ここのケースの説明が言う。
+//
+// フローの単位に、`playwright` と並べる（`transpilers = ["ts", "playwright", "playwright-web-driver"]`）。playwright の一歩の口（Usecases）の
+// 中身のうち、画面を操作して書けるものを出す（決定 DESIGN_ADR36 の媒体別のドライバ）。出さない一歩は、人が書く。
+
+/**
+ * playwright-web-driver が、出したコードについて、満たし続けること。
+ *
+ * 「N」「U」「フロー」「操作の op」「一歩」は、`plugins/playwright/spec/playwright.hozo` と同じ。「要素」は、`ui.Semantic` を型に持つ `ambient` の値。
+ */
+namespace hozo.playwrightweb {
+  /** 要求: 出すものと、仕様を拒否する決まり */
+  classify Requirement of never {
+    /**
+     * 出すもの。
+     *
+     * `<Dir(U, N)>/playwright-web-driver.ts` を一つ。中身は、一歩の中身を集めた値 `webUsecases`。人は、自分の一歩と合わせて渡す:
+     *
+     * ```ts
+     * runFlows({ ...webUsecases, ...myUsecases });
+     * ```
+     *
+     * ```ts
+     * export const webUsecases = {
+     *   async "sns.changePassword"(actor, step) {
+     *     $expectNone(step);
+     *     await $goto(actor.page, "/settings");
+     *     await $set($els["sns.newPasswordInput"](actor.page), $param(actor.params, "newPassword"));
+     *     await $els["sns.saveButton"](actor.page).click();
+     *   },
+     * } satisfies Partial<Usecases>;
+     * ```
+     *
+     * - 一歩を出すのは、N のフローが呼ぶ操作の op のうち、入口のデコレータ `@ui.onClick`、`@ui.onSubmit`、`@ui.onLoad`、`@browser.onOpen` の
+     *   どれかを持つもの。どれも持たない op は、出さない（人が書く）。キーの並びは、FQN の辞書順。
+     * - 頭と `import` は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`Usecases` は `./playwright.js` から引く。
+     * - 要素の見つけ方 `$els`（PLAYWRIGHTWEB_REQ3）と、補う関数（`$goto`、`$set`、`$submit`、`$param`、`$expectNone`）のうち使うものを、
+     *   `webUsecases` の後ろに置く。
+     * - 一歩が一つもなければ、何も出さない。
+     *
+     * 次のものを持つ op は、コード PLAYWRIGHTWEB-INTERNAL の診断（「まだ実装していない: …」）で断る: 引数、値を返すこと、入口の
+     * デコレータ二つ以上、`@ui.onInput`・`@ui.onChange`・`@browser.onBeforeLeave` の入口、`ambient` の名前でない入口の引数、
+     * 移る先のページの、`:名前` を持つパターンか、`@browser.page` がないこと。
+     */
+    PLAYWRIGHTWEB_REQ1;
+
+    /**
+     * 一歩の中身。
+     *
+     * 一歩は、次の順に行う。
+     *
+     * 1. `$expectNone(step)`: `step.expect` が空でなければ、「まだ確かめられない」で投げる（描画の確かめ方は、まだない。黙って通さない）。
+     * 2. ページ: `@browser.onOpen(P)` か、`@browser.at(P)` の P の、`@browser.page` のパターンへ、`$goto` で移る（今のパスが同じなら、移らない）。
+     *    `@browser.at` がない op と、二つ以上のケースか、`@browser.page` のないケース（レイアウト）を並べた op は、移らない。
+     * 3. 入力: op が読む状態（本体と `calls` から決まるもの）のうち、`@html.valueOf(E)` と `@e2e.param(name)` を持つものごとに、
+     *    `$set(<E>, $param(actor.params, name))`。並びは、状態の FQN の辞書順。`$set` は、要素が `select` なら選び、ほかは書き込む（実行時に見分ける）。
+     * 4. 入口: `@ui.onClick(E)` は `<E>.click()`、`@ui.onSubmit(E)` は `$submit(<E>)`（フォームか、要素を含むフォームを送る。送って
+     *    ページが移るなら、読み込みを待つ）、`@ui.onLoad` と `@browser.onOpen` は、何もしない。
+     *
+     * `$param` は、アクターの値の項目を文字列にする。項目がなければ投げる。
+     */
+    PLAYWRIGHTWEB_REQ2;
+
+    /**
+     * 要素の見つけ方。
+     *
+     * `$els` は、一歩が使う要素の FQN をキーに、`page` から Playwright の `Locator` を返す関数を持つ。キーの並びは、FQN の辞書順。
+     *
+     * | 要素のデコレータ | Locator |
+     * |---|---|
+     * | `@html.byRole(role, { name, level })` | `page.getByRole(role, { name, level })`（書いた項目だけ） |
+     * | `@html.byLabelText(text, { exact })` ほか、文字で見分ける五つ | `page.getByLabel(text, { exact })`、`getByPlaceholder`、`getByText`、`getByAltText`、`getByTitle` |
+     * | `@html.byTestId(id)` | `page.getByTestId(id)` |
+     * | `@html.bySelector(selector)` | `page.locator(selector)` |
+     * | `@html.byXPath(path)` | `page.locator("xpath=<path>")` |
+     * | `@html.within(C)` | 頭の `page` を、C の Locator に替える |
+     *
+     * 選択肢 `lang` を持つ見分け方は、PLAYWRIGHTWEB-INTERNAL で断る。
+     */
+    PLAYWRIGHTWEB_REQ3;
+
+    /**
+     * 一歩が使う要素は、見分け方を一つだけ持つ。
+     *
+     * 入口と入力の要素と、その `@html.within` の先の要素に、`@html.by*` が一つもない仕様と、二つ以上ある仕様は、拒否する: 画面のどれを
+     * 操作するかが、決まらない。
+     */
+    PLAYWRIGHTWEB_REQ4;
+
+    /**
+     * `@html.within` は、輪にならない。
+     *
+     * 輪になる仕様は、拒否する: 探す範囲が決まらない。
+     */
+    PLAYWRIGHTWEB_REQ5;
+  }
+
+  // ---- 仕様を拒否するときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
+
+  /** メッセージに、要素と、見分け方の数を示す。位置は、その要素 */
+  @prd.satisfies(Requirement.PLAYWRIGHTWEB_REQ4)
+  @error(Requirement.PLAYWRIGHTWEB_REQ4)
+  exception LocatorCount;
+
+  /** メッセージに、輪を示す。位置は、輪の要素のうち、FQN の辞書順で最初のもの */
+  @prd.satisfies(Requirement.PLAYWRIGHTWEB_REQ5)
+  @error(Requirement.PLAYWRIGHTWEB_REQ5)
+  exception WithinCycle;
+}
