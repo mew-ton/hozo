@@ -1,0 +1,1 @@
+LEAN_REQ3	a.Flag	印 lean.designProof を付けられるのは、述語で決まる、値の分類と op の分類だけ: a.Flag

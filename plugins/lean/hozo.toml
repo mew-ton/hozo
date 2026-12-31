@@ -1,0 +1,4 @@
+[hozo]
+sources      = ["spec/requirements.hozo"]
+plugin_dirs  = [".."]
+vocabularies = ["design", "language"]

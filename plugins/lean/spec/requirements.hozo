@@ -1,0 +1,84 @@
+// Lean のトランスパイラ lean 自身の要求。名前空間 hozo.lean。振る舞いを足すか変えるときは、先に、ここのケースを直す。
+
+/**
+ * トランスパイラ lean が、出力 (U, N) について満たし続けること。N は出力する名前空間（View.viewer）、U はその単位。
+ *
+ * lean が書き出すのは、印 `@lean.designProof` を Lean で確かめるためのファイルだけ。N のほかの宣言は書き出さない。
+ */
+namespace hozo.lean {
+  /** 要求: 書き出すファイルと、それを守れない仕様を拒否する決まり */
+  classify Requirement of never {
+    /**
+     * 書き出すファイル。
+     *
+     * N に `@lean.designProof` の付いた分類か、ケースが一つでもあれば、`<View.config.dir>/` に `Spec.lean` と `Check.lean` を書く。一つもなければ、何も書かない。
+     *
+     * `Spec.lean` は、`namespace N` の中に、印の付いた分類ごとに、次を宣言の順に書く。
+     *
+     * - 対象の型と、それが使う型（Requirement.LEAN_REQ2）。使われる型を先に書く。
+     * - ケースを並べた `inductive C | K1 | K2`。
+     * - どの値も、ちょうど一つのケースに当たる、という文 `C.ExactlyOne`。
+     *
+     * ```lean
+     * inductive Gathered | Complete | Awaiting
+     * def Gathered.ExactlyOne (is : Gathered → Shipment → Bool) : Prop :=
+     *   ∀ v, ∃ c, is c v ∧ ∀ c', is c' v → c' = c
+     * ```
+     *
+     * `Check.lean` は、オプション `imports`（Requirement.LEAN_REQ4）のモジュールを `import` し、印の定理ごとに確かめる。Lean がこのファイルを通せば、
+     * 定理があり、`sorry` を使っていない。分類の印の定理は、型が `N.C.ExactlyOne _` であることも確かめる。
+     *
+     * ```lean
+     * example := (Proofs.gathered_exactlyOne : shipping.Gathered.ExactlyOne _)
+     * run_cmd proved `Proofs.gathered_exactlyOne
+     * ```
+     *
+     * 名前は、仕様の名前をそのまま書く。Lean のキーワードと同じ名前は `«»` で囲む。
+     */
+    LEAN_REQ1;
+
+    /**
+     * `Spec.lean` に書ける型。
+     *
+     * | 仕様 | Lean |
+     * |---|---|
+     * | `string`、`int`、`float`、`boolean` | `String`、`Int`、`Float`、`Bool` |
+     * | `scalar S extends T` | `abbrev S := T`（`@valid` の制約は写さない） |
+     * | `model M`（継承した model も） | `structure M`（フィールドは IR の並び） |
+     * | `T?`、`T[]` | `Option T`、`List T` |
+     *
+     * 印の付いた分類の対象の型が、ほかの型を使うか、N の外の型を使うか、自分に戻る型を使う仕様は、拒否する。
+     */
+    LEAN_REQ2;
+
+    /**
+     * 印 `@lean.designProof` を付けられる分類は、述語で決まる、値の分類と op の分類だけ。
+     *
+     * 型で決まる分類、状態の分類、対象のない分類に付けた仕様は、拒否する: 型で決まる分類は、ちょうど一つに当たることを、言語が守る。
+     * 対象のない分類は、ケースに付ける。
+     */
+    LEAN_REQ3;
+
+    /**
+     * オプション `imports`（文字列の配列）は、`Check.lean` が `import` する、定理を持つ Lean のモジュール。
+     *
+     * N に印があるのに `imports` がないか空の設定と、`imports` のほかのキーを持つ設定は、拒否する。
+     */
+    LEAN_REQ4;
+  }
+
+  /** 位置なし。メッセージに、書けない型を示す */
+  @prd.satisfies(Requirement.LEAN_REQ2)
+  @error(Requirement.LEAN_REQ2)
+  exception UnsupportedType;
+
+  /** 位置は、分類 */
+  @prd.satisfies(Requirement.LEAN_REQ3)
+  @error(Requirement.LEAN_REQ3)
+  exception UnprovableClassify;
+
+  /** 位置なし。メッセージに、足りないか知らないキーを示す */
+  @prd.satisfies(Requirement.LEAN_REQ4)
+  @error(Requirement.LEAN_REQ4)
+  exception BadImports;
+}

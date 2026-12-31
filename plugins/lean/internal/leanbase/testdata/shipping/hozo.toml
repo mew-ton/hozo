@@ -1,0 +1,11 @@
+[hozo]
+sources      = ["app.hozo"]
+vocabularies = ["lean"]
+
+[[emit]]
+namespace   = "shipping"
+transpilers = ["lean"]
+out         = "proofs/shipping"
+
+[emit.options.lean]
+imports = ["Proofs"]

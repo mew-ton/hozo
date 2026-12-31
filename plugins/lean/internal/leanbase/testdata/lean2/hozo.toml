@@ -1,0 +1,16 @@
+[hozo]
+sources = ["app.hozo"]
+vocabularies = ["lean"]
+
+[[emit]]
+namespace = "a"
+transpilers = ["lean"]
+out = "gen/a"
+
+[emit.options.lean]
+imports = ["Proofs"]
+
+[[emit]]
+namespace = "b"
+transpilers = ["lean"]
+out = "gen/b"

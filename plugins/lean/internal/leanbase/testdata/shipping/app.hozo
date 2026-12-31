@@ -1,0 +1,35 @@
+namespace shipping {
+  scalar Sku extends string;
+
+  model Item {
+    sku: Sku;
+    gathered: boolean;
+  }
+
+  model Shipment {
+    id: string;
+    items: Item[];
+    note: string?;
+    first: Item?;
+  }
+
+  classify Requirement of never {
+    /** 出した取り置きは、棚に戻らない */
+    @lean.designProof("Proofs.picked_stays")
+    STOCK_1;
+    STOCK_2;
+  }
+
+  /** 出荷する品目が、すべてそろったか */
+  @lean.designProof("Proofs.gathered_exactlyOne")
+  classify Gathered of Shipment {
+    Complete;
+    Awaiting;
+  }
+
+  /** 印のない分類は、書き出さない */
+  classify Size of Shipment {
+    Small;
+    Large;
+  }
+}
