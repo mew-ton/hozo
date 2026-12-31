@@ -16,6 +16,10 @@ const (
 	businessFlow = "prd.business.flow"
 	httpGet      = "http.get"
 	httpPost     = "http.post"
+	httpPut      = "http.put"
+	httpPatch    = "http.patch"
+	httpDelete   = "http.delete"
+	httpPath     = "http.path"
 	httpQuery    = "http.query"
 	httpHeader   = "http.header"
 	httpBody     = "http.body"
@@ -41,6 +45,7 @@ type step struct {
 	path      string
 	input     string // 入力の型の定数。入力がなければ空
 	param     string
+	values    []string // path のオブジェクトの項目
 	query     []string // query のオブジェクトの項目
 	header    []string // header のオブジェクトの項目
 	body      string   // body の式
@@ -55,7 +60,7 @@ type generator struct {
 	use  map[string]bool // 使う補う関数
 }
 
-// Emit は、view の名前空間のフローが呼ぶ、@http.get か @http.post を持つ op の一歩の中身を出す。
+// Emit は、view の名前空間のフローが呼ぶ、経路のデコレータを持つ op の一歩の中身を出す。
 func Emit(view *ir.View) (*Output, error) {
 	ns := view.Program.Namespace(view.Viewer)
 	if ns == nil {

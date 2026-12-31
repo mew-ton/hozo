@@ -13,6 +13,16 @@ namespace app {
   @http.get("/items/")
   export fn slash(): string;
 
+  // パスの中の値は、名前によらず同じと見る
+  export model ById { @http.path id: string; }
+  export model ByKey { @http.path key: string; }
+  @http.get("/posts/{id}")
+  export fn byId(in: ById): string;
+  @http.get("/posts/{key}")
+  export fn byKey(in: ByKey): string;
+  @http.delete("/posts/{key}")
+  export fn remove(in: ByKey);
+
   // 一つの op の二つの経路どうしでも当たる
   @http.post("/twice")
   export fn twice();

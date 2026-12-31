@@ -23,6 +23,7 @@ import (
 	reflect2 "example.com/app/gen/reflect"
 	"example.com/app/gen/req"
 	strconv2 "example.com/app/gen/strconv"
+	url2 "example.com/app/gen/url"
 	"example.com/app/gen/w"
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
@@ -175,6 +176,24 @@ type ViaReflectHTTPCase struct {
 	Then func(t *testing.T, got reflect2.Echo, res *httptest.ResponseRecorder, f *Fakes)
 }
 
+// ViaPathHTTPCases は、入口 api.viaPath（DELETE /items/{id}）の、人か AI が書くケース。メソッドごとに、一つ。
+type ViaPathHTTPCases interface {
+	// OK は、正常に終わるケース: 成功の応答。
+	OK() ViaPathHTTPCase
+}
+
+// ViaPathHTTPCase は、入口 api.viaPath の、ケース一つ: 入力と、流れの端が返す値と、足りない確かめ。
+type ViaPathHTTPCase struct {
+	// In は、入力。走らせる側が、要求に組み立てる。
+	In url2.Item
+	// Given は、要求を送る前に、にせものに、流れの端が返す値を言う（nil なら、呼ばない）。
+	Given func(f *Fakes)
+	// Request は、組み立てた要求を、送る前に、手直しする（nil なら、呼ばない）。入力の値では作れない要求に使う。
+	Request func(r *http.Request)
+	// Then は、応答が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。res は、応答、f は、にせもの（覚えた呼び出しを、確かめる）。
+	Then func(t *testing.T, res *httptest.ResponseRecorder, f *Fakes)
+}
+
 // HTTPCases は、@http.get / @http.post の付いた op の、インテグレーションテストのケース。入口ごとに、メソッド一つ（宣言順）。
 // メソッドが一つでも足りない値は、RunHTTP に渡すところでコンパイルできない。
 type HTTPCases interface {
@@ -186,6 +205,7 @@ type HTTPCases interface {
 	ViaOps() ViaOpsHTTPCases
 	ViaStrconv() ViaStrconvHTTPCases
 	ViaReflect() ViaReflectHTTPCases
+	ViaPath() ViaPathHTTPCases
 }
 
 // RunHTTP は、入口ごと、結果ごとに、テストを走らせる。テストの名前は、<op の FQN>/<結果>。例外は、出どころごとに、<op の FQN>/<例外>/<出どころ>。
@@ -419,6 +439,29 @@ func RunHTTP(t *testing.T, leaves api.Leaves, c HTTPCases) {
 			}
 		})
 	})
+	t.Run("api.viaPath", func(t *testing.T) {
+		cases := c.ViaPath()
+		send := func(t *testing.T, k ViaPathHTTPCase, force func(f *Fakes)) (*httptest.ResponseRecorder, *Fakes) {
+			f := new(Fakes)
+			if k.Given != nil {
+				k.Given(f)
+			}
+			if force != nil {
+				force(f)
+			}
+			call := httpCall{method: "DELETE", path: "/items/{id}"}
+			call.pathValue("id", k.In.Id)
+			return call.send(t, api.NewHandler(NewOps(f, leaves)), k.Request), f
+		}
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			res, f := send(t, k, nil)
+			httpWantResult(t, res, nil)
+			if k.Then != nil {
+				k.Then(t, res, f)
+			}
+		})
+	})
 }
 
 // httpCall は、送る要求一つ。入口の入力から、通信の上の形（plugins/http/spec/http.hozo の Wire.HTTP_REQ1（request））で組み立てる。
@@ -435,6 +478,12 @@ type httpCall struct {
 type httpItem struct {
 	name  string
 	value any
+}
+
+// pathValue は、パスの値一つ（@http.path）: パスの {name} を、値の文字列（/ も、そのまま送らない）に置き換える。
+func (c *httpCall) pathValue(name string, v any) {
+	text, _ := httpText(v)
+	c.path = strings.Replace(c.path, "{"+name+"}", url.PathEscape(text), 1)
 }
 
 // header は、ヘッダの項目一つ（@http.header）。値がない（省略可能で、ない）なら、送らない。

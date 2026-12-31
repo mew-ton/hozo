@@ -32,6 +32,9 @@ namespace ops {
 namespace strconv {
   export model Flag { @http.query on: boolean?; }
 }
+namespace url {
+  export model Item { @http.path id: int; }
+}
 namespace reflect {
   export model Body { text: string; }
   export model Put { @http.bodyObj body: Body; }
@@ -56,4 +59,6 @@ namespace api {
   export fn viaStrconv(in: strconv.Flag): boolean;
   @http.post("/reflect")
   export fn viaReflect(in: reflect.Put): reflect.Echo;
+  @http.delete("/items/{id}")
+  export fn viaPath(in: url.Item);
 }

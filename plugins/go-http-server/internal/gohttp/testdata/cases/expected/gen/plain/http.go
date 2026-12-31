@@ -4,8 +4,10 @@ package plain
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"reflect"
+	"strconv"
 )
 
 // HandlerOption は、NewHandler の設定。
@@ -19,7 +21,8 @@ func WithInternalError(f func(r *http.Request, err error)) HandlerOption {
 
 // NewHandler は ops を net/http のハンドラにする。@http.get / @http.post の付いた op ごとに経路を一つ持つ。
 //
-//	GET /one  plain.one
+//	GET /one     plain.one
+//	GET /at/{n}  plain.at
 func NewHandler(ops Ops, opts ...HandlerOption) http.Handler {
 	o := httpNewOptions(opts)
 	mux := http.NewServeMux()
@@ -27,6 +30,22 @@ func NewHandler(ops Ops, opts ...HandlerOption) http.Handler {
 	// plain.one
 	mux.HandleFunc("GET /one", func(w http.ResponseWriter, r *http.Request) {
 		out, err := ops.One(r.Context())
+		if err != nil {
+			httpWriteError(w, r, err, o)
+			return
+		}
+		httpWriteResult(w, out)
+	})
+
+	// plain.at
+	mux.HandleFunc("GET /at/{n}", func(w http.ResponseWriter, r *http.Request) {
+		var in At
+		req := httpRequest{r: r}
+		req.path("n", &in.N)
+		if !req.ok(w) {
+			return
+		}
+		out, err := ops.At(r.Context(), in)
 		if err != nil {
 			httpWriteError(w, r, err, o)
 			return
@@ -43,6 +62,118 @@ type httpErrorBody struct {
 	Error string `json:"error"`
 	// 例外が運ぶ値。
 	Value any `json:"value,omitempty"`
+}
+
+// httpBadRequest は "http.BadRequest" が運ぶ値。
+type httpBadRequest struct {
+	// 理由。要求を読めなかったなら "<場所>: <理由>"、制約に合わなかったなら "invalid input"。
+	Message string `json:"message"`
+	// 制約の違反。要求を読めなかったなら空。
+	Violations []httpViolation `json:"violations"`
+}
+
+// httpViolation は制約の違反一つ。
+type httpViolation struct {
+	// 通信の上の場所: body、query、header と、その中のパス（body.email、body.lines[0].quantity、query.page）。
+	Path string `json:"path"`
+	// 違反した制約の名前（valid の語彙のデコレータの名前）。
+	Constraint string `json:"constraint"`
+}
+
+// httpOption は、項目がないときの扱い。フィールドのデコレータ（@http.required、@http.default）が言う。
+type httpOption struct {
+	required bool // @http.required
+	value    any  // @http.default の値。なければ nil
+}
+
+// httpRequired は @http.required: その項目がなければ、読めない要求（"<場所> <名前>: missing"）。
+var httpRequired = httpOption{required: true}
+
+// httpDefault は @http.default(v): その項目がなければ、フィールドを v にする。
+func httpDefault(v any) httpOption { return httpOption{value: v} }
+
+// httpRequest は、要求一つを、入力のフィールドに読む。読めなかった最初の理由を fail に持ち、その後は何も読まない。
+type httpRequest struct {
+	r      *http.Request
+	fail   string // 読めなかった理由（http.BadRequest の message）。読めていれば空
+	status int    // 読めなかったときのステータス。0 なら 400（read だけが、413 を入れる）
+}
+
+// path は、パスの値 {name} を dst（フィールドへのポインタ）に読む（@http.path）。値は、いつもある。
+func (q *httpRequest) path(name string, dst any) {
+	q.text("path", name, q.r.PathValue(name), true, dst, nil)
+}
+
+// missing は、項目がなかったときの扱い。決めるのは、行に渡された opts だけで、dst の型は見ない:
+// httpRequired なら、読めない要求。httpDefault(v) なら、dst（フィールドへのポインタ）の指す先を v にする。
+// どちらもなければ、何も書かない（フィールドは零値のまま）。
+func (q *httpRequest) missing(place, name string, dst any, opts []httpOption) {
+	for _, o := range opts {
+		switch {
+		case o.required:
+			q.fail = place + " " + name + ": missing"
+		case o.value != nil:
+			v := reflect.ValueOf(dst).Elem()
+			v.Set(reflect.ValueOf(o.value).Convert(v.Type()))
+		}
+	}
+}
+
+// text は、通信の上の文字列（ヘッダとクエリの値）一つを dst（フィールドへのポインタ）に読む。読み方は、実行時に、dst の指す型で決める:
+// ポインタ（省略可能）なら、値を置く先を作る。文字列はそのまま、整数、小数、真偽値は strconv で読む。小数は、有限の値だけ（NaN と無限大は、読めない）。
+// 値がない（present が false）ときの扱いは、missing。
+func (q *httpRequest) text(place, name, text string, present bool, dst any, opts []httpOption) {
+	if q.fail != "" {
+		return
+	}
+	if !present {
+		q.missing(place, name, dst, opts)
+		return
+	}
+	v := reflect.ValueOf(dst).Elem()
+	if v.Kind() == reflect.Pointer {
+		v.Set(reflect.New(v.Type().Elem()))
+		v = v.Elem()
+	}
+	switch v.Kind() {
+	case reflect.String:
+		v.SetString(text)
+	case reflect.Int64:
+		x, err := strconv.ParseInt(text, 10, 64)
+		if err != nil {
+			q.fail = place + " " + name + ": invalid int"
+		}
+		v.SetInt(x)
+	case reflect.Float64:
+		x, err := strconv.ParseFloat(text, 64)
+		if err != nil || math.IsNaN(x) || math.IsInf(x, 0) {
+			q.fail = place + " " + name + ": invalid float"
+		}
+		v.SetFloat(x)
+	case reflect.Bool:
+		x, err := strconv.ParseBool(text)
+		if err != nil {
+			q.fail = place + " " + name + ": invalid boolean"
+		}
+		v.SetBool(x)
+	}
+}
+
+// ok は、要求を読めたかどうか。読めなかったなら、400（request body が上限を超えたなら 413）の http.BadRequest を返して false。
+// op は呼ばない。
+func (q *httpRequest) ok(w http.ResponseWriter) bool {
+	if q.fail == "" {
+		return true
+	}
+	status := http.StatusBadRequest
+	if q.status != 0 {
+		status = q.status
+	}
+	httpWriteJSON(w, status, httpErrorBody{
+		Error: "http.BadRequest",
+		Value: httpBadRequest{Message: q.fail, Violations: []httpViolation{}},
+	})
+	return false
 }
 
 // httpWriteJSON は v を JSON にして status で返す。

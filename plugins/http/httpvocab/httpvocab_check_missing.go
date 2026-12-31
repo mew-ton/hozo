@@ -10,6 +10,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
+// viaPath は、checkMissing の via で、@http.path のフィールドを言う。
+const viaPath = "path"
+
 // checkMissing は @http.required / @http.default の整合と制約を検査する（HTTP_REQ17〜21）。
 func (r *Reader) checkMissing(m *ir.Model, f *ir.Field, item bool, via string) (required bool, def ir.Literal) {
 	var found []string
@@ -29,7 +32,10 @@ func (r *Reader) checkMissing(m *ir.Model, f *ir.Field, item bool, via string) (
 		return false, nil
 	}
 	subject := fmt.Sprintf("model %s のフィールド %s", m.Name, f.Name)
-	if !item {
+	switch {
+	case via == viaPath:
+		r.errorf(CodeNoItem, m.Name, "%s に %s が付いているが、@%s のフィールド（パスの値は、いつもある）", subject, strings.Join(found, " と "), PathField)
+	case !item:
 		why := fmt.Sprintf("項目の形（@%s / @%s / @%s）を持たない", Header, Query, Body)
 		if via != "" {
 			why = via

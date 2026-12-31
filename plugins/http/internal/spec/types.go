@@ -166,3 +166,11 @@ func (ResultNotJSON) Error() string         { return "hozo.http.ResultNotJSON" }
 func (ResultNotJSON) HozoException() string { return "hozo.http.ResultNotJSON" }
 
 var _ runtime.Exception = ResultNotJSON{}
+
+// PathParamMismatch: メッセージに、経路のパスと、対にならない名前を示す。位置は op
+type PathParamMismatch struct{}
+
+func (PathParamMismatch) Error() string         { return "hozo.http.PathParamMismatch" }
+func (PathParamMismatch) HozoException() string { return "hozo.http.PathParamMismatch" }
+
+var _ runtime.Exception = PathParamMismatch{}

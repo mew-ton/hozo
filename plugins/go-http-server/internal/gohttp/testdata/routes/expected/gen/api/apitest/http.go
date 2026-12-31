@@ -200,6 +200,64 @@ type CountHTTPCase struct {
 	Then func(t *testing.T, got int64, res *httptest.ResponseRecorder, f *Fakes)
 }
 
+// UpdateHTTPCases は、入口 api.update（PUT /items/{id}/{v}）の、人か AI が書くケース。メソッドごとに、一つ。
+type UpdateHTTPCases interface {
+	// OK は、正常に終わるケース: 成功の応答。
+	OK() UpdateHTTPCase
+	// BadRequest は、op を呼ぶ前に、要求を断るケース: 400 と http.BadRequest。
+	BadRequest() UpdateHTTPCase
+}
+
+// UpdateHTTPCase は、入口 api.update の、ケース一つ: 入力と、流れの端が返す値と、足りない確かめ。
+type UpdateHTTPCase struct {
+	// In は、入力。走らせる側が、要求に組み立てる。
+	In api.UpdateInput
+	// Given は、要求を送る前に、にせものに、流れの端が返す値を言う（nil なら、呼ばない）。
+	Given func(f *Fakes)
+	// Request は、組み立てた要求を、送る前に、手直しする（nil なら、呼ばない）。入力の値では作れない要求に使う。
+	Request func(r *http.Request)
+	// Then は、応答が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、成功の応答から読んだ値（正常のケースのほかでは、零値）、res は、応答、f は、にせもの（覚えた呼び出しを、確かめる）。
+	Then func(t *testing.T, got pkgtype.Item, res *httptest.ResponseRecorder, f *Fakes)
+}
+
+// RenameHTTPCases は、入口 api.rename（PATCH /items/{id}）の、人か AI が書くケース。メソッドごとに、一つ。
+type RenameHTTPCases interface {
+	// OK は、正常に終わるケース: 成功の応答。
+	OK() RenameHTTPCase
+	// BadRequest は、op を呼ぶ前に、要求を断るケース: 400 と http.BadRequest。
+	BadRequest() RenameHTTPCase
+}
+
+// RenameHTTPCase は、入口 api.rename の、ケース一つ: 入力と、流れの端が返す値と、足りない確かめ。
+type RenameHTTPCase struct {
+	// In は、入力。走らせる側が、要求に組み立てる。
+	In api.RenameInput
+	// Given は、要求を送る前に、にせものに、流れの端が返す値を言う（nil なら、呼ばない）。
+	Given func(f *Fakes)
+	// Request は、組み立てた要求を、送る前に、手直しする（nil なら、呼ばない）。入力の値では作れない要求に使う。
+	Request func(r *http.Request)
+	// Then は、応答が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。res は、応答、f は、にせもの（覚えた呼び出しを、確かめる）。
+	Then func(t *testing.T, res *httptest.ResponseRecorder, f *Fakes)
+}
+
+// RemoveHTTPCases は、入口 api.remove（DELETE /items/{id}）の、人か AI が書くケース。メソッドごとに、一つ。
+type RemoveHTTPCases interface {
+	// OK は、正常に終わるケース: 成功の応答。
+	OK() RemoveHTTPCase
+}
+
+// RemoveHTTPCase は、入口 api.remove の、ケース一つ: 入力と、流れの端が返す値と、足りない確かめ。
+type RemoveHTTPCase struct {
+	// In は、入力。走らせる側が、要求に組み立てる。
+	In api.RemoveInput
+	// Given は、要求を送る前に、にせものに、流れの端が返す値を言う（nil なら、呼ばない）。
+	Given func(f *Fakes)
+	// Request は、組み立てた要求を、送る前に、手直しする（nil なら、呼ばない）。入力の値では作れない要求に使う。
+	Request func(r *http.Request)
+	// Then は、応答が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。res は、応答、f は、にせもの（覚えた呼び出しを、確かめる）。
+	Then func(t *testing.T, res *httptest.ResponseRecorder, f *Fakes)
+}
+
 // HTTPCases は、@http.get / @http.post の付いた op の、インテグレーションテストのケース。入口ごとに、メソッド一つ（宣言順）。
 // メソッドが一つでも足りない値は、RunHTTP に渡すところでコンパイルできない。
 type HTTPCases interface {
@@ -213,6 +271,9 @@ type HTTPCases interface {
 	Reset() ResetHTTPCases
 	Ping() PingHTTPCases
 	Count() CountHTTPCases
+	Update() UpdateHTTPCases
+	Rename() RenameHTTPCases
+	Remove() RemoveHTTPCases
 }
 
 // RunHTTP は、入口ごと、結果ごとに、テストを走らせる。テストの名前は、<op の FQN>/<結果>。例外は、出どころごとに、<op の FQN>/<例外>/<出どころ>。
@@ -613,6 +674,96 @@ func RunHTTP(t *testing.T, leaves api.Leaves, c HTTPCases) {
 			}
 		})
 	})
+	t.Run("api.update", func(t *testing.T) {
+		cases := c.Update()
+		send := func(t *testing.T, k UpdateHTTPCase, force func(f *Fakes)) (*httptest.ResponseRecorder, *Fakes) {
+			f := new(Fakes)
+			if k.Given != nil {
+				k.Given(f)
+			}
+			if force != nil {
+				force(f)
+			}
+			call := httpCall{method: "PUT", path: "/items/{id}/{v}"}
+			call.pathValue("id", k.In.Id)
+			call.pathValue("v", k.In.Version)
+			call.body("item", k.In.Item)
+			return call.send(t, api.NewHandler(NewOps(f, leaves)), k.Request), f
+		}
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			res, f := send(t, k, nil)
+			var got pkgtype.Item
+			httpWantResult(t, res, &got)
+			if k.Then != nil {
+				k.Then(t, got, res, f)
+			}
+		})
+		t.Run("BadRequest", func(t *testing.T) {
+			k := cases.BadRequest()
+			res, f := send(t, k, nil)
+			var got pkgtype.Item
+			httpWantBadRequest(t, res)
+			if k.Then != nil {
+				k.Then(t, got, res, f)
+			}
+		})
+	})
+	t.Run("api.rename", func(t *testing.T) {
+		cases := c.Rename()
+		send := func(t *testing.T, k RenameHTTPCase, force func(f *Fakes)) (*httptest.ResponseRecorder, *Fakes) {
+			f := new(Fakes)
+			if k.Given != nil {
+				k.Given(f)
+			}
+			if force != nil {
+				force(f)
+			}
+			call := httpCall{method: "PATCH", path: "/items/{id}"}
+			call.pathValue("id", k.In.Id)
+			call.body("name", k.In.Name)
+			return call.send(t, api.NewHandler(NewOps(f, leaves)), k.Request), f
+		}
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			res, f := send(t, k, nil)
+			httpWantResult(t, res, nil)
+			if k.Then != nil {
+				k.Then(t, res, f)
+			}
+		})
+		t.Run("BadRequest", func(t *testing.T) {
+			k := cases.BadRequest()
+			res, f := send(t, k, nil)
+			httpWantBadRequest(t, res)
+			if k.Then != nil {
+				k.Then(t, res, f)
+			}
+		})
+	})
+	t.Run("api.remove", func(t *testing.T) {
+		cases := c.Remove()
+		send := func(t *testing.T, k RemoveHTTPCase, force func(f *Fakes)) (*httptest.ResponseRecorder, *Fakes) {
+			f := new(Fakes)
+			if k.Given != nil {
+				k.Given(f)
+			}
+			if force != nil {
+				force(f)
+			}
+			call := httpCall{method: "DELETE", path: "/items/{id}"}
+			call.pathValue("id", k.In.Id)
+			return call.send(t, api.NewHandler(NewOps(f, leaves)), k.Request), f
+		}
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			res, f := send(t, k, nil)
+			httpWantResult(t, res, nil)
+			if k.Then != nil {
+				k.Then(t, res, f)
+			}
+		})
+	})
 }
 
 // httpCall は、送る要求一つ。入口の入力から、通信の上の形（plugins/http/spec/http.hozo の Wire.HTTP_REQ1（request））で組み立てる。
@@ -629,6 +780,12 @@ type httpCall struct {
 type httpItem struct {
 	name  string
 	value any
+}
+
+// pathValue は、パスの値一つ（@http.path）: パスの {name} を、値の文字列（/ も、そのまま送らない）に置き換える。
+func (c *httpCall) pathValue(name string, v any) {
+	text, _ := httpText(v)
+	c.path = strings.Replace(c.path, "{"+name+"}", url.PathEscape(text), 1)
 }
 
 // header は、ヘッダの項目一つ（@http.header）。値がない（省略可能で、ない）なら、送らない。

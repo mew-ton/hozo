@@ -59,11 +59,23 @@ export const DocInput: $rt.Codec<DocInput> = $rt.model("api.DocInput", () => ({
 }));
 
 export interface RenameInput {
+  id: string;
   title: string;
 }
 
 export const RenameInput: $rt.Codec<RenameInput> = $rt.model("api.RenameInput", () => ({
+  id: $rt.string,
   title: $rt.string,
+}));
+
+export interface RemoveInput {
+  id: string;
+  version: number;
+}
+
+export const RemoveInput: $rt.Codec<RemoveInput> = $rt.model("api.RemoveInput", () => ({
+  id: $rt.string,
+  version: $rt.int,
 }));
 
 export interface Echo {

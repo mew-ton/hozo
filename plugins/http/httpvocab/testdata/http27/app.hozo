@@ -1,0 +1,28 @@
+// HTTP_REQ27: 位置は op。
+namespace app {
+  export model ById { @http.path id: string; }
+  export model Named { @http.path("key") id: string; }
+  export model Empty { @http.query q: string?; }
+
+  // パスの {<名前>} に、その名前の @http.path のフィールドがない
+  @http.get("/posts/{id}")
+  export fn noInput(): string;
+  @http.get("/posts/{id}/{slug}")
+  export fn missing(in: ById): string;
+  @http.get("/tags/{id}")
+  export fn noField(in: Empty): string;
+  // @http.path のフィールドの名前が、パスにない
+  @http.get("/posts")
+  export fn extra(in: ById): string;
+  @http.get("/keys/{id}")
+  export fn renamed(in: Named): string;
+  // 同じ名前の {<名前>} が二つある
+  @http.get("/twice/{id}/{id}")
+  export fn twice(in: ById): string;
+
+  // 一対一なら、当たらない
+  @http.get("/items/{id}")
+  export fn byId(in: ById): string;
+  @http.get("/named/{key}")
+  export fn byKey(in: Named): string;
+}

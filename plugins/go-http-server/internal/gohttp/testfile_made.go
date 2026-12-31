@@ -63,11 +63,13 @@ func (f *testFile) madeCaught(e *entry, s *source, head string) string {
 }
 
 func (f *testFile) helpers(entries []entry) string {
-	var header, query, body, headerObj, queryObj, bodyObj bool
+	var path, header, query, body, headerObj, queryObj, bodyObj bool
 	var badRequest, thrown, internal bool
 	for i := range entries {
 		for _, x := range entries[i].inputs() {
 			switch x.decorator {
+			case httpPath:
+				path = true
 			case httpHeader:
 				header = true
 			case httpQuery:
@@ -108,6 +110,7 @@ func (f *testFile) helpers(entries []entry) string {
 		b.WriteString(h.text)
 	}
 	add(true, testHelperCall)
+	add(path, testHelperPath)
 	add(header, testHelperHeader)
 	add(query, testHelperQuery)
 	add(body, testHelperBody)
@@ -115,7 +118,7 @@ func (f *testFile) helpers(entries []entry) string {
 	add(queryObj, testHelperQueryObj)
 	add(bodyObj, testHelperBodyObj)
 	add(true, testHelperSend)
-	add(header || query, testHelperText)
+	add(path || header || query, testHelperText)
 	add(headerObj || queryObj, testHelperFields)
 	add(true, testHelperWantResult)
 	add(badRequest, testHelperWantBadRequest)

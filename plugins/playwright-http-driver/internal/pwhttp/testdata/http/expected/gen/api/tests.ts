@@ -26,6 +26,12 @@ export interface LeafCases {
   rename: {
     OK: $rt.Case<Leaves["rename"]>;
   };
+  makeRemoveInput: {
+    OK: $rt.Case<Leaves["makeRemoveInput"]>;
+  };
+  remove: {
+    OK: $rt.Case<Leaves["remove"]>;
+  };
 }
 
 export function runLeaves(leaves: Leaves, c: LeafCases): void {
@@ -75,6 +81,20 @@ export function runLeaves(leaves: Leaves, c: LeafCases): void {
     test("OK", async () => {
       const k = c.rename.OK;
       const got = leaves.rename(...k.args);
+      await k.check?.(got);
+    });
+  });
+  describe("api.makeRemoveInput", () => {
+    test("OK", async () => {
+      const k = c.makeRemoveInput.OK;
+      const got = leaves.makeRemoveInput(...k.args);
+      await k.check?.(got);
+    });
+  });
+  describe("api.remove", () => {
+    test("OK", async () => {
+      const k = c.remove.OK;
+      const got = leaves.remove(...k.args);
       await k.check?.(got);
     });
   });

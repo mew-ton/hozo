@@ -11,13 +11,17 @@ export function httpUsecases(bases: HttpBases) {
   return {
     async "api.ping"(actor, step) {
       $expectNone(step);
-      await $send(actor, bases["api"], "GET", "/ping", { query: {}, header: {}, body: undefined });
+      await $send(actor, bases["api"], "GET", "/ping", { path: {}, query: {}, header: {}, body: undefined });
     },
   } satisfies Partial<Usecases>;
 }
 
-async function $send(actor: { readonly context: $pw.BrowserContext }, base: string, method: string, path: string, req: { readonly query: Record<string, unknown>; readonly header: Record<string, unknown>; readonly body: unknown }): Promise<string> {
-  const url = new URL(base.replace(/\/$/, "") + path);
+async function $send(actor: { readonly context: $pw.BrowserContext }, base: string, method: string, path: string, req: { readonly path: Record<string, unknown>; readonly query: Record<string, unknown>; readonly header: Record<string, unknown>; readonly body: unknown }): Promise<string> {
+  let at = path;
+  for (const [k, v] of Object.entries(req.path)) {
+    at = at.replace("{" + k + "}", encodeURIComponent(String(v)));
+  }
+  const url = new URL(base.replace(/\/$/, "") + at);
   for (const [k, v] of Object.entries(req.query)) {
     if (v !== undefined && v !== null) {
       url.searchParams.set(k, String(v));
@@ -32,7 +36,7 @@ async function $send(actor: { readonly context: $pw.BrowserContext }, base: stri
   const res = await actor.context.request.fetch(url.toString(), req.body === undefined ? { method, headers } : { method, headers: { ...headers, "content-type": "application/json" }, data: JSON.stringify(req.body) });
   const text = await res.text();
   if (!res.ok()) {
-    throw new Error(`${method} ${path} returned ${res.status()}: ${text}`);
+    throw new Error(`${method} ${at} returned ${res.status()}: ${text}`);
   }
   return text;
 }

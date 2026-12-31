@@ -23,7 +23,7 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 		}
 		var apps []*ir.Application
 		for i := range op.Decorators {
-			if dec := op.Decorators[i].Decorator; dec == Get || dec == Post {
+			if _, ok := methods[op.Decorators[i].Decorator]; ok {
 				apps = append(apps, &op.Decorators[i])
 			}
 		}
@@ -75,31 +75,101 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 			}
 		}
 		for _, app := range apps {
-			route.Method = "GET"
-			if app.Decorator == Post {
-				route.Method = "POST"
-			}
+			route.Method = methods[app.Decorator]
 			route.Path, _ = stringArg(app, "path")
-			if route.Method == "GET" && route.HasBody() {
-				r.errorf(CodeGetBody, op.Name, "@%s の op %s の入力 %s が、本文のデコレータ（@%s、@%s）のフィールドを持つ（GET の要求は、本文を持たない）",
-					Get, op.Name, model.Name, Body, BodyObj)
+			if (route.Method == "GET" || route.Method == "DELETE") && route.HasBody() {
+				r.errorf(CodeGetBody, op.Name, "@%s の op %s の入力 %s が、本文のデコレータ（@%s、@%s）のフィールドを持つ（GET と DELETE の要求は、本文を持たない）",
+					app.Decorator, op.Name, model.Name, Body, BodyObj)
 			}
+			params, ok := PathParams(route.Path)
 			switch {
 			case !strings.HasPrefix(route.Path, "/"):
 				r.errorf(CodePath, op.Name, "op %s の @%s のパス %q が / で始まらない", op.Name, app.Decorator, route.Path)
-			case strings.ContainsAny(route.Path, "{}"):
-				r.errorf(CodePath, op.Name, "op %s の @%s のパス %q が { か } を含む（パスの中の値を入力のフィールドに結ぶ語彙が、まだない）", op.Name, app.Decorator, route.Path)
+			case !ok:
+				r.errorf(CodePath, op.Name, "op %s の @%s のパス %q の { か } が、パスの中の値 {<名前>}（/ で区切った一つの部分の全体で、名前は識別子）になっていない",
+					op.Name, app.Decorator, route.Path)
+			case len(op.Params) == 0 || model != nil:
+				r.checkPathParams(&route, params)
 			}
-			key := route.Method + " " + route.Path
-			if prev, dup := taken[key]; dup {
-				r.errorf(CodeDuplicate, op.Name, "経路 %s が二つある: op %s と op %s", key, prev, op.Name)
-			} else {
-				taken[key] = op.Name
+			// 形の読めないパスは、ほかの経路と比べない（HTTP_REQ13 だけを返す）
+			if key := route.Method + " " + routeShape(route.Path); ok {
+				if prev, dup := taken[key]; dup {
+					r.errorf(CodeDuplicate, op.Name, "経路 %s %s が二つある: op %s と op %s", route.Method, route.Path, prev, op.Name)
+				} else {
+					taken[key] = op.Name
+				}
 			}
 			routes = append(routes, route)
 		}
 	}
 	return routes
+}
+
+// methods は、経路のデコレータと、その HTTP のメソッド。
+var methods = map[string]string{Get: "GET", Post: "POST", Put: "PUT", Patch: "PATCH", Delete: "DELETE"}
+
+// PathParams は、パスの中の値 {<名前>} の名前を、出てくる順に返す。{ か } が、/ で区切った一つの部分の全体の {<識別子>} になっていなければ
+// false（HTTP_REQ13）。
+func PathParams(path string) ([]string, bool) {
+	var names []string
+	for _, seg := range strings.Split(path, "/") {
+		if !strings.ContainsAny(seg, "{}") {
+			continue
+		}
+		if len(seg) < 2 || seg[0] != '{' || seg[len(seg)-1] != '}' || !isIdent(seg[1:len(seg)-1]) {
+			return nil, false
+		}
+		names = append(names, seg[1:len(seg)-1])
+	}
+	return names, true
+}
+
+func isIdent(s string) bool {
+	for i, c := range s {
+		letter := c == '_' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
+		if !letter && (i == 0 || c < '0' || c > '9') {
+			return false
+		}
+	}
+	return s != ""
+}
+
+// routeShape は、パスの中の値の名前を消したパス（HTTP_REQ14 は、名前によらず同じ経路と見る）。
+func routeShape(path string) string {
+	segs := strings.Split(path, "/")
+	for i, seg := range segs {
+		if strings.HasPrefix(seg, "{") {
+			segs[i] = "{}"
+		}
+	}
+	return strings.Join(segs, "/")
+}
+
+// checkPathParams は、パスの中の値と @http.path のフィールドが一対一かを検査する（HTTP_REQ27）。
+func (r *Reader) checkPathParams(route *Route, params []string) {
+	op := route.Op
+	fields := map[string]bool{}
+	for i := range route.Inputs {
+		if in := &route.Inputs[i]; in.Place == InPath {
+			fields[in.Name] = true
+		}
+	}
+	seen := map[string]bool{}
+	for _, p := range params {
+		if seen[p] {
+			r.errorf(CodePathParam, op.Name, "op %s の経路のパス %q に、{%s} が二つある", op.Name, route.Path, p)
+			continue
+		}
+		seen[p] = true
+		if !fields[p] {
+			r.errorf(CodePathParam, op.Name, "op %s の経路のパス %q の {%s} に、その名前の @%s のフィールドがない", op.Name, route.Path, p, PathField)
+		}
+	}
+	for i := range route.Inputs {
+		if in := &route.Inputs[i]; in.Place == InPath && !seen[in.Name] {
+			r.errorf(CodePathParam, op.Name, "op %s の経路のパス %q に、@%s のフィールド %s の {%s} がない", op.Name, route.Path, PathField, in.Field.Name, in.Name)
+		}
+	}
 }
 
 // Statuses は routes の op が投げうる例外のうち @http.status を持つものを初出順で返す。
@@ -192,11 +262,15 @@ func (r *Reader) inputs(m *ir.Model) []Input {
 				}
 			}
 		}
-		in.Required, in.Default = r.checkMissing(m, f, item, "")
+		via := ""
+		if len(found) == 1 && in.Place == InPath {
+			via = viaPath
+		}
+		in.Required, in.Default = r.checkMissing(m, f, item, via)
 		switch len(found) {
 		case 0:
-			r.errorf(CodePlace, m.Name, "入力の model %s のフィールド %s が、要求のどこから読むかを言うデコレータ（@%s / @%s / @%s / @%s / @%s / @%s）のどれも持たない（ちょうど一つ要る）",
-				m.Name, f.Name, Header, Query, Body, HeaderObj, QueryObj, BodyObj)
+			r.errorf(CodePlace, m.Name, "入力の model %s のフィールド %s が、要求のどこから読むかを言うデコレータ（@%s / @%s / @%s / @%s / @%s / @%s / @%s）のどれも持たない（ちょうど一つ要る）",
+				m.Name, f.Name, PathField, Header, Query, Body, HeaderObj, QueryObj, BodyObj)
 			continue
 		case 1:
 		default:
@@ -239,14 +313,19 @@ func (r *Reader) wholeModel(t ir.Type) *ir.Model {
 	return m
 }
 
-// checkPlaceType はヘッダ・クエリ項目の型制約を検査する（HTTP_REQ10。本文は HTTP_REQ11）。
+// checkPlaceType はパス・ヘッダ・クエリ項目の型制約を検査する（HTTP_REQ10。本文は HTTP_REQ11）。
 func (r *Reader) checkPlaceType(m *ir.Model, f *ir.Field, p Place, subject string) {
 	t := f.Type
-	if o, ok := t.(ir.OptionalType); ok {
+	o, optional := t.(ir.OptionalType)
+	if optional {
 		t = o.Of
 	}
 	core, isCore := r.coreOf(t)
 	switch p {
+	case InPath:
+		if optional || !isCore || core != ir.CoreString && core != ir.CoreInt && core != ir.CoreFloat && core != ir.CoreBoolean {
+			r.errorf(CodeFieldType, m.Name, "%s の型 %s は、パスから読めない（string / int / float / boolean。省略可能にしない）", subject, display(f.Type))
+		}
 	case InHeader:
 		if !isCore || core != ir.CoreString {
 			r.errorf(CodeFieldType, m.Name, "%s の型 %s は、ヘッダから読めない（string か、その省略可能）", subject, display(f.Type))

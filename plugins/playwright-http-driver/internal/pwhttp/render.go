@@ -53,7 +53,7 @@ func (g *generator) render(steps []step) (string, error) {
 			b.WriteString("      const $j = $json(" + s.input + ", " + s.param + ");\n")
 		}
 		send := "$send(actor, bases[" + jsString(s.namespace) + "], " + jsString(s.method) + ", " + jsString(s.path) +
-			", { query: " + object(s.query) + ", header: " + object(s.header) + ", body: " + s.body + " })"
+			", { path: " + object(s.values) + ", query: " + object(s.query) + ", header: " + object(s.header) + ", body: " + s.body + " })"
 		if s.returns == "" {
 			b.WriteString("      await " + send + ";\n")
 		} else {
@@ -84,8 +84,12 @@ var helpers = []struct{ name, code string }{
   return JSON.parse(codec.write(value)) as Record<string, any>;
 }
 `},
-	{"send", `async function $send(actor: { readonly context: $pw.BrowserContext }, base: string, method: string, path: string, req: { readonly query: Record<string, unknown>; readonly header: Record<string, unknown>; readonly body: unknown }): Promise<string> {
-  const url = new URL(base.replace(/\/$/, "") + path);
+	{"send", `async function $send(actor: { readonly context: $pw.BrowserContext }, base: string, method: string, path: string, req: { readonly path: Record<string, unknown>; readonly query: Record<string, unknown>; readonly header: Record<string, unknown>; readonly body: unknown }): Promise<string> {
+  let at = path;
+  for (const [k, v] of Object.entries(req.path)) {
+    at = at.replace("{" + k + "}", encodeURIComponent(String(v)));
+  }
+  const url = new URL(base.replace(/\/$/, "") + at);
   for (const [k, v] of Object.entries(req.query)) {
     if (v !== undefined && v !== null) {
       url.searchParams.set(k, String(v));
@@ -100,7 +104,7 @@ var helpers = []struct{ name, code string }{
   const res = await actor.context.request.fetch(url.toString(), req.body === undefined ? { method, headers } : { method, headers: { ...headers, "content-type": "application/json" }, data: JSON.stringify(req.body) });
   const text = await res.text();
   if (!res.ok()) {
-    throw new Error(` + "`${method} ${path} returned ${res.status()}: ${text}`" + `);
+    throw new Error(` + "`${method} ${at} returned ${res.status()}: ${text}`" + `);
   }
   return text;
 }

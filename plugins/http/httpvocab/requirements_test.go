@@ -45,17 +45,18 @@ func (requirements) HTTP_REQ23(t *testing.T) { rejects(t, "HTTP_REQ23") }
 func (requirements) HTTP_REQ24(t *testing.T) { rejects(t, "HTTP_REQ24") }
 func (requirements) HTTP_REQ25(t *testing.T) { rejects(t, "HTTP_REQ25") }
 func (requirements) HTTP_REQ26(t *testing.T) { rejects(t, "HTTP_REQ26") }
+func (requirements) HTTP_REQ27(t *testing.T) { rejects(t, "HTTP_REQ27") }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
 // testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/http/spec/requirements.hozo「前の ID」）。
 var diagnosticFixtures = []struct{ name, code string }{
-	{"http1", CodeExport},      // @http.get / @http.post の付いた op に export がない
+	{"http1", CodeExport},      // 経路のデコレータの付いた op に export がない
 	{"http2", CodeParams},      // 経路の op の引数が、0 個でも、フィールドを持つ model 一つでもない
-	{"http3", CodePlace},       // 入力の model のフィールドが、場所の六つのデコレータのどれも持たない、または二つ以上持つ
-	{"http4", CodeFieldType},   // ヘッダかクエリから読むフィールド（全体の形なら、その model のフィールド）の型が受け付けられない
+	{"http3", CodePlace},       // 入力の model のフィールドが、場所の七つのデコレータのどれも持たない、または二つ以上持つ
+	{"http4", CodeFieldType},   // パスかヘッダかクエリから読むフィールド（全体の形なら、その model のフィールド）の型が受け付けられない
 	{"http5", CodeJSON},        // 本文、結果、@http.status を持つ例外の引数の型に、通信に出せない union がある
-	{"http6", CodeGetBody},     // @http.get の op の入力が、本文のデコレータ（@http.body、@http.bodyObj）のフィールドを持つ
-	{"http7", CodePath},        // パスが / で始まらない、または { か } を含む
+	{"http6", CodeGetBody},     // @http.get か @http.delete の op の入力が、本文のデコレータ（@http.body、@http.bodyObj）のフィールドを持つ
+	{"http7", CodePath},        // パスが / で始まらない、または { か } がパスの中の値 {<名前>} になっていない
 	{"http8", CodeDuplicate},   // 一つの名前空間の中に、同じメソッドとパスの経路が二つある
 	{"http9", CodeWholeType},   // 全体の形を付けたフィールドの型が、フィールドを持つ model でない
 	{"http10", CodeWholeMix},   // 一つの場所に、全体の形が二つ以上ある、または、全体の形と項目の形の両方がある
@@ -69,6 +70,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"http18", CodeBadStatus},  // @http.badRequest のステータスが、400 から 499 までにない
 	{"http19", CodeTemplate},   // @http.badRequest の文言の中の {<名前>} が、例外の、型が string の引数を指していない（括弧の閉じ忘れを含む）
 	{"http26", CodeResult},     // 経路の op の結果の型が、JSON にできない
+	{"http27", CodePathParam},  // パスの中の値と、@http.path のフィールドが、一対一でない
 }
 
 // requirementsSpec は、このプラグイン自身の要求の仕様（plugins/http/spec/requirements.hozo）。同じディレクトリの語彙のファイル http.hozo は、

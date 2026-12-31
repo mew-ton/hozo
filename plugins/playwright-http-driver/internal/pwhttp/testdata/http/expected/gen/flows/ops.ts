@@ -14,6 +14,8 @@ export interface ApiOps {
   ping(): void;
   makeRenameInput(): $api.RenameInput;
   rename(input: $api.RenameInput): void;
+  makeRemoveInput(): $api.RemoveInput;
+  remove(input: $api.RemoveInput): $api.Echo;
 }
 
 export interface Deps {
@@ -30,6 +32,8 @@ export function create($deps: Deps): Ops {
       $deps.api.ping();
       const renamed: $api.RenameInput = $deps.api.makeRenameInput();
       $deps.api.rename(renamed);
+      const removed: $api.RemoveInput = $deps.api.makeRemoveInput();
+      $deps.api.remove(removed);
     },
   };
   return $ops;

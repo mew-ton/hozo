@@ -53,6 +53,13 @@ namespace plain {
   export fn one(): int {
     return 1;
   }
+
+  // 入力が、パスの値だけ: 送る側の補助は、pathValue と、それが使う httpText
+  export model At { @http.path n: int; }
+  @http.get("/at/{n}")
+  export fn at(in: At): int {
+    return in.n;
+  }
 }
 
 /** 述語で決まる分類と、葉を持つ名前空間。counter が、この分類で分ける */

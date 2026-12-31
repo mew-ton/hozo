@@ -165,6 +165,28 @@ namespace api {
   @http.get("/count")
   export fn count(): int;
 
+  // パスの値（名前を書いたものと省いたもの。string と int）と、PUT、PATCH、DELETE
+  export model UpdateInput {
+    @http.path id: string;
+    @http.path("v") version: int;
+    @http.body item: type.Item;
+  }
+  @http.put("/items/{id}/{v}")
+  export fn update(in: UpdateInput): type.Item;
+
+  export model RenameInput {
+    @http.path id: string;
+    @http.body name: string?;
+  }
+  @http.patch("/items/{id}")
+  export fn rename(in: RenameInput);
+
+  export model RemoveInput {
+    @http.path id: string;
+  }
+  @http.delete("/items/{id}")
+  export fn remove(in: RemoveInput);
+
   // @http.* のない export の op は、経路にならない。@http.retry は読まない（印）
   export fn version(): string;
   @http.retry(3)
@@ -208,6 +230,13 @@ namespace strict {
   }
   @http.get("/plain")
   export fn plain(in: PlainInput): string;
+
+  // パスの値の制約（場所は path.<名前>）
+  export model CancelInput {
+    @http.path n: type.Page;
+  }
+  @http.delete("/orders/{n}")
+  export fn cancel(in: CancelInput);
 
   // 入力のない経路は、確かめるものがない
   @http.get("/now")

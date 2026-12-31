@@ -79,7 +79,13 @@ type httpRequest struct {
 	helperRequestItems = helper{imports: []string{"encoding/json"}, text: `	items map[string]json.RawMessage // 本文のオブジェクト。body が、初めて呼ばれたときに読む
 `}
 	helperRequestTail = helper{text: "}\n\n"}
-	helperHeader      = helper{text: `// header は、ヘッダ name の値を dst（フィールドへのポインタ）に読む（@http.header）。空の値は、ないものと読む。
+	helperPath        = helper{text: `// path は、パスの値 {name} を dst（フィールドへのポインタ）に読む（@http.path）。値は、いつもある。
+func (q *httpRequest) path(name string, dst any) {
+	q.text("path", name, q.r.PathValue(name), true, dst, nil)
+}
+
+`}
+	helperHeader = helper{text: `// header は、ヘッダ name の値を dst（フィールドへのポインタ）に読む（@http.header）。空の値は、ないものと読む。
 func (q *httpRequest) header(name string, dst any, opts ...httpOption) {
 	text := q.r.Header.Get(name)
 	q.text("header", name, text, text != "", dst, opts)

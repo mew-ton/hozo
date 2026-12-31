@@ -1,0 +1,7 @@
+HTTP_REQ27	app.noInput	op app.noInput の経路のパス "/posts/{id}" の {id} に、その名前の @http.path のフィールドがない
+HTTP_REQ27	app.missing	op app.missing の経路のパス "/posts/{id}/{slug}" の {slug} に、その名前の @http.path のフィールドがない
+HTTP_REQ27	app.noField	op app.noField の経路のパス "/tags/{id}" の {id} に、その名前の @http.path のフィールドがない
+HTTP_REQ27	app.extra	op app.extra の経路のパス "/posts" に、@http.path のフィールド id の {id} がない
+HTTP_REQ27	app.renamed	op app.renamed の経路のパス "/keys/{id}" の {id} に、その名前の @http.path のフィールドがない
+HTTP_REQ27	app.renamed	op app.renamed の経路のパス "/keys/{id}" に、@http.path のフィールド id の {key} がない
+HTTP_REQ27	app.twice	op app.twice の経路のパス "/twice/{id}/{id}" に、{id} が二つある

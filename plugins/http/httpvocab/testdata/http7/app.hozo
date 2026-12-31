@@ -7,13 +7,23 @@ namespace app {
   export fn empty();
   @http.get("http://example.com/items")
   export fn absolute(): string;
-  // { か } を含む（パスの中の値）
+  // パスの中の値（当たらない）。形の読めないパスは、同じ形の経路があっても、HTTP_REQ14 には当たらない
+  export model ById { @http.path id: string; }
   @http.get("/items/{id}")
-  export fn byId(): string;
+  export fn byId(in: ById): string;
+  // { と } が、パスの中の値 {<名前>}（/ で区切った一つの部分の全体で、名前は識別子）になっていない
+  @http.get("/items/x{id}")
+  export fn partial(): string;
+  @http.get("/items/{1d}")
+  export fn badName(): string;
+  @http.get("/items/{id")
+  export fn unclosed(): string;
   @http.post("/items/}")
   export fn brace();
+  @http.get("/items/{}")
+  export fn noName(): string;
 
-  // / で始まる、決まった文字列なら、当たらない
+  // / で始まり、{ と } がパスの中の値だけなら、当たらない
   @http.get("/items")
   export fn all(): string;
   @http.get("/")

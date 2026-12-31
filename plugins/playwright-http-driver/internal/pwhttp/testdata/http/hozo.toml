@@ -1,4 +1,5 @@
 # plugins/playwright-http-driver のゴールデンの入力: 項目と全体の形の入力を持ち、値を返す一歩と、入力も値もない一歩。
+# 五つのメソッドと、パスの値（名前を書いたものと省いたもの）。
 [hozo]
 vocabularies = ["design", "http"]
 

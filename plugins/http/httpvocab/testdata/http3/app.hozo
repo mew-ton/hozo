@@ -11,6 +11,7 @@ namespace app {
     @http.header("X-All") @http.query @http.body all: string?;
     @http.headerObj @http.queryObj twice: Paging;
     @http.query @http.queryObj mixed: Paging;
+    @http.path @http.query twoWays: string;
     // ちょうど一つなら、当たらない
     @http.query ok: string?;
   }

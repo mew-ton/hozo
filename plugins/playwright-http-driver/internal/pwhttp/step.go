@@ -6,9 +6,11 @@ import (
 )
 
 // methods は、経路のデコレータと、その HTTP のメソッド。
-var methods = []struct{ decorator, method string }{{httpGet, "GET"}, {httpPost, "POST"}}
+var methods = []struct{ decorator, method string }{
+	{httpGet, "GET"}, {httpPost, "POST"}, {httpPut, "PUT"}, {httpPatch, "PATCH"}, {httpDelete, "DELETE"},
+}
 
-// step は、@http.get か @http.post を持つ op の一歩（PLAYWRIGHTHTTP_REQ2）。持たなければ false。
+// step は、経路のデコレータを持つ op の一歩（PLAYWRIGHTHTTP_REQ2）。持たなければ false。
 func (g *generator) step(op *ir.Op) (step, bool) {
 	s := step{op: op.Name, namespace: namespaceOf(op.Name), body: "undefined"}
 	for _, m := range methods {
@@ -54,6 +56,8 @@ func (g *generator) inputs(s *step, p ir.OpParam) {
 	for _, f := range model.Fields {
 		value := "$j[" + jsString(f.Name) + "]"
 		switch {
+		case has(f.Decorators, httpPath):
+			s.values = append(s.values, jsString(nameOf(applications(f.Decorators, httpPath)[0], f.Name))+": "+value)
 		case has(f.Decorators, httpQuery):
 			s.query = append(s.query, jsString(nameOf(applications(f.Decorators, httpQuery)[0], f.Name))+": "+value)
 		case has(f.Decorators, httpHeader):

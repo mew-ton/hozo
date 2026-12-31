@@ -187,11 +187,13 @@ func (f *file) literal(lit ir.Literal) string {
 
 // helpers は使用されたランタイム補助を固定順で出力する（GOHTTP_REQ2）。
 func (f *file) helpers(routes []route) string {
-	var input, header, query, body, headerObj, queryObj, bodyObj bool
+	var input, path, header, query, body, headerObj, queryObj, bodyObj bool
 	for i := range routes {
 		input = input || routes[i].model != nil
 		for _, x := range routes[i].inputs {
 			switch x.decorator {
+			case httpPath:
+				path = true
 			case httpHeader:
 				header = true
 			case httpQuery:
@@ -209,7 +211,7 @@ func (f *file) helpers(routes []route) string {
 	}
 	// 全体形は内部で項目形メソッドを使って各フィールドを読む
 	header, query = header || headerObj, query || queryObj
-	text := header || query
+	text := path || header || query
 	missing := text || body
 	validate := f.g.opts.Validate && input
 	statuses := f.g.statuses(routes)
@@ -235,6 +237,7 @@ func (f *file) helpers(routes []route) string {
 	add(input, helperRequestHead)
 	add(body, helperRequestItems)
 	add(input, helperRequestTail)
+	add(path, helperPath)
 	add(header, helperHeader)
 	add(query, helperQuery)
 	add(body, helperBody)

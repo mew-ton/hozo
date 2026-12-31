@@ -17,6 +17,10 @@ const Namespace = "http"
 const (
 	Get       = "http.get"
 	Post      = "http.post"
+	Put       = "http.put"
+	Patch     = "http.patch"
+	Delete    = "http.delete"
+	PathField = "http.path"
 	Header    = "http.header"
 	Query     = "http.query"
 	Body      = "http.body"
@@ -30,15 +34,15 @@ const (
 	BadRequestAs = "http.badRequest"
 )
 
-// 診断コード（HTTP_REQ7〜HTTP_REQ26）。
+// 診断コード（HTTP_REQ7〜HTTP_REQ27）。
 const (
-	CodeExport     = "HTTP_REQ7"  // @http.get / @http.post の付いた op に export がない
+	CodeExport     = "HTTP_REQ7"  // 経路のデコレータの付いた op に export がない
 	CodeParams     = "HTTP_REQ8"  // 経路の op の引数が、0 個でも、フィールドを持つ model 一つでもない
-	CodePlace      = "HTTP_REQ9"  // 入力の model のフィールドが、場所の六つのデコレータのどれも持たない、または二つ以上持つ
-	CodeFieldType  = "HTTP_REQ10" // ヘッダかクエリから読むフィールド（全体の形なら、その model のフィールド）の型が受け付けられない
+	CodePlace      = "HTTP_REQ9"  // 入力の model のフィールドが、場所の七つのデコレータのどれも持たない、または二つ以上持つ
+	CodeFieldType  = "HTTP_REQ10" // パスかヘッダかクエリから読むフィールド（全体の形なら、その model のフィールド）の型が受け付けられない
 	CodeJSON       = "HTTP_REQ11" // 本文、結果、@http.status を持つ例外の引数の型に、通信に出せない union がある
-	CodeGetBody    = "HTTP_REQ12" // @http.get の op の入力が、本文のデコレータ（@http.body、@http.bodyObj）のフィールドを持つ
-	CodePath       = "HTTP_REQ13" // パスが / で始まらない、または { か } を含む
+	CodeGetBody    = "HTTP_REQ12" // @http.get か @http.delete の op の入力が、本文のデコレータ（@http.body、@http.bodyObj）のフィールドを持つ
+	CodePath       = "HTTP_REQ13" // パスが / で始まらない、または { か } がパスの中の値 {<名前>} になっていない
 	CodeDuplicate  = "HTTP_REQ14" // 一つの名前空間の中に、同じメソッドとパスの経路が二つある
 	CodeWholeType  = "HTTP_REQ15" // 全体の形を付けたフィールドの型が、フィールドを持つ model でない
 	CodeWholeMix   = "HTTP_REQ16" // 一つの場所に、全体の形が二つ以上ある、または、全体の形と項目の形の両方がある
@@ -52,6 +56,7 @@ const (
 	CodeBadStatus  = "HTTP_REQ24" // @http.badRequest のステータスが、400 から 499 までにない
 	CodeTemplate   = "HTTP_REQ25" // @http.badRequest の文言の中の {<名前>} が、例外の、型が string の引数を指していない（括弧の閉じ忘れを含む）
 	CodeResult     = "HTTP_REQ26" // 経路の op の結果の型が、JSON にできない
+	CodePathParam  = "HTTP_REQ27" // パスの中の値と、@http.path のフィールドが、一対一でない
 )
 
 // Place は入力フィールドを読む HTTP リクエスト上の場所。
@@ -61,21 +66,23 @@ const (
 	InHeader Place = iota + 1
 	InQuery
 	InBody
+	InPath
 )
 
 // Word は違反 path の先頭に使う通信上の場所名（HTTP_REQ6）。
 func (p Place) Word() string {
-	return [...]string{"", "header", "query", "body"}[p]
+	return [...]string{"", "header", "query", "body", "path"}[p]
 }
 
 func (p Place) label() string {
-	return [...]string{"", "ヘッダ", "クエリ", "本文"}[p]
+	return [...]string{"", "ヘッダ", "クエリ", "本文", "パス"}[p]
 }
 
 var readers = map[string]struct {
 	place Place
 	whole bool
 }{
+	PathField: {InPath, false},
 	Header:    {InHeader, false},
 	Query:     {InQuery, false},
 	Body:      {InBody, false},

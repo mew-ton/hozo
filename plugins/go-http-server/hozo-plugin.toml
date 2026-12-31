@@ -10,7 +10,8 @@ language = "go"
 requires = ["go", "go-valid", "http"]
 # http.retry（印のみ）と http.badRequest（未対応）は解釈対象外
 interprets = [
-  "http.get", "http.post", "http.status", "http.header",
-  "http.query", "http.body", "http.headerObj", "http.queryObj",
-  "http.bodyObj", "http.required", "http.default",
+  "http.get", "http.post", "http.put", "http.patch", "http.delete",
+  "http.status", "http.path", "http.header", "http.query", "http.body",
+  "http.headerObj", "http.queryObj", "http.bodyObj", "http.required",
+  "http.default",
 ]

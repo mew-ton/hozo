@@ -40,7 +40,7 @@ var publicNames = map[string]string{handlerName: "関数", optionName: "型", in
 
 const (
 	httpGet       = httpvocab.Get
-	httpPost      = httpvocab.Post
+	httpPath      = httpvocab.PathField
 	httpHeader    = httpvocab.Header
 	httpQuery     = httpvocab.Query
 	httpBody      = httpvocab.Body
@@ -113,7 +113,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	}
 	if len(routes) == 0 {
 		return &Output{Warnings: []plugin.Warning{{Code: ir.Opt(codeHTTPNoRoutes), At: ir.Opt(view.Viewer),
-			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s か @%s の付いた op がないので、%s を出さない", view.Viewer, httpGet, httpPost, FileName)}}}, nil
+			Message: fmt.Sprintf("名前空間 %s の単位の対象に経路のデコレータ（@%s ほか）の付いた op がないので、%s を出さない", view.Viewer, httpGet, FileName)}}}, nil
 	}
 	if g.layout == nil {
 		return &Output{}, nil

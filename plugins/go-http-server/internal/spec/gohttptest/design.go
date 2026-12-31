@@ -34,7 +34,7 @@ type Requirements interface {
 	//		return func(o *httpOptions) { o.internal = f }
 	//	}
 	//
-	// // NewHandler は ops を net/http のハンドラにする。@http.get / @http.post の付いた op ごとに経路を一つ持つ。
+	// // NewHandler は ops を net/http のハンドラにする。経路のデコレータ（@http.get ほか）の付いた op ごとに経路を一つ持つ。
 	// // 入力を読んだ後、op を呼ぶ前に、入力の制約を確かめる（単位のオプション validate = true）。
 	// //
 	// //	GET /orders   server.getOrders
@@ -73,7 +73,7 @@ type Requirements interface {
 	// - **設定は、ハンドラの中にしかない情報を、外に渡す口だけ**（決定 GOHTTP_ADR1）: 今は `WithInternalError` 一つ（500 にしたエラー。応答では、中身を出さないので、ハンドラの外からは見えない）。ログの形、メトリクス、認証、ミドルウェアの順は、`net/http` の組み合わせ（`NewHandler` の戻り値を `http.Handler` で包む）で、使う側が決める: 生成するコードは、そのための仕組み（ロガー、ミドルウェアの鎖）を持たない。
 	// - `NewHandler` は、`mux` を `http.MaxBytesHandler(mux, <maxBodyBytes>)` で包んで返す。数は、オプションの値を 10 進で書く。request body を読む経路がなくても、いつも包む（上限は、サーバーの決まりで、経路の形によらない）。
 	// - コメントの二行目は、`validate = true` のときだけ。経路の一覧は、`<メソッド> <パス>` を、いちばん長いものに合わせて空白で埋め、二つの空白の後に op の FQN。
-	// - 経路ごとに、`// <op の FQN>` のコメントと、`mux.HandleFunc("<メソッド> <パス>", …)`。メソッドは `@http.get` なら `GET`、`@http.post` なら `POST`。経路の間は一行空ける。`/` で終わるパス（`/` そのものを含む）は、`http.ServeMux` のパターンではその下のすべてのパスに合ってしまうので、パターンの末尾に `{$}` を足して、そのパスだけに合わせる（`"GET /{$}"`。コメントの経路の一覧には、仕様のパスのまま書く）。
+	// - 経路ごとに、`// <op の FQN>` のコメントと、`mux.HandleFunc("<メソッド> <パス>", …)`。メソッドは `@http.get` なら `GET`、`@http.post` なら `POST`（`put`、`patch`、`delete` も同じ）。パスの中の値 `{<名前>}` は、そのまま `http.ServeMux` のパターンのワイルドカードになる。経路の間は一行空ける。`/` で終わるパス（`/` そのものを含む）は、`http.ServeMux` のパターンではその下のすべてのパスに合ってしまうので、パターンの末尾に `{$}` を足して、そのパスだけに合わせる（`"GET /{$}"`。コメントの経路の一覧には、仕様のパスのまま書く）。
 	// - op には `r.Context()` を渡す（op のメソッドは、どれも `ctx` を取り、`error` を返す。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`（op の形））。
 	// - `NewHandler` とハンドラの中の局所の名前（`ops`、`opts`、`o`、`mux`、`w`、`r`、`in`、`req`、`out`、`err`）が、このファイルが import するパッケージの名前（型と例外の名前空間のパッケージ）と当たれば、局所の名前の方の末尾に `_` を足す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3` の「局所の名前」と同じ扱い）。
 	//
@@ -91,6 +91,7 @@ type Requirements interface {
 	//
 	// | デコレータ | Go |
 	// |---|---|
+	// | `@http.path` | `req.path("<名前>", &in.<F>)` |
 	// | `@http.header` | `req.header("<名前>", &in.<F>)` |
 	// | `@http.query` | `req.query("<名前>", &in.<F>)` |
 	// | `@http.body` | `req.body("<名前>", &in.<F>)` |
@@ -111,24 +112,25 @@ type Requirements interface {
 	//
 	// 読み方は、補助 `httpRequest` が、実行時に、読む先の Go の型を見て決める（`reflect`）:
 	//
-	// - **ヘッダとクエリの項目**（文字列一つを読む）: 読む先がポインタ（省略可能）なら、値を置く先を作ってから読む。文字列はそのまま、整数は `strconv.ParseInt(v, 10, 64)`、小数は `strconv.ParseFloat(v, 64)` で、有限の値だけ（`NaN`、`Inf`、`-Infinity` など、`ParseFloat` が読む、有限でない値は、読めない値。plugins/http/spec/http.hozo の Wire.HTTP_REQ1（request））、真偽値は `strconv.ParseBool(v)`。読めなければ、文言 `<場所> <名前>: invalid <int / float / boolean>`（`query page: invalid int`）。クエリの同じ名前が二度あれば、最初の値。ヘッダの値は、そのまま読む（`Bearer ` などの前置きを外さない）。空の文字列のヘッダは、ないものと読む。
+	// - **パスとヘッダとクエリの項目**（文字列一つを読む）: パスの値は `r.PathValue("<名前>")`（`http.ServeMux` が、URL のエンコードを外した値）で、いつもある。 読む先がポインタ（省略可能）なら、値を置く先を作ってから読む。文字列はそのまま、整数は `strconv.ParseInt(v, 10, 64)`、小数は `strconv.ParseFloat(v, 64)` で、有限の値だけ（`NaN`、`Inf`、`-Infinity` など、`ParseFloat` が読む、有限でない値は、読めない値。plugins/http/spec/http.hozo の Wire.HTTP_REQ1（request））、真偽値は `strconv.ParseBool(v)`。読めなければ、文言 `<場所> <名前>: invalid <int / float / boolean>`（`query page: invalid int`）。クエリの同じ名前が二度あれば、最初の値。ヘッダの値は、そのまま読む（`Bearer ` などの前置きを外さない）。空の文字列のヘッダは、ないものと読む。
 	// - **項目がないとき**（ヘッダ、クエリ、本文の項目のどれも同じ）: 行に `httpRequired` があれば、読めない request で、文言 `<場所> <名前>: missing`（`header Authorization: missing`、`body lines: missing`）。`httpDefault(v)` があれば、読む先を v にする（`reflect` で、読む先の型に変える）。どちらもなければ、読む先に何も書かない（1 で置いた零値のまま）。読む先の型は、見ない。
 	// - **本文の項目**（`req.body`）: 本文は JSON のオブジェクトで、初めて呼ばれたときに一度だけ読む。一番外のオブジェクトは、`encoding/json` で、キーから値の JSON への表（`map[string]json.RawMessage`）に読む（同じキーが二度あれば、後の値。ベース `go` の読み方と同じ。plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「何で読むか」）。キーの値を、`runtime.UnmarshalJSON`（「補助」の「値の JSON の読み書き」）で読む先に読む。キーがないか、値が `null` なら、項目がない（上。plugins/http/spec/http.hozo の Wire.HTTP_REQ1（request））。本文が JSON のオブジェクトとして読めない（空の本文、配列、本文の全体が `null` のときを含む）、キーの値が、読む先の型に読めない（どの JSON が読めないかは、`plugins/language/spec/language.hozo` の `Base.JSON`）ときは、文言 `body: invalid JSON`。
 	// - **本文の全体**（`req.bodyObj`）: 本文を、`runtime.UnmarshalJSON`（「補助」の「値の JSON の読み書き」）で、読む先の model に読む。読めなければ `body: invalid JSON`。どの JSON が読めないか（知らないキー、省略可能でないフィールドのキーがないとき、省略可能なフィールドのキーがないとき）のオーナーは、`plugins/language/spec/language.hozo` の `Base.JSON`。
 	// - **ヘッダとクエリの全体**（`req.headerObj`、`req.queryObj`）: 読む先の model（Go の構造体）のフィールドごとに、その `json` タグの名前（仕様のフィールドの名前。ベースが付ける）の項目を、項目の形と同じに読む。その項目には、`httpRequired` も `httpDefault` も渡らないので、なければ、零値のまま（付けた仕様は、plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ17（`@http.required` と `@http.default` は、項目の形を持つフィールドにだけ付ける）が拒否する）。
 	// - **request body の上限**: 本文は、`NewHandler` が包んだ `http.MaxBytesHandler` を通して読む。読む途中で上限を超えたら（`*http.MaxBytesError`）、読めない request で、文言 `body: too large`、ステータス 413（ほかの読めない request は 400）。`req.body` と `req.bodyObj` は、本文を、同じ補助 `read` で読む。
-	// - 場所（`httpPlace` の二つ目と、違反の `path` の先頭）は、項目の形が `header.<名前>`、`query.<名前>`、`body.<名前>`、全体の形が `header`、`query`、`body`。
+	// - 場所（`httpPlace` の二つ目と、違反の `path` の先頭）は、項目の形が `path.<名前>`、`header.<名前>`、`query.<名前>`、`body.<名前>`、全体の形が `header`、`query`、`body`。
 	//
 	// ### 補助
 	//
-	// `http.go` の、`NewHandler` の後ろに、使うものだけを、この順で出す。中身は、サンプルの `gen/go/server/http.go` の通り。
+	// `http.go` の、`NewHandler` の後ろに、使うものだけを、この順で出す。中身は、サンプルの `gen/go/server/http.go` の通り（サンプルが使わない
+	// `httpRequest` のメソッド `path` は、期待出力 `plugins/go-http-server/internal/gohttp/testdata/routes` の通り）。
 	//
 	// | 名前 | 中身 |
 	// |---|---|
 	// | `httpErrorBody`、`httpBadRequest`、`httpViolation` | 失敗の応答の本文の形（plugins/http/spec/http.hozo の分類 http.contracts.Wire） |
 	// | `httpPlace` | 入力の model のフィールドと、通信の上の場所の組 |
 	// | `httpOption`、`httpRequired`、`httpDefault(v any) httpOption` | 項目がないときの扱い（`httpOption`）と、それを作る二つ: `@http.required` の `httpRequired` と、`@http.default(v)` の `httpDefault(v)`。`missing` を出すときに、三つとも出す |
-	// | `httpRequest` | request 一つを、入力のフィールドに読む。読めなかった最初の理由を持ち、その後は何も読まない。フィールド `status` は、読めなかったときのステータス（0 なら 400）で、`read` だけが 413 を入れる。メソッドは、使うものだけを、`header`、`query`、`body`、`headerObj`、`queryObj`、`bodyObj`、`read`（本文の全体を読む。`body` か `bodyObj` を出すとき）、`missing`（項目がないときの扱い。ヘッダ、クエリ、本文の項目の、どの読み方も使う）、`text`（ヘッダとクエリの値を読む共通の中身）、`ok` の順。項目の形のメソッドは `header(name string, dst any, opts ...httpOption)`（`query`、`body` も同じ引数）で、`opts` を見るのは `missing` だけ |
+	// | `httpRequest` | request 一つを、入力のフィールドに読む。読めなかった最初の理由を持ち、その後は何も読まない。フィールド `status` は、読めなかったときのステータス（0 なら 400）で、`read` だけが 413 を入れる。メソッドは、使うものだけを、`path`、`header`、`query`、`body`、`headerObj`、`queryObj`、`bodyObj`、`read`（本文の全体を読む。`body` か `bodyObj` を出すとき）、`missing`（項目がないときの扱い。ヘッダ、クエリ、本文の項目の、どの読み方も使う）、`text`（パスとヘッダとクエリの値を読む共通の中身）、`ok` の順。項目の形のメソッドは `header(name string, dst any, opts ...httpOption)`（`query`、`body` も同じ引数。`path` は `path(name string, dst any)`）で、`opts` を見るのは `missing` だけ |
 	// | `httpValidate(w http.ResponseWriter, r *http.Request, o httpOptions, in any, places ...httpPlace) bool` | 入力の制約を確かめる（`Validate` が、違反の一覧でないエラーを返せば、`httpInternal` で 500）。`in` が `Validate() error` を持つかどうかを、実行時に見る（持たなければ、何もせず `true`）。違反があれば 400 を返して `false`。`validate = true` のときだけ出す |
 	// | `httpWriteJSON(w http.ResponseWriter, status int, v any)` | 値を JSON にして返す |
 	// | `httpWriteResult(w http.ResponseWriter, out any)` | 成功の応答。返す値があるかどうかを、実行時に見る（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）） |
@@ -197,7 +199,7 @@ type Requirements interface {
 	// - 確かめるのは、単位のオプション `validate = true` のときだけ。確かめる相手は、入力。結果は確かめない。
 	// - **入力が `Validate` を持つかどうかで、出すコードを変えない。** 入力を持つどの経路にも、同じ `httpValidate(w, r, o, in, …)` を出し、補助が、実行時に、`in` が `Validate() error` を持つかを見る（持たなければ、確かめるものがない）。
 	// - 入力の model が**別の名前空間のもの**のときの、型の定義元の単位の決まりは、`Requirement.GOHTTP_REQ12`（別の名前空間の入力の model の、型の定義元の単位は、go-valid を並べている）。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
-	// - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。plugins/language/spec/vocab.hozo「語彙のプラグインが配る語彙」）。
+	// - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（経路のデコレータの `throws` に、まだ入れていない。plugins/language/spec/vocab.hozo「語彙のプラグインが配る語彙」）。
 	// 指している設計: なし
 	GOHTTP_REQ3(t *testing.T)
 	// GOHTTP_REQ4 は、要求 hozo.gohttp.Requirement.GOHTTP_REQ4: インテグレーションテストの枠。
@@ -386,6 +388,7 @@ type Requirements interface {
 	//
 	// | デコレータ | Go |
 	// |---|---|
+	// | `@http.path` | `call.pathValue("<名前>", k.<入力>.<F>)`（`httpCall` のフィールド `path` と分ける） |
 	// | `@http.header` | `call.header("<名前>", k.<入力>.<F>)` |
 	// | `@http.query` | `call.query("<名前>", k.<入力>.<F>)` |
 	// | `@http.body` | `call.body("<名前>", k.<入力>.<F>)` |
@@ -394,24 +397,25 @@ type Requirements interface {
 	// | `@http.bodyObj` | `call.bodyObj(k.<入力>.<F>)` |
 	//
 	// - `@http.required` と `@http.default` は、行を変えない: 入力の値は、いつも、送る。値がない（省略可能なフィールドで、`nil` のポインタ）ときだけ、ヘッダ、クエリの項目、本文のキーを、送らない。省略可能でないフィールドの項目を送らない request は、`Request` で作る。
-	// - ヘッダとクエリの値の文字列は、補助 `httpText` が、実行時に、値の型で決める（文字列はそのまま、整数は 10 進、小数は `strconv.FormatFloat(v, 'g', -1, 64)`、真偽値は `true` / `false`）。クエリは、URL のエンコードをする。
+	// - パスとヘッダとクエリの値の文字列は、補助 `httpText` が、実行時に、値の型で決める（文字列はそのまま、整数は 10 進、小数は `strconv.FormatFloat(v, 'g', -1, 64)`、真偽値は `true` / `false`）。クエリは、URL のエンコードをする。パスは、`{<名前>}` を、値の文字列を `url.PathEscape` したものに替える。
 	// - 本文の項目（`@http.body`）があれば、本文は、JSON のオブジェクトで、キーは、フィールドの順。項目が一つも送られなくても、`{}` を送る。本文の全体（`@http.bodyObj`）は、その model の JSON。どちらも、`Content-Type: application/json` を付ける。値の JSON は、`encoding/json` と、ベースの型のタグが決める（「値の JSON」）。
 	// - **union か、リテラルの型のフィールドを持つ model が、通信に出る入口があるとき**（`Requirement.GOHTTP_REQ2`（出力）の「補助」の「union の読み書き」と同じ条件）は、テストのパッケージの `http.go` の補助も、本文の組み立てに、`runtime.MarshalJSON` を使う。成功の応答と、例外の値の読み取りは、いつも、`runtime.UnmarshalJSON`（同「値の JSON の読み書き」）。
-	// - 入力の値から、組み立てられない request は、ない: 入力の model のフィールドは、どれも、六つのデコレータの一つを持ち（HTTP_REQ9）、型は、その場所が受け付けるもの（HTTP_REQ10、HTTP_REQ11、HTTP_REQ15）。反した仕様は、語彙のプラグイン http が、先に断っている（要求のオーナーは plugins/http/spec/requirements.hozo の hozo.http.Requirement）。
+	// - 入力の値から、組み立てられない request は、ない: 入力の model のフィールドは、どれも、七つのデコレータの一つを持ち（HTTP_REQ9）、型は、その場所が受け付けるもの（HTTP_REQ10、HTTP_REQ11、HTTP_REQ15）。反した仕様は、語彙のプラグイン http が、先に断っている（要求のオーナーは plugins/http/spec/requirements.hozo の hozo.http.Requirement）。
 	// - 送り方は、`httptest.NewRequest` と `httptest.NewRecorder` で、`handler.ServeHTTP` を、直に呼ぶ。ネットワークは、使わない。
 	//
 	// この節の細部は、決定 GOHTTP_ADR12 が決めた。
 	//
 	// ### テストの補助
 	//
-	// テストのパッケージの `http.go` の、`RunHTTP` の後ろに、この順で出す。中身は、サンプルの `gen/go/server/servertest/http.go` の通りで、型にも、仕様にも依らない。
+	// テストのパッケージの `http.go` の、`RunHTTP` の後ろに、この順で出す。中身は、サンプルの `gen/go/server/servertest/http.go` の通り（サンプルが使わない
+	// `pathValue` は、期待出力 `plugins/go-http-server/internal/gohttp/testdata/routes` の通り）で、型にも、仕様にも依らない。
 	//
 	// | 名前 | 中身 | 出すとき |
 	// |---|---|---|
 	// | `httpCall`、`httpItem` | 送る request 一つと、本文の項目一つ | いつも |
-	// | `httpCall` のメソッド `header`、`query`、`body`、`headerObj`、`queryObj`、`bodyObj` | 「request の組み立て」の表の一行 | 使うものだけ |
+	// | `httpCall` のメソッド `pathValue`、`header`、`query`、`body`、`headerObj`、`queryObj`、`bodyObj` | 「request の組み立て」の表の一行 | 使うものだけ |
 	// | `httpCall` のメソッド `send(t, handler, edit)` | request を組み立て、`edit` を呼んでから、`handler` に送り、応答を返す | いつも |
-	// | `httpText` | ヘッダとクエリの値の文字列 | ヘッダかクエリを使うとき |
+	// | `httpText` | パスとヘッダとクエリの値の文字列 | パスかヘッダかクエリを使うとき |
 	// | `httpFields` | 全体の形の model のフィールドの一つずつを、`json` タグの名前の項目にする | `headerObj` か `queryObj` を使うとき |
 	// | `httpWantResult(t, res, dst)` | 成功の応答であることを確かめ、値を `dst` に読む（値を返さない op は `nil` を渡す） | いつも |
 	// | `httpWantBadRequest(t, res)` | op を呼ぶ前の失敗であることを確かめる | `BadRequest` のケースがあるとき |
@@ -505,7 +509,7 @@ type Requirements interface {
 	GOHTTP_REQ15(t *testing.T)
 	// GOHTTP_REQ16 は、要求 hozo.gohttp.Requirement.GOHTTP_REQ16: go-http-server を並べた単位の名前空間は、経路の op を持つ。
 	//
-	// N の単位の対象の op に、経路の op（`@http.get` か `@http.post` の付いた op。`plugins/go-http-server/spec/go-http-server.hozo`）が
+	// N の単位の対象の op に、経路の op（経路のデコレータ `@http.get` ほかの付いた op。`plugins/go-http-server/spec/go-http-server.hozo`）が
 	// 一つもない仕様は、断らずに、warning を一つ返す（ファイルは、一つも出さない）。`Requirement.GOHTTP_REQ10`（設定のキーは、`validate` と `maxBodyBytes` だけ）など、
 	// error を返すときは、出さない。ベースのオプション `module` がないときも、返す。
 	// 指している設計: hozo.gohttp.NoRoutes
@@ -522,7 +526,8 @@ type Requirements interface {
 	//
 	// | 部分 | 形 |
 	// |---|---|
-	// | メソッドとパス | `@http.get(path)` は `GET <path>`、`@http.post(path)` は `POST <path>` |
+	// | メソッドとパス | `@http.get(path)` は `GET <path>`、`@http.post(path)` は `POST <path>`（`put`、`patch`、`delete` も同じ: `PUT`、`PATCH`、`DELETE`） |
+	// | `@http.path` のフィールド | パスの `{<名前>}` を、値の文字列（クエリの行と同じ形）を URL のパスの一つの部分としてエンコードしたもの（`/` も `%2F` にする）に替える |
 	// | `@http.header` のフィールド | ヘッダ `<名前>`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |
 	// | `@http.query` のフィールド | クエリの `<名前>=<値>`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 HTTP_ADR22）、`boolean` は `true` / `false`。値がないなら、送らない |
 	// | `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `<名前>` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |
@@ -601,11 +606,11 @@ type Requirements interface {
 	//
 	// | 場合 | `message` | `violations` |
 	// |---|---|---|
-	// | request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `<場所>: <理由>` の決まった文言: `body: invalid JSON`、`query <名前>: invalid int`（`float`、`boolean`）、`<場所> <名前>: missing`（場所は `header`、`query`、`body`） | `[]` |
+	// | request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `<場所>: <理由>` の決まった文言: `body: invalid JSON`、`query <名前>: invalid int`（`float`、`boolean`。パスなら `path <名前>: invalid int`）、`<場所> <名前>: missing`（場所は `header`、`query`、`body`） | `[]` |
 	// | request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |
 	// | 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http-server` では `validate = true`: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ3） | `invalid input` | 違反の一覧。確かめた順 |
 	//
-	// - 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.<名前>`、`query.<名前>`、`body.<名前>`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。
+	// - 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `path.<名前>`、`header.<名前>`、`query.<名前>`、`body.<名前>`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。
 	// - **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http-server` は、オプション `maxBodyBytes`: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ1）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。
 	// - 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。
 	// 指している設計: なし

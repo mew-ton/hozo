@@ -19,6 +19,14 @@ namespace app {
   @http.post("/in")
   export fn take(in: In);
 
+  // パスの値は、いつもある
+  export model ById {
+    @http.path @http.required id: string;
+    @http.path @http.default("x") key: string;
+  }
+  @http.get("/in/{id}/{key}")
+  export fn byId(in: ById);
+
   // 入力の model でも、全体の形で受け取る model でもない model のフィールドは、見ない
   model Elsewhere { @http.required free: string; }
 }

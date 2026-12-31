@@ -48,6 +48,9 @@ type apiLeaves struct {
 	replace api.ReplaceInput
 	list    api.ListInput
 	put     api.PutInput
+	update  api.UpdateInput
+	rename  api.RenameInput
+	remove  api.RemoveInput
 	items   []pkgtype.Item
 	first   *pkgtype.Item
 	counts  api.Counts
@@ -105,6 +108,22 @@ func (l *apiLeaves) Count(ctx context.Context) (int64, error) {
 	l.called(ctx, "count")
 	return 0, l.err
 }
+func (l *apiLeaves) Update(ctx context.Context, in api.UpdateInput) (pkgtype.Item, error) {
+	l.called(ctx, "update")
+	l.update = in
+	return in.Item, l.err
+}
+func (l *apiLeaves) Rename(ctx context.Context, in api.RenameInput) error {
+	l.called(ctx, "rename")
+	l.rename = in
+	return l.err
+}
+func (l *apiLeaves) Remove(ctx context.Context, in api.RemoveInput) error {
+	l.called(ctx, "remove")
+	l.remove = in
+	return l.err
+}
+
 func (l *apiLeaves) Version(context.Context) (string, error)          { return "1", nil }
 func (l *apiLeaves) Flaky(ctx context.Context) (string, error)        { return "", nil }
 func (l *apiLeaves) Helper(_ context.Context, n int64) (int64, error) { return n, nil }
@@ -209,6 +228,28 @@ func TestRouting(t *testing.T) {
 	expectJSON(t, call(t, root, "GET", "/", ""), 200, `"root"`)
 	if got := call(t, root, "GET", "/anything", ""); got.status != 404 {
 		t.Errorf("GET /anything = %d, want 404", got.status)
+	}
+}
+
+// パスの値（@http.path）と、PUT・PATCH・DELETE: パスの、/ で区切った一つの部分を、エスケープを解いて、フィールドの型で読む。
+func TestPathValues(t *testing.T) {
+	leaves, h := newAPI()
+	expectJSON(t, call(t, h, "PUT", "/items/a%2Fb/3", `{"item":{"name":"pen","quantity":1,"tags":[]}}`), 200, `{"name":"pen","quantity":1,"tags":[]}`)
+	if want := (api.UpdateInput{Id: "a/b", Version: 3, Item: pkgtype.Item{Name: "pen", Quantity: 1, Tags: []string{}}}); !reflect.DeepEqual(leaves.update, want) {
+		t.Errorf("入力 = %+v, want %+v", leaves.update, want)
+	}
+	expectEmpty(t, call(t, h, "PATCH", "/items/x", `{"name":"n"}`))
+	if want := (api.RenameInput{Id: "x", Name: ptr("n")}); !reflect.DeepEqual(leaves.rename, want) {
+		t.Errorf("入力 = %+v, want %+v", leaves.rename, want)
+	}
+	expectEmpty(t, call(t, h, "DELETE", "/items/y", ""))
+	if want := (api.RemoveInput{Id: "y"}); leaves.remove != want {
+		t.Errorf("入力 = %+v, want %+v", leaves.remove, want)
+	}
+	// フィールドの型に読めない値は、読めない要求
+	expectJSON(t, call(t, h, "PUT", "/items/a/x", `{"item":{"name":"pen","quantity":1,"tags":[]}}`), 400, badRequest("path v: invalid int"))
+	if want := []string{"update", "rename", "remove"}; !reflect.DeepEqual(leaves.calls, want) {
+		t.Errorf("呼ばれた op = %v, want %v", leaves.calls, want)
 	}
 }
 
@@ -563,10 +604,11 @@ func TestBadRequestShape(t *testing.T) {
 
 // strictLeaves は strict の葉の op。
 type strictLeaves struct {
-	calls []string
-	order strict.OrderInput
-	edit  strict.EditInput
-	bulk  strict.BulkInput
+	calls  []string
+	order  strict.OrderInput
+	edit   strict.EditInput
+	bulk   strict.BulkInput
+	cancel strict.CancelInput
 }
 
 func (l *strictLeaves) Order(ctx context.Context, in strict.OrderInput) (int64, error) {
@@ -617,6 +659,8 @@ func TestValidate(t *testing.T) {
 	expectJSON(t, call(t, h, "POST", "/orders", `{}`), 400, badRequest("body lines: missing"))
 	// どちらもない項目（item）がなければ、零値のまま確かめる: 零値が制約に合わなければ、違反
 	expectJSON(t, call(t, h, "POST", "/edit", `{}`), 400, invalid("body.item.name", "length", "body.item.quantity", "min"))
+	// パスの値の場所は path.<名前>
+	expectJSON(t, call(t, h, "DELETE", "/orders/0", ""), 400, invalid("path.n", "min"))
 	if len(leaves.calls) != 0 {
 		t.Fatalf("制約に合わない入力か、読めない要求で、op が呼ばれた: %v", leaves.calls)
 	}
@@ -637,6 +681,11 @@ func TestValidate(t *testing.T) {
 	if want := []string{"order", "edit", "bulk", "plain", "now"}; !reflect.DeepEqual(leaves.calls, want) {
 		t.Errorf("呼ばれた op = %v, want %v", leaves.calls, want)
 	}
+}
+
+func (l *strictLeaves) Cancel(ctx context.Context, in strict.CancelInput) error {
+	l.calls, l.cancel = append(l.calls, "cancel"), in
+	return nil
 }
 
 // bareLeaves は bare の葉の op。

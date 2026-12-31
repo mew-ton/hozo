@@ -35,7 +35,7 @@ func httpCaseResults(t *testing.T) {
 		content, name string
 		want          string
 	}{
-		{routes["gen/api/apitest/http.go"], "HTTPCases", "Health Create Search First Replace ListAll Put Reset Ping Count"},
+		{routes["gen/api/apitest/http.go"], "HTTPCases", "Health Create Search First Replace ListAll Put Reset Ping Count Update Rename Remove"},
 		// 入力がない: 正常だけ
 		{routes["gen/api/apitest/http.go"], "HealthHTTPCases", "OK"},
 		// 本文の項目と、@http.required。@http.status を持つ例外
@@ -50,6 +50,8 @@ func httpCaseResults(t *testing.T) {
 		// 本文の全体の形
 		{routes["gen/api/apitest/http.go"], "PutHTTPCases", "OK BadRequest"},
 		{routes["gen/api/apitest/http.go"], "PingHTTPCases", "OK"},
+		// string のパスの値だけ: op を呼ぶ前の失敗は、数えない（パスの値は、いつもある）
+		{routes["gen/api/apitest/http.go"], "RemoveHTTPCases", "OK"},
 		// validate = true でも、@http.required のないクエリだけの入力は、数えない（型と制約は、見ない）
 		{routes["gen/strict/stricttest/http.go"], "PlainHTTPCases", "OK"},
 		{routes["gen/strict/stricttest/http.go"], "EditHTTPCases", "OK BadRequest"},
@@ -164,11 +166,11 @@ func httpCaseHelpers(t *testing.T) {
 		where, content string
 		want           []string
 	}{
-		// 六つのデコレータと、四つの結果の種類を、すべて使う
-		{"routes の apitest", routes["gen/api/apitest/http.go"], []string{"httpCall", "httpItem", ".header", ".query", ".body", ".headerObj", ".queryObj", ".bodyObj", ".send",
+		// 七つのデコレータと、四つの結果の種類を、すべて使う
+		{"routes の apitest", routes["gen/api/apitest/http.go"], []string{"httpCall", "httpItem", ".pathValue", ".header", ".query", ".body", ".headerObj", ".queryObj", ".bodyObj", ".send",
 			"httpText", "httpFields", "httpWantResult", "httpWantBadRequest", "httpWantThrown", "httpWantInternal", "httpWantFailure", "httpWantJSON"}},
 		// @http.headerObj を使わない。例外がない。全体の形（@http.queryObj）は、項目の形のメソッド（query）で、項目を一つずつ足す
-		{"routes の stricttest", routes["gen/strict/stricttest/http.go"], []string{"httpCall", "httpItem", ".header", ".query", ".body", ".queryObj", ".bodyObj", ".send",
+		{"routes の stricttest", routes["gen/strict/stricttest/http.go"], []string{"httpCall", "httpItem", ".pathValue", ".header", ".query", ".body", ".queryObj", ".bodyObj", ".send",
 			"httpText", "httpFields", "httpWantResult", "httpWantBadRequest", "httpWantFailure", "httpWantJSON"}},
 		// 入力がなく、@http.status を持つ例外もない
 		{"routes の baretest", routes["gen/bare/baretest/http.go"], []string{"httpCall", "httpItem", ".send", "httpWantResult", "httpWantInternal", "httpWantFailure", "httpWantJSON"}},
