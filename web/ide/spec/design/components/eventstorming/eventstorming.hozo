@@ -1,52 +1,31 @@
-// イベントストーミング図用の UI コンポーネント（Molecules：`canvas.IconNode`・`canvas.BoundaryFrame`・`canvas.Connector`・`canvas.ReferenceDropTarget` と個別アイコンを `uses` して構成。決定 DESIGN_ADR31・WEBIDE_ADR2・WEBIDE_ADR25・WEBIDE_ADR32・WEBIDE_ADR33）。
-// フルデザインレベル 9 要素（ドメインイベント・ホットスポット・タイマー・コマンド・アクター小付箋・リードモデル・ポリシー・外部システム・集約）を、段階の `state`（モード）で縛らず常に自由に編集・追記・再利用できる構成とする。
+// イベントストーミング図用の UI コンポーネント（Molecules：`canvas.IconNode`・`canvas.NamespaceFrame`・`canvas.Connector`・`canvas.ReferenceDropTarget` と個別アイコンを `uses` して構成。決定 DESIGN_ADR31・WEBIDE_ADR2・WEBIDE_ADR25・WEBIDE_ADR32・WEBIDE_ADR33）。
+// 段階の `state`（モード）で縛らず常に自由に編集・追記・再利用でき、集約／境界づけられたコンテキストの囲み枠には専用枠を増やさず既存の `canvas.NamespaceFrame` をそのまま用いる。
 // 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
 
-/** イベントストーミング図（フルデザインレベル 9 要素）用の作図コンポーネント */
+/** イベントストーミング図用の作図コンポーネント */
 namespace hozo.ide.components.eventstorming {
   /**
-   * イベントストーミング付箋ノード基底（DomainEvent / Command / Policy / ReadModel / Hotspot / ExternalSystem および自由メモ）。
-   * 本家イベントストーミングの空間文法とセマンティックズーム（`CanvasZoomDetailRule`）に連動し、
-   * 拡大倍率（`DetailedExpanded`）では付箋メタファーとして本文・属性を直接編集でき（俯瞰でも逆スケールでアイコン＋名前を明瞭保持）、
-   * 俯瞰倍率（`IconAndLabelOnly`）では付箋アウトラインを極薄破線化してアイコン＋名前＋左→右の因果線のみを示す。
-   * 3 レンズ（作図最適／Hozo／ハーネス）で記号・言語実体（`fn`・`read fn`・`classify`/`effect`・`@`・注記）・建築トラスへ同型切替する。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.ResizeController, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ReadIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.ClassifyIcon, hozo.ide.components.icons.ExceptionIcon, hozo.ide.components.icons.SketchIcon])`（未決: #396）
+   * イベントストーミング付箋ノード基底（DomainEvent / Command / Policy / ReadModel / ExternalSystem）。
+   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、
+   * 拡大倍率（`DetailedExpanded`）では付箋メタファーとしてアイコン＋要素名・属性を編集でき、
+   * 俯瞰倍率（`IconAndLabelOnly`）では全図共通ルールに従い、極薄破線化した付箋の中心にアイコンのみ＋付箋直下にラベルを配置する。
+   * アクターは他作図（ユースケース図・C4 等）と同一の `canvas.IconNode`（人アイコン＋直下ラベル）を共通利用し、右ウィングの配置ボタンは無彩色統一（ドメインイベント／コマンド／ポリシー／リードモデル／アクター／外部システム）とする。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.ResizeController, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ReadIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.ClassifyIcon, hozo.ide.components.icons.HumanIcon, hozo.ide.components.icons.DecoratorIcon, hozo.ide.components.icons.SketchIcon])`（未決: #396）
    */
   @ui.component
   export ambient StickyNote: ui.Semantic;
 
   /**
-   * アクター小付箋（コマンド付箋の左下にスナップ重ねして実行主体 `@prd.actor.*` を示す小型付箋）。
-   * 合成構成: `@ui.component(uses: [StickyNote, hozo.ide.components.icons.HumanIcon, hozo.ide.components.icons.BotIcon, hozo.ide.components.icons.AiIcon, hozo.ide.components.icons.DecoratorIcon])`（未決: #396）
-   */
-  @ui.component
-  export ambient ActorMiniSticky: ui.Semantic;
-
-  /**
-   * ホットスポット付箋（対象ドメインイベントの doc コメントタグ `@eventstorming.hotspot` と正本同期する疑問・未解決論点メモ。診断エラーの朱赤とは分離した琥珀 `warning`＋`?` 表記で対象イベント付箋の右上にスナップ重ねし、解決時はコメントを削除・ADR 昇格できる）。
+   * ホットスポットコメント（対象ドメインイベントの doc コメントタグ `@eventstorming.hotspot` と正本同期する疑問・未解決論点メモ。診断エラーの朱赤とは分離した琥珀 `warning`＋`?` で対象イベント脇へ添え、解決時はコメントを削除・ADR 昇格できる）。
    * 合成構成: `@ui.component(uses: [StickyNote])`（未決: #396）
    */
   @ui.component
   export ambient HotspotSticky: ui.Semantic;
 
   /**
-   * タイマー／タイムアウト記号（待ち状態のまま時間経過でドメインイベントを起こすトリガー）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode])`（未決: #396）
-   */
-  @ui.component
-  export ambient TimeoutMarker: ui.Semantic;
-
-  /**
-   * 集約（Aggregate）ブロック（コマンドとドメインイベントの塊を背後・上部から抱き込み、整合性・不変条件を守る `state` 単位を表す）。
-   * イベントストーミング図を作図している親名前空間配下でまず `AggregateFrame` ブロックを用意していき、まとまった集約ごとに親名前空間配下へネストした子名前空間を作ってそこへ移動する（コマンド `fn` はユースケース図の `Usecase` と正本共有・相互リンク可：決定 WEBIDE_ADR32・WEBIDE_ADR33）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.icons.StateIcon])`（未決: #396）
-   */
-  @ui.component
-  export ambient AggregateFrame: ui.Semantic;
-
-  /**
    * イベントストーミング上の左→右の因果・参照・仮順序接続線。
-   * 始端 × 終端の要素種別から `EventStormingEdgeKind` で線種・スタイルを自動判別する（確定因果＝実線、情報参照・外部連携＝破線、発散時の `Event → Event`＝琥珀点線、ポリシー省略 `Event → Command`＝琥珀破線、ホットスポット注記＝極細点線：決定 WEBIDE_ADR33）。
+   * 始端 × 終端の要素種別から `EventStormingEdgeKind` で線種・スタイルを自動判別する（確定因果＝実線、情報参照・外部連携＝破線、発散時の `Event → Event`＝琥珀点線、ポリシー省略 `Event → Command`＝琥珀破線）。
+   * 俯瞰時は全作図共通で図形外縁ではなく中心アイコンへ直接接続する（決定 WEBIDE_ADR33）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
    */
   @ui.component

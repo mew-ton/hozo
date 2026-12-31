@@ -93,7 +93,7 @@ namespace hozo.ide.components.layout {
   export ambient WorkspaceRail: ui.Semantic;
 
   /**
-   * 左端 `WorkspaceRail` の右隣へスライド展開するフルハイト左サイドドロワー（角丸なし・外枠は右端境界線のみ）。
+   * 左端 `WorkspaceRail` の右隣へスライド展開するフルハイト左サイドドロワー（画面下端までいっぱいに伸ばし、`WorkspaceRail` と同一レイヤーで `FloatingWindow`〔ミニマップ等〕より手前に展開する）。
    * ヘッダは **純粋な現在のビュー名ラベル（例: `.hozo ファイル` / `名前空間 > 作図` / `名前空間 > アウトライン` / `診断`）＋閉じるボタン** のみとし（切替 UI は左端 `WorkspaceRail` に一本化）、内側スロットへ `components/panels/` 配下の角丸なしフラットビューをそのまま収める。
    * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.panels.files.FileListView, hozo.ide.components.panels.diagrams.NamespaceDiagramTreeView, hozo.ide.components.panels.outline.NamespaceOutlineView, hozo.ide.components.panels.diagnostics.DiagnosticsListView])`（未決: #396）
    */

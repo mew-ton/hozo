@@ -81,7 +81,7 @@ namespace hozo.ide.components.canvas {
   /**
    * 全作図共通の核となるアイコン配線ノード骨格（`NodeBase` ラップ）。
    * 文字を楕円や角丸四角の箱へ閉じ込める表現を廃し、統一製図アイコン（または建築トラスハーネス強度アイコン）＋その下に配置する名前ラベル・移動操作・インライン診断・コメントピンを標準とする。
-   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率ではアイコン＋名前＋配線のみ、拡大倍率では補助サブテキスト・バッジを展開する。必要時はボード座標を変えずに `FloatingWindow` として倍率非依存で手前へ浮かせられる（フロート機能）。
+   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率では **極薄化した図形の中心にアイコンのみ（中心基準逆スケール）＋図形の直下にラベル（上端中央基準逆スケール）** を置き、**俯瞰時の接続線は外縁ではなく中心のアイコンへ直接接続する**（全作図共通で崩さない）。拡大倍率では補助サブテキスト・バッジを展開し、必要時はボード座標を変えずに `FloatingWindow` として倍率非依存で手前へ浮かせられる（フロート機能）。
    * 合成構成: `@ui.component(uses: [NodeBase, MoveHandle, InlineDiagnosticCallout, hozo.ide.components.layout.CommentPin, hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
    */
   @ui.component
@@ -89,7 +89,7 @@ namespace hozo.ide.components.canvas {
 
   /**
    * `IconNode`（アイコン＋名前）を芯に、拡大倍率（`DetailedExpanded`）時のみ角丸なしの極薄製図罫線リスト（フィールド・属性・状態ケース・直和メンバー等）を展開する構造ノード骨格。
-   * 俯瞰倍率（`IconAndLabelOnly`）では元の領域を極薄アウトラインで保ったままアイコン＋名前＋配線へ収束し、情報量が多い要素はボード座標を変えずに `FloatingWindow` として倍率非依存で手前へ浮かせられる（フロート機能）。
+   * 俯瞰倍率（`IconAndLabelOnly`）では元の領域を極薄アウトラインで保ったまま、図形中心にアイコンのみ＋図形直下に名前ラベルを配置し、接続線も中心アイコンへ直接接続する。情報量が多い要素はボード座標を変えずに `FloatingWindow` として倍率非依存で手前へ浮かせられる（フロート機能）。
    * Hozo 型モデリング図（`ModelCard`・`ClassificationCard`・`ExceptionCard`・`UnionCard`）および ER 図（`EntityCard`）で共通利用する。
    * 合成構成: `@ui.component(uses: [IconNode, ResizeController])`（未決: #396）
    */
