@@ -226,25 +226,21 @@ namespace hozo.ide.core.projection {
     namespaceFqn: hozo.ide.core.types.ElementFqn;
     /** 配置しようとしている作図手法 */
     candidateMethod: hozo.ide.core.types.MethodKind;
-    /** 対象名前空間にすでにユースケース図（または操作入口）が存在するか */
-    hasUsecaseDiagram: boolean;
-    /** 対象名前空間にすでにイベントストーミング図（集約収容）が存在するか */
-    hasEventStorming: boolean;
     /** 対象名前空間に操作 `fn`（`FlowTests.Home` で業務フローと同居禁止）が存在するか */
     hasOperationFunctions: boolean;
+    /** 対象名前空間に業務フロー `@prd.business.flow`（`FlowTests.Home` で操作 `fn` と同居禁止）が存在するか */
+    hasBusinessFlows: boolean;
   }
 
   /**
-   * 同一名前空間（`NamespaceFrame`）内への作図配置可否・排他判定表（DMN 決定表：決定 WEBIDE_ADR33）。
-   * 同一 `namespace` 内で「ユースケース図 ⇄ イベントストーミング図」を排他とし、業務フロー図の操作 `ns` 内配置を拒否する。
+   * 同一名前空間（`NamespaceFrame`）内への作図配置可否判定表（DMN 決定表：決定 WEBIDE_ADR33）。
+   * ユースケース図とイベントストーミング図は `@prd.usecase.of` 付き `export fn` を共有・相互リンクできるため同居を許可し、言語規約 `FlowTests.Home` のみ厳密に検査する。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
   export classify NamespacePlacementVerdict of NamespacePlacementCheckInput {
-    /** 同一名前空間内へ配置・同居できる（型モデリング・ER・状態遷移表・DMN・ワイヤリング図・IFML 等） */
+    /** 同一名前空間内へ配置・同居できる（ユースケース図＋イベントストーミング図＋型モデリング・ER・状態遷移表・DMN・ワイヤリング図・IFML 等） */
     Allowed;
-    /** 入口パラダイム競合により配置不可（同一 `ns` 内にユースケース図とイベントストーミング図は同時存在不可） */
-    RejectedByParadigmConflict;
-    /** `FlowTests.Home` 規約により配置不可（業務フロー図は操作 `fn` の名前空間内へ置けず、専用名前空間からユースケース図を参照する） */
+    /** `FlowTests.Home` 規約により配置不可（業務フロー `@prd.business.flow` と操作 `fn` は同じ名前空間に同居できない） */
     RejectedByFlowHomeRule;
   }
 

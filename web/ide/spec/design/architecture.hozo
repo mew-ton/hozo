@@ -147,10 +147,10 @@ namespace hozo.ide.architecture {
     ReferenceDropSpecPlanning;
 
     /**
-     * 同一名前空間（`NamespaceFrame`）内への作図配置可否・排他判定（`evaluateNamespacePlacement` / `NamespacePlacementVerdict`：決定 WEBIDE_ADR33）。
+     * 同一名前空間（`NamespaceFrame`）内への作図配置可否判定（`evaluateNamespacePlacement` / `NamespacePlacementVerdict`：決定 WEBIDE_ADR33）。
      *
-     * @spec.rule 同一名前空間内では同期入口の「ユースケース図」とイベント駆動入口の「イベントストーミング図」を排他とし、集約が名前空間領域に収まる前提を守る
-     * @spec.rule 業務フロー図（`@prd.business.flow`）はユースケース図の配置を前提とし、`FlowTests.Home` に従い操作 `fn` を持つ名前空間内への配置を拒否する（よって業務フロー図とイベントストーミング図の排他も自明に成り立つ）
+     * @spec.rule ユースケース図の `fn` とイベントストーミング図のコマンド `fn` は既存の `@prd.usecase.of` 付き `export fn` を正本共有・相互リンクできるため、同一名前空間内での同居を許可する
+     * @spec.rule 業務フロー図（`@prd.business.flow`）は `FlowTests.Home` に従い操作 `fn` を持つ名前空間内への配置を拒否し、E2E テストシナリオ用の専用名前空間へ配置して他名前空間のユースケース／コマンド `fn` を参照する
      * @spec.scope 全 14 手法の作図プラグイン（`hozo.ide.core.projection`）
      */
     NamespacePlacementValidation;

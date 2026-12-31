@@ -23,7 +23,7 @@ namespace hozo.ide.components.eventstorming {
   export ambient ActorMiniSticky: ui.Semantic;
 
   /**
-   * ホットスポット付箋（設計中の疑問・未解決論点メモ。診断エラーの朱赤とは分離した琥珀 `warning`＋`?` 表記で対象付箋の右上にスナップ重ねし、解決時は解消できる）。
+   * ホットスポット付箋（対象ドメインイベントの doc コメントタグ `@eventstorming.hotspot` と正本同期する疑問・未解決論点メモ。診断エラーの朱赤とは分離した琥珀 `warning`＋`?` 表記で対象イベント付箋の右上にスナップ重ねし、解決時はコメントを削除・ADR 昇格できる）。
    * 合成構成: `@ui.component(uses: [StickyNote])`（未決: #396）
    */
   @ui.component
@@ -38,7 +38,7 @@ namespace hozo.ide.components.eventstorming {
 
   /**
    * 集約（Aggregate）ブロック（コマンドとドメインイベントの塊を背後・上部から抱き込み、整合性・不変条件を守る `state` 単位を表す）。
-   * イベントストーミング図上では名前空間枠（`NamespaceFrame`）を作らずにまず `AggregateFrame` ブロックを用意していき、最後にボード上の名前空間領域へ移動・紐づけする（移動・紐づけ時に同一名前空間内でのユースケース図との排他が検査される：決定 WEBIDE_ADR32・WEBIDE_ADR33）。
+   * イベントストーミング図を作図している親名前空間配下でまず `AggregateFrame` ブロックを用意していき、まとまった集約ごとに親名前空間配下へネストした子名前空間を作ってそこへ移動する（コマンド `fn` はユースケース図の `Usecase` と正本共有・相互リンク可：決定 WEBIDE_ADR32・WEBIDE_ADR33）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.icons.StateIcon])`（未決: #396）
    */
   @ui.component
