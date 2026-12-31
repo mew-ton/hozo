@@ -52,12 +52,12 @@ namespace hozo.playwright {
      *
      * export interface Actors {
      *   "design.Actor.Author": Actor<$sns.AccountParams>;
-     *   "design.Actor.OtherUser": Actor<undefined>;
+     *   "design.Actor.OtherUser": Actor<Record<string, never>>;
      * }
      * ```
      *
      * - `Actors` のキーは、N のフローの `@prd.by` に書いたアクターの FQN。並びは、辞書順。
-     * - `P` は、そのアクターを一つ目の引数にした `@e2e.example` を付けた model。なければ `undefined`。
+     * - `P` は、そのアクターを一つ目の引数にした `@e2e.example` を付けた model。なければ `Record<string, never>`（`params` の初めの値は `{}`）。
      * - フローの初めに、アクターごとに、新しい `BrowserContext`（`baseURL` は、テストの設定の `baseURL`）と、その `Page` を作る。`params` の初めの
      *   値は、`@e2e.example` のレコードを、model の定数（`plugins/ts/spec/types.hozo` の TS_REQ7）で読んだもの。
      */
