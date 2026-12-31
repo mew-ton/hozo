@@ -167,7 +167,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
     export fn linkCommandToEvent(command: Command, event: Event);
 
-    /** 集約（コマンド＋イベントの塊）を指定の名前空間（`Boundary` = `namespace`）へ収める（同 `ns` 内のユースケース図とは排他） */
+    /** イベントストーミング図上で用意した集約（`Aggregate`）ブロックを、最後にボード上の名前空間領域（`Boundary` = `namespace`）へ移動・紐づけする（移動時に同 `ns` 内のユースケース図との排他が検査される：決定 WEBIDE_ADR33） */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
     export fn assignAggregateToNamespace(aggregate: Aggregate, boundary: hozo.ide.authoring.uml_usecase.Boundary);

@@ -37,8 +37,8 @@ namespace hozo.ide.components.eventstorming {
   export ambient TimeoutMarker: ui.Semantic;
 
   /**
-   * 集約（Aggregate）枠（コマンドとドメインイベントの塊を背後・上部から抱き込み、整合性・不変条件を守る `state` 単位を表す）。
-   * 名前空間（`NamespaceFrame`）の領域に収まる前提とし、同一名前空間内ではユースケース図（＋業務フロー図）と排他となる（決定 WEBIDE_ADR33）。
+   * 集約（Aggregate）ブロック（コマンドとドメインイベントの塊を背後・上部から抱き込み、整合性・不変条件を守る `state` 単位を表す）。
+   * イベントストーミング図上では名前空間枠（`NamespaceFrame`）を作らずにまず `AggregateFrame` ブロックを用意していき、最後にボード上の名前空間領域へ移動・紐づけする（移動・紐づけ時に同一名前空間内でのユースケース図との排他が検査される：決定 WEBIDE_ADR32・WEBIDE_ADR33）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.icons.StateIcon])`（未決: #396）
    */
   @ui.component
