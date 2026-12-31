@@ -1,6 +1,6 @@
 // 単位の対象でないファイル（hozo.toml の in にない）: 中の op の呼び出しは、見ない
 namespace a {
   fn elsewhere() {
-    @counted count();
+    @traced count();
   }
 }

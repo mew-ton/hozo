@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "shop.mark/OK", "file": "gen/shop/shoptest/leaves.go", "lines": {"start": 64, "end": 71}},
+    {"name": "shop.lookup/OK", "file": "gen/shop/shoptest/leaves.go", "lines": {"start": 77, "end": 84}},
+    {"name": "shop.ring/OK", "file": "gen/shop/shoptest/leaves.go", "lines": {"start": 90, "end": 97}}
+  ]
+}

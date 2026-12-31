@@ -1,0 +1,58 @@
+// GO_REQ11（plugins/go/spec/go.hozo の Requirement.GO_REQ11）の「呼び出しに付けたとき」: 本体のある層ごとの外側のメソッド、その名前と
+// 番号、層の順、値を返す呼び出し、値の引数、別の名前空間の呼び出し先とデコレータ、never を返す呼び出し先、本体のあるデコレータの本体の
+// 呼び出しと、層の本体の呼び出し
+namespace gate {
+  export fn ping();
+  export fn log();
+  decorator fn logged(next: fn) {
+    log();
+    next();
+  }
+}
+namespace shop {
+  export model Item { id: string; }
+  export exception Gone;
+  fn mark(text: string);
+  fn lookup(id: string): Item;
+  fn ring();
+  fn fail(): never throws Gone;
+  decorator fn before(next: fn) {
+    mark("before");
+    next();
+  }
+  decorator fn after(next: fn) {
+    next();
+    mark("after");
+  }
+  decorator fn tagged(next: fn, label: string) {
+    mark(label);
+    next();
+  }
+  /** 本体のない層は、何も出さない */
+  decorator fn quiet();
+  /** 同じ名前の、op に付けない宣言は、層にならない */
+  decorator stamped for model;
+  decorator fn stamped();
+  /** 本体の呼び出しにも、層を付ける */
+  decorator fn twice(next: fn) {
+    @before ring();
+    next();
+  }
+  decorator fn outer(next: fn) {
+    @before ring();
+    next();
+  }
+  export fn find(id: string): Item {
+    ring();
+    val item = @after lookup(id);
+    @before @tagged("t") ring();
+    @quiet @stamped ring();
+    @gate.logged gate.ping();
+    @twice ring();
+    return item;
+  }
+  @outer
+  export fn stop() {
+    @before fail();
+  }
+}

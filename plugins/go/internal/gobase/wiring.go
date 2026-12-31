@@ -128,29 +128,9 @@ func (e *emitter) genWrap(f *fileGen, os golang.OpShape, i int) {
 	syn := *o
 	syn.Body = &ir.Wiring{Statements: wrapStatements(dec.Body.Statements, o)}
 	b := newBodyOf(e, f, os, &syn)
+	b.owner = l.Method
 	b.proceed = e.layerCall(f, os, o, i+1)
-	for _, p := range dec.Params {
-		tp, isType := p.Type.(ir.TypeParam)
-		if !isType || len(tp.Types) != 1 || p.Rest {
-			continue
-		}
-		typ := tp.Types[0]
-		if p.Optional {
-			typ = ir.OptionalType{Of: typ}
-		}
-		expr := "nil"
-		for _, a := range l.Args {
-			if a.Param != p.Name {
-				continue
-			}
-			if lv, isLit := a.Value.(ir.LiteralValue); isLit {
-				expr = f.literal(lv.Literal, typ)
-			} else {
-				e.errorf(codeInternal, os.FQN, "op %s に付いた @%s の引数 %s が、リテラルでない（本体のあるデコレータの、値の引数に渡せるのは、リテラルだけ）", os.FQN, l.Decorator, p.Name)
-			}
-		}
-		b.scopes[0].vars[p.Name] = local{expr: expr, typ: typ}
-	}
+	b.decoratorArgs(dec, l.Args, os.FQN, l.Decorator)
 	b.block(syn.Body.Statements)
 	if !b.terminated && b.ret == nil {
 		b.line("return nil")
@@ -162,6 +142,34 @@ func (e *emitter) genWrap(f *fileGen, os golang.OpShape, i int) {
 	f.print(comment(l.Method + " は op " + o.Name + " に付いた @" + l.Decorator + " の外側（デコレータの本体）。包んだ関数の呼び出しが、内側（" + inner + "）を呼ぶ。"))
 	params, results := golang.Signature(o, f.im, e.reserved)
 	f.printf("func (o *ops) %s {\n%s}\n\n", method(l.Method, params, results), b.buf.String())
+	e.genCallWraps(f, b)
+}
+
+// decoratorArgs は、デコレータ dec の値の引数を、適用の引数 args のリテラルで、本体の名前に置く。at と decorator は、診断の文の、付け先とデコレータ。
+func (b *bodyGen) decoratorArgs(dec *ir.Decorator, args []ir.Arg, at, decorator string) {
+	e, f := b.e, b.f
+	for _, p := range dec.Params {
+		tp, isType := p.Type.(ir.TypeParam)
+		if !isType || len(tp.Types) != 1 || p.Rest {
+			continue
+		}
+		typ := tp.Types[0]
+		if p.Optional {
+			typ = ir.OptionalType{Of: typ}
+		}
+		expr := "nil"
+		for _, a := range args {
+			if a.Param != p.Name {
+				continue
+			}
+			if lv, isLit := a.Value.(ir.LiteralValue); isLit {
+				expr = f.literal(lv.Literal, typ)
+			} else {
+				e.errorf(codeInternal, at, "%s に付いた @%s の引数 %s が、リテラルでない（本体のあるデコレータの、値の引数に渡せるのは、リテラルだけ）", at, decorator, p.Name)
+			}
+		}
+		b.scopes[0].vars[p.Name] = local{expr: expr, typ: typ}
+	}
 }
 
 type local struct {
@@ -222,6 +230,10 @@ type bodyGen struct {
 	terminated bool
 	// proceed は本体付きデコレータ外側メソッドでの内側層呼び出し式。
 	proceed string
+	// owner は、この本体を出すメソッドの名前。layered は、本体のある層を持つ呼び出しを、ここまでに数えた数。wraps は、その外側のメソッド
+	owner   string
+	layered int
+	wraps   []callWrap
 	catches []catchVar
 }
 

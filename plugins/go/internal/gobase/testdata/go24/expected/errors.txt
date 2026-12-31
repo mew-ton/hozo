@@ -28,3 +28,4 @@ GO_REQ24	a.work	op a.work に付けたデコレータ _gate.checked の本体が
 GO_REQ24	a.work	op a.work に付けたデコレータ _gate.checked の val _ は、Go では、値を束ねない名前（後ろから読めない）
 GO_REQ24	a.work	op a.work に付けたデコレータ _gate.checked の本体が呼ぶ op _gate._stamp の名前は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a.work	op a.work に付けたデコレータ _gate.caught の catch の変数 _ は、Go では、値を束ねない名前（後ろから読めない）
+GO_REQ24	a.layered	op a.layered の呼び出しに付けたデコレータ _gate.wrapped の val _ は、Go では、値を束ねない名前（後ろから読めない）

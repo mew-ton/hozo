@@ -52,6 +52,7 @@ var goldenFixtures = []struct {
 	{name: "try", req: "GO_REQ8", covers: "「例外を受ける文」の各行（try のブロックの関数、catch (e)、throw e、throw 例外(値)、空の catch、catch (e by 分類) の型の switch と default、try と catch が入れる val、for の中の try、捨てる並び、入れ子、本体のあるデコレータの try { next(); }）", behavior: true},
 	{name: "seams", req: "GO_REQ10", also: []string{"GO_REQ2", "GO_REQ9"}, covers: "「継ぎ目」の各行、「内側のフォルダと入口」", behavior: true},
 	{name: "wraps", req: "GO_REQ11", also: []string{"GO_REQ9", "GO_REQ12", "DecoratorTests"}, covers: "「本体のあるデコレータ」の各行（外側のメソッド、包んだ関数の呼び出しの式、値を返す op の result、値の引数、別の名前空間の op と分類の述語、継ぎ目との入れ子、包んだ関数の呼び出しのアームを持つ match の後ろの文、never を返す op）と、「デコレータのテストの口」の、関係ごとの確かめと、「受けるケース」（名前空間 desk: ignores、recovers、halts、引数で渡した例外、残りの引数、ユニオン、同じデコレータを二度、当たる名前、受けた例外が throws にもあるもの、op の例外にない例外）", behavior: true},
+	{name: "callwraps", req: "GO_REQ11", covers: "「本体のあるデコレータ」の「呼び出しに付けたとき」（層ごとの外側のメソッド、名前と番号、層の順、値を返す呼び出しの result、値の引数、別の名前空間の呼び出し先とデコレータ、never を返す呼び出し先、本体のあるデコレータの本体の呼び出し、本体のない層と、op に付けない同じ名前の宣言）", behavior: true},
 	{name: "typespkg", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「型のパッケージ」（関数を持つ名前空間の型を、types/ に置く。定義のパッケージの再公開。別の名前空間は、型のパッケージを import する。型だけの名前空間は、分けない）と、「パッケージと import パス」（互いの型を使う二つの名前空間が、輪にならない）", behavior: true},
 	{name: "calls", req: "GO_REQ7", also: []string{"GO_REQ12", "UnitTests"}, covers: "「calls の op」（Leaves のメソッドの口、<Op>Calls と実装の型、ops のメソッド、口のメソッドの形と名前とコメント、別の名前空間の op と組み込みの効果を、配線と同じに数えること）、implicit fn と、デコレータが運ぶ呼び出し（何も出さない）、「単体テストの口」の、calls の op の <Op>Case（Calls と、引数 Calls の Calls_）と、にせものの葉（口を覚えない）、GO_REQ1 の、核の印 extern の付いた op（本体と calls の有無によらず、何も出さない）と、単位の対象でない calls の op（口を取らない葉）", behavior: true},
 	{name: "unittest", req: "GO_REQ12", also: []string{"GO_REQ7", "UnitTests"}, covers: "「単体テストの口」（葉の op の結果ごとのケース、当たる結果の名前、Then_、絞り込んだ戻り値の確かめ、分類の判定の例、口を持たないもの）と、「効果の入口の確かめ」（包む型、New が包むこと、別の名前空間の分類の述語）", behavior: true},
@@ -201,7 +202,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"go7", codeSeamOnBody},   // 単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している
 	{"go9", codeLiteralType},  // 宣言が、リテラルの型を、Go の形のない位置に使う
 	{"go24", codeNoGoName},    // Go の名前を作る位置の名前が、Go の名前にならない（入力の名前の番号は、要求の番号）
-	{"go26", codeWrappedCall}, // 呼び出しに付けた decorator fn が、本体か継ぎ目を持つ
+	{"go26", codeWrappedCall}, // 呼び出しに付けた decorator fn が、継ぎ目を持つ
 }
 
 // TestErrorCodes は、go が返す、仕様を断るエラーコードが、仕様（plugins/go/spec/go.hozo）の、デコレータ error の付いた例外が指す

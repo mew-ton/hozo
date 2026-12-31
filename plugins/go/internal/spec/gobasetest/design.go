@@ -1331,6 +1331,12 @@ type Requirements interface {
 	// - **コメントの言い方**: 包むものに、本体のあるデコレータが一つでもあれば、外側と中身のコメントは、Requirement.GO_REQ10（シーム）の代わりにRequirement.GO_REQ9（デコレータ） と言う（`Logout は、デコレータ（@server.audited）を通して、中身（o.logoutBody）を呼ぶ。`、`logoutBody は op server.logout の中身（配線の本体）。外側の Logout が、デコレータを通して呼ぶ。`）。
 	// - **シームと重ねたとき**は、入れ子にする（外と内の順のオーナーは、契約 `language.contracts.Base.DecoratorOrder`。形は Requirement.GO_REQ10（シーム）の「外側」）。op の公開のメソッドは、いちばん外の層を呼ぶ: シームなら `o.seams.<継ぎ目>(ctx, …, <内側>)`、本体のあるデコレータなら、その外側のメソッド。
 	// - **単位のトランスパイラが、本体のあるデコレータに、シームを宣言している仕様**は、`Requirement.GO_REQ21`（本体のあるデコレータに、シームを宣言しない）が拒否する。ベースは、本体から外側を作り、シームの口は、出さない。
+	// - **呼び出しに付けたとき**（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）は、本体のある層ごとに、外側のメソッドを一つ出す。
+	//   - 名前は、呼び出しを書いた本体のメソッドの名前（先頭は小文字）、`Call`、その本体で本体のある層を持つ呼び出しを書いた順に数えた番号（1 から）、呼び出し先の op とデコレータのシームのメソッドの名前を、つないだもの（op `transfer` の本体の、一つめの `@bank.audited charge(m)` → `transferCall1ChargeBankAudited`）。
+	//   - 形は、呼び出し先の op の形。置き場は、呼び出しを書いた本体のメソッドの、すぐ後ろ（層の順）。
+	//   - 呼び出しは、いちばん外の層のメソッドを、呼び出し先に渡す引数のまま呼ぶ式になる。包んだ関数の呼び出しは、すぐ内の層のメソッドか、いちばん内では、呼び出し先を呼ぶ式（Requirement.GO_REQ8（配線の本体）の呼び出しと同じ）。
+	//   - 本体と、値の引数と、値を返す op、`never` を返す op の扱いは、op に付けたときと同じ（呼び出し先の op を、付けた op と読む）。
+	//
 	// - **テストのフェイク**（Requirement.GO_REQ13（テストのフェイク））と、インテグレーションテスト（`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」の「シームに置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、フェイクにする口が、ない。
 	//
 	// この節の細部は、決定 GO_ADR23、LANG_ADR113 が決めた。
@@ -1994,12 +2000,12 @@ type Requirements interface {
 	// | model のフィールド（その場で書いた model のフィールドも。型が、リテラルの型そのもののフィールドを除く: 構造体に項目を持たない）と、例外の引数 | 構造体のフィールド |
 	// | op・`read`・効果の引数 | テストの枠の、構造体のフィールド（Requirement.GO_REQ12（テストの枠）） |
 	// | 述語で決まる分類のケース（不在ケースを除く: 述語を持たない） | 述語のメソッド |
-	// | 単位の対象の配線と、単位の対象の op に付けた、本体のあるデコレータの本体（Requirement.GO_REQ11（本体のあるデコレータ））が op を呼ぶ、別の名前空間 M の名前の、先頭のセグメントと、呼ぶ op の名前 | 口のインターフェース `<M>Ops` と、そのメソッド |
+	// | 単位の対象の配線と、単位の対象の op と、その呼び出しに付けた、本体のあるデコレータの本体（Requirement.GO_REQ11（本体のあるデコレータ））が op を呼ぶ、別の名前空間 M の名前の、先頭のセグメントと、呼ぶ op の名前 | 口のインターフェース `<M>Ops` と、そのメソッド |
 	// | 単位のシームを持つデコレータの FQN の、先頭のセグメント | デコレータのテストの枠 `<D>Cases` |
 	//
 	// - 前に字が付く名前になる位置は、見ない: union のアーム（`<Union><アーム>`）、分類のケースの定数（`<C><ケース>`）、その場で書いた model の、オーナーより後ろのセグメント、名前空間とデコレータの FQN の、二つ目からのセグメント。Go の名前にならない宣言（型で決まる分類、シームを持たないデコレータ）も、見ない。
 	//
-	// **`val`、`for`、`catch` の変数の名前が、`_` だけ**（単位の対象の配線と、単位の対象の op に付けた、本体のあるデコレータの本体。決定 GO_ADR10）。Go の `_` は、値を束ねない名前で、後ろの文から読めない。`_1`、`__` は、Go の名前なので、そのまま出す（Requirement.GO_REQ3（名前）の「局所の名前」）。
+	// **`val`、`for`、`catch` の変数の名前が、`_` だけ**（単位の対象の配線と、単位の対象の op と、その呼び出しに付けた、本体のあるデコレータの本体。決定 GO_ADR10）。Go の `_` は、値を束ねない名前で、後ろの文から読めない。`_1`、`__` は、Go の名前なので、そのまま出す（Requirement.GO_REQ3（名前）の「局所の名前」）。
 	// 指している設計: hozo.gobase.NameWithoutGoName
 	GO_REQ24(t *testing.T)
 	// GO_REQ25 は、要求 hozo.gobase.Requirement.GO_REQ25: 例外の本体の `match` の分類は、型で決まる分類。
@@ -2008,12 +2014,12 @@ type Requirements interface {
 	// 受け取らない（Requirement.GO_REQ4（型）の「exception」）ので、判定関数 `Classify<C>` を呼べない。見るのは、単位が出力する例外。
 	// 指している設計: hozo.gobase.JudgedMatchInExceptionBody
 	GO_REQ25(t *testing.T)
-	// GO_REQ26 は、要求 hozo.gobase.Requirement.GO_REQ26: 呼び出しに付けた `decorator fn` は、本体も、継ぎ目も、持たない。
+	// GO_REQ26 は、要求 hozo.gobase.Requirement.GO_REQ26: 呼び出しに付けた `decorator fn` は、継ぎ目を持たない。
 	//
-	// 単位の対象の配線と、単位の対象の op に付けた、本体のあるデコレータの本体の、呼び出しの前に、本体を持つ `decorator fn` か、単位の
-	// トランスパイラが継ぎ目を宣言した `decorator fn`（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）を
-	// 付けた仕様は、拒否する: ベースは、まだ、呼び出しを包む形を持たない。どちらも持たない `decorator fn` には、ベースは、何も出さない
-	// （op に付けたときと同じ。Requirement.GO_REQ7（実装を受け取る口））。
+	// 単位の対象の配線と、単位の対象の op と、その呼び出しに付けた、本体のあるデコレータの本体の、呼び出しの前に、単位のトランスパイラが継ぎ目を宣言した
+	// `decorator fn`（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）を付けた仕様は、拒否する: ベースは、まだ、
+	// 呼び出しを継ぎ目で包む形を持たない。本体を持つものは、Requirement.GO_REQ11（本体のあるデコレータ）の「呼び出しに付けたとき」の形で
+	// 包む。どちらも持たないものには、ベースは、何も出さない（op に付けたときと同じ。Requirement.GO_REQ7（実装を受け取る口））。
 	// 指している設計: hozo.gobase.WrappedCall
 	GO_REQ26(t *testing.T)
 	// JSON は、要求 language.contracts.Base.JSON: 値の JSON。

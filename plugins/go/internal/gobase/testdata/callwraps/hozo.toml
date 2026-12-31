@@ -1,0 +1,17 @@
+# plugins/go の単体テストの入力（CONTRIBUTING.md「単体テスト」）: plugins/go/spec/go.hozo の Requirement.GO_REQ11 の「呼び出しに付けたとき」。
+[hozo]
+
+[options.go]
+module = "example.com/app"
+
+# 1: gate。別の名前空間から呼ぶ op と、別の名前空間の、本体のあるデコレータ
+[[emit]]
+namespace   = "gate"
+transpilers = ["go"]
+out         = "gen/gate"
+
+# 2: shop。配線の本体の呼び出しに、層を付ける
+[[emit]]
+namespace   = "shop"
+transpilers = ["go"]
+out         = "gen/shop"
