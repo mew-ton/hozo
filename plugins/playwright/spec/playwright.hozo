@@ -27,8 +27,9 @@ namespace hozo.playwright {
      * runFlows(usecases);
      * ```
      *
-     * ファイルの頭と、別の名前空間の型の引き方は、ベース ts と同じ（`plugins/ts/spec/ts.hozo` の TS_REQ2）。`@playwright/test` は `$pw` で引く。
-     * N の宣言は使わない。`ops.ts` は `$ops` で引く。出す名前は `Actor`、`Actors`、`Step`、`Usecases`、`runFlows` と、`$` で始まる名前。
+     * ファイルの頭と、別の名前空間の型の引き方は、ベース ts と同じ（`plugins/ts/spec/ts.hozo` の TS_REQ2）。`import` は、`@playwright/test` を `$pw`、
+     * `@hozo/runtime` を `$rt`、N の `ops.ts` を `$ops`（`import type`）、その後ろに、使う名前空間の `types.ts` を FQN の辞書順。N の宣言は使わない。
+     * 出す名前は `Actor`、`Actors`、`Step`、`Usecases`、`runFlows` と、`$` で始まる名前。
      *
      * 次のものを持つフローは、コード PLAYWRIGHT-INTERNAL の診断（「まだ実装していない: …」）で断る:
      *
@@ -44,22 +45,25 @@ namespace hozo.playwright {
      * ```ts
      * // @e2e.example(design.Actor.Author, { email: "author@example.com", password: "init-pass" })
      * // export model AccountParams { … }
-     * export interface Actor<P> {
+     * export interface Actor<K extends string, P> {
+     *   readonly actor: K;
      *   readonly context: $pw.BrowserContext;
      *   readonly page: $pw.Page;
-     *   params: P;
+     *   readonly params: P;
      * }
      *
      * export interface Actors {
-     *   "design.Actor.Author": Actor<$sns.AccountParams>;
-     *   "design.Actor.OtherUser": Actor<Record<string, never>>;
+     *   "design.Actor.Author": Actor<"design.Actor.Author", $sns.AccountParams>;
+     *   "design.Actor.OtherUser": Actor<"design.Actor.OtherUser", Record<string, never>>;
      * }
      * ```
      *
-     * - `Actors` のキーは、N のフローの `@prd.by` に書いたアクターの FQN。並びは、辞書順。
-     * - `P` は、そのアクターを一つ目の引数にした `@e2e.example` を付けた model。なければ `Record<string, never>`（`params` の初めの値は `{}`）。
-     * - フローの初めに、アクターごとに、新しい `BrowserContext`（`baseURL` は、テストの設定の `baseURL`）と、その `Page` を作る。`params` の初めの
-     *   値は、`@e2e.example` のレコードを、model の定数（`plugins/ts/spec/types.hozo` の TS_REQ7）で読んだもの。
+     * - `Actors` のキーと `K` は、N のフローの `@prd.by` に書いたアクターの FQN。並びは、辞書順。`K` があるので、`params` の型が同じアクターも、
+     *   取り違えるとコンパイルできない。
+     * - `P` は、そのアクターを一つ目の引数にした `@e2e.example` を付けた model。なければ `Record<string, never>`。
+     * - アクターを作る関数 `$actors(browser, baseURL)` は、アクターごとに、新しい `BrowserContext`（`baseURL` は、テストの設定の `baseURL`）と、
+     *   その `Page` を作る。`params` の初めの値は、`@e2e.example` のレコードを JSON にした文字列を、model の定数（`plugins/ts/spec/types.hozo` の
+     *   TS_REQ7）で読んだもの（`$rt.json.parse($sns.AccountParams, "{…}")`）。`@e2e.example` がなければ `{}`。
      */
     PLAYWRIGHT_REQ2;
 
@@ -67,31 +71,29 @@ namespace hozo.playwright {
      * 一歩の口。
      *
      * ```ts
-     * export interface Step<P> {
-     *   readonly with: Partial<P>;
+     * export interface Step {
      *   readonly expect: readonly string[];
      * }
      *
      * export interface Usecases {
      *   "sns.repost"(
      *     actor: Actors["design.Actor.OtherUser"],
-     *     step: Step<$sns.AccountParams>,
+     *     step: Step,
      *     ...args: Parameters<$ops.SnsOps["repost"]>
      *   ): Promise<Awaited<ReturnType<$ops.SnsOps["repost"]>>>;
      *   "sns.signIn"(
      *     actor: Actors["design.Actor.Author"] | Actors["design.Actor.OtherUser"],
-     *     step: Step<$sns.AccountParams | Record<string, never>>,
+     *     step: Step,
      *     ...args: Parameters<$ops.SnsOps["signIn"]>
      *   ): Promise<Awaited<ReturnType<$ops.SnsOps["signIn"]>>>;
      * }
      * ```
      *
      * - キーは、N のフローが呼ぶ操作の op の FQN。並びは、辞書順。
-     * - `actor` の型は、その op の `@prd.usecase.of` のアクターのうち、`Actors` にあるものの和。`step` の `P` は、それらの `params` の型の和。
+     * - `actor` の型は、その op の `@prd.usecase.of` のアクターのうち、`Actors` にあるものの和（並びは、辞書順）。
      * - 続く引数と戻り値は、N の `ops.ts` の、op の名前空間の口（`plugins/ts/spec/ops.hozo` の TS_REQ12「別の名前空間の op」）の、同じメソッドのもの。
      *   戻り値は、同期の op でも `Promise` にする（一歩は、いつも非同期）。
-     * - `with` は、呼び出しに付けた `@e2e.with` のレコード（なければ `{}`）、`expect` は、`@e2e.expect` のケースの FQN（なければ空）。
-     *   `with` の項目でアクターの値を替えるか、`expect` を確かめるかは、一歩の中身が決める。
+     * - `expect` は、呼び出しに付けた `@e2e.expect` のケースの FQN（書いた順。なければ空）。確かめるかは、一歩の中身が決める。
      */
     PLAYWRIGHT_REQ3;
 
@@ -100,27 +102,42 @@ namespace hozo.playwright {
      *
      * ```ts
      * export function runFlows(u: Usecases): void {
-     *   $pw.test.describe.serial("flows.changePasswordAndPost -> flows.verifyPersistedTimeline", () => {
+     *   $pw.test.describe.serial("flows.changePasswordAndPost -> flows.verifyTimeline", () => {
      *     let $a: Actors;
-     *     $pw.test.beforeAll(async ({ browser, baseURL }) => { $a = await $actors(browser, baseURL); });
-     *     $pw.test.afterAll(async () => { await $close($a); });
+     *     $pw.test.beforeAll(async ({ browser, baseURL }) => {
+     *       $a = await $actors(browser, baseURL);
+     *     });
+     *     $pw.test.afterAll(async () => {
+     *       await $close($a);
+     *     });
      *     $pw.test("flows.changePasswordAndPost", async () => {
-     *       await u["sns.signIn"]($a["design.Actor.Author"], { with: {}, expect: [] });
-     *       const created = await u["sns.createPost"]($a["design.Actor.Author"], { with: {}, expect: [] });
-     *       await u["sns.repost"]($a["design.Actor.OtherUser"], { with: {}, expect: [] }, created);
+     *       await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), { expect: [] });
+     *       const created = await u["sns.createPost"]($a["design.Actor.Author"], { expect: [] });
+     *       await u["sns.repost"]($a["design.Actor.OtherUser"], { expect: [] }, created);
      *     });
-     *     $pw.test("flows.verifyPersistedTimeline", async () => {
-     *       await u["sns.viewTimeline"]($a["design.Actor.Author"], { with: {}, expect: ["sns.FeedState.HasPosts"] });
+     *     $pw.test("flows.verifyTimeline", async () => {
+     *       await u["sns.viewTimeline"]($a["design.Actor.Author"], { expect: ["sns.FeedState.HasPosts"] });
      *     });
+     *   });
+     *   $pw.test("flows.signInAlone", async ({ browser, baseURL }) => {
+     *     const $a = await $actors(browser, baseURL);
+     *     try {
+     *       await u["sns.signIn"]($a["design.Actor.OtherUser"], { expect: [] });
+     *     } finally {
+     *       await $close($a);
+     *     }
      *   });
      * }
      * ```
      *
      * - フローの呼び出しは、書いた順に、`@prd.by` のアクターで、`Usecases` の一歩を呼ぶ。`val` は `const` に、`return` は書かない。
+     * - **`@e2e.with`**: その呼び出しにだけ、アクターの `params` の項目を、レコードの項目で替えたアクターを渡す（`$with`。レコードを JSON にした
+     *   文字列を、今の `params` の JSON に重ね、アクターの `@e2e.example` の model の定数で読み直す）。空のレコードなら、替えない。
      * - **鎖**: `@e2e.after(F)` を付けたフローは、F の後に、F のアクターを引き継いで走る。鎖一つを、`describe.serial` 一つにする（ラベルは、鎖の
      *   フローの FQN を ` -> ` でつなぐ）。鎖の頭は、`@e2e.after` のないフロー。鎖が一つのフローだけなら、`describe.serial` で包まず、
      *   `$pw.test` の中で、アクターを作って閉じる。
      * - 鎖の並びは、頭のフローの宣言の順。
+     * - 補う関数（`$actors`、`$actor`、`$close`、`$with`）は、`runFlows` の後ろに、この順で置く。`$close` は、アクターを作れなかったとき（`undefined`）は何もしない。
      */
     PLAYWRIGHT_REQ4;
 
@@ -188,6 +205,13 @@ namespace hozo.playwright {
      * 条件は、契約 `prd.contracts.FlowTests.By`。
      */
     PLAYWRIGHT_REQ13;
+
+    /**
+     * `@e2e.with` を付けた呼び出しのアクターは、`@e2e.example` を持つ。
+     *
+     * 持たない仕様は、拒否する: 替えた値を読み直す model がない。
+     */
+    PLAYWRIGHT_REQ14;
   }
 
   // ---- 仕様を拒否するときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -231,4 +255,9 @@ namespace hozo.playwright {
   @prd.satisfies(Requirement.PLAYWRIGHT_REQ13)
   @error(Requirement.PLAYWRIGHT_REQ13)
   exception ActorOutsideUsecase;
+
+  /** メッセージに、アクターを示す。位置は、フローの op */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ14)
+  @error(Requirement.PLAYWRIGHT_REQ14)
+  exception WithWithoutExample;
 }

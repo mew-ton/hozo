@@ -1,0 +1,1 @@
+PLAYWRIGHT_REQ12	flows.local	op flows.local に @prd.usecase.of が付いているが、名前空間 flows は、フロー（flows.one）を持つ（操作の op は、別の名前空間に置く）

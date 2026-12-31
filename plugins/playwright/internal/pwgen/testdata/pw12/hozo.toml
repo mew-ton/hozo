@@ -1,0 +1,13 @@
+[hozo]
+vocabularies = ["design"]
+
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ12（フローを持つ名前空間に操作の op がある）
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright"]
+out         = "gen/flows"

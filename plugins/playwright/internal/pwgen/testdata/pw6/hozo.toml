@@ -1,0 +1,13 @@
+[hozo]
+vocabularies = ["design"]
+
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ6（@prd.by のない呼び出し）
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright"]
+out         = "gen/flows"

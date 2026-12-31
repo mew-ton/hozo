@@ -1,0 +1,1 @@
+PLAYWRIGHT_REQ13	flows.wrongActor	フローの op flows.wrongActor が、op sns.write を、アクター design.Actor.Reader で呼ぶが、sns.write の @prd.usecase.of に、design.Actor.Reader がない

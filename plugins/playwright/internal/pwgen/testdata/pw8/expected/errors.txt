@@ -1,0 +1,4 @@
+PLAYWRIGHT_REQ8	flows.right	フロー flows.left と flows.right が、どちらも、flows.head の後に続く（鎖は一本）
+PLAYWRIGHT_REQ8	flows.notFlow	フロー flows.notFlow の @e2e.after の先 sns.signIn は、名前空間 flows のフローでない
+PLAYWRIGHT_REQ8	flows.loopA	フロー flows.loopA の @e2e.after が、輪になる
+PLAYWRIGHT_REQ8	flows.loopB	フロー flows.loopB の @e2e.after が、輪になる

@@ -1,0 +1,1 @@
+PLAYWRIGHT_REQ7	sns.Other	アクター design.Actor.Author の @e2e.example が、model sns.Account と sns.Other の二つにある

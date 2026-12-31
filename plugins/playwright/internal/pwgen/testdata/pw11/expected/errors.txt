@@ -1,0 +1,1 @@
+PLAYWRIGHT_REQ11	flows.callsPlain	フローの op flows.callsPlain が、op sns.plain を呼ぶが、@prd.usecase.of が付いていない（フローが呼べるのは、操作の op だけ）

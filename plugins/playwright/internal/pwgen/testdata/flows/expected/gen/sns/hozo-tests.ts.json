@@ -1,0 +1,9 @@
+{
+  "tests": [
+    {"name": "sns.signIn/OK", "file": "gen/sns/tests.ts", "lines": {"start": 28, "end": 30}},
+    {"name": "sns.changePassword/OK", "file": "gen/sns/tests.ts", "lines": {"start": 35, "end": 37}},
+    {"name": "sns.createPost/OK", "file": "gen/sns/tests.ts", "lines": {"start": 42, "end": 44}},
+    {"name": "sns.viewTimeline/OK", "file": "gen/sns/tests.ts", "lines": {"start": 49, "end": 51}},
+    {"name": "sns.repost/OK", "file": "gen/sns/tests.ts", "lines": {"start": 56, "end": 58}}
+  ]
+}

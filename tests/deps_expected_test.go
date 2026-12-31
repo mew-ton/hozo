@@ -54,6 +54,8 @@ var expectedImports = map[string][]string{
 	"plugins/language/go/sdk":                          {"plugins/language/go/ir", "plugins/language/go/plugin"},
 	"plugins/language/internal/tools/irschema":         {"plugins/go/runtime", "plugins/language/go/ir", "plugins/language/go/plugin"},
 	"plugins/language/schema":                          {},
+	"plugins/playwright":                               {"plugins/language/go/sdk", "plugins/playwright/internal/pwgen"},
+	"plugins/playwright/internal/pwgen":                {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/ts/tslang"},
 	"plugins/rust":                                     {"plugins/language/go/sdk", "plugins/rust/internal/rustbase"},
 	"plugins/rust-cli":                                 {"plugins/language/go/sdk", "plugins/rust-cli/internal/rustcli"},
 	"plugins/rust-cli/internal/rustcli":                {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/rust/rustlang"},
