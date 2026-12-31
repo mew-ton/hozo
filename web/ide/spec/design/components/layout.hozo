@@ -116,10 +116,10 @@ namespace hozo.ide.components.layout {
 
   /**
    * 画面下中央の 3 構成コンテキストドック（枠を抑えた翼型レイアウト。通常ボードと AI 提案レビューで骨格を保ったまま役割のみ切り替わる）。
-   * - 左ウィング: 3 レンズ表示切替（作図最適 / Hozo スタイル / ハーネス）・基本ツール（通常ボード: 選択 `V` / パン `H` / 付箋 `S`、AI 提案レビュー: 選択 `V` / パン `H`）
+   * - 左ウィング: 3 レンズ表示切替（作図最適 / Hozo スタイル / ハーネス）・基本ツール（通常ボード: 選択 `V` / パン `H` / 付箋 `S` / 参照 `R`、AI 提案レビュー: 選択 `V` / パン `H`）
    * - 中央ハブ: 通常ボードは `+` 図を追加ボタン（`DiagramPickerPopover` 起動）、AI 提案レビュー時は Figma 式ピン留めコメントボタン（`C`）＋直上に 3 モード切替（`元の設計` / `提案の設計` / `比較`）
-   * - 右ウィング: 作図フォーカス時専用スロット（通常ボードは全操作、AI 提案レビュー時は編集を伴わない閲覧・比較・絞り込みボタンのみ残す。未選択時は非表示）
-   * 合成構成: `@ui.component(uses: [SegmentedSwitch, IconButton, DiagramPickerPopover, hozo.ide.components.icons.StandardInkIcon, hozo.ide.components.icons.HarnessLevelIcon, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
+   * - 右ウィング: 作図フォーカス時専用スロット（通常ボードは **1 つ目を全作図共通の無彩色 `名前空間` 固定ボタン〔＋縦区切り線〕** とし、2 つ目以降に各作図固有の無彩色配置ボタンを並べる。AI 提案レビュー時は編集を伴わない閲覧・比較・絞り込みボタンのみ残す。未選択時は非表示）
+   * 合成構成: `@ui.component(uses: [SegmentedSwitch, IconButton, DiagramPickerPopover, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.StandardInkIcon, hozo.ide.components.icons.HarnessLevelIcon, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
    */
   @ui.component
   export ambient ContextDock: ui.Semantic;
