@@ -1,7 +1,7 @@
 # playwright にアドオンする、画面の一歩を出すドライバ playwright-web-driver のマニフェスト
 name     = "playwright-web-driver"
 wasm     = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 
 [[transpiler]]
 name     = "playwright-web-driver"

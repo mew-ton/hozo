@@ -78,4 +78,29 @@ pub(super) fn analyzer_req112(t: &mut Suite) {
                 assert_eq!(signed(decls, "a.twice")[0], "a.X2 a.X1");
             },
         );
+    t.case(
+            "op の本体の、層を持つ op の呼び出しの `seen` は、呼び出しを書いた op の名前空間から見た、相手の型。ほかの呼び出しは、持たない",
+            || {
+                let got = ir("namespace a {\n  export exception X1;\n  export exception X5;\n  decorator fn door(): outer throws X5;\n  decorator fn recover(): catches X1 recovers;\n  decorator noted for call;\n  decorator fn peek(next: fn) { @recover leaf(); next(); }\n  @door\n  export fn leaf(): void throws X1;\n  fn near(): void { @recover leaf(); leaf(); @noted leaf(); }\n}\nnamespace b {\n  fn far(): void { @a.recover a.leaf(); }\n}\n");
+                let seen = |namespace: &str, name: &str| {
+                    let body = op_named(&got, namespace, name).body.as_ref().expect("body");
+                    let mut calls = Vec::new();
+                    calls_of(&body.statements, &mut calls);
+                    let seen = calls.iter().map(|call| call.seen.as_ref().map(|seen| seen.exceptions.join(" ")));
+                    seen.collect::<Vec<_>>()
+                };
+                assert_eq!(seen("a", "a.near"), [Some("a.X1".to_string()), None, None]);
+                assert_eq!(seen("b", "b.far"), [Some("a.X1 a.X5".to_string())]);
+                let decorators = got.namespaces.iter().flat_map(|namespace| &namespace.decls);
+                let peek = decorators.filter_map(|decl| match decl {
+                    Decl::Decorator(decorator) if decorator.name == "a.peek" => decorator.body.as_ref(),
+                    _ => None,
+                });
+                let mut calls = Vec::new();
+                for body in peek {
+                    calls_of(&body.statements, &mut calls);
+                }
+                assert!(calls.iter().all(|call| call.seen.is_none()), "decorator bodies");
+            },
+        );
 }

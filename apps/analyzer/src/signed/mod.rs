@@ -145,5 +145,8 @@ pub(crate) fn sign(decls: &mut [(usize, &str, Decl)]) {
         };
         op.own = signature(own_reads, own, own_pure);
         op.signature = signature(reads, outcome, pure);
+        if let Some(body) = &mut op.body {
+            signing.see_layered(&mut body.statements, space);
+        }
     }
 }

@@ -1,7 +1,7 @@
 # playwright にアドオンする、HTTP の request を送る一歩を出すドライバ playwright-http-driver のマニフェスト
 name     = "playwright-http-driver"
 wasm     = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 
 [[transpiler]]
 name     = "playwright-http-driver"

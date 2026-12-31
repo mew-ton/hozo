@@ -147,6 +147,12 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.opHead"))
     }
 
+    /// call_heads は op の本体の、`Call.seen` を持つ呼び出しごとに、呼び出しの頭を求める（本体を辿る順）。`partial` は、呼び出し先の op の頭のもの。
+    /// `inferring` は、偽。`direct` と `reads` は、空
+    fn call_heads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, found: &Vec<Cycle>) -> Result<Vec<Head>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.callHeads"))
+    }
+
     /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、オーナーが、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
     /// op 一つに、一度だけ数える
     fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {
@@ -227,7 +233,8 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validValueWrap"))
     }
 
-    /// signed は段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる
+    /// signed は段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる。呼び出しの頭は、
+    /// `plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn` の検査」の挙げる検査だけで確かめる
     fn signed(&self, calls: &dyn SignedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.signed"))
     }
@@ -495,6 +502,8 @@ pub trait SignedCalls {
     fn cycles(&self, program: &hozo_ir::generated::Program) -> Result<Vec<Cycle>, hozo_runtime::Error>;
     /// op_head は op hozo.lint.opHead を呼ぶ。
     fn op_head(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, found: &Vec<Cycle>) -> Result<Head, hozo_runtime::Error>;
+    /// call_heads は op hozo.lint.callHeads を呼ぶ。
+    fn call_heads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, found: &Vec<Cycle>) -> Result<Vec<Head>, hozo_runtime::Error>;
     /// valid_carried_effects は op hozo.lint.validCarriedEffects を呼ぶ。
     fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_carried_reads は op hozo.lint.validCarriedReads を呼ぶ。
@@ -744,6 +753,12 @@ impl Impl {
         self.leaves.op_head(program, unit, found)
     }
 
+    /// call_heads は op の本体の、`Call.seen` を持つ呼び出しごとに、呼び出しの頭を求める（本体を辿る順）。`partial` は、呼び出し先の op の頭のもの。
+    /// `inferring` は、偽。`direct` と `reads` は、空
+    pub(crate) fn call_heads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, found: &Vec<Cycle>) -> Result<Vec<Head>, hozo_runtime::Error> {
+        self.leaves.call_heads(program, unit, found)
+    }
+
     /// valid_carried_effects は適用が運ぶ効果と、`halts` の効果のうち、オーナーが、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
     /// op 一つに、一度だけ数える
     pub(crate) fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {
@@ -824,7 +839,8 @@ impl Impl {
         self.leaves.valid_value_wrap(head)
     }
 
-    /// signed は段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる
+    /// signed は段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる。呼び出しの頭は、
+    /// `plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn` の検査」の挙げる検査だけで確かめる
     pub(crate) fn signed(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.signed(self, program)
     }
@@ -1131,6 +1147,10 @@ impl SignedCalls for Impl {
 
     fn op_head(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, found: &Vec<Cycle>) -> Result<Head, hozo_runtime::Error> {
         self.op_head(program, unit, found)
+    }
+
+    fn call_heads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, found: &Vec<Cycle>) -> Result<Vec<Head>, hozo_runtime::Error> {
+        self.call_heads(program, unit, found)
     }
 
     fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, hozo_runtime::Error> {

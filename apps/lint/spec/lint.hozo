@@ -341,10 +341,16 @@ namespace hozo.lint {
     operation: language.ir.Operation;
   }
 
-  /** op 一つの頭（節と、付けたデコレータ）から求めたもの */
+  /**
+   * op 一つの頭（節と、付けたデコレータ）から求めたもの。呼び出しの頭は、op の本体の、層を持つ呼び出し一つから求めたもの
+   * （`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn` の検査」の読み替え）
+   */
   model Head {
+    /** 呼び出しの頭は、呼び出し先の op で、`own` を `Call.seen` に置き換えたもの */
     unit: language.ir.Op;
-    /** op の名前空間 */
+    /** 呼び出しの頭の、呼び出しを書いた op の名前。op の頭は、持たない */
+    caller: string?;
+    /** op の名前空間。呼び出しの頭は、呼び出しを書いた op の名前空間 */
     namespace: string;
     /**
      * 本体か `calls` の節が、代わりの名前（`language.IRSpec.Missing`）を呼ぶか。その op の、算出した分（`Op.inferred`）と、
@@ -357,12 +363,18 @@ namespace hozo.lint {
     direct: DirectUse[];
     /** `reads` の節の状態（書いた順）。read は、その宛先（宛先のない read は、持たない） */
     reads: string[];
-    /** 付けた順 */
+    /** 付けた順。呼び出しの頭は、呼び出しの層 */
     applied: Applied[];
   }
 
   /** op 一つの頭から、材料を求める。`found` は、`cycles` が求めた、呼び出しの循環 */
   fn opHead(program: language.ir.Program, unit: language.ir.Op, found: Cycle[]): Head;
+
+  /**
+   * op の本体の、`Call.seen` を持つ呼び出しごとに、呼び出しの頭を求める（本体を辿る順）。`partial` は、呼び出し先の op の頭のもの。
+   * `inferring` は、偽。`direct` と `reads` は、空
+   */
+  fn callHeads(program: language.ir.Program, unit: language.ir.Op, found: Cycle[]): Head[];
 
   /**
    * 適用が運ぶ効果と、`halts` の効果のうち、オーナーが、op の名前空間でないものを探す。運ぶ効果は、同じ呼び名のものを、
@@ -424,13 +436,16 @@ namespace hozo.lint {
   /** 値を返す op に付けた、`Applied.quiet` の適用を探す */
   fn validValueWrap(head: Head): list<LintError on Rule.DEC_REQ23>;
 
-  /** 段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる */
+  /**
+   * 段: op ごとに、頭の材料を求めて、節と、付けたデコレータが運ぶものを確かめる。呼び出しの頭は、
+   * `plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn` の検査」の挙げる検査だけで確かめる
+   */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3, Requirement.LINT_REQ4)
   fn signed(program: language.ir.Program): list<LintError on
     Rule.STATE_REQ2 | Rule.READS_REQ1 | Rule.STATE_REQ1 | Rule.EFF_REQ2 | Rule.READS_REQ2 | Rule.REL_REQ1 | Rule.REL_REQ2
     | Rule.REL_REQ4 | Rule.DEC_REQ4 | Rule.DEC_REQ5 | Rule.DEC_REQ14 | Rule.DEC_REQ29 | Rule.DEC_REQ20 | Rule.DEC_REQ21
     | Rule.DEC_REQ23>
-    calls cycles, opHead, validCarriedEffects, validCarriedReads, validEffectOperations, validDeclaredEffects,
+    calls cycles, opHead, callHeads, validCarriedEffects, validCarriedReads, validEffectOperations, validDeclaredEffects,
       validDeclaredReads, validThrowsOnce, validRelationHolder, validRelationKind, validIgnores, validRecovery, validCatches,
       validSingleCatch, validDecoratorReach, validNeverWrap, validValueWrap;
 

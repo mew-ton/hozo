@@ -169,6 +169,7 @@ impl Body<'_> {
             args,
             bound,
             decorators,
+            seen: None,
             span: self.span(&call.range),
         }
     }

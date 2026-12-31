@@ -10,7 +10,7 @@ pub(super) fn analyzer_req27(t: &mut Suite) {
             assert_eq!(
                 got,
                 Program {
-                    version: "0.47".to_string(),
+                    version: "0.48".to_string(),
                     namespaces: vec![Namespace {
                         name: String::new(),
                         description: None,
@@ -145,7 +145,7 @@ pub(super) fn analyzer_req27(t: &mut Suite) {
             assert!(got.binds.is_empty());
             assert!(got.projects.is_empty());
             assert!(got.vocabulary_owners.is_empty());
-            assert_eq!(got.version, "0.47");
+            assert_eq!(got.version, "0.48");
         },
     );
 }

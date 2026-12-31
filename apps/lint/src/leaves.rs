@@ -121,6 +121,15 @@ impl generated::Leaves for Lint {
         Ok(signed::head(program, unit, found))
     }
 
+    fn call_heads(
+        &self,
+        program: &Program,
+        unit: &Op,
+        found: &Vec<Cycle>,
+    ) -> Result<Vec<Head>, Error> {
+        Ok(signed::call_heads(program, unit, found))
+    }
+
     fn valid_carried_effects(&self, head: &Head) -> Result<Vec<LintError>, Error> {
         Ok(signed::foreign_effects(head))
     }

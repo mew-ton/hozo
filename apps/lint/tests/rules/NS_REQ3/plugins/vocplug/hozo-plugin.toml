@@ -1,7 +1,7 @@
 # テストの fixture: 語彙を提供するプラグイン
 name       = "vocplug"
 wasm       = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 vocabulary = ["v.hozo"]
 
 [[transpiler]]

@@ -67,3 +67,77 @@ impl<'a> Signing<'a> {
         found
     }
 }
+
+impl Signing<'_> {
+    /// 本体 `written` の、層を持つ op の呼び出しに、`seen` を入れる。`space` は、本体を書いた op の名前空間。
+    pub(super) fn see_layered(&mut self, written: &mut [Statement], space: &str) {
+        calls_mut(written, &mut |called| {
+            let Callee::Op(callee) = &called.callee else {
+                return;
+            };
+            if self.layers(called).is_empty() {
+                return;
+            }
+            let Some(op) = self.op(&callee.op) else {
+                return;
+            };
+            let outside = self.spaces.get(&op.name).is_some_and(|own| own != space);
+            let reads = self.named_reads(op);
+            let outcome = self.named_outcome(op, outside);
+            let pure = self.named_pure(op);
+            called.seen = Some(signature(reads, outcome, pure));
+        });
+    }
+}
+
+/// 文と、その中のブロックの、呼び出し。
+fn calls_mut(written: &mut [Statement], found: &mut dyn FnMut(&mut Call)) {
+    for statement in written {
+        match statement {
+            Statement::Val(statement) => {
+                if let Some(value) = &mut statement.expr {
+                    expr_calls_mut(value, found);
+                }
+            }
+            Statement::Assign(statement) => expr_calls_mut(&mut statement.expr, found),
+            Statement::Collect(statement) => expr_calls_mut(&mut statement.expr, found),
+            Statement::Return(statement) => expr_calls_mut(&mut statement.expr, found),
+            Statement::Call(statement) => found(&mut statement.call),
+            Statement::Match(statement) => match_calls_mut(&mut statement.match_, found),
+            Statement::Disjoint(statement) => {
+                for arm in &mut statement.arms {
+                    calls_mut(&mut arm.statements, found);
+                }
+            }
+            Statement::For(statement) => calls_mut(&mut statement.body, found),
+            Statement::Try(statement) => {
+                calls_mut(&mut statement.body, found);
+                calls_mut(&mut statement.catch.body, found);
+            }
+            Statement::Throw(_) => {}
+        }
+    }
+}
+
+fn expr_calls_mut(written: &mut Expr, found: &mut dyn FnMut(&mut Call)) {
+    match written {
+        Expr::Call(written) => found(&mut written.call),
+        Expr::Match(written) => match_calls_mut(&mut written.match_, found),
+        Expr::Atom(_) => {}
+    }
+}
+
+fn match_calls_mut(written: &mut Match, found: &mut dyn FnMut(&mut Call)) {
+    for arm in &mut written.arms {
+        match &mut arm.body {
+            ArmBody::Call(body) => found(&mut body.call),
+            ArmBody::Block(body) => {
+                calls_mut(&mut body.statements, found);
+                if let Some(value) = &mut body.value {
+                    expr_calls_mut(value, found);
+                }
+            }
+            ArmBody::Atom(_) | ArmBody::None(_) | ArmBody::Throw(_) => {}
+        }
+    }
+}

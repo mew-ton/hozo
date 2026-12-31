@@ -1,0 +1,18 @@
+// DEC_REQ23: 呼び出しに付けた decorator fn も、同じ。next() を try のブロックに持ち、catch のブロックが「返らない」でない層を、
+// 値を返す op の呼び出しに付けた
+namespace a {
+  exception Failed;
+  model M { id: string; }
+  fn note();
+  decorator fn quiet(next: fn) {
+    try {
+      next();
+    } catch (e) {
+      note();
+    }
+  }
+  fn load(): M throws Failed;
+  fn f(): M {
+    return @quiet load();              // ERROR: DEC_REQ23
+  }
+}

@@ -84,6 +84,7 @@ namespace hozo.check {
      * @spec.rule デコレータ本体: 適用先へ展開した配線として計算する。`catches` 節不可（`DEC_REQ18`）、`try` 内 `next()` は先頭文のみで `catch` 内不可（`DEC_REQ15`）、`try` 内に `next()` を持ち `catch` が「返らない」でないものは値/`never` を返す op へ適用不可（`DEC_REQ23`）、他名前空間 op 適用時は本体内呼出が `export` op のみ（`DEC_REQ20`）、`never` op 適用時は `next()` 後続文不可（`DEC_REQ21`）。本体内呼出の `BIND_REQ4`/`Call.bound`/`disjoint` 検査は未適用（未決: #737）
      * @spec.rule 呼び出し式デコレータ（`LANG_ADR512`）: `for call` デコレータと、`@entry` を持たない `decorator fn` を呼び出し式の直前へ適用できる。`decorator fn` を付けられるのは op を呼ぶ呼び出しだけ（`read`・効果・`next()` の呼び出しへの適用は `DEC_REQ1`）
      * @spec.rule 呼び出しに付けた `decorator fn`: その 1 呼び出しを包む層で、先に書いたものほど外、呼び出し先の op に付いたデコレータより外（`language.contracts.Base.DecoratorOrder`）。型の計算は、その呼び出しの `Sc` に、手順 `i` をデコレータの内側から当てたもの（本体ありは `next()` をその呼び出しとして展開、本体なしは `catches` → `throws`。`outer throws` は加えない: 層は呼ぶ側の名前空間で動く）。運ぶ `reads`/`effects`/`implicit calls` は、op に付けたときと同じ手続きで `Sc` に加える
+     * @spec.rule 呼び出しに付けた `decorator fn` の検査: op に付けた適用の検査（`DEC_REQ4`・`DEC_REQ5`・`DEC_REQ14`・`DEC_REQ20`・`DEC_REQ21`・`DEC_REQ23`・`DEC_REQ29`・`STATE_REQ2`・`READS_REQ1`）を、付けた op を呼び出し先の op、op の名前空間を呼ぶ op の名前空間、デコレータを当てる前の型（`Op.own`）を `Sc`（`Call.seen`）、同じ op に付けた適用を同じ呼び出しの層と読み替えて、op の本体の呼び出しに当てる（`decorator fn` の本体の呼び出しの層は未決: #737）
      * @spec.rule 非推奨デコレータ: 核の印 `@deprecated("理由")` を持つデコレータを使用した箇所（別名経由の展開先・呼び出し式を含む）ごとに warning `DEC_REQ30` を返す
      */
     @spec.follows(hozo.grammar.GrammarSpec.DecoratorDeclarations, hozo.grammar.GrammarSpec.DocComments)

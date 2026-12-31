@@ -1,0 +1,12 @@
+// STATE_REQ2: 呼び出しに付けた decorator fn も、同じ。層が運ぶ効果の名前空間が、呼ぶ op の名前空間と違う
+namespace a {
+  state s: list<string>;
+  effect fn e(x: string): effects s.post;
+  decorator fn doingE(): effects e;
+  export fn work();
+}
+namespace b {
+  fn f() {
+    @a.doingE a.work();                // ERROR: STATE_REQ2
+  }
+}

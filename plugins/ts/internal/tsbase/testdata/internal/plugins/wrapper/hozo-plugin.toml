@@ -2,7 +2,7 @@
 # 起動しない。
 name     = "wrapper"
 wasm     = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 
 [[transpiler]]
 name     = "ts-wrap"

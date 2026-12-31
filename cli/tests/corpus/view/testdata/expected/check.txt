@@ -33,5 +33,5 @@ web.hozo:116:3: warning[CFG_REQ19]: @web.traced を解釈するトランスパ�
 web.hozo:129:3: warning[CFG_REQ19]: @t.entry を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
 web.hozo:130:3: warning[CFG_REQ19]: @web.ignoreTimeout を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
 web.hozo:142:3: warning[CFG_REQ19]: @web.offlineFallback を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-web.hozo:142:3: warning[DEC_REQ5]: @offlineFallback は api.Timeout を recovers で吸収するが、api.Timeout のとき効果 api.createSession は不明なので、web.login の成功のアームでも不明になる
+web.hozo:142:3: warning[DEC_REQ5]: @offlineFallback は api.Timeout を recovers で吸収するが、api.Timeout のとき効果 api.createSession は不明なので、op web.login の成功のアームでも不明になる
 0 errors, 36 warnings

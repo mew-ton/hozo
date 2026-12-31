@@ -1,0 +1,9 @@
+// DEC_REQ4: 呼び出しに付けた decorator fn も、同じ。catches ... ignores を持つ層が、値を返す op の呼び出しに付いている
+namespace a {
+  exception E;
+  decorator fn ignoreE(): catches E ignores;
+  fn leaf(): string throws E;
+  fn f(): string {
+    return @ignoreE leaf();            // ERROR: DEC_REQ4
+  }
+}

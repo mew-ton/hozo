@@ -1,6 +1,6 @@
 name     = "ts-web"
 wasm     = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 
 [[transpiler]]
 name     = "ts-web"
