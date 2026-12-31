@@ -27,7 +27,7 @@ func (e *emitter) checks(f *ir.Effect) []check {
 	return out
 }
 
-// effectCall は、配線と calls の口が、効果 f を呼ぶ式の頭（引数の前まで。TS_REQ22）。
+// effectCall は、効果 f を呼ぶ式の頭（引数の前まで。TS_REQ22）。
 func (e *emitter) effectCall(f *ir.Effect) string {
 	if len(e.checks(f)) > 0 {
 		return "$checked." + lastName(f.Name)

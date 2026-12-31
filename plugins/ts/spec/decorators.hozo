@@ -6,9 +6,8 @@ namespace hozo.tsbase {
     /**
      * シーム。
      *
-     * シームとは何か、どのデコレータがシームを持つか（単位のシーム、`View.config.seams`）のオーナーは `plugins/language/spec/config.hozo`
-     * 「シーム」。シームを持つ op は、N の単位の対象の op のうち、単位のシームにあるデコレータが付いたもの（`Op.decorators` の
-     * `Application.decorator`）。シームを持つ op は、二層で出す: op の**中身**と、シームに制御を渡す**外側**。
+     * シームを持つ op（契約 `language.contracts.Base.Targets` の表の、デコレータの適用の行）は、二層で出す: op の**中身**と、シームに
+     * 制御を渡す**外側**。
      *
      * ```ts
      * // @rate.limited
@@ -43,8 +42,6 @@ namespace hozo.tsbase {
      *   関数の型）。`body` が op の引数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。戻り値は、op のメソッドの戻り値。
      * - `Seams` は、ops.ts の、別の名前空間の口の後ろ、`Deps` の前に出し、`Deps` のキー `seams` で受け取る（Ops.TS_REQ12 の「Deps と
      *   create」の表の 5）。シームを持つ op がなければ、どちらも出さない。
-     * - `Seams` の実装は、シームを宣言したトランスパイラか、人が書く。ベースは、デコレータの引数をシームに渡さない。
-     * - シームが掛かるのは、op のオーナーの名前空間の出力だけ。`read` と効果には掛からない。
      */
     TS_REQ23;
 
@@ -80,8 +77,8 @@ namespace hozo.tsbase {
      *   `language.contracts.Base.DecoratorOrder`）。`$ops` の、その op のメソッドは、いちばん外の層を呼んで返す。
      * - **本体のあるデコレータの層**は、`$bodies` の、Decorators.TS_REQ23 の `Seams` のメソッドと同じ名前のメソッド（形は op のメソッドの
      *   まま）。`$bodies` の中の並びは、op の中身のすぐ後ろに、層の順。
-     * - **層の呼び方**: 本体のあるデコレータの層は `$bodies.<層>(<引数>)`、シームは `$deps.seams.<シーム>(<引数>, <内側>)`（内側は、
-     *   本体のあるデコレータの層なら `$bodies.<層>`、シームなら同じ引数のアロー関数）、いちばん内側は、op の中身。
+     * - **層の呼び方**は、Decorators.TS_REQ23 の「外側」と同じ。本体のあるデコレータの層は、呼ぶなら `$bodies.<層>(<引数>)`、シームに
+     *   内側として渡すなら `$bodies.<層>`。
      * - **本体**は、Wiring.TS_REQ13〜18 の規則で書く。本体の中の名前は、op の配線が書いたのと同じ式になる（別の名前空間の op は、Ops.TS_REQ12
      *   の別の名前空間の口に並ぶ。述語で決まる分類の述語は `Deps` のキー）。デコレータの値の引数は、適用に書いたリテラル（Wiring.TS_REQ15）。
      *   渡されていない省略可能な引数は `undefined`。
