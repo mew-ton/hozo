@@ -120,7 +120,8 @@ func (e *emitter) calleeMethod(c ir.Callee, at string) method {
 		}
 		f, _ := ir.As[ir.Effect](e.p.Lookup(x.Effect.(ir.NamedEffect).Effect))
 		m := e.fnMethod(f.Name, f.Params, nil)
-		m.call = depsAccess(lastName(f.Writes[0])) + "." + m.name
+		store, _ := e.effectStore(f)
+		m.call = depsAccess(e.storeKey(store)) + "." + m.name
 		return m
 	}
 	e.errorf(codeInternal, at, "calls の呼び出し先 %T の形がない", c)
@@ -199,13 +200,19 @@ func (e *emitter) opsFile(m *opsModel) (string, error) {
 		}
 		blocks = append(blocks, iface(tslang.CallsIface(o.Name), calls[o.Name]))
 	}
-	for _, s := range m.states {
-		blocks = append(blocks, iface(tslang.StateIface(s.Name), e.stateMethods(m, s)))
+	for _, d := range m.stores {
+		switch x := d.(type) {
+		case ir.State:
+			blocks = append(blocks, iface(tslang.StateIface(x.Name), e.stateMethods(m, &x)))
+		case ir.Classify:
+			methods, fn := e.classifyStore(m, &x)
+			blocks = append(blocks, iface(tslang.StateIface(x.Name), methods), fn)
+		}
 	}
 	for _, ns := range m.otherNamespaces() {
 		blocks = append(blocks, iface(tslang.NamespaceIface(ns), e.otherMethods(m, ns)))
 	}
-	blocks = append(blocks, deps(m, len(leaves) > 0), e.create(m, callsOps, calls))
+	blocks = append(blocks, e.deps(m, len(leaves) > 0), e.create(m, callsOps, calls))
 	if e.crash != nil {
 		return "", e.crash
 	}
@@ -235,13 +242,17 @@ func (e *emitter) opsFile(m *opsModel) (string, error) {
 	return b.String(), nil
 }
 
-func deps(m *opsModel, leaves bool) string {
+func (e *emitter) deps(m *opsModel, leaves bool) string {
 	var lines []string
 	if leaves {
 		lines = append(lines, tslang.LeavesKey+": Partial<"+tslang.LeavesIface+">;")
 	}
-	for _, s := range m.states {
-		lines = append(lines, lastName(s.Name)+": "+tslang.StateIface(s.Name)+";")
+	for _, d := range m.stores {
+		fqn := ir.NameOf(d)
+		lines = append(lines, e.storeKey(fqn)+": "+tslang.StateIface(fqn)+";")
+	}
+	for _, c := range sortedSet(m.cases) {
+		lines = append(lines, tslang.DepsKey(c)+": Partial<"+e.derivedRef(c, tslang.CasesIface, "")+">;")
 	}
 	for _, ns := range m.otherNamespaces() {
 		lines = append(lines, tslang.DepsKey(ns)+": "+tslang.NamespaceIface(ns)+";")

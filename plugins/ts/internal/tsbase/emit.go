@@ -147,8 +147,8 @@ func (e *emitter) checkUnimplemented() {
 				e.checkUnitOp(&x)
 			}
 		case ir.Classify:
-			if _, predicate := x.DecidedBy.(ir.DecidedByPredicate); predicate {
-				e.notYet(name, "述語で決まる分類")
+			if byPredicate(&x) && ofStates(&x) && narrows(&x) {
+				e.notYet(name, "型で決まる絞り込みの as を持つケースのある、述語で決まる状態の分類")
 			}
 		case ir.Ambient:
 			e.notYet(name, "ambient の値")
@@ -179,22 +179,39 @@ func (e *emitter) emitted() []ir.Decl {
 			if _, arms := x.Variant.(ir.UnionVariantArms); arms {
 				out = append(out, d)
 			}
+		case ir.Classify:
+			if byPredicate(&x) {
+				out = append(out, d)
+			}
 		}
 	}
 	return out
 }
 
+// narrows は、c に、型で決まる絞り込みの as を持つケースがあるか。
+func narrows(c *ir.Classify) bool {
+	for _, k := range c.Cases {
+		for _, a := range k.As {
+			switch a.By.(type) {
+			case ir.NarrowByPresence, ir.NarrowByVariant, ir.NarrowByLiteral:
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // checkNames は TS_REQ4（生成する名前が当たる）を検査する。
 func (e *emitter) checkNames() {
-	first := map[string]string{}
+	file := e.names(tslang.TypesFile)
 	for _, d := range e.emitted() {
 		fqn := ir.NameOf(d)
 		name := tslang.DeclName(fqn, e.ns.Name)
-		if prev, dup := first[name]; dup {
-			e.errorf(codeCollision, fqn, "%s と %s が、どちらも TypeScript の名前 %s になる。どちらかの名前を変える", prev, fqn, name)
-			continue
+		file.add(name, fqn, fqn)
+		if c, ok := d.(ir.Classify); ok && !ofStates(&c) {
+			file.add(tslang.CasesIface(name), "分類 "+fqn+" の述語", fqn)
+			file.add(tslang.ClassifyFunc(name), "分類 "+fqn+" の判定の関数", fqn)
 		}
-		first[name] = fqn
 	}
 }
 

@@ -46,6 +46,10 @@ func AsyncOf(view *ir.View) (Async, error) {
 			case ir.Op:
 				async[x.Name] = marked(x.Decorators)
 				ops = append(ops, x)
+			case ir.Classify:
+				if s, ok := x.Subject.(ir.StatesSubject); ok {
+					async[x.Name] = anyOf(async, s.States)
+				}
 			}
 		}
 	}

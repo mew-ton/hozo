@@ -4,7 +4,11 @@ namespace app {
     return { note: note };
   }
 
-  classify Size of int { Big; Small; }
+  state cur: nullable<Body>;
+  classify Held of cur {
+    Kept: cur as Body;
+    Lent: cur as Body;
+  }
 
   ambient now: datetime;
   ambient since: datetime?;
@@ -17,12 +21,6 @@ namespace app {
   }
 
   fn keep(v: string);
-  fn sized(n: int) {
-    match (n by Size) {
-      Big => keep("big");
-      Small => none;
-    }
-  }
   fn stamped(): datetime {
     return now;
   }

@@ -47,13 +47,30 @@ func (e *emitter) checkOpsNames(m *opsModel) {
 	if len(leaves) > 0 {
 		keys.add(tslang.LeavesKey, tslang.LeavesKey, "")
 	}
-	for _, s := range m.states {
-		file.add(tslang.StateIface(s.Name), "状態 "+s.Name+" の状態ストア", s.Name)
-		keys.add(lastName(s.Name), "状態 "+s.Name, s.Name)
-		store := e.names(tslang.StateIface(s.Name))
-		for _, method := range e.stateMethods(m, s) {
-			store.add(method.name, method.name, s.Name)
+	for _, d := range m.stores {
+		fqn := ir.NameOf(d)
+		label := "状態 " + fqn
+		if _, ok := d.(ir.Classify); ok {
+			label = "分類 " + fqn
 		}
+		file.add(tslang.StateIface(fqn), label+" の状態ストア", fqn)
+		keys.add(e.storeKey(fqn), label, fqn)
+		store := e.names(tslang.StateIface(fqn))
+		switch x := d.(type) {
+		case ir.State:
+			for _, method := range e.stateMethods(m, &x) {
+				store.add(method.name, method.name, fqn)
+			}
+		case ir.Classify:
+			file.add(tslang.ClassifyFunc(lastName(fqn)), "分類 "+fqn+" の判定の関数", fqn)
+			methods, _ := e.classifyStore(m, &x)
+			for _, method := range methods {
+				store.add(method.name, method.name, fqn)
+			}
+		}
+	}
+	for _, c := range sortedSet(m.cases) {
+		keys.add(c, "分類 "+c+" の述語", "")
 	}
 	for _, o := range leaves {
 		if !e.isCallsOp(o) {

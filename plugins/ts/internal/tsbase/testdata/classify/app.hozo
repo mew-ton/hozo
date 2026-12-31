@@ -1,0 +1,120 @@
+namespace net {
+  decorator remote for state;
+}
+
+namespace shop {
+  export model Item { sku: string; }
+  export union Pet { Dog: string; Cat: string; Count: int; None: "none"; Thing: Item; }
+  export classify WarrantyKind of Item { Standard; Yamada; }
+  classify Life of Pet? {
+    Live: Pet? as Pet;
+    Kept: Pet? as Pet;
+    Gone: Pet? as none;
+  }
+  classify Sort of Pet {
+    Named: Pet as string;
+    Counted: Pet as int;
+    Unnamed: Pet as "none";
+    Stocked: Pet as Item;
+    Rest;
+  }
+  export union Level { Low: "low"; High: "high"; }
+  classify Grade of Level {
+    Top: Level as "high";
+    Other;
+  }
+  classify Toggle of boolean {
+    On: boolean as true;
+    Off;
+  }
+  fn latest(): Item;
+  classify Freshness of latest { Fresh; Stale; }
+
+  state carts: list<Item>;
+  state orders: list<Item>;
+  export classify Checkout of carts, orders { Shopping; Ordered; }
+  effect fn placeOrder(): effects Checkout as Shopping -> Ordered;
+  state lane: single<Level>;
+  classify Lane of lane {
+    Up: lane as "high";
+    Down: lane as "low";
+  }
+  effect fn raise(): effects Lane as Down -> Up;
+  @net.remote
+  state remote: list<Item>;
+  classify Stock of remote { InStock; OutOfStock; }
+
+  fn note(text: string);
+  fn count(n: int);
+  fn mark(level: Level);
+  fn keep(pet: Pet);
+  fn keepAll(items: Item[]);
+
+  // 値の分類、不在ケース、variant と literal の as、op の分類
+  export fn kind(item: Item): string {
+    return match (item by WarrantyKind) {
+      Standard => "standard";
+      Yamada => "yamada";
+    };
+  }
+  export fn alive(pet: Pet?) {
+    match (pet by Life) {
+      Live => keep(pet);
+      Kept, Gone => none;
+    }
+  }
+  export fn sorted(p: Pet) {
+    match (p by Sort) {
+      Named => note(p);
+      Counted => count(p);
+      Unnamed => note(p);
+      Stocked => note(p.sku);
+      Rest => none;
+    }
+  }
+  export fn graded(l: Level) {
+    match (l by Grade) {
+      Top => mark(l);
+      Other => none;
+    }
+  }
+  export fn toggled(f: boolean): string {
+    return match (f by Toggle) {
+      On, Off => "x";
+    };
+  }
+  export fn fresh(): string {
+    val got = latest();
+    return match (got by Freshness) {
+      Fresh => "fresh";
+      Stale => "stale";
+    };
+  }
+
+  // 状態の分類: 状態を読まずに分け、アームの中の状態は、文ごとに読む。宛先が分類の遷移の効果
+  export fn stocked(): boolean {
+    return match (by Stock) {
+      InStock => true;
+      OutOfStock => false;
+    };
+  }
+  export fn checkout() {
+    match (by Checkout) {
+      Shopping => placeOrder();
+      Ordered => {
+        keepAll(orders);
+        keepAll(orders);
+      };
+    }
+  }
+}
+
+namespace bill {
+  // 別の名前空間の分類
+  export fn price(item: shop.Item): int {
+    return match (item by shop.WarrantyKind) {
+      Standard => 1;
+      Yamada => 2;
+    };
+  }
+}

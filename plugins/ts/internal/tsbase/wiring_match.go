@@ -69,14 +69,21 @@ func (g *body) match(m *ir.Match, k sink) {
 		g.caughtMatch(m, c.Name, k)
 		return
 	}
-	x, src, name, state := g.subject(m)
 	cls, _ := ir.As[ir.Classify](g.e.p.Lookup(m.Classify))
 	by := m.Classify
 	if cls == nil {
 		by = lastName(m.Classify)
 	}
+	var x, src, name, state string
+	var sides []side
+	judged := cls != nil && byPredicate(cls)
+	if judged {
+		x, src, name, sides = g.judge(m, cls)
+	} else {
+		x, src, name, state = g.subject(m)
+		sides = g.sides(m, cls, x)
+	}
 	g.line("// match (" + strings.TrimPrefix(src+" ", " ") + "by " + by + ")")
-	sides := g.sides(m, cls, x)
 	type group struct {
 		arm   int
 		sides []int
@@ -99,8 +106,11 @@ func (g *body) match(m *ir.Match, k sink) {
 	if failed != nil {
 		groups = append(groups, group{arm: -1, sides: failed})
 	}
+	if judged && len(m.Arms) == 1 {
+		groups = []group{{arm: 0}}
+	}
 	if len(groups) == 1 {
-		g.arm(&m.Arms[groups[0].arm], name, state, side{value: x}, k)
+		g.arm(&m.Arms[groups[0].arm], name, state, side{value: x}, judged, k)
 		return
 	}
 	for gi, gr := range groups {
@@ -126,7 +136,7 @@ func (g *body) match(m *ir.Match, k sink) {
 			if len(gr.sides) == 1 && sides[gr.sides[0]].value != "" {
 				in = sides[gr.sides[0]]
 			}
-			g.arm(arm, name, state, in, k)
+			g.arm(arm, name, state, in, judged, k)
 		}
 		g.depth--
 	}

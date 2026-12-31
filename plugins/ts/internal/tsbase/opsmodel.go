@@ -13,7 +13,11 @@ type opsModel struct {
 	// ops は、N の op（宣言順）: 単位の対象の op と、単位の対象の calls の op が呼ぶもの。implicit と extern は除く。
 	ops    []*ir.Op
 	states []*ir.State
-	// reads と effects は、基本状態の FQN から、その状態ストアに置く read と効果（宣言順）。
+	// stores は、状態ストアの並び: 基本状態と、述語で決まる状態の分類（宣言順。TS_REQ20）。
+	stores []ir.Decl
+	// cases は、単位の対象の配線が match に使う、述語で決まる値の分類と op の分類の FQN（TS_REQ21）。
+	cases map[string]bool
+	// reads と effects は、基本状態か述語で決まる状態の分類の FQN から、その状態ストアに置く read と効果（宣言順）。
 	reads   map[string][]*ir.Read
 	effects map[string][]*ir.Effect
 	// commands は、基本状態の FQN から、単位の対象の配線と calls の op が呼ぶ組み込みの効果の操作。
@@ -46,12 +50,17 @@ func isNever(o *ir.Op) bool {
 
 // collectOps は、N の opsModel を集める。出すものがなければ nil。
 func (e *emitter) collectOps() *opsModel {
-	m := &opsModel{reads: map[string][]*ir.Read{}, effects: map[string][]*ir.Effect{}, commands: map[string]map[string]bool{}, others: map[string]map[string]bool{}, wiring: map[string]bool{}}
+	m := &opsModel{reads: map[string][]*ir.Read{}, effects: map[string][]*ir.Effect{}, commands: map[string]map[string]bool{}, others: map[string]map[string]bool{}, wiring: map[string]bool{}, cases: map[string]bool{}}
 	var candidates []*ir.Op
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.State:
 			m.states = append(m.states, &x)
+			m.stores = append(m.stores, d)
+		case ir.Classify:
+			if byPredicate(&x) && ofStates(&x) {
+				m.stores = append(m.stores, d)
+			}
 		case ir.Read:
 			if !x.Implicit && x.State != nil {
 				m.reads[*x.State] = append(m.reads[*x.State], &x)
@@ -60,11 +69,12 @@ func (e *emitter) collectOps() *opsModel {
 			if x.Implicit {
 				continue
 			}
-			if len(x.Writes) != 1 {
+			store, ok := e.effectStore(&x)
+			if !ok {
 				e.notYet(x.Name, "宛先の基本状態が一つでない効果")
 				continue
 			}
-			m.effects[x.Writes[0]] = append(m.effects[x.Writes[0]], &x)
+			m.effects[store] = append(m.effects[store], &x)
 		case ir.Op:
 			if !x.Implicit && x.Extern == nil {
 				candidates = append(candidates, &x)
@@ -95,6 +105,15 @@ func (e *emitter) collectOps() *opsModel {
 		if o.Body != nil && e.view.InUnit(o.Name) {
 			m.wiring[o.Name] = true
 			tslang.EachCall(o.Body, func(c *ir.Call) { use(c.Callee) })
+			ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
+				if x, ok := ir.StatementExpr(st); ok {
+					if mx, ok := x.(ir.MatchExpr); ok {
+						if c, ok := ir.As[ir.Classify](e.p.Lookup(mx.Match.Classify)); ok && byPredicate(c) && !ofStates(c) {
+							m.cases[c.Name] = true
+						}
+					}
+				}
+			})
 		}
 	}
 	for _, o := range candidates {
@@ -102,7 +121,7 @@ func (e *emitter) collectOps() *opsModel {
 			m.ops = append(m.ops, o)
 		}
 	}
-	if len(m.ops) == 0 && len(m.states) == 0 {
+	if len(m.ops) == 0 && len(m.stores) == 0 {
 		return nil
 	}
 	return m
@@ -113,6 +132,27 @@ func add(m map[string]map[string]bool, key, value string) {
 		m[key] = map[string]bool{}
 	}
 	m[key][value] = true
+}
+
+// effectStore は、効果 f を置く状態ストアの FQN: 宛先が述語で決まる状態の分類の遷移なら、その分類。ほかは、ただ一つの書く基本状態。
+func (e *emitter) effectStore(f *ir.Effect) (string, bool) {
+	if t, ok := f.Target.(ir.TransitionTarget); ok {
+		if c, ok := ir.As[ir.Classify](e.p.Lookup(t.Of)); ok && byPredicate(c) {
+			return c.Name, true
+		}
+	}
+	if len(f.Writes) != 1 {
+		return "", false
+	}
+	return f.Writes[0], true
+}
+
+// storeKey は、状態ストア fqn の Deps のキー（TS_REQ12、TS_REQ20）。
+func (e *emitter) storeKey(fqn string) string {
+	if _, ok := ir.As[ir.Classify](e.p.Lookup(fqn)); ok {
+		return tslang.Lower(lastName(fqn))
+	}
+	return lastName(fqn)
 }
 
 // leaves は、Leaves に置く op（TS_REQ12 の「op の置き場」の 3）。

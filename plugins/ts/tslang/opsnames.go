@@ -57,3 +57,17 @@ func upper(s string) string {
 	}
 	return s
 }
+
+// CasesIface は、述語で決まる分類の型の名前 c の、述語の interface の名前（TS_REQ19）: `WarrantyKind` は `WarrantyKindCases`。
+func CasesIface(c string) string { return c + "Cases" }
+
+// ClassifyFunc は、述語で決まる分類の型の名前 c の、判定の関数の名前（TS_REQ19）: `WarrantyKind` は `classifyWarrantyKind`。
+func ClassifyFunc(c string) string { return "classify" + upper(c) }
+
+// Lower は、頭の字を小文字にした名前（TS_REQ19、TS_REQ20）。
+func Lower(s string) string {
+	if s != "" && s[0] >= 'A' && s[0] <= 'Z' {
+		return string(s[0]-'A'+'a') + s[1:]
+	}
+	return s
+}
