@@ -138,11 +138,11 @@ make generate && git diff --exit-code
 (cd plugins/lean/internal/leanbase/testdata/shipping && lake +$(cat ../../../../../language/proofs/lean-toolchain) build --wfail)
 ```
 
-TypeScript のランタイム（`plugins/ts/runtime`。Node.js 22 以上。`test:temporal` は Temporal を持つ Node.js で）と、ベース ts の期待出力の型の検査と、出した単体テストの枠を走らせる確認（`plugins/ts/goldens`。pnpm）:
+TypeScript のランタイム（`plugins/ts/runtime`）と、ベース ts の期待出力の型の検査と、期待出力を動かす確認（`plugins/ts/goldens`。pnpm）。Node.js 22 以上で、`test:temporal` は Temporal を持つ Node.js で走らせます:
 
 ```bash
 (cd plugins/ts/runtime && npm ci && npm run check && npm test && npm run test:temporal)
-(cd plugins/ts/goldens && pnpm install --frozen-lockfile && pnpm run check && pnpm test)
+(cd plugins/ts/goldens && pnpm install --frozen-lockfile && pnpm run check && pnpm test && pnpm run test:temporal)
 ```
 
 よく使う絞り込みコマンド:

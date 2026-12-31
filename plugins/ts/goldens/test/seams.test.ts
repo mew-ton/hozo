@@ -1,94 +1,62 @@
-// 期待出力 testdata/seamtests のデコレータのテストの枠を、Vitest で走らせる: 結果どおりに動くシームの実装を渡し、どのテストも通ることを確かめる。
-import type { Seams } from "../../internal/tsbase/testdata/seamtests/expected/gen/desk/ops.js";
-import { runSeams } from "../../internal/tsbase/testdata/seamtests/expected/gen/desk/tests.js";
-import * as $desk from "../../internal/tsbase/testdata/seamtests/expected/gen/desk/types.js";
-import * as $trace from "../../internal/tsbase/testdata/seamtests/expected/gen/trace/types.js";
+// 期待出力 testdata/seams の継ぎ目を動かす: シームを持つ op は、人が書くシームに中身を渡して呼び、シームが中身を呼んだときだけ中身が動く。
+import { expect, test } from "vitest";
+import * as $front from "../../internal/tsbase/testdata/seams/expected/gen/front/ops.js";
+import * as $plain from "../../internal/tsbase/testdata/seams/expected/gen/plain/ops.js";
+import * as $shop from "../../internal/tsbase/testdata/seams/expected/gen/shop/ops.js";
+import * as $types from "../../internal/tsbase/testdata/seams/expected/gen/shop/types.js";
 
-// swallow は、中身を呼び、受ける例外 caught のどれかなら、何もなかったことにする。
-function swallow(body: () => void, ...caught: (abstract new (...args: never[]) => unknown)[]): void {
-  try {
-    body();
-  } catch (error) {
-    if (!caught.some((c) => error instanceof c)) throw error;
-  }
-}
-
-// traced は、結果ごとの、デコレータ trace.traced のシーム: Busy は中身を呼ばず、Late は呼んだ後に、Odd は呼ばずに投げる。
-function traced(result: "OK" | "Busy" | "Late" | "Odd"): Pick<Seams, "openTraceTraced" | "syncTraceTraced" | "shutTraceTraced"> {
-  const around = <R>(body: () => R): R => {
-    if (result === "Busy") throw new $trace.Busy();
-    if (result === "Odd") throw new $trace.Odd();
-    const r = body();
-    if (result === "Late") throw new $trace.Late();
-    return r;
-  };
-  return {
-    openTraceTraced: (item, body) => around(() => body(item)),
-    syncTraceTraced: async (n, body) => {
-      if (result === "Busy") throw new $trace.Busy();
-      if (result === "Odd") throw new $trace.Odd();
-      const r = await body(n);
-      if (result === "Late") throw new $trace.Late();
-      return r;
-    },
-    shutTraceTraced: (body) => body(),
-  };
-}
-
-const others: Omit<Seams, "openTraceTraced" | "syncTraceTraced" | "shutTraceTraced"> = {
-  pingTraceQuiet: (body) => swallow(body, $trace.Down),
-  fetchTraceSteady: (id, body) => {
-    try {
-      return body(id);
-    } catch (error) {
-      if (error instanceof $trace.Down || error instanceof $trace.Cut) return "";
-      throw error;
-    }
-  },
-  loadTraceRenamed: (id, body) => {
-    try {
-      return body(id);
-    } catch (error) {
-      if (error instanceof $trace.Down) throw new $trace.Late();
-      throw error;
-    }
-  },
-  dialTraceStopped: (body) => swallow(body, $trace.Cut),
-  idleTraceQuiet: (body) => swallow(body, $trace.Down),
-  echoTraceEchoed: (body) => body(),
-  hushTraceMuted: (body) => swallow(body, $trace.Down, $desk.Down),
-  bothTraceQuiet: (body) => swallow(body, $trace.Down),
-  pairTraceRenamed: (body) => {
-    try {
-      body();
-    } catch (error) {
-      if (error instanceof $trace.Down) throw new $trace.Late();
-      throw error;
-    }
-  },
-  pairTraceStopped: (body) => swallow(body, $trace.Cut),
-  bothTraceTwin: (body) => {
-    try {
-      body();
-    } catch (error) {
-      if (error instanceof $trace.Cut) throw new $trace.Late();
-      throw error;
-    }
-  },
+const leaves: Partial<$shop.Leaves> = {
+  notify: () => undefined,
+  lookup: (id) => ({ id }),
+  ping: async () => "pong",
+  post: (body, extra) => `${body}+${extra}`,
 };
 
-const seams = (result: "OK" | "Busy" | "Late" | "Odd") => () => ({ ...traced(result), ...others });
+// shop は、シームが通った名前を log に残す依存で作った、名前空間 shop の op。skip のシームは、中身を呼ばない。
+function shop(skip = "") {
+  const log: string[] = [];
+  const around = <A extends unknown[], R>(name: string, args: A, body: (...args: A) => R): R => {
+    log.push(name);
+    if (name === skip) throw new Error(`${name} で止めた`);
+    return body(...args);
+  };
+  const seams: $shop.Seams = {
+    buyTLimited: (id, body) => around("buy.limited", [id], body),
+    closedTLimited: (body) => around("closed.limited", [], body),
+    notifyTLimited: (item, body) => around("notify.limited", [item], body),
+    findTTraced: (id, body) => around("find.traced", [id], body),
+    findTLimited: (id, body) => around("find.limited", [id], body),
+    pingTTraced: (body) => around("ping.traced", [], body),
+    postTLimited: (body, extra, body_) => around("post.limited", [body, extra], body_),
+  };
+  const ops = $shop.create({ leaves, items: { isEmpty: () => true, get: () => [], addItem: (i) => void log.push(`addItem ${i.id}`) }, seams });
+  return { ops, log };
+}
 
-runSeams({
-  "trace.traced": { OK: seams("OK"), Busy: seams("Busy"), Late: seams("Late"), Odd: seams("Odd") },
-  "trace.quiet": { OK: seams("OK") },
-  "trace.steady": { OK: seams("OK") },
-  "trace.renamed": { OK: seams("OK") },
-  "trace.stopped": { OK: seams("OK") },
-  "trace.echoed": {
-    OK: seams("OK"),
-    Down: () => ({ ...seams("OK")(), echoTraceEchoed: () => { throw new $trace.Down({ reason: "", message_: "" }); } }),
-  },
-  "trace.muted": { OK: seams("OK") },
-  "trace.twin": { OK: seams("OK") },
+test("配線の中で呼んだ、シームを持つ op も外側を通る。二つのシームは、書いた順に入れ子", () => {
+  const { ops, log } = shop();
+  expect(ops.buy("a")).toEqual({ id: "a" });
+  expect(log).toEqual(["buy.limited", "find.traced", "find.limited", "addItem a"]);
+});
+
+test("シームが中身を呼ばなければ、中身の効果は動かない", () => {
+  const { ops, log } = shop("find.traced");
+  expect(() => ops.buy("a")).toThrow("find.traced で止めた");
+  expect(log).toEqual(["buy.limited", "find.traced"]);
+});
+
+test("葉、never、非同期、引数の名前 body の op も、シームを通って中身を呼ぶ", async () => {
+  const { ops, log } = shop();
+  expect(() => ops.closed()).toThrow($types.Closed);
+  ops.notify({ id: "n" });
+  await expect(ops.ping()).resolves.toBe("pong");
+  expect(ops.post("b", "e")).toBe("b+e");
+  expect(log).toEqual(["closed.limited", "notify.limited", "ping.traced", "post.limited"]);
+});
+
+test("シームのアドオンを並べない出力と、別の名前空間から呼ぶ側は、シームを持たない", () => {
+  const plain = $plain.create({ leaves, items: { isEmpty: () => true, get: () => [], addItem: () => undefined } });
+  expect(plain.buy("p")).toEqual({ id: "p" });
+  const front = $front.create({ shop: { buy: (id) => ({ id: `shop ${id}` }) } });
+  expect(front.order("x")).toEqual({ id: "shop x" });
 });
