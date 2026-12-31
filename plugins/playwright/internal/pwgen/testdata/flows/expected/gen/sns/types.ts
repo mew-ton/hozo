@@ -25,3 +25,25 @@ export interface PostItem {
 export const PostItem: $rt.Codec<PostItem> = $rt.model("sns.PostItem", () => ({
   body: $rt.string,
 }));
+
+export interface PostRow {
+  id: string;
+  owner: string;
+  body: string;
+}
+
+export const PostRow: $rt.Codec<PostRow> = $rt.model("sns.PostRow", () => ({
+  id: $rt.string,
+  owner: $rt.string,
+  body: $rt.string,
+}));
+
+export interface UserRow {
+  id: string;
+  email: Email;
+}
+
+export const UserRow: $rt.Codec<UserRow> = $rt.model("sns.UserRow", () => ({
+  id: $rt.string,
+  email: Email,
+}));

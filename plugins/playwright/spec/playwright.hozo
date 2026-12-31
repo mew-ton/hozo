@@ -28,7 +28,9 @@ namespace hozo.playwright {
      * ```
      *
      * ファイルの頭と、別の名前空間の型の引き方は、ベース ts と同じ（`plugins/ts/spec/ts.hozo` の TS_REQ2）。`import` は、`@playwright/test` を `$pw`、
-     * `@hozo/runtime` を `$rt`、N の `ops.ts` を `$ops`（`import type`）、その後ろに、使う名前空間の `types.ts` を FQN の辞書順。N の宣言は使わない。
+     * 行を入れるとき（PLAYWRIGHT_REQ15）は `node:sqlite` の `DatabaseSync`、`@hozo/runtime` を `$rt`、N の `ops.ts` を `$ops`（`import type`）、
+     * その後ろに、使う名前空間の `types.ts` を FQN の辞書順、その後ろに、行を入れる名前空間の `sqlite.ts` を FQN の辞書順。N の宣言は使わない。
+     * 単位の対象（`plugins/ts/spec/ts.hozo` の TS_REQ8）は `node`: Playwright のテストは、Node.js で走る。
      * 出す名前は `Actor`、`Actors`、`Step`、`Usecases`、`runFlows` と、`$` で始まる名前。
      *
      * 次のものを持つフローは、コード PLAYWRIGHT-INTERNAL の診断（「まだ実装していない: …」）で断る:
@@ -143,6 +145,9 @@ namespace hozo.playwright {
      * - 鎖の並びは、頭のフローの宣言の順。
      * - 一歩の `step` は `$step(<アクターたち>, <アクター>, <@e2e.example の model の定数か undefined>, <expect>)`。
      * - 補う関数（`$actors`、`$actor`、`$close`、`$with`、`$step`）は、`runFlows` の後ろに、この順で置く。`$close` は、アクターを作れなかったとき（`undefined`）は何もしない。
+     * - 行を入れるとき（PLAYWRIGHT_REQ15）は、鎖は `beforeAll` の初め、一つのフローだけの鎖は `$pw.test` の初めに `$seed();` を書く。
+     *   `runFlows` の初めに `$pw.test.describe.configure({ mode: "default" })` を書き、同じファイルのテストを並べて走らせない: どの鎖も、同じ
+     *   データベースを空にする。
      */
     PLAYWRIGHT_REQ4;
 
@@ -217,6 +222,52 @@ namespace hozo.playwright {
      * 持たない仕様は、拒否する: 替えた値を読み直す model がない。
      */
     PLAYWRIGHT_REQ14;
+
+    /**
+     * 行の投入。
+     *
+     * 仕様のどれかの model に `@e2e.seed` があれば、各鎖の前に、データベースを空にして、その行を入れる。テストするアプリも、同じデータベースを
+     * 開く。
+     *
+     * ```ts
+     * // namespace sns {
+     * //   @e2e.seed({ id: "u1", email: "author@example.com" })
+     * //   model UserRow { @db.key @db.text id: string; @db.text email: Email; }
+     * //   @db.table state users: list<UserRow>;
+     * // }
+     * function $seed(): void {
+     *   $sqlite("HOZO_E2E_SQLITE_SNS", $sns$sqlite, (db) => {
+     *     $sns$sqlite.insertUsers(db, $rt.json.parse($sns.UserRow, "{\"id\":\"u1\",\"email\":\"author@example.com\"}"));
+     *   });
+     * }
+     * ```
+     *
+     * - データベースは、`@e2e.seed` を付けた model の表の状態（PLAYWRIGHT_REQ16）の名前空間 S ごとに一つで、S の型の定義元の単位の ts-sqlite が出す
+     *   SQLite の表（`plugins/ts-sqlite/spec/ts-sqlite.hozo`）。行のない名前空間のデータベースは、触らない。S の並びは、FQN の辞書順。
+     * - ファイルのパスは、環境変数 `HOZO_E2E_SQLITE_<S>`（S の `.` を `_` に、英字を大文字にした名前）から取る。ない、または空なら、投げる。
+     * - 行は、S の `sqlite.ts` の `insert<状態>` に、`@e2e.seed` のレコードを JSON にした文字列を model の定数で読んだ値（`$rt.json.parse`）を渡して
+     *   入れる。並びは、S の中の model の宣言の順、同じ model の中は書いた順。
+     * - `$sqlite` は、ファイルを `enableForeignKeyConstraints` で開き、`createTables` と `reset` を呼び、一つのトランザクションの中で
+     *   （`PRAGMA defer_foreign_keys = ON`: 行の並びが、参照の順でなくてよい）行を入れて、閉じる。
+     * - S の `sqlite.ts` は `<S の別名>$sqlite`（`$sns$sqlite`）で引く。パスは、S の型の定義元のディレクトリの `sqlite.js`。
+     * - `$seed` と `$sqlite` は、補う関数（PLAYWRIGHT_REQ4）の後ろに、この順で置く。
+     */
+    PLAYWRIGHT_REQ15;
+
+    /**
+     * `@e2e.seed` を付けた model は、表の行。
+     *
+     * model と同じ名前空間に、要素の型がその model の `@db.table` の状態が、ちょうど一つある。ないか、二つ以上ある仕様は、拒否する: 行を入れる表が
+     * 一つに決まらない。
+     */
+    PLAYWRIGHT_REQ16;
+
+    /**
+     * 行を入れる名前空間は、ts-sqlite で出す。
+     *
+     * PLAYWRIGHT_REQ15 の S の型の定義元の単位が、`transpilers` に `ts-sqlite` を並べない仕様は、拒否する: 引く `sqlite.ts` がない。
+     */
+    PLAYWRIGHT_REQ17;
   }
 
   // ---- 仕様を拒否するときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -265,4 +316,14 @@ namespace hozo.playwright {
   @prd.satisfies(Requirement.PLAYWRIGHT_REQ14)
   @error(Requirement.PLAYWRIGHT_REQ14)
   exception WithWithoutExample;
+
+  /** メッセージに、表の状態がないのか、二つ以上あるのかを示す。位置は、その model */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ16)
+  @error(Requirement.PLAYWRIGHT_REQ16)
+  exception SeedWithoutTable;
+
+  /** メッセージに、S と、その型の定義元の単位の出力のディレクトリを示す。位置は、S の最初の `@e2e.seed` の model */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ17)
+  @error(Requirement.PLAYWRIGHT_REQ17)
+  exception SeedWithoutSqlite;
 }

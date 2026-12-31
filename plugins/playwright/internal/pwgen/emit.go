@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断コード（PLAYWRIGHT_REQ6〜14）。
+// 診断コード（PLAYWRIGHT_REQ6〜14・16・17）。
 const (
 	codeCallActor   = "PLAYWRIGHT_REQ6"  // フローの操作の op の呼び出しに @prd.by がない
 	codeExample     = "PLAYWRIGHT_REQ7"  // 同じアクターの @e2e.example が二つ以上の model にある
@@ -21,6 +21,8 @@ const (
 	codeFlowHome    = "PLAYWRIGHT_REQ12" // フローを持つ名前空間に操作の op がある
 	codeFlowBy      = "PLAYWRIGHT_REQ13" // @prd.by のアクターが、呼んだ op の @prd.usecase.of にない
 	codeWithExample = "PLAYWRIGHT_REQ14" // @e2e.with の呼び出しのアクターに @e2e.example がない
+	codeSeedTable   = "PLAYWRIGHT_REQ16" // @e2e.seed の model の表の状態が、ちょうど一つでない
+	codeSeedSqlite  = "PLAYWRIGHT_REQ17" // 行を入れる名前空間の型の定義元の単位に ts-sqlite がない
 	codeInternal    = "PLAYWRIGHT-INTERNAL"
 )
 
@@ -56,6 +58,11 @@ func Emit(view *ir.View) (*Output, error) {
 		return &Output{Errors: g.errs}, nil
 	}
 	g.collectExamples()
+	seeds, err := g.collectSeeds()
+	if err != nil {
+		return nil, err
+	}
+	g.seeds = seeds
 	steps := g.steps(flows)
 	chains := g.chains(flows)
 	if len(g.errs) > 0 {
@@ -77,6 +84,7 @@ type generator struct {
 	ns   *ir.Namespace
 
 	examples map[string]*example // アクターの FQN → @e2e.example
+	seeds    []*seedsOf
 
 	errs []plugin.Diagnostic
 	seen map[string]bool

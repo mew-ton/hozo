@@ -1,0 +1,34 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  // 表の状態がない（@db.table のない状態は、表でない）
+  @e2e.seed({ id: "a" })
+  model Loose {
+    @db.key @db.text id: string;
+  }
+
+  state loose: list<Loose>;
+
+  // 表の状態が二つある
+  @e2e.seed({ id: "b" })
+  model Twice {
+    @db.key @db.text id: string;
+  }
+
+  @db.table state first: list<Twice>;
+  @db.table state second: list<Twice>;
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn signIn();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn seeded() {
+    @prd.by(design.Actor.Author) sns.signIn();
+  }
+}

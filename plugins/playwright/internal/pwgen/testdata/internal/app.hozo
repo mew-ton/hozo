@@ -11,6 +11,14 @@ namespace sns {
     name: string;
   }
 
+  // JSON にできない行の値
+  @e2e.seed({ id: design.Actor.Reader })
+  model UserRow {
+    @db.key @db.text id: string;
+  }
+
+  @db.table state users: list<UserRow>;
+
   @prd.usecase.of(design.Actor.Author, design.Actor.Reader)
   export fn signIn();
 

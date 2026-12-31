@@ -1,0 +1,30 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  @e2e.seed({ id: "a" })
+  model UserRow {
+    @db.key @db.text id: string;
+  }
+
+  @e2e.seed({ id: "b" })
+  model GroupRow {
+    @db.key @db.text id: string;
+  }
+
+  @db.table state users: list<UserRow>;
+  @db.table state groups: list<GroupRow>;
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn signIn();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn seeded() {
+    @prd.by(design.Actor.Author) sns.signIn();
+  }
+}
