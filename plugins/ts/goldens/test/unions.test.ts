@@ -1,4 +1,4 @@
-// 期待出力 testdata/unions の union を動かす: JSON から、宣言の決め手（値、印、フィールド）でアームを選び、書き戻すと同じ字になる。
+// 期待出力 testdata/unions の union を動かす: JSON から、宣言の決め手（値、印、フィールド）で選択肢を選び、書き戻すと同じ字になる。
 import * as $rt from "@hozo/runtime";
 import { expect, test } from "vitest";
 import * as $app from "../../internal/tsbase/testdata/unions/expected/gen/types.js";
@@ -13,7 +13,7 @@ test("すべてリテラルの union: 値そのもので、宣言にない値は
   expect(write($app.Severity, "error")).toBe('"error"');
 });
 
-test("印で見分ける union: 印の値で model を選び、リテラルのアームは値そのもの", () => {
+test("印で見分ける union: 印の値で model を選び、リテラルの選択肢は値そのもの", () => {
   expect(parse($app.Type, '{"kind":"core","name":"x"}')).toEqual({ kind: "core", name: "x" });
   expect(parse($app.Type, '{"kind":"list","of":"y"}')).toEqual({ kind: "list", of: "y" });
   expect(parse($app.Type, '"any"')).toBe("any");
@@ -21,7 +21,7 @@ test("印で見分ける union: 印の値で model を選び、リテラルの�
   expect(write($app.Type, { kind: "list", of: "y" })).toBe('{"kind":"list","of":"y"}');
 });
 
-test("フィールドで見分ける union: 持つフィールドでアームを選び、値は { kind, value } に包む", () => {
+test("フィールドで見分ける union: 持つフィールドで選択肢を選び、値は { kind, value } に包む", () => {
   const ready = '{"items":[{"id":"a"}]}';
   expect(parse($app.OrderPage, ready)).toEqual({ kind: "Ready", value: { items: [{ id: "a" }] } });
   expect(write($app.OrderPage, parse($app.OrderPage, ready))).toBe(ready);
