@@ -9,17 +9,32 @@ impl<'a> Signing<'a> {
         cyclic: bool,
         own: &Outcome,
     ) -> Outcome {
-        let none = Outcome::default();
+        let callees = op.carried.calls.iter().map(|carried| &carried.callee);
+        let callees = callees.filter(|callee| {
+            !(cyclic && matches!(callee, Callee::Op(callee) if self.cyclic.contains(&callee.op)))
+        });
+        let callees: Vec<&Callee> = callees.collect();
         let mut found = own.clone();
-        for effect in &op.carried.effects {
+        let said = |exception: &str| declared_state(op, exception);
+        self.carries(&mut found, (&op.carried.effects, &callees), space, &said);
+        found
+    }
+
+    /// `found` に、運ぶ効果 `effects` と、運ぶ呼び出しの相手 `callees` を当てる。`said` は、例外の、`Op.throws` の節の状態。
+    pub(super) fn carries(
+        &mut self,
+        found: &mut Outcome,
+        (effects, callees): (&[EffectRef], &[&Callee]),
+        space: &str,
+        said: &dyn Fn(&str) -> EffectState,
+    ) {
+        let none = Outcome::default();
+        for effect in effects {
             let added = found.causes(effect);
             for exception in found.exceptions.clone() {
                 let state = match added {
-                    true => declared_state(op, &exception),
-                    false => meet(
-                        &found.relation(&exception, effect),
-                        &declared_state(op, &exception),
-                    ),
+                    true => said(&exception),
+                    false => meet(&found.relation(&exception, effect), &said(&exception)),
                 };
                 found.relate(&exception, effect, state);
             }
@@ -29,18 +44,13 @@ impl<'a> Signing<'a> {
             };
             found.succeeds(effect, state);
         }
-        for effect in &op.carried.effects {
+        for effect in effects {
             for exception in self.effect_throws(effect) {
                 found.thrown_by(exception, Some(effect));
             }
         }
-        for carried in &op.carried.calls {
-            let waits = cyclic
-                && matches!(&carried.callee, Callee::Op(callee) if self.cyclic.contains(&callee.op));
-            if waits {
-                continue;
-            }
-            let callee = self.callee_outcome(&carried.callee, space, &none);
+        for callee in callees {
+            let callee = self.callee_outcome(callee, space, &none);
             for exception in &callee.exceptions {
                 found.throws(exception);
                 found.relate_exception(exception, &EffectState::Unknown);
@@ -51,24 +61,23 @@ impl<'a> Signing<'a> {
                 found.succeeds(effect, EffectState::Unknown);
             }
         }
-        found
     }
 
-    /// `own` に、適用 `application` の運ぶ宣言 `carrier` だけを当てた結果。`seen` は、op の名前空間、外から見るか、op が、
-    /// 循環の op か。
+    /// `own` に、適用 `application` の運ぶ宣言 `carrier` だけを当てた結果。`seen` は、op の名前空間、外から見るか、本体を
+    /// 辿らないか。`inside` は、本体を辿っている層の、デコレータ。
     pub(super) fn applied_outcome(
         &mut self,
         application: &Application,
         carrier: &Decorator,
         seen: (&str, bool, bool),
-        own: &Outcome,
+        (own, inside): (&Outcome, &[String]),
     ) -> Outcome {
         let (space, outside, cyclic) = seen;
         let mut found = own.clone();
         match &carrier.body {
             Some(body) => {
                 if !cyclic {
-                    found = self.body_outcome(&body.statements, space, own);
+                    found = self.body_outcome(&body.statements, (space, inside), own);
                 }
                 for clause in &carrier.throws {
                     for exception in clause
@@ -156,6 +165,9 @@ impl<'a> Signing<'a> {
         if !op.decorators.is_empty() || !reads.is_empty() || !outcome.effects.is_empty() {
             return false;
         }
+        if self.layered(op) {
+            return false;
+        }
         self.callees_pure(op, cyclic)
     }
 
@@ -194,7 +206,7 @@ impl<'a> Signing<'a> {
             return found;
         }
         match &op.body {
-            Some(body) => self.statement_reads(&body.statements, &mut found),
+            Some(body) => self.statement_reads(&body.statements, &mut found, &[]),
             None => {
                 for callee in &op.calls {
                     for state in self.callee_reads(callee) {
@@ -234,7 +246,7 @@ impl<'a> Signing<'a> {
         let mut found = self.inferred_reads(op, cyclic);
         if !cyclic {
             for body in self.wrapping(op) {
-                self.statement_reads(body, &mut found);
+                self.statement_reads(body, &mut found, &[]);
             }
         }
         self.listed_reads(&op.reads, &mut found);

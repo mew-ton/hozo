@@ -14,7 +14,16 @@ impl<'a> Walker<'a> {
                     next: at + 1,
                 });
                 self.frames.push(inner);
+                let walking = frame.calling.is_some() && self.walking.insert(&decorator.name);
                 self.statements(self.frames.len() - 1, &body.statements, cond);
+                if walking {
+                    self.walking.remove(decorator.name.as_str());
+                }
+                return;
+            }
+            if frame.calling.is_some() {
+                self.unswapped(base, decorator, cond);
+                self.layer(base, at + 1, cond);
                 return;
             }
             let clauses = decorator.throws.iter();
@@ -37,6 +46,10 @@ impl<'a> Walker<'a> {
                 self.add(Some(base), found, cond, vec![said]);
             }
             self.layer(base, at + 1, cond);
+            return;
+        }
+        if let Some(call) = frame.calling {
+            self.callee(base, call, cond);
             return;
         }
         match &op.body {
@@ -130,6 +143,45 @@ impl<'a> Walker<'a> {
     }
 
     pub(super) fn call(&mut self, frame: usize, call: &'a Call, cond: &Cond) {
+        let at = self.frames[frame].clone();
+        let layers = call.decorators.iter().filter_map(|applied| {
+            let decorator = self.decorator(&applied.decorator)?;
+            (decorator.fn_ && !self.walking.contains(decorator.name.as_str())).then_some(decorator)
+        });
+        let layers: Vec<&'a Decorator> = layers.collect();
+        if layers.is_empty() {
+            self.callee(frame, call, cond);
+            return;
+        }
+        self.frames.push(Frame {
+            layers: Rc::new(layers),
+            thrown: Rc::default(),
+            calling: Some(call),
+            ..at
+        });
+        self.layer(self.frames.len() - 1, 0, cond);
+    }
+
+    /// 本体のない、呼び出しの層 `decorator` の `throws` の例外。
+    pub(super) fn unswapped(&mut self, base: usize, decorator: &'a Decorator, cond: &Cond) {
+        let op = self.frames[base].op;
+        let why = cond.with(Err(
+            "呼び出しに付けたデコレータは、差し替えられない".to_string()
+        ));
+        let clauses = decorator.throws.iter();
+        for exception in clauses.flat_map(|clause| &clause.exceptions) {
+            if exception.starts_with("$param:") {
+                continue;
+            }
+            let label = format!("{}@{}", op.name, decorator.name);
+            let mut found = source(exception, EntrySourceKind::Decorator, label, &op.name);
+            found.decorator = decorator.name.clone();
+            self.add(Some(base), found, &why, Vec::new());
+        }
+    }
+
+    /// 呼び出しの相手を辿る。
+    pub(super) fn callee(&mut self, frame: usize, call: &'a Call, cond: &Cond) {
         let at = self.frames[frame].clone();
         match &call.callee {
             Callee::Proceed(_) => {

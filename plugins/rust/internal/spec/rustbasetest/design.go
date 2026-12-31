@@ -2105,6 +2105,9 @@ type Requirements interface {
 	// 名前空間 N が、次のどれかを持つ仕様は、拒否する（未決: #740）。形を当て推量せず、黙って落とさない。
 	//
 	// - 本体のあるデコレータを、単位の対象の op に付けている（Requirement.RUST_REQ11（本体のあるデコレータ））。
+	// - 単位の対象の op の配線の本体の呼び出しに、本体を持つ `decorator fn` か、単位のトランスパイラが継ぎ目を宣言した `decorator fn` を
+	//   付けている（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）。診断は、呼び出しのデコレータごとに、一つ。
+	//   どちらも持たない `decorator fn` は、断らず、ベースは、何も出さない（op に付けたときと同じ）。
 	// - 形と本体を持つ例外（`Exception.shape`。`plugins/language/spec/check.hozo`「例外ペイロードと本体」）。
 	// - `ambient` の値の宣言（`plugins/language/spec/grammar.hozo`「ambient」の `AmbientDecl`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
 	// - `bind` の宣言。
@@ -2416,6 +2419,8 @@ type Requirements interface {
 	//     デコレータごと、先へ進む: 内のデコレータの、前の処理、op の中身、内のデコレータの、後の処理の順に動いて、外へ戻る。
 	//   - **外のデコレータが、包んだものを呼ばなければ、内のデコレータも、op の中身も、動かない。**
 	//   - op を、同じ名前空間の配線から呼んでも、いちばん外のデコレータから通る。
+	//   - 呼び出しの前に付けた `decorator fn`（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）は、その呼び出し一つを
+	//     包む層: 先に書いたものほど外で、どれも、呼び出し先の op に付いたデコレータより外。
 	//
 	// 指している設計: なし
 	DecoratorOrder(t *testing.T)
@@ -2449,7 +2454,7 @@ type Requirements interface {
 	// | コアマーカー `extern` の付いた op（`Op.extern`） | 何も出さない: 受け取る口も、実装を受け取る口も、中身の枠も作らない。中身は、既存のコードにある（決定 LANG_ADR444） |
 	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430） |
 	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
-	// | デコレータの適用 | 単位のシーム（`plugins/language/spec/config.hozo`「シーム」）にあるデコレータが、単位の対象の op に付いているものだけ、シームを出す。本体のあるデコレータ（`plugins/language/spec/grammar.hozo`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
+	// | デコレータの適用 | 単位のシーム（`plugins/language/spec/config.hozo`「シーム」）にあるデコレータが、単位の対象の op に付いているものだけ、シームを出す。本体のあるデコレータ（`plugins/language/spec/grammar.hozo`「デコレータの本体」）は、付いた op（呼び出しに付けたものは、その呼び出し）を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
 	//
 	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`plugins/language/spec/config.hozo`「型の定義元」）、
 	//     状態ストアの形が、`in` で変わらないようにするため（状態ストアを実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。

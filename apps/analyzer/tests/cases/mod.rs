@@ -112,6 +112,7 @@ mod req108;
 mod req109;
 mod req110;
 mod req111;
+mod req112;
 mod runs;
 mod said;
 mod shapes;
@@ -278,6 +279,7 @@ delegated! {
     req109: analyzer_req109;
     req110: analyzer_req110;
     req111: analyzer_req111;
+    req112: analyzer_req112;
 }
 
 #[test]

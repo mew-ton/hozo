@@ -1,5 +1,5 @@
 // Go のベースのトランスパイラ go 自身の要求（決定 REPO_ADR118、GO_ADR10）。名前空間 hozo.gobase。**オーナーは、このファイル**: go が、どんな仕様に
-// 対しても何を出すかと、仕様を拒否する決まり（GO_REQ16〜GO_REQ25）は、ここのケースの説明が言う（マニフェストは plugins/go/hozo-plugin.toml、ランタイムは plugins/go/runtime/doc.go）。
+// 対しても何を出すかと、仕様を拒否する決まり（GO_REQ16〜GO_REQ26）は、ここのケースの説明が言う（マニフェストは plugins/go/hozo-plugin.toml、ランタイムは plugins/go/runtime/doc.go）。
 // 生成器の不具合（go/format 不能、不正 IR、View 欠落、型の定義元欠落）は要求・例外を持たずコード GO-INTERNAL のエラーで返す。warning は返さない。
 //
 // plugins/go/hozo.toml の単位が、go-design で、要求ごとの、テストの枠（plugins/go/internal/spec/gobasetest の Requirements と
@@ -1988,6 +1988,16 @@ namespace hozo.gobase {
      * 受け取らない（Requirement.GO_REQ4（型）の「exception」）ので、判定関数 `Classify<C>` を呼べない。見るのは、単位が出力する例外。
      */
     GO_REQ25;
+
+    /**
+     * 呼び出しに付けた `decorator fn` は、本体も、継ぎ目も、持たない。
+     *
+     * 単位の対象の配線と、単位の対象の op に付けた、本体のあるデコレータの本体の、呼び出しの前に、本体を持つ `decorator fn` か、単位の
+     * トランスパイラが継ぎ目を宣言した `decorator fn`（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）を
+     * 付けた仕様は、拒否する: ベースは、まだ、呼び出しを包む形を持たない。どちらも持たない `decorator fn` には、ベースは、何も出さない
+     * （op に付けたときと同じ。Requirement.GO_REQ7（実装を受け取る口））。
+     */
+    GO_REQ26;
   }
 
   // ---- 仕様を拒否するときの例外。書き方（説明に書くこと、条件のオーナー）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -2047,4 +2057,9 @@ namespace hozo.gobase {
   @prd.satisfies(Requirement.GO_REQ25)
   @error(Requirement.GO_REQ25)
   exception JudgedMatchInExceptionBody;
+
+  /** メッセージに、デコレータと、本体を持つか、継ぎ目を宣言したトランスパイラを示す。位置は、その呼び出しを書いた op かデコレータ。呼び出しのデコレータごとに一つ */
+  @prd.satisfies(Requirement.GO_REQ26)
+  @error(Requirement.GO_REQ26)
+  exception WrappedCall;
 }

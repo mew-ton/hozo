@@ -13,7 +13,7 @@ import (
 
 const noFormTail = "。トランスパイラ rust は、まだ、その Rust の形を持たない"
 
-// checkNoForm は宣言時点で判定できる RUST_REQ22（本体付きデコレータ適用・形付き例外・ambient・bind・他プロジェクト宣言）を検査する。
+// checkNoForm は宣言時点で判定できる RUST_REQ22（本体付きデコレータ適用・呼び出しに付けた本体か継ぎ目のあるデコレータ・形付き例外・ambient・bind・他プロジェクト宣言）を検査する。
 func (e *emitter) checkNoForm() {
 	for _, d := range e.ns.Decls {
 		if project := ir.Base(d).Project; project != nil {
@@ -44,6 +44,9 @@ func (e *emitter) checkNoForm() {
 				e.errorf(codeNoForm, o.Name, "op %s は、本体のあるデコレータ @%s を付けた op%s", o.Name, app.Decorator, noFormTail)
 				break
 			}
+		}
+		if o.Body != nil {
+			e.checkCallLayers(o)
 		}
 	}
 	for _, b := range e.p.Binds {
@@ -245,4 +248,20 @@ func (e *emitter) checkDeclName(d ir.Decl) {
 	for _, seg := range strings.Split(strings.TrimPrefix(name, e.view.Viewer+"."), ".") {
 		e.wordCheck(d, "宣言の名前", seg)
 	}
+}
+
+// checkCallLayers は、op o の配線の本体の呼び出しに付けた decorator fn のうち、本体か継ぎ目を持つものを、RUST_REQ22 で断る。
+func (e *emitter) checkCallLayers(o *ir.Op) {
+	eachCall(o.Body, func(c *ir.Call) {
+		for _, app := range c.Decorators {
+			dec, ok := e.opDecorator(app.Decorator)
+			switch {
+			case !ok:
+			case dec.Body != nil:
+				e.errorf(codeNoForm, o.Name, "op %s は、呼び出しに、本体のあるデコレータ @%s を付けた%s", o.Name, app.Decorator, noFormTail)
+			case e.view.Config.Seams[app.Decorator] != "":
+				e.errorf(codeNoForm, o.Name, "op %s は、呼び出しに、継ぎ目のあるデコレータ @%s を付けた%s", o.Name, app.Decorator, noFormTail)
+			}
+		}
+	})
 }

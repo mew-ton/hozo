@@ -158,11 +158,17 @@ impl Body<'_> {
             };
             self.unfilled(&params, &taken, &args, &bound, at);
         }
+        let wraps = !matches!(
+            callee,
+            Callee::Read(_) | Callee::Effect(_) | Callee::Proceed(_)
+        );
+        let place = (self.file, self.namespace);
+        let decorators = applied_to_call(self.names, place, &call.decorators, wraps);
         Call {
             callee,
             args,
             bound,
-            decorators: applied_to_call(self.names, (self.file, self.namespace), &call.decorators),
+            decorators,
             span: self.span(&call.range),
         }
     }

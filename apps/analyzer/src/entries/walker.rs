@@ -221,6 +221,7 @@ impl<'a> Walker<'a> {
             layers: Rc::new(layers),
             thrown: Rc::default(),
             wrapped: None,
+            calling: None,
         });
         self.layer(self.frames.len() - 1, 0, cond);
     }

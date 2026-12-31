@@ -1,0 +1,11 @@
+# 単体テストの入力のためのプラグイン: デコレータ app.traced に、シームを宣言するアドオン。ベースの単体テストが読むのは View.config だけで、
+# 起動しない。
+name     = "wrapper"
+wasm     = "plugin.wasm"
+protocol = "0.47"
+
+[[transpiler]]
+name     = "ts-wrap"
+language = "ts"
+requires = ["ts"]
+seams    = ["app.traced"]

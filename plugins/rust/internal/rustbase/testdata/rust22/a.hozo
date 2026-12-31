@@ -1,7 +1,8 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22 の条件を、一か所ずつ: 本体のあるデコレータを付けた op（guarded。位置は op）、
 // 形と本体を持つ例外（Broken）、ambient の値（fallback）、配線の本体の try のうち、ブロックの終わりで代入が済んでいない、外の val に値を入れるもの（half、
 // halfInner。halfTwice は、一つの op が、この条件に二度当たる: 診断は、一つ）と、
-// ブロックの中で、外の catch が受けた例外の名前を使うもの（again）、型を unknown にそろえる式（keepAny、listAsAny、eachAsAny、maybeAny）。
+// ブロックの中で、外の catch が受けた例外の名前を使うもの（again）、型を unknown にそろえる式（keepAny、listAsAny、eachAsAny、maybeAny）、
+// 呼び出しに付けた、本体のあるデコレータと、継ぎ目のあるデコレータ（layered。どちらもないデコレータ marked は、断らない）。
 // どれでもない宣言（Plain、plain、relay、sameAny）と、ambient の型（Handle）と、それを使う op（hold）には、出ない。
 
 namespace a {
@@ -28,6 +29,8 @@ namespace a {
   }
   // 本体のないデコレータは、断らない
   decorator fn marked();
+  // 継ぎ目を宣言されたデコレータ
+  decorator fn traced();
 
   @wrapped
   export fn guarded(row: Plain) {
@@ -36,6 +39,11 @@ namespace a {
   @marked
   export fn plain(row: Plain) {
     addRow(row);
+  }
+  export fn layered(row: Plain) {
+    @wrapped plain(row);
+    @traced plain(row);
+    @marked plain(row);
   }
   // try のブロックが、その外の val に値を入れるが、ブロックの終わりで、その val の代入が済んでいない
   export fn half(row: Plain?) {

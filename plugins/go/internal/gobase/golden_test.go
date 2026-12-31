@@ -191,16 +191,17 @@ func sameNamespaceOtherDir(t *testing.T) {
 
 // diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go/spec/go.hozo「前の ID」）。期待する診断は
 // testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
-// 走らせるのは、断る要求のテスト（requirements_test.go の GO_REQ16〜GO_REQ24 の rejects）。
+// 走らせるのは、断る要求のテスト（requirements_test.go の GO_REQ16〜GO_REQ26 の rejects）。
 var diagnosticFixtures = []struct{ name, code string }{
-	{"go2", codeCollision},   // 生成する名前が当たる（条件ごとに名前空間が一つ）
-	{"go3", codeImportCycle}, // 出力どうしの import が循環する（輪に入る出力ごとに出る。輪に入らない出力には出ない）
-	{"go4", codeInnerDir},    // 内側のフォルダ inner が、子の名前空間 N.inner の出力先と重なる
-	{"go5", codeOption},      // [emit.options.go] に、知らないキーがある
-	{"go6", codeVariant},     // variant の絞り込みの型と等しい型のアームが、union に二つ以上ある
-	{"go7", codeSeamOnBody},  // 単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している
-	{"go9", codeLiteralType}, // 宣言が、リテラルの型を、Go の形のない位置に使う
-	{"go24", codeNoGoName},   // Go の名前を作る位置の名前が、Go の名前にならない（入力の名前の番号は、要求の番号）
+	{"go2", codeCollision},    // 生成する名前が当たる（条件ごとに名前空間が一つ）
+	{"go3", codeImportCycle},  // 出力どうしの import が循環する（輪に入る出力ごとに出る。輪に入らない出力には出ない）
+	{"go4", codeInnerDir},     // 内側のフォルダ inner が、子の名前空間 N.inner の出力先と重なる
+	{"go5", codeOption},       // [emit.options.go] に、知らないキーがある
+	{"go6", codeVariant},      // variant の絞り込みの型と等しい型のアームが、union に二つ以上ある
+	{"go7", codeSeamOnBody},   // 単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している
+	{"go9", codeLiteralType},  // 宣言が、リテラルの型を、Go の形のない位置に使う
+	{"go24", codeNoGoName},    // Go の名前を作る位置の名前が、Go の名前にならない（入力の名前の番号は、要求の番号）
+	{"go26", codeWrappedCall}, // 呼び出しに付けた decorator fn が、本体か継ぎ目を持つ
 }
 
 // TestErrorCodes は、go が返す、仕様を断るエラーコードが、仕様（plugins/go/spec/go.hozo）の、デコレータ error の付いた例外が指す

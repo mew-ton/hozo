@@ -175,6 +175,7 @@ func (e *emitter) checkUnimplemented() {
 			}
 		}
 	}
+	e.checkCallLayers()
 }
 
 // emitted は、types.ts に出す宣言（宣言の順）。見る側のために op の引数から合成した model は、出さない（TS_REQ1）。

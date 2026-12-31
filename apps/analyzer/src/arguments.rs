@@ -15,7 +15,7 @@ use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
-use crate::applied::{classified, sites, Classified, Site};
+use crate::applied::{classified, sites, wraps, Classified, Site};
 use crate::bodies::{bare, firsts, missing_type, optional, seen, Body, Position, Put, Subset};
 use crate::built::{literal, missing};
 use crate::generated::{ParseError, Rule, Token};
@@ -161,18 +161,19 @@ pub(crate) fn wrongly_applied(
         let of = classified
             .get(&order)
             .map(|classify| Classified::new(classify));
-        let site = |kind| Site {
+        let site = |kind, call| Site {
             names,
             file,
             namespace,
             kind,
             own: if kind == "call" { &[] } else { &own },
             of: of.filter(|_| kind == "case"),
+            wraps: wraps(names, namespace, &placed.tree, call),
         };
-        for (kind, _, written) in sites(&placed.tree) {
+        for (kind, _, written, call) in sites(&placed.tree) {
             checked.own.set(if kind == "call" { &[] } else { &own });
             for decorator in written {
-                let declared = site(kind)
+                let declared = site(kind, call)
                     .hit(&decorator.name)
                     .and_then(|(name, at)| decorators.get(name.as_str())?.get(at).copied());
                 if let Some(declared) = declared {
@@ -182,7 +183,7 @@ pub(crate) fn wrongly_applied(
         }
         if let Tree::Decorator(DecoratorDecl::Alias(alias)) = &placed.tree {
             checked.own.set(&own);
-            let origin = site("decorator").origin(&alias.target.name);
+            let origin = site("decorator", None).origin(&alias.target.name);
             let declared = origin.and_then(|name| decorators.get(name.as_str())?.first().copied());
             if let Some(declared) = declared {
                 checked.arguments(&alias.target.args, &declared.params);

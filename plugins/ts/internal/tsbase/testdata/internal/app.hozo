@@ -16,6 +16,26 @@ namespace app {
   ambient scalar Element;
 
   fn keep(v: string);
+  decorator fn counted(next: fn) {
+    next();
+  }
+  decorator fn traced();
+  decorator fn quiet();
+  decorator nested for model;
+  decorator fn nested(next: fn) {
+    next();
+  }
+  decorator fn outer(next: fn) {
+    @counted keep("y");
+    next();
+  }
+  @outer
+  fn layered() {
+    @counted keep("x");
+    @traced keep("x");
+    @quiet keep("x");
+    @nested keep("x");
+  }
   fn stamped(): datetime {
     return now;
   }

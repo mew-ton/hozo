@@ -320,6 +320,22 @@ pub(super) fn analyzer_req107(t: &mut Suite) {
             );
         });
     t.case(
+            "呼び出しの層は、前から順に辿る。本体のない層の例外は、差し替えられない `decorator` の発生源",
+            || {
+                const CALLS: &str = "namespace app {\n  exception Shut;\n  exception Late;\n  exception Bad;\n  state door: nullable<string>;\n  classify Door of door { Opened; Closed; }\n  @entry decorator fn route();\n  decorator fn timed(): throws Late;\n  decorator fn guarded(next: fn) {\n    match (by Door) {\n      Opened => next();\n      Closed => throw Shut;\n    }\n  }\n  decorator fn again(next: fn) { @again check(); next(); }\n  fn check(): throws Bad;\n  @route export fn run() { @guarded @timed check(); }\n  @route export fn twice() { @again check(); }\n}\n";
+                assert_eq!(
+                    lines(CALLS, "app.run", &["app"]),
+                    [
+                        "app.Bad leaf app.check made [leaf app.check throws app.Bad]",
+                        "app.Late decorator app.run@app.timed human",
+                        "app.Shut arm app.run@app.guarded.Closed made [classify app.Door is Closed]",
+                    ]
+                );
+                assert_eq!(whys(CALLS, "app.run")[1], "呼び出しに付けたデコレータは、差し替えられない");
+                assert_eq!(lines(CALLS, "app.twice", &["app"]), ["app.Bad leaf app.check made [leaf app.check throws app.Bad]"]);
+            },
+        );
+    t.case(
         "別の名前空間の op: 通す出力があれば、中を辿り、なければ、external。境界の発生源",
         || {
             assert_eq!(

@@ -1,6 +1,9 @@
 # plugins/rust の単体テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22（基底が、まだ Rust の形を持たない宣言は、出力しない）。bind は、入力 bind。
 
+[hozo]
+plugin_dirs = ["plugins"]
+
 [[emit]]
 namespace   = "a"
-transpilers = ["rust"]
+transpilers = ["rust", "rust-wrap"]
 out         = "src/a"

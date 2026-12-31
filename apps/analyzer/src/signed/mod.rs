@@ -7,6 +7,7 @@ use seen::*;
 use signing_2::*;
 
 mod flow;
+mod layers;
 mod outcome;
 
 use std::collections::{HashMap, HashSet};
@@ -20,7 +21,7 @@ use hozo_ir::generated::{
 
 use crate::bodies::{firsts, name_of, spaces};
 use crate::built::MISSING_PREFIX;
-use crate::carried::{passed, Known};
+use crate::carried::{brought, passed, Known};
 use flow::{Flow, Paths};
 use outcome::*;
 
@@ -134,8 +135,10 @@ pub(crate) fn sign(decls: &mut [(usize, &str, Decl)]) {
         let (inferred, own) = signing.own_outcome(op, space, cyclic);
         let mut own_reads = inferred_reads.clone();
         signing.listed_reads(&op.reads, &mut own_reads);
-        let own_pure =
-            own_reads.is_empty() && own.effects.is_empty() && signing.callees_pure(op, cyclic);
+        let own_pure = own_reads.is_empty()
+            && own.effects.is_empty()
+            && signing.callees_pure(op, cyclic)
+            && !signing.layered(op);
         op.inferred = Inferred {
             effects: inferred,
             reads: inferred_reads,

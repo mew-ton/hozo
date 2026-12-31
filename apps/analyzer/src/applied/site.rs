@@ -145,13 +145,16 @@ impl Site<'_> {
                 targets,
                 cases,
                 namespace,
+                calls,
                 ..
             } => {
                 let narrowed = |of| {
                     let fits = |kind| self.narrowed_to(kind, namespace, of);
                     cases.iter().any(fits)
                 };
-                targets.iter().any(|kind| kind == self.kind) && self.of.is_none_or(narrowed)
+                let wrapping = *calls && self.kind == "call" && self.wraps;
+                (wrapping || targets.iter().any(|kind| kind == self.kind))
+                    && self.of.is_none_or(narrowed)
             }
             Shape::Alias(target, namespace) => {
                 let alias = Site {
@@ -161,6 +164,7 @@ impl Site<'_> {
                     kind: "decorator",
                     own: &[],
                     of: None,
+                    wraps: false,
                 };
                 match alias.original(&target.name) {
                     Some((_, shape @ Shape::Plain { .. })) => self.fits(shape),
@@ -181,6 +185,17 @@ impl Site<'_> {
     pub(super) fn unfit(&self, name: &Token) -> bool {
         let fits = |(_, shapes): (String, &[Shape])| shapes.iter().any(|shape| self.fits(shape));
         self.declared(name).is_some_and(|declared| !fits(declared))
+    }
+
+    /// 名前 `name` の指す宣言に、呼び出しに付けられる `decorator fn` があるか。
+    pub(super) fn wrapping(&self, name: &Token) -> bool {
+        let shapes = self
+            .declared(name)
+            .map(|(_, shapes)| shapes)
+            .unwrap_or_default();
+        shapes
+            .iter()
+            .any(|shape| matches!(shape, Shape::Plain { calls: true, .. }))
     }
 
     /// 名前付きデコレータの、`=` の後ろの名前 `name` の指す、先頭のデコレータの宣言と、その完全な名前。
@@ -237,6 +252,7 @@ impl Site<'_> {
                     kind: "decorator",
                     own: &[],
                     of: None,
+                    wraps: false,
                 };
                 let (decorator, args) = alias.alias_target(target);
                 Application {
@@ -288,16 +304,16 @@ pub(super) fn members<'a>(members: &'a [tree::Member], found: &mut Vec<Placed<'a
             tree::Member::Override(field) => &field.modifiers,
             tree::Member::Index(_) => continue,
         };
-        found.push(("field", modifiers.doc.as_ref(), &modifiers.decorators));
+        found.push(("field", modifiers.doc.as_ref(), &modifiers.decorators, None));
     }
 }
 
 pub(super) fn params<'a>(params: &'a [tree::Param], found: &mut Vec<Placed<'a>>) {
     for param in params {
-        found.push(("param", None, &param.decorators));
+        found.push(("param", None, &param.decorators, None));
     }
 }
 
 pub(super) fn head<'a>(kind: &'static str, modifiers: &'a Modifiers) -> Placed<'a> {
-    (kind, modifiers.doc.as_ref(), &modifiers.decorators)
+    (kind, modifiers.doc.as_ref(), &modifiers.decorators, None)
 }

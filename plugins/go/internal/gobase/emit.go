@@ -27,6 +27,7 @@ const (
 	codeLiteralType = "GO_REQ23"    // 宣言が、リテラルの型を、Go の形のない位置に使う（基底は、まだ、その Go の形を持たない）
 	codeNoGoName    = "GO_REQ24"    // Go の名前を作る位置の名前が、Go の名前にならない（_ で始まる名前、_ だけの変数）
 	codeJudgedMatch = "GO_REQ25"    // 例外の本体の match の分類が、述語で決まる分類
+	codeWrappedCall = "GO_REQ26"    // 呼び出しに付けた decorator fn が、本体か継ぎ目を持つ
 	codeInternal    = "GO-INTERNAL" // 生成器の不具合
 )
 
@@ -85,6 +86,7 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 	e.checkLiteralTypes()
 	e.checkGoNames()
 	e.checkExceptionBodies()
+	e.checkWrappedCalls()
 	if len(e.errs) > 0 {
 		return nil, e.errs
 	}

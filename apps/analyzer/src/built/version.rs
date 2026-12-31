@@ -193,6 +193,7 @@ pub(crate) fn op_param(
         kind: "param",
         own,
         of: None,
+        wraps: false,
     };
     let start = match param.decorators.first() {
         Some(decorator) => &decorator.range.start,

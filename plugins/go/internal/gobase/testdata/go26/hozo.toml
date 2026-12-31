@@ -1,0 +1,12 @@
+# plugins/go の単体テストの入力（CONTRIBUTING.md「単体テスト」）: GO_REQ26（呼び出しに付けた decorator fn が、本体か継ぎ目を持つ）。
+[hozo]
+plugin_dirs = ["plugins"]
+
+[options.go]
+module = "example.com/app"
+
+[[emit]]
+namespace   = "a"
+in          = ["app.hozo"]
+transpilers = ["go", "go-wrap"]
+out         = "gen/a"

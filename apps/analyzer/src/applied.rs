@@ -17,6 +17,7 @@ use crate::called;
 use crate::classifies;
 use crate::decorators::{case_kind, MISSING_DECORATOR};
 use crate::docs::MISSING_DECL;
+use crate::effects::operated;
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::{targets, Entry, Sort};
 use crate::lexeme::{duration_nanos, lexeme, Lexeme};
@@ -50,6 +51,8 @@ pub(crate) struct Site<'a> {
     pub(crate) own: &'a [String],
     /// 付けた要素が、ケースなら、その classify。
     pub(crate) of: Option<Classified<'a>>,
+    /// 付けた要素が、read、効果、包んだ関数のどれでもない相手の呼び出しか。
+    pub(crate) wraps: bool,
 }
 
 /// 引数の名前（書いた順）。
@@ -72,6 +75,7 @@ pub(crate) fn applied(
         kind,
         own,
         of: None,
+        wraps: false,
     };
     site.applied(modifiers.doc.as_ref(), &modifiers.decorators)
 }
@@ -90,15 +94,17 @@ pub(crate) fn applied_to_case(
         kind: "case",
         own: &[],
         of: Some(of),
+        wraps: false,
     };
     site.applied(modifiers.doc.as_ref(), &modifiers.decorators)
 }
 
-/// 呼び出しの前に書いた適用の IR。
+/// 呼び出しの前に書いた適用の IR。`wraps` は、`Site` の、同じ名前の項目。
 pub(crate) fn applied_to_call(
     names: &Names,
     (file, namespace): (&str, &str),
     written: &[tree::Decorator],
+    wraps: bool,
 ) -> Vec<Application> {
     let site = Site {
         names,
@@ -107,12 +113,49 @@ pub(crate) fn applied_to_call(
         kind: "call",
         own: &[],
         of: None,
+        wraps,
     };
     site.applied(None, written)
 }
 
-/// 適用を書ける所: 付け先の種類と、そこに書いた、説明のコメントと、適用。
-pub(crate) type Placed<'a> = (&'static str, Option<&'a Token>, &'a [tree::Decorator]);
+/// 適用を書ける所: 付け先の種類と、そこに書いた、説明のコメントと、適用と、呼び出しなら、その呼び出し。
+pub(crate) type Placed<'a> = (
+    &'static str,
+    Option<&'a Token>,
+    &'a [tree::Decorator],
+    Option<&'a tree::Call>,
+);
+
+/// 宣言 `tree`（名前空間 `namespace`）の本体の呼び出し `call` が、`Site` の `wraps` に当たるか。名前の指すものが
+/// 決まらない呼び出しも、当たる。
+pub(crate) fn wraps(
+    names: &Names,
+    namespace: &str,
+    tree: &Tree,
+    call: Option<&tree::Call>,
+) -> bool {
+    let Some(call) = call else {
+        return false;
+    };
+    if let Tree::Decorator(DecoratorDecl::Fn(decl)) = tree {
+        if decl
+            .wrapped
+            .as_ref()
+            .is_some_and(|wrapped| wrapped.text == call.name.text)
+        {
+            return false;
+        }
+    }
+    match target(names, &call.name, namespace, Place::Unjudged).map(|entry| entry.sort) {
+        Some(Some(Sort::Read | Sort::Effect)) => false,
+        Some(_) => true,
+        None => {
+            let (state, operation) = operated(&call.name);
+            let state = target(names, &state, namespace, Place::State);
+            operation.is_none() || state.is_none()
+        }
+    }
+}
 
 /// 宣言一つに書いた適用（書いた順）。
 pub(crate) fn sites(tree: &Tree) -> Vec<Placed<'_>> {
@@ -166,7 +209,7 @@ pub(crate) fn sites(tree: &Tree) -> Vec<Placed<'_>> {
         Tree::Bind(_) => {}
     }
     for call in called::calls(tree) {
-        found.push(("call", None, &call.decorators));
+        found.push(("call", None, &call.decorators, Some(call)));
     }
     found
 }
@@ -189,7 +232,7 @@ pub(crate) fn unfit(names: &Names) -> Vec<ParseError> {
         let of = classified
             .get(&order)
             .map(|classify| Classified::new(classify));
-        for (kind, doc, written) in sites(&placed.tree) {
+        for (kind, doc, written, call) in sites(&placed.tree) {
             let site = Site {
                 names,
                 file,
@@ -197,12 +240,16 @@ pub(crate) fn unfit(names: &Names) -> Vec<ParseError> {
                 kind,
                 own: &[],
                 of: of.filter(|_| kind == "case"),
+                wraps: wraps(names, &placed.namespace, &placed.tree, call),
             };
             let tags = doc.map(decorator_tags).unwrap_or_default();
             let tagged = tags.iter().map(|(name, _)| name);
             for name in tagged.chain(written.iter().map(|decorator| &decorator.name)) {
                 if site.unfit(name) {
-                    let message = format!("{} には、{kind} に付けられる宣言がない", shown(name));
+                    let message = match call.is_some() && site.wrapping(name) {
+                        true => format!("{} は、op の呼び出しにだけ付けられる", shown(name)),
+                        false => format!("{} には、{kind} に付けられる宣言がない", shown(name)),
+                    };
                     found.push(error(Rule::DecReq1, file, name.clone(), message));
                 }
             }

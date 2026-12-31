@@ -81,6 +81,12 @@ impl Known {
         }
     }
 
+    /// 呼び出しに付けた適用の、運ぶ宣言のうち、層になる `decorator fn`。
+    pub(crate) fn layer(&self, application: &Application) -> Option<&Decorator> {
+        let carrier = self.carrier(application, &DecoratorTarget::Op)?;
+        carrier.fn_.then_some(carrier)
+    }
+
     fn state(&self, name: &str) -> String {
         match self.firsts.get(name) {
             Some(Pointed::State) => name.to_string(),
@@ -122,8 +128,8 @@ pub(crate) fn passed(application: &Application, spelled: &str) -> Option<Vec<Str
     Some(args.flat_map(|arg| named(&arg.value)).collect())
 }
 
-/// op の宣言に付けた適用が運ぶ、`reads` と `effects`。
-fn brought(known: &Known, decorators: &[Application]) -> (Vec<ReadRef>, Vec<EffectRef>) {
+/// op の宣言か、呼び出しに付けた適用が運ぶ、`reads` と `effects`。
+pub(crate) fn brought(known: &Known, decorators: &[Application]) -> (Vec<ReadRef>, Vec<EffectRef>) {
     let mut reads = Vec::new();
     let mut effects = Vec::new();
     for application in decorators {

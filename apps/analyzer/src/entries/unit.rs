@@ -48,6 +48,8 @@ pub(super) struct Frame<'a> {
     /// 本体のないデコレータが足した例外。
     pub(super) thrown: Rc<RefCell<HashSet<&'a str>>>,
     pub(super) wrapped: Option<Wrapped<'a>>,
+    /// 呼び出しの層を辿る `Frame` なら、その呼び出し。`op` は、呼び出しを書いた op。
+    pub(super) calling: Option<&'a Call>,
 }
 
 #[derive(Clone, Copy)]
