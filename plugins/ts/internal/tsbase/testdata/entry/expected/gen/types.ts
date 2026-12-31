@@ -57,3 +57,10 @@ export function classifyFresh(c: Partial<FreshCases>, v: Payment): Fresh {
     ["No", () => c.no === undefined ? $rt.unwritten("pay.Fresh.No") : c.no(v)],
   ]);
 }
+
+export const Effects = {
+  capture: "pay.capture",
+  settle: "pay.settle",
+  drop: "pay.drop",
+  book: "pay.book",
+} as const;

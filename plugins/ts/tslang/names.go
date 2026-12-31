@@ -5,6 +5,9 @@ import "strings"
 // TypesFile は、出力 (U, N) の型のファイルの名前（TS_REQ2）。
 const TypesFile = "types.ts"
 
+// EffectsConst は、効果を名指す値の定数の名前（TS_REQ25）。
+const EffectsConst = "Effects"
+
 // Runtime は、ランタイムのパッケージを引く名前（TS_REQ2）。
 const Runtime = "$rt"
 

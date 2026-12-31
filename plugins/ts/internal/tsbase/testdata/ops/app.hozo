@@ -47,6 +47,7 @@ namespace server {
   read fn orderCount(): int reads orders;
   effect fn addUser(user: User): effects users.post;
   effect fn dropDraft(): effects draft.delete;
+  implicit effect fn bump(row: unknown);
 
   fn priceOf(item: Item): Yen;
   export fn login(in: LoginInput, delete: boolean?): User;
@@ -62,4 +63,5 @@ namespace server {
 
 namespace counter {
   state hits: single<int>;
+  effect fn reset(n: int): effects hits.put;
 }

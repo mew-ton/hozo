@@ -4,6 +4,7 @@ export interface Ops {}
 
 export interface HitsState {
   get(): number;
+  reset(n: number): void;
 }
 
 export interface Deps {

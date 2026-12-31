@@ -213,6 +213,9 @@ func (e *emitter) checkNames() {
 			file.add(tslang.ClassifyFunc(name), "分類 "+fqn+" の判定の関数", fqn)
 		}
 	}
+	if len(e.effects()) > 0 {
+		file.add(tslang.EffectsConst, "効果を名指す値", "")
+	}
 }
 
 // checkUnitOp は、単位の対象の op の、この段で形を持たない書き方を断る（TS_REQ1）。

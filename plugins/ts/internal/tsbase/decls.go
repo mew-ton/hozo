@@ -49,7 +49,25 @@ func (e *emitter) typesFile() (string, error) {
 	for _, block := range blocks {
 		b.WriteString("\n" + block)
 	}
+	if effects := e.effects(); len(effects) > 0 {
+		b.WriteString("\nexport const " + tslang.EffectsConst + " = {\n")
+		for _, x := range effects {
+			b.WriteString("  " + tslang.DeclName(x.Name, e.ns.Name) + ": " + tslang.String(x.Name) + ",\n")
+		}
+		b.WriteString("} as const;\n")
+	}
 	return b.String(), nil
+}
+
+// effects は、N の効果のうち、名指す値を出すもの（TS_REQ25）。
+func (e *emitter) effects() []ir.Effect {
+	var out []ir.Effect
+	for _, d := range e.ns.Decls {
+		if x, ok := d.(ir.Effect); ok && !x.Implicit {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 func (e *emitter) name(fqn string) string { return tslang.DeclName(fqn, e.ns.Name) }

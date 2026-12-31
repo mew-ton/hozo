@@ -141,5 +141,22 @@ namespace hozo.tsbase {
      *   数だけを読み、64 ビットの範囲を超える数は、読めない値。2^53 を超える値は、いちばん近い `number` になる。`unknown` の中の数は、元の字のまま持ち、書くときも、その字を書く。
      */
     TS_REQ7;
+
+    /**
+     * 効果を名指す値。
+     *
+     * 出す効果（契約 `language.contracts.Base.Targets` の「N の effect」の行）が、一つでもあれば、`types.ts` の最後に、効果の名前から効果の FQN を引く定数 `Effects` を出す。
+     * キーは、効果の名前のまま、並びは、宣言の順。
+     *
+     * ```ts
+     * export const Effects = {
+     *   createUser: "store.createUser",
+     *   startProduction: "store.startProduction",
+     * } as const;
+     * ```
+     *
+     * - `Effects` は、N の `types.ts` の宣言の名前（Output.TS_REQ4）。
+     */
+    TS_REQ25;
   }
 }
