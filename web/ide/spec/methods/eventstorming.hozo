@@ -1,4 +1,4 @@
-// イベントストーミング（フルデザインレベル 9 要素：ドメインイベント・ホットスポット・タイマー・コマンド・アクター小付箋・リードモデル・ポリシー・外部システム・集約）のユースケース（語彙方針は決定 DESIGN_ADR31、フルデザインレベル 9 要素・段階非状態管理・AI 駆動進行サポート・同 `ns` 内排他は決定 WEBIDE_ADR33、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// イベントストーミングのユースケース（語彙方針は決定 DESIGN_ADR31、適度な gap＋自動接続つき隣接ショートハンド・D&D 切り離し時ギャップ非詰め・専用アクター付箋・段階非状態管理・AI 駆動進行サポート・ユースケース図との非排他相互リンクは決定 WEBIDE_ADR33、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 
 namespace hozo.ide {
   /** オーサリング（イベントストーミングの編集、検索・参照、MCP 経由の起案） */
@@ -152,7 +152,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
     export fn resolveHotspot(hotspot: Hotspot);
 
-    /** コマンドへ実行アクター（左下小付箋 `@prd.usecase.of`）を紐づける */
+    /** コマンドへ実行アクター（イベントストーミング専用アクター付箋 `@prd.usecase.of`）を紐づける */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
     export fn assignActorToCommand(command: Command, actor: hozo.ide.authoring.actors.Actor);

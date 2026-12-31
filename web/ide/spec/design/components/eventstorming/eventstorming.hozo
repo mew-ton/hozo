@@ -6,11 +6,12 @@
 namespace hozo.ide.components.eventstorming {
   /**
    * イベントストーミング付箋ノード基底（DomainEvent / Command / Aggregate / Policy / ReadModel / Actor / ExternalSystem）。
-   * 各付箋は領域の狭さに合わせて縮めず十分な統一サイズ（`148×96px` 基準）を保つ。隣接配置したノード間には適度な `gap`（`20px`）を空けるだけで**線で結ぶ必要がなく**、配置・選択中ノードの上下左右に出る **`+` 隣接追加ショートハンド** から配線操作を伴わずに隣接する関連ノードを追加できる：
-   * - **左右の `+`**: 上流（左）または下流（右）の関連ノードを適度な `gap` を空けて隣接追加する（候補種別が複数ある方向はモノクロアイコンピッカーを展開。例：コマンドの左＝アクター／ポリシー／リードモデル、ドメインイベントの左＝集約／コマンド、ドメインイベントの右＝ポリシー／ドメインイベント）。
-   * - **上下の `+`**: **同種タイプのみ**の並列・分岐ノードを適度な `gap` を空けて隣接追加する（例：1 つのコマンド・集約に対し `在庫が引当てられた` / `在庫切れが発生した` の 2 ドメインイベントを上下に並べる）。
+   * 各付箋は領域の狭さに合わせて縮めず十分な統一サイズ（`148×96px` 基準）を保つ。配置・選択中ノードの上下左右に出る **`+` 隣接追加ショートハンド** から適度な `gap`（`20px`）を空けて隣接する関連ノードを追加でき、**追加時に論理的な線（関係エッジ）が自動的につながる**：
+   * - **左右の `+`**: 上流（左）または下流（右）の関連ノードを適度な `gap` を空けて隣接追加し、自動で線を結ぶ（候補種別が複数ある方向はモノクロアイコンピッカーを展開。例：コマンドの左＝アクター／ポリシー／リードモデル、ドメインイベントの左＝集約／コマンド、ドメインイベントの右＝ポリシー／ドメインイベント）。
+   * - **上下の `+`**: **同種タイプのみ**の並列・分岐ノードを適度な `gap` を空けて隣接追加し、上流との線を自動で結ぶ（例：1 つのコマンド・集約に対し `在庫が引当てられた` / `在庫切れが発生した` の 2 ドメインイベントを上下に並べる）。
+   * - **隣接表示と D&D 切り離し（ギャップ非詰め）**: 隣接状態（`gap`）のまま並んでいる間は視覚的な線を省略し、ノード移動で串団子の団子を D&D して外すと、**順序が正常ではなくなるため空いたギャップは詰めずに残し**、自動接続済みの線がそのまま現れる。
    * イベントストーミング図内のアクターは共通アイコン（`HumanIcon` / `DecoratorIcon` / `TrussLowest`）を保ちつつ、イベントストーミング専用の付箋カード表現（`diagram-slate`）として他要素と視覚的に統一する。囲み枠には既存の `canvas.NamespaceFrame` を用いる。
-   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率（`IconAndLabelOnly`）では全図共通ルールに従い、極薄破線化した付箋の中心にアイコンのみ＋付箋直下にラベルを配置し、塊間配線を中心アイコン同士へ直接接続する。
+   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率（`IconAndLabelOnly`）では全図共通ルールに従い、極薄破線化した付箋の中心にアイコンのみ＋付箋直下にラベルを配置し、表示対象の配線を中心アイコン同士へ直接接続する。
    * 右ウィングは全図共通の 1 つ目固定 `名前空間` ボタンに続けて無彩色 7 ボタン（ドメインイベント／コマンド／集約／ポリシー／リードモデル／アクター／外部システム）を並べる。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.ResizeController, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.ReadIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.ClassifyIcon, hozo.ide.components.icons.HumanIcon, hozo.ide.components.icons.DecoratorIcon, hozo.ide.components.icons.SketchIcon])`（未決: #396）
    */
@@ -25,9 +26,9 @@ namespace hozo.ide.components.eventstorming {
   export ambient HotspotSticky: ui.Semantic;
 
   /**
-   * イベントストーミング上の離れた塊（クラスター）間および発散時タイムラインを結ぶ左→右の接続線。
+   * イベントストーミング上の因果・参照・仮順序接続線。
    * 始端 × 終端の要素種別から `EventStormingEdgeKind` で線種・スタイルを自動判別する（確定因果＝実線、情報参照・外部連携＝破線、発散時の `Event → Event`＝琥珀点線、ポリシー省略 `Event → Command`＝琥珀破線）。
-   * 適度な `gap` で隣接配置した同一クラスター内のノード同士は線で結ばず、離れた塊同士の間のみ描画する。俯瞰表示では全作図共通で中心アイコン同士へ直接接続する（決定 WEBIDE_ADR33）。
+   * `+` 隣接追加時にエッジが自動でつながり、適度な `gap` で隣接している間は視覚的な線を省略して静かに表示する。串団子からノードを D&D で外した場合（ギャップは詰めない）や離れた塊同士の間では自動で線が描画され、俯瞰表示では全作図共通で中心アイコン同士へ直接接続する（決定 WEBIDE_ADR33）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
    */
   @ui.component
