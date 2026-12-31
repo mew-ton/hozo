@@ -15,7 +15,7 @@ type opsModel struct {
 	states []*ir.State
 	// stores は、状態ストアの並び: 基本状態と、述語で決まる状態の分類（宣言順。TS_REQ20）。
 	stores []ir.Decl
-	// cases は、単位の対象の配線が match に使う、述語で決まる値の分類と op の分類の FQN（TS_REQ21）。
+	// cases は、単位の対象の配線が match に使うか、$checked が使う、述語で決まる値の分類と op の分類の FQN（TS_REQ21、TS_REQ22）。
 	cases map[string]bool
 	// reads と effects は、基本状態か述語で決まる状態の分類の FQN から、その状態ストアに置く read と効果（宣言順）。
 	reads   map[string][]*ir.Read
@@ -26,6 +26,8 @@ type opsModel struct {
 	others map[string]map[string]bool
 	// wiring は、単位の対象の配線の FQN。
 	wiring map[string]bool
+	// checked は、確かめる引数を持つ効果（状態ストアの並び、その中は宣言順。TS_REQ22）。
+	checked []*ir.Effect
 }
 
 var operations = []string{"post", "put", "delete"}
@@ -119,6 +121,16 @@ func (e *emitter) collectOps() *opsModel {
 	for _, o := range candidates {
 		if e.view.InUnit(o.Name) || called[o.Name] {
 			m.ops = append(m.ops, o)
+		}
+	}
+	for _, d := range m.stores {
+		for _, f := range m.effects[ir.NameOf(d)] {
+			if checks := e.checks(f); len(checks) > 0 {
+				m.checked = append(m.checked, f)
+				for _, c := range checks {
+					m.cases[c.classify] = true
+				}
+			}
 		}
 	}
 	if len(m.ops) == 0 && len(m.stores) == 0 {

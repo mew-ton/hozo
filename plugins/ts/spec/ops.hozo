@@ -186,11 +186,11 @@ namespace hozo.tsbase {
      * |---|---|---|
      * | 1 | `leaves`（`Leaves` があるとき） | `Partial<Leaves>` |
      * | 2 | 基本状態の名前と、述語で決まる状態の分類のキー（Classify.TS_REQ20）。宣言順 | `<状態>State`、`<C>State` |
-     * | 3 | 単位の対象の配線が `match` に使う、述語で決まる値の分類と op の分類の FQN。FQN の辞書順 | `Partial<<C>Cases>`（Classify.TS_REQ21） |
+     * | 3 | 単位の対象の配線が `match` に使うか、`$checked` が使う、述語で決まる値の分類と op の分類の FQN。FQN の辞書順 | `Partial<<C>Cases>`（Classify.TS_REQ21、TS_REQ22） |
      * | 4 | 別の名前空間 M の FQN。FQN の辞書順 | `<M>Ops` |
      *
-     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、calls の op があれば、その後ろに `$calls` を作って、
-     * `$ops` を返す。`create` は、`$deps` の中身を確かめない。`$ops` が `$deps` を使わなければ（N の op がないか、どの op も使わない）、`$ops` の前に `void $deps;` を置く（Wiring.TS_REQ13 の「本体が読まない引数」と同じ）。
+     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、calls の op があれば、その後ろに `$calls` を作り、
+     * 確かめる引数を持つ効果があれば、その後ろに `$checked`（Classify.TS_REQ22）を作って、`$ops` を返す。`create` は、`$deps` の中身を確かめない。`$ops` が `$deps` を使わなければ（N の op がないか、どの op も使わない）、`$ops` の前に `void $deps;` を置く（Wiring.TS_REQ13 の「本体が読まない引数」と同じ）。
      *
      * ### ops.ts の並び
      *

@@ -120,8 +120,7 @@ func (e *emitter) calleeMethod(c ir.Callee, at string) method {
 		}
 		f, _ := ir.As[ir.Effect](e.p.Lookup(x.Effect.(ir.NamedEffect).Effect))
 		m := e.fnMethod(f.Name, f.Params, nil)
-		store, _ := e.effectStore(f)
-		m.call = depsAccess(e.storeKey(store)) + "." + m.name
+		m.call = e.effectCall(f)
 		return m
 	}
 	e.errorf(codeInternal, at, "calls の呼び出し先 %T の形がない", c)
@@ -297,6 +296,13 @@ func (e *emitter) create(m *opsModel, callsOps []*ir.Op, calls map[string][]meth
 				b.WriteString("      " + c.head() + " {\n        return " + c.call + "(" + strings.Join(c.args, ", ") + ");\n      },\n")
 			}
 			b.WriteString("    },\n")
+		}
+		b.WriteString("  };\n")
+	}
+	if len(m.checked) > 0 {
+		b.WriteString("  const $checked = {\n")
+		for _, f := range m.checked {
+			b.WriteString(e.checkedMethod(f))
 		}
 		b.WriteString("  };\n")
 	}

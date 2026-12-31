@@ -42,11 +42,10 @@ func (g *body) callee(c ir.Callee) (callee, bool) {
 			if !ok {
 				break
 			}
-			store, ok := g.e.effectStore(f)
-			if !ok {
+			if _, ok := g.e.effectStore(f); !ok {
 				break
 			}
-			return callee{method: depsAccess(g.e.storeKey(store)) + "." + lastName(f.Name), params: f.Params}, true
+			return callee{method: g.e.effectCall(f), params: f.Params}, true
 		case ir.DirectEffect:
 			s, ok := ir.As[ir.State](p.Lookup(r.State))
 			if !ok {

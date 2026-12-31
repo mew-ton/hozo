@@ -1,0 +1,31 @@
+namespace net {
+  decorator remote for state;
+}
+
+namespace pay {
+  export model Payment { id: string; }
+  export classify Standing of Payment { Pending; Held; Settled; }
+  export union Kind { Card: "card"; Cash: "cash"; }
+  export classify Method of Kind { Paid: Kind as "card"; Owed: Kind as "cash"; }
+  export classify Size of int { Big; Small; }
+  export fn latest(): Payment;
+  export classify Fresh of latest { Yes; No; }
+
+  state payments: list<Payment>;
+  @net.remote
+  state ledger: list<Payment>;
+
+  // 確かめる引数が二つ、言うケースが二つ、確かめない引数（型で決まる分類と、絞り込まない引数）
+  effect fn capture(payment: Payment on Standing.Held, fee: int on Size.Big, kind: Kind on Method.Paid): effects payments.put;
+  effect fn settle(payment: Payment on Standing.Held | Standing.Settled): effects payments.put;
+  effect fn drop(payment: Payment): effects payments.delete;
+  // op の分類、非同期の状態ストア
+  effect fn book(payment: Payment on Fresh.Yes): effects ledger.post;
+
+  export fn pay(payment: Payment on Standing.Held, fee: int on Size.Big, kind: Kind on Method.Paid) {
+    capture(payment, fee, kind);
+    settle(payment);
+    drop(payment);
+  }
+  export fn record(payment: Payment on Fresh.Yes): calls book;
+}
