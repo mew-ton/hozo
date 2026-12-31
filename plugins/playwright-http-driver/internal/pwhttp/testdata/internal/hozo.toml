@@ -1,0 +1,23 @@
+# plugins/playwright-http-driver の単体テストの入力: まだ実装していない op を、PLAYWRIGHTHTTP-INTERNAL で断ること。
+[hozo]
+vocabularies = ["design", "http"]
+
+[[emit]]
+namespace   = "design"
+transpilers = ["ts"]
+out         = "gen/design"
+
+[[emit]]
+namespace   = "http"
+transpilers = ["ts"]
+out         = "gen/http"
+
+[[emit]]
+namespace   = "api"
+transpilers = ["ts"]
+out         = "gen/api"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-http-driver"]
+out         = "gen/flows"

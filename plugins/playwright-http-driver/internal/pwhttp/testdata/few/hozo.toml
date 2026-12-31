@@ -1,0 +1,29 @@
+# plugins/playwright-http-driver の単体テストの入力: 入力も値もない一歩だけなら、使わない補う関数と import を出さないこと。
+# 一歩のない単位に何も出さないこと。
+[hozo]
+vocabularies = ["design", "http"]
+
+[[emit]]
+namespace   = "design"
+transpilers = ["ts"]
+out         = "gen/design"
+
+[[emit]]
+namespace   = "http"
+transpilers = ["ts"]
+out         = "gen/http"
+
+[[emit]]
+namespace   = "api"
+transpilers = ["ts"]
+out         = "gen/api"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-http-driver"]
+out         = "gen/flows"
+
+[[emit]]
+namespace   = "manual"
+transpilers = ["ts", "playwright", "playwright-http-driver"]
+out         = "gen/manual"

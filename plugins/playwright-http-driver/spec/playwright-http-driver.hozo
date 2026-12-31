@@ -1,0 +1,74 @@
+// アドオン playwright-http-driver 自身の要求。名前空間 hozo.playwrighthttp。**オーナーは、このファイル**: playwright-http-driver が、
+// 操作の op の HTTP の語彙（http）から何を出すかは、ここのケースの説明が言う。
+//
+// フローの単位に、`playwright` と並べる（`transpilers = ["ts", "playwright", "playwright-http-driver"]`）。playwright の一歩の口（Usecases）の
+// 中身のうち、HTTP の request を送って書けるものを出す（決定 DESIGN_ADR36 の媒体別のドライバ）。出さない一歩は、人が書く。
+
+/**
+ * playwright-http-driver が、出したコードについて、満たし続けること。
+ *
+ * 「N」「U」「フロー」「操作の op」「一歩」は、`plugins/playwright/spec/playwright.hozo` と同じ。「入力」は、op の引数の model。request と
+ * 応答の形は、`plugins/http/spec/http.hozo` の `http.contracts.Wire`。
+ */
+namespace hozo.playwrighthttp {
+  /** 要求: 出すもの */
+  classify Requirement of never {
+    /**
+     * 出すもの。
+     *
+     * `<Dir(U, N)>/playwright-http-driver.ts` を一つ。中身は、送り先を受けて一歩の中身を返す関数 `httpUsecases`。人は、送り先の URL を渡し、
+     * 自分の一歩と合わせる:
+     *
+     * ```ts
+     * runFlows({ ...httpUsecases({ api: "http://127.0.0.1:8080" }), ...myUsecases });
+     * ```
+     *
+     * ```ts
+     * export interface HttpBases {
+     *   readonly "api": string;
+     * }
+     *
+     * export function httpUsecases(bases: HttpBases) {
+     *   return {
+     *     async "api.createPost"(actor, step, input) {
+     *       $expectNone(step);
+     *       const $j = $json($api.PostInput, input);
+     *       const $res = await $send(actor, bases["api"], "POST", "/posts", { query: { "draft": $j["draft"] }, header: {}, body: { "text": $j["text"] } });
+     *       return $rt.json.parse($api.Post, $res);
+     *     },
+     *   } satisfies Partial<Usecases>;
+     * }
+     * ```
+     *
+     * - 一歩を出すのは、N のフローが呼ぶ操作の op のうち、`@http.get` か `@http.post` を持つもの。キーの並びは、FQN の辞書順。
+     * - `HttpBases` のキーは、一歩を出す op の名前空間の FQN（辞書順）。値は、その名前空間の op の、パスの前に置く URL。
+     * - 頭は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`import` は、`@playwright/test` を `$pw`（`import type`）、
+     *   入力か値がある一歩があれば `@hozo/runtime` を `$rt` と、入力と戻り値の型の名前空間の `types.ts` を FQN の辞書順、最後に `./playwright.js` の `Usecases`。
+     * - 補う関数（`$json`、`$send`、`$expectNone`）のうち使うものを、`httpUsecases` の後ろに置く。
+     * - 一歩が一つもなければ、何も出さない。
+     *
+     * 次のものを持つ op は、コード PLAYWRIGHTHTTP-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     *
+     * - 名前が `actor` か `step` の引数
+     * - `model`・`union`・`scalar` の名前でない戻り値
+     */
+    PLAYWRIGHTHTTP_REQ1;
+
+    /**
+     * 一歩の中身。
+     *
+     * 1. `$expectNone(step)`: `step.expect` が空でないとき投げる（応答の確かめ方は、まだない）。
+     * 2. 入力があれば、`const $j = $json(<入力の型>, input)` で、入力の JSON（`language.contracts.Base.JSON`）をオブジェクトにする。
+     * 3. 送る: `$send(actor, <送り先>, <メソッド>, <パス>, { query, header, body })`。`@http.get(p)` は `"GET"`、`@http.post(p)` は `"POST"` で、
+     *    パスは p。`query` と `header` は、`@http.query`・`@http.header` のフィールド `f` ごとに `<名前>: $j["f"]`（フィールドの宣言の順）と、
+     *    `@http.queryObj`・`@http.headerObj` のフィールドの `...$j["f"]`。`body` は、`@http.bodyObj` のフィールドがあれば `$j["f"]`、
+     *    `@http.body` のフィールドがあれば、その `<名前>: $j["f"]` のオブジェクト、どちらもなければ `undefined`。名前を省いたデコレータの名前は、
+     *    フィールドの名前。
+     * 4. `$send` は、アクターの `context.request`（ブラウザのコンテキストと Cookie を分け合う）で送る。`query` と `header` の値のない項目は送らず、
+     *    ほかは `String(値)`。`body` があれば、その JSON を `Content-Type: application/json` で送る。ステータスが 2xx でなければ、メソッドと
+     *    パスとステータスと本文を示して投げる。2xx なら、本文を返す。
+     * 5. op が値を返すなら、本文を、戻り値の型の定数で読んで返す（`$rt.json.parse(<型>, $res)`。形は `http.contracts.Wire.HTTP_REQ4`）。
+     */
+    PLAYWRIGHTHTTP_REQ2;
+  }
+}

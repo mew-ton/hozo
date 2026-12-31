@@ -1,0 +1,85 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace api {
+  export model Filter {
+    tag: string;
+    limit: int?;
+  }
+
+  export model PostInput {
+    @http.query draft: boolean?;
+    @http.query("q") keyword: string?;
+    @http.header("X-Trace") trace: string?;
+    @http.body text: string;
+    @http.body("at") stamp: int?;
+  }
+
+  export model Auth {
+    authorization: string;
+  }
+
+  export model Doc {
+    title: string;
+    tags: string[];
+  }
+
+  export model DocInput {
+    @http.headerObj auth: Auth;
+    @http.queryObj filter: Filter;
+    @http.bodyObj doc: Doc;
+  }
+
+  export model RenameInput {
+    @http.body title: string;
+  }
+
+  export model Echo {
+    method: string;
+    url: string;
+    trace: string;
+    authorization: string;
+    body: string;
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn makePostInput(): PostInput;
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn makeDocInput(): DocInput;
+
+  @prd.usecase.of(design.Actor.Author)
+  @http.post("/posts")
+  export fn createPost(input: PostInput): Echo;
+
+  @prd.usecase.of(design.Actor.Author)
+  @http.post("/docs")
+  export fn saveDoc(input: DocInput): Echo;
+
+  @prd.usecase.of(design.Actor.Author)
+  @http.get("/ping")
+  export fn ping();
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn makeRenameInput(): RenameInput;
+
+  @prd.usecase.of(design.Actor.Author)
+  @http.post("/rename")
+  export fn rename(input: RenameInput);
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn posts() {
+    val post = @prd.by(design.Actor.Author) api.makePostInput();
+    @prd.by(design.Actor.Author) api.createPost(post);
+    val doc = @prd.by(design.Actor.Author) api.makeDocInput();
+    @prd.by(design.Actor.Author) api.saveDoc(doc);
+    @prd.by(design.Actor.Author) api.ping();
+    val renamed = @prd.by(design.Actor.Author) api.makeRenameInput();
+    @prd.by(design.Actor.Author) api.rename(renamed);
+  }
+}

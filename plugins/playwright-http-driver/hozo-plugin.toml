@@ -1,0 +1,13 @@
+# playwright にアドオンする、HTTP の request を送る一歩を出すドライバ playwright-http-driver のマニフェスト
+name     = "playwright-http-driver"
+wasm     = "plugin.wasm"
+protocol = "0.47"
+
+[[transpiler]]
+name     = "playwright-http-driver"
+language = "ts"
+requires = ["ts", "playwright", "design", "http"]
+interprets = [
+  "http.get", "http.post",
+  "http.header", "http.query", "http.body", "http.headerObj", "http.queryObj", "http.bodyObj",
+]

@@ -1,0 +1,23 @@
+# plugins/playwright-http-driver のゴールデンの入力: 項目と全体の形の入力を持ち、値を返す一歩と、入力も値もない一歩。
+[hozo]
+vocabularies = ["design", "http"]
+
+[[emit]]
+namespace   = "design"
+transpilers = ["ts"]
+out         = "gen/design"
+
+[[emit]]
+namespace   = "http"
+transpilers = ["ts"]
+out         = "gen/http"
+
+[[emit]]
+namespace   = "api"
+transpilers = ["ts"]
+out         = "gen/api"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-http-driver"]
+out         = "gen/flows"

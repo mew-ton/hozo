@@ -1,0 +1,2 @@
+PLAYWRIGHTHTTP-INTERNAL	api.list	まだ実装していない: op api.list の、model・union・scalar の名前でない戻り値
+PLAYWRIGHTHTTP-INTERNAL	api.named	まだ実装していない: op api.named の、名前が actor の引数

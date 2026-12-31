@@ -58,6 +58,8 @@ var expectedImports = map[string][]string{
 	"plugins/playwright/internal/pwgen":                {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/ts/tslang"},
 	"plugins/playwright-cli-driver":                    {"plugins/language/go/sdk", "plugins/playwright-cli-driver/internal/pwcli"},
 	"plugins/playwright-cli-driver/internal/pwcli":     {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/ts/tslang"},
+	"plugins/playwright-http-driver":                   {"plugins/language/go/sdk", "plugins/playwright-http-driver/internal/pwhttp"},
+	"plugins/playwright-http-driver/internal/pwhttp":   {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/ts/tslang"},
 	"plugins/playwright-web-driver":                    {"plugins/language/go/sdk", "plugins/playwright-web-driver/internal/pwweb"},
 	"plugins/playwright-web-driver/internal/pwweb":     {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk"},
 	"plugins/rust":                                     {"plugins/language/go/sdk", "plugins/rust/internal/rustbase"},

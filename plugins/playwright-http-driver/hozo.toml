@@ -1,0 +1,5 @@
+# プラグイン playwright-http-driver の要求
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+vocabularies = ["design", "language"]
