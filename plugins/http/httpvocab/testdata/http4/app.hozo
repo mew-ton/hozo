@@ -34,6 +34,17 @@ namespace app {
   @http.get("/query")
   export fn query(in: QueryIn);
 
+  export model PathIn {
+    // @http.path は、string / int / float / boolean だけ（省略可能にしない）
+    @http.path id: string?;
+    @http.path at: datetime;
+    @http.path list: string[];
+    @http.path ok: Count;
+    @http.path n: float;
+  }
+  @http.get("/path/{id}/{at}/{list}/{ok}/{n}")
+  export fn path(in: PathIn);
+
   // 全体の形では、その model のフィールドの一つずつを、同じ場所の項目として見る
   export model Meta {
     tenant: string;

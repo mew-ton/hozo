@@ -8,6 +8,6 @@ name     = "playwright-http-driver"
 language = "ts"
 requires = ["ts", "playwright", "design", "http"]
 interprets = [
-  "http.get", "http.post",
-  "http.header", "http.query", "http.body", "http.headerObj", "http.queryObj", "http.bodyObj",
+  "http.get", "http.post", "http.put", "http.patch", "http.delete",
+  "http.path", "http.header", "http.query", "http.body", "http.headerObj", "http.queryObj", "http.bodyObj",
 ]

@@ -12,7 +12,7 @@ import (
 // 二つ持つ op は、その下に、経路ごとの段（plugins/language/spec/test-conventions.hozo）。
 func httpCases(t *testing.T) {
 	t.Parallel()
-	root := writeRoutes(t, "behavior_test.go", "httpcases_test.go")
+	root := writeRoutes(t, "behavior_test.go", "httpcases_test.go", "pathcases_test.go")
 	out, err := runGo(t, root, "test", "-count=1", "-v", "-run", "^(TestHTTPCases|TestStrictHTTPCases|TestBareHTTPCases)$", ".")
 	if err != nil {
 		t.Fatalf("口を満たす型のテストが落ちた: %v\n%s", err, out)
@@ -209,7 +209,7 @@ func blockedComposition(t *testing.T) {
 // そのテストは落ち、Then は呼ばれない（testdata/routes/httpmismatch_test.go）。差し替えていないケースは、通る。
 func httpMismatch(t *testing.T) {
 	t.Parallel()
-	root := writeRoutes(t, "behavior_test.go", "httpcases_test.go", "httpmismatch_test.go")
+	root := writeRoutes(t, "behavior_test.go", "httpcases_test.go", "pathcases_test.go", "httpmismatch_test.go")
 	out, err := runGo(t, root, "test", "-count=1", "-v", "-run", "^TestHTTPMismatch$", ".")
 	if err == nil {
 		t.Fatalf("応答が、ケースのものでないのに、テストが通った:\n%s", out)

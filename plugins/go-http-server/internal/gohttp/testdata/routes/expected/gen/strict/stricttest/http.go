@@ -95,6 +95,24 @@ type PlainHTTPCase struct {
 	Then func(t *testing.T, got string, res *httptest.ResponseRecorder, f *Fakes)
 }
 
+// CancelHTTPCases は、入口 strict.cancel（DELETE /orders/{n}）の、人か AI が書くケース。メソッドごとに、一つ。
+type CancelHTTPCases interface {
+	// OK は、正常に終わるケース: 成功の応答。
+	OK() CancelHTTPCase
+}
+
+// CancelHTTPCase は、入口 strict.cancel の、ケース一つ: 入力と、流れの端が返す値と、足りない確かめ。
+type CancelHTTPCase struct {
+	// In は、入力。走らせる側が、要求に組み立てる。
+	In strict.CancelInput
+	// Given は、要求を送る前に、にせものに、流れの端が返す値を言う（nil なら、呼ばない）。
+	Given func(f *Fakes)
+	// Request は、組み立てた要求を、送る前に、手直しする（nil なら、呼ばない）。入力の値では作れない要求に使う。
+	Request func(r *http.Request)
+	// Then は、応答が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。res は、応答、f は、にせもの（覚えた呼び出しを、確かめる）。
+	Then func(t *testing.T, res *httptest.ResponseRecorder, f *Fakes)
+}
+
 // NowHTTPCases は、入口 strict.now（GET /now）の、人か AI が書くケース。メソッドごとに、一つ。
 type NowHTTPCases interface {
 	// OK は、正常に終わるケース: 成功の応答。
@@ -118,6 +136,7 @@ type HTTPCases interface {
 	Edit() EditHTTPCases
 	Bulk() BulkHTTPCases
 	Plain() PlainHTTPCases
+	Cancel() CancelHTTPCases
 	Now() NowHTTPCases
 }
 
@@ -249,6 +268,29 @@ func RunHTTP(t *testing.T, leaves strict.Leaves, c HTTPCases) {
 			}
 		})
 	})
+	t.Run("strict.cancel", func(t *testing.T) {
+		cases := c.Cancel()
+		send := func(t *testing.T, k CancelHTTPCase, force func(f *Fakes)) (*httptest.ResponseRecorder, *Fakes) {
+			f := new(Fakes)
+			if k.Given != nil {
+				k.Given(f)
+			}
+			if force != nil {
+				force(f)
+			}
+			call := httpCall{method: "DELETE", path: "/orders/{n}"}
+			call.pathValue("n", k.In.N)
+			return call.send(t, strict.NewHandler(NewOps(f, leaves)), k.Request), f
+		}
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			res, f := send(t, k, nil)
+			httpWantResult(t, res, nil)
+			if k.Then != nil {
+				k.Then(t, res, f)
+			}
+		})
+	})
 	t.Run("strict.now", func(t *testing.T) {
 		cases := c.Now()
 		send := func(t *testing.T, k NowHTTPCase, force func(f *Fakes)) (*httptest.ResponseRecorder, *Fakes) {
@@ -288,6 +330,12 @@ type httpCall struct {
 type httpItem struct {
 	name  string
 	value any
+}
+
+// pathValue は、パスの値一つ（@http.path）: パスの {name} を、値の文字列（/ も、そのまま送らない）に置き換える。
+func (c *httpCall) pathValue(name string, v any) {
+	text, _ := httpText(v)
+	c.path = strings.Replace(c.path, "{"+name+"}", url.PathEscape(text), 1)
 }
 
 // header は、ヘッダの項目一つ（@http.header）。値がない（省略可能で、ない）なら、送らない。

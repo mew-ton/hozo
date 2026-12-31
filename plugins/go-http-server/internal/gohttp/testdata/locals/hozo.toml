@@ -3,7 +3,7 @@ module = "example.com/app"
 
 # plugins/go-http-server の単体テストの入力（CONTRIBUTING.md「単体テスト」）: 名前空間のパッケージの名前が、生成したコードの局所の名前
 # （ops、mux、w、r、in、req、out、err）や、標準ライブラリのパッケージの名前と同じとき。局所の名前の方の末尾に _ を足す。
-# 標準ライブラリと同じ名前の名前空間のパッケージ（strconv、reflect）と、基底の非公開の名前と同じもの（ops）は、名前空間の方に 2 が付く。
+# 標準ライブラリと同じ名前の名前空間のパッケージ（strconv、reflect、url）と、基底の非公開の名前と同じもの（ops）は、名前空間の方に 2 が付く。
 [[emit]]
 namespace   = "api"
 transpilers = ["go", "go-valid", "go-http-server"]
@@ -56,6 +56,11 @@ out         = "gen/ops"
 namespace   = "strconv"
 transpilers = ["go", "go-valid"]
 out         = "gen/strconv"
+
+[[emit]]
+namespace   = "url"
+transpilers = ["go", "go-valid"]
+out         = "gen/url"
 
 [[emit]]
 namespace   = "reflect"

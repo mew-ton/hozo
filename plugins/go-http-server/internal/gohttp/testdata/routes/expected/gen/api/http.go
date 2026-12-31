@@ -39,6 +39,9 @@ func WithInternalError(f func(r *http.Request, err error)) HandlerOption {
 //	GET /ping            api.ping
 //	POST /ping           api.ping
 //	GET /count           api.count
+//	PUT /items/{id}/{v}  api.update
+//	PATCH /items/{id}    api.rename
+//	DELETE /items/{id}   api.remove
 func NewHandler(ops Ops, opts ...HandlerOption) http.Handler {
 	o := httpNewOptions(opts)
 	mux := http.NewServeMux()
@@ -220,6 +223,55 @@ func NewHandler(ops Ops, opts ...HandlerOption) http.Handler {
 		httpWriteResult(w, out)
 	})
 
+	// api.update
+	mux.HandleFunc("PUT /items/{id}/{v}", func(w http.ResponseWriter, r *http.Request) {
+		var in UpdateInput
+		req := httpRequest{r: r}
+		req.path("id", &in.Id)
+		req.path("v", &in.Version)
+		req.body("item", &in.Item)
+		if !req.ok(w) {
+			return
+		}
+		out, err := ops.Update(r.Context(), in)
+		if err != nil {
+			httpWriteError(w, r, err, o)
+			return
+		}
+		httpWriteResult(w, out)
+	})
+
+	// api.rename
+	mux.HandleFunc("PATCH /items/{id}", func(w http.ResponseWriter, r *http.Request) {
+		var in RenameInput
+		req := httpRequest{r: r}
+		req.path("id", &in.Id)
+		req.body("name", &in.Name)
+		if !req.ok(w) {
+			return
+		}
+		if err := ops.Rename(r.Context(), in); err != nil {
+			httpWriteError(w, r, err, o)
+			return
+		}
+		httpWriteResult(w, nil)
+	})
+
+	// api.remove
+	mux.HandleFunc("DELETE /items/{id}", func(w http.ResponseWriter, r *http.Request) {
+		var in RemoveInput
+		req := httpRequest{r: r}
+		req.path("id", &in.Id)
+		if !req.ok(w) {
+			return
+		}
+		if err := ops.Remove(r.Context(), in); err != nil {
+			httpWriteError(w, r, err, o)
+			return
+		}
+		httpWriteResult(w, nil)
+	})
+
 	return http.MaxBytesHandler(mux, 1048576)
 }
 
@@ -265,6 +317,11 @@ type httpRequest struct {
 	fail   string                     // 読めなかった理由（http.BadRequest の message）。読めていれば空
 	status int                        // 読めなかったときのステータス。0 なら 400（read だけが、413 を入れる）
 	items  map[string]json.RawMessage // 本文のオブジェクト。body が、初めて呼ばれたときに読む
+}
+
+// path は、パスの値 {name} を dst（フィールドへのポインタ）に読む（@http.path）。値は、いつもある。
+func (q *httpRequest) path(name string, dst any) {
+	q.text("path", name, q.r.PathValue(name), true, dst, nil)
 }
 
 // header は、ヘッダ name の値を dst（フィールドへのポインタ）に読む（@http.header）。空の値は、ないものと読む。

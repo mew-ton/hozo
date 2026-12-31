@@ -36,6 +36,11 @@ export interface Usecases {
     step: Step,
     ...args: Parameters<$ops.ApiOps["makePostInput"]>
   ): Promise<Awaited<ReturnType<$ops.ApiOps["makePostInput"]>>>;
+  "api.makeRemoveInput"(
+    actor: Actors["design.Actor.Author"],
+    step: Step,
+    ...args: Parameters<$ops.ApiOps["makeRemoveInput"]>
+  ): Promise<Awaited<ReturnType<$ops.ApiOps["makeRemoveInput"]>>>;
   "api.makeRenameInput"(
     actor: Actors["design.Actor.Author"],
     step: Step,
@@ -46,6 +51,11 @@ export interface Usecases {
     step: Step,
     ...args: Parameters<$ops.ApiOps["ping"]>
   ): Promise<Awaited<ReturnType<$ops.ApiOps["ping"]>>>;
+  "api.remove"(
+    actor: Actors["design.Actor.Author"],
+    step: Step,
+    ...args: Parameters<$ops.ApiOps["remove"]>
+  ): Promise<Awaited<ReturnType<$ops.ApiOps["remove"]>>>;
   "api.rename"(
     actor: Actors["design.Actor.Author"],
     step: Step,
@@ -69,6 +79,8 @@ export function runFlows(u: Usecases): void {
       await u["api.ping"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
       const renamed = await u["api.makeRenameInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
       await u["api.rename"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), renamed);
+      const removed = await u["api.makeRemoveInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
+      await u["api.remove"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), removed);
     } finally {
       await $close($a);
     }

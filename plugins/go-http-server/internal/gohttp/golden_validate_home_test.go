@@ -57,8 +57,8 @@ func optionValidate(t *testing.T) {
 		return files["gen/strict/http.go"]
 	}
 	on := emit(map[string]any{"validate": true})
-	if n := strings.Count(on, "if !httpValidate(w, r, o, in, "); n != 4 {
-		t.Errorf("validate = true: httpValidate の呼び出しが %d 回（入力を持つ経路は四つ）", n)
+	if n := strings.Count(on, "if !httpValidate(w, r, o, in, "); n != 5 {
+		t.Errorf("validate = true: httpValidate の呼び出しが %d 回（入力を持つ経路は五つ）", n)
 	}
 	if !strings.Contains(on, "validate = true") {
 		t.Error("validate = true: NewHandler のコメントの二行目がない")

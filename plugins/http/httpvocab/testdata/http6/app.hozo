@@ -20,7 +20,15 @@ namespace app {
   @http.get("/whole")
   export fn whole(in: WholeIn): string;
 
-  // @http.post なら、当たらない
+  // @http.delete も、本文を持たない
+  @http.delete("/item")
+  export fn remove(in: In): string;
+
+  // @http.post・@http.put・@http.patch なら、当たらない
+  @http.put("/item")
+  export fn replace(in: In): string;
+  @http.patch("/item")
+  export fn change(in: In): string;
   @http.post("/item")
   export fn write(in: In): string;
   @http.post("/whole")

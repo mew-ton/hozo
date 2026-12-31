@@ -16,7 +16,10 @@ runFlows({
     return { auth: { authorization: "Bearer x" }, filter: { tag: "news" }, doc: { title: "T", tags: ["a"] } };
   },
   async "api.makeRenameInput"() {
-    return { title: "R" };
+    return { id: "r 1", title: "R" };
+  },
+  async "api.makeRemoveInput"() {
+    return { id: "a/b", version: 2 };
   },
   async "api.createPost"(actor, step, input) {
     const r = await http["api.createPost"](actor, step, input);
@@ -28,12 +31,18 @@ runFlows({
     echoed.push(r);
     return r;
   },
+  async "api.remove"(actor, step, input) {
+    const r = await http["api.remove"](actor, step, input);
+    echoed.push(r);
+    return r;
+  },
 });
 
 test.afterAll(() => {
   expect(echoed).toEqual([
     { method: "POST", url: "/posts?draft=true&q=a+b%26c", trace: "t1", authorization: "", body: 'application/json {"text":"hello"}' },
-    { method: "POST", url: "/docs?tag=news", trace: "", authorization: "Bearer x", body: 'application/json {"title":"T","tags":["a"]}' },
+    { method: "PUT", url: "/docs?tag=news", trace: "", authorization: "Bearer x", body: 'application/json {"title":"T","tags":["a"]}' },
+    { method: "DELETE", url: "/docs/a%2Fb/2", trace: "", authorization: "", body: "undefined " },
   ]);
 });
 

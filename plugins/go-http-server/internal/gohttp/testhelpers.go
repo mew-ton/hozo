@@ -20,6 +20,13 @@ type httpItem struct {
 }
 
 `}
+	testHelperPath = helper{imports: []string{"net/url", "strings"}, text: `// pathValue は、パスの値一つ（@http.path）: パスの {name} を、値の文字列（/ も、そのまま送らない）に置き換える。
+func (c *httpCall) pathValue(name string, v any) {
+	text, _ := httpText(v)
+	c.path = strings.Replace(c.path, "{"+name+"}", url.PathEscape(text), 1)
+}
+
+`}
 	testHelperHeader = helper{imports: []string{"net/http"}, text: `// header は、ヘッダの項目一つ（@http.header）。値がない（省略可能で、ない）なら、送らない。
 func (c *httpCall) header(name string, v any) {
 	if text, ok := httpText(v); ok {

@@ -149,6 +149,8 @@ func helpers(t *testing.T) {
 			".bodyObj", ".read", ".ok", "httpValidate", "httpWriteJSON", "httpWriteResult", "httpOptions", "httpNewOptions", "httpInternal", "httpWriteError"},
 		"api.viaOps": {"httpErrorBody", "httpBadRequest", "httpViolation", "httpPlace", "httpOption", "httpRequired", "httpDefault", "httpRequest",
 			".header", ".headerObj", ".missing", ".text", ".ok", "httpValidate", "httpWriteJSON", "httpWriteResult", "httpOptions", "httpNewOptions", "httpInternal", "httpWriteError"},
+		"api.viaPath": {"httpErrorBody", "httpBadRequest", "httpViolation", "httpPlace", "httpOption", "httpRequired", "httpDefault", "httpRequest",
+			".path", ".missing", ".text", ".ok", "httpValidate", "httpWriteJSON", "httpWriteResult", "httpOptions", "httpNewOptions", "httpInternal", "httpWriteError"},
 	} {
 		if got := only(keep); strings.Join(got, " ") != strings.Join(want, " ") {
 			t.Errorf("%s だけの出力の補助 = %v, want %v", keep, got, want)

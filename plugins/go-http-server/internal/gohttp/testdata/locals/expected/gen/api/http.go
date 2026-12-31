@@ -21,6 +21,7 @@ import (
 	reflect2 "example.com/app/gen/reflect"
 	"example.com/app/gen/req"
 	strconv2 "example.com/app/gen/strconv"
+	"example.com/app/gen/url"
 	"example.com/app/gen/w"
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
@@ -37,14 +38,15 @@ func WithInternalError(f func(r *http.Request, err error)) HandlerOption {
 // NewHandler は ops を net/http のハンドラにする。@http.get / @http.post の付いた op ごとに経路を一つ持つ。
 // 入力を読んだ後、op を呼ぶ前に、入力の制約を確かめる（単位のオプション validate = true）。
 //
-//	POST /in       api.viaIn
-//	GET /out       api.viaOut
-//	GET /r         api.viaR
-//	GET /req       api.viaReq
-//	GET /mux       api.viaMux
-//	GET /ops       api.viaOps
-//	GET /strconv   api.viaStrconv
-//	POST /reflect  api.viaReflect
+//	POST /in            api.viaIn
+//	GET /out            api.viaOut
+//	GET /r              api.viaR
+//	GET /req            api.viaReq
+//	GET /mux            api.viaMux
+//	GET /ops            api.viaOps
+//	GET /strconv        api.viaStrconv
+//	POST /reflect       api.viaReflect
+//	DELETE /items/{id}  api.viaPath
 func NewHandler(ops Ops, opts ...HandlerOption) http.Handler {
 	o := httpNewOptions(opts)
 	mux_ := http.NewServeMux()
@@ -200,6 +202,24 @@ func NewHandler(ops Ops, opts ...HandlerOption) http.Handler {
 		httpWriteResult(w_, out_)
 	})
 
+	// api.viaPath
+	mux_.HandleFunc("DELETE /items/{id}", func(w_ http.ResponseWriter, r_ *http.Request) {
+		var in_ url.Item
+		req_ := httpRequest{r: r_}
+		req_.path("id", &in_.Id)
+		if !req_.ok(w_) {
+			return
+		}
+		if !httpValidate(w_, r_, o, in_, httpPlace{"id", "path.id"}) {
+			return
+		}
+		if err_ := ops.ViaPath(r_.Context(), in_); err_ != nil {
+			httpWriteError(w_, r_, err_, o)
+			return
+		}
+		httpWriteResult(w_, nil)
+	})
+
 	return http.MaxBytesHandler(mux_, 1048576)
 }
 
@@ -248,6 +268,11 @@ type httpRequest struct {
 	fail   string                     // 読めなかった理由（http.BadRequest の message）。読めていれば空
 	status int                        // 読めなかったときのステータス。0 なら 400（read だけが、413 を入れる）
 	items  map[string]json.RawMessage // 本文のオブジェクト。body が、初めて呼ばれたときに読む
+}
+
+// path は、パスの値 {name} を dst（フィールドへのポインタ）に読む（@http.path）。値は、いつもある。
+func (q *httpRequest) path(name string, dst any) {
+	q.text("path", name, q.r.PathValue(name), true, dst, nil)
 }
 
 // header は、ヘッダ name の値を dst（フィールドへのポインタ）に読む（@http.header）。空の値は、ないものと読む。

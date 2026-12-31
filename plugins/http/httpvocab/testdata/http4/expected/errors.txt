@@ -13,6 +13,9 @@ HTTP_REQ10	app.QueryIn	入力の model app.QueryIn の @http.query のフィー�
 HTTP_REQ10	app.QueryIn	入力の model app.QueryIn の @http.query のフィールド attrs の型 app.Attrs? は、クエリから読めない（string / int / float / boolean か、その省略可能）
 HTTP_REQ10	app.QueryIn	入力の model app.QueryIn の @http.query のフィールド inner の型 app.Inner? は、クエリから読めない（string / int / float / boolean か、その省略可能）
 HTTP_REQ10	app.QueryIn	入力の model app.QueryIn の @http.query のフィールド raw の型 unknown は、クエリから読めない（string / int / float / boolean か、その省略可能）
+HTTP_REQ10	app.PathIn	入力の model app.PathIn の @http.path のフィールド id の型 string? は、パスから読めない（string / int / float / boolean。省略可能にしない）
+HTTP_REQ10	app.PathIn	入力の model app.PathIn の @http.path のフィールド at の型 datetime は、パスから読めない（string / int / float / boolean。省略可能にしない）
+HTTP_REQ10	app.PathIn	入力の model app.PathIn の @http.path のフィールド list の型 string[] は、パスから読めない（string / int / float / boolean。省略可能にしない）
 HTTP_REQ10	app.Meta	@http.headerObj で受け取る model app.Meta のフィールド retries の型 int は、ヘッダから読めない（string か、その省略可能）
 HTTP_REQ10	app.Paging	@http.queryObj で受け取る model app.Paging のフィールド tags の型 string[] は、クエリから読めない（string / int / float / boolean か、その省略可能）
 HTTP_REQ10	app.Paging	@http.queryObj で受け取る model app.Paging のフィールド inner の型 app.Inner は、クエリから読めない（string / int / float / boolean か、その省略可能）

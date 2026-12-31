@@ -22649,11 +22649,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 42,
+                "line": 44,
                 "col": 3
               },
               "end": {
-                "line": 42,
+                "line": 44,
                 "col": 25
               }
             },
@@ -22675,11 +22675,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 44,
+                "line": 46,
                 "col": 3
               },
               "end": {
-                "line": 44,
+                "line": 46,
                 "col": 26
               }
             },
@@ -22701,11 +22701,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 47,
+                "line": 49,
                 "col": 3
               },
               "end": {
-                "line": 47,
+                "line": 49,
                 "col": 56
               }
             },
@@ -22722,11 +22722,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 47,
+                    "line": 49,
                     "col": 21
                   },
                   "end": {
-                    "line": 47,
+                    "line": 49,
                     "col": 34
                   }
                 }
@@ -22741,11 +22741,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 47,
+                    "line": 49,
                     "col": 35
                   },
                   "end": {
-                    "line": 47,
+                    "line": 49,
                     "col": 54
                   }
                 }
@@ -22766,11 +22766,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 49,
+                "line": 51,
                 "col": 3
               },
               "end": {
-                "line": 49,
+                "line": 51,
                 "col": 66
               }
             },
@@ -22787,11 +22787,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 49,
+                    "line": 51,
                     "col": 24
                   },
                   "end": {
-                    "line": 49,
+                    "line": 51,
                     "col": 39
                   }
                 }
@@ -22809,11 +22809,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 49,
+                    "line": 51,
                     "col": 41
                   },
                   "end": {
-                    "line": 49,
+                    "line": 51,
                     "col": 64
                   }
                 }
@@ -22827,11 +22827,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 51,
+                "line": 53,
                 "col": 3
               },
               "end": {
-                "line": 52,
+                "line": 54,
                 "col": 74
               }
             },
@@ -22883,12 +22883,180 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 53,
+                "line": 55,
                 "col": 3
               },
               "end": {
-                "line": 54,
+                "line": 56,
                 "col": 75
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "path",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [
+              {
+                "exceptions": [
+                  "http.ServerError",
+                  "http.NetworkError"
+                ],
+                "relations": []
+              }
+            ],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "http.put",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/http/spec/http.hozo",
+              "start": {
+                "line": 57,
+                "col": 3
+              },
+              "end": {
+                "line": 58,
+                "col": 74
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "path",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [
+              {
+                "exceptions": [
+                  "http.ServerError",
+                  "http.NetworkError"
+                ],
+                "relations": []
+              }
+            ],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "http.patch",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/http/spec/http.hozo",
+              "start": {
+                "line": 59,
+                "col": 3
+              },
+              "end": {
+                "line": 60,
+                "col": 76
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "path",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [
+              {
+                "exceptions": [
+                  "http.ServerError",
+                  "http.NetworkError"
+                ],
+                "relations": []
+              }
+            ],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "http.delete",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/http/spec/http.hozo",
+              "start": {
+                "line": 61,
+                "col": 3
+              },
+              "end": {
+                "line": 62,
+                "col": 77
               }
             },
             "exported": false,
@@ -22939,11 +23107,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 56,
+                "line": 64,
                 "col": 3
               },
               "end": {
-                "line": 56,
+                "line": 64,
                 "col": 45
               }
             },
@@ -22994,11 +23162,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 58,
+                "line": 66,
                 "col": 3
               },
               "end": {
-                "line": 58,
+                "line": 66,
                 "col": 66
               }
             },
@@ -23051,6 +23219,61 @@
           },
           {
             "kind": "decorator",
+            "name": "http.path",
+            "description": {
+              "summary": "このフィールドを、パスの {name} の部分から読む。name を省けば、フィールドの名前",
+              "body": "このフィールドを、パスの {name} の部分から読む。name を省けば、フィールドの名前",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/http/spec/http.hozo",
+              "start": {
+                "line": 69,
+                "col": 3
+              },
+              "end": {
+                "line": 69,
+                "col": 43
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "name",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "field"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
             "name": "http.header",
             "description": {
               "summary": "このフィールドを、要求のヘッダ一つから読む。name を省けば、フィールドの名前",
@@ -23063,11 +23286,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 61,
+                "line": 71,
                 "col": 3
               },
               "end": {
-                "line": 61,
+                "line": 71,
                 "col": 45
               }
             },
@@ -23118,11 +23341,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 63,
+                "line": 73,
                 "col": 3
               },
               "end": {
-                "line": 63,
+                "line": 73,
                 "col": 44
               }
             },
@@ -23173,11 +23396,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 65,
+                "line": 75,
                 "col": 3
               },
               "end": {
-                "line": 65,
+                "line": 75,
                 "col": 43
               }
             },
@@ -23228,11 +23451,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 68,
+                "line": 78,
                 "col": 3
               },
               "end": {
-                "line": 68,
+                "line": 78,
                 "col": 33
               }
             },
@@ -23268,11 +23491,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 70,
+                "line": 80,
                 "col": 3
               },
               "end": {
-                "line": 70,
+                "line": 80,
                 "col": 32
               }
             },
@@ -23308,11 +23531,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 72,
+                "line": 82,
                 "col": 3
               },
               "end": {
-                "line": 72,
+                "line": 82,
                 "col": 31
               }
             },
@@ -23348,11 +23571,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 75,
+                "line": 85,
                 "col": 3
               },
               "end": {
-                "line": 75,
+                "line": 85,
                 "col": 32
               }
             },
@@ -23388,11 +23611,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 77,
+                "line": 87,
                 "col": 3
               },
               "end": {
-                "line": 77,
+                "line": 87,
                 "col": 81
               }
             },
@@ -23452,11 +23675,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 79,
+                "line": 89,
                 "col": 3
               },
               "end": {
-                "line": 79,
+                "line": 89,
                 "col": 34
               }
             },
@@ -23509,8 +23732,8 @@
             "kind": "classify",
             "name": "http.contracts.Wire",
             "description": {
-              "summary": "通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http-server: plugins/go-http-server/spec/go-http-server.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。",
-              "body": "通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http-server: plugins/go-http-server/spec/go-http-server.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。\n\nこの分類の細部は、決定 HTTP_ADR22 が決めた。",
+              "summary": "通信の形: 経路のデコレータ（`@http.get`、`@http.post`、`@http.put`、`@http.patch`、`@http.delete`）の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http-server: plugins/go-http-server/spec/go-http-server.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。",
+              "body": "通信の形: 経路のデコレータ（`@http.get`、`@http.post`、`@http.put`、`@http.patch`、`@http.delete`）の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http-server: plugins/go-http-server/spec/go-http-server.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。\n\nこの分類の細部は、決定 HTTP_ADR22 が決めた。",
               "params": [],
               "throws": [],
               "see": []
@@ -23519,11 +23742,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 88,
+                "line": 98,
                 "col": 5
               },
               "end": {
-                "line": 192,
+                "line": 203,
                 "col": 6
               }
             },
@@ -23540,7 +23763,7 @@
                 "name": "HTTP_REQ1",
                 "description": {
                   "summary": "request。",
-                  "body": "request。\n\n| 部分 | 形 |\n|---|---|\n| メソッドとパス | `@http.get(path)` は `GET \u003cpath\u003e`、`@http.post(path)` は `POST \u003cpath\u003e` |\n| `@http.header` のフィールド | ヘッダ `\u003c名前\u003e`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |\n| `@http.query` のフィールド | クエリの `\u003c名前\u003e=\u003c値\u003e`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 HTTP_ADR22）、`boolean` は `true` / `false`。値がないなら、送らない |\n| `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `\u003c名前\u003e` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |\n| `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |\n| `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.HTTP_REQ2（値の JSON））。フィールドの名前では包まない。`Content-Type: application/json` |\n\n`\u003c名前\u003e` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。\n\n**request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**\n\n`@http.body` の項目の値が `null`（`{\"lines\": null}`）なら、その項目を送らなかったものと読む。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.HTTP_REQ2（値の JSON） のとおり。\n\n| フィールド | 項目を送らないと |\n|---|---|\n| `@http.required` | op は呼ばれず、400（Wire.HTTP_REQ6（op を呼ぶ前の失敗））。呼ぶ側は、必ず送る |\n| `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |\n| どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |\n\n値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。",
+                  "body": "request。\n\n| 部分 | 形 |\n|---|---|\n| メソッドとパス | `@http.get(path)` は `GET \u003cpath\u003e`、`@http.post(path)` は `POST \u003cpath\u003e`（`put`、`patch`、`delete` も同じ: `PUT`、`PATCH`、`DELETE`） |\n| `@http.path` のフィールド | パスの `{\u003c名前\u003e}` を、値の文字列（クエリの行と同じ形）を URL のパスの一つの部分としてエンコードしたもの（`/` も `%2F` にする）に替える |\n| `@http.header` のフィールド | ヘッダ `\u003c名前\u003e`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |\n| `@http.query` のフィールド | クエリの `\u003c名前\u003e=\u003c値\u003e`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 HTTP_ADR22）、`boolean` は `true` / `false`。値がないなら、送らない |\n| `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `\u003c名前\u003e` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |\n| `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |\n| `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.HTTP_REQ2（値の JSON））。フィールドの名前では包まない。`Content-Type: application/json` |\n\n`\u003c名前\u003e` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。\n\n**request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**\n\n`@http.body` の項目の値が `null`（`{\"lines\": null}`）なら、その項目を送らなかったものと読む。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.HTTP_REQ2（値の JSON） のとおり。\n\n| フィールド | 項目を送らないと |\n|---|---|\n| `@http.required` | op は呼ばれず、400（Wire.HTTP_REQ6（op を呼ぶ前の失敗））。呼ぶ側は、必ず送る |\n| `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |\n| どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |\n\n値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -23550,11 +23773,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 115,
+                    "line": 126,
                     "col": 7
                   },
                   "end": {
-                    "line": 115,
+                    "line": 126,
                     "col": 17
                   }
                 }
@@ -23573,11 +23796,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 125,
+                    "line": 136,
                     "col": 7
                   },
                   "end": {
-                    "line": 125,
+                    "line": 136,
                     "col": 17
                   }
                 }
@@ -23596,11 +23819,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 135,
+                    "line": 146,
                     "col": 7
                   },
                   "end": {
-                    "line": 135,
+                    "line": 146,
                     "col": 17
                   }
                 }
@@ -23619,11 +23842,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 148,
+                    "line": 159,
                     "col": 7
                   },
                   "end": {
-                    "line": 148,
+                    "line": 159,
                     "col": 17
                   }
                 }
@@ -23642,11 +23865,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 174,
+                    "line": 185,
                     "col": 7
                   },
                   "end": {
-                    "line": 174,
+                    "line": 185,
                     "col": 17
                   }
                 }
@@ -23655,7 +23878,7 @@
                 "name": "HTTP_REQ6",
                 "description": {
                   "summary": "op を呼ぶ前の失敗。",
-                  "body": "op を呼ぶ前の失敗。\n\nop を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`で伝える。`value` は、その二つの引数: `{\"message\": string, \"violations\": [{\"path\": string, \"constraint\": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。\n\n| 場合 | `message` | `violations` |\n|---|---|---|\n| request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `\u003c場所\u003e: \u003c理由\u003e` の決まった文言: `body: invalid JSON`、`query \u003c名前\u003e: invalid int`（`float`、`boolean`）、`\u003c場所\u003e \u003c名前\u003e: missing`（場所は `header`、`query`、`body`） | `[]` |\n| request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |\n| 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http-server` では `validate = true`: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ3） | `invalid input` | 違反の一覧。確かめた順 |\n\n- 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.\u003c名前\u003e`、`query.\u003c名前\u003e`、`body.\u003c名前\u003e`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。\n- **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http-server` は、オプション `maxBodyBytes`: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ1）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。\n- 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。",
+                  "body": "op を呼ぶ前の失敗。\n\nop を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`で伝える。`value` は、その二つの引数: `{\"message\": string, \"violations\": [{\"path\": string, \"constraint\": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。\n\n| 場合 | `message` | `violations` |\n|---|---|---|\n| request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `\u003c場所\u003e: \u003c理由\u003e` の決まった文言: `body: invalid JSON`、`query \u003c名前\u003e: invalid int`（`float`、`boolean`。パスなら `path \u003c名前\u003e: invalid int`）、`\u003c場所\u003e \u003c名前\u003e: missing`（場所は `header`、`query`、`body`） | `[]` |\n| request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |\n| 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http-server` では `validate = true`: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ3） | `invalid input` | 違反の一覧。確かめた順 |\n\n- 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `path.\u003c名前\u003e`、`header.\u003c名前\u003e`、`query.\u003c名前\u003e`、`body.\u003c名前\u003e`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。\n- **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http-server` は、オプション `maxBodyBytes`: plugins/go-http-server/spec/go-http-server.hozo の Requirement.GOHTTP_REQ1）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。\n- 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -23665,11 +23888,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 191,
+                    "line": 202,
                     "col": 7
                   },
                   "end": {
-                    "line": 191,
+                    "line": 202,
                     "col": 17
                   }
                 }

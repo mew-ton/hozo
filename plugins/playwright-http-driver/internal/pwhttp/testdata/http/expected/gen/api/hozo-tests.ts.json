@@ -1,11 +1,13 @@
 {
   "tests": [
-    {"name": "api.makePostInput/OK", "file": "gen/api/tests.ts", "lines": {"start": 34, "end": 36}},
-    {"name": "api.makeDocInput/OK", "file": "gen/api/tests.ts", "lines": {"start": 41, "end": 43}},
-    {"name": "api.createPost/OK", "file": "gen/api/tests.ts", "lines": {"start": 48, "end": 50}},
-    {"name": "api.saveDoc/OK", "file": "gen/api/tests.ts", "lines": {"start": 55, "end": 57}},
-    {"name": "api.ping/OK", "file": "gen/api/tests.ts", "lines": {"start": 62, "end": 64}},
-    {"name": "api.makeRenameInput/OK", "file": "gen/api/tests.ts", "lines": {"start": 69, "end": 71}},
-    {"name": "api.rename/OK", "file": "gen/api/tests.ts", "lines": {"start": 76, "end": 78}}
+    {"name": "api.makePostInput/OK", "file": "gen/api/tests.ts", "lines": {"start": 40, "end": 42}},
+    {"name": "api.makeDocInput/OK", "file": "gen/api/tests.ts", "lines": {"start": 47, "end": 49}},
+    {"name": "api.createPost/OK", "file": "gen/api/tests.ts", "lines": {"start": 54, "end": 56}},
+    {"name": "api.saveDoc/OK", "file": "gen/api/tests.ts", "lines": {"start": 61, "end": 63}},
+    {"name": "api.ping/OK", "file": "gen/api/tests.ts", "lines": {"start": 68, "end": 70}},
+    {"name": "api.makeRenameInput/OK", "file": "gen/api/tests.ts", "lines": {"start": 75, "end": 77}},
+    {"name": "api.rename/OK", "file": "gen/api/tests.ts", "lines": {"start": 82, "end": 84}},
+    {"name": "api.makeRemoveInput/OK", "file": "gen/api/tests.ts", "lines": {"start": 89, "end": 91}},
+    {"name": "api.remove/OK", "file": "gen/api/tests.ts", "lines": {"start": 96, "end": 98}}
   ]
 }

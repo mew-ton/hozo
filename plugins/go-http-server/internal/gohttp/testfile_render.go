@@ -180,6 +180,9 @@ func (f *testFile) run(entries []entry) string {
 		for _, x := range e.inputs() {
 			value := "k." + inputField(e) + "." + golang.FieldName(x.field.Name)
 			name := strings.TrimPrefix(x.decorator, "http.")
+			if x.decorator == httpPath {
+				name = "pathValue"
+			}
 			if x.whole {
 				fmt.Fprintf(&b, "call.%s(%s)\n", name, value)
 			} else {

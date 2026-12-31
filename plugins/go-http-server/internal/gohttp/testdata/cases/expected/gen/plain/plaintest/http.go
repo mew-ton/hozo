@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"strconv"
+	"strings"
 	"testing"
 
 	plain "example.com/app/gen/plain"
@@ -29,10 +31,27 @@ type OneHTTPCase struct {
 	Then func(t *testing.T, got int64, res *httptest.ResponseRecorder)
 }
 
+// AtHTTPCases は、入口 plain.at（GET /at/{n}）の、人か AI が書くケース。メソッドごとに、一つ。
+type AtHTTPCases interface {
+	// OK は、正常に終わるケース: 成功の応答。
+	OK() AtHTTPCase
+}
+
+// AtHTTPCase は、入口 plain.at の、ケース一つ: 入力と、足りない確かめ。
+type AtHTTPCase struct {
+	// In は、入力。走らせる側が、要求に組み立てる。
+	In plain.At
+	// Request は、組み立てた要求を、送る前に、手直しする（nil なら、呼ばない）。入力の値では作れない要求に使う。
+	Request func(r *http.Request)
+	// Then は、応答が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、成功の応答から読んだ値（正常のケースのほかでは、零値）、res は、応答。
+	Then func(t *testing.T, got int64, res *httptest.ResponseRecorder)
+}
+
 // HTTPCases は、@http.get / @http.post の付いた op の、インテグレーションテストのケース。入口ごとに、メソッド一つ（宣言順）。
 // メソッドが一つでも足りない値は、RunHTTP に渡すところでコンパイルできない。
 type HTTPCases interface {
 	One() OneHTTPCases
+	At() AtHTTPCases
 }
 
 // RunHTTP は、入口ごと、結果ごとに、テストを走らせる。テストの名前は、<op の FQN>/<結果>。例外は、出どころごとに、<op の FQN>/<例外>/<出どころ>。
@@ -43,6 +62,23 @@ func RunHTTP(t *testing.T, c HTTPCases) {
 		cases := c.One()
 		send := func(t *testing.T, k OneHTTPCase) *httptest.ResponseRecorder {
 			call := httpCall{method: "GET", path: "/one"}
+			return call.send(t, plain.NewHandler(plain.New()), k.Request)
+		}
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			res := send(t, k)
+			var got int64
+			httpWantResult(t, res, &got)
+			if k.Then != nil {
+				k.Then(t, got, res)
+			}
+		})
+	})
+	t.Run("plain.at", func(t *testing.T) {
+		cases := c.At()
+		send := func(t *testing.T, k AtHTTPCase) *httptest.ResponseRecorder {
+			call := httpCall{method: "GET", path: "/at/{n}"}
+			call.pathValue("n", k.In.N)
 			return call.send(t, plain.NewHandler(plain.New()), k.Request)
 		}
 		t.Run("OK", func(t *testing.T) {
@@ -71,6 +107,12 @@ type httpCall struct {
 type httpItem struct {
 	name  string
 	value any
+}
+
+// pathValue は、パスの値一つ（@http.path）: パスの {name} を、値の文字列（/ も、そのまま送らない）に置き換える。
+func (c *httpCall) pathValue(name string, v any) {
+	text, _ := httpText(v)
+	c.path = strings.Replace(c.path, "{"+name+"}", url.PathEscape(text), 1)
 }
 
 // send は、要求を組み立てて handler に送り、応答を返す。送る前に、edit（要求の手直し）を呼ぶ（nil なら、呼ばない）。
@@ -118,6 +160,27 @@ func (c *httpCall) send(t *testing.T, handler http.Handler, edit func(r *http.Re
 	res := httptest.NewRecorder()
 	handler.ServeHTTP(res, r)
 	return res
+}
+
+// httpText は、ヘッダとクエリの値の文字列。形は、実行時に、v の型で決める: 文字列はそのまま、整数は 10 進、小数は strconv の 'g'、
+// 真偽値は true / false。値がない（nil のポインタ）なら false。
+func httpText(v any) (string, bool) {
+	x := reflect.ValueOf(v)
+	if x.Kind() == reflect.Pointer {
+		if x.IsNil() {
+			return "", false
+		}
+		x = x.Elem()
+	}
+	switch x.Kind() {
+	case reflect.Int64:
+		return strconv.FormatInt(x.Int(), 10), true
+	case reflect.Float64:
+		return strconv.FormatFloat(x.Float(), 'g', -1, 64), true
+	case reflect.Bool:
+		return strconv.FormatBool(x.Bool()), true
+	}
+	return x.String(), true
 }
 
 // httpWantResult は、応答 res が、成功の応答（plugins/http/spec/http.hozo の Wire.HTTP_REQ4）であることを確かめ、返った値を dst に読む。

@@ -1,3 +1,4 @@
 HTTP_REQ14	app.second	経路 GET /items が二つある: op app.first と op app.second
 HTTP_REQ14	app.third	経路 GET /items が二つある: op app.first と op app.third
+HTTP_REQ14	app.byKey	経路 GET /posts/{key} が二つある: op app.byId と op app.byKey
 HTTP_REQ14	app.again	経路 POST /twice が二つある: op app.twice と op app.again

@@ -27,11 +27,12 @@ func WithInternalError(f func(r *http.Request, err error)) HandlerOption {
 // NewHandler は ops を net/http のハンドラにする。@http.get / @http.post の付いた op ごとに経路を一つ持つ。
 // 入力を読んだ後、op を呼ぶ前に、入力の制約を確かめる（単位のオプション validate = true）。
 //
-//	POST /orders  strict.order
-//	POST /edit    strict.edit
-//	POST /bulk    strict.bulk
-//	GET /plain    strict.plain
-//	GET /now      strict.now
+//	POST /orders        strict.order
+//	POST /edit          strict.edit
+//	POST /bulk          strict.bulk
+//	GET /plain          strict.plain
+//	DELETE /orders/{n}  strict.cancel
+//	GET /now            strict.now
 func NewHandler(ops Ops, opts ...HandlerOption) http.Handler {
 	o := httpNewOptions(opts)
 	mux := http.NewServeMux()
@@ -115,6 +116,24 @@ func NewHandler(ops Ops, opts ...HandlerOption) http.Handler {
 		httpWriteResult(w, out)
 	})
 
+	// strict.cancel
+	mux.HandleFunc("DELETE /orders/{n}", func(w http.ResponseWriter, r *http.Request) {
+		var in CancelInput
+		req := httpRequest{r: r}
+		req.path("n", &in.N)
+		if !req.ok(w) {
+			return
+		}
+		if !httpValidate(w, r, o, in, httpPlace{"n", "path.n"}) {
+			return
+		}
+		if err := ops.Cancel(r.Context(), in); err != nil {
+			httpWriteError(w, r, err, o)
+			return
+		}
+		httpWriteResult(w, nil)
+	})
+
 	// strict.now
 	mux.HandleFunc("GET /now", func(w http.ResponseWriter, r *http.Request) {
 		out, err := ops.Now(r.Context())
@@ -173,6 +192,11 @@ type httpRequest struct {
 	fail   string                     // 読めなかった理由（http.BadRequest の message）。読めていれば空
 	status int                        // 読めなかったときのステータス。0 なら 400（read だけが、413 を入れる）
 	items  map[string]json.RawMessage // 本文のオブジェクト。body が、初めて呼ばれたときに読む
+}
+
+// path は、パスの値 {name} を dst（フィールドへのポインタ）に読む（@http.path）。値は、いつもある。
+func (q *httpRequest) path(name string, dst any) {
+	q.text("path", name, q.r.PathValue(name), true, dst, nil)
 }
 
 // header は、ヘッダ name の値を dst（フィールドへのポインタ）に読む（@http.header）。空の値は、ないものと読む。

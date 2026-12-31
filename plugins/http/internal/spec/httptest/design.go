@@ -10,7 +10,7 @@ type Requirements interface {
 	// HTTP_REQ7 は、要求 hozo.http.Requirement.HTTP_REQ7: 経路の op は、`export` を持つ。
 	//
 	// 持たない仕様は、拒否する: 経路の op は、名前空間の外からの呼び出しが届く入口。黙って、その経路を飛ばすことは、しない（仕様に書いた
-	// 経路が、気づかないうちに、サーバーから消える）。`@http.get` か `@http.post` が付いていれば `export` と見なすことも、しない（語彙の
+	// 経路が、気づかないうちに、サーバーから消える）。経路のデコレータ（`@http.get` ほか）が付いていれば `export` と見なすことも、しない（語彙の
 	// デコレータが、本体の検査の結果を変えることになる）。
 	//
 	// 形を決めた、ほかのオーナーの決定: LANG_ADR57
@@ -24,15 +24,16 @@ type Requirements interface {
 	HTTP_REQ8(t *testing.T)
 	// HTTP_REQ9 は、要求 hozo.http.Requirement.HTTP_REQ9: 入力の model のフィールドは、request のどこから読むかを言うデコレータを、ちょうど一つ持つ。
 	//
-	// デコレータは、六つ: `@http.header`、`@http.query`、`@http.body`、`@http.headerObj`、`@http.queryObj`、`@http.bodyObj`。どれも
+	// デコレータは、七つ: `@http.path`、`@http.header`、`@http.query`、`@http.body`、`@http.headerObj`、`@http.queryObj`、`@http.bodyObj`。どれも
 	// 持たないか、二つ以上持つフィールドのある仕様は、拒否する: そのフィールドを、どこから読むかが、決まらない。
 	// 指している設計: hozo.http.FieldWithoutOnePlace
 	HTTP_REQ9(t *testing.T)
-	// HTTP_REQ10 は、要求 hozo.http.Requirement.HTTP_REQ10: ヘッダかクエリから読むフィールドの型は、文字列一つから読める型。
+	// HTTP_REQ10 は、要求 hozo.http.Requirement.HTTP_REQ10: パスかヘッダかクエリから読むフィールドの型は、文字列一つから読める型。
 	//
 	// 読める型は、ヘッダが、`string` と、その省略可能。クエリが、`string`、`int`、`float`、`boolean` と、その省略可能（scalar は、元のコア型で
-	// 見る）。全体の形（`@http.headerObj`、`@http.queryObj`）では、その model のフィールドの一つずつを、同じ場所の項目として見る。ほかの型の
-	// フィールドのある仕様は、拒否する: ヘッダとクエリの値は、文字列一つで、ほかの型を読む形が、ない。本文から読むフィールドの型は、
+	// 見る）。パスが、`string`、`int`、`float`、`boolean`（パスの値は、いつもあるので、省略可能にしない）。全体の形（`@http.headerObj`、
+	// `@http.queryObj`）では、その model のフィールドの一つずつを、同じ場所の項目として見る。ほかの型のフィールドのある仕様は、拒否する:
+	// パスとヘッダとクエリの値は、文字列一つで、ほかの型を読む形が、ない。本文から読むフィールドの型は、
 	// `Requirement.HTTP_REQ11`（通信に出る型の中の union は、通信に出せる union）と `Requirement.HTTP_REQ22`（本文の項目のフィールドの型は、
 	// リテラルの型そのものでない）が見る。
 	// 指している設計: hozo.http.UnreadableFieldType
@@ -45,21 +46,22 @@ type Requirements interface {
 	// 受け取った側が、JSON から、アームを決められない。
 	// 指している設計: hozo.http.UnsendableUnion
 	HTTP_REQ11(t *testing.T)
-	// HTTP_REQ12 は、要求 hozo.http.Requirement.HTTP_REQ12: `@http.get` の op の入力は、本文から読むフィールドを持たない。
+	// HTTP_REQ12 は、要求 hozo.http.Requirement.HTTP_REQ12: `@http.get` と `@http.delete` の op の入力は、本文から読むフィールドを持たない。
 	//
-	// 本文のデコレータ（`@http.body`、`@http.bodyObj`）のフィールドを持つ仕様は、拒否する: GET の request は、本文を持たない。
+	// 本文のデコレータ（`@http.body`、`@http.bodyObj`）のフィールドを持つ仕様は、拒否する: GET と DELETE の request は、本文を持たない
+	// （DELETE の本文は、意味が決まっていない: RFC 9110 の 9.3.5）。
 	// 指している設計: hozo.http.GetWithBody
 	HTTP_REQ12(t *testing.T)
-	// HTTP_REQ13 は、要求 hozo.http.Requirement.HTTP_REQ13: 経路のパスは、`/` で始まる、決まった文字列。
+	// HTTP_REQ13 は、要求 hozo.http.Requirement.HTTP_REQ13: 経路のパスは、`/` で始まり、`{` と `}` は、パスの中の値 `{<名前>}` にだけ使う。
 	//
-	// `/` で始まらないパスと、`{` か `}` を含むパス（パスの中の値）のある仕様は、拒否する: パスの中の値を、入力のフィールドに結ぶ語彙が、
-	// まだない（未決: #738）。
+	// `/` で始まらないパスと、`/` で区切った一つの部分の全体でない `{…}`（`/posts/x{id}`）、名前が識別子でない `{…}`、対になっていない
+	// `{` か `}` を含むパスのある仕様は、拒否する: パスの中の値の、範囲と名前が決まらない。
 	// 指している設計: hozo.http.BadPath
 	HTTP_REQ13(t *testing.T)
 	// HTTP_REQ14 は、要求 hozo.http.Requirement.HTTP_REQ14: 一つの名前空間の中の経路は、メソッドとパスの組が、どれも違う。
 	//
-	// 同じ組の経路が二つある仕様は、拒否する: request が、どちらの op に届くかが、決まらない。別の名前空間の経路とは、比べない（別の
-	// サーバーでありうる）。
+	// 同じ組の経路が二つある仕様は、拒否する: request が、どちらの op に届くかが、決まらない。パスの中の値は、名前によらず同じと見る
+	// （`/posts/{id}` と `/posts/{key}` は、同じ組）。別の名前空間の経路とは、比べない（別のサーバーでありうる）。
 	// 指している設計: hozo.http.DuplicateRoute
 	HTTP_REQ14(t *testing.T)
 	// HTTP_REQ15 は、要求 hozo.http.Requirement.HTTP_REQ15: 全体の形を付けるフィールドの型は、フィールドを持つ model。
@@ -76,7 +78,8 @@ type Requirements interface {
 	HTTP_REQ16(t *testing.T)
 	// HTTP_REQ17 は、要求 hozo.http.Requirement.HTTP_REQ17: `@http.required` と `@http.default` は、項目の形を持つフィールドにだけ付ける。
 	//
-	// 項目の形（`@http.header`、`@http.query`、`@http.body`）を持たないフィールドに付けた仕様は、拒否する。見るのは、入力の model のフィールドと、
+	// 項目の形（`@http.header`、`@http.query`、`@http.body`）を持たないフィールド（`@http.path` のフィールドを含む: パスの値は、いつもある）に
+	// 付けた仕様は、拒否する。見るのは、入力の model のフィールドと、
 	// 全体の形で受け取る model のフィールド: 全体の形のフィールドにも、その model の中のフィールドにも、付けられない。全体の形の中の項目は、
 	// request になければ、いつも零値のままで、扱いを言いたい項目は、項目の形で書く。
 	// 指している設計: hozo.http.AbsenceRuleWithoutItem
@@ -139,6 +142,13 @@ type Requirements interface {
 	// （成功の応答））。
 	// 指している設計: hozo.http.ResultNotJSON
 	HTTP_REQ26(t *testing.T)
+	// HTTP_REQ27 は、要求 hozo.http.Requirement.HTTP_REQ27: パスの中の値と、`@http.path` のフィールドは、一対一。
+	//
+	// 経路のパスの `{<名前>}` ごとに、その名前の `@http.path` のフィールドが、入力の model にちょうど一つあり、`@http.path` のフィールドの名前は、
+	// どれも、パスの `{<名前>}` にある。同じ名前の `{<名前>}` が二つあるパスも含め、そうでない仕様は、拒否する: パスの値を、どのフィールドに
+	// 読むか（どのフィールドから作るか）が決まらない。
+	// 指している設計: hozo.http.PathParamMismatch
+	HTTP_REQ27(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -202,5 +212,8 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.http.Requirement.HTTP_REQ26", func(t *testing.T) {
 		c.HTTP_REQ26(t)
+	})
+	t.Run("hozo.http.Requirement.HTTP_REQ27", func(t *testing.T) {
+		c.HTTP_REQ27(t)
 	})
 }

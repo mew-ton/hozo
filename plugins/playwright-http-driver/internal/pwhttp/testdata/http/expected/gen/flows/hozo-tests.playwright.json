@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "flows.posts", "file": "gen/flows/playwright.ts", "lines": {"start": 63, "end": 74}}
+    {"name": "flows.posts", "file": "gen/flows/playwright.ts", "lines": {"start": 73, "end": 86}}
   ]
 }

@@ -38,15 +38,15 @@ func TestDiagnosticPositions(t *testing.T) {
 		"http2": {"app.two", "app.core", "app.byId", "app.optional", "app.many", "app.either", "app.byIndex"},
 		"http3": {"app.In"},
 		// 全体の形で受け取る model のフィールドの型は、その model の位置
-		"http4":  {"app.HeaderIn", "app.QueryIn", "app.Meta", "app.Paging"},
+		"http4":  {"app.HeaderIn", "app.QueryIn", "app.PathIn", "app.Meta", "app.Paging"},
 		"http5":  {"app.putShape", "app.putAlbum", "app.putDrawing", "app.getDrawing", "app.getShapes", "app.getSame", "app.getEmpty", "app.getSub", "app.getIndexed", "app.clash", "app.refused", "app.getTwice", "app.getSameTag"},
-		"http6":  {"app.fetch", "app.both", "app.whole"},
-		"http7":  {"app.relative", "app.empty", "app.absolute", "app.byId", "app.brace"},
-		"http8":  {"app.second", "app.third", "app.again"},
+		"http6":  {"app.fetch", "app.both", "app.whole", "app.remove"},
+		"http7":  {"app.relative", "app.empty", "app.absolute", "app.partial", "app.badName", "app.unclosed", "app.brace", "app.noName"},
+		"http8":  {"app.second", "app.third", "app.byKey", "app.again"},
 		"http9":  {"app.In", "app.More"},
 		"http10": {"app.Twice", "app.Mixed"},
 		// 全体の形のフィールドは入力の model、その中のフィールドは、全体の形で受け取る model の位置
-		"http11": {"app.In", "app.Paging"},
+		"http11": {"app.In", "app.Paging", "app.ById"},
 		"http12": {"app.In"},
 		"http13": {"app.In"},
 		"http14": {"app.In"},
@@ -55,6 +55,7 @@ func TestDiagnosticPositions(t *testing.T) {
 		"http17": {"app.Taken"},
 		"http18": {"app.Broken", "app.Early"},
 		"http19": {"app.Unknown", "app.Open", "app.Close"},
+		"http27": {"app.noInput", "app.missing", "app.noField", "app.extra", "app.renamed", "app.twice"},
 	} {
 		got := map[string]bool{}
 		for _, d := range Check(&loadSpec(t, name).Program) {

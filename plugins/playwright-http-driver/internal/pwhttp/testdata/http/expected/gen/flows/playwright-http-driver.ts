@@ -14,22 +14,28 @@ export function httpUsecases(bases: HttpBases) {
     async "api.createPost"(actor, step, input) {
       $expectNone(step);
       const $j = $json($api.PostInput, input);
-      const $res = await $send(actor, bases["api"], "POST", "/posts", { query: { "draft": $j["draft"], "q": $j["keyword"] }, header: { "X-Trace": $j["trace"] }, body: { "text": $j["text"], "at": $j["stamp"] } });
+      const $res = await $send(actor, bases["api"], "POST", "/posts", { path: {}, query: { "draft": $j["draft"], "q": $j["keyword"] }, header: { "X-Trace": $j["trace"] }, body: { "text": $j["text"], "at": $j["stamp"] } });
       return $rt.json.parse($api.Echo, $res);
     },
     async "api.ping"(actor, step) {
       $expectNone(step);
-      await $send(actor, bases["api"], "GET", "/ping", { query: {}, header: {}, body: undefined });
+      await $send(actor, bases["api"], "GET", "/ping", { path: {}, query: {}, header: {}, body: undefined });
+    },
+    async "api.remove"(actor, step, input) {
+      $expectNone(step);
+      const $j = $json($api.RemoveInput, input);
+      const $res = await $send(actor, bases["api"], "DELETE", "/docs/{id}/{n}", { path: { "id": $j["id"], "n": $j["version"] }, query: {}, header: {}, body: undefined });
+      return $rt.json.parse($api.Echo, $res);
     },
     async "api.rename"(actor, step, input) {
       $expectNone(step);
       const $j = $json($api.RenameInput, input);
-      await $send(actor, bases["api"], "POST", "/rename", { query: {}, header: {}, body: { "title": $j["title"] } });
+      await $send(actor, bases["api"], "PATCH", "/docs/{id}", { path: { "id": $j["id"] }, query: {}, header: {}, body: { "title": $j["title"] } });
     },
     async "api.saveDoc"(actor, step, input) {
       $expectNone(step);
       const $j = $json($api.DocInput, input);
-      const $res = await $send(actor, bases["api"], "POST", "/docs", { query: { ...$j["filter"] }, header: { ...$j["auth"] }, body: $j["doc"] });
+      const $res = await $send(actor, bases["api"], "PUT", "/docs", { path: {}, query: { ...$j["filter"] }, header: { ...$j["auth"] }, body: $j["doc"] });
       return $rt.json.parse($api.Echo, $res);
     },
   } satisfies Partial<Usecases>;
@@ -39,8 +45,12 @@ function $json<T>(codec: $rt.Codec<T>, value: T): Record<string, any> {
   return JSON.parse(codec.write(value)) as Record<string, any>;
 }
 
-async function $send(actor: { readonly context: $pw.BrowserContext }, base: string, method: string, path: string, req: { readonly query: Record<string, unknown>; readonly header: Record<string, unknown>; readonly body: unknown }): Promise<string> {
-  const url = new URL(base.replace(/\/$/, "") + path);
+async function $send(actor: { readonly context: $pw.BrowserContext }, base: string, method: string, path: string, req: { readonly path: Record<string, unknown>; readonly query: Record<string, unknown>; readonly header: Record<string, unknown>; readonly body: unknown }): Promise<string> {
+  let at = path;
+  for (const [k, v] of Object.entries(req.path)) {
+    at = at.replace("{" + k + "}", encodeURIComponent(String(v)));
+  }
+  const url = new URL(base.replace(/\/$/, "") + at);
   for (const [k, v] of Object.entries(req.query)) {
     if (v !== undefined && v !== null) {
       url.searchParams.set(k, String(v));
@@ -55,7 +65,7 @@ async function $send(actor: { readonly context: $pw.BrowserContext }, base: stri
   const res = await actor.context.request.fetch(url.toString(), req.body === undefined ? { method, headers } : { method, headers: { ...headers, "content-type": "application/json" }, data: JSON.stringify(req.body) });
   const text = await res.text();
   if (!res.ok()) {
-    throw new Error(`${method} ${path} returned ${res.status()}: ${text}`);
+    throw new Error(`${method} ${at} returned ${res.status()}: ${text}`);
   }
   return text;
 }
