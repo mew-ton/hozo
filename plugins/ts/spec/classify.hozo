@@ -30,9 +30,8 @@ namespace hozo.tsbase {
      *   引数 `v` は、分類の対象の値（値の分類は対象の型、op の分類はその op の `returns`）。戻り値は `boolean`。
      * - **判定の関数** `classify<C>` は、述語（`Partial`: 書いていない述語を呼ぶと、ランタイムの `$rt.Unwritten`。`message` はケースの FQN
      *   `<分類の FQN>.<ケース>`）と、対象の値を取り、ケースごとの組（ケースの名前、結果を返す関数）を、宣言の順に `$rt.classify` に渡す。
-     *   手順（述語を呼ぶ順と数、述語の失敗、真の数）のオーナーは、契約 `language.contracts.Base.PredicateClassification`。`$rt.classify` は、
-     *   関数を、並べた順に、すべて呼び、失敗があれば、最初の失敗を投げ、真がちょうど一つでなければ、`$rt.ClassificationError`（分類の FQN と、
-     *   真になったケースの名前）を投げる。
+     *   手順（述語を呼ぶ順と数、述語の失敗、真の数）のオーナーは、契約 `language.contracts.Base.PredicateClassification`で、分類の誤りは
+     *   `$rt.ClassificationError`（Wiring.TS_REQ17）。
      * - **結果を返す関数**:
      *
      *   | ケース | 関数 |
