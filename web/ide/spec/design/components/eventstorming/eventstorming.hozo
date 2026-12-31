@@ -45,7 +45,8 @@ namespace hozo.ide.components.eventstorming {
   export ambient AggregateFrame: ui.Semantic;
 
   /**
-   * イベントストーミング上の左→右の因果フロー接続線（ReadModel → Command、Event → Policy → 別 `ns` の Command、Timeout → Event 等）。
+   * イベントストーミング上の左→右の因果・参照・仮順序接続線。
+   * 始端 × 終端の要素種別から `EventStormingEdgeKind` で線種・スタイルを自動判別する（確定因果＝実線、情報参照・外部連携＝破線、発散時の `Event → Event`＝琥珀点線、ポリシー省略 `Event → Command`＝琥珀破線、ホットスポット注記＝極細点線：決定 WEBIDE_ADR33）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
    */
   @ui.component

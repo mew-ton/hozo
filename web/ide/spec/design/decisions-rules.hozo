@@ -247,4 +247,45 @@ namespace hozo.ide.core.projection {
     /** `FlowTests.Home` 規約により配置不可（業務フロー図は操作 `fn` の名前空間内へ置けず、専用名前空間からユースケース図を参照する） */
     RejectedByFlowHomeRule;
   }
+
+  /** イベントストーミング図上のノード種別（フルデザインレベル 9 要素：決定 WEBIDE_ADR33） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+  export union EventStormingNodeKind {
+    DomainEvent: "domain_event";
+    Hotspot: "hotspot";
+    Timeout: "timeout";
+    Command: "command";
+    Actor: "actor";
+    ReadModel: "read_model";
+    Policy: "policy";
+    ExternalSystem: "external_system";
+    Aggregate: "aggregate";
+  }
+
+  /** イベントストーミング接続線の端点種別ペア（どことどこが繋がっているかの入力：決定 WEBIDE_ADR33） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+  export model EventStormingEdgeInput {
+    sourceKind: EventStormingNodeKind;
+    targetKind: EventStormingNodeKind;
+  }
+
+  /**
+   * イベントストーミング図の端点ベース線種自動判別表（DMN 決定表：決定 WEBIDE_ADR33）。
+   * 段階の `state` で接続を制限せず、`sourceKind × targetKind` の組から確定因果線・情報参照線・未分解の仮線を自動分類して描き分ける。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+  export classify EventStormingEdgeKind of EventStormingEdgeInput {
+    /** 確定因果（実線）：`Command → Event` / `Event → Policy` / `Policy → Command` */
+    ConfirmedCausal;
+    /** 情報参照・ビュー投影（青緑破線）：`ReadModel → Command` / `Event → ReadModel` */
+    InformationFlow;
+    /** トリガー・外部連携（石盤破線）：`Timeout → Event` / `ExternalSystem ↔ Command・Event` */
+    TriggerOrExternal;
+    /** 発散時の未分解な前後関係（琥珀点線）：`Event → Event`（最終的に間にポリシー＋コマンドを挟む整理候補） */
+    UnrefinedEventSequence;
+    /** ポリシー未明示の仮接続（琥珀破線）：`Event → Command`（間にポリシー付箋を補う整理候補） */
+    ImplicitPolicyShortcut;
+    /** 疑問メモの紐づけ（琥珀極細点線）：`Hotspot ↔ 任意要素` */
+    HotspotAnnotation;
+  }
 }

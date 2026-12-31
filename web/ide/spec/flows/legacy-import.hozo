@@ -82,19 +82,22 @@ namespace hozo.ide {
     }
 
     /**
-     * Step 3：分類逆算表を整理・未検証付き決定表へ昇格し、境界分割・例外設計表での異常系整理・ADR 記録を行って `Analyzed` → `Restructured` へ進める。
+     * Step 3：分類逆算表を整理・未検証付き決定表へ昇格し、境界分割・例外設計表での異常系整理・ADR 記録（および同期設計から非同期イベント駆動へ刷新したい領域のイベントストーミング立ち上げ）を行って `Analyzed` → `Restructured` へ進める。
      *
      * @see hozo.ide.authoring.dmn.refineBranchInference
      * @see hozo.ide.authoring.dmn.board.promoteInferenceToDecision
      * @see hozo.ide.review.dmn.findUnverifiedRules
      * @see hozo.ide.review.dmn.suggestBoundarySplits
      * @see hozo.ide.authoring.hozo_wiring.splitAcrossBoundary
+     * @see hozo.ide.authoring.eventstorming.board.draftFromBusinessFlow
+     * @see hozo.ide.authoring.eventstorming.proposeDraftFromBusinessFlow
+     * @see hozo.ide.review.eventstorming.findUnrefinedLinks
      * @see hozo.ide.authoring.hozo_exception_table.setUsecasePolicyNote
      * @see hozo.ide.authoring.hozo_exception_table.placeTryCatchOnFunction
      * @see hozo.ide.authoring.decisions.addDecision
      */
     @prd.usecase.of(hozo.ide.Actor.Designer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
     export fn restructureLegacyDesign() {
       recordRestructuring();
     }
