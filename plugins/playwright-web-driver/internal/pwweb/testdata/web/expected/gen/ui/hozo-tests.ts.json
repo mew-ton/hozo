@@ -1,0 +1,9 @@
+{
+  "tests": [
+    {"name": "ui.render/OK", "file": "gen/ui/tests.ts", "lines": {"start": 20, "end": 22}},
+    {"name": "ui.renderWith/OK", "file": "gen/ui/tests.ts", "lines": {"start": 27, "end": 29}},
+    {"name": "ui.LoadingState/Pending", "file": "gen/ui/tests.ts", "lines": {"start": 43, "end": 43}},
+    {"name": "ui.LoadingState/Completed", "file": "gen/ui/tests.ts", "lines": {"start": 46, "end": 46}},
+    {"name": "ui.LoadingState/Error", "file": "gen/ui/tests.ts", "lines": {"start": 49, "end": 49}}
+  ]
+}

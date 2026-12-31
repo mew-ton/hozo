@@ -1,0 +1,44 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  state mode: string;
+
+  classify Shown of mode {
+    Off;
+    On;
+  }
+
+  classify Other of mode {
+    No;
+    Yes;
+  }
+
+  @ui.component
+  @html.byRole("status")
+  ambient badge: html.SpanElement;
+
+  fn otherView(): ui.Simulate? {
+    return match (by Other) {
+      No => none;
+      Yes => ui.render(badge);
+    };
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.simulate(otherView)
+  @ui.onLoad
+  export fn look();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn run() {
+    @prd.by(design.Actor.Author)
+    @e2e.expect(sns.Shown.On)
+    sns.look();
+  }
+}

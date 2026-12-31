@@ -1,0 +1,23 @@
+[hozo]
+vocabularies = ["browser", "design", "ui"]
+
+# plugins/playwright-web-driver の単体テストの入力: PLAYWRIGHTWEB_REQ8（@e2e.expect のケースの確かめ方がない）
+[[emit]]
+namespace   = "browser"
+transpilers = ["ts"]
+out         = "gen/browser"
+
+[[emit]]
+namespace   = "ui"
+transpilers = ["ts"]
+out         = "gen/ui"
+
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-web-driver"]
+out         = "gen/flows"

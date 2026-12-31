@@ -1,3 +1,5 @@
+PLAYWRIGHTWEB-INTERNAL	sns.checkTwice	まだ実装していない: op sns.checkTwice の、sns.Shown で match する描画シミュレーション二つ以上
+PLAYWRIGHTWEB-INTERNAL	sns.checkWith	まだ実装していない: op sns.checkWith の描画シミュレーションの、確かめるケースのアームの ui.renderWith（値の確かめ方）
 PLAYWRIGHTWEB-INTERNAL	sns.named	まだ実装していない: op sns.named の、名前が step の引数
 PLAYWRIGHTWEB-INTERNAL	sns.noPattern	まだ実装していない: op sns.noPattern の、@browser.page のないページ sns.Page.Missing
 PLAYWRIGHTWEB-INTERNAL	sns.optionalField	まだ実装していない: @ui.at を持つフィールド sns.Note.text の型

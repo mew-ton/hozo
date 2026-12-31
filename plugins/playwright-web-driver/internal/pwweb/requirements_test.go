@@ -15,6 +15,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"web4", codeLocator},
 	{"web5", codeWithin},
 	{"web6", codeOutside},
+	{"web8", codeExpect},
 	{"internal", codeInternal},
 }
 

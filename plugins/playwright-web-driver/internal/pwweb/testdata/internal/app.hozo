@@ -49,6 +49,38 @@ namespace sns {
   @prd.usecase.of(design.Actor.Author)
   export fn note(): Note;
 
+  state mode: string;
+
+  classify Shown of mode {
+    Off;
+    On;
+  }
+
+  fn withView(): ui.Simulate {
+    return match (by Shown) {
+      Off => ui.render(ok);
+      On => ui.renderWith(ok, "x");
+    };
+  }
+
+  fn twiceView(): ui.Simulate {
+    return match (by Shown) {
+      Off => ui.render(ok);
+      On => ui.render(ok);
+    };
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.simulate(withView)
+  @ui.onLoad
+  export fn checkWith();
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.simulate(twiceView)
+  @ui.simulate(withView)
+  @ui.onLoad
+  export fn checkTwice();
+
   @prd.usecase.of(design.Actor.Author)
   @ui.onClick(ok)
   export fn named(@ui.locateIn(ok) step: Note);
@@ -90,5 +122,7 @@ namespace flows {
     @prd.by(design.Actor.Author) sns.unmarked(n);
     @prd.by(design.Actor.Author) sns.named(n);
     @prd.by(design.Actor.Author) sns.twoParams(n, n);
+    @prd.by(design.Actor.Author) @e2e.expect(sns.Shown.On) sns.checkWith();
+    @prd.by(design.Actor.Author) @e2e.expect(sns.Shown.On) sns.checkTwice();
   }
 }
