@@ -38,7 +38,7 @@ func (e *emitter) seamTests(m *opsModel) ([]seamTest, []string) {
 	return out, decorators
 }
 
-// seamResults は、デコレータ d の結果（契約 language.contracts.Base.DecoratorTests の「結果」）: 正常と、throws の例外（引数の名前で書いたものを除く）。
+// seamResults は、デコレータ d の結果（TS_REQ30）: 正常と、throws の例外（引数の名前で書いたものを除く）。
 func (e *emitter) seamResults(d *ir.Decorator) []leafResult {
 	var clause ir.ThrowsClause
 	for _, c := range d.Throws {
@@ -52,7 +52,7 @@ func (e *emitter) seamResults(d *ir.Decorator) []leafResult {
 }
 
 // calledTimes は、例外 x の結果で、中身が呼ばれる回数（"0" か "1"。見ないなら空）: x の節の関係が prevents effects か、keeps effects か
-// （一つの節が両方を持つ宣言は、言語の検査が断る）。
+// （一つの節が両方を持つ宣言は REL_REQ4 で断られる）。
 func calledTimes(d *ir.Decorator, x string) string {
 	for _, c := range d.Throws {
 		if !slices.Contains(c.Exceptions, x) {
@@ -92,7 +92,7 @@ func argTargets(v ir.ArgValue) []string {
 	return nil
 }
 
-// seamCatches は、シーム s の受ける例外と、適用の引数を当てた後の、デコレータの throws の例外（契約の「受けるケース」）。
+// seamCatches は、シーム s の受ける例外と、適用の引数を当てた後の、デコレータの throws の例外（TS_REQ30）。
 func (e *emitter) seamCatches(s seamTest) ([]seamCatch, []string) {
 	var catches []seamCatch
 	var throws []string
@@ -137,7 +137,7 @@ func (e *emitter) seamCatches(s seamTest) ([]seamCatch, []string) {
 	return catches, throws
 }
 
-// zero は、型 t の零値の式（Types.TS_REQ7 の zero()）。
+// zero は、型 t の零値の式（TS_REQ7）。
 func (e *emitter) zero(t ir.Type, at string) string { return e.codec(t, at) + ".zero()" }
 
 // newException は、例外 x の値を作る式: 省略可能でない引数ごとに、その型の零値。
@@ -218,7 +218,7 @@ func (e *emitter) runSeams(seams []seamTest) string {
 	return b.String() + "}\n"
 }
 
-// catchTests は、シーム s の受けるケース（なければ空。TS_REQ30 の「受けるケース」）。
+// catchTests は、シーム s の受けるケースのテスト（なければ空。TS_REQ30）。
 func (e *emitter) catchTests(s seamTest) string {
 	catches, throws := e.seamCatches(s)
 	if len(catches) == 0 {

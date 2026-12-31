@@ -216,4 +216,3 @@ func (e *emitter) runClassify(c *ir.Classify) string {
 	}
 	return b.String() + "  });\n}\n"
 }
-

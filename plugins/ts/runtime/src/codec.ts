@@ -10,7 +10,7 @@ export interface Codec<T> {
   readonly literal?: Literal;
   read(v: Json, path: string): T;
   write(v: T): string;
-  /** 型の零値: 単体テストの枠が、どんな値でもよい位置に渡す値（文字列は空、数は 0、列は空、省略可能な型は値なし）。 */
+  /** 型の零値（TS_REQ7）。 */
   zero(): T;
 }
 
