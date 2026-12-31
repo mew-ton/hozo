@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "gate.ping/OK", "file": "gen/gate/tests.ts", "lines": {"start": 22, "end": 24}},
+    {"name": "gate.log/OK", "file": "gen/gate/tests.ts", "lines": {"start": 29, "end": 31}},
+    {"name": "gate.pulse/OK", "file": "gen/gate/tests.ts", "lines": {"start": 36, "end": 38}}
+  ]
+}

@@ -27,8 +27,9 @@ namespace hozo.tsbase {
      * - 型で決まる絞り込みの `as` を持つケースのある、述語で決まる状態の分類
      * - 形と本体を持つ例外
      * - 別のプロジェクトから読んだ宣言（持つか、使う）
-     * - 単位の対象の配線と、op を包むデコレータの本体の、呼び出しに付けた、本体か継ぎ目を持つ `decorator fn`（`plugins/language/spec/check.hozo`
-     *   「呼び出しに付けた `decorator fn`」）。どちらも持たない `decorator fn` には、ベースは、何も出さない（op に付けたときと同じ）
+     * - 単位の対象の配線と、op を包むデコレータの本体と、それらの呼び出しに付けた本体のある層の本体の、呼び出しに付けた、継ぎ目を持つ
+     *   `decorator fn`（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）。本体を持つものは、Decorators.TS_REQ24 の
+     *   「呼び出しに付けたとき」の形で包む。どちらも持たないものには、ベースは、何も出さない（op に付けたときと同じ）
      *
      * `ambient` の値は、ベースは出さない。人が、その名前空間の置き場に、ファイル `ambient.ts` を置き、同じ名前の値を `export` する。
      * 配線は、それを引く（Wiring.TS_REQ15）。ベースは、`ambient.ts` という名前のファイルを、どの置き場にも出さない。

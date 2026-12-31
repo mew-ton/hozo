@@ -1,0 +1,76 @@
+namespace trace {
+  decorator fn remote();
+}
+
+namespace gate {
+  export fn ping();
+  export fn log();
+  @trace.remote
+  export fn pulse();
+  decorator fn logged(next: fn) {
+    log();
+    next();
+  }
+}
+
+namespace shop {
+  export model Item { id: string; }
+  export exception Gone;
+  fn mark(text: string);
+  fn lookup(id: string): Item;
+  fn ring();
+  fn fail(): never throws Gone;
+  decorator fn before(next: fn) {
+    mark("before");
+    next();
+  }
+  decorator fn after(next: fn) {
+    next();
+    mark("after");
+  }
+  decorator fn tagged(next: fn, label: string) {
+    mark(label);
+    next();
+  }
+  // 本体のない層は、何も出さない
+  decorator fn quiet();
+  // 同じ名前の、op に付けない宣言は、層にならない
+  decorator stamped for model;
+  decorator fn stamped();
+  // 本体の呼び出しにも、層を付ける
+  decorator fn twice(next: fn) {
+    @before ring();
+    next();
+  }
+  decorator fn outer(next: fn) {
+    @before ring();
+    next();
+  }
+  // 非同期の op を呼ぶ本体: 層と、呼び出しを書いた op は、非同期になる
+  decorator fn pulsed(next: fn) {
+    gate.pulse();
+    next();
+  }
+
+  // 値を返す呼び出し、層の順、値の引数、別の名前空間、本体の呼び出しの層
+  export fn find(id: string): Item {
+    ring();
+    val item = @after lookup(id);
+    @before @tagged("t") ring();
+    @quiet @stamped ring();
+    @gate.logged gate.ping();
+    @twice ring();
+    return item;
+  }
+
+  // 本体のあるデコレータの本体の呼び出しと、返らない呼び出し先。層ごとに、その本体の呼び出しの層が後ろに並ぶ
+  @outer @twice
+  export fn stop() {
+    @before fail();
+  }
+
+  // 非同期の層の外に、同期の層
+  export fn beat(id: string): Item {
+    return @before @pulsed lookup(id);
+  }
+}
