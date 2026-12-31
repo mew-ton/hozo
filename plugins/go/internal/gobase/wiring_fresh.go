@@ -80,6 +80,10 @@ func (b *bodyGen) fail() {
 
 func (b *bodyGen) gen() {
 	e, o := b.e, b.op
+	b.owner = b.os.Method
+	if b.os.Body != "" {
+		b.owner = b.os.Body
+	}
 	b.block(o.Body.Statements)
 	if !b.terminated && b.ret == nil {
 		b.line("return nil") // 本体の終わり（戻り値のない配線）
@@ -94,6 +98,7 @@ func (b *bodyGen) gen() {
 	}
 	params, results := golang.Signature(o, b.f.im, e.reserved)
 	b.f.printf("func (o *ops) %s {\n%s}\n\n", method(name, params, results), b.buf.String())
+	e.genCallWraps(b.f, b)
 }
 
 func strip(t ir.Type) ir.Type {

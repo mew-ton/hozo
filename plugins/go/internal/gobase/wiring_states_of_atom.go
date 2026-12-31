@@ -208,7 +208,12 @@ func (b *bodyGen) call(c *ir.Call) callInfo {
 		}
 		args = append(args, arg)
 	}
-	return callInfo{expr: t.recv + t.method + "(" + strings.Join(args, ", ") + ")", ret: t.ret, never: t.never}
+	var callee *ir.Op
+	if op, isOp := c.Callee.(ir.OpCallee); isOp && t.isOp {
+		callee, _ = ir.As[ir.Op](e.lookup(op.Op))
+	}
+	expr := b.wrapCall(c, callee, t.recv+t.method, strings.Join(args, ", "))
+	return callInfo{expr: expr, ret: t.ret, never: t.never}
 }
 
 // throwValue は throw が生成する例外値の式を返す（GO_REQ8）。

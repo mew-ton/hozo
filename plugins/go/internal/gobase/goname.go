@@ -107,6 +107,13 @@ func (e *emitter) checkBodyNames(d ir.Decl, where, body string, stmts []ir.State
 	ir.WalkStatements(stmts, func(st ir.Statement) { all = append(all, st) })
 	for _, st := range all {
 		eachCallIn(st, func(c *ir.Call) {
+			// 呼び出しに付けた本体のある層の本体も、名前を作る。called の "@<デコレータ>" は、見た本体
+			for _, app := range c.Decorators {
+				if dec := e.decoratorFn(app.Decorator); dec != nil && dec.Body != nil && !called["@"+dec.Name] {
+					called["@"+dec.Name] = true
+					e.checkBodyNames(d, " の呼び出しに付けたデコレータ "+dec.Name+" の", "本体", dec.Body.Statements, called, public)
+				}
+			}
 			callee := e.op(c.CalledOp())
 			if callee == nil {
 				return

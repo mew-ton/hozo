@@ -56,12 +56,32 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 			}
 		}
 	}
+	// 対象 op の配線と、対象 op に付けた本体付きデコレータの本体と、それらの呼び出しに付けた本体付きの層の本体の、依存を数える
+	var bodies []*ir.Wiring
+	seen := map[string]bool{}
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
-		if !ok || o.Body == nil || !inUnit(o) || !Emitted(o) {
+		if !ok || !inUnit(o) || !Emitted(o) {
 			continue
 		}
-		eachCall(o.Body, func(c *ir.Call) {
+		if o.Body != nil {
+			bodies = append(bodies, o.Body)
+		}
+		for _, app := range o.Decorators {
+			if dec, ok := OpDecorator(p, app.Decorator); ok && dec.Body != nil && !seen[dec.Name] {
+				seen[dec.Name] = true
+				bodies = append(bodies, dec.Body)
+			}
+		}
+	}
+	for i := 0; i < len(bodies); i++ {
+		eachCall(bodies[i], func(c *ir.Call) {
+			for _, app := range c.Decorators {
+				if dec, ok := OpDecorator(p, app.Decorator); ok && dec.Fn && dec.Body != nil && !seen[dec.Name] {
+					seen[dec.Name] = true
+					bodies = append(bodies, dec.Body)
+				}
+			}
 			switch callee := c.Callee.(type) {
 			case ir.OpCallee:
 				name := callee.Op
@@ -82,7 +102,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 				}
 			}
 		})
-		eachMatch(o.Body, func(m *ir.Match) {
+		eachMatch(bodies[i], func(m *ir.Match) {
 			c, ok := ir.As[ir.Classify](p.Lookup(m.Classify))
 			if !ok || c.DecidedBy != ir.DecidedPredicate {
 				return
@@ -91,48 +111,6 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 				classifies[c.Name] = true
 			}
 		})
-	}
-	// 本体付きデコレータの本体も対象 op の配線として依存を数える
-	for _, d := range ns.Decls {
-		o, ok := ir.As[ir.Op](d)
-		if !ok || !inUnit(o) || !Emitted(o) {
-			continue
-		}
-		for _, app := range o.Decorators {
-			dec, ok := OpDecorator(p, app.Decorator)
-			if !ok || dec.Body == nil {
-				continue
-			}
-			eachCall(dec.Body, func(c *ir.Call) {
-				switch callee := c.Callee.(type) {
-				case ir.OpCallee:
-					name := callee.Op
-					called[name] = true
-					if m, known := declNS[name]; known && m != viewer {
-						if depOps[m] == nil {
-							depOps[m] = map[string]bool{}
-						}
-						depOps[m][name] = true
-					}
-				case ir.EffectCallee:
-					if direct, ok := callee.Effect.(ir.DirectEffect); ok {
-						if builtins[direct.State] == nil {
-							builtins[direct.State] = map[ir.Operation]bool{}
-						}
-						builtins[direct.State][direct.Operation] = true
-					}
-				}
-			})
-			eachMatch(dec.Body, func(m *ir.Match) {
-				c, ok := ir.As[ir.Classify](p.Lookup(m.Classify))
-				if !ok || c.DecidedBy != ir.DecidedPredicate {
-					return
-				}
-				if _, isState := c.SubjectStates(); !isState {
-					classifies[c.Name] = true
-				}
-			})
-		}
 	}
 
 	units := map[string]int{} // FQN → s.States の添字
