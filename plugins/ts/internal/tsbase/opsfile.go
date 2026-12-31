@@ -120,7 +120,7 @@ func (e *emitter) calleeMethod(c ir.Callee, at string) method {
 		}
 		f, _ := ir.As[ir.Effect](e.p.Lookup(x.Effect.(ir.NamedEffect).Effect))
 		m := e.fnMethod(f.Name, f.Params, nil)
-		m.call = depsAccess(lastName(f.Writes[0])) + "." + m.name
+		m.call = e.effectCall(f)
 		return m
 	}
 	e.errorf(codeInternal, at, "calls の呼び出し先 %T の形がない", c)
@@ -199,13 +199,23 @@ func (e *emitter) opsFile(m *opsModel) (string, error) {
 		}
 		blocks = append(blocks, iface(tslang.CallsIface(o.Name), calls[o.Name]))
 	}
-	for _, s := range m.states {
-		blocks = append(blocks, iface(tslang.StateIface(s.Name), e.stateMethods(m, s)))
+	for _, d := range m.stores {
+		switch x := d.(type) {
+		case ir.State:
+			blocks = append(blocks, iface(tslang.StateIface(x.Name), e.stateMethods(m, &x)))
+		case ir.Classify:
+			methods, fn := e.classifyStore(m, &x)
+			blocks = append(blocks, iface(tslang.StateIface(x.Name), methods), fn)
+		}
 	}
 	for _, ns := range m.otherNamespaces() {
 		blocks = append(blocks, iface(tslang.NamespaceIface(ns), e.otherMethods(m, ns)))
 	}
-	blocks = append(blocks, deps(m, len(leaves) > 0), e.create(m, callsOps, calls))
+	seams := e.seamsIface(m)
+	if seams != "" {
+		blocks = append(blocks, seams)
+	}
+	blocks = append(blocks, e.deps(m, len(leaves) > 0, seams != ""), e.create(m, callsOps, calls))
 	if e.crash != nil {
 		return "", e.crash
 	}
@@ -235,16 +245,23 @@ func (e *emitter) opsFile(m *opsModel) (string, error) {
 	return b.String(), nil
 }
 
-func deps(m *opsModel, leaves bool) string {
+func (e *emitter) deps(m *opsModel, leaves, seams bool) string {
 	var lines []string
 	if leaves {
 		lines = append(lines, tslang.LeavesKey+": Partial<"+tslang.LeavesIface+">;")
 	}
-	for _, s := range m.states {
-		lines = append(lines, lastName(s.Name)+": "+tslang.StateIface(s.Name)+";")
+	for _, d := range m.stores {
+		fqn := ir.NameOf(d)
+		lines = append(lines, e.storeKey(fqn)+": "+tslang.StateIface(fqn)+";")
+	}
+	for _, c := range sortedSet(m.cases) {
+		lines = append(lines, tslang.DepsKey(c)+": Partial<"+e.derivedRef(c, tslang.CasesIface, "")+">;")
 	}
 	for _, ns := range m.otherNamespaces() {
 		lines = append(lines, tslang.DepsKey(ns)+": "+tslang.NamespaceIface(ns)+";")
+	}
+	if seams {
+		lines = append(lines, tslang.SeamsKey+": "+tslang.SeamsIface+";")
 	}
 	if len(lines) == 0 {
 		return "export interface " + tslang.DepsIface + " {}\n"
@@ -258,26 +275,25 @@ func (e *emitter) create(m *opsModel, callsOps []*ir.Op, calls map[string][]meth
 	if len(m.ops) == 0 {
 		return head + "  void $deps;\n  const $ops = {};\n  return $ops;\n}\n"
 	}
-	var b strings.Builder
+	var b, bodies strings.Builder
 	b.WriteString("  const $ops = {\n")
 	for _, o := range m.ops {
-		if m.wiring[o.Name] {
-			b.WriteString(e.wiringMethod(o))
+		if ls := e.layers(o); len(ls) > 0 {
+			b.WriteString(e.outer(o, ls))
+			bodies.WriteString(e.body(m, o))
+			for i, l := range ls {
+				if l.dec != nil {
+					bodies.WriteString(e.wrapMethod(o, ls, i))
+				}
+			}
 			continue
 		}
-		if isNever(o) {
-			m := e.opMethod(o)
-			b.WriteString("    " + m.head() + " {\n      throw new " + e.valueRef(o.Signature.Exceptions[0], o.Name) + "();\n    },\n")
-			continue
-		}
-		lm := e.leafMethod(o)
-		om := e.opMethod(o)
-		leaf := "$deps." + tslang.LeavesKey + "." + om.name
-		b.WriteString("    " + om.head() + " {\n")
-		b.WriteString("      if (" + leaf + " === undefined) throw new $rt.Unwritten(" + tslang.String(o.Name) + ");\n")
-		b.WriteString("      return " + leaf + "(" + strings.Join(lm.args, ", ") + ");\n    },\n")
+		b.WriteString(e.body(m, o))
 	}
 	b.WriteString("  };\n")
+	if bodies.Len() > 0 {
+		b.WriteString("  const $bodies = {\n" + bodies.String() + "  };\n")
+	}
 	if len(callsOps) > 0 {
 		b.WriteString("  const $calls = {\n")
 		for _, o := range callsOps {
@@ -289,11 +305,33 @@ func (e *emitter) create(m *opsModel, callsOps []*ir.Op, calls map[string][]meth
 		}
 		b.WriteString("  };\n")
 	}
+	if len(m.checked) > 0 {
+		b.WriteString("  const $checked = {\n")
+		for _, f := range m.checked {
+			b.WriteString(e.checkedMethod(f))
+		}
+		b.WriteString("  };\n")
+	}
 	b.WriteString("  return $ops;\n}\n")
 	if !strings.Contains(b.String(), "$deps") {
 		head += "  void $deps;\n"
 	}
 	return head + b.String()
+}
+
+// body は、op o の中身の、オブジェクトのリテラルのメソッド（TS_REQ12 の「Deps と create」、TS_REQ13）。
+func (e *emitter) body(m *opsModel, o *ir.Op) string {
+	if m.wiring[o.Name] {
+		return e.wiringMethod(o)
+	}
+	om := e.opMethod(o)
+	if isNever(o) {
+		return "    " + om.head() + " {\n      throw new " + e.valueRef(o.Signature.Exceptions[0], o.Name) + "();\n    },\n"
+	}
+	leaf := "$deps." + tslang.LeavesKey + "." + om.name
+	return "    " + om.head() + " {\n" +
+		"      if (" + leaf + " === undefined) throw new $rt.Unwritten(" + tslang.String(o.Name) + ");\n" +
+		"      return " + leaf + "(" + strings.Join(e.leafMethod(o).args, ", ") + ");\n    },\n"
 }
 
 // valueRef は、例外 fqn を値として引く名前。

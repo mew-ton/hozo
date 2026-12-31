@@ -1,0 +1,304 @@
+namespace app {
+  export model Session { user: string; }
+  export model CoreType { kind: "core"; name: string; }
+  export model ListType { kind: "list"; of: string; }
+  export union Level { Low: "low"; High: "high"; Top: "top"; }
+  export union Shape { Core: CoreType; List: ListType; Any: "any"; }
+  export union Pet { Dog: string; Count: int; None: "none"; }
+  export exception Unauthorized;
+  export exception Refused;
+  export exception Lost(code: int, message: string);
+
+  classify Credential of Session? {
+    Present: Session? as Session;
+  }
+  classify Flag of boolean? {
+    Yes: boolean? as true;
+    Other: boolean? as else;
+  }
+  classify Grade of Level {
+    Low: Level as "low";
+    Rest: Level as else;
+  }
+  classify Kind of Shape {
+    Core: Shape as CoreType;
+    Lists: Shape as ListType;
+  }
+  classify Animal of Pet {
+    Dog: Pet as string;
+    Many: Pet as int;
+    Rest: Pet as else;
+  }
+  classify Failure of any exception {
+    Soft: any exception as Refused | Lost;
+    Hard: any exception as else;
+  }
+  classify Who of Session? {
+    Known: Session? as Session;
+    Anon: Session? as none;
+  }
+  classify Answer of boolean? {
+    Yes: boolean? as true;
+    No: boolean? as false;
+  }
+  classify Kept of Pet {
+    Named: Pet as string;
+    Empty: Pet as "none";
+    Other: Pet as else;
+  }
+  classify Closed of any exception {
+    Soft: any exception as Refused;
+    Lossy: any exception as Lost;
+  }
+
+  state session: nullable<Session>;
+  state tier: single<Level>;
+  state label: single<string>;
+  classify Login of session {
+    In: session as Session;
+    Out: session as else;
+  }
+  bind session to peer.*;
+  classify Tier of tier {
+    Bottom: tier as "low";
+    Upper: tier as else;
+  }
+
+  fn refresh(s: Session): Session;
+  fn note(text: string);
+  fn deny(): never throws Unauthorized;
+  fn send(text: string): throws Refused, Lost;
+  fn load(id: string): string throws Refused;
+  fn size(): int;
+  fn hold(p: Pet);
+  fn mention(text: string?);
+
+  // 標準の分類: return、val、文（none のアーム）、collect、一つのアームが両方のケースを受ける
+  export fn current(s: Session?): Session {
+    return match (s by nullable) {
+      Some => refresh(s);
+      None => deny();
+    };
+  }
+  export fn named(s: Session?): string {
+    val name = match (s by nullable) {
+      Some => s.user;
+      None => "guest";
+    };
+    match (s by nullable) {
+      Some => note(s.user);
+      None => none;
+    }
+    match (s by nullable) {
+      Some, None => mention(s.user);
+    }
+    return name;
+  }
+  export fn either(a: Session?, b: Session?): string {
+    val who: string;
+    who = match (a ?? b by nullable) {
+      Some => "some";
+      None => "none";
+    };
+    return who;
+  }
+  export fn firsts(xs: string[], ys: string[]): string[] {
+    val out: string[];
+    for (val x of xs) {
+      out collect match (ys by list) {
+        Empty => "none";
+        HasItems => x;
+      };
+    }
+    match (ys by list) {
+      Empty, HasItems => note("any");
+    }
+    return out;
+  }
+
+  // 型で決まる分類: presence（分類の誤りの側）、literal、variant の三つの形、ブロックのアーム、入れ子の match
+  export fn checked(s: Session?): string {
+    return match (s by Credential) {
+      Present => s.user;
+    };
+  }
+  export fn flagged(f: boolean?, why: string) {
+    match (f by Flag) {
+      Yes => note(why);
+      Other => note("other");
+    }
+  }
+  export fn graded(l: Level): string {
+    return match (l by Grade) {
+      Low => "low";
+      Rest => {
+        note("rest");
+        return match (l by Grade) {
+          Low => "again";
+          Rest => "rest";
+        };
+      };
+    };
+  }
+  export fn kinded(x: Shape): string {
+    return match (x by Kind) {
+      Core => x.name;
+      Lists => x.of;
+    };
+  }
+  export fn animal(p: Pet, why: string): Pet {
+    val q: Pet = match (p by Animal) {
+      Dog => p;
+      Many => size();
+      Rest => throw Lost(1, why);
+    };
+    return q;
+  }
+
+  // 対象が状態と、名前でない値。状態の分類
+  export fn whoami(): string {
+    match (session by nullable) {
+      Some => note(session.user);
+      None => none;
+    }
+    match (session by nullable) {
+      Some, None => {
+        mention(session.user);
+        peer.greet();
+      };
+    }
+    match (by Login) {
+      In => note(session.user);
+      Out => deny();
+    }
+    match (true by Flag) {
+      Yes => note("t");
+      Other => none;
+    }
+    return "me";
+  }
+
+  // 例外を受ける文
+  export fn relay(text: string) {
+    try {
+      send(text);
+    } catch (e) {
+      note("failed");
+      throw e;
+    }
+  }
+  export fn sorted(text: string) {
+    try {
+      send(text);
+    } catch (e by Failure) {
+      Soft => note("soft");
+      Hard => throw e;
+    }
+  }
+  export fn closed(text: string) {
+    try {
+      send(text);
+    } catch (e by Closed) {
+      Soft => none;
+      Lossy => note(e.message);
+    }
+  }
+  export fn each(ids: string[], why: string): string[] {
+    val got: string[];
+    for (val id of ids) {
+      try {
+        val one = load(id);
+        got collect one;
+        val parts: string[];
+        for (val part of ids) {
+          parts collect part;
+        }
+      } catch (e) {
+        throw Lost(2, why);
+      }
+    }
+    return got;
+  }
+  export fn swallowed(text: string) {
+    try {
+      send(text);
+    } catch (e by Failure) {
+      Soft, Hard => note("any");
+    }
+  }
+
+  // 不在ケース、省略可能な literal、状態の variant、アームの中で読む状態、選択肢の値、まとめた && の条件
+  export fn who(s: Session?): string {
+    return match (s by Who) {
+      Known => s.user;
+      Anon => throw Unauthorized;
+    };
+  }
+  export fn answered(f: boolean?): string {
+    return match (f by Answer) {
+      Yes => "y";
+      No => "n";
+    };
+  }
+  export fn tiered(): string {
+    return match (by Tier) {
+      Bottom => "low";
+      Upper => {
+        note("upper");
+        return match (by Tier) {
+          Bottom => "again";
+          Upper => "upper";
+        };
+      };
+    };
+  }
+  export fn labeled(s: Session?) {
+    match (s by nullable) {
+      Some => note(label);
+      None => note(label);
+    }
+  }
+  export fn kept(p: Pet) {
+    match (p by Kept) {
+      Empty => note(p);
+      Other, Named => hold(p);
+    }
+  }
+  export fn shaped(x: Shape): string {
+    return match (x by Kind) {
+      Lists, Core => "model";
+    };
+  }
+
+  // 値の行き先: none、レコード、集める値
+  export fn maybe(s: Session?): string? {
+    val seen = match (s by nullable) {
+      Some => true;
+      None => false;
+    };
+    return match (s by nullable) {
+      Some => s.user;
+      None => none;
+    };
+  }
+  export fn fresh(s: Session?): Session {
+    return match (s by nullable) {
+      Some => s;
+      None => { user: "guest" };
+    };
+  }
+  export fn guests(xs: string[]): Session[] {
+    val out: Session[];
+    for (val x of xs) {
+      out collect match (xs by list) {
+        Empty => { user: "none" };
+        HasItems => { user: x };
+      };
+    }
+    return out;
+  }
+}
+
+namespace peer {
+  export fn greet(session: app.Session?);
+}

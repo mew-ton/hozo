@@ -1,0 +1,134 @@
+// ts が出す、述語で決まる分類。名前空間 hozo.tsbase の、段「分類」（ファイルの分け方は ts.hozo の頭のコメント）。
+
+namespace hozo.tsbase {
+  /** 要求: 述語で決まる分類 */
+  classify Classify of never {
+    /**
+     * 述語で決まる値の分類と op の分類。
+     *
+     * 述語で決まる分類（`Classify.decidedBy` が `predicate`）のうち、対象が型（値の分類）か op（op の分類）の分類 C は、宣言した名前空間の
+     * `types.ts` に、宣言の順の位置で、次の三つを出す。述語は、人が書く。
+     *
+     * ```ts
+     * export type WarrantyKind = "Standard" | "Yamada";
+     *
+     * export interface WarrantyKindCases {
+     *   standard(v: Item): boolean;
+     *   yamada(v: Item): boolean;
+     * }
+     *
+     * export function classifyWarrantyKind(c: Partial<WarrantyKindCases>, v: Item): WarrantyKind {
+     *   return $rt.classify("shop.WarrantyKind", [
+     *     ["Standard", () => c.standard === undefined ? $rt.unwritten("shop.WarrantyKind.Standard") : c.standard(v)],
+     *     ["Yamada", () => c.yamada === undefined ? $rt.unwritten("shop.WarrantyKind.Yamada") : c.yamada(v)],
+     *   ]);
+     * }
+     * ```
+     *
+     * - **型** `<C>` は、ケースの名前の、文字列のリテラルの和（宣言の順）。
+     * - **述語** `<C>Cases` は、不在ケース（`Classify.absent`）を除く、ケースごとのメソッド。名前は、ケースの名前の頭の字を小文字にしたもの。
+     *   引数 `v` は、分類の対象の値（値の分類は対象の型、op の分類はその op の `returns`）。戻り値は `boolean`。
+     * - **判定の関数** `classify<C>` は、述語（`Partial`: 書いていない述語を呼ぶと、ランタイムの `$rt.Unwritten`。`message` はケースの FQN
+     *   `<分類の FQN>.<ケース>`）と、対象の値を取り、ケースごとの組（ケースの名前、結果を返す関数）を、宣言の順に `$rt.classify` に渡す。
+     *   手順（述語を呼ぶ順と数、述語の失敗、真の数）のオーナーは、契約 `language.contracts.Base.PredicateClassification`。`$rt.classify` は、
+     *   関数を、並べた順に、すべて呼び、失敗があれば、最初の失敗を投げ、真がちょうど一つでなければ、`$rt.ClassificationError`（分類の FQN と、
+     *   真になったケースの名前）を投げる。
+     * - **結果を返す関数**:
+     *
+     *   | ケース | 関数 |
+     *   |---|---|
+     *   | `as` を持たないケース | `() => <述語を呼ぶ式>`。述語を呼ぶ式は `c.<述語> === undefined ? $rt.unwritten("<ケースの FQN>") : c.<述語>(v)` |
+     *   | 型で決まる絞り込みの `as` を持つケース | `() => <当たる> && (<述語を呼ぶ式>)`。`<当たる>` は、`presence` なら `v !== undefined`、`variant` と `literal` なら、Wiring.TS_REQ17 の「側と条件」の、その側の条件（`X` は `v`。二つ以上の側なら ` \|\| ` でつなぎ、丸かっこで囲む） |
+     *   | 不在ケース | `() => v === undefined` |
+     *
+     * - 三つの名前は、N の `types.ts` の宣言の名前（Output.TS_REQ4）。
+     */
+    TS_REQ19;
+
+    /**
+     * 述語で決まる状態の分類。
+     *
+     * 対象が状態の、述語で決まる分類 C は、宣言した名前空間の `types.ts` に、型 `<C>`（Classify.TS_REQ19 と同じ形）を出し、`ops.ts` に、
+     * 状態ストアと同じ並びの位置（基本状態と、述語で決まる状態の分類を、宣言順に）で、口 `<C>State` と、判定の関数を出す。
+     *
+     * ```ts
+     * export interface CheckoutState {
+     *   shopping(): boolean;
+     *   ordered(): boolean;
+     *   place(order: Order): void;
+     * }
+     *
+     * export function classifyCheckout(s: CheckoutState): Checkout {
+     *   return $rt.classify("shop.Checkout", [
+     *     ["Shopping", () => s.shopping()],
+     *     ["Ordered", () => s.ordered()],
+     *   ]);
+     * }
+     * ```
+     *
+     * - **口** `<C>State` のメソッドは、ケースごとの述語（宣言順。名前は Classify.TS_REQ19 の述語と同じ。引数はない）と、宛先がその分類の
+     *   遷移の効果（宣言順。形は Ops.TS_REQ12 の「状態ストア」の効果）。状態ストアと同じに、アドオンのプラグインも実装する。
+     * - `Deps` のキーは、分類の名前の頭の字を小文字にしたもの（Ops.TS_REQ12 の「Deps と create」の表の 2 の並び）。
+     * - **非同期**: 対象の状態のどれかが非同期（Ops.TS_REQ11）なら、述語は `Promise<boolean>` を返し、判定の関数は `async` で、
+     *   `Promise<<C>>` を返し、`$rt.classify` の代わりに `$rt.classifyAsync` を `await` する（関数は `async () => …`）。
+     */
+    TS_REQ20;
+
+    /**
+     * 述語で決まる分類での match。
+     *
+     * 述語で決まる分類 C での `match` は、先に、判定の関数で、ケースを決める。`if` の連なりは Wiring.TS_REQ17 の形で、側はケース（宣言の順）、
+     * 条件は `$<n> === "<ケース>"`。分類の誤りの側は、ない（判定の関数が投げる）。
+     *
+     * ```ts
+     * const $0 = classifyWarrantyKind($deps["shop.WarrantyKind"], item);
+     * // match (item by shop.WarrantyKind)
+     * if ($0 === "Standard") {
+     *   // Standard
+     *   return $ops.standardPrice(item);
+     * } else {
+     *   // Yamada
+     *   return $ops.yamadaPrice(item);
+     * }
+     * ```
+     *
+     * - **判定**は `const $<n> = <判定の関数>(<述語>, <対象>);`（状態の分類は `const $<n> = <判定の関数>($deps.<分類のキー>);`）。非同期なら
+     *   `await` を付ける。別の名前空間 M の分類の判定の関数は、M の型と同じに引く（Output.TS_REQ2）。
+     * - **述語の口**: 値の分類と op の分類の述語は、`Deps` のキー `"<分類の FQN>"`（型は `Partial<<C>Cases>`）で受け取る。キーは、単位の対象の
+     *   配線が `match` に使う分類ごとに一つ（別の名前空間のものを含む）。並びは、Ops.TS_REQ12 の「Deps と create」の表の 3。
+     * - **対象**: 値は、Wiring.TS_REQ17 の「対象」の形で受けた式を、判定の関数に渡す。状態の分類での `match` は、分けるために、状態を読まない
+     *   （契約 `language.contracts.Base.StateRead`）。
+     * - **まとまりが一つ**なら、判定の結果を受けず、`<判定の関数>(…);` の文にする（判定は、分類の誤りと述語の失敗のために、呼ぶ）。
+     * - **絞り込んだ値**: アームの中の対象は、アームの中の型（`MatchArm.narrowed`）にした `X as <型>`（後ろにパスが続くなら、丸かっこで囲む）。
+     *   対象が union の三つ目の形なら、その型の選択肢すべてで `(X as Extract<<U>, { kind: "<A>" | "<B>" }>).value`（選択肢がリテラルの型なら、
+     *   そのリテラル）。
+     */
+    TS_REQ21;
+
+    /**
+     * 効果の入口チェック。
+     *
+     * 確かめる引数を持つ効果（契約 `language.contracts.Base.EntryCheck`）を、単位の対象の配線と calls の口は、状態ストアを直に呼ばず、
+     * `create` の中の `$checked` を通して呼ぶ。確かめる順、失敗したときに投げるもの、効果が起きないことのオーナーは、その契約。
+     *
+     * ```ts
+     * // effect fn capture(payment: Payment on Standing.Held, fee: number): effects payments.put as Standing.Settled;
+     * const $checked = {
+     *   capture(payment: Payment, fee: number): void {
+     *     const $0 = classifyStanding($deps["pay.Standing"], payment);
+     *     if ($0 !== "Held") throw new $rt.CaseError("pay.capture", "payment", "pay.Standing", ["Held"], $0);
+     *     return $deps.payments.capture(payment, fee);
+     *   },
+     * };
+     * ```
+     *
+     * - `$checked` は、状態ストアに置く効果（Ops.TS_REQ12）のうち、確かめる引数を持つものごとに一つのメソッド（状態ストアの並び、その中は
+     *   宣言順）を持つオブジェクト。`$ops` と `$calls` の後ろに作る。メソッドの形は、状態ストアの、その効果のメソッドと同じ。
+     * - メソッドの中身: 確かめる引数ごとに、判定の関数（Classify.TS_REQ19）を呼んで `const $<n>` に受け、ケースが、引数の型が言うケースの
+     *   どれでもなければ（二つ以上なら `$<n> !== "A" && $<n> !== "B"`）、`$rt.CaseError`（効果の FQN、引数の名前、分類の FQN、言った
+     *   ケースの名前、返ったケース）を投げる。すべて通れば、状態ストアの、その効果を、同じ引数で呼んで返す。
+     * - 述語は、`Deps` のキー `"<分類の FQN>"` で受け取る（Classify.TS_REQ21 の「述語の口」。キーは、`$checked` が使う分類の分も足す）。
+     */
+    TS_REQ22;
+  }
+}

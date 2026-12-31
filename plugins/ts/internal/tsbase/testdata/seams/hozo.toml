@@ -1,0 +1,20 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["ts", "ts-rate", "ts-trace", "ts-net"]
+out         = "gen/shop"
+in          = ["app.hozo"]
+
+# シームを宣言したアドオンを並べない出力は、シームを持たない
+[[emit]]
+namespace   = "shop"
+transpilers = ["ts", "ts-net"]
+out         = "gen/plain"
+
+# 別の名前空間の op のシームについて、呼ぶ側は何も出さない
+[[emit]]
+namespace   = "front"
+transpilers = ["ts", "ts-rate", "ts-net"]
+out         = "gen/front"

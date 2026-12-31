@@ -1,0 +1,96 @@
+// ts が出す、op を包むデコレータ。名前空間 hozo.tsbase の、段「デコレータ」（ファイルの分け方は ts.hozo の頭のコメント）。
+
+namespace hozo.tsbase {
+  /** 要求: op を包むデコレータ */
+  classify Decorators of never {
+    /**
+     * シーム。
+     *
+     * シームとは何か、どのデコレータがシームを持つか（単位のシーム、`View.config.seams`）のオーナーは `plugins/language/spec/config.hozo`
+     * 「シーム」。シームを持つ op は、N の単位の対象の op のうち、単位のシームにあるデコレータが付いたもの（`Op.decorators` の
+     * `Application.decorator`）。シームを持つ op は、二層で出す: op の**中身**と、シームに制御を渡す**外側**。
+     *
+     * ```ts
+     * // @rate.limited
+     * // export fn login(input: LoginInput): LoginOk { … }
+     * export interface Seams {
+     *   loginRateLimited(input: LoginInput, body: (input: LoginInput) => LoginOk): LoginOk;
+     * }
+     *
+     * export function create($deps: Deps): Ops {
+     *   const $ops = {
+     *     login(input: LoginInput): LoginOk {
+     *       return $deps.seams.loginRateLimited(input, $bodies.login);
+     *     },
+     *   };
+     *   const $bodies = {
+     *     login(input: LoginInput): LoginOk {
+     *       …
+     *     },
+     *   };
+     *   return $ops;
+     * }
+     * ```
+     *
+     * - **中身**は、`$ops` の後ろに作る `$bodies` の、op の名前のメソッド。中身の書き方は、シームがないときの `$ops` のメソッドと同じ
+     *   （Ops.TS_REQ12 の「Deps と create」、Wiring.TS_REQ13）。並びは op の宣言順。
+     * - **外側**は、`$ops` の、その op のメソッド。形は、op のメソッドのまま。中身は `return $deps.seams.<シーム>(<引数>, <内側>);`。
+     *   シームが二つ以上なら、先に書いたデコレータほど外（契約 `language.contracts.Base.DecoratorOrder`）で、内側を、同じ引数の
+     *   アロー関数 `(<引数>) => <内側のシームの呼び出し>` にして渡す。いちばん内側は `$bodies.<op>`。
+     * - **`Seams`** は、シームを持つ op と、それに付いた、単位のシームにあるデコレータの適用ごとに、メソッド一つ（op の宣言順、その中は
+     *   `Op.decorators` の順）。名前は、op の名前に、デコレータの FQN のセグメントを、それぞれ頭の字を大文字にしてつないだもの
+     *   （`login` と `rate.limited` は `loginRateLimited`）。引数は、op のメソッドの引数の後ろに、`body`（op のメソッドと同じ引数と戻り値の
+     *   関数の型）。`body` が op の引数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。戻り値は、op のメソッドの戻り値。
+     * - `Seams` は、ops.ts の、別の名前空間の口の後ろ、`Deps` の前に出し、`Deps` のキー `seams` で受け取る（Ops.TS_REQ12 の「Deps と
+     *   create」の表の 5）。シームを持つ op がなければ、どちらも出さない。
+     * - `Seams` の実装は、シームを宣言したトランスパイラか、人が書く。ベースは、デコレータの引数をシームに渡さない。
+     * - シームが掛かるのは、op のオーナーの名前空間の出力だけ。`read` と効果には掛からない。
+     */
+    TS_REQ23;
+
+    /**
+     * 本体のあるデコレータ。
+     *
+     * 本体のあるデコレータ（`plugins/language/spec/grammar.hozo`「デコレータの本体」）が付いた、単位の対象の op は、シームを持つ op と
+     * 同じに、二層で出す（Decorators.TS_REQ23）。違いは、層を、ベースが、デコレータの本体から作ること。`Seams` には、載らない。
+     *
+     * ```ts
+     * // decorator fn noted(next: fn, label: string) { next(); note(label); }
+     * // @gate.noted("save")
+     * // export fn save(item: Item): Item;
+     * const $ops = {
+     *   save(item: Item): Item {
+     *     return $bodies.saveGateNoted(item);
+     *   },
+     * };
+     * const $bodies = {
+     *   save(item: Item): Item {
+     *     if ($deps.leaves.save === undefined) throw new $rt.Unwritten("shop.save");
+     *     return $deps.leaves.save(item);
+     *   },
+     *   saveGateNoted(item: Item): Item {
+     *     const $result: Item = $bodies.save(item);
+     *     $deps.gate.note("save");
+     *     return $result;
+     *   },
+     * };
+     * ```
+     *
+     * - **層**は、op に付いた、シームを持つデコレータと本体のあるデコレータ（`Op.decorators` の順。先に書いたものほど外: 契約
+     *   `language.contracts.Base.DecoratorOrder`）。`$ops` の、その op のメソッドは、いちばん外の層を呼んで返す。
+     * - **本体のあるデコレータの層**は、`$bodies` の、Decorators.TS_REQ23 の `Seams` のメソッドと同じ名前のメソッド（形は op のメソッドの
+     *   まま）。`$bodies` の中の並びは、op の中身のすぐ後ろに、層の順。
+     * - **層の呼び方**: 本体のあるデコレータの層は `$bodies.<層>(<引数>)`、シームは `$deps.seams.<シーム>(<引数>, <内側>)`（内側は、
+     *   本体のあるデコレータの層なら `$bodies.<層>`、シームなら同じ引数のアロー関数）、いちばん内側は、op の中身。
+     * - **本体**は、Wiring.TS_REQ13〜18 の規則で書く。本体の中の名前は、op の配線が書いたのと同じ式になる（別の名前空間の op は、Ops.TS_REQ12
+     *   の別の名前空間の口に並ぶ。述語で決まる分類の述語は `Deps` のキー）。デコレータの値の引数は、適用に書いたリテラル（Wiring.TS_REQ15）。
+     *   渡されていない省略可能な引数は `undefined`。
+     * - **包んだ関数の呼び出し**（`next()`）は、内側を、op の引数のまま呼ぶ式（非同期の op なら `await` を付ける）。op が値を返すとき、
+     *   本体の最後の文なら `return <内側>;`。後ろに文が続くなら `const $result: <型> = <内側>;` で受けて、最後に `return $result;`。
+     *   `next()` のアームを持つ `match` の後ろに文が続くなら、`let $result: <型>;` を置き、そのアームが `$result = <内側>;` と入れる。
+     *   `try { next(); … }` は、`try` の前に `let $result: <型>;` を置く。値を返さない op では、ふつうの、値のない呼び出し。
+     * - 本体が `next()` を呼べば、op の引数を読んだことになる（Wiring.TS_REQ13 の「本体が読まない引数」）。
+     */
+    TS_REQ24;
+  }
+}

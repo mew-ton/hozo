@@ -101,11 +101,131 @@ namespace hozo.tsbase {
      * | `for (val v of 並び) { … }` | `for (const v of <並び>) { … }` |
      * | `disjoint { アーム … }` | `// disjoint` の一行と、ブロック `{ … }`。中に、アームを、書いた順に並べる。ブロックのアームは `{ … }`、文の一つのアームは、その文 |
      * | `disjoint for (…) { … }` | `// disjoint` の一行と、上の `for` |
+     * | `match` を持つ文（`val x = match …` も、式の `match` も） | Wiring.TS_REQ17 |
+     * | `try { … } catch (e) { … }`、`throw` | Wiring.TS_REQ18 |
      *
      * - 型は Types.TS_REQ6 の表の「ほかの位置」。
      * - **`disjoint` は、直列に出す**（契約 `language.contracts.Base.Disjoint`）。非同期のアームも、`await` で一つずつ待つ。
      * - 字下げは、ブロックごとに空白二つ。
      */
     TS_REQ16;
+
+    /**
+     * match。
+     *
+     * `match` は、`// match (<対象> by <分類>)` の一行（状態の分類は `// match (by <分類>)`）と、`if` の連なりで書く。
+     *
+     * ```ts
+     * // match (session by nullable)
+     * if (session !== undefined) {
+     *   // Some
+     *   return $ops.refresh(session);
+     * } else {
+     *   // None
+     *   throw new Unauthorized();
+     * }
+     * ```
+     *
+     * - `<対象>` は、名前と状態なら、仕様に書いたままのパス。ほかの値は、リテラルなら仕様に書く形、`none`、`{…}`、`[…]`、`… ?? …`。
+     *   `<分類>` は、標準の分類なら、その名前（`nullable`、`list`）。ほかは、分類の FQN。
+     * - 受けた例外の `match`（`Match.subject` が `caught`）は、Wiring.TS_REQ18。
+     *
+     * ### 対象
+     *
+     * - 名前とパスは、そのまま分ける。状態は、`match` の前に、Wiring.TS_REQ14 の形で一度読み、アームの中の、その状態の参照も、読んだ値を使う
+     *   （契約 `language.contracts.Base.StateRead`）。状態の分類での `match` は、分類の対象の状態を、同じに読む。
+     * - ほかの値と、外の `match` のアームの中で、その `match` の対象をもう一度分けるときは、先に `const $<n> = <値> as <型>;` に受ける（型は、
+     *   分類の対象の型。標準の分類なら、値の型）。`as` で型を広げるのは、TypeScript が、値から絞り込んだ型に当たらない側の比較を、
+     *   コンパイルエラーにするため。`… ?? …` の値は、丸かっこで囲む。`$<n>` の番号は、状態を読んだ値と通しで数える。
+     * - `$<n>` に受ける行と、状態を読む行は、`// match` の行の前に置く。
+     *
+     * ### 側と条件
+     *
+     * 値の行き先を「側」に分け、側ごとに、受けるアームを決める。分類が、どのケースにも当てない側は、**分類の誤りの側**。
+     *
+     * | 分類（絞り込みの種類は `CaseTyping.by`） | 側（この順）と条件 |
+     * |---|---|
+     * | `nullable`、`presence` | 値がある `X !== undefined`、値がない `X === undefined` |
+     * | `list` | 要素がある `X.length !== 0`、空 `X.length === 0` |
+     * | `literal` | 真 `X === true`、偽 `X === false`、値がない `X === undefined`（対象が省略可能なときだけ） |
+     * | `variant` | union の選択肢ごとに、選択肢の順（対象は、省略可能でない union: `plugins/language/spec/types.hozo`「型で決まる絞り込み」） |
+     *
+     * - 値のある側は、`as <型>` のケース。値がない側は、不在ケース（`Classify.absent`）。`variant` の選択肢の側は、`as` の型が選択肢の型に
+     *   等しいケース。フォールバックケース（`as else`）は、ほかのケースが受けない側のすべて。
+     * - `variant` の選択肢の側の条件は、union の形（Types.TS_REQ6 の「union」）で決まる。一つ目の形は `X === <リテラル>`。二つ目の形は、model の
+     *   選択肢が `X.<印> === <印の値>`（リテラルの型の選択肢も持つ union なら、頭に `typeof X === "object" && `）、リテラルの型の選択肢が
+     *   `X === <リテラル>`。三つ目の形は `X.kind === "<選択肢>"`。
+     *
+     * ### if の連なり
+     *
+     * - 同じアームが受ける側は、一つにまとめ、条件を ` || ` でつなぐ（`&&` を含む条件は、丸かっこで囲む）。並びは、まとめた側の、最初の側の順。
+     *   分類の誤りの側は、いつも最後。
+     * - 最初のまとまりは `if (<条件>) {`、間は `} else if (<条件>) {`、最後のまとまりは `} else {`（条件を書かない）。まとまりが一つなら、`if` も
+     *   ケースの名前の行も書かず、そのアームの本体だけを書く。
+     * - アームの枝の頭に `// <ケースの名前>`（`, ` でつなぐ。アームに書いた順で、`else` のアームは、分類の宣言の順）。分類の誤りの側の枝には、
+     *   書かない。
+     * - 分類の誤りの側の枝は `throw new $rt.ClassificationError("<分類の FQN>");`（契約 `language.contracts.Base.ClassificationError`。
+     *   `$rt.ClassificationError` は `Error` を継ぎ、仕様の例外ではない）。
+     *
+     * ### 絞り込んだ値
+     *
+     * アームの中で、対象を値として使う位置は、元の式のまま（TypeScript が絞り込む）。ただし、union の三つ目の形で、`as` の型が選択肢の型の
+     * ケースの側を一つだけ受けるアームでは、対象を `X.value` にする（リテラルの型の選択肢なら、そのリテラル）。
+     *
+     * ### アームの本体
+     *
+     * アームの本体は、`match` の使われ方で決まる「行き先」に、値を渡す。
+     *
+     * | 使われ方 | `match` の前 | 値の行き先 |
+     * |---|---|---|
+     * | 文の `match` | — | 値を捨てる: 呼び出しは `<呼び出し>;` |
+     * | `val x = match` | `let x: <型>;`（`ValStmt.type`） | `x = <値>;` |
+     * | `x = match` | — | `x = <値>;` |
+     * | `xs collect match` | — | `xs.push(<値>);` |
+     * | `return match` | — | `return <値>;` |
+     *
+     * | 本体 | 書き方 |
+     * |---|---|
+     * | 呼び出し、値 | 行き先に渡す（当てはめる型は、行き先の型。`MatchArm.arm` があれば、その選択肢に入れる） |
+     * | 「返らない」呼び出し | `return <呼び出し>;`（行き先によらない） |
+     * | `none` | 値の行き先には `undefined` を渡す。文の `match` では、何も書かない |
+     * | `throw` | Wiring.TS_REQ18 の `throw` |
+     * | ブロック | 中の文を Wiring.TS_REQ16 のまま書き、`value` があれば、それを行き先に渡す（`value` が `match` なら、同じ行き先の `match` として書く） |
+     *
+     * - アームの本体が読む状態（対象の状態のほか）は、その枝の中で、本体の前に読む（Wiring.TS_REQ14 の形）。
+     * - 読まれない `val x = match` の `void x;` は、`if` の連なりの後ろ（Wiring.TS_REQ13）。
+     */
+    TS_REQ17;
+
+    /**
+     * 例外を受ける文と、throw。
+     *
+     * ```ts
+     * const $0 = notes.length;
+     * try {
+     *   await $deps.mailer.send(notice);
+     *   notes.push(notice);
+     * } catch (e) {
+     *   if (!(e instanceof $rt.Exception)) throw e;
+     *   notes.length = $0;
+     *   $ops.recordAudit();
+     *   throw e;
+     * }
+     * ```
+     *
+     * - `catch` の変数は、仕様の名前（Output.TS_REQ3）。頭で、仕様の例外でない失敗を、そのまま投げ直す（契約 `language.contracts.Base.Failure`:
+     *   受けるのは、仕様の例外だけ）。
+     * - **集めた値を捨てる**: `try` か `catch` のブロックの中（中のブロックも）で集める、外の `val` ごとに、書いた順に、`try` の前で長さを
+     *   `const $<n> = xs.length;` に受け、`catch` のブロックの頭（投げ直しの後）で `xs.length = $<n>;` に戻す（契約の、残らない値）。
+     * - **受けた例外の値**（`e.code`）は、そのまま `e.code`（書けるのは、下の `match` の枝の中だけで、TypeScript が `instanceof` で `e` を
+     *   絞り込む）。最初のフィールドの名前は、Types.TS_REQ6 の「exception」のプロパティの名前。
+     * - **受けた例外の `match`**（`match (e by C)`、`catch (e by C)`）は、Wiring.TS_REQ17 の `if` の連なりで、アームごとに一つの枝。条件は、アームが
+     *   受けるケースの例外（`ClassifyCase.exceptions`）の `e instanceof <例外>` を、分類の宣言の順に ` || ` でつないだもの。フォールバックケース
+     *   （`rest`）を受けるアームは、最後の `else`（アームがそれ一つなら、`if` を書かず、本体だけ）。フォールバックケースがなければ、最後に
+     *   `} else {` と `throw e;`（どのケースにも当たらない例外は、そのまま投げ直す）。
+     * - **`throw`**: `throw E` は `throw new <E>();`、`throw E(<値>, …)` は `throw new <E>({ <引数>: <値>, … });`（引数は `Exception.params` の順で、
+     *   プロパティの名前は Types.TS_REQ6 の「exception」）。`throw e` は `throw e;`。
+     */
+    TS_REQ18;
   }
 }

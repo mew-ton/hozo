@@ -4,44 +4,51 @@ namespace app {
     return { note: note };
   }
 
-  classify Size of int { Big; Small; }
+  state cur: nullable<Body>;
+  classify Held of cur {
+    Kept: cur as Body;
+    Lent: cur as Body;
+  }
 
   ambient now: datetime;
+  ambient since: datetime?;
+  exception Late(at: datetime);
   ambient scalar Element;
 
-  decorator fn traced();
-  decorator fn logged(next: fn) {
-    next();
-  }
-
-  fn run(x: string): string;
   fn keep(v: string);
-  fn total(x: string?): string {
-    return match (x by nullable) {
-      Some => run(x);
-      None => "none";
-    };
-  }
-  fn branch(x: string?) {
-    match (x by nullable) {
-      Some => keep(x);
-      None => none;
-    }
-  }
-  fn guarded(x: string): string {
-    try {
-      keep(x);
-    } catch (e) {
-      throw e;
-    }
-    return x;
-  }
   fn stamped(): datetime {
     return now;
   }
+  fn late() {
+    try {
+      keep("x");
+    } catch (e) {
+      throw Late(now);
+    }
+  }
+  fn keepAt(t: datetime);
+  fn armCall(x: string?) {
+    match (x by nullable) {
+      Some => keepAt(now);
+      None => none;
+    }
+  }
+  fn armValue(x: string?): datetime {
+    return match (x by nullable) {
+      Some => now;
+      None => now;
+    };
+  }
+  fn armThrow(x: string?) {
+    match (x by nullable) {
+      Some => throw Late(now);
+      None => none;
+    }
+  }
+  fn aged() {
+    match (since by nullable) {
+      Some, None => keep("x");
+    }
+  }
 
-  @traced
-  fn watched(): string;
-  @logged
-  fn noted(): string;
 }

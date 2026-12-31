@@ -26,6 +26,8 @@ func (e *emitter) typesFile() (string, error) {
 			blocks = append(blocks, e.union(&x)...)
 		case ir.Exception:
 			blocks = append(blocks, e.exception(&x))
+		case ir.Classify:
+			blocks = append(blocks, e.classify(&x)...)
 		}
 	}
 	if e.crash != nil {

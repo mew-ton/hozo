@@ -1,0 +1,1 @@
+LEAN_REQ4		lean のオプションは imports（文字列の配列）だけ: modules

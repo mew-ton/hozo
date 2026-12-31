@@ -15,6 +15,22 @@ const (
 	CallsParam  = "calls"
 )
 
+// シームの口と、Deps のキー（TS_REQ23）。
+const (
+	SeamsIface = "Seams"
+	SeamsKey   = "seams"
+)
+
+// SeamMethod は、op の FQN op に付いたデコレータの FQN decorator の、Seams のメソッドの名前（TS_REQ23）: `login` と `rate.limited` は
+// `loginRateLimited`。
+func SeamMethod(op, decorator string) string {
+	name := last(op)
+	for _, seg := range strings.Split(decorator, ".") {
+		name += upper(seg)
+	}
+	return name
+}
+
 // ParamName は、op、read、効果の引数の名前（TS_REQ3）。
 func ParamName(name string) string {
 	if reserved[name] {
@@ -54,6 +70,20 @@ func last(fqn string) string { return fqn[strings.LastIndex(fqn, ".")+1:] }
 func upper(s string) string {
 	if s != "" && s[0] >= 'a' && s[0] <= 'z' {
 		return string(s[0]-'a'+'A') + s[1:]
+	}
+	return s
+}
+
+// CasesIface は、述語で決まる分類の型の名前 c の、述語の interface の名前（TS_REQ19）: `WarrantyKind` は `WarrantyKindCases`。
+func CasesIface(c string) string { return c + "Cases" }
+
+// ClassifyFunc は、述語で決まる分類の型の名前 c の、判定の関数の名前（TS_REQ19）: `WarrantyKind` は `classifyWarrantyKind`。
+func ClassifyFunc(c string) string { return "classify" + upper(c) }
+
+// Lower は、頭の字を小文字にした名前（TS_REQ19、TS_REQ20）。
+func Lower(s string) string {
+	if s != "" && s[0] >= 'A' && s[0] <= 'Z' {
+		return string(s[0]-'A'+'a') + s[1:]
 	}
 	return s
 }

@@ -1,4 +1,10 @@
 name     = "lean"
+wasm     = "plugin.wasm"
 protocol = "0.47"
 
 vocabulary = ["spec/lean.hozo"]
+
+[[transpiler]]
+name       = "lean"
+language   = "lean"
+interprets = ["lean.designProof"]

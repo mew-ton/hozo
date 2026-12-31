@@ -46,7 +46,7 @@ namespace hozo.tsbase {
      *
      * | もの | 非同期になるとき |
      * |---|---|
-     * | op（どの名前空間のものも） | 非同期のデコレータが付いている（`Op.decorators`）。または、本体か `calls` の節が、非同期のもの（op、`read`、効果、組み込みの効果）を呼ぶか、非同期の基本状態を読む（`Op.inferred.reads`） |
+     * | op（どの名前空間のものも） | 非同期のデコレータが付いている（`Op.decorators`）。または、本体か `calls` の節か、付いた本体のあるデコレータの本体（Decorators.TS_REQ24）が、非同期のもの（op、`read`、効果、組み込みの効果）を呼ぶか、非同期の基本状態を読む（`Op.inferred.reads`） |
      * | `read`、効果 | 自分か、宛先の基本状態に、非同期のデコレータが付いている（`Read.decorators`、`Effect.decorators`、`State.decorators`） |
      * | 組み込みの効果、状態ストアの形で決まるメソッド | その基本状態に、非同期のデコレータが付いている |
      *
@@ -185,15 +185,18 @@ namespace hozo.tsbase {
      * | # | キー | 型 |
      * |---|---|---|
      * | 1 | `leaves`（`Leaves` があるとき） | `Partial<Leaves>` |
-     * | 2 | 基本状態の名前。宣言順 | `<状態>State` |
-     * | 3 | 別の名前空間 M の FQN。FQN の辞書順 | `<M>Ops` |
+     * | 2 | 基本状態の名前と、述語で決まる状態の分類のキー（Classify.TS_REQ20）。宣言順 | `<状態>State`、`<C>State` |
+     * | 3 | 単位の対象の配線が `match` に使うか、`$checked` が使う、述語で決まる値の分類と op の分類の FQN。FQN の辞書順 | `Partial<<C>Cases>`（Classify.TS_REQ21、TS_REQ22） |
+     * | 4 | 別の名前空間 M の FQN。FQN の辞書順 | `<M>Ops` |
+     * | 5 | `seams`（`Seams` があるとき） | `Seams`（Decorators.TS_REQ23） |
      *
-     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、calls の op があれば、その後ろに `$calls` を作って、
-     * `$ops` を返す。`create` は、`$deps` の中身を確かめない。`$ops` が `$deps` を使わなければ（N の op がないか、どの op も使わない）、`$ops` の前に `void $deps;` を置く（Wiring.TS_REQ13 の「本体が読まない引数」と同じ）。
+     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、シームか本体のあるデコレータを持つ op があれば、その後ろに `$bodies`（Decorators.TS_REQ23、TS_REQ24）を作り、calls の op があれば、その後ろに `$calls` を作り、
+     * 確かめる引数を持つ効果があれば、その後ろに `$checked`（Classify.TS_REQ22）を作って、`$ops` を返す。`create` は、`$deps` の中身を確かめない。`$ops` が `$deps` を使わなければ（N の op がないか、どの op も使わない）、`$ops` の前に `void $deps;` を置く（Wiring.TS_REQ13 の「本体が読まない引数」と同じ）。
      *
      * ### ops.ts の並び
      *
-     * `Ops`、`Leaves`、calls の口、状態ストア（基本状態の宣言順）、別の名前空間の口（FQN の辞書順）、`Deps`、`create` の順。
+     * `Ops`、`Leaves`、calls の口、状態ストア（基本状態と、述語で決まる状態の分類の口と判定の関数を、宣言順に）、別の名前空間の口（FQN の辞書順）、
+     * `Seams`、`Deps`、`create` の順。
      *
      * 頭は、Output.TS_REQ2 の頭と同じ形。`import` は、`$rt`、`./types.js` から N の名前、別の名前空間の型の順。N の名前は、一つの
      * `import { … } from "./types.js";` に辞書順で並べ、型としてだけ使う名前には `type` を付ける（`import { type Cart, Unauthorized } from "./types.js";`）。

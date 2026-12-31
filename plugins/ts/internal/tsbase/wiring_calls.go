@@ -39,10 +39,13 @@ func (g *body) callee(c ir.Callee) (callee, bool) {
 		switch r := x.Effect.(type) {
 		case ir.NamedEffect:
 			f, ok := ir.As[ir.Effect](p.Lookup(r.Effect))
-			if !ok || len(f.Writes) != 1 {
+			if !ok {
 				break
 			}
-			return callee{method: depsAccess(lastName(f.Writes[0])) + "." + lastName(f.Name), params: f.Params}, true
+			if _, ok := g.e.effectStore(f); !ok {
+				break
+			}
+			return callee{method: g.e.effectCall(f), params: f.Params}, true
 		case ir.DirectEffect:
 			s, ok := ir.As[ir.State](p.Lookup(r.State))
 			if !ok {
@@ -55,9 +58,6 @@ func (g *body) callee(c ir.Callee) (callee, bool) {
 			}
 			return out, true
 		}
-	case ir.ProceedCallee:
-		g.e.errorf(codeInternal, g.op.Name, "まだ実装していない: デコレータの本体（%s）", g.op.Name)
-		return callee{}, false
 	}
 	g.e.errorf(codeInternal, g.op.Name, "op %s の配線が呼ぶ %v が Program にない", g.op.Name, c)
 	return callee{}, false
@@ -65,6 +65,9 @@ func (g *body) callee(c ir.Callee) (callee, bool) {
 
 // call は、呼び出し c の式（非同期なら await を付ける）と、それが返らないか（TS_REQ14）。
 func (g *body) call(c *ir.Call) (string, bool) {
+	if c.IsProceed() {
+		return g.proceed, false
+	}
 	t, ok := g.callee(c.Callee)
 	if !ok {
 		return "undefined", false
@@ -98,6 +101,9 @@ func (g *body) call(c *ir.Call) (string, bool) {
 
 // stateValue は、いまの文で読んだ状態 fqn の値の名前。まだ読んでいなければ、文の前に読む（TS_REQ14 の「状態の参照」）。
 func (g *body) stateValue(fqn string) string {
+	if n, ok := g.pinned[fqn]; ok {
+		return n.expr
+	}
 	if name, ok := g.states[fqn]; ok {
 		return name
 	}
@@ -114,14 +120,14 @@ func (g *body) stateValue(fqn string) string {
 
 // checkWiring は、配線 o の、この段で形を持たない書き方を断る（TS_REQ1）。
 func (e *emitter) checkWiring(o *ir.Op) {
-	notYet := func(what string) { e.errorf(codeInternal, o.Name, "まだ実装していない: 配線の中の %s（%s）", what, o.Name) }
+	notYet := func(what string) {
+		e.errorf(codeInternal, o.Name, "まだ実装していない: 配線の中の %s（%s）", what, o.Name)
+	}
 	var atom func(a ir.Atom)
 	atom = func(a ir.Atom) {
 		switch x := a.(type) {
 		case ir.AmbientAtom:
 			notYet("ambient の値")
-		case ir.CaughtAtom:
-			notYet("受けた例外の値")
 		case ir.RecordAtom:
 			for _, f := range x.Fields {
 				atom(f.Value)
@@ -137,14 +143,12 @@ func (e *emitter) checkWiring(o *ir.Op) {
 	}
 	ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
 		switch s := st.(type) {
-		case ir.MatchStmt:
-			notYet("match")
-			return
-		case ir.TryStmt, ir.ThrowStmt:
-			notYet("try")
-			return
 		case ir.ForStmt:
 			atom(s.Of)
+		case ir.ThrowStmt:
+			for _, a := range s.Throw.Args {
+				atom(a.Value)
+			}
 		}
 		x, ok := ir.StatementExpr(st)
 		if !ok {
@@ -152,7 +156,23 @@ func (e *emitter) checkWiring(o *ir.Op) {
 		}
 		switch v := x.(type) {
 		case ir.MatchExpr:
-			notYet("match")
+			if s, ok := v.Match.Subject.(ir.ValueSubject); ok {
+				atom(s.Atom)
+			}
+			for _, arm := range v.Match.Arms {
+				switch b := arm.Body.(type) {
+				case ir.CallExpr:
+					for _, a := range b.Call.Args {
+						atom(a.Value)
+					}
+				case ir.AtomExpr:
+					atom(b.Atom)
+				case ir.ThrowBody:
+					for _, a := range b.Args {
+						atom(a.Value)
+					}
+				}
+			}
 		case ir.CallExpr:
 			for _, a := range v.Call.Args {
 				atom(a.Value)

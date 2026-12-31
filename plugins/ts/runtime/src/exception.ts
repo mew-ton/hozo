@@ -19,3 +19,35 @@ export class Unwritten extends Error {
     this.name = "Unwritten";
   }
 }
+
+/** 値が、分類の、どのケースにも当たらない。`hits` は、真になったケースの名前（述語で決まる分類だけ）。仕様の例外ではない。 */
+export class ClassificationError extends Error {
+  readonly classify: string;
+  readonly hits: readonly string[];
+
+  constructor(classify: string, hits: readonly string[] = []) {
+    super(`${classify}: どのケースにも当たらない` + (hits.length > 0 ? `（真: ${hits.join(", ")}）` : ""));
+    this.name = "ClassificationError";
+    this.classify = classify;
+    this.hits = hits;
+  }
+}
+
+/** 効果の入口で、引数が、言ったケースにない。仕様の例外ではない。 */
+export class CaseError extends Error {
+  readonly effect: string;
+  readonly param: string;
+  readonly classify: string;
+  readonly want: readonly string[];
+  readonly got: string;
+
+  constructor(effect: string, param: string, classify: string, want: readonly string[], got: string) {
+    super(`${effect} の ${param}: ${classify} の ${want.join(" か ")} でなく ${got}`);
+    this.name = "CaseError";
+    this.effect = effect;
+    this.param = param;
+    this.classify = classify;
+    this.want = want;
+    this.got = got;
+  }
+}

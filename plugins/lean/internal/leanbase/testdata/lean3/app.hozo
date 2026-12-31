@@ -1,0 +1,4 @@
+namespace a {
+  @lean.designProof("Proofs.x")
+  classify Flag of boolean? { Set: boolean? as boolean; Unset: boolean? as none; }
+}

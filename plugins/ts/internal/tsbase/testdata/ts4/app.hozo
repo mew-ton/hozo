@@ -1,4 +1,6 @@
 namespace app {
   model OrderPageReady { at: string; }
   union OrderPage { Ready: { items: string[]; }; Empty: "empty"; }
+  model SizeCases { n: int; }
+  classify Size of int { Big; Small; }
 }

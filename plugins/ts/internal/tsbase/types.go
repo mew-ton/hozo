@@ -110,12 +110,17 @@ func literal(l ir.Literal) string {
 
 // ref は、宣言 fqn を引く名前: N の宣言は、その名前。別の名前空間 M の宣言は $<M>.<名前> で、M の import を足す（TS_REQ2）。
 func (e *emitter) ref(fqn, at string) string {
+	return e.derivedRef(fqn, func(name string) string { return name }, at)
+}
+
+// derivedRef は、宣言 fqn の TypeScript の名前から derive で作った名前を、ref と同じに引く。
+func (e *emitter) derivedRef(fqn string, derive func(string) string, at string) string {
 	ns, known := e.declNS[fqn]
 	if !known {
 		e.errorf(codeInternal, at, "%s が使う型 %s の宣言がない", at, fqn)
 		return "never"
 	}
-	name := tslang.DeclName(fqn, ns)
+	name := derive(tslang.DeclName(fqn, ns))
 	if ns == e.ns.Name {
 		if e.local != nil {
 			e.local[name] = true

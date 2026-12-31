@@ -1,0 +1,125 @@
+namespace trace {
+  decorator fn traced();
+  decorator fn remote();
+}
+
+namespace gate {
+  export exception Closed;
+  export model Ticket { ok: boolean; }
+  classify Gate of Ticket { Open; Shut; }
+  export fn ticket(): Ticket;
+  export fn note(label: string, times: int, memo: string?);
+  fn local();
+  @trace.remote
+  export fn pulse();
+
+  // next() が、最後の文の match のアーム
+  decorator fn guarded(next: fn) {
+    val now = ticket();
+    match (now by Gate) {
+      Open => next();
+      Shut => throw Closed;
+    }
+  }
+
+  // next() の後ろに文。値の引数と、渡されていない省略可能な引数
+  decorator fn noted(next: fn, label: string, times: int, memo: string?) {
+    next();
+    note(label, times, memo);
+  }
+
+  // next() のアームを持つ match の後ろに文
+  decorator fn checked(next: fn, label: string) {
+    val now = ticket();
+    match (now by Gate) {
+      Open => next();
+      Shut => throw Closed;
+    }
+    note(label, 1);
+  }
+
+  // next() のアームを持たない match の後ろに next()
+  decorator fn screened(next: fn) {
+    val now = ticket();
+    match (now by Gate) {
+      Open => note("open", 1);
+      Shut => throw Closed;
+    }
+    next();
+  }
+
+  // try の中の next()
+  decorator fn kept(next: fn) {
+    try {
+      next();
+      note("kept", 1);
+    } catch (e) {
+      note("failed", 1);
+      throw e;
+    }
+  }
+
+  // 非同期の op を呼ぶ本体: 付いた op は、非同期になる
+  decorator fn pulsed(next: fn) {
+    pulse();
+    next();
+  }
+
+  // 宣言した名前空間の、葉の op に付ける。内部の op も呼べる
+  decorator fn prepared(next: fn) {
+    local();
+    next();
+  }
+
+  @prepared
+  export fn peek(): Ticket;
+}
+
+namespace shop {
+  export model Item { id: string; }
+
+  // 配線の op、値を返す、next() が最後のアーム
+  @gate.guarded
+  export fn find(id: string): Item {
+    return lookup(id);
+  }
+  fn lookup(id: string): Item;
+
+  // 葉の op、値を返す、next() の後ろに文
+  @gate.noted("save", 2)
+  export fn save(item: Item): Item;
+
+  // 値を返さない op に、シームと、本体のあるデコレータ二つを重ねる
+  @trace.traced @gate.guarded @gate.noted("open", 1, "朝")
+  export fn open();
+
+  // 本体のあるデコレータの内側に、シーム
+  @gate.guarded @trace.traced
+  export fn close() {
+    sweep();
+  }
+  fn sweep();
+
+  // next() のアームを持たない match（値を返す）
+  @gate.screened
+  export fn scan(id: string): Item;
+
+  // next() のアームを持つ match の後ろに文（値を返す）
+  @gate.checked("price")
+  export fn price(id: string): Item {
+    return lookup(id);
+  }
+
+  // 返らない op
+  @gate.guarded
+  export fn stop(): never throws gate.Closed;
+
+  // 非同期になる op（値を返さない）
+  @gate.pulsed
+  export fn wave();
+
+  // try の中の next()（値を返す）と、非同期の op
+  @gate.kept
+  @trace.remote
+  export fn fetch(id: string): Item;
+}

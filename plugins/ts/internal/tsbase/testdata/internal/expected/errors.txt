@@ -1,10 +1,11 @@
 TS-INTERNAL	app.Broken	まだ実装していない: 形を持つ例外（app.Broken）
-TS-INTERNAL	app.Size	まだ実装していない: 述語で決まる分類（app.Size）
+TS-INTERNAL	app.Held	まだ実装していない: 型で決まる絞り込みの as を持つケースのある、述語で決まる状態の分類（app.Held）
 TS-INTERNAL	app.now	まだ実装していない: ambient の値（app.now）
+TS-INTERNAL	app.since	まだ実装していない: ambient の値（app.since）
 TS-INTERNAL	app.Element	まだ実装していない: ambient の型（app.Element）
-TS-INTERNAL	app.total	まだ実装していない: 配線の中の match（app.total）
-TS-INTERNAL	app.branch	まだ実装していない: 配線の中の match（app.branch）
-TS-INTERNAL	app.guarded	まだ実装していない: 配線の中の try（app.guarded）
 TS-INTERNAL	app.stamped	まだ実装していない: 配線の中の ambient の値（app.stamped）
-TS-INTERNAL	app.watched	まだ実装していない: シーム（@app.traced）
-TS-INTERNAL	app.noted	まだ実装していない: 本体のあるデコレータ（@app.logged）
+TS-INTERNAL	app.late	まだ実装していない: 配線の中の ambient の値（app.late）
+TS-INTERNAL	app.armCall	まだ実装していない: 配線の中の ambient の値（app.armCall）
+TS-INTERNAL	app.armValue	まだ実装していない: 配線の中の ambient の値（app.armValue）
+TS-INTERNAL	app.armThrow	まだ実装していない: 配線の中の ambient の値（app.armThrow）
+TS-INTERNAL	app.aged	まだ実装していない: 配線の中の ambient の値（app.aged）
