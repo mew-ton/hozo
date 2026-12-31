@@ -9,4 +9,3 @@ TS-INTERNAL	app.armCall	まだ実装していない: 配線の中の ambient の
 TS-INTERNAL	app.armValue	まだ実装していない: 配線の中の ambient の値（app.armValue）
 TS-INTERNAL	app.armThrow	まだ実装していない: 配線の中の ambient の値（app.armThrow）
 TS-INTERNAL	app.aged	まだ実装していない: 配線の中の ambient の値（app.aged）
-TS-INTERNAL	app.noted	まだ実装していない: 本体のあるデコレータ（@app.logged）

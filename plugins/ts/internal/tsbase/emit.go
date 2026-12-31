@@ -220,9 +220,4 @@ func (e *emitter) checkUnitOp(o *ir.Op) {
 	if o.Body != nil {
 		e.checkWiring(o)
 	}
-	for _, a := range o.Decorators {
-		if d, ok := ir.As[ir.Decorator](e.p.Lookup(a.Decorator)); ok && d.Body != nil {
-			e.errorf(codeInternal, o.Name, "まだ実装していない: 本体のあるデコレータ（@%s）", a.Decorator)
-		}
-	}
 }

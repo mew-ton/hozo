@@ -88,8 +88,18 @@ func (e *emitter) checkOpsNames(m *opsModel) {
 		keys.add(ns, "名前空間 "+ns, "")
 	}
 	seams := e.names(tslang.SeamsIface)
+	bodies := e.names("$bodies")
 	for _, o := range m.ops {
-		for _, d := range e.seams(o) {
+		ls := e.layers(o)
+		if len(ls) > 0 {
+			bodies.add(lastName(o.Name), "op "+o.Name+" の中身", o.Name)
+		}
+		for _, l := range ls {
+			if l.dec != nil {
+				bodies.add(tslang.SeamMethod(o.Name, l.app.Decorator), "op "+o.Name+" の @"+l.app.Decorator, o.Name)
+				continue
+			}
+			d := l.app.Decorator
 			if len(seams.first) == 0 {
 				file.add(tslang.SeamsIface, tslang.SeamsIface, "")
 				keys.add(tslang.SeamsKey, tslang.SeamsKey, "")

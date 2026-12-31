@@ -6,3 +6,4 @@ TS_REQ4		Deps の 状態 app.store と 名前空間 store が、どちらも Typ
 TS_REQ4		ops.ts の app.Seams と Seams が、どちらも TypeScript の名前 Seams になる。どちらかの名前を変える
 TS_REQ4		Deps の 状態 app.seams と seams が、どちらも TypeScript の名前 seams になる。どちらかの名前を変える
 TS_REQ4	app.twice	Seams の op app.twice の @app.traced と op app.twice の @app.traced が、どちらも TypeScript の名前 twiceAppTraced になる。どちらかの名前を変える
+TS_REQ4	app.xAppKept	$bodies の op app.x の @app.kept と op app.xAppKept の中身 が、どちらも TypeScript の名前 xAppKept になる。どちらかの名前を変える

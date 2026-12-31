@@ -25,6 +25,8 @@ type body struct {
 	// names と pinned は、match のアームの中の、対象の名前と状態の値と型（TS_REQ17 の「対象」「絞り込んだ値」）。
 	names  map[string]narrow
 	pinned map[string]narrow
+	// proceed は、本体のあるデコレータの層の中の、包んだ関数の呼び出しの式（TS_REQ24）。
+	proceed string
 }
 
 // narrow は、アームの中の値の式と型。
@@ -35,16 +37,24 @@ type narrow struct {
 
 // wiringMethod は、単位の対象の配線 o の、$ops のメソッド（字下げは $ops の中）。
 func (e *emitter) wiringMethod(o *ir.Op) string {
-	g := &body{e: e, op: o, depth: 3, types: map[string]ir.Type{}, read: readNames(o.Body.Statements),
+	return "    " + e.opMethod(o).head() + " {\n" + e.newBody(o).write() + "    },\n"
+}
+
+func (e *emitter) newBody(o *ir.Op) *body {
+	return &body{e: e, op: o, depth: 3, types: map[string]ir.Type{}, read: readNames(o.Body.Statements),
 		names: map[string]narrow{}, pinned: map[string]narrow{}}
-	for _, p := range o.Params {
+}
+
+// write は、本体の文（メソッドの中身）。
+func (g *body) write() string {
+	for _, p := range g.op.Params {
 		g.types[p.Name] = p.Type
 		if !g.read[p.Name] {
 			g.line("void " + tslang.ParamName(p.Name) + ";")
 		}
 	}
-	g.statements(o.Body.Statements)
-	return "    " + e.opMethod(o).head() + " {\n" + g.b.String() + "    },\n"
+	g.statements(g.op.Body.Statements)
+	return g.b.String()
 }
 
 func (g *body) line(s string) {

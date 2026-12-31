@@ -104,10 +104,9 @@ func (e *emitter) collectOps() *opsModel {
 				use(c)
 			}
 		}
-		if o.Body != nil && e.view.InUnit(o.Name) {
-			m.wiring[o.Name] = true
-			tslang.EachCall(o.Body, func(c *ir.Call) { use(c.Callee) })
-			ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
+		walk := func(w *ir.Wiring) {
+			tslang.EachCall(w, func(c *ir.Call) { use(c.Callee) })
+			ir.WalkStatements(w.Statements, func(st ir.Statement) {
 				if x, ok := ir.StatementExpr(st); ok {
 					if mx, ok := x.(ir.MatchExpr); ok {
 						if c, ok := ir.As[ir.Classify](e.p.Lookup(mx.Match.Classify)); ok && byPredicate(c) && !ofStates(c) {
@@ -116,6 +115,15 @@ func (e *emitter) collectOps() *opsModel {
 					}
 				}
 			})
+		}
+		if o.Body != nil && e.view.InUnit(o.Name) {
+			m.wiring[o.Name] = true
+			walk(o.Body)
+		}
+		for _, l := range e.layers(o) {
+			if l.dec != nil {
+				walk(l.dec.Body)
+			}
 		}
 	}
 	for _, o := range candidates {

@@ -15,10 +15,6 @@ namespace app {
   exception Late(at: datetime);
   ambient scalar Element;
 
-  decorator fn logged(next: fn) {
-    next();
-  }
-
   fn keep(v: string);
   fn stamped(): datetime {
     return now;
@@ -55,6 +51,4 @@ namespace app {
     }
   }
 
-  @logged
-  fn noted(): string;
 }

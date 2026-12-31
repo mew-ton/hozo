@@ -58,9 +58,6 @@ func (g *body) callee(c ir.Callee) (callee, bool) {
 			}
 			return out, true
 		}
-	case ir.ProceedCallee:
-		g.e.errorf(codeInternal, g.op.Name, "まだ実装していない: デコレータの本体（%s）", g.op.Name)
-		return callee{}, false
 	}
 	g.e.errorf(codeInternal, g.op.Name, "op %s の配線が呼ぶ %v が Program にない", g.op.Name, c)
 	return callee{}, false
@@ -68,6 +65,9 @@ func (g *body) callee(c ir.Callee) (callee, bool) {
 
 // call は、呼び出し c の式（非同期なら await を付ける）と、それが返らないか（TS_REQ14）。
 func (g *body) call(c *ir.Call) (string, bool) {
+	if c.IsProceed() {
+		return g.proceed, false
+	}
 	t, ok := g.callee(c.Callee)
 	if !ok {
 		return "undefined", false

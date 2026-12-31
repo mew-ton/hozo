@@ -278,9 +278,14 @@ func (e *emitter) create(m *opsModel, callsOps []*ir.Op, calls map[string][]meth
 	var b, bodies strings.Builder
 	b.WriteString("  const $ops = {\n")
 	for _, o := range m.ops {
-		if seams := e.seams(o); len(seams) > 0 {
-			b.WriteString(e.outer(o, seams))
+		if ls := e.layers(o); len(ls) > 0 {
+			b.WriteString(e.outer(o, ls))
 			bodies.WriteString(e.body(m, o))
+			for i, l := range ls {
+				if l.dec != nil {
+					bodies.WriteString(e.wrapMethod(o, ls, i))
+				}
+			}
 			continue
 		}
 		b.WriteString(e.body(m, o))

@@ -29,10 +29,18 @@ func AsyncOf(view *ir.View) (Async, error) {
 	}
 	async := Async{}
 	var ops []ir.Op
+	bodies := map[string]*ir.Wiring{}
 	for _, ns := range view.Program.Namespaces {
 		for _, d := range ns.Decls {
-			if s, ok := d.(ir.State); ok && marked(s.Decorators) {
-				async[s.Name] = true
+			switch x := d.(type) {
+			case ir.State:
+				if marked(x.Decorators) {
+					async[x.Name] = true
+				}
+			case ir.Decorator:
+				if x.Body != nil {
+					bodies[x.Name] = x.Body
+				}
 			}
 		}
 	}
@@ -57,7 +65,7 @@ func AsyncOf(view *ir.View) (Async, error) {
 		changed = false
 		for i := range ops {
 			o := &ops[i]
-			if !async[o.Name] && async.calls(o) {
+			if !async[o.Name] && async.calls(o, bodies) {
 				async[o.Name] = true
 				changed = true
 			}
@@ -89,7 +97,7 @@ func (a Async) Callee(c ir.Callee) bool {
 	return false
 }
 
-func (a Async) calls(o *ir.Op) bool {
+func (a Async) calls(o *ir.Op, bodies map[string]*ir.Wiring) bool {
 	if anyOf(a, o.Inferred.Reads) {
 		return true
 	}
@@ -99,8 +107,14 @@ func (a Async) calls(o *ir.Op) bool {
 		}
 	}
 	found := false
-	if o.Body != nil {
-		EachCall(o.Body, func(c *ir.Call) { found = found || a.Callee(c.Callee) })
+	walk := func(w *ir.Wiring) {
+		if w != nil {
+			EachCall(w, func(c *ir.Call) { found = found || a.Callee(c.Callee) })
+		}
+	}
+	walk(o.Body)
+	for _, d := range o.Decorators {
+		walk(bodies[d.Decorator])
 	}
 	return found
 }
