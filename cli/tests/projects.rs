@@ -35,6 +35,7 @@ const PROJECTS: &[&str] = &[
     "plugins/lean",
     "plugins/playwright",
     "plugins/playwright-cli-driver",
+    "plugins/playwright-http-driver",
     "plugins/playwright-web-driver",
     "plugins/rust",
     "plugins/rust-cli",

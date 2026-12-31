@@ -1,0 +1,31 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace api {
+  export model A {
+    @http.query a: string;
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  @http.get("/actor")
+  export fn named(actor: A);
+
+  @prd.usecase.of(design.Actor.Author)
+  @http.get("/list")
+  export fn list(): string[];
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn a(): A;
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn all() {
+    val x = @prd.by(design.Actor.Author) api.a();
+    @prd.by(design.Actor.Author) api.named(x);
+    @prd.by(design.Actor.Author) api.list();
+  }
+}

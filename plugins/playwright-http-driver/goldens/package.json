@@ -1,0 +1,18 @@
+{
+  "name": "@hozo/playwright-http-driver-goldens",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "description": "hozoc playwright-http-driver の期待出力の型の検査と、Playwright で走らせる確認",
+  "type": "module",
+  "scripts": {
+    "check": "node copy.mjs && tsc -p tsconfig.json",
+    "test": "node copy.mjs && playwright test"
+  },
+  "devDependencies": {
+    "@hozo/runtime": "link:../../ts/runtime",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^22.0.0",
+    "typescript": "7.1.2"
+  }
+}
