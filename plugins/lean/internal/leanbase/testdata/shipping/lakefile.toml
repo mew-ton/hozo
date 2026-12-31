@@ -1,0 +1,15 @@
+# 期待出力 expected/ の Spec.lean と Check.lean を、手書きの証明 handwritten/Proofs.lean と合わせて Lean に通す。
+name = "shipping"
+defaultTargets = ["Spec", "Proofs", "Check"]
+
+[[lean_lib]]
+name = "Spec"
+srcDir = "expected/proofs/shipping"
+
+[[lean_lib]]
+name = "Proofs"
+srcDir = "handwritten"
+
+[[lean_lib]]
+name = "Check"
+srcDir = "expected/proofs/shipping"
