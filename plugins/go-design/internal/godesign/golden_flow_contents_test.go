@@ -11,45 +11,6 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// flowContents は、hozo.godesign.Requirement.GODESIGN_REQ3（E2E テストの口） の、行として確かめるもの。
-func flowContents(t *testing.T) {
-	wantLines(t,
-		// 引数のフィールド: Given、Then と当たれば、末尾に _
-		"\tGiven_ string\n", "\tThen_  string\n", "got, err := ops.Rename(ctx, k.Given_, k.Then_)\n",
-		// Then の形: 値を返すフローと、返さないフロー
-		"\tThen func(t *testing.T, got act.Receipt)\n", "\tThen func(t *testing.T)\n", "\tThen func(t *testing.T, got *string)\n",
-		// 走らせる側: フローの FQN の名前で、Given、フロー、正常に終わったことの確かめ、Then
-		"t.Run(\"flows.checkout\", func(t *testing.T) {\n", "if err := k.Given(ctx); err != nil {\n", "t.Fatalf(\"given: %v\", err)\n",
-		"err := ops.Ping(ctx)\n", "t.Fatalf(\"want no error, got %v\", err)\n", "k.Then(t, got)\n", "k.Then(t)\n",
-		"func RunFlows(t *testing.T, ops flows.Ops, c FlowCases) {\n",
-		// フローの説明: 二行以上なら、行ごとに続ける。説明がなければ、一行目だけ
-		"// フロー: 二行以上の説明を持つフロー。\n// 引数の名前が、Given、Then と当たる。\ntype RenameFlowCase struct {\n",
-		"足りない確かめ。\ntype PingFlowCase struct {\n",
-	)
-}
-
-// requirementContents は、hozo.godesign.Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口） の、行として確かめるもの。
-func requirementContents(t *testing.T) {
-	wantLines(t,
-		// 要求: 分類の順、その中は、ケースの宣言順。メソッドの名前は、先頭を大文字に。テストの名前は、もとのケースの名前
-		"// Requirements は、要求ごとの、テストの入れ物。要求（design.Req、design.Extra のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。\n",
-		// 走らせる側は、入れ物を、その場の関数で包んで呼ぶ（hozo.godesign.Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））
-		"\tt.Run(\"design.Req.r3\", func(t *testing.T) {\n\t\tc.R3(t)\n\t})\n", "func RunRequirements(t *testing.T, c Requirements) {\n",
-		// 説明のない要求と、二行以上の説明
-		"\t// R2 は、要求 design.Req.R2。\n", "\t// X1 は、要求 design.Extra.X1: 二行以上の説明を持つ要求。\n\t// 二行目。\n\t//\n\t// 空行の後の行。\n",
-	)
-}
-
-// designContents は、hozo.godesign.Requirement.GODESIGN_REQ5（指している設計） の、行として確かめるもの。
-func designContents(t *testing.T) {
-	wantLines(t,
-		// 指している設計: 名前空間の FQN の辞書順、その中は宣言順。同じ宣言は、一度だけ。op のほかの宣言（model、状態、read、効果、例外）も
-		// 例外も
-		"\t// 指している設計: act.buy、act.count、flows.checkout\n", "\t// 指している設計: data.Row、data.rows、data.first、data.add、data.Missing\n",
-		"\t// 指している設計: なし\n", "\t// 指している設計: data.first、flows.checkout\n",
-	)
-}
-
 // warnNothing は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）と GODESIGN_REQ13 の warning: フローがなく、requirements が空の単位は、ファイルを出さず
 // warning（コードは GODESIGN_REQ13）を一つ。並べた分類のケースが、どれもなくした要求の単位（要求が一つもない）も、warning を一つ返し、ファイルは出す。
 func warnNothing(t *testing.T) {
@@ -63,9 +24,8 @@ func warnNothing(t *testing.T) {
 			t.Errorf("empty: warning = %+v, want コードが %s、At が %s", warnings[i], codeNothing, at)
 		}
 	}
-	// 並べた分類のケースが、どれも印 prd.retired の付いたもの（入力 flows の単位 gone）: 要求が一つもないので、warning を一つ返し、
-	// メソッドのない Requirements と RunRequirements を出す
-	files, _, warnings = emitViews(t, newRoot(t), loadViews(t, "flows"))
+	// 並べた分類のケースが、どれも印 prd.retired の付いたもの（入力 flows の単位 gone）: 要求が一つもないので、warning を一つ返す
+	_, _, warnings = emitViews(t, newRoot(t), loadViews(t, "flows"))
 	var gone []plugin.Warning
 	for _, w := range warnings {
 		if ir.Val(w.Code) == codeNothing {
@@ -74,9 +34,6 @@ func warnNothing(t *testing.T) {
 	}
 	if len(gone) != 1 || ir.Val(gone[0].At) != "gone" || !strings.Contains(gone[0].Message, "@prd.business.flow") || !strings.Contains(gone[0].Message, "@prd.retired") {
 		t.Errorf("flows: コード %s の warning = %+v, want At が gone の一つだけ（メッセージに @prd.business.flow と @prd.retired）", codeNothing, gone)
-	}
-	if !strings.Contains(files["gen/gone/gonetest/design.go"], "type Requirements interface {\n}\n") {
-		t.Error("flows: 単位 gone に、メソッドのない Requirements がない")
 	}
 	resp, err := Handler{}.Emit(request(loadViews(t, "empty")[0], TranspilerName))
 	if err != nil {
@@ -87,25 +44,10 @@ func warnNothing(t *testing.T) {
 	}
 }
 
-// requirementRetired は、hozo.godesign.Requirement.GODESIGN_REQ4 の、なくした要求（印 prd.retired の付いたケース。入力 flows の design.Req.R4）:
-// 入れ物の口（Requirements のメソッドと、RunRequirements の行）を持たない。GODESIGN_REQ14 の warning にならないことは、warnUnreferenced が数える。
-func requirementRetired(t *testing.T) {
-	files, _, _ := emitViews(t, newRoot(t), loadViews(t, "flows"))
-	for _, p := range []string{"gen/flows/flowstest/design.go", "gen/reqonly/reqonlytest/design.go"} {
-		content, ok := files[p]
-		if !ok {
-			t.Fatalf("flows: %s がない", p)
-		}
-		if strings.Contains(content, "R4") {
-			t.Errorf("flows: %s に、なくした要求 design.Req.R4 の口がある", p)
-		}
-	}
-}
-
 // warnUnreferenced は、hozo.godesign.Requirement.GODESIGN_REQ5（指している設計）と GODESIGN_REQ14 の warning: どこからも指されていない要求は、
-// 要求ごとに、それを並べた単位ごとに、warning（コードは GODESIGN_REQ14）を一つ（位置は、その分類）で、口は、出す。
+// 要求ごとに、それを並べた単位ごとに、warning（コードは GODESIGN_REQ14）を一つ（位置は、その分類）。
 func warnUnreferenced(t *testing.T) {
-	files, diags, warnings := emitViews(t, newRoot(t), loadViews(t, "flows"))
+	_, diags, warnings := emitViews(t, newRoot(t), loadViews(t, "flows"))
 	if len(diags) != 0 || len(warnings) != 3 {
 		t.Fatalf("flows: 診断=%+v warnings=%+v, want warning が三つだけ（design.Req を並べた、flows と reqonly の単位。要求が一つもない単位 gone は warnNothing）", diags, warnings)
 	}
@@ -116,9 +58,6 @@ func warnUnreferenced(t *testing.T) {
 		if ir.Val(w.Code) != codeUnreferenced || ir.Val(w.At) != "design.Req" || !strings.Contains(w.Message, "design.Req.r3") {
 			t.Errorf("flows: warning = %+v, want コードが %s、At が design.Req", w, codeUnreferenced)
 		}
-	}
-	if !strings.Contains(files["gen/reqonly/reqonlytest/design.go"], "\tR3(t *testing.T)\n") {
-		t.Error("flows: どこからも指されていない要求の、入れ物の口がない")
 	}
 }
 

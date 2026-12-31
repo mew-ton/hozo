@@ -20,15 +20,12 @@ func (requirements) GO_REQ1(t *testing.T) { runFixtures(t, "GO_REQ1") }
 
 func (requirements) GO_REQ2(t *testing.T) {
 	runFixtures(t, "GO_REQ2")
-	t.Run("typesPackageText", typesPackageText)
+	t.Run("typesPackageImports", typesPackageImports)
 }
 
 func (requirements) GO_REQ3(t *testing.T) { runFixtures(t, "GO_REQ3") }
 
-func (requirements) GO_REQ4(t *testing.T) {
-	runFixtures(t, "GO_REQ4")
-	t.Run("literalTypeDecls", literalTypeDecls)
-}
+func (requirements) GO_REQ4(t *testing.T) { runFixtures(t, "GO_REQ4") }
 
 func (requirements) GO_REQ5(t *testing.T) { runFixtures(t, "GO_REQ5") }
 
@@ -158,10 +155,6 @@ func (requirements) GO_REQ7(t *testing.T) {
 func (requirements) GO_REQ8(t *testing.T) {
 	runFixtures(t, "GO_REQ8")
 	t.Run("elseArmSameCode", elseArmSameCode)
-	t.Run("literalMatchBodies", literalMatchBodies)
-	t.Run("literalPredicateGuard", literalPredicateGuard)
-	t.Run("literalTypeBodies", literalTypeBodies)
-	t.Run("optionalLiteralPredicateGuard", optionalLiteralPredicateGuard)
 	t.Run("noGeneratedPanic", noGeneratedPanic)
 }
 

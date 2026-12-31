@@ -35,7 +35,6 @@ func (requirements) GOCLI_REQ2(t *testing.T) {
 }
 
 func (requirements) GOCLI_REQ3(t *testing.T) {
-	t.Run("lines", functionLines)
 	t.Run("helpers", functionHelpers)
 	t.Run("sameShape", functionSameShape)
 	behave(t, "shapes", "TestSameArguments", "TestThrown")

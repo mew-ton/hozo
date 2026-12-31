@@ -213,6 +213,8 @@ TypeScript のランタイム（`plugins/ts/runtime`。Node.js 22 以上。`test
   - 未自動化: `README.md` / `README.ja.md` のコード検査と日英一致（未決: #742）
 - **環境からの独立と WASM ビルド**: 実行ファイル起動テストでは `HOME` と `HOZO_PLUGIN_PATH` を明示分離します。`.wasm` はコミットしません。Go のテストの `TestMain` と `make generate` は自分でビルドします。Rust のテスト（`cli/tests/corpus.rs`・`cli/tests/projects.rs`）は、`make plugins`（`make build` が呼ぶ）の後に走らせます。
 - **プラグイン統合テスト**: 各プラグインは `plugins/language/go/hozotest`（`hozoc` のクレートの example `ir` を走らせ、プラグインへ渡す IR を受け取る）で `View` / `Spec` を生成し、`requirements_test.go` で自身の要求と言語非依存契約の全ケースを網羅します（全 fixture / 振る舞いテストの紐づけを `TestEveryFixtureIsRequired` / `TestEveryBehaviorIsRequired` で検証）。
+  - 生成したコードが正しいことは、入力ごとに、出力をゴールデンとバイト単位で比べて確かめます。ゴールデンと重なる行ごとの検査は書きません。個別の検査は、ゴールデンでは表せないもの（設定を変えた `View`、出力どうしの関係、出力全体に言える規則、コンパイルエラー）だけに書きます。
+  - 生成したコードが動くことは、出力をコンパイルし、入力の振る舞いのテストで動かして確かめます。
 - **トランスパイラのテスト先行とサンプル（`tests/samples/`）**: 実装前に仕様と手書き期待出力のバイト一致テストを用意し、実装出力で期待出力を機械上書きしません。サンプルの配置・`sample.json`・スキップ条件の詳細は `tests/samples/README.md` を参照してください。
 
 ---

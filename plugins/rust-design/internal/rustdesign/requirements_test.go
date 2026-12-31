@@ -23,8 +23,8 @@ func TestRequirements(t *testing.T) {
 type requirements struct{}
 
 func (requirements) RUSTDESIGN_REQ1(t *testing.T) {
-	t.Run("targets", targets)
-	t.Run("flows", flowTargets)
+	golden(t)
+	goldenOf(t, "flows")
 	t.Run("nothing", func(t *testing.T) { warns(t, "rustdesign8", codeNothing) })
 }
 
@@ -38,13 +38,11 @@ func (requirements) RUSTDESIGN_REQ2(t *testing.T) {
 
 func (requirements) RUSTDESIGN_REQ3(t *testing.T) {
 	golden(t)
-	t.Run("names", names)
 	behave(t, "reqs", "test_all_pass", "test_inner_case_fails", "test_container_panics", "test_other_unit")
 }
 
 func (requirements) RUSTDESIGN_REQ4(t *testing.T) {
 	golden(t)
-	t.Run("designs", designs)
 }
 
 // ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）
@@ -53,7 +51,7 @@ func (requirements) RUSTDESIGN_REQ5(t *testing.T) { rejects(t, "rustdesign5", co
 func (requirements) RUSTDESIGN_REQ6(t *testing.T) {
 	t.Run("rejects", func(t *testing.T) { rejects(t, "rustdesign6", codeMethod) })
 	// 語を持つ、_ で始まる名前は、断らずに通す（入力 reqs の単位 names: _Y は y、_1 は _1）
-	t.Run("names", names)
+	golden(t)
 }
 func (requirements) RUSTDESIGN_REQ11(t *testing.T) { rejects(t, "rustdesign11", codeFlowExport) }
 func (requirements) RUSTDESIGN_REQ12(t *testing.T) { rejects(t, "rustdesign12", codeFlowShape) }
@@ -85,11 +83,11 @@ func (requirements) RUSTDESIGN_REQ10(t *testing.T) {
 // ---- 語彙 prd の、言語に依らない約束（plugins/design/spec/prd.hozo の prd.contracts.RequirementTests）
 
 func (requirements) Selection(t *testing.T) {
-	t.Run("targets", targets)
+	golden(t)
 	t.Run("rejects", func(t *testing.T) { rejects(t, "rustdesign5", codeOption) })
 }
 
-func (requirements) Traces(t *testing.T) { designs(t) }
+func (requirements) Traces(t *testing.T) { golden(t) }
 func (requirements) Empty(t *testing.T) {
 	warns(t, "rustdesign8", codeNothing)
 	t.Run("flows", quietWithFlows)
@@ -101,7 +99,7 @@ func (requirements) Unreferenced(t *testing.T) {
 
 // ---- 語彙 prd の、言語に依らない約束（plugins/design/spec/prd.hozo の prd.contracts.FlowTests）
 
-func (requirements) Flows(t *testing.T) { flowTargets(t) }
+func (requirements) Flows(t *testing.T) { goldenOf(t, "flows") }
 func (requirements) Run(t *testing.T)   { behave(t, "flows", flowBehavior...) }
 func (requirements) Export(t *testing.T) {
 	rejects(t, "rustdesign11", codeFlowExport)
@@ -110,7 +108,7 @@ func (requirements) Wiring(t *testing.T) { rejects(t, "rustdesign12", codeFlowSh
 func (requirements) Calls(t *testing.T) {
 	rejects(t, "rustdesign13", codeFlowCalls)
 	// match、for、disjoint の中から、操作の op だけを呼ぶフローは、断らない（入力 flows の flows.branch）
-	t.Run("accepts", flowTargets)
+	goldenOf(t, "flows")
 }
 func (requirements) Home(t *testing.T) { rejects(t, "rustdesign14", codeFlowHome) }
 func (requirements) By(t *testing.T)   { rejects(t, "rustdesign16", codeFlowBy) }

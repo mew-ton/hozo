@@ -28,7 +28,7 @@ var goldenFixtures = []struct {
 	covers   string
 	behavior bool
 }{
-	{name: "constraints", req: "GOVALID_REQ2", also: []string{"GOVALID_REQ5"}, covers: "制約の条件の表の各行、scalar と model の Validate（省略可能、array、record）、置き場と補助の関数、Validate を持つ型（その場で書いた model、union と exception）", behavior: true},
+	{name: "constraints", req: "GOVALID_REQ2", also: []string{"GOVALID_REQ4", "GOVALID_REQ5"}, covers: "制約の条件の表の各行、scalar と model の Validate（省略可能、array、record）、置き場と補助の関数、Validate を持つ型（その場で書いた model、union と exception）", behavior: true},
 	{name: "locals", req: "GOVALID_REQ2", covers: "元の scalar のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の import の名前）"},
 }
 
@@ -62,25 +62,6 @@ func golden(t *testing.T, req string) {
 	}
 }
 
-// placement はplugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の置き場: validate.go は、N の、型のパッケージに一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「型のパッケージ」）。関数を持つ
-// 名前空間では <Dir>/types/（パッケージ types）、持たない名前空間では入口と同じパッケージ。
-func placement(t *testing.T) {
-	_, files := emitFixture(t, "constraints")
-	want := map[string]string{
-		"gen/type/validate.go":        "package pkgtype\n",
-		"gen/app/validate.go":         "package app\n",
-		"gen/split/types/validate.go": "package types\n",
-	}
-	if len(files) != len(want) {
-		t.Errorf("ファイル = %v, want %d 個", sortedPaths(files), len(want))
-	}
-	for p, pkg := range want {
-		if !strings.Contains(files[p], "\n"+pkg) {
-			t.Errorf("%s が %q を持たない", p, strings.TrimSpace(pkg))
-		}
-	}
-}
-
 // targets はplugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1: メソッドを出すのは、N の scalar と model だけ。その場で書いた model（union のアームの
 // `{ … }`）は、普通の model として数える。union と exception には出さない: 例外は、引数の型が Validate を持つ型でも（scalar、model、
 // 別の名前空間の型、包まれた型）、持たない（例外の値を確かめる者は、いない）。
@@ -109,16 +90,6 @@ func targets(t *testing.T) {
 	}
 	if m, ok := ir.As[ir.Model](view.Program.Lookup("app.Outcome.Failed")); !ok || ir.Val(m.SynthesizedFrom) != "app.Outcome" {
 		t.Fatalf("入力に、union app.Outcome のアームの、その場で書いた model がない")
-	}
-	for _, want := range []string{"func (m OutcomeFailed) Validate() error {", "func (m Item) Validate() error {", "func (v Percent) Validate() error {"} {
-		if !strings.Contains(content, want) {
-			t.Errorf("gen/app/validate.go に、%q がない", want)
-		}
-	}
-	for _, banned := range []string{"Rejected)", "Plainly)", "OutcomeSkipped)", "Outcome)", "Shape)", "OutcomeDone)"} {
-		if strings.Contains(content, banned+" Validate()") {
-			t.Errorf("gen/app/validate.go が、%s Validate() を出した", banned)
-		}
 	}
 	// メソッドのレシーバは、Validate を持つ N の scalar と model と、union の、包む型のアームのうち、アームの型が Validate を持つ型への
 	// ref のもの（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2）の、ちょうどすべて（宣言順。包む型は、union の位置に、アームの順）
@@ -356,77 +327,5 @@ func TestHandler(t *testing.T) {
 	}
 	if _, err := h.Import(&plugin.ImportRequest{}); err != sdk.ErrUnsupported {
 		t.Errorf("Import の err = %v, want ErrUnsupported", err)
-	}
-}
-
-// arrayCountAndUnionText は、配列のフィールドの length と、union のアームの検証の、出力のテキスト（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ4
-// の表、plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の、包む型の Validate）を、文書から手で書いたものと比べる。
-func arrayCountAndUnionText(t *testing.T) {
-	_, files := emitFixture(t, "constraints")
-	got := files["gen/app/validate.go"]
-	for _, want := range []string{
-		`// Validate は app.Tagged の各フィールドの制約を確かめる。違反の Path はフィールド名を . でつないだもの。
-func (m Tagged) Validate() error {
-	var violations []runtime.Violation
-	for i0, x0 := range m.Tags {
-		violations = validAppend(violations, "tags["+strconv.Itoa(i0)+"]", x0.Validate())
-	}
-	if l := len(m.Tags); l < 1 || l > 3 {
-		violations = append(violations, runtime.Violation{Path: "tags", Constraint: "count"})
-	}
-	if l := len(m.Notes); l > 2 {
-		violations = append(violations, runtime.Violation{Path: "notes", Constraint: "count"})
-	}
-	if m.Later != nil {
-		if l := len(m.Later); l < 2 {
-			violations = append(violations, runtime.Violation{Path: "later", Constraint: "count"})
-		}
-	}
-	if len(violations) == 0 {
-		return nil
-	}
-	return &runtime.ValidationError{Violations: violations}
-}
-`,
-		`// Validate は union app.Party のアーム At（type.Address）の制約を確かめる。違反がなければ nil。
-func (v PartyAt) Validate() error {
-	return v.Value.Validate()
-}
-
-// Validate は union app.Party のアーム Mail（type.Email）の制約を確かめる。違反がなければ nil。
-func (v PartyMail) Validate() error {
-	return v.Value.Validate()
-}
-`,
-		`// Validate は app.Deal の各フィールドの制約を確かめる。違反の Path はフィールド名を . でつないだもの。
-func (m Deal) Validate() error {
-	var violations []runtime.Violation
-	if u0, ok := m.Buyer.(interface{ Validate() error }); ok {
-		violations = validAppend(violations, "buyer", u0.Validate())
-	}
-	if u0, ok := m.Seller.(interface{ Validate() error }); ok {
-		violations = validAppend(violations, "seller", u0.Validate())
-	}
-	for i0, x0 := range m.Others {
-		if u1, ok := x0.(interface{ Validate() error }); ok {
-			violations = validAppend(violations, "others["+strconv.Itoa(i0)+"]", u1.Validate())
-		}
-	}
-	for _, k0 := range validKeys(m.ByName) {
-		x0 := m.ByName[k0]
-		if u1, ok := x0.(interface{ Validate() error }); ok {
-			violations = validAppend(violations, "byName["+string(k0)+"]", u1.Validate())
-		}
-	}
-	if len(violations) == 0 {
-		return nil
-	}
-	return &runtime.ValidationError{Violations: violations}
-}
-`,
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("gen/app/validate.go に、手で書いたテキストがない:\n%s", want)
-		}
 	}
 }

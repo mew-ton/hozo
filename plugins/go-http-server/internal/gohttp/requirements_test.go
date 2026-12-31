@@ -34,7 +34,6 @@ func (requirements) GOHTTP_REQ2(t *testing.T) {
 	t.Run("helpers", helpers)
 	t.Run("uniform", uniform)
 	t.Run("thrown", thrown)
-	t.Run("handlerLines", handlerLines)
 	t.Run("noRoutes", noRoutes)
 	t.Run("unitTargets", unitTargets)
 }
