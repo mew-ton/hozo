@@ -21,27 +21,36 @@ func (e *emitter) wrapMethod(o *ir.Op, ls []layer, i int) string {
 	for _, p := range o.Params {
 		g.read[p.Name] = true
 	}
-	for _, p := range l.dec.Params {
+	g.decoratorArgs(l.dec, l.app, o.Name)
+	m := e.opMethod(o)
+	m.name = tslang.SeamMethod(o.Name, l.app.Decorator)
+	g.owner = m.name
+	s := "    " + m.head() + " {\n" + g.write() + "    },\n"
+	e.wraps = append(e.wraps, g.wraps...)
+	return s
+}
+
+// decoratorArgs は、デコレータ dec の値の引数を、適用 app に書いたリテラルで、本体の名前に置く（渡されていなければ undefined）。
+// at は、診断の付け先。
+func (g *body) decoratorArgs(dec *ir.Decorator, app ir.Application, at string) {
+	for _, p := range dec.Params {
 		tp, ok := p.Type.(ir.TypeParam)
 		if !ok {
 			continue
 		}
 		value := "undefined"
-		for _, a := range l.app.Args {
+		for _, a := range app.Args {
 			if a.Param != p.Name {
 				continue
 			}
 			if lv, ok := a.Value.(ir.LiteralValue); ok {
-				value = e.valueLiteral(lv.Literal)
+				value = g.e.valueLiteral(lv.Literal)
 			} else {
-				e.errorf(codeInternal, o.Name, "op %s に付いた @%s の引数 %s が、リテラルでない", o.Name, l.app.Decorator, p.Name)
+				g.e.errorf(codeInternal, at, "%s に付いた @%s の引数 %s が、リテラルでない", at, app.Decorator, p.Name)
 			}
 		}
 		g.names[p.Name] = narrow{expr: value, t: tp.Types[0]}
 	}
-	m := e.opMethod(o)
-	m.name = tslang.SeamMethod(o.Name, l.app.Decorator)
-	return "    " + m.head() + " {\n" + g.write() + "    },\n"
 }
 
 // wrapStatements は、値を返す op の層の本体を、内側の結果を返す形にする（TS_REQ24 の「包んだ関数の呼び出し」）。

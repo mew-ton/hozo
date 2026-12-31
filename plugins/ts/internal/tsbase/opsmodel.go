@@ -98,14 +98,25 @@ func (e *emitter) collectOps() *opsModel {
 			}
 		}
 	}
+	// layered は、見た、呼び出しに付けた本体のある層の本体
+	layered := map[string]bool{}
 	for _, o := range candidates {
 		if e.isCallsOp(o) {
 			for _, c := range o.Calls {
 				use(c)
 			}
 		}
-		walk := func(w *ir.Wiring) {
-			tslang.EachCall(w, func(c *ir.Call) { use(c.Callee) })
+		var walk func(w *ir.Wiring)
+		walk = func(w *ir.Wiring) {
+			tslang.EachCall(w, func(c *ir.Call) {
+				use(c.Callee)
+				for _, a := range c.Decorators {
+					if d := e.decoratorFn(a.Decorator); d != nil && d.Body != nil && !layered[d.Name] {
+						layered[d.Name] = true
+						walk(d.Body)
+					}
+				}
+			})
 			ir.WalkStatements(w.Statements, func(st ir.Statement) {
 				if x, ok := ir.StatementExpr(st); ok {
 					if mx, ok := x.(ir.MatchExpr); ok {

@@ -65,7 +65,7 @@ func AsyncOf(view *ir.View) (Async, error) {
 		changed = false
 		for i := range ops {
 			o := &ops[i]
-			if !async[o.Name] && async.calls(o, bodies) {
+			if !async[o.Name] && async.calls(o, func(name string) *ir.Wiring { return bodies[name] }) {
 				async[o.Name] = true
 				changed = true
 			}
@@ -97,7 +97,7 @@ func (a Async) Callee(c ir.Callee) bool {
 	return false
 }
 
-func (a Async) calls(o *ir.Op, bodies map[string]*ir.Wiring) bool {
+func (a Async) calls(o *ir.Op, body func(decorator string) *ir.Wiring) bool {
 	if anyOf(a, o.Inferred.Reads) {
 		return true
 	}
@@ -106,17 +106,35 @@ func (a Async) calls(o *ir.Op, bodies map[string]*ir.Wiring) bool {
 			return true
 		}
 	}
-	found := false
-	walk := func(w *ir.Wiring) {
-		if w != nil {
-			EachCall(w, func(c *ir.Call) { found = found || a.Callee(c.Callee) })
+	if o.Body != nil && a.Reaches(o.Body, body) {
+		return true
+	}
+	for _, d := range o.Decorators {
+		if w := body(d.Decorator); w != nil && a.Reaches(w, body) {
+			return true
 		}
 	}
-	walk(o.Body)
-	for _, d := range o.Decorators {
-		walk(bodies[d.Decorator])
+	return false
+}
+
+// Reaches は、配線 w か、その呼び出しに付けた本体のある層の本体が、非同期のものを呼ぶか。body は、デコレータの本体（なければ nil）。
+func (a Async) Reaches(w *ir.Wiring, body func(decorator string) *ir.Wiring) bool {
+	seen := map[string]bool{}
+	var reaches func(w *ir.Wiring) bool
+	reaches = func(w *ir.Wiring) bool {
+		found := false
+		EachCall(w, func(c *ir.Call) {
+			found = found || a.Callee(c.Callee)
+			for _, d := range c.Decorators {
+				if l := body(d.Decorator); l != nil && !seen[d.Decorator] {
+					seen[d.Decorator] = true
+					found = found || reaches(l)
+				}
+			}
+		})
+		return found
 	}
-	return found
+	return reaches(w)
 }
 
 func anyOf(a Async, names []string) bool {

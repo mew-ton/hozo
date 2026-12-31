@@ -27,6 +27,11 @@ type body struct {
 	pinned map[string]narrow
 	// proceed は、本体のあるデコレータの層の中の、包んだ関数の呼び出しの式（TS_REQ24）。
 	proceed string
+	// owner は、この本体を書くメソッドの名前。layered は、本体のある層を持つ呼び出しを、ここまでに数えた数。wraps は、その層の
+	// $bodies のメソッド（TS_REQ24 の「呼び出しに付けたとき」）。
+	owner   string
+	layered int
+	wraps   []string
 }
 
 // narrow は、アームの中の値の式と型。
@@ -37,7 +42,11 @@ type narrow struct {
 
 // wiringMethod は、単位の対象の配線 o の、$ops のメソッド（字下げは $ops の中）。
 func (e *emitter) wiringMethod(o *ir.Op) string {
-	return "    " + e.opMethod(o).head() + " {\n" + e.newBody(o).write() + "    },\n"
+	g := e.newBody(o)
+	g.owner = lastName(o.Name)
+	s := "    " + e.opMethod(o).head() + " {\n" + g.write() + "    },\n"
+	e.wraps = append(e.wraps, g.wraps...)
+	return s
 }
 
 func (e *emitter) newBody(o *ir.Op) *body {

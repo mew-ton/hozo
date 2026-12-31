@@ -1,0 +1,12 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "gate"
+transpilers = ["ts"]
+out         = "gen/gate"
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["ts", "ts-net"]
+out         = "gen/shop"

@@ -92,11 +92,12 @@ func (g *body) call(c *ir.Call) (string, bool) {
 		}
 		args[i] = value
 	}
-	s := t.method + "(" + strings.Join(args, ", ") + ")"
-	if g.e.async.Callee(c.Callee) {
-		s = "await " + s
+	if x, ok := c.Callee.(ir.OpCallee); ok && t.isOp {
+		if o, ok := ir.As[ir.Op](g.e.p.Lookup(x.Op)); ok {
+			return g.wrapCall(c, o, t.method, strings.Join(args, ", ")), t.never
+		}
 	}
-	return s, t.never
+	return awaited(t.method+"("+strings.Join(args, ", ")+")", g.e.async.Callee(c.Callee)), t.never
 }
 
 // stateValue は、いまの文で読んだ状態 fqn の値の名前。まだ読んでいなければ、文の前に読む（TS_REQ14 の「状態の参照」）。

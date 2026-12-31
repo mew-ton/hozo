@@ -21,6 +21,7 @@ var goldenFixtures = []struct {
 	{name: "entry", reqs: []string{"TS_REQ22"}},
 	{name: "seams", reqs: []string{"TS_REQ23"}},
 	{name: "wraps", reqs: []string{"TS_REQ24"}},
+	{name: "callwraps", reqs: []string{"TS_REQ24", "TS_REQ11"}},
 	{name: "tests", reqs: []string{"TS_REQ26", "TS_REQ27", "TS_REQ28", "TS_REQ29"}},
 	{name: "seamtests", reqs: []string{"TS_REQ30"}},
 	{name: "ambient", reqs: []string{"TS_REQ1", "TS_REQ6", "TS_REQ7", "TS_REQ15"}},

@@ -29,12 +29,17 @@ namespace app {
     @counted keep("y");
     next();
   }
+  decorator fn deep(next: fn) {
+    @traced keep("d");
+    next();
+  }
   @outer
   fn layered() {
     @counted keep("x");
     @traced keep("x");
     @quiet keep("x");
     @nested keep("x");
+    @deep keep("x");
   }
   fn stamped(): datetime {
     return now;

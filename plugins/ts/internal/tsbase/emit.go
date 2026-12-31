@@ -102,6 +102,8 @@ type emitter struct {
 	crash error
 	errs  []plugin.Diagnostic
 	seen  map[string]bool
+	// wraps は、いま書いたメソッドの本体の呼び出しの層の、$bodies のメソッド（TS_REQ24）。
+	wraps []string
 }
 
 func (e *emitter) errorf(code, at, format string, args ...any) {
