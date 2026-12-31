@@ -1,7 +1,7 @@
 {
   "tests": [
-    {"name": "flows.changePasswordAndPost", "file": "gen/flows/playwright.ts", "lines": {"start": 65, "end": 70}},
-    {"name": "flows.verifyTimeline", "file": "gen/flows/playwright.ts", "lines": {"start": 73, "end": 73}},
-    {"name": "flows.signInAlone", "file": "gen/flows/playwright.ts", "lines": {"start": 77, "end": 82}}
+    {"name": "flows.changePasswordAndPost", "file": "gen/flows/playwright.ts", "lines": {"start": 69, "end": 74}},
+    {"name": "flows.verifyTimeline", "file": "gen/flows/playwright.ts", "lines": {"start": 77, "end": 77}},
+    {"name": "flows.signInAlone", "file": "gen/flows/playwright.ts", "lines": {"start": 81, "end": 87}}
   ]
 }

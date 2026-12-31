@@ -1,0 +1,13 @@
+[hozo]
+vocabularies = ["design", "db"]
+
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ17（行を入れる名前空間の単位に ts-sqlite がない）
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright"]
+out         = "gen/flows"

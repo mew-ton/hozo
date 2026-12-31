@@ -1,10 +1,10 @@
 [hozo]
-vocabularies = ["design"]
+vocabularies = ["design", "db"]
 
 # plugins/playwright の単体テストの入力: まだ実装していない形（PLAYWRIGHT-INTERNAL）
 [[emit]]
 namespace   = "sns"
-transpilers = ["ts"]
+transpilers = ["ts", "ts-sqlite"]
 out         = "gen/sns"
 
 [[emit]]

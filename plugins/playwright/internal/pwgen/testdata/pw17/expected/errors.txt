@@ -1,0 +1,1 @@
+PLAYWRIGHT_REQ17	sns.UserRow	名前空間 sns の model に @e2e.seed が付いているが、その型の定義元の単位（gen/sns）の transpilers に ts-sqlite がない（行を入れる sqlite.ts がない）

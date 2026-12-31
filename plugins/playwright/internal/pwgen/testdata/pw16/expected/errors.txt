@@ -1,0 +1,2 @@
+PLAYWRIGHT_REQ16	sns.Loose	model sns.Loose に @e2e.seed が付いているが、名前空間 sns に、要素の型が sns.Loose の @db.table の状態がない（行を入れる表が決まらない）
+PLAYWRIGHT_REQ16	sns.Twice	model sns.Twice に @e2e.seed が付いているが、要素の型が sns.Twice の @db.table の状態が 2 つある（sns.first、sns.second。行を入れる表が一つに決まらない）

@@ -1,0 +1,13 @@
+[hozo]
+vocabularies = ["design", "db"]
+
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ16（@e2e.seed の model の表の状態が、ないか、二つ以上ある）
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts", "ts-sqlite"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright"]
+out         = "gen/flows"

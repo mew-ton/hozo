@@ -28,6 +28,24 @@ namespace sns {
     body: string;
   }
 
+  // 参照する行を、参照される行より先に宣言する（入れる順は、参照の順でなくてよい）
+  @e2e.seed({ id: "p1", owner: "u1", body: "seeded" })
+  model PostRow {
+    @db.key @db.text id: string;
+    @db.text @db.ref(UserRow) owner: string;
+    @db.text body: string;
+  }
+
+  @e2e.seed({ id: "u1", email: "author@example.com" })
+  @e2e.seed({ id: "u2", email: "other@example.com" })
+  model UserRow {
+    @db.key @db.text id: string;
+    @db.text email: Email;
+  }
+
+  @db.table state users: list<UserRow>;
+  @db.table state posts: list<PostRow>;
+
   export classify FeedState of never {
     Empty;
     HasPosts;
