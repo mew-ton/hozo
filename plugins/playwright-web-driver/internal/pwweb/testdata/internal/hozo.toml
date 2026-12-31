@@ -1,0 +1,18 @@
+[hozo]
+vocabularies = ["browser", "design", "ui"]
+
+# plugins/playwright-web-driver の単体テストの入力: PLAYWRIGHTWEB-INTERNAL（まだ実装していない形）
+[[emit]]
+namespace   = "browser"
+transpilers = ["ts"]
+out         = "gen/browser"
+
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-web-driver"]
+out         = "gen/flows"

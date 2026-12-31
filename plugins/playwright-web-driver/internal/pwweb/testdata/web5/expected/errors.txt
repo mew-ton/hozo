@@ -1,0 +1,1 @@
+PLAYWRIGHTWEB_REQ5	sns.a	@html.within が輪になる: sns.a → sns.b → sns.a

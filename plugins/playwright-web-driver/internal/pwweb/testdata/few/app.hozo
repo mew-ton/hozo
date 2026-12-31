@@ -1,0 +1,37 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  @ui.component
+  @html.byLabelText("Note")
+  ambient noteInput: html.InputElement;
+
+  @html.valueOf(noteInput)
+  state noteField: string;
+
+  read fn note(): string reads noteField;
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onLoad
+  export fn look(): calls note;
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn audit();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn looking() {
+    @prd.by(design.Actor.Author) sns.look();
+  }
+}
+
+namespace others {
+  @prd.business.flow
+  export fn auditing() {
+    @prd.by(design.Actor.Author) sns.audit();
+  }
+}

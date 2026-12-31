@@ -1,12 +1,13 @@
 # TypeScript のランタイム（plugins/ts/runtime）と、ベース ts の期待出力の型の検査と、期待出力を動かす確認（plugins/ts/goldens）と、
-# アドオン playwright の期待出力の型の検査と、Playwright で走らせる確認（plugins/playwright/goldens）。plugins/ts か plugins/playwright が変わったときだけ走る。
+# アドオン playwright と playwright-web-driver の期待出力の型の検査と、Playwright で走らせる確認（plugins/playwright*/goldens）。
+# plugins/ts か plugins/playwright* が変わったときだけ走る。
 name: ci__ts
 on:
   push:
     branches: [main]
-    paths: ["plugins/ts/**", "plugins/playwright/**", ".github/workflows/ci__ts.yml"]
+    paths: ["plugins/ts/**", "plugins/playwright/**", "plugins/playwright-web-driver/**", ".github/workflows/ci__ts.yml"]
   pull_request:
-    paths: ["plugins/ts/**", "plugins/playwright/**", ".github/workflows/ci__ts.yml"]
+    paths: ["plugins/ts/**", "plugins/playwright/**", "plugins/playwright-web-driver/**", ".github/workflows/ci__ts.yml"]
 concurrency:
   group: ci__ts-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -34,6 +35,9 @@ jobs:
       # playwright の期待出力の型の検査と、runFlows を Playwright で走らせる確認（ランタイムの dist は、上の npm test が作る）
       - run: pnpm install --frozen-lockfile && pnpm run check && pnpm exec playwright install --with-deps chromium && pnpm test
         working-directory: plugins/playwright/goldens
+      # playwright-web-driver の webUsecases を、小さなサイトに対して Playwright で走らせる確認
+      - run: pnpm install --frozen-lockfile && pnpm run check && pnpm test
+        working-directory: plugins/playwright-web-driver/goldens
       # Temporal を持つ LTS で、ブラウザ向けの日時のテスト
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

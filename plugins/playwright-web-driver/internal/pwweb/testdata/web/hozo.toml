@@ -1,0 +1,22 @@
+[hozo]
+vocabularies = ["browser", "design", "ui"]
+
+[[emit]]
+namespace   = "browser"
+transpilers = ["ts"]
+out         = "gen/browser"
+
+[[emit]]
+namespace   = "design"
+transpilers = ["ts"]
+out         = "gen/design"
+
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-web-driver"]
+out         = "gen/flows"

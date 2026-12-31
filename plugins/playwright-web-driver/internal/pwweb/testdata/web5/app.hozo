@@ -1,0 +1,33 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  @ui.component
+  @html.byTestId("a")
+  @html.within(b)
+  ambient a: html.DivElement;
+
+  @ui.component
+  @html.byTestId("b")
+  @html.within(a)
+  ambient b: html.DivElement;
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(a)
+  export fn pressA();
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(b)
+  export fn pressB();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn run() {
+    @prd.by(design.Actor.Author) sns.pressA();
+    @prd.by(design.Actor.Author) sns.pressB();
+  }
+}

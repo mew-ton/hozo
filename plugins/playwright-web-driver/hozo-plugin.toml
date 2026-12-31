@@ -1,0 +1,16 @@
+# playwright にアドオンする、画面の一歩を出すドライバ playwright-web-driver のマニフェスト
+name     = "playwright-web-driver"
+wasm     = "plugin.wasm"
+protocol = "0.47"
+
+[[transpiler]]
+name     = "playwright-web-driver"
+language = "ts"
+requires = ["ts", "playwright", "design", "ui", "browser"]
+interprets = [
+  "ui.onClick", "ui.onSubmit", "ui.onLoad",
+  "browser.onOpen", "browser.at", "browser.page",
+  "html.byRole", "html.byLabelText", "html.byPlaceholderText", "html.byText", "html.byAltText", "html.byTitle",
+  "html.byTestId", "html.bySelector", "html.byXPath", "html.within", "html.valueOf",
+  "e2e.param",
+]
