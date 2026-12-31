@@ -19,3 +19,14 @@ export class Unwritten extends Error {
     this.name = "Unwritten";
   }
 }
+
+/** 値が、型で決まる分類の、どのケースにも当たらない。仕様の例外ではない。 */
+export class ClassificationError extends Error {
+  readonly classify: string;
+
+  constructor(classify: string) {
+    super(`${classify}: どのケースにも当たらない`);
+    this.name = "ClassificationError";
+    this.classify = classify;
+  }
+}

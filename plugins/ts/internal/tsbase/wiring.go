@@ -22,11 +22,21 @@ type body struct {
 	temps int
 	// states は、いまの文で読んだ状態の FQN から、その値の名前（TS_REQ14 の「状態の参照」）。
 	states map[string]string
+	// names と pinned は、match のアームの中の、対象の名前と状態の値と型（TS_REQ17 の「対象」「絞り込んだ値」）。
+	names  map[string]narrow
+	pinned map[string]narrow
+}
+
+// narrow は、アームの中の値の式と型。
+type narrow struct {
+	expr string
+	t    ir.Type
 }
 
 // wiringMethod は、単位の対象の配線 o の、$ops のメソッド（字下げは $ops の中）。
 func (e *emitter) wiringMethod(o *ir.Op) string {
-	g := &body{e: e, op: o, depth: 3, types: map[string]ir.Type{}, read: readNames(o.Body.Statements)}
+	g := &body{e: e, op: o, depth: 3, types: map[string]ir.Type{}, read: readNames(o.Body.Statements),
+		names: map[string]narrow{}, pinned: map[string]narrow{}}
 	for _, p := range o.Params {
 		g.types[p.Name] = p.Type
 		if !g.read[p.Name] {
@@ -50,6 +60,9 @@ func (g *body) statements(stmts []ir.Statement) {
 // statement は、文一つ（TS_REQ16）。
 func (g *body) statement(st ir.Statement) {
 	g.states = map[string]string{}
+	if g.matchStatement(st) {
+		return
+	}
 	switch s := st.(type) {
 	case ir.ValStmt:
 		g.types[s.Name] = s.Type
@@ -109,6 +122,10 @@ func (g *body) statement(st ir.Statement) {
 				}
 			}
 		})
+	case ir.TryStmt:
+		g.try(&s)
+	case ir.ThrowStmt:
+		g.throw(&s.Throw)
 	default:
 		g.e.errorf(codeInternal, g.op.Name, "op %s の配線の文 %T の形がない", g.op.Name, st)
 	}
@@ -146,23 +163,48 @@ func (g *body) expr(x ir.Expr, to ir.Type, arm *ir.ArmRef) string {
 func readNames(stmts []ir.Statement) map[string]bool {
 	out := map[string]bool{}
 	ir.WalkStatements(stmts, func(st ir.Statement) {
-		if f, ok := st.(ir.ForStmt); ok {
-			atomNames(f.Of, out)
+		switch s := st.(type) {
+		case ir.ForStmt:
+			atomNames(s.Of, out)
+		case ir.ThrowStmt:
+			for _, a := range s.Throw.Args {
+				atomNames(a.Value, out)
+			}
 		}
 		x, ok := ir.StatementExpr(st)
 		if !ok {
 			return
 		}
-		switch v := x.(type) {
-		case ir.CallExpr:
-			for _, a := range v.Call.Args {
-				atomNames(a.Value, out)
-			}
-		case ir.AtomExpr:
-			atomNames(v.Atom, out)
-		}
+		exprNames(x, out)
 	})
 	return out
+}
+
+func exprNames(x ir.Expr, out map[string]bool) {
+	switch v := x.(type) {
+	case ir.CallExpr:
+		for _, a := range v.Call.Args {
+			atomNames(a.Value, out)
+		}
+	case ir.AtomExpr:
+		atomNames(v.Atom, out)
+	case ir.MatchExpr:
+		if s, ok := v.Match.Subject.(ir.ValueSubject); ok {
+			atomNames(s.Atom, out)
+		}
+		for _, arm := range v.Match.Arms {
+			switch b := arm.Body.(type) {
+			case ir.CallExpr:
+				exprNames(b, out)
+			case ir.AtomExpr:
+				exprNames(b, out)
+			case ir.ThrowBody:
+				for _, a := range b.Args {
+					atomNames(a.Value, out)
+				}
+			}
+		}
+	}
 }
 
 func atomNames(a ir.Atom, out map[string]bool) {

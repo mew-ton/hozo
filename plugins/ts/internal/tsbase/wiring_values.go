@@ -37,10 +37,18 @@ func (g *body) placed(a ir.Atom, to ir.Type, arm *ir.ArmRef, at []string, bounds
 func (g *body) atom(a ir.Atom, to ir.Type) string {
 	switch x := a.(type) {
 	case ir.NameAtom:
+		if n, ok := g.names[x.Path[0]]; ok {
+			return g.path(n.expr, n.t, x.Path[1:])
+		}
 		return g.path(tslang.ParamName(x.Path[0]), g.types[x.Path[0]], x.Path[1:])
 	case ir.StateAtom:
+		if n, ok := g.pinned[x.State]; ok {
+			return g.path(n.expr, n.t, x.Path)
+		}
 		s, _ := ir.As[ir.State](g.e.p.Lookup(x.State))
 		return g.path(g.stateValue(x.State), s.Type, x.Path)
+	case ir.CaughtAtom:
+		return g.caughtValue(&x)
 	case ir.LiteralAtom:
 		return g.literal(x.Literal)
 	case ir.NoneAtom:

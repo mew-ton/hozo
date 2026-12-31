@@ -23,8 +23,8 @@ namespace hozo.tsbase {
      * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）と、配線の本体（Wiring.TS_REQ13）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
      * 当て推量で出すと、仕様と出力が、黙って離れる。
      *
-     * - 単位の対象の配線の中の、`match`、`try`、`ambient` の値と、`unknown` の位置に置く `unknown` でない値
-     * - 述語で決まる分類（値、op、状態）と、それを使う効果の入口チェック（契約 `language.contracts.Base.EntryCheck`）
+     * - 単位の対象の配線の中の、`ambient` の値と、`unknown` の位置に置く `unknown` でない値
+     * - 述語で決まる分類（値、op、状態）と、それを使う `match` と、効果の入口チェック（契約 `language.contracts.Base.EntryCheck`）
      * - 単位の対象の op に付いた、単位のシームにあるデコレータと、本体のあるデコレータ
      * - `ambient` の型と値、形と本体を持つ例外
      * - 別のプロジェクトから読んだ宣言（持つか、使う）
