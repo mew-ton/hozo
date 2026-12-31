@@ -11,10 +11,10 @@ import (
 )
 
 const (
-	codeType    = "LEAN_REQ2"
+	codeType     = "LEAN_REQ2"
 	codeClassify = "LEAN_REQ3"
-	codeImports = "LEAN_REQ4"
-	designProof = "lean.designProof"
+	codeImports  = "LEAN_REQ4"
+	designProof  = "lean.designProof"
 )
 
 type options struct {

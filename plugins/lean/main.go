@@ -4,8 +4,8 @@ package main
 import (
 	"os"
 
-	"github.com/mew-ton/hozo/plugins/lean/internal/leanbase"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/lean/internal/leanbase"
 )
 
 func main() {
