@@ -1,11 +1,17 @@
 {
   "tests": [
-    {"name": "shop.notify/OK", "file": "gen/shop/tests.ts", "lines": {"start": 34, "end": 36}},
-    {"name": "shop.lookup/OK", "file": "gen/shop/tests.ts", "lines": {"start": 41, "end": 43}},
-    {"name": "shop.ping/OK", "file": "gen/shop/tests.ts", "lines": {"start": 48, "end": 50}},
-    {"name": "shop.post/OK", "file": "gen/shop/tests.ts", "lines": {"start": 55, "end": 57}},
-    {"name": "shop.relay/OK", "file": "gen/shop/tests.ts", "lines": {"start": 62, "end": 64}},
-    {"name": "shop.plain/OK", "file": "gen/shop/tests.ts", "lines": {"start": 69, "end": 71}},
-    {"name": "shop.far/OK", "file": "gen/shop/tests.ts", "lines": {"start": 76, "end": 78}}
+    {"name": "shop.notify/OK", "file": "gen/shop/tests.ts", "lines": {"start": 35, "end": 37}},
+    {"name": "shop.lookup/OK", "file": "gen/shop/tests.ts", "lines": {"start": 42, "end": 44}},
+    {"name": "shop.ping/OK", "file": "gen/shop/tests.ts", "lines": {"start": 49, "end": 51}},
+    {"name": "shop.post/OK", "file": "gen/shop/tests.ts", "lines": {"start": 56, "end": 58}},
+    {"name": "shop.relay/OK", "file": "gen/shop/tests.ts", "lines": {"start": 63, "end": 65}},
+    {"name": "shop.plain/OK", "file": "gen/shop/tests.ts", "lines": {"start": 70, "end": 72}},
+    {"name": "shop.far/OK", "file": "gen/shop/tests.ts", "lines": {"start": 77, "end": 79}},
+    {"name": "shop.buy@t.limited/OK", "file": "gen/shop/tests.ts", "lines": {"start": 96, "end": 101}},
+    {"name": "shop.notify@t.limited/OK", "file": "gen/shop/tests.ts", "lines": {"start": 106, "end": 110}},
+    {"name": "shop.find@t.traced/OK", "file": "gen/shop/tests.ts", "lines": {"start": 115, "end": 120}},
+    {"name": "shop.find@t.limited/OK", "file": "gen/shop/tests.ts", "lines": {"start": 125, "end": 130}},
+    {"name": "shop.ping@t.traced/OK", "file": "gen/shop/tests.ts", "lines": {"start": 135, "end": 140}},
+    {"name": "shop.post@t.limited/OK", "file": "gen/shop/tests.ts", "lines": {"start": 145, "end": 150}}
   ]
 }

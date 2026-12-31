@@ -31,3 +31,34 @@ export function expectCase<K extends string>(classify: string, want: readonly K[
     throw new TestFailure(`${classify} の ${want.join(" か ")} を待ったが、${got} だった`);
   }
 }
+
+/** シームのテストで、中身が呼ばれた回数 got が want であることを確かめる。 */
+export function expectCalls(want: number, got: number): void {
+  if (got !== want) {
+    throw new TestFailure(`中身が ${want} 回呼ばれるのを待ったが、${got} 回だった`);
+  }
+}
+
+/** f が投げた値（f が返す Promise が拒否されたときは、その理由）。投げなければ undefined。 */
+export async function thrownBy(f: () => unknown): Promise<unknown> {
+  try {
+    await f();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+/** got が、受けた例外 fqn（クラス caught）でないことを確かめる。 */
+export function expectNotCaught(fqn: string, caught: abstract new (...args: never[]) => unknown, got: unknown): void {
+  if (got instanceof caught) {
+    throw new TestFailure(`受けた例外 ${fqn} が、そのまま投げられた`, { cause: got });
+  }
+}
+
+/** got が、undefined か、want の例外のどれかであることを確かめる。 */
+export function expectAmong(want: readonly (readonly [string, abstract new (...args: never[]) => unknown])[], got: unknown): void {
+  if (got !== undefined && !want.some(([, c]) => got instanceof c)) {
+    throw new TestFailure(`失敗しないか、${want.map(([fqn]) => fqn).join(" か ")} を待ったが、${String(got)} が投げられた`, { cause: got });
+  }
+}

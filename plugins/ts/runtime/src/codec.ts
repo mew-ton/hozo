@@ -10,6 +10,8 @@ export interface Codec<T> {
   readonly literal?: Literal;
   read(v: Json, path: string): T;
   write(v: T): string;
+  /** 型の零値: 単体テストの枠が、どんな値でもよい位置に渡す値（文字列は空、数は 0、列は空、省略可能な型は値なし）。 */
+  zero(): T;
 }
 
 export type Literal = string | number | boolean;
@@ -28,6 +30,7 @@ export const string: Codec<string> = {
     return v;
   },
   write: (v) => JSON.stringify(v),
+  zero: () => "",
 };
 
 export const boolean: Codec<boolean> = {
@@ -39,6 +42,7 @@ export const boolean: Codec<boolean> = {
     return v;
   },
   write: (v) => (v ? "true" : "false"),
+  zero: () => false,
 };
 
 /** 64 ビットの範囲の、整数の形の数を読む（-0 は 0）。 */
@@ -66,6 +70,7 @@ export const int: Codec<number> = {
     }
     return n.toString();
   },
+  zero: () => 0,
 };
 
 export const float: Codec<number> = {
@@ -83,6 +88,7 @@ export const float: Codec<number> = {
     }
     return JSON.stringify(v);
   },
+  zero: () => 0,
 };
 
 /** `unknown`: null でない JSON の値。中の数は、読んだ字のまま持ち、その字を書く。 */
@@ -111,6 +117,7 @@ export const unknown: Codec<Unknown> = {
     return v;
   },
   write: writeUnknown,
+  zero: () => "",
 };
 
 /** 省略可能な型 `T?`。値がないことを undefined で持つ。 */
@@ -120,6 +127,7 @@ export function optional<T>(of: Codec<T>): Codec<T | undefined> {
     optional: true,
     read: (v, path) => (v === null ? undefined : of.read(v, path)),
     write: (v) => (v === undefined ? "null" : of.write(v)),
+    zero: () => undefined,
   };
 }
 
@@ -137,6 +145,7 @@ export function array<T>(of: Codec<T>): Codec<T[]> {
       return (v as readonly Json[]).map((x, i) => of.read(x, `${path}[${i}]`));
     },
     write: (v) => "[" + v.map((x) => of.write(x)).join(",") + "]",
+    zero: () => [],
   };
 }
 
@@ -160,6 +169,7 @@ export function literal<const L extends Literal>(value: L): Codec<L> {
       return value;
     },
     write: () => text,
+    zero: () => value,
   };
 }
 
@@ -169,5 +179,6 @@ export function scalar<S extends B, B>(fqn: string, base: Codec<B>): ScalarCodec
     read: (v, path) => base.read(v, path) as S,
     write: (v) => base.write(v),
     of: (value) => value as S,
+    zero: () => base.zero() as S,
   };
 }

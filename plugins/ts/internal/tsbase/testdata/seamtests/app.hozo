@@ -1,0 +1,65 @@
+namespace net {
+  decorator fn get();
+}
+
+namespace trace {
+  export exception Busy;
+  export exception Late;
+  export exception Odd;
+  // 結果ごとの確かめ: prevents effects（中身を呼ばない）、keeps effects（中身を呼んでいる）、関係なし
+  decorator fn traced(): throws Busy prevents effects throws Late keeps effects throws Odd;
+
+  export exception Down(reason: string, note: string?, message: string);
+  exception Cut;
+  union Outage { Down; Cut; }
+  // 受けるケースの、扱いごとの確かめ
+  decorator fn quiet(): catches Down ignores;
+  decorator fn steady(): catches Outage recovers;
+  decorator fn renamed(error: any exception, into: any exception): catches error recovers throws into;
+  decorator fn stopped(error: any exception, then: any effect): catches error halts then;
+  decorator fn echoed(): catches Down recovers throws Down;
+  decorator fn muted(...errors: any exception): catches errors ignores;
+  decorator fn twin(a: any exception, b: any exception): catches Cut recovers throws a, b;
+}
+
+namespace desk {
+  export model Item { id: string; tags: string[]; note: string?; }
+  state lamp: single<string>;
+  effect fn light(color: string): effects lamp.put;
+
+  // 値を返す op: 引数と戻り値に、型の零値
+  @trace.traced
+  export fn open(item: Item): Item;
+  // 非同期の op
+  @trace.traced
+  @net.get
+  export fn sync(n: int): string;
+  // never を返す op のシームには、テストを作らない
+  @trace.traced
+  export fn shut(): never throws trace.Odd;
+
+  @trace.quiet
+  export fn ping(): throws trace.Down;
+  @trace.steady
+  export fn fetch(id: string): string throws trace.Down, trace.Cut;
+  @trace.renamed(trace.Down, trace.Late)
+  export fn load(id: string): string throws trace.Down;
+  @trace.stopped(trace.Cut, light)
+  export fn dial(): throws trace.Cut;
+  @trace.quiet
+  export fn idle();
+
+  exception Down;
+  @trace.echoed
+  export fn echo(): throws trace.Down;
+  @trace.muted(trace.Down, Down, trace.Down)
+  export fn hush(): throws trace.Down, Down;
+  // 二つのシームの受ける例外は、シームごと。同じ例外を二度渡しても、テストは一つ
+  @trace.quiet
+  @trace.twin(trace.Late, trace.Late)
+  export fn both(): throws trace.Down, trace.Cut;
+  // 引数の名前が同じ二つのデコレータ: 受ける例外は、そのデコレータの適用の引数だけから決める
+  @trace.renamed(trace.Down, trace.Late)
+  @trace.stopped(trace.Cut, light)
+  export fn pair(): throws trace.Down, trace.Cut;
+}

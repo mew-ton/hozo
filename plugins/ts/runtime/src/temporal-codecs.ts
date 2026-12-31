@@ -2,7 +2,7 @@ import { readInt64, type Codec } from "./codec.js";
 import { isDate, isDateTime, isTime } from "./dates.js";
 import { JsonError, unreadable, type Json } from "./tree.js";
 
-function stringCodec<T>(fqn: string, valid: (s: string) => boolean, make: (s: string) => T, text: (v: T) => string): Codec<T> {
+function stringCodec<T>(fqn: string, valid: (s: string) => boolean, make: (s: string) => T, text: (v: T) => string, zero: string): Codec<T> {
   return {
     fqn,
     read(v: Json, path: string) {
@@ -12,6 +12,7 @@ function stringCodec<T>(fqn: string, valid: (s: string) => boolean, make: (s: st
       return make(v);
     },
     write: (v) => JSON.stringify(text(v)),
+    zero: () => make(zero),
   };
 }
 
@@ -22,9 +23,9 @@ const zoned = (s: string) => {
 
 const nanos = 1_000_000_000n;
 
-export const datetime = stringCodec("datetime", isDateTime, zoned, (v) => v.toString({ timeZoneName: "never" }));
-export const date = stringCodec("date", isDate, (s) => globalThis.Temporal.PlainDate.from(s), (v) => v.toString());
-export const time = stringCodec("time", isTime, (s) => globalThis.Temporal.PlainTime.from(s), (v) => v.toString());
+export const datetime = stringCodec("datetime", isDateTime, zoned, (v) => v.toString({ timeZoneName: "never" }), "1970-01-01T00:00:00Z");
+export const date = stringCodec("date", isDate, (s) => globalThis.Temporal.PlainDate.from(s), (v) => v.toString(), "1970-01-01");
+export const time = stringCodec("time", isTime, (s) => globalThis.Temporal.PlainTime.from(s), (v) => v.toString(), "00:00:00");
 
 export const duration: Codec<globalThis.Temporal.Duration> = {
   fqn: "duration",
@@ -45,4 +46,5 @@ export const duration: Codec<globalThis.Temporal.Duration> = {
       BigInt(v.nanoseconds);
     return n.toString();
   },
+  zero: () => new globalThis.Temporal.Duration(),
 };

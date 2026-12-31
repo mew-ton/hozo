@@ -117,9 +117,85 @@ namespace hozo.tsbase {
      * `tests.ts` を出す出力は、同じディレクトリに、テストの対応表 `hozo-tests.ts.json` を出す（形のオーナーは
      * `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）。
      *
-     * - テスト一つは、`test(<名前>, … => {` から `});` まで。`name` はラベル、`lines` は、その本体（`{` の次の行から、`});` の前の行まで）。
+     * - テスト一つは、`test(<名前>, … => {` から `});` まで。`name` は、外の `describe` の名前から、`test` の名前までを `/` でつないだもの（ラベル）。
+     *   `lines` は、その本体（`{` の次の行から、`});` の前の行まで）。
      * - 並びは、`tests.ts` の行の順。
      */
     TS_REQ29;
+
+    /**
+     * デコレータのテストの枠。
+     *
+     * どのデコレータに、どのケースを求め、走らせて、何を確かめるかのオーナーは、契約 `language.contracts.Base.DecoratorTests`。対象が一つでもあれば、
+     * `tests.ts` に、ケースを受け取る口 `SeamCases` と、走らせる関数 `runSeams` を出す。
+     *
+     * ```ts
+     * // decorator fn limited(): throws LimitExceeded prevents effects;
+     * // @rate.limited
+     * // export fn login(input: LoginInput): LoginOk { … }
+     * export interface SeamCases {
+     *   "rate.limited": {
+     *     OK: () => Seams;
+     *     LimitExceeded: () => Seams;
+     *   };
+     * }
+     *
+     * export function runSeams(c: SeamCases): void {
+     *   describe("server.login@rate.limited", () => {
+     *     test("OK", async () => {
+     *       let calls = 0;
+     *       await c["rate.limited"].OK().loginRateLimited($server.LoginInput.zero(), () => {
+     *         calls++;
+     *         return $server.LoginOk.zero();
+     *       });
+     *       $rt.expectCalls(1, calls);
+     *     });
+     *     test("LimitExceeded", async () => {
+     *       let calls = 0;
+     *       await $rt.expectThrown("rate.LimitExceeded", $rate.LimitExceeded, () => c["rate.limited"].LimitExceeded().loginRateLimited($server.LoginInput.zero(), () => {
+     *         calls++;
+     *         return $server.LoginOk.zero();
+     *       }));
+     *       $rt.expectCalls(0, calls);
+     *     });
+     *   });
+     * }
+     * ```
+     *
+     * - **`SeamCases`** のキーは、対象のデコレータの FQN（`Seams` のメソッドの並びで、最初に出てくる順）。値は、結果（名前と並びは、契約の「結果」）を
+     *   キーに、その結果になる状態の、シームの実装を返す関数を持つ。走らせる関数は、テストごとに一度、呼ぶ。
+     * - **`runSeams`** は、`Seams` のメソッド（Decorators.TS_REQ23）ごとに、`describe` を一つ置く。名前は `<op の FQN>@<デコレータの FQN>`。
+     *   `never` を返す op のシームには、テストを作らない: 中身が正常に終われない。
+     * - **シームに渡すもの**: op の引数ごとに、その型の零値（型の定数の `zero()`。Types.TS_REQ7）と、フェイクの中身。フェイクの中身は、`calls` を
+     *   一つ増やし、op の戻り値の型の零値を返す（値を返さない op では、返さない。非同期の op では `async`）。シームの呼び出しは `await` する。
+     * - **確かめること**（契約の表）: 失敗が返らないことは、呼び出しが投げないこと。返った失敗が、その例外であることは `$rt.expectThrown`。
+     *   中身の呼ばれた回数は `$rt.expectCalls(<待つ回数>, calls)`。回数を見ない結果は、それを置かない。
+     *
+     * ### 受けるケース
+     *
+     * 受ける例外（契約 `Base.DecoratorTests` の「受けるケース」）が一つでもあるシームには、その `describe` の中の、結果ごとのテストの後ろに
+     * `describe("catches", …)` を置き、受ける例外ごとに、テストを一つ置く。
+     *
+     * ```ts
+     * describe("catches", () => {
+     *   test("Down", async () => {
+     *     let calls = 0;
+     *     const got = await $rt.thrownBy(() => c["trace.renamed"].OK().loadTraceRenamed($rt.string.zero(), () => {
+     *       calls++;
+     *       throw new $trace.Down();
+     *     }));
+     *     $rt.expectNotCaught("trace.Down", $trace.Down, got);
+     *     $rt.expectAmong([["trace.Late", $trace.Late]], got);
+     *     $rt.expectCalls(1, calls);
+     *   });
+     * });
+     * ```
+     *
+     * - フェイクの中身は、`calls` を一つ増やし、受ける例外を投げる。例外の引数は、その型の零値。
+     * - 失敗が返らないことを確かめる扱い（`ignores`、`throws` の例外のない `recovers`）は、シームの呼び出しを、そのまま `await` する。
+     *   ほかの扱いは、`$rt.thrownBy`（投げた値。投げなければ `undefined`）で受け、受けた例外でないことを `$rt.expectNotCaught`、`recovers` で
+     *   `throws` の例外のどれかであること（投げないことも許す）を `$rt.expectAmong` で確かめる。
+     */
+    TS_REQ30;
   }
 }

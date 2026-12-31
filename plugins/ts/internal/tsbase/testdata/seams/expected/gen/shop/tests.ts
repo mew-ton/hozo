@@ -2,7 +2,8 @@
 
 import { describe, test } from "vitest";
 import * as $rt from "@hozo/runtime";
-import type { Leaves } from "./ops.js";
+import * as $shop from "./types.js";
+import type { Leaves, Seams } from "./ops.js";
 
 export interface LeafCases {
   notify: {
@@ -76,6 +77,77 @@ export function runLeaves(leaves: Leaves, c: LeafCases): void {
       const k = c.far.OK;
       const got = leaves.far(...k.args);
       await k.check?.(got);
+    });
+  });
+}
+
+export interface SeamCases {
+  "t.limited": {
+    OK: () => Seams;
+  };
+  "t.traced": {
+    OK: () => Seams;
+  };
+}
+
+export function runSeams(c: SeamCases): void {
+  describe("shop.buy@t.limited", () => {
+    test("OK", async () => {
+      let calls = 0;
+      await c["t.limited"].OK().buyTLimited($rt.string.zero(), () => {
+        calls++;
+        return $shop.Item.zero();
+      });
+      $rt.expectCalls(1, calls);
+    });
+  });
+  describe("shop.notify@t.limited", () => {
+    test("OK", async () => {
+      let calls = 0;
+      await c["t.limited"].OK().notifyTLimited($shop.Item.zero(), () => {
+        calls++;
+      });
+      $rt.expectCalls(1, calls);
+    });
+  });
+  describe("shop.find@t.traced", () => {
+    test("OK", async () => {
+      let calls = 0;
+      await c["t.traced"].OK().findTTraced($rt.string.zero(), () => {
+        calls++;
+        return $shop.Item.zero();
+      });
+      $rt.expectCalls(1, calls);
+    });
+  });
+  describe("shop.find@t.limited", () => {
+    test("OK", async () => {
+      let calls = 0;
+      await c["t.limited"].OK().findTLimited($rt.string.zero(), () => {
+        calls++;
+        return $shop.Item.zero();
+      });
+      $rt.expectCalls(1, calls);
+    });
+  });
+  describe("shop.ping@t.traced", () => {
+    test("OK", async () => {
+      let calls = 0;
+      await c["t.traced"].OK().pingTTraced(async () => {
+        calls++;
+        return $rt.string.zero();
+      });
+      $rt.expectCalls(1, calls);
+    });
+  });
+  describe("shop.post@t.limited", () => {
+    test("OK", async () => {
+      let calls = 0;
+      await c["t.limited"].OK().postTLimited($rt.string.zero(), $rt.string.zero(), () => {
+        calls++;
+        return $rt.string.zero();
+      });
+      $rt.expectCalls(1, calls);
     });
   });
 }

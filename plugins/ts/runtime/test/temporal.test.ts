@@ -19,3 +19,10 @@ test("対象がブラウザの日時は、Temporal の型で読み書きする",
   assert.equal(write($rt.temporal.duration, parse($rt.temporal.duration, "90000000001")), "90000000001");
   assert.throws(() => write($rt.temporal.duration, $rt.Temporal.Duration.from({ days: 1 })), $rt.JsonError);
 });
+
+test("Temporal の型の零値", () => {
+  assert.equal($rt.temporal.datetime.zero().toString({ timeZoneName: "never" }), "1970-01-01T00:00:00+00:00");
+  assert.equal($rt.temporal.date.zero().toString(), "1970-01-01");
+  assert.equal($rt.temporal.time.zero().toString(), "00:00:00");
+  assert.equal($rt.temporal.duration.zero().toString(), "PT0S");
+});

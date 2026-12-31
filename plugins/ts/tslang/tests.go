@@ -3,11 +3,13 @@ package tslang
 // TestsFile は、出力 (U, N) の単体テストの枠のファイルの名前（TS_REQ26）。
 const TestsFile = "tests.ts"
 
-// 単体テストの枠の名前（TS_REQ26〜28）。
+// 単体テストの枠の名前（TS_REQ26〜28、TS_REQ30）。
 const (
 	TestOption     = "test"
 	LeafCasesIface = "LeafCases"
 	RunLeavesFunc  = "runLeaves"
+	SeamCasesIface = "SeamCases"
+	RunSeamsFunc   = "runSeams"
 )
 
 // TestRunners は、オプション test に書ける値（TS_REQ26）。最初が、書かないときの値。
