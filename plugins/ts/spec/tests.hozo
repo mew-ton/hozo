@@ -54,7 +54,7 @@ namespace hozo.tsbase {
      *     });
      *     test("InvalidCredentials", async () => {
      *       const k = c.checkPassword.InvalidCredentials;
-     *       const got = await $rt.expectThrown("type.InvalidCredentials", $server.InvalidCredentials, () => leaves.checkPassword(...k.args));
+     *       const got = await $rt.expectThrown("server.InvalidCredentials", $server.InvalidCredentials, () => leaves.checkPassword(...k.args));
      *       await k.check?.(got);
      *     });
      *   });
