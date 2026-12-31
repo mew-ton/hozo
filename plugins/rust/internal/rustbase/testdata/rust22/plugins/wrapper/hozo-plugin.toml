@@ -2,7 +2,7 @@
 # 基底 rust の単体テストが読むのは View.config.seams と View.config.transpilers だけで、このプラグインは起動しない（wasm のファイルは、置いていない）。
 name     = "wrapper"
 wasm     = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 
 [[transpiler]]
 name     = "rust-wrap"

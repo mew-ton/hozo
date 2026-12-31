@@ -399,11 +399,15 @@ impl DirectUse {
     }
 }
 
-/// Head は op 一つの頭（節と、付けたデコレータ）から求めたもの
+/// Head は op 一つの頭（節と、付けたデコレータ）から求めたもの。呼び出しの頭は、op の本体の、層を持つ呼び出し一つから求めたもの
+/// （`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn` の検査」の読み替え）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Head {
+    /// 呼び出しの頭は、呼び出し先の op で、`own` を `Call.seen` に置き換えたもの
     pub unit: hozo_ir::generated::Op,
-    /// op の名前空間
+    /// 呼び出しの頭の、呼び出しを書いた op の名前。op の頭は、持たない
+    pub caller: Option<String>,
+    /// op の名前空間。呼び出しの頭は、呼び出しを書いた op の名前空間
     pub namespace: String,
     /// 本体か `calls` の節が、代わりの名前（`language.IRSpec.Missing`）を呼ぶか。その op の、算出した分（`Op.inferred`）と、
     /// デコレータを当てる前の型（`Op.own`）は、欠けている
@@ -414,7 +418,7 @@ pub struct Head {
     pub direct: Vec<DirectUse>,
     /// `reads` の節の状態（書いた順）。read は、その宛先（宛先のない read は、持たない）
     pub reads: Vec<String>,
-    /// 付けた順
+    /// 付けた順。呼び出しの頭は、呼び出しの層
     pub applied: Vec<Applied>,
 }
 
@@ -422,6 +426,7 @@ impl hozo_runtime::Json for Head {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "unit", &self.unit)?;
+        hozo_runtime::json::write_optional(&mut m, "caller", &self.caller)?;
         hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
         hozo_runtime::json::write_field(&mut m, "partial", &self.partial)?;
         hozo_runtime::json::write_field(&mut m, "inferring", &self.inferring)?;
@@ -447,26 +452,29 @@ impl hozo_runtime::json::Object for Head {
         let mut f4 = None;
         let mut f5 = None;
         let mut f6 = None;
+        let mut f7 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "unit" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "namespace" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "partial" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "inferring" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "direct" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "reads" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "applied" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "caller" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "namespace" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "partial" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "inferring" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "direct" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "reads" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "applied" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             unit: hozo_runtime::json::required(f0, "unit")?,
-            namespace: hozo_runtime::json::required(f1, "namespace")?,
-            partial: hozo_runtime::json::required(f2, "partial")?,
-            inferring: hozo_runtime::json::required(f3, "inferring")?,
-            direct: hozo_runtime::json::required(f4, "direct")?,
-            reads: hozo_runtime::json::required(f5, "reads")?,
-            applied: hozo_runtime::json::required(f6, "applied")?,
+            caller: f1,
+            namespace: hozo_runtime::json::required(f2, "namespace")?,
+            partial: hozo_runtime::json::required(f3, "partial")?,
+            inferring: hozo_runtime::json::required(f4, "inferring")?,
+            direct: hozo_runtime::json::required(f5, "direct")?,
+            reads: hozo_runtime::json::required(f6, "reads")?,
+            applied: hozo_runtime::json::required(f7, "applied")?,
         })
     }
 }
@@ -476,6 +484,7 @@ impl hozo_runtime::Validate for Head {}
 /// Head の下書き。値を入れてから、Head::build で仕上げる。
 pub struct HeadDraft {
     pub unit: hozo_ir::generated::Op,
+    pub caller: Option<String>,
     pub namespace: String,
     pub partial: bool,
     pub inferring: bool,
@@ -489,6 +498,7 @@ impl Head {
     pub fn build(draft: HeadDraft) -> Result<Head, hozo_runtime::ValidationError> {
         let value = Head {
             unit: draft.unit,
+            caller: draft.caller,
             namespace: draft.namespace,
             partial: draft.partial,
             inferring: draft.inferring,

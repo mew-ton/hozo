@@ -2,7 +2,7 @@
 # a.wrap は、解釈する
 name     = "goplug"
 wasm     = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 
 [[transpiler]]
 name        = "goplug"

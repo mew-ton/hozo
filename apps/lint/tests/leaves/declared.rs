@@ -19,6 +19,19 @@ pub(super) const SIGNED: &[&str] = &[
     "validValueWrap",
 ];
 
+/// 段 `signed` の、呼び出しの頭一つの判定。
+pub(super) const CALLED: &[&str] = &[
+    "validCarriedEffects",
+    "validCarriedReads",
+    "validIgnores",
+    "validRecovery",
+    "validCatches",
+    "validSingleCatch",
+    "validDecoratorReach",
+    "validNeverWrap",
+    "validValueWrap",
+];
+
 /// 段 `wired` の、op 一つの判定。
 pub(super) const WIRED_OP: &[&str] = &[
     "validReturns",
@@ -193,18 +206,27 @@ impl SignedCases for Cases {
             program: program(concat!(
                 "namespace a {\n",
                 "  model M { id: string; }\n",
+                "  decorator fn wrap();\n",
                 "  fn f();\n",
-                "  fn g();\n",
+                "  fn g() {\n",
+                "    f();\n",
+                "    @wrap f();\n",
+                "  }\n",
+                "  fn h();\n",
                 "}\n",
             )),
             then: then(move |got: &Got<Vec<LintError>>| {
-                assert_eq!(answered(value(got)), [SIGNED, SIGNED].concat());
+                let want = [SIGNED, SIGNED, CALLED, SIGNED].concat();
+                assert_eq!(answered(value(got)), want);
                 let asked = told.valid_ignores.calls();
-                let units: Vec<&str> = asked
+                let units: Vec<String> = asked
                     .iter()
-                    .map(|(head,)| head.unit.name.as_str())
+                    .map(|(head,)| format!("{}<{:?}", head.unit.name, head.caller))
                     .collect();
-                assert_eq!(units, ["a.f", "a.g"]);
+                assert_eq!(
+                    units,
+                    ["a.f<None", "a.g<None", "a.f<Some(\"a.g\")", "a.h<None"]
+                );
             }),
         }
     }

@@ -1,6 +1,6 @@
 name     = "lean"
 wasm     = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 
 vocabulary = ["spec/lean.hozo"]
 

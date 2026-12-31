@@ -1,0 +1,11 @@
+// READS_REQ1: 呼び出しに付けた decorator fn も、同じ。層が運ぶ reads の状態が、呼ぶ op の名前空間のものでない
+namespace a {
+  state own: list<string>;
+  decorator fn fromOwn(): reads own;
+  export fn work();
+}
+namespace b {
+  fn f() {
+    @a.fromOwn a.work();               // ERROR: READS_REQ1
+  }
+}

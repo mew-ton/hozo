@@ -1,0 +1,12 @@
+// DEC_REQ21: 呼び出しに付けた decorator fn も、同じ。値を返さない op の呼び出しになら、付く
+namespace a {
+  fn record();
+  decorator fn after(next: fn) {
+    next();
+    record();
+  }
+  fn work();
+  fn f() {
+    @after work();
+  }
+}

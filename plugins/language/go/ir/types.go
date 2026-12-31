@@ -1408,7 +1408,10 @@ type Call struct {
 	Bound []BoundPosition `json:"bound"`
 	// 呼び出しの前に付けたデコレータの適用（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
-	Span       Span          `json:"span"`
+	// 層（`Decorator.fn` が真の適用）を持つ、op の本体の、op の呼び出しだけが持つ: 呼ぶ op の名前空間から見た、呼び出し先の op の型。
+	// 層が見るのは、この型（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn`」の `Sc`）
+	Seen *Signature `json:"seen,omitempty"`
+	Span Span       `json:"span"`
 }
 
 // CallArg は呼び出しの引数（plugins/language/spec/ir-spec.hozo「配線」の Call の args）

@@ -271,3 +271,45 @@ pub(super) const STATED_EFFECT: &[&str] = &[
     "validRowForm",
     "validEffectThrowsOnce",
 ];
+
+impl CallHeadsCases for Cases {
+    fn ok(&self) -> CallHeadsCase {
+        const CONTENT: &str = concat!(
+            "namespace a {\n",
+            "  exception E;\n",
+            "  exception F;\n",
+            "  decorator fn quiet(): catches E ignores;\n",
+            "  decorator noted for op, call;\n",
+            "  @quiet\n",
+            "  export fn leaf(): throws E, F;\n",
+            "}\n",
+            "namespace b {\n",
+            "  decorator fn calm(): catches a.F recovers;\n",
+            "  fn f() {\n",
+            "    a.leaf();\n",
+            "    @a.noted @calm a.leaf();\n",
+            "  }\n",
+            "}\n",
+        );
+        let program = program(CONTENT);
+        CallHeadsCase {
+            unit: op(&program, "b.f"),
+            found: Lint.cycles(&program).expect("cycles"),
+            program,
+            then: then(|got: &Got<Vec<Head>>| {
+                let heads = value(got);
+                assert_eq!(heads.len(), 1, "{heads:?}");
+                let called = &heads[0];
+                assert_eq!(called.unit.name, "a.leaf");
+                assert_eq!(called.unit.own.exceptions, ["a.F"]);
+                assert_eq!(called.caller.as_deref(), Some("b.f"));
+                assert_eq!(called.namespace, "b");
+                assert!(!called.partial && !called.inferring);
+                assert!(called.direct.is_empty() && called.reads.is_empty());
+                assert_eq!(called.applied.len(), 1, "{:?}", called.applied);
+                assert_eq!(called.applied[0].decorator, "b.calm");
+                assert_eq!(called.applied[0].span.start, head(CONTENT, "@calm"));
+            }),
+        }
+    }
+}

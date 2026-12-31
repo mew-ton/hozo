@@ -342,6 +342,21 @@ pub struct OpHeadCase {
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Head, hozo_runtime::Error>)>>,
 }
 
+/// CallHeadsCases は、op hozo.lint.callHeads の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait CallHeadsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> CallHeadsCase;
+}
+
+/// CallHeadsCase は、op hozo.lint.callHeads の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct CallHeadsCase {
+    pub program: hozo_ir::generated::Program,
+    pub unit: hozo_ir::generated::Op,
+    pub found: Vec<crate::generated::Cycle>,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Head>, hozo_runtime::Error>)>>,
+}
+
 /// ValidCarriedEffectsCases は、op hozo.lint.validCarriedEffects の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidCarriedEffectsCases {
     /// ok は、正常に終わるケース。
@@ -1066,6 +1081,7 @@ pub trait LeafCases {
     fn valid_bind_shape(&self) -> &dyn ValidBindShapeCases;
     fn stated(&self) -> &dyn StatedCases;
     fn op_head(&self) -> &dyn OpHeadCases;
+    fn call_heads(&self) -> &dyn CallHeadsCases;
     fn valid_carried_effects(&self) -> &dyn ValidCarriedEffectsCases;
     fn valid_carried_reads(&self) -> &dyn ValidCarriedReadsCases;
     fn valid_effect_operations(&self) -> &dyn ValidEffectOperationsCases;
@@ -1367,6 +1383,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.opHead/OK", || {
         let k = c.op_head().ok();
         let got = leaves.op_head(&k.program, &k.unit, &k.found);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.lint.callHeads/OK", || {
+        let k = c.call_heads().ok();
+        let got = leaves.call_heads(&k.program, &k.unit, &k.found);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

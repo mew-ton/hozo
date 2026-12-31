@@ -1,0 +1,12 @@
+// DEC_REQ29: 呼び出しに付けた decorator fn も、同じ。一つの呼び出しの層のうち、同じ例外を catches で受けるものが、二つ以上ある（warning）
+namespace a {
+  exception E;
+  decorator fn recoverE(): catches E recovers;
+  decorator fn ignoreE(): catches E ignores;
+  fn leaf(): throws E;
+  fn wiring() {
+    @ignoreE
+    @recoverE                          // WARN: DEC_REQ29
+    leaf();
+  }
+}

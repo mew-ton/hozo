@@ -1,0 +1,16 @@
+// DEC_REQ23: 呼び出しに付けた decorator fn も、同じ。値を返さない op の呼び出しになら、付く
+namespace a {
+  exception Failed;
+  fn note();
+  decorator fn quiet(next: fn) {
+    try {
+      next();
+    } catch (e) {
+      note();
+    }
+  }
+  fn save(): throws Failed;
+  fn f() {
+    @quiet save();
+  }
+}

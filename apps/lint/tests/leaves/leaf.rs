@@ -88,6 +88,9 @@ impl LeafCases for Cases {
     fn op_head(&self) -> &dyn OpHeadCases {
         self
     }
+    fn call_heads(&self) -> &dyn CallHeadsCases {
+        self
+    }
     fn valid_carried_effects(&self) -> &dyn ValidCarriedEffectsCases {
         self
     }

@@ -1,0 +1,32 @@
+// DEC_REQ14: 呼び出しに付けた decorator fn も、同じ。catches の例外を、呼び出し先が投げない（warning）。同じ呼び出しの、ほかの層が足した例外は、数えない
+namespace a {
+  exception E;
+  export exception F;
+  decorator fn recoverE(): catches E recovers;
+  decorator fn requiresAuth(): throws E;
+  decorator fn door(): outer throws F;
+  fn leaf();
+  @door                                // WARN: CFG_REQ19
+  export fn guarded();
+  fn wiring() {
+    @recoverE leaf();                  // WARN: DEC_REQ14
+    @recoverE                          // WARN: DEC_REQ14
+    @requiresAuth
+    leaf();
+  }
+  // 代わりの名前を呼ぶ op の呼び出しは、型が欠けているので、見ない
+  fn unsure() {
+    nope();                            // ERROR: RES_REQ1
+  }
+  fn near() {
+    @recoverE unsure();
+  }
+}
+namespace b {
+  // 呼び出しに付けた層は、呼ぶ op の名前空間から見た、呼び出し先の型を見る: 別の名前空間から呼ぶと、呼び出し先のデコレータの
+  // outer throws の例外も、投げる
+  decorator fn recoverF(): catches a.F recovers;
+  fn wiring() {
+    @recoverF a.guarded();
+  }
+}

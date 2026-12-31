@@ -1,7 +1,7 @@
 # TypeScript のアドオン playwright のマニフェスト
 name     = "playwright"
 wasm     = "plugin.wasm"
-protocol = "0.47"
+protocol = "0.48"
 
 [[transpiler]]
 name     = "playwright"

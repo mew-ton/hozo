@@ -1,5 +1,6 @@
 //! 段 `signed`: op 一つの頭を単位に、材料を求めて、節と、付けたデコレータが運ぶものを確かめる。
 
+mod called;
 mod home;
 
 use std::collections::HashSet;
@@ -16,6 +17,8 @@ use crate::generated::{
 };
 use crate::{error, find, walk};
 
+pub(crate) use called::call_heads;
+use called::{holder, site};
 use home::*;
 
 /// 読む側の op ごとに、材料を求めて、判定を呼ぶ。
@@ -42,6 +45,17 @@ pub(crate) fn signed(calls: &dyn SignedCalls, program: &Program) -> Result<Vec<L
         errors.extend(calls.valid_decorator_reach(&head)?);
         errors.extend(calls.valid_never_wrap(&head)?);
         errors.extend(calls.valid_value_wrap(&head)?);
+        for head in calls.call_heads(program, unit, &cycles)? {
+            errors.extend(calls.valid_carried_effects(&head)?);
+            errors.extend(calls.valid_carried_reads(&head)?);
+            errors.extend(calls.valid_ignores(&head)?);
+            errors.extend(calls.valid_recovery(&head)?);
+            errors.extend(calls.valid_catches(&head)?);
+            errors.extend(calls.valid_single_catch(&head)?);
+            errors.extend(calls.valid_decorator_reach(&head)?);
+            errors.extend(calls.valid_never_wrap(&head)?);
+            errors.extend(calls.valid_value_wrap(&head)?);
+        }
     }
     Ok(errors)
 }
@@ -77,6 +91,7 @@ pub(crate) fn head(program: &Program, unit: &Op, found: &[Cycle]) -> Head {
     });
     Head {
         unit: unit.clone(),
+        caller: None,
         partial,
         inferring: wired && !partial && !cyclic,
         direct: direct.collect(),
@@ -88,14 +103,14 @@ pub(crate) fn head(program: &Program, unit: &Op, found: &[Cycle]) -> Head {
 
 /// STATE_REQ2。位置は、その適用。
 pub(crate) fn foreign_effects(head: &Head) -> Vec<LintError> {
-    let unit = &head.unit.name;
+    let (site, holder) = (site(head), holder(head));
     let mut errors = Vec::new();
     let mut seen = HashSet::new();
     for applied in &head.applied {
         for effect in &applied.effects {
             if seen.insert(&effect.text) && effect.namespace != head.namespace {
                 let message = format!(
-                    "{} は、op {unit} に、効果 {} を運ぶが、{unit} は、名前空間 {} の持ち主でない",
+                    "{} は、{site} に、効果 {} を運ぶが、{holder} は、名前空間 {} の持ち主でない",
                     applied.text, effect.text, effect.namespace
                 );
                 errors.push(error(Rule::StateReq2, &applied.span, message));
@@ -104,7 +119,7 @@ pub(crate) fn foreign_effects(head: &Head) -> Vec<LintError> {
         let foreign = |effect: &&Owned| effect.namespace != head.namespace;
         for effect in applied.halts.iter().filter(foreign) {
             let message = format!(
-                "{} は、効果 {} を起こすが、{unit} は、名前空間 {} の持ち主でない",
+                "{} は、効果 {} を起こすが、{holder} は、名前空間 {} の持ち主でない",
                 applied.text, effect.text, effect.namespace
             );
             errors.push(error(Rule::StateReq2, &applied.span, message));
@@ -121,8 +136,11 @@ pub(crate) fn foreign_reads(head: &Head) -> Vec<LintError> {
         for read in &applied.reads {
             if seen.insert(&read.text) && read.namespace != head.namespace {
                 let message = format!(
-                    "{} は、op {} に、別の名前空間の {} を、reads として運ぶ（デコレータの処理が読めるのは、付けた op の名前空間の状態だけ）",
-                    applied.text, head.unit.name, read.text
+                    "{} は、{} に、別の名前空間の {} を、reads として運ぶ（デコレータの処理が読めるのは、{} の名前空間の状態だけ）",
+                    applied.text,
+                    site(head),
+                    read.text,
+                    holder(head)
                 );
                 errors.push(error(Rule::ReadsReq1, &applied.span, message));
             }
@@ -249,8 +267,10 @@ pub(crate) fn ignoring(head: &Head) -> Vec<LintError> {
         |applied| valued && applied.ignoring,
         |applied| {
             format!(
-                "{} は、ignores を持つので、値を返す op {} には、付けられない",
-                applied.text, head.unit.name
+                "{} は、ignores を持つので、{} には、付けられない（{} は、値を返す）",
+                applied.text,
+                site(head),
+                head.unit.name
             )
         },
     )
@@ -275,7 +295,7 @@ pub(crate) fn unknown_recovery(head: &Head) -> Vec<LintError> {
             each.exception,
             each.exception,
             lost.join("、"),
-            unit.name
+            site(head)
         );
         errors.push(error(Rule::DecReq5, &applied.span, message));
     }
@@ -295,7 +315,7 @@ pub(crate) fn unthrown(head: &Head) -> Vec<LintError> {
             let message = format!(
                 "{} は {name} を吸収するが、{} は、デコレータを当てる前に {name} を投げない",
                 applied.text,
-                unit.name,
+                site(head),
                 name = each.exception
             );
             error(Rule::DecReq14, &applied.span, message)
@@ -317,7 +337,7 @@ pub(crate) fn caught_again(head: &Head) -> Vec<LintError> {
                 "{} は {} を受けるが、{} に付けた、前のデコレータも、同じ例外を受ける（デコレータは、どれも、元の関数だけを見る）",
                 applied.text,
                 again.join("、"),
-                head.unit.name
+                site(head)
             );
             errors.push(error(Rule::DecReq29, &applied.span, message));
         }
@@ -334,10 +354,10 @@ pub(crate) fn unreachable_bodies(head: &Head) -> Vec<LintError> {
         |applied| !applied.unreachable.is_empty(),
         |applied| {
             format!(
-                "デコレータ {} の本体は、名前空間 {} の配線からは、呼べないものに触れているので、op {} には、付けられない: {}",
+                "デコレータ {} の本体は、名前空間 {} の配線からは、呼べないものに触れているので、{} には、付けられない: {}",
                 applied.decorator,
                 head.namespace,
-                head.unit.name,
+                site(head),
                 applied.unreachable.join("、")
             )
         },
@@ -353,8 +373,10 @@ pub(crate) fn wrapped_never(head: &Head) -> Vec<LintError> {
         |applied| never && applied.trailing,
         |applied| {
             format!(
-                "デコレータ {} の本体は、包んだ関数の呼び出しの後ろに、文を持つので、never を返す op {} には、付けられない（後ろの文が、評価されない）",
-                applied.decorator, head.unit.name
+                "デコレータ {} の本体は、包んだ関数の呼び出しの後ろに、文を持つので、{} には、付けられない（{} は、never を返すので、後ろの文が、評価されない）",
+                applied.decorator,
+                site(head),
+                head.unit.name
             )
         },
     )
@@ -369,8 +391,10 @@ pub(crate) fn wrapped_value(head: &Head) -> Vec<LintError> {
         |applied| valued && applied.quiet,
         |applied| {
             format!(
-                "デコレータ {} の本体は、包んだ関数の呼び出しの例外を受けて、投げずに終わる道を持つので、値を返す op {} には、付けられない（受けた後に、返す値がない）",
-                applied.decorator, head.unit.name
+                "デコレータ {} の本体は、包んだ関数の呼び出しの例外を受けて、投げずに終わる道を持つので、{} には、付けられない（{} は、値を返すが、受けた後に、返す値がない）",
+                applied.decorator,
+                site(head),
+                head.unit.name
             )
         },
     )
