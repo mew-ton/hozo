@@ -1,0 +1,27 @@
+{
+  "tests": [
+    {"name": "server.latest/OK", "file": "gen/server/tests.ts", "lines": {"start": 50, "end": 52}},
+    {"name": "server.checkPassword/OK", "file": "gen/server/tests.ts", "lines": {"start": 57, "end": 59}},
+    {"name": "server.checkPassword/InvalidCredentials", "file": "gen/server/tests.ts", "lines": {"start": 62, "end": 64}},
+    {"name": "server.newSession/OK", "file": "gen/server/tests.ts", "lines": {"start": 69, "end": 71}},
+    {"name": "server.pick/OK", "file": "gen/server/tests.ts", "lines": {"start": 76, "end": 79}},
+    {"name": "server.pick/AuthBusy", "file": "gen/server/tests.ts", "lines": {"start": 82, "end": 84}},
+    {"name": "server.pick/RateBusy", "file": "gen/server/tests.ts", "lines": {"start": 87, "end": 89}},
+    {"name": "server.fail/OK", "file": "gen/server/tests.ts", "lines": {"start": 94, "end": 96}},
+    {"name": "server.fail/ServerOK", "file": "gen/server/tests.ts", "lines": {"start": 99, "end": 101}},
+    {"name": "server.best/OK", "file": "gen/server/tests.ts", "lines": {"start": 106, "end": 109}},
+    {"name": "server.best/AuthBusy", "file": "gen/server/tests.ts", "lines": {"start": 112, "end": 114}},
+    {"name": "server.best/RateBusy", "file": "gen/server/tests.ts", "lines": {"start": 117, "end": 119}},
+    {"name": "server.fetch/OK", "file": "gen/server/tests.ts", "lines": {"start": 124, "end": 126}},
+    {"name": "server.fetch/Busy", "file": "gen/server/tests.ts", "lines": {"start": 129, "end": 131}},
+    {"name": "server.priceOf/OK", "file": "gen/server/tests.ts", "lines": {"start": 136, "end": 138}},
+    {"name": "server.total/OK", "file": "gen/server/tests.ts", "lines": {"start": 143, "end": 145}},
+    {"name": "server.Size/Big", "file": "gen/server/tests.ts", "lines": {"start": 158, "end": 158}},
+    {"name": "server.Size/Small", "file": "gen/server/tests.ts", "lines": {"start": 161, "end": 161}},
+    {"name": "server.Known/New", "file": "gen/server/tests.ts", "lines": {"start": 174, "end": 174}},
+    {"name": "server.Known/Kept", "file": "gen/server/tests.ts", "lines": {"start": 177, "end": 177}},
+    {"name": "server.Known/Gone", "file": "gen/server/tests.ts", "lines": {"start": 180, "end": 180}},
+    {"name": "server.Freshness/Fresh", "file": "gen/server/tests.ts", "lines": {"start": 193, "end": 193}},
+    {"name": "server.Freshness/Stale", "file": "gen/server/tests.ts", "lines": {"start": 196, "end": 196}}
+  ]
+}

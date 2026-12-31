@@ -1,0 +1,13 @@
+{
+  "tests": [
+    {"name": "pay.latest/OK", "file": "gen/tests.ts", "lines": {"start": 20, "end": 22}},
+    {"name": "pay.record/OK", "file": "gen/tests.ts", "lines": {"start": 27, "end": 29}},
+    {"name": "pay.Standing/Pending", "file": "gen/tests.ts", "lines": {"start": 43, "end": 43}},
+    {"name": "pay.Standing/Held", "file": "gen/tests.ts", "lines": {"start": 46, "end": 46}},
+    {"name": "pay.Standing/Settled", "file": "gen/tests.ts", "lines": {"start": 49, "end": 49}},
+    {"name": "pay.Size/Big", "file": "gen/tests.ts", "lines": {"start": 62, "end": 62}},
+    {"name": "pay.Size/Small", "file": "gen/tests.ts", "lines": {"start": 65, "end": 65}},
+    {"name": "pay.Fresh/Yes", "file": "gen/tests.ts", "lines": {"start": 78, "end": 78}},
+    {"name": "pay.Fresh/No", "file": "gen/tests.ts", "lines": {"start": 81, "end": 81}}
+  ]
+}

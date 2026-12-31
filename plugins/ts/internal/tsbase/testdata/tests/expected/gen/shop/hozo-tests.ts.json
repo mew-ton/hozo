@@ -1,0 +1,6 @@
+{
+  "tests": [
+    {"name": "shop.WarrantyKind/Standard", "file": "gen/shop/tests.ts", "lines": {"start": 15, "end": 15}},
+    {"name": "shop.WarrantyKind/Yamada", "file": "gen/shop/tests.ts", "lines": {"start": 18, "end": 18}}
+  ]
+}

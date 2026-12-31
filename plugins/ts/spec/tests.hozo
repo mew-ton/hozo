@@ -1,0 +1,125 @@
+// ts が出す、単体テストの枠。名前空間 hozo.tsbase の、段「テスト」（ファイルの分け方は ts.hozo の頭のコメント）。
+
+namespace hozo.tsbase {
+  /** 要求: 単体テストの枠 */
+  classify Tests of never {
+    /**
+     * テストのファイルと、テストの道具。
+     *
+     * どの関数に、どのケースを求め、走らせて、何を確かめるかのオーナーは、契約 `language.contracts.Base.UnitTests`。この節と
+     * Tests.TS_REQ27、TS_REQ28 が決めるのは、TypeScript での形。
+     *
+     * 人が書くのは、ケースと、それを走らせる関数を呼ぶ一行のテストのファイル:
+     *
+     * ```ts
+     * // test/leaves.test.ts
+     * import { runLeaves } from "../gen/server/tests.js";
+     * runLeaves(leaves, cases);
+     * ```
+     *
+     * - 口と、走らせる関数は、`<Dir(U, N)>/tests.ts` に置く。対象（契約 `Base.UnitTests` の「対象」）が一つもなければ、出さない。
+     *   アプリのコード（`types.ts`、`ops.ts`）は、`tests.ts` を `import` しない: テストの道具は、テストのときだけ読まれる。
+     * - **テストの道具**は、オプション `test`（設定 `[options.ts]` と `[emit.options.ts]`）で選ぶ。値は、道具のモジュールの名前
+     *   `"vitest"`（書かなければ、これ）、`"node:test"`、`"bun:test"` のどれか。`tests.ts` は、そのモジュールから `describe` と `test` を
+     *   `import` する。どれも、同じ形で呼べるので、選んだ道具で、`tests.ts` の、ほかの行は変わらない。
+     * - **ラベル**（契約 `Base.UnitTests`）は、`describe` を、op か分類の FQN で、`test` を、結果かケースの名前で、二段に重ねて作る。
+     * - 確かめることの失敗は、ランタイムの `$rt.TestFailure` を投げる（どの道具も、投げた値を、テストの失敗にする）。
+     * - **名前**: `tests.ts` は、N の宣言を、N の FQN から作った名前（Output.TS_REQ2 の、別の名前空間 M の名前と同じ形。`server` は
+     *   `$server`）で引く。
+     */
+    TS_REQ26;
+
+    /**
+     * 葉の op と calls の op のテストの枠。
+     *
+     * ```ts
+     * // fn checkPassword(user: User, password: Password): throws InvalidCredentials;
+     * // fn newSession(user: User): Session;
+     * export interface LeafCases {
+     *   checkPassword: {
+     *     OK: $rt.Case<Leaves["checkPassword"]>;
+     *     InvalidCredentials: $rt.Case<Leaves["checkPassword"], $server.InvalidCredentials>;
+     *   };
+     *   newSession: {
+     *     OK: $rt.Case<Leaves["newSession"]>;
+     *   };
+     * }
+     *
+     * export function runLeaves(leaves: Leaves, c: LeafCases): void {
+     *   describe("server.checkPassword", () => {
+     *     test("OK", async () => {
+     *       const k = c.checkPassword.OK;
+     *       const got = leaves.checkPassword(...k.args);
+     *       await k.check?.(got);
+     *     });
+     *     test("InvalidCredentials", async () => {
+     *       const k = c.checkPassword.InvalidCredentials;
+     *       const got = await $rt.expectThrown("server.InvalidCredentials", $server.InvalidCredentials, () => leaves.checkPassword(...k.args));
+     *       await k.check?.(got);
+     *     });
+     *   });
+     *   describe("server.newSession", () => {
+     *     test("OK", async () => {
+     *       const k = c.newSession.OK;
+     *       const got = leaves.newSession(...k.args);
+     *       await k.check?.(got);
+     *     });
+     *   });
+     * }
+     * ```
+     *
+     * - **`LeafCases`** のキーは、対象の op（契約 `Base.UnitTests` の「葉の op」と「calls の op」。`Leaves` の並び）。値は、結果（名前と並びは、
+     *   契約の「結果の名前」）をキーに、ケース一つを持つ。
+     * - **ケース一つ**は `$rt.Case<Leaves["<op>"], T>`: `args` に、`Leaves` のメソッドに渡す引数の並び（calls の op では、最初が、呼ぶ相手の口）、
+     *   `check` に、不足アサーション（なくてよい）。`T` は、`check` が受け取る値: 正常は、op の戻り値（`Promise` を外したもの。書かなければ、これ）、
+     *   例外は、その例外の型。
+     * - **`runLeaves`** の引数は、`leaves`（`Leaves`）と `c`（`LeafCases`）。戻り値の検証に、述語で決まる分類を使う op があれば、三つ目に、
+     *   その分類の FQN（辞書順）をキーに、述語（`<C>Cases`）を持つオブジェクト `predicates`。
+     * - **走らせる関数は、`leaves` のメソッドを、直に呼ぶ**（`args` を広げて）。非同期の op（Ops.TS_REQ11）は、呼び出しを `await` する。
+     * - **確かめること**（契約 `Base.UnitTests` の「葉の op」）: 正常は、呼び出しが投げないこと。例外は `$rt.expectThrown`（例外の FQN、
+     *   例外のクラス、呼ぶ関数）で、投げた値が、その例外のクラスのインスタンスであること。絞り込んだ戻り値は、正常のケースで、
+     *   `$rt.expectCase(<分類の FQN>, [<型が言うケース>…], <判定の関数>(predicates["<分類の FQN>"], got))`。
+     */
+    TS_REQ27;
+
+    /**
+     * 分類の判定のテストの枠。
+     *
+     * N が宣言した、述語で決まる値の分類と op の分類（Classify.TS_REQ19）C ごとに、宣言の順に、例を受け取る口と、走らせる関数を出す。
+     *
+     * ```ts
+     * export interface WarrantyKindExamples {
+     *   Standard: $shop.Item;
+     *   Yamada: $shop.Item;
+     * }
+     *
+     * export function runWarrantyKind(c: $shop.WarrantyKindCases, x: WarrantyKindExamples): void {
+     *   describe("shop.WarrantyKind", () => {
+     *     test("Standard", () => {
+     *       $rt.expectCase("shop.WarrantyKind", ["Standard"], $shop.classifyWarrantyKind(c, x.Standard));
+     *     });
+     *     test("Yamada", () => {
+     *       $rt.expectCase("shop.WarrantyKind", ["Yamada"], $shop.classifyWarrantyKind(c, x.Yamada));
+     *     });
+     *   });
+     * }
+     * ```
+     *
+     * - **`<C>Examples`** のキーは、例を求めるケース（契約 `Base.UnitTests` の「分類の判定」。宣言の順）。値の型は、分類の対象の型
+     *   （Classify.TS_REQ19 の `v`）。
+     * - **不在ケース**は、キーを持たない。走らせる関数は、例の代わりに `undefined` を渡す。
+     */
+    TS_REQ28;
+
+    /**
+     * テストの対応表。
+     *
+     * `tests.ts` を出す出力は、同じディレクトリに、テストの対応表 `hozo-tests.ts.json` を出す（形のオーナーは
+     * `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）。
+     *
+     * - テスト一つは、`test(<名前>, … => {` から `});` まで。`name` はラベル、`lines` は、その本体（`{` の次の行から、`});` の前の行まで）。
+     * - 並びは、`tests.ts` の行の順。
+     */
+    TS_REQ29;
+  }
+}

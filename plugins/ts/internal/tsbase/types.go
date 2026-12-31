@@ -2,6 +2,7 @@ package tsbase
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/languagevocab"
@@ -121,6 +122,10 @@ func (e *emitter) derivedRef(fqn string, derive func(string) string, at string) 
 		return "never"
 	}
 	name := derive(tslang.DeclName(fqn, ns))
+	if ns == e.ns.Name && e.qualify {
+		e.imports[ns] = "./" + strings.TrimSuffix(tslang.TypesFile, ".ts") + ".js"
+		return tslang.Alias(ns) + "." + name
+	}
 	if ns == e.ns.Name {
 		if e.local != nil {
 			e.local[name] = true

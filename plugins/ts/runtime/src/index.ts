@@ -5,6 +5,7 @@ export { CaseError, ClassificationError, Exception, Unwritten } from "./exceptio
 export * as json from "./json.js";
 export { byFields, index, literals, marked, model, union, unreadableUnion as unreadable, type Reader } from "./shapes.js";
 export { Temporal } from "./temporal.js";
+export { TestFailure, expectCase, expectThrown, type Case } from "./testing.js";
 export * as temporal from "./temporal-codecs.js";
 export { JsonError, JsonNumber } from "./tree.js";
 

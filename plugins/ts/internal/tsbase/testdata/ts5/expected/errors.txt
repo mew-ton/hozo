@@ -1,1 +1,2 @@
-TS_REQ5		1 番目の [[emit]] の、トランスパイラ ts へのオプションに、知らないキー module がある（ts は、オプションを持たない）
+TS_REQ5		1 番目の [[emit]] の、トランスパイラ ts へのオプションに、知らないキー module がある（ts のオプションは test だけ）
+TS_REQ5		2 番目の [[emit]] の、トランスパイラ ts へのオプション test の値 jest は、vitest、node:test、bun:test のどれでもない

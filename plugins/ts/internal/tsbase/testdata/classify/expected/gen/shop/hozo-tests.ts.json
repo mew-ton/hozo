@@ -1,0 +1,26 @@
+{
+  "tests": [
+    {"name": "shop.latest/OK", "file": "gen/shop/tests.ts", "lines": {"start": 32, "end": 34}},
+    {"name": "shop.note/OK", "file": "gen/shop/tests.ts", "lines": {"start": 39, "end": 41}},
+    {"name": "shop.count/OK", "file": "gen/shop/tests.ts", "lines": {"start": 46, "end": 48}},
+    {"name": "shop.mark/OK", "file": "gen/shop/tests.ts", "lines": {"start": 53, "end": 55}},
+    {"name": "shop.keep/OK", "file": "gen/shop/tests.ts", "lines": {"start": 60, "end": 62}},
+    {"name": "shop.keepAll/OK", "file": "gen/shop/tests.ts", "lines": {"start": 67, "end": 69}},
+    {"name": "shop.WarrantyKind/Standard", "file": "gen/shop/tests.ts", "lines": {"start": 82, "end": 82}},
+    {"name": "shop.WarrantyKind/Yamada", "file": "gen/shop/tests.ts", "lines": {"start": 85, "end": 85}},
+    {"name": "shop.Life/Live", "file": "gen/shop/tests.ts", "lines": {"start": 98, "end": 98}},
+    {"name": "shop.Life/Kept", "file": "gen/shop/tests.ts", "lines": {"start": 101, "end": 101}},
+    {"name": "shop.Life/Gone", "file": "gen/shop/tests.ts", "lines": {"start": 104, "end": 104}},
+    {"name": "shop.Sort/Named", "file": "gen/shop/tests.ts", "lines": {"start": 120, "end": 120}},
+    {"name": "shop.Sort/Counted", "file": "gen/shop/tests.ts", "lines": {"start": 123, "end": 123}},
+    {"name": "shop.Sort/Unnamed", "file": "gen/shop/tests.ts", "lines": {"start": 126, "end": 126}},
+    {"name": "shop.Sort/Stocked", "file": "gen/shop/tests.ts", "lines": {"start": 129, "end": 129}},
+    {"name": "shop.Sort/Rest", "file": "gen/shop/tests.ts", "lines": {"start": 132, "end": 132}},
+    {"name": "shop.Grade/Top", "file": "gen/shop/tests.ts", "lines": {"start": 145, "end": 145}},
+    {"name": "shop.Grade/Other", "file": "gen/shop/tests.ts", "lines": {"start": 148, "end": 148}},
+    {"name": "shop.Toggle/On", "file": "gen/shop/tests.ts", "lines": {"start": 161, "end": 161}},
+    {"name": "shop.Toggle/Off", "file": "gen/shop/tests.ts", "lines": {"start": 164, "end": 164}},
+    {"name": "shop.Freshness/Fresh", "file": "gen/shop/tests.ts", "lines": {"start": 177, "end": 177}},
+    {"name": "shop.Freshness/Stale", "file": "gen/shop/tests.ts", "lines": {"start": 180, "end": 180}}
+  ]
+}

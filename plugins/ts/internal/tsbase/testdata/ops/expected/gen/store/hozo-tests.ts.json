@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "store.save/OK", "file": "gen/store/tests.ts", "lines": {"start": 22, "end": 24}},
+    {"name": "store.rows/OK", "file": "gen/store/tests.ts", "lines": {"start": 29, "end": 31}},
+    {"name": "store.unused/OK", "file": "gen/store/tests.ts", "lines": {"start": 36, "end": 38}}
+  ]
+}

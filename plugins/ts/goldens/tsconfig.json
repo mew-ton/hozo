@@ -1,0 +1,26 @@
+{
+  "extends": "../runtime/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@hozo/runtime": [
+        "../runtime/src/index.ts"
+      ],
+      "vitest": [
+        "./node_modules/vitest"
+      ]
+    },
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force"
+  },
+  "include": [
+    "../internal/tsbase/testdata/*/expected/**/*.ts",
+    "test",
+    "vitest.config.ts"
+  ]
+}

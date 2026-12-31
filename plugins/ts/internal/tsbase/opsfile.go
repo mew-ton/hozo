@@ -27,7 +27,7 @@ func (m method) returns() string {
 }
 
 func (m method) signature() string {
-	return m.name + "(" + strings.Join(m.params, ", ") + "): " + m.returns()
+	return tslang.MethodKey(m.name) + "(" + strings.Join(m.params, ", ") + "): " + m.returns()
 }
 
 func (m method) head() string {

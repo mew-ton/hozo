@@ -1,3 +1,6 @@
 namespace app {
   model Item { id: string; }
 }
+namespace other {
+  model Thing { id: string; }
+}

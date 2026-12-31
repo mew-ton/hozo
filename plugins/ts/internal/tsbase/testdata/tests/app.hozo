@@ -1,0 +1,49 @@
+namespace net {
+  decorator fn get(path: string);
+}
+
+namespace auth {
+  export exception InvalidCredentials;
+  export exception Busy;
+}
+
+namespace rate {
+  export exception Busy;
+}
+
+namespace server {
+  export model User { name: string; }
+  export scalar Password extends string;
+  export model Session { token: string; }
+  export model Item { sku: string; }
+  export exception OK;
+  classify Size of Item { Big; Small; }
+  classify Known of Item? {
+    New: Item? as Item;
+    Kept: Item? as Item;
+    Gone: Item? as none;
+  }
+  fn latest(): Item;
+  classify Freshness of latest { Fresh; Stale; }
+
+  fn checkPassword(user: User, password: Password): throws auth.InvalidCredentials;
+  fn newSession(user: User): Session;
+  fn pick(n: int): Item on Size.Big throws auth.Busy, rate.Busy;
+  fn fail(why: string): throws OK;
+  union Trouble { auth.Busy; rate.Busy; }
+  fn best(n: int): Item on Freshness.Fresh throws Trouble;
+  @net.get("/items")
+  fn fetch(n: int): Item[] throws auth.Busy;
+  fn priceOf(item: Item): int;
+  fn total(items: Item[]): int calls priceOf;
+  export fn login(user: User, password: Password): Session {
+    checkPassword(user, password);
+    return newSession(user);
+  }
+  export fn deny(): never throws OK;
+}
+
+namespace shop {
+  export model Item { sku: string; }
+  classify WarrantyKind of Item { Standard; Yamada; }
+}
