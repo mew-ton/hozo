@@ -1,0 +1,29 @@
+namespace look {
+  export ambient scalar Semantic;
+  export ambient scalar Element extends Semantic;
+  export ambient greeting: string;
+}
+
+namespace app {
+  model Limits {
+    max: int;
+  }
+
+  ambient limits: Limits;
+  ambient button: look.Element;
+
+  fn press(target: look.Semantic);
+  fn keep(n: int, code: string);
+
+  export fn pressButton() {
+    press(button);
+  }
+
+  export fn keepMax(code: string) {
+    keep(limits.max, code);
+  }
+
+  export fn greet(): string {
+    return look.greeting;
+  }
+}

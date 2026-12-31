@@ -89,6 +89,8 @@ type emitter struct {
 	declNS map[string]string
 	// imports は、いま作っているファイルが使う、別の名前空間の FQN から、import のパス。
 	imports map[string]string
+	// 配線が引く ambient の値の名前空間 → ambient.js を引く相対パス（TS_REQ15）
+	ambients map[string]string
 	// qualify は、N の宣言も、別の名前空間と同じに、名前空間の名前で引くか（tests.ts。TS_REQ26）。
 	qualify bool
 	// runner は、テストの道具のモジュール（TS_REQ26）。
@@ -163,17 +165,9 @@ func (e *emitter) checkUnimplemented() {
 			continue
 		}
 		switch x := d.(type) {
-		case ir.Op:
-			if !x.Implicit && x.Extern == nil && e.view.InUnit(x.Name) {
-				e.checkUnitOp(&x)
-			}
 		case ir.Classify:
 			if byPredicate(&x) && ofStates(&x) && narrows(&x) {
 				e.notYet(name, "型で決まる絞り込みの as を持つケースのある、述語で決まる状態の分類")
-			}
-		case ir.Scalar:
-			if x.Ambient != nil && *x.Ambient {
-				e.notYet(name, "ambient の型")
 			}
 		case ir.Exception:
 			if x.Shape != nil {
@@ -234,12 +228,5 @@ func (e *emitter) checkNames() {
 	}
 	if len(e.effects()) > 0 {
 		file.add(tslang.EffectsConst, "効果を名指す値", "")
-	}
-}
-
-// checkUnitOp は、単位の対象の op の、この段で形を持たない書き方を断る（TS_REQ1）。
-func (e *emitter) checkUnitOp(o *ir.Op) {
-	if o.Body != nil {
-		e.checkWiring(o)
 	}
 }

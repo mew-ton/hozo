@@ -47,6 +47,9 @@ func (g *body) atom(a ir.Atom, to ir.Type) string {
 		}
 		s, _ := ir.As[ir.State](g.e.p.Lookup(x.State))
 		return g.path(g.stateValue(x.State), s.Type, x.Path)
+	case ir.AmbientAtom:
+		a, _ := ir.As[ir.Ambient](g.e.p.Lookup(x.Ambient))
+		return g.path(g.e.ambientRef(x.Ambient), a.Type, x.Path)
 	case ir.CaughtAtom:
 		return g.caughtValue(&x)
 	case ir.LiteralAtom:
@@ -113,6 +116,9 @@ func (g *body) atomType(a ir.Atom) ir.Type {
 	case ir.StateAtom:
 		s, _ := ir.As[ir.State](g.e.p.Lookup(x.State))
 		t, rest = s.Type, x.Path
+	case ir.AmbientAtom:
+		amb, _ := ir.As[ir.Ambient](g.e.p.Lookup(x.Ambient))
+		t, rest = amb.Type, x.Path
 	case ir.ListAtom:
 		return x.Type
 	case ir.CoalesceAtom:

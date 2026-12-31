@@ -1,9 +1,2 @@
 TS-INTERNAL	app.Broken	まだ実装していない: 形を持つ例外（app.Broken）
 TS-INTERNAL	app.Held	まだ実装していない: 型で決まる絞り込みの as を持つケースのある、述語で決まる状態の分類（app.Held）
-TS-INTERNAL	app.Element	まだ実装していない: ambient の型（app.Element）
-TS-INTERNAL	app.stamped	まだ実装していない: 配線の中の ambient の値（app.stamped）
-TS-INTERNAL	app.late	まだ実装していない: 配線の中の ambient の値（app.late）
-TS-INTERNAL	app.armCall	まだ実装していない: 配線の中の ambient の値（app.armCall）
-TS-INTERNAL	app.armValue	まだ実装していない: 配線の中の ambient の値（app.armValue）
-TS-INTERNAL	app.armThrow	まだ実装していない: 配線の中の ambient の値（app.armThrow）
-TS-INTERNAL	app.aged	まだ実装していない: 配線の中の ambient の値（app.aged）

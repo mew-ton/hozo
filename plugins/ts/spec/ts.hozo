@@ -23,12 +23,13 @@ namespace hozo.tsbase {
      * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）と、配線の本体（Wiring.TS_REQ13）と、述語で決まる分類と効果の入口チェック（Classify.TS_REQ19〜22）と、op を包むデコレータ（Decorators.TS_REQ23、TS_REQ24）と、効果を名指す値（Types.TS_REQ25）と、単体テストの枠（Tests.TS_REQ26〜30）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
      * 当て推量で出すと、仕様と出力が、黙って離れる。
      *
-     * - 単位の対象の配線の中の、`ambient` の値と、`unknown` の位置に置く `unknown` でない値
+     * - 単位の対象の配線の中の、`unknown` の位置に置く `unknown` でない値
      * - 型で決まる絞り込みの `as` を持つケースのある、述語で決まる状態の分類
-     * - `ambient` の型、形と本体を持つ例外
+     * - 形と本体を持つ例外
      * - 別のプロジェクトから読んだ宣言（持つか、使う）
      *
-     * `ambient` の値の宣言は、何も出さない（配線の中で使う値は、上のとおり断る）。
+     * `ambient` の値は、ベースは出さない。人が、その名前空間の置き場に、ファイル `ambient.ts` を置き、同じ名前の値を `export` する。
+     * 配線は、それを引く（Wiring.TS_REQ15）。ベースは、`ambient.ts` という名前のファイルを、どの置き場にも出さない。
      */
     TS_REQ1;
 

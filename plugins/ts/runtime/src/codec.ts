@@ -120,6 +120,14 @@ export const unknown: Codec<Unknown> = {
   zero: () => "",
 };
 
+/** ambient の型。JSON の形を持たないので、読み書きと零値は投げる。 */
+export function ambient<T>(fqn: string): Codec<T> {
+  const none = (): never => {
+    throw new Error(`${fqn} は ambient の型で、JSON の形を持たない`);
+  };
+  return { fqn, read: none, write: none, zero: none };
+}
+
 /** 省略可能な型 `T?`。値がないことを undefined で持つ。 */
 export function optional<T>(of: Codec<T>): Codec<T | undefined> {
   return {

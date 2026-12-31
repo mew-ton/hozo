@@ -45,6 +45,16 @@ namespace hozo.tsbase {
      * - 一つ目の型の引数は、`extends` をコア型までたどった先の型。二つ目は、scalar の FQN。`$rt.Scalar<B, F>` は、B に、F で区別する印を
      *   足した型: 元の型の値も、別の scalar の値も、そのままでは入らない（`plugins/language/spec/types.hozo` の、別の scalar の間は渡せない決まり）。
      *
+     * ### ambient の型
+     *
+     * ```ts
+     * export type Semantic = unknown;
+     * export const Semantic: $rt.Codec<Semantic> = $rt.ambient("ui.Semantic");
+     * ```
+     *
+     * `ambient` の型（`Scalar.ambient`）は、`extends` によらず `unknown` の別名。値は、人が `ambient.ts` に書く（Output.TS_REQ1）。
+     * JSON の形を持たないので、定数（TS_REQ7）は、読み書きと零値で投げる `$rt.ambient`。
+     *
      * ### union
      *
      * union の形は、選択肢（アーム）の型で、三つに分かれる。上の行ほど先に当てる。

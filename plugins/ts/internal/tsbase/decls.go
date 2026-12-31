@@ -112,6 +112,13 @@ func (e *emitter) model(m *ir.Model) []string {
 
 func (e *emitter) scalar(s *ir.Scalar) []string {
 	name := e.name(s.Name)
+	if s.Ambient != nil && *s.Ambient {
+		fqn := tslang.String(s.Name)
+		return []string{
+			"export type " + name + " = unknown;\n",
+			"export const " + name + ": $rt.Codec<" + name + "> = $rt.ambient(" + fqn + ");\n",
+		}
+	}
 	core, ok := e.scalarCore(s)
 	if !ok {
 		e.errorf(codeInternal, s.Name, "scalar %s の元の型を、コア型まで辿れない", s.Name)
