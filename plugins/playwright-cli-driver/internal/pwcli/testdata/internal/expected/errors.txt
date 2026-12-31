@@ -1,0 +1,2 @@
+PLAYWRIGHTCLI-INTERNAL	tools.list	まだ実装していない: op tools.list の、model・union・scalar の名前でない戻り値
+PLAYWRIGHTCLI-INTERNAL	tools.named	まだ実装していない: op tools.named の、名前が actor の引数

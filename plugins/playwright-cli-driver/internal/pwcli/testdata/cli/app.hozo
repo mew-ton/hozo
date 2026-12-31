@@ -1,0 +1,46 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace tools {
+  export model EchoInput {
+    @cli.arg(1) first: string;
+    @cli.arg(2) rest: string[];
+    @cli.flag title: string;
+    @cli.flag("dry-run") dryRun: boolean;
+    @cli.flag count: int?;
+    @cli.flag ratio: float?;
+    @cli.flag level: Level?;
+    @cli.env("TOOLS_TOKEN") token: string?;
+    @cli.flag @cli.env("TOOLS_MODE") mode: string?;
+  }
+
+  export scalar Level extends int;
+
+  export model Echo {
+    argv: string[];
+    token: string;
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn makeInput(): EchoInput;
+
+  @prd.usecase.of(design.Actor.Author)
+  @cli.command("echo")
+  export fn echo(input: EchoInput): Echo;
+
+  @prd.usecase.of(design.Actor.Author)
+  @cli.command("touch")
+  export fn touch();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn echoes() {
+    val input = @prd.by(design.Actor.Author) tools.makeInput();
+    @prd.by(design.Actor.Author) tools.echo(input);
+    @prd.by(design.Actor.Author) tools.touch();
+  }
+}

@@ -1,11 +1,11 @@
 .PHONY: build plugins generate vet test test-go test-rust tidy
 # 依存順の Go モジュール（ルートはモジュールにしない）
-PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/rust plugins/valid plugins/db plugins/http plugins/cli plugins/go-valid plugins/go-sqlite plugins/go-http-server plugins/go-cli plugins/go-design plugins/rust-valid plugins/rust-design plugins/rust-cli plugins/ts plugins/playwright plugins/playwright-web-driver plugins/lean
+PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/rust plugins/valid plugins/db plugins/http plugins/cli plugins/go-valid plugins/go-sqlite plugins/go-http-server plugins/go-cli plugins/go-design plugins/rust-valid plugins/rust-design plugins/rust-cli plugins/ts plugins/playwright plugins/playwright-web-driver plugins/playwright-cli-driver plugins/lean
 MODULES := $(PLUGIN_MODULES) cli/tests/corpus/view/plugins/view-dump tests tools/selfgen
 # Rust クレート（サンプルは TestSamples で実行）
 CRATES := plugins/rust/runtime .
 # WASM ビルド対象のプラグイン
-WASM_PLUGINS := go rust go-valid go-sqlite go-http-server go-cli go-design http valid db cli rust-valid rust-design rust-cli ts playwright playwright-web-driver lean
+WASM_PLUGINS := go rust go-valid go-sqlite go-http-server go-cli go-design http valid db cli rust-valid rust-design rust-cli ts playwright playwright-web-driver playwright-cli-driver lean
 # golangci-lint は、Go の版（go.mod の go 1.24）でビルドできる最後の版
 GOLANGCI := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.8.0
 # 各モジュールが自身の go.mod 単体でビルドできることを保証する

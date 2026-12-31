@@ -1,0 +1,18 @@
+# plugins/playwright-cli-driver の単体テストの入力: まだ実装していない op を、PLAYWRIGHTCLI-INTERNAL で断ること。
+[hozo]
+vocabularies = ["cli", "design"]
+
+[[emit]]
+namespace   = "design"
+transpilers = ["ts"]
+out         = "gen/design"
+
+[[emit]]
+namespace   = "tools"
+transpilers = ["ts"]
+out         = "gen/tools"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-cli-driver"]
+out         = "gen/flows"

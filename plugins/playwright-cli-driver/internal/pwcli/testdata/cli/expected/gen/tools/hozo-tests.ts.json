@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "tools.makeInput/OK", "file": "gen/tools/tests.ts", "lines": {"start": 22, "end": 24}},
+    {"name": "tools.echo/OK", "file": "gen/tools/tests.ts", "lines": {"start": 29, "end": 31}},
+    {"name": "tools.touch/OK", "file": "gen/tools/tests.ts", "lines": {"start": 36, "end": 38}}
+  ]
+}
