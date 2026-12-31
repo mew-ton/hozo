@@ -1,0 +1,26 @@
+{
+  "extends": "../../ts/runtime/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "lib": [
+      "es2024",
+      "es2026.json",
+      "esnext.temporal",
+      "dom"
+    ],
+    "types": [
+      "node"
+    ],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force"
+  },
+  "include": [
+    "gen/flows/*.ts",
+    "test",
+    "cli.mjs",
+    "playwright.config.ts",
+    "copy.mjs"
+  ]
+}

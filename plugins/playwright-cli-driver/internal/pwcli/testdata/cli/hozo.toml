@@ -1,0 +1,18 @@
+# plugins/playwright-cli-driver のゴールデンの入力: 引数を持つ一歩と、値を返す一歩と、引数も値もない一歩。
+[hozo]
+vocabularies = ["cli", "design"]
+
+[[emit]]
+namespace   = "design"
+transpilers = ["ts"]
+out         = "gen/design"
+
+[[emit]]
+namespace   = "tools"
+transpilers = ["ts"]
+out         = "gen/tools"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-cli-driver"]
+out         = "gen/flows"

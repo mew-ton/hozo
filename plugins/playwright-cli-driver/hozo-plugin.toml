@@ -1,0 +1,10 @@
+# playwright にアドオンする、コマンドを走らせる一歩を出すドライバ playwright-cli-driver のマニフェスト
+name     = "playwright-cli-driver"
+wasm     = "plugin.wasm"
+protocol = "0.47"
+
+[[transpiler]]
+name     = "playwright-cli-driver"
+language = "ts"
+requires = ["ts", "playwright", "design", "cli"]
+interprets = ["cli.command", "cli.arg", "cli.flag", "cli.env"]

@@ -1,0 +1,24 @@
+# plugins/playwright-cli-driver の単体テストの入力: 値を返さず、フラグも位置引数も環境変数もない一歩だけなら、使わない補う関数と import を
+# 出さないこと。一歩のない単位に何も出さないこと。
+[hozo]
+vocabularies = ["cli", "design"]
+
+[[emit]]
+namespace   = "design"
+transpilers = ["ts"]
+out         = "gen/design"
+
+[[emit]]
+namespace   = "tools"
+transpilers = ["ts"]
+out         = "gen/tools"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright", "playwright-cli-driver"]
+out         = "gen/flows"
+
+[[emit]]
+namespace   = "manual"
+transpilers = ["ts", "playwright", "playwright-cli-driver"]
+out         = "gen/manual"

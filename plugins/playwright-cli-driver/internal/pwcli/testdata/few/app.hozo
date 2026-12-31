@@ -1,0 +1,28 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace tools {
+  @prd.usecase.of(design.Actor.Author)
+  @cli.command("touch")
+  export fn touch();
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn check();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn touches() {
+    @prd.by(design.Actor.Author) tools.touch();
+  }
+}
+
+namespace manual {
+  @prd.business.flow
+  export fn checks() {
+    @prd.by(design.Actor.Author) tools.check();
+  }
+}
