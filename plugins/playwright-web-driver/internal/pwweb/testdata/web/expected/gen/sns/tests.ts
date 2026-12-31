@@ -17,6 +17,18 @@ export interface LeafCases {
   audit: {
     OK: $rt.Case<Leaves["audit"]>;
   };
+  latestPost: {
+    OK: $rt.Case<Leaves["latestPost"]>;
+  };
+  repost: {
+    OK: $rt.Case<Leaves["repost"]>;
+  };
+  latestItem: {
+    OK: $rt.Case<Leaves["latestItem"]>;
+  };
+  openItem: {
+    OK: $rt.Case<Leaves["openItem"]>;
+  };
 }
 
 export function runLeaves(leaves: Leaves, c: LeafCases): void {
@@ -45,6 +57,34 @@ export function runLeaves(leaves: Leaves, c: LeafCases): void {
     test("OK", async () => {
       const k = c.audit.OK;
       const got = leaves.audit(...k.args);
+      await k.check?.(got);
+    });
+  });
+  describe("sns.latestPost", () => {
+    test("OK", async () => {
+      const k = c.latestPost.OK;
+      const got = leaves.latestPost(...k.args);
+      await k.check?.(got);
+    });
+  });
+  describe("sns.repost", () => {
+    test("OK", async () => {
+      const k = c.repost.OK;
+      const got = leaves.repost(...k.args);
+      await k.check?.(got);
+    });
+  });
+  describe("sns.latestItem", () => {
+    test("OK", async () => {
+      const k = c.latestItem.OK;
+      const got = leaves.latestItem(...k.args);
+      await k.check?.(got);
+    });
+  });
+  describe("sns.openItem", () => {
+    test("OK", async () => {
+      const k = c.openItem.OK;
+      const got = leaves.openItem(...k.args);
       await k.check?.(got);
     });
   });

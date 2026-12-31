@@ -13,11 +13,14 @@ const pages = {
   <label>New password <input name="new-password"></label>
   <button>Save</button>
 </form></div>`),
-  "/": page(`<h1>Timeline</h1>`),
+  "/": page(`<h1>Timeline</h1>
+<article><p data-testid="body">hello world</p><form method="post" action="/repost/1"><button>Repost</button></form></article>
+<article><p data-testid="body">hello</p><form method="post" action="/repost/2"><button>Repost</button></form></article>`),
 };
 
 createServer((req, res) => {
-  const path = new URL(req.url, "http://localhost").pathname;
+  const url = new URL(req.url, "http://localhost");
+  const path = url.pathname;
   if (path === "/log") {
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify(log));
@@ -32,12 +35,12 @@ createServer((req, res) => {
     });
     return;
   }
-  const html = pages[path];
+  const html = path.startsWith("/item/") ? page("<h1>Item</h1>") : pages[path];
   if (html === undefined) {
     res.writeHead(404).end();
     return;
   }
-  log.push(`GET ${path}`);
+  log.push(`GET ${path}${url.search}`);
   res.setHeader("content-type", "text/html");
   res.end(html);
 }).listen(4317, "127.0.0.1");

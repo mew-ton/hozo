@@ -8,10 +8,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// 診断コード（PLAYWRIGHTWEB_REQ4・5）。
+// 診断コード（PLAYWRIGHTWEB_REQ4〜6）。
 const (
 	codeLocator  = "PLAYWRIGHTWEB_REQ4" // 一歩が使う要素の見分け方が一つでない
 	codeWithin   = "PLAYWRIGHTWEB_REQ5" // @html.within が輪になる
+	codeOutside  = "PLAYWRIGHTWEB_REQ6" // 絞り込みの中の要素が、入れ物の中にない
 	codeInternal = "PLAYWRIGHTWEB-INTERNAL"
 )
 
@@ -28,6 +29,10 @@ const (
 	within       = "html.within"
 	valueOf      = "html.valueOf"
 	e2eParam     = "e2e.param"
+	locateIn     = "ui.locateIn"
+	uiAt         = "ui.at"
+	browserPath  = "browser.path"
+	browserQuery = "browser.query"
 )
 
 // unsupportedEntries は、一歩を出さずに断る入口。
@@ -42,13 +47,16 @@ type Output struct {
 	Errors []plugin.Diagnostic
 }
 
-// step は、一歩の中身（PLAYWRIGHTWEB_REQ2）。
+// step は、一歩の中身（PLAYWRIGHTWEB_REQ2）。式は、TypeScript の式。
 type step struct {
 	op      string
-	path    string // 移る先のパス。移らなければ空
+	params  []string
+	url     string // 移る先の URL の式。移らなければ空
 	inputs  []input
+	scope   string // 絞った入れ物 $in の Locator の式。絞らなければ空
 	trigger string // onClick か onSubmit。押さなければ空
-	target  string // 押す要素の FQN
+	target  string // 押す要素の Locator の式
+	els     []string
 }
 
 type input struct {
@@ -61,6 +69,9 @@ type generator struct {
 	errs     []plugin.Diagnostic
 	seen     map[string]bool
 	locators map[string]string // 要素の FQN → Locator の式
+	finders  map[string]string // 要素の FQN → 自分の見分け方の呼び出し
+	withins  map[string]string // 要素の FQN → @html.within の先
+	use      map[string]bool   // 使う補う関数
 }
 
 // Emit は、view の名前空間のフローが呼ぶ操作の op の一歩の中身を出す。
@@ -69,7 +80,7 @@ func Emit(view *ir.View) (*Output, error) {
 	if ns == nil {
 		return nil, fmt.Errorf("View に、名前空間 %s の Program がない", view.Viewer)
 	}
-	g := &generator{p: &view.Program, locators: map[string]string{}}
+	g := &generator{p: &view.Program, locators: map[string]string{}, finders: map[string]string{}, withins: map[string]string{}, use: map[string]bool{}}
 	var steps []step
 	for _, op := range g.usecases(view, ns) {
 		if s, ok := g.step(op); ok {

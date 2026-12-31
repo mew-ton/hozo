@@ -9,6 +9,46 @@ namespace sns {
   @html.byLabelText("Note")
   ambient noteInput: html.InputElement;
 
+  @browser.location
+  state location: single<browser.Location>;
+
+  classify Page of location {
+    @browser.page("/item/:id") Item;
+  }
+
+  @ui.component
+  @html.byRole("article")
+  ambient card: html.Element;
+
+  @ui.component
+  @html.byTestId("header")
+  @html.within(card)
+  ambient header: html.DivElement;
+
+  @ui.component
+  @html.byTestId("title")
+  @html.within(header)
+  ambient title: html.ParagraphElement;
+
+  @ui.component
+  @html.byRole("button")
+  @html.within(header)
+  ambient press: html.ButtonElement;
+
+  @ui.at(card)
+  export model Item {
+    @ui.at(title) title: string;
+    count: int;
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn pick(): Item;
+
+  @prd.usecase.of(design.Actor.Author)
+  @browser.at(Page.Item)
+  @ui.onClick(press)
+  export fn act(@ui.locateIn(card) item: Item);
+
   @html.valueOf(noteInput)
   state noteField: string;
 
@@ -26,6 +66,8 @@ namespace flows {
   @prd.business.flow
   export fn looking() {
     @prd.by(design.Actor.Author) sns.look();
+    val item = @prd.by(design.Actor.Author) sns.pick();
+    @prd.by(design.Actor.Author) sns.act(item);
   }
 }
 

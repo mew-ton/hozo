@@ -20,6 +20,7 @@ namespace sns {
     @browser.page("/login") Login;
     @browser.page("/settings") Settings;
     @browser.page("/") Timeline;
+    @browser.page("/item/:id") Item;
   }
 
   @ui.component
@@ -47,6 +48,30 @@ namespace sns {
   @html.byRole("button", { name: "Save" })
   @html.within(settingsPanel)
   ambient saveButton: html.ButtonElement;
+
+  @ui.component
+  @html.byRole("article")
+  ambient postCard: html.Element;
+
+  @ui.component
+  @html.byTestId("body")
+  @html.within(postCard)
+  ambient postBodyText: html.ParagraphElement;
+
+  @ui.component
+  @html.byRole("button", { name: "Repost" })
+  @html.within(postCard)
+  ambient repostButton: html.ButtonElement;
+
+  @ui.at(postCard)
+  export model PostItem {
+    @ui.at(postBodyText) body: string;
+  }
+
+  export model ItemRef {
+    @browser.path id: string;
+    @browser.query tab: string?;
+  }
 
   @html.valueOf(emailInput)
   @e2e.param("email")
@@ -80,6 +105,21 @@ namespace sns {
 
   @prd.usecase.of(design.Actor.Author)
   export fn audit(): string;
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn latestPost(): PostItem;
+
+  @prd.usecase.of(design.Actor.Reader)
+  @browser.at(Page.Timeline)
+  @ui.onClick(repostButton)
+  export fn repost(@ui.locateIn(postCard) post: PostItem);
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn latestItem(): ItemRef;
+
+  @prd.usecase.of(design.Actor.Author)
+  @browser.onOpen(Page.Item)
+  export fn openItem(ref: ItemRef);
 }
 
 namespace flows {
@@ -91,5 +131,9 @@ namespace flows {
     sns.changePassword();
     @prd.by(design.Actor.Reader) sns.viewTimeline();
     @prd.by(design.Actor.Author) sns.audit();
+    val post = @prd.by(design.Actor.Author) sns.latestPost();
+    @prd.by(design.Actor.Reader) sns.repost(post);
+    val item = @prd.by(design.Actor.Author) sns.latestItem();
+    @prd.by(design.Actor.Author) sns.openItem(item);
   }
 }

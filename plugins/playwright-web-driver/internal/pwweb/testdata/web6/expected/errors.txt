@@ -1,0 +1,2 @@
+PLAYWRIGHTWEB_REQ6	sns.act	op sns.act の要素 sns.title が、@html.within をたどって、入れ物 sns.card に着かない
+PLAYWRIGHTWEB_REQ6	sns.act	op sns.act の要素 sns.press が、@html.within をたどって、入れ物 sns.card に着かない

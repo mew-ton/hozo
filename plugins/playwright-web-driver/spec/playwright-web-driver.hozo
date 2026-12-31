@@ -35,13 +35,19 @@ namespace hozo.playwrightweb {
      * - 一歩を出すのは、N のフローが呼ぶ操作の op のうち、入口のデコレータ `@ui.onClick`、`@ui.onSubmit`、`@ui.onLoad`、`@browser.onOpen` の
      *   どれかを持つもの。どれも持たない op は、出さない（人が書く）。キーの並びは、FQN の辞書順。
      * - 頭と `import` は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`Usecases` は `./playwright.js` から引く。
-     * - 要素の見つけ方 `$els`（PLAYWRIGHTWEB_REQ3）と、補う関数（`$goto`、`$set`、`$submit`、`$param`、`$expectNone`）のうち使うものを、
-     *   `webUsecases` の後ろに置く。
+     * - 要素の見つけ方 `$els`（PLAYWRIGHTWEB_REQ3）と、補う関数（`$goto`、`$url`、`$set`、`$submit`、`$param`、`$exact`、`$expectNone`）の
+     *   うち使うものを、`webUsecases` の後ろに置く。
      * - 一歩が一つもなければ、何も出さない。
      *
-     * 次のものを持つ op は、コード PLAYWRIGHTWEB-INTERNAL の診断（「まだ実装していない: …」）で断る: 引数、値を返すこと、入口の
-     * デコレータ二つ以上、`@ui.onInput`・`@ui.onChange`・`@browser.onBeforeLeave` の入口、`ambient` の名前でない入口の引数、
-     * 移る先のページの、`:名前` を持つパターンか、`@browser.page` がないこと。
+     * 次のものを持つ op は、コード PLAYWRIGHTWEB-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     *
+     * - 値を返すこと、入口のデコレータ二つ以上、`@ui.onInput`・`@ui.onChange`・`@browser.onBeforeLeave` の入口、`ambient` の名前でない
+     *   入口の引数
+     * - 引数のうち、`@browser.onOpen` の op の model 一つと、`@ui.onClick`・`@ui.onSubmit` の op の `@ui.locateIn` を持つもの一つの、ほか。
+     *   名前が `actor` か `step` の引数
+     * - 引数の model の、URL か要素に映すフィールド（`@browser.path`、`@browser.query`、`@ui.at`）の、`string`・`int`・`boolean` でない型
+     *   （省略できる型を受けるのは、`@browser.query` のフィールドだけ）
+     * - `@browser.onOpen` のページの、`@browser.page` がないことと、パターンの `:名前` に、同じ名前の `@browser.path` のフィールドがないこと
      */
     PLAYWRIGHTWEB_REQ1;
 
@@ -51,11 +57,16 @@ namespace hozo.playwrightweb {
      * 一歩は、次の順に行う。
      *
      * 1. `$expectNone(step)`: `step.expect` が空でなければ、「まだ確かめられない」で投げる（描画の確かめ方は、まだない。黙って通さない）。
-     * 2. ページ: `@browser.onOpen(P)` か、`@browser.at(P)` の P の、`@browser.page` のパターンへ、`$goto` で移る（今のパスが同じなら、移らない）。
-     *    `@browser.at` がない op と、二つ以上のケースか、`@browser.page` のないケース（レイアウト）を並べた op は、移らない。
+     * 2. ページ: `@browser.onOpen(P)` か、`@browser.at(P)` の P の、`@browser.page` のパターンの URL へ、`$goto` で移る（今のパスとクエリが
+     *    同じなら、移らない）。`@browser.onOpen` の引数 `x` の `@browser.path` のフィールド `f` は、パターンの `:f` を `encodeURIComponent` した
+     *    `x.f` に替え、`@browser.query` のフィールドは、値のあるものを `$url` でクエリに足す。`@browser.at` がない op と、二つ以上のケースか、
+     *    `@browser.page` のないケース（レイアウト）か、`:名前` を持つパターンを並べた op は、移らない。
      * 3. 入力: op が読む状態（本体と `calls` から決まるもの）のうち、`@html.valueOf(E)` と `@e2e.param(name)` を持つものごとに、
      *    `$set(<E>, $param(actor.params, name))`。並びは、状態の FQN の辞書順。`$set` は、要素が `select` なら選び、ほかは書き込む（実行時に見分ける）。
-     * 4. 入口: `@ui.onClick(E)` は `<E>.click()`、`@ui.onSubmit(E)` は `$submit(<E>)`（フォームか、要素を含むフォームを送る。送って
+     * 4. 絞り込み: `@ui.locateIn(C)` を持つ引数 `x`（型は、`@ui.at(C)` を持つ model）は、C の要素のうち、`@ui.at(F)` を持つフィールド `f` ごとに、
+     *    F の要素の文字が `x.f` と同じものを含む要素に絞る（`const $in = <C>.filter({ has: <F>.filter({ hasText: $exact(x.f) }) })…`）。
+     *    入口の要素は、`$in` の中で探す。F と入口の要素の Locator は、`@html.within` を C までたどったところから組む（PLAYWRIGHTWEB_REQ6）。
+     * 5. 入口: `@ui.onClick(E)` は `<E>.click()`、`@ui.onSubmit(E)` は `$submit(<E>)`（フォームか、要素を含むフォームを送る。送って
      *    ページが移るなら、読み込みを待つ）、`@ui.onLoad` と `@browser.onOpen` は、何もしない。
      *
      * `$param` は、アクターの値の項目を文字列にする。項目がなければ投げる。
@@ -94,6 +105,14 @@ namespace hozo.playwrightweb {
      * 輪になる仕様は、拒否する: 探す範囲が決まらない。
      */
     PLAYWRIGHTWEB_REQ5;
+
+    /**
+     * 絞り込みの中の要素は、入れ物の中にある。
+     *
+     * `@ui.locateIn(C)` を持つ op の入口の要素と、引数の型の `@ui.at(F)` の F が、`@html.within` をたどって C に着かない仕様は、拒否する:
+     * 絞った入れ物の中で、どれを探すかが決まらない。
+     */
+    PLAYWRIGHTWEB_REQ6;
   }
 
   // ---- 仕様を拒否するときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -107,4 +126,9 @@ namespace hozo.playwrightweb {
   @prd.satisfies(Requirement.PLAYWRIGHTWEB_REQ5)
   @error(Requirement.PLAYWRIGHTWEB_REQ5)
   exception WithinCycle;
+
+  /** メッセージに、要素と、入れ物を示す。位置は、その op */
+  @prd.satisfies(Requirement.PLAYWRIGHTWEB_REQ6)
+  @error(Requirement.PLAYWRIGHTWEB_REQ6)
+  exception OutsideContainer;
 }

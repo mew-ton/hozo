@@ -43,9 +43,32 @@ namespace sns {
   export fn withLang();
 
   @prd.usecase.of(design.Actor.Author)
-  @browser.at(Page.Item)
-  @ui.onClick(ok)
+  @browser.onOpen(Page.Item)
   export fn patterned();
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn note(): Note;
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(ok)
+  export fn named(@ui.locateIn(ok) step: Note);
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(ok)
+  export fn twoParams(@ui.locateIn(ok) a: Note, @ui.locateIn(ok) b: Note);
+
+  @ui.at(ok)
+  export model Note {
+    @ui.at(ok) text: string?;
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(ok)
+  export fn optionalField(@ui.locateIn(ok) n: Note);
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(ok)
+  export fn unmarked(@ui.locateIn(go) n: Note);
 
   @prd.usecase.of(design.Actor.Author)
   @browser.onOpen(Page.Missing)
@@ -62,5 +85,10 @@ namespace flows {
     @prd.by(design.Actor.Author) sns.withLang();
     @prd.by(design.Actor.Author) sns.patterned();
     @prd.by(design.Actor.Author) sns.noPattern();
+    val n = @prd.by(design.Actor.Author) sns.note();
+    @prd.by(design.Actor.Author) sns.optionalField(n);
+    @prd.by(design.Actor.Author) sns.unmarked(n);
+    @prd.by(design.Actor.Author) sns.named(n);
+    @prd.by(design.Actor.Author) sns.twoParams(n, n);
   }
 }

@@ -1,0 +1,39 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  @ui.component
+  @html.byRole("article")
+  ambient card: html.Element;
+
+  @ui.component
+  @html.byTestId("title")
+  ambient title: html.ParagraphElement;
+
+  @ui.component
+  @html.byRole("button")
+  ambient press: html.ButtonElement;
+
+  @ui.at(card)
+  export model Item {
+    @ui.at(title) title: string;
+  }
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn pick(): Item;
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(press)
+  export fn act(@ui.locateIn(card) item: Item);
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn run() {
+    val item = @prd.by(design.Actor.Author) sns.pick();
+    @prd.by(design.Actor.Author) sns.act(item);
+  }
+}

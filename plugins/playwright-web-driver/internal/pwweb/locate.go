@@ -50,9 +50,11 @@ func (g *generator) locator(fqn string, path []string) string {
 		g.errorf(codeInternal, fqn, "まだ実装していない: 要素 %s の @%s の、%v", fqn, by[0].Decorator, err)
 		return ""
 	}
+	g.finders[fqn] = call
 	base := "page"
 	for _, a := range applications(amb.Decorators, within) {
 		ref, _ := argOf(a, "container").(ir.RefValue)
+		g.withins[fqn] = ref.Target
 		if base = g.locator(ref.Target, append(path, fqn)); base == "" {
 			return ""
 		}
@@ -126,4 +128,19 @@ func options(r ir.RecordValue) (string, error) {
 		parts[i] = f.Name + ": " + v
 	}
 	return "{ " + strings.Join(parts, ", ") + " }", nil
+}
+
+// relative は、要素 fqn を、入れ物 container の中で探す呼び出しの並び（"." で始まる）。@html.within をたどって container に着かなければ、false。
+func (g *generator) relative(fqn, container string) (string, bool) {
+	if g.locator(fqn, nil) == "" {
+		return "", false
+	}
+	chain := "." + g.finders[fqn]
+	for cur := g.withins[fqn]; cur != container; cur = g.withins[cur] {
+		if cur == "" {
+			return "", false
+		}
+		chain = "." + g.finders[cur] + chain
+	}
+	return chain, true
 }
