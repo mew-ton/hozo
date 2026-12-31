@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "shop.priceOf/OK", "file": "gen/shop/tests.ts", "lines": {"start": 22, "end": 24}},
+    {"name": "shop.level/OK", "file": "gen/shop/tests.ts", "lines": {"start": 29, "end": 31}},
+    {"name": "shop.code/OK", "file": "gen/shop/tests.ts", "lines": {"start": 36, "end": 38}}
+  ]
+}

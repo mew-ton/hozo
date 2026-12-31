@@ -5,3 +5,11 @@ out         = "gen"
 
 [emit.options.ts]
 module = "commonjs"
+
+[[emit]]
+namespace   = "other"
+transpilers = ["ts"]
+out         = "gen-other"
+
+[emit.options.ts]
+test = "jest"

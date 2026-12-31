@@ -2,7 +2,7 @@
 // 対しても何を出すかは、ここのケースの説明が言う。形を、なぜ、そう決めたかのオーナーは、決定（plugins/ts/spec/decisions/）。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。
 //
-// ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo、op と実装を受け取る口は ops.hozo、配線の本体は wiring.hozo、述語で決まる分類は classify.hozo、op を包むデコレータは decorators.hozo。
+// ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo、op と実装を受け取る口は ops.hozo、配線の本体は wiring.hozo、述語で決まる分類は classify.hozo、op を包むデコレータは decorators.hozo、単体テストの枠は tests.hozo。
 
 /**
  * TypeScript のベースのトランスパイラ ts（plugins/language/spec/config.hozo「ベースとアドオン」）が、出したコードについて、満たし続けること。
@@ -20,7 +20,7 @@ namespace hozo.tsbase {
      *
      * 出力 (U, N) に、どの宣言を出すかは、契約 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。
      * TypeScript の形を持つのは、N の model、scalar、union（`arms`）、exception（Types.TS_REQ6）と、その JSON の読み書き
-     * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）と、配線の本体（Wiring.TS_REQ13）と、述語で決まる分類と効果の入口チェック（Classify.TS_REQ19〜22）と、op を包むデコレータ（Decorators.TS_REQ23、TS_REQ24）と、効果を名指す値（Types.TS_REQ25）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）と、配線の本体（Wiring.TS_REQ13）と、述語で決まる分類と効果の入口チェック（Classify.TS_REQ19〜22）と、op を包むデコレータ（Decorators.TS_REQ23、TS_REQ24）と、効果を名指す値（Types.TS_REQ25）と、単体テストの枠（Tests.TS_REQ26〜29）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
      * 当て推量で出すと、仕様と出力が、黙って離れる。
      *
      * - 単位の対象の配線の中の、`ambient` の値と、`unknown` の位置に置く `unknown` でない値
@@ -28,7 +28,7 @@ namespace hozo.tsbase {
      * - `ambient` の型と値、形と本体を持つ例外
      * - 別のプロジェクトから読んだ宣言（持つか、使う）
      *
-     * 単体テストの枠（契約 `language.contracts.Base.UnitTests`）は、まだ出さない。
+     * デコレータのテストの枠（契約 `language.contracts.Base.DecoratorTests`）は、まだ出さない。
      */
     TS_REQ1;
 
@@ -36,7 +36,7 @@ namespace hozo.tsbase {
      * 置き場。
      *
      * - 出力 (U, N) のファイルは `<Dir(U, N)>/` の下に置く（`View.config.dir`）。名前空間一つが、ディレクトリ一つ。
-     * - ファイルは `types.ts`（model、scalar、union、exception、述語で決まる分類（Classify.TS_REQ19、TS_REQ20）を、宣言の順に一つずつと、効果を名指す値（Types.TS_REQ25））と `ops.ts`（Ops.TS_REQ12）。
+     * - ファイルは `types.ts`（model、scalar、union、exception、述語で決まる分類（Classify.TS_REQ19、TS_REQ20）を、宣言の順に一つずつと、効果を名指す値（Types.TS_REQ25））と `ops.ts`（Ops.TS_REQ12）と、単体テストの枠の `tests.ts` と `hozo-tests.ts.json`（Tests.TS_REQ26、TS_REQ29）。
      * - モジュールは ES モジュール。どのファイルも、相対パスの `import` に、拡張子 `.js` を付ける（TypeScript が、そのまま JavaScript の
      *   `import` にする形。`moduleResolution` が `nodenext` でも `bundler` でも解ける）。Node.js の API も、ブラウザの API も、使わない。
      * - 使う ECMAScript の機能は、単位の対象（Output.TS_REQ8）で使える機能だけ。
@@ -77,6 +77,8 @@ namespace hozo.tsbase {
      * | 合成した model `OrderPage.Ready`（`plugins/language/spec/ir-spec.hozo`「正規化」） | 宣言した名前空間より後ろのセグメントを連結: `OrderPageReady` |
      * | フィールド名、例外の引数名、union の選択肢（アーム） | そのまま（プロパティの名前と、文字列のリテラル。予約語も、そのまま書ける） |
      *
+     * - **メソッドの名前 `new`**（op、`read`、効果、述語の名前）は、interface とオブジェクトのリテラルに、`"new"` と書く: そのままでは、interface の
+     *   構築のシグネチャになる。
      * - **予約語**: 宣言名と、op、`read`、効果の引数の名前と、配線の `val` と `for` の変数の名前が、値の名前にできない語（JavaScript の予約語と、strict mode の予約語、`arguments`、`eval`）か、型の名前にできない語
      *   （`any`、`bigint`、`boolean`、`never`、`number`、`object`、`string`、`symbol`、`undefined`、`unknown`、`void`）なら、末尾に `_` を付ける。
      */
@@ -94,9 +96,9 @@ namespace hozo.tsbase {
     TS_REQ4;
 
     /**
-     * トランスパイラ `ts` へのオプション（設定 `[options.ts]` と `[emit.options.ts]`）は、ない。
+     * トランスパイラ `ts` へのオプション（設定 `[options.ts]` と `[emit.options.ts]`）は、`test`（Tests.TS_REQ26）だけ。
      *
-     * キーを一つでも持つ設定は、拒否する。
+     * ほかのキーか、`test` の値が `"vitest"`、`"node:test"`、`"bun:test"` のどれでもない設定は、拒否する。
      */
     TS_REQ5;
 
@@ -149,7 +151,7 @@ namespace hozo.tsbase {
   @error(Output.TS_REQ4)
   exception NameCollision;
 
-  /** メッセージに、知らないキーを示す。位置なし */
+  /** メッセージに、知らないキーか値を示す。位置なし */
   @prd.satisfies(Output.TS_REQ5)
   @error(Output.TS_REQ5)
   exception UnknownOption;

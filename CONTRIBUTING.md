@@ -132,10 +132,11 @@ make generate && git diff --exit-code
 (cd plugins/language/proofs && lake build --wfail)
 ```
 
-TypeScript のランタイムと、ベース ts の期待出力の型の検査（`plugins/ts/runtime`。Node.js 22 以上。`test:temporal` は Temporal を持つ Node.js で）:
+TypeScript のランタイム（`plugins/ts/runtime`。Node.js 22 以上。`test:temporal` は Temporal を持つ Node.js で）と、ベース ts の期待出力の型の検査と、出した単体テストの枠を走らせる確認（`plugins/ts/goldens`。pnpm）:
 
 ```bash
 (cd plugins/ts/runtime && npm ci && npm run check && npm test && npm run test:temporal)
+(cd plugins/ts/goldens && pnpm install --frozen-lockfile && pnpm run check && pnpm test)
 ```
 
 よく使う絞り込みコマンド:
@@ -174,7 +175,7 @@ TypeScript のランタイムと、ベース ts の期待出力の型の検査�
 
 - **`ci__go.yml`**: `make plugins` と `make test-go` を実行します。
 - **`ci__rust.yml`**: `rust` ジョブで `make build` / `make vet` と `make generate && git diff --exit-code`（生成物一致）、`rust-test` ジョブで `make plugins` と `make test-rust` を実行します。
-- **`ci__ts.yml`**: `plugins/ts/runtime` の型の検査とテストを実行します。
+- **`ci__ts.yml`**: `plugins/ts/runtime` と `plugins/ts/goldens` の型の検査とテストを実行します。
 - **`ci__lean.yml`**: `plugins/language/proofs/` を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
 - **`ci__secretlint.yml`**: `tools/secretlint/` 固定設定で全ファイルを検査します。
 - **`ci__windows.yml`**: PR では走りません。リリースの前に Actions の画面から手で 1 回走らせ、Windows で Rust のテストを実行します。

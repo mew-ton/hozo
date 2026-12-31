@@ -1,0 +1,9 @@
+{
+  "tests": [
+    {"name": "ext.api.stock/OK", "file": "gen/ext/api/tests.ts", "lines": {"start": 28, "end": 30}},
+    {"name": "ext.api.find/OK", "file": "gen/ext/api/tests.ts", "lines": {"start": 35, "end": 37}},
+    {"name": "ext.api.ping/OK", "file": "gen/ext/api/tests.ts", "lines": {"start": 42, "end": 44}},
+    {"name": "ext.api.logout/OK", "file": "gen/ext/api/tests.ts", "lines": {"start": 49, "end": 51}},
+    {"name": "ext.api.log/OK", "file": "gen/ext/api/tests.ts", "lines": {"start": 56, "end": 58}}
+  ]
+}

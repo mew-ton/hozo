@@ -1,0 +1,14 @@
+{
+  "tests": [
+    {"name": "app.refresh/OK", "file": "gen/tests.ts", "lines": {"start": 38, "end": 40}},
+    {"name": "app.note/OK", "file": "gen/tests.ts", "lines": {"start": 45, "end": 47}},
+    {"name": "app.send/OK", "file": "gen/tests.ts", "lines": {"start": 52, "end": 54}},
+    {"name": "app.send/Refused", "file": "gen/tests.ts", "lines": {"start": 57, "end": 59}},
+    {"name": "app.send/Lost", "file": "gen/tests.ts", "lines": {"start": 62, "end": 64}},
+    {"name": "app.load/OK", "file": "gen/tests.ts", "lines": {"start": 69, "end": 71}},
+    {"name": "app.load/Refused", "file": "gen/tests.ts", "lines": {"start": 74, "end": 76}},
+    {"name": "app.size/OK", "file": "gen/tests.ts", "lines": {"start": 81, "end": 83}},
+    {"name": "app.hold/OK", "file": "gen/tests.ts", "lines": {"start": 88, "end": 90}},
+    {"name": "app.mention/OK", "file": "gen/tests.ts", "lines": {"start": 95, "end": 97}}
+  ]
+}

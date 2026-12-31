@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {"name": "gate.ticket/OK", "file": "gen/gate/tests.ts", "lines": {"start": 29, "end": 31}},
+    {"name": "gate.note/OK", "file": "gen/gate/tests.ts", "lines": {"start": 36, "end": 38}},
+    {"name": "gate.local/OK", "file": "gen/gate/tests.ts", "lines": {"start": 43, "end": 45}},
+    {"name": "gate.pulse/OK", "file": "gen/gate/tests.ts", "lines": {"start": 50, "end": 52}},
+    {"name": "gate.peek/OK", "file": "gen/gate/tests.ts", "lines": {"start": 57, "end": 59}},
+    {"name": "gate.Gate/Open", "file": "gen/gate/tests.ts", "lines": {"start": 72, "end": 72}},
+    {"name": "gate.Gate/Shut", "file": "gen/gate/tests.ts", "lines": {"start": 75, "end": 75}}
+  ]
+}

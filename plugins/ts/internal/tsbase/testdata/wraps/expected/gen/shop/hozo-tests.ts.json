@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {"name": "shop.lookup/OK", "file": "gen/shop/tests.ts", "lines": {"start": 34, "end": 36}},
+    {"name": "shop.save/OK", "file": "gen/shop/tests.ts", "lines": {"start": 41, "end": 43}},
+    {"name": "shop.open/OK", "file": "gen/shop/tests.ts", "lines": {"start": 48, "end": 50}},
+    {"name": "shop.sweep/OK", "file": "gen/shop/tests.ts", "lines": {"start": 55, "end": 57}},
+    {"name": "shop.scan/OK", "file": "gen/shop/tests.ts", "lines": {"start": 62, "end": 64}},
+    {"name": "shop.wave/OK", "file": "gen/shop/tests.ts", "lines": {"start": 69, "end": 71}},
+    {"name": "shop.fetch/OK", "file": "gen/shop/tests.ts", "lines": {"start": 76, "end": 78}}
+  ]
+}

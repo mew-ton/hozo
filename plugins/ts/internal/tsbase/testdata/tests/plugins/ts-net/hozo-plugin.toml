@@ -1,0 +1,13 @@
+# 単体テストの入力のためのアドオン: 非同期のデコレータを宣言する。ベースの単体テストが読むのは View.config.languageOptions だけで、起動しない。
+name     = "ts-net"
+wasm     = "plugin.wasm"
+protocol = "0.47"
+
+[[transpiler]]
+name     = "ts-net"
+language = "ts"
+requires = ["ts"]
+interprets = ["net.get"]
+
+[transpiler.language_options]
+async = ["net.get"]

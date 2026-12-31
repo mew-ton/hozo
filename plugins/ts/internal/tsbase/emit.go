@@ -3,7 +3,9 @@ package tsbase
 import (
 	"fmt"
 	"path"
+	"slices"
 	"sort"
+	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
@@ -67,6 +69,10 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 		}
 		files = append(files, plugin.File{Path: path.Join(dir, tslang.OpsFile), Content: content})
 	}
+	if tests := e.testsFile(ops); tests != "" {
+		p := path.Join(dir, tslang.TestsFile)
+		files = append(files, plugin.File{Path: p, Content: tests}, sdk.TestMapFile(dir, TranspilerName, testMap(p, tests)))
+	}
 	if len(e.errs) > 0 {
 		return nil, e.errs, nil
 	}
@@ -83,6 +89,10 @@ type emitter struct {
 	declNS map[string]string
 	// imports は、いま作っているファイルが使う、別の名前空間の FQN から、import のパス。
 	imports map[string]string
+	// qualify は、N の宣言も、別の名前空間と同じに、名前空間の名前で引くか（tests.ts。TS_REQ26）。
+	qualify bool
+	// runner は、テストの道具のモジュール（TS_REQ26）。
+	runner string
 	// local と values は、ops.ts が使う N の名前と、そのうち値として使う名前。
 	local  map[string]bool
 	values map[string]bool
@@ -105,15 +115,26 @@ func (e *emitter) errorf(code, at, format string, args ...any) {
 	e.errs = append(e.errs, d)
 }
 
-// checkOptions は TS_REQ5（オプションのキー）を検査する。
+// checkOptions は TS_REQ5（オプションのキーと値）を検査し、テストの道具を決める。
 func (e *emitter) checkOptions() {
-	keys := make([]string, 0, len(e.view.Config.Options[TranspilerName]))
-	for key := range e.view.Config.Options[TranspilerName] {
+	options := e.view.Config.Options[TranspilerName]
+	keys := make([]string, 0, len(options))
+	for key := range options {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
+	e.runner = tslang.TestRunners[0]
 	for _, key := range keys {
-		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ ts へのオプションに、知らないキー %s がある（ts は、オプションを持たない）", int(e.view.Config.Index), key)
+		if key != tslang.TestOption {
+			e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ ts へのオプションに、知らないキー %s がある（ts のオプションは %s だけ）", int(e.view.Config.Index), key, tslang.TestOption)
+			continue
+		}
+		v, _ := options[key].(string)
+		if !slices.Contains(tslang.TestRunners, v) {
+			e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ ts へのオプション %s の値 %v は、%s のどれでもない", int(e.view.Config.Index), key, options[key], strings.Join(tslang.TestRunners, "、"))
+			continue
+		}
+		e.runner = v
 	}
 }
 

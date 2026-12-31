@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {"name": "server.priceOf/OK", "file": "gen/server/tests.ts", "lines": {"start": 34, "end": 36}},
+    {"name": "server.login/OK", "file": "gen/server/tests.ts", "lines": {"start": 41, "end": 43}},
+    {"name": "server.me/OK", "file": "gen/server/tests.ts", "lines": {"start": 48, "end": 50}},
+    {"name": "server.checkout/OK", "file": "gen/server/tests.ts", "lines": {"start": 55, "end": 57}},
+    {"name": "server.sync/OK", "file": "gen/server/tests.ts", "lines": {"start": 62, "end": 64}},
+    {"name": "server.mirror/OK", "file": "gen/server/tests.ts", "lines": {"start": 69, "end": 71}},
+    {"name": "server.discount/OK", "file": "gen/server/tests.ts", "lines": {"start": 76, "end": 78}}
+  ]
+}

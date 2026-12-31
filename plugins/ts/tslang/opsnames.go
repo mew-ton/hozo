@@ -54,6 +54,15 @@ func NamespaceIface(m string) string {
 	return b.String() + OpsIface
 }
 
+// MethodKey は、interface とオブジェクトのリテラルの、メソッドの名前 name の書き方（TS_REQ3）: `new` は、そのままでは interface の
+// 構築のシグネチャになるので、文字列で書く。
+func MethodKey(name string) string {
+	if name == "new" {
+		return String(name)
+	}
+	return name
+}
+
 // DepsKey は、別の名前空間 m の、Deps のキー: FQN。`.` を含めば文字列で書く。
 func DepsKey(m string) string {
 	if strings.Contains(m, ".") {
@@ -66,6 +75,9 @@ func DepsKey(m string) string {
 func BuiltinMethod(state, operation string) string { return last(state) + upper(operation) }
 
 func last(fqn string) string { return fqn[strings.LastIndex(fqn, ".")+1:] }
+
+// Upper は、頭の字を大文字にした名前。
+func Upper(s string) string { return upper(s) }
 
 func upper(s string) string {
 	if s != "" && s[0] >= 'a' && s[0] <= 'z' {

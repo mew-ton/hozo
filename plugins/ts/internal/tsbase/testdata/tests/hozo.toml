@@ -1,0 +1,24 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "server"
+transpilers = ["ts", "ts-net"]
+out         = "gen/server"
+
+[[emit]]
+namespace   = "auth"
+transpilers = ["ts"]
+out         = "gen/auth"
+
+[[emit]]
+namespace   = "rate"
+transpilers = ["ts"]
+out         = "gen/rate"
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["ts"]
+out         = "gen/shop"
+[emit.options.ts]
+test = "node:test"
