@@ -7,6 +7,8 @@ namespace app {
   classify Size of int { Big; Small; }
 
   ambient now: datetime;
+  ambient since: datetime?;
+  exception Late(at: datetime);
   ambient scalar Element;
 
   decorator fn traced();
@@ -14,30 +16,46 @@ namespace app {
     next();
   }
 
-  fn run(x: string): string;
   fn keep(v: string);
-  fn total(x: string?): string {
-    return match (x by nullable) {
-      Some => run(x);
-      None => "none";
-    };
-  }
-  fn branch(x: string?) {
-    match (x by nullable) {
-      Some => keep(x);
-      None => none;
+  fn sized(n: int) {
+    match (n by Size) {
+      Big => keep("big");
+      Small => none;
     }
-  }
-  fn guarded(x: string): string {
-    try {
-      keep(x);
-    } catch (e) {
-      throw e;
-    }
-    return x;
   }
   fn stamped(): datetime {
     return now;
+  }
+  fn late() {
+    try {
+      keep("x");
+    } catch (e) {
+      throw Late(now);
+    }
+  }
+  fn keepAt(t: datetime);
+  fn armCall(x: string?) {
+    match (x by nullable) {
+      Some => keepAt(now);
+      None => none;
+    }
+  }
+  fn armValue(x: string?): datetime {
+    return match (x by nullable) {
+      Some => now;
+      None => now;
+    };
+  }
+  fn armThrow(x: string?) {
+    match (x by nullable) {
+      Some => throw Late(now);
+      None => none;
+    }
+  }
+  fn aged() {
+    match (since by nullable) {
+      Some, None => keep("x");
+    }
   }
 
   @traced

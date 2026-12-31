@@ -98,6 +98,9 @@ func (g *body) call(c *ir.Call) (string, bool) {
 
 // stateValue は、いまの文で読んだ状態 fqn の値の名前。まだ読んでいなければ、文の前に読む（TS_REQ14 の「状態の参照」）。
 func (g *body) stateValue(fqn string) string {
+	if n, ok := g.pinned[fqn]; ok {
+		return n.expr
+	}
 	if name, ok := g.states[fqn]; ok {
 		return name
 	}
@@ -120,8 +123,6 @@ func (e *emitter) checkWiring(o *ir.Op) {
 		switch x := a.(type) {
 		case ir.AmbientAtom:
 			notYet("ambient の値")
-		case ir.CaughtAtom:
-			notYet("受けた例外の値")
 		case ir.RecordAtom:
 			for _, f := range x.Fields {
 				atom(f.Value)
@@ -137,14 +138,12 @@ func (e *emitter) checkWiring(o *ir.Op) {
 	}
 	ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
 		switch s := st.(type) {
-		case ir.MatchStmt:
-			notYet("match")
-			return
-		case ir.TryStmt, ir.ThrowStmt:
-			notYet("try")
-			return
 		case ir.ForStmt:
 			atom(s.Of)
+		case ir.ThrowStmt:
+			for _, a := range s.Throw.Args {
+				atom(a.Value)
+			}
 		}
 		x, ok := ir.StatementExpr(st)
 		if !ok {
@@ -152,7 +151,28 @@ func (e *emitter) checkWiring(o *ir.Op) {
 		}
 		switch v := x.(type) {
 		case ir.MatchExpr:
-			notYet("match")
+			if cls, ok := ir.As[ir.Classify](e.p.Lookup(v.Match.Classify)); ok {
+				if _, predicate := cls.DecidedBy.(ir.DecidedByPredicate); predicate {
+					notYet("述語で決まる分類での match")
+				}
+			}
+			if s, ok := v.Match.Subject.(ir.ValueSubject); ok {
+				atom(s.Atom)
+			}
+			for _, arm := range v.Match.Arms {
+				switch b := arm.Body.(type) {
+				case ir.CallExpr:
+					for _, a := range b.Call.Args {
+						atom(a.Value)
+					}
+				case ir.AtomExpr:
+					atom(b.Atom)
+				case ir.ThrowBody:
+					for _, a := range b.Args {
+						atom(a.Value)
+					}
+				}
+			}
 		case ir.CallExpr:
 			for _, a := range v.Call.Args {
 				atom(a.Value)

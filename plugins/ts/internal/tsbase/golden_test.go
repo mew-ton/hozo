@@ -16,6 +16,7 @@ var goldenFixtures = []struct {
 	{name: "browser", reqs: []string{"TS_REQ8", "TS_REQ6", "TS_REQ7", "TS_REQ15"}},
 	{name: "ops", reqs: []string{"TS_REQ10", "TS_REQ11", "TS_REQ12"}},
 	{name: "wiring", reqs: []string{"TS_REQ13", "TS_REQ14", "TS_REQ15", "TS_REQ16"}},
+	{name: "match", reqs: []string{"TS_REQ17", "TS_REQ18"}},
 }
 
 func TestGolden(t *testing.T) {
