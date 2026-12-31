@@ -3,4 +3,7 @@ namespace app {
   union OrderPage { Ready: { items: string[]; }; Empty: "empty"; }
   model SizeCases { n: int; }
   classify Size of int { Big; Small; }
+  model Effects { n: int; }
+  state xs: list<int>;
+  effect fn push(x: int): effects xs.post;
 }

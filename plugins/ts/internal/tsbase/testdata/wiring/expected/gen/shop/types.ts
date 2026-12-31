@@ -86,3 +86,7 @@ export class Unauthorized extends $rt.Exception {
     super("shop.Unauthorized", {});
   }
 }
+
+export const Effects = {
+  record: "shop.record",
+} as const;

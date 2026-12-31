@@ -123,3 +123,8 @@ export function classifyFreshness(c: Partial<FreshnessCases>, v: Item): Freshnes
 export type Checkout = "Shopping" | "Ordered";
 
 export type Stock = "InStock" | "OutOfStock";
+
+export const Effects = {
+  placeOrder: "shop.placeOrder",
+  raise: "shop.raise",
+} as const;

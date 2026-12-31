@@ -15,3 +15,7 @@ export class Closed extends $rt.Exception {
     super("shop.Closed", {});
   }
 }
+
+export const Effects = {
+  addItem: "shop.addItem",
+} as const;

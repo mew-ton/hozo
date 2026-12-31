@@ -1,2 +1,3 @@
 TS_REQ4	app.OrderPage.Ready	types.ts の app.OrderPageReady と app.OrderPage.Ready が、どちらも TypeScript の名前 OrderPageReady になる。どちらかの名前を変える
 TS_REQ4	app.Size	types.ts の app.SizeCases と 分類 app.Size の述語 が、どちらも TypeScript の名前 SizeCases になる。どちらかの名前を変える
+TS_REQ4		types.ts の app.Effects と 効果を名指す値 が、どちらも TypeScript の名前 Effects になる。どちらかの名前を変える

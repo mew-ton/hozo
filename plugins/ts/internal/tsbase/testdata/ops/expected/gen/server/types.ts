@@ -53,3 +53,8 @@ export class Unauthorized extends $rt.Exception {
     super("server.Unauthorized", {});
   }
 }
+
+export const Effects = {
+  addUser: "server.addUser",
+  dropDraft: "server.dropDraft",
+} as const;
