@@ -2,4 +2,4 @@
 name     = "browser"
 protocol = "0.47"
 
-vocabulary = ["spec/browser.hozo"]
+vocabulary = ["spec/browser.hozo", "spec/html.hozo"]

@@ -23,7 +23,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 	t.Helper()
 	spec := hozotest.Spec(t, filepath.Join("testdata", name), hozotest.Options{
 		PluginDirs:   []string{filepath.Join("..", "..")},
-		Vocabularies: []string{"browser", "db", "design", "fs", "http", "valid"},
+		Vocabularies: []string{"browser", "db", "design", "fs", "http", "ui", "valid"},
 	})
 	if len(spec.Program.Namespaces) == 0 {
 		t.Fatalf("testdata/%s の仕様に、名前空間がない", name)

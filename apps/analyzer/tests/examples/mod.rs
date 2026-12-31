@@ -41,7 +41,7 @@ pub const CONFIG: &str = "hozo.toml";
 pub const PLUGINS: &str = "plugins";
 
 /// 語彙を配るだけのプラグイン: リポジトリの `plugins/<名前>/` を、例のプロジェクトの `plugins/<名前>/` として読む。
-pub const VOCABULARY_PLUGINS: &[&str] = &["browser", "db", "design", "fs", "http", "valid"];
+pub const VOCABULARY_PLUGINS: &[&str] = &["browser", "db", "design", "fs", "http", "ui", "valid"];
 
 /// 例一つ: 名前と、渡すファイル（名前と中身。名前の順）と、設定の中身。
 pub struct Example {

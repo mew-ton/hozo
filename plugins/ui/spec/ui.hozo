@@ -55,6 +55,22 @@ namespace ui {
   decorator fn onSubmit(target: Semantic);
 
   /**
+   * 指定した入力欄に、利用者が入力したときのユーザーアクション入口（一文字ごと）。
+   *
+   * @param target 入力対象の UI 意味要素
+   */
+  @entry
+  decorator fn onInput(target: Semantic);
+
+  /**
+   * 指定した入力欄の値を、利用者が確定したときのユーザーアクション入口（選択、チェック、入力欄から離れたとき）。
+   *
+   * @param target 入力対象の UI 意味要素
+   */
+  @entry
+  decorator fn onChange(target: Semantic);
+
+  /**
    * このユーザーアクションの影響範囲となる描画シミュレーション関数を紐づける。
    * `@ui.onLoad` へページ構成部品の描画シミュレーション関数群を並べることでページ設計を表現する。
    *
@@ -80,11 +96,18 @@ namespace ui {
   decorator fn effectAfter(...targets: any effect): effects targets;
 
   /**
-   * View Model のフィールド値がどの UI 意味要素へ反映されるかを示す。
+   * View Model のフィールド値がどの UI 意味要素へ反映されるかを示す。model に付ければ、その値一つを映す入れ物の要素（一覧の行など）。
    *
    * @param target 反映先の UI 意味要素
    */
-  decorator at(target: Semantic) for field;
+  decorator at(target: Semantic) for field, model;
+
+  /**
+   * ユーザーアクションの対象を、この引数の値を映した target の要素の中に絞る（一覧の行の中のボタンなど）。
+   *
+   * @param target 値を映した入れ物の UI 意味要素
+   */
+  decorator locateIn(target: Semantic) for param;
 
   /**
    * 指定した単一の UI コンポーネント（`ui.Semantic`）の描画シミュレーション結果を返す。
@@ -125,7 +148,7 @@ namespace ui {
       UI_REQ2;
 
       /**
-       * ユーザーアクション入口（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit`）では、`@ui.simulate(view)` が指す描画シミュレーション関数による検証と、`@ui.effectAfter(...targets)` の正常終了後実行を担保する。
+       * ユーザーアクション入口（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit` / `@ui.onInput` / `@ui.onChange`）では、`@ui.simulate(view)` が指す描画シミュレーション関数による検証と、`@ui.effectAfter(...targets)` の正常終了後実行を担保する。
        *
        * `@ui.simulate(view)` を持つ操作のテストハーネスは、操作前・非同期進行中（`@ui.async` 付与時）・操作後（正常終了および到達例外時）の各段階で `view` に従う描画結果を検証する。
        * `@ui.effectAfter(...targets)` は本体が正常終了した後にのみ宣言順で実行し、本体が例外を送出した場合は実行しない（決定 UI_ADR3）。

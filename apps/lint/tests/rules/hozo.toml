@@ -5,8 +5,8 @@
 
 [hozo]
 plugin_dirs = ["plugins"]
-# 語彙 db、http、valid の宣言を読む（語彙を配るだけのプラグインを、テストが、各例の plugins/ に置く。plugins/language/spec/vocab.hozo「読み込み」）
-vocabularies = ["browser", "db", "design", "fs", "http", "valid"]
+# 語彙 db、http、valid などの宣言を読む（語彙を配るだけのプラグインを、テストが、各例の plugins/ に置く。plugins/language/spec/vocab.hozo「読み込み」）
+vocabularies = ["browser", "db", "design", "fs", "http", "ui", "valid"]
 
 [[emit]]
 namespace   = "a"

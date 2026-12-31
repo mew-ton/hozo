@@ -23,15 +23,15 @@ type flowSnapshotSpec struct {
 var webIDEFlowSnapshots = []flowSnapshotSpec{
 	{"new-product/order-app/phase1-concept", []string{"design"}},
 	{"new-product/order-app/phase2a-structure", []string{"db", "design", "valid"}},
-	{"new-product/order-app/phase2b-rules-ui", []string{"browser", "db", "design", "valid"}},
-	{"new-product/order-app/phase3-wired", []string{"browser", "db", "design", "http", "valid"}},
-	{"new-product/order-app/phase4-exceptions", []string{"browser", "db", "design", "http", "valid"}},
+	{"new-product/order-app/phase2b-rules-ui", []string{"browser", "db", "design", "ui", "valid"}},
+	{"new-product/order-app/phase3-wired", []string{"browser", "db", "design", "http", "ui", "valid"}},
+	{"new-product/order-app/phase4-exceptions", []string{"browser", "db", "design", "http", "ui", "valid"}},
 	{"legacy-import/order-app/step1-imported", []string{"db", "design", "http", "valid"}},
 	{"legacy-import/order-app/step2-analyzed", []string{"db", "design", "http", "valid"}},
 	{"legacy-import/order-app/step3-restructured", []string{"db", "design", "http", "valid"}},
-	{"maintenance/order-app/step1-stable", []string{"browser", "db", "design", "http", "valid"}},
-	{"maintenance/order-app/step2-changed", []string{"browser", "db", "design", "http", "valid"}},
-	{"maintenance/order-app/step3-exception-checked", []string{"browser", "db", "design", "http", "valid"}},
+	{"maintenance/order-app/step1-stable", []string{"browser", "db", "design", "http", "ui", "valid"}},
+	{"maintenance/order-app/step2-changed", []string{"browser", "db", "design", "http", "ui", "valid"}},
+	{"maintenance/order-app/step3-exception-checked", []string{"browser", "db", "design", "http", "ui", "valid"}},
 }
 
 // TestWebIDEFlowSnapshots は Web IDE 業務フローのフェーズ別ゴールデン期待値群について、

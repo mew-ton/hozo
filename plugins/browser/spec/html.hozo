@@ -1,0 +1,156 @@
+// 語彙 html（描画した要素と、その状態。決定 BROWSER_ADR5、BROWSER_ADR8〜10）。**オーナーは、このファイル**: 語彙のプラグイン browser が、
+// マニフェストの vocabulary で配る（読み込みの規則は plugins/language/spec/vocab.hozo「読み込み」）。
+// 要素の型は ui.Semantic を継ぐので、使うプロジェクトは、語彙のプラグイン ui も読む。操作の入口は、語彙 ui の @ui.onClick などで書く。
+// 語彙を実装するプラグインは、まだ、ない（plugins/language/spec/vocab.hozo「語彙の意味の実装」）。
+
+/** 描画した要素の語彙: 要素の型、要素の見分け方、要素と状態の結び付け */
+namespace html {
+  // ---- 要素の型。DOM の HTML の要素のインターフェースと一対一（`HTMLButtonElement` は `ButtonElement`） ----
+
+  /** 要素（`HTMLElement`） */
+  export ambient scalar Element extends ui.Semantic;
+  export ambient scalar AnchorElement extends Element;
+  export ambient scalar ButtonElement extends Element;
+  export ambient scalar DialogElement extends Element;
+  export ambient scalar DivElement extends Element;
+  export ambient scalar FormElement extends Element;
+  export ambient scalar HeadingElement extends Element;
+  export ambient scalar ImageElement extends Element;
+  export ambient scalar InputElement extends Element;
+  export ambient scalar LabelElement extends Element;
+  export ambient scalar LIElement extends Element;
+  export ambient scalar OListElement extends Element;
+  export ambient scalar OptionElement extends Element;
+  export ambient scalar ParagraphElement extends Element;
+  export ambient scalar SelectElement extends Element;
+  export ambient scalar SpanElement extends Element;
+  export ambient scalar TableCellElement extends Element;
+  export ambient scalar TableElement extends Element;
+  export ambient scalar TableRowElement extends Element;
+  export ambient scalar TextAreaElement extends Element;
+  export ambient scalar UListElement extends Element;
+
+  // ---- 要素の見分け方。testing-library のクエリから get を落とした名前と、その選択肢（決定 BROWSER_ADR8） ----
+
+  /** byRole の選択肢 */
+  export model ByRoleOptions {
+    /** アクセシブルな名前 */
+    name: string?;
+    /** 見出しの段（`heading` のとき） */
+    level: int?;
+    /** この見分け方を使う画面の言語（`@html.i18n` の状態の値と比べる）。ないなら、どの言語でも */
+    lang: string?;
+  }
+
+  /** byLabelText、byPlaceholderText、byText、byAltText、byTitle の選択肢 */
+  export model ByTextOptions {
+    /** 文字列が全部一致するか（ない、または true なら全部。false なら部分） */
+    exact: boolean?;
+    /** この見分け方を使う画面の言語（`@html.i18n` の状態の値と比べる）。ないなら、どの言語でも */
+    lang: string?;
+  }
+
+  /**
+   * WAI-ARIA の役割と、アクセシブルな名前で見分ける。
+   *
+   * @param role 役割（"button"、"heading" など）
+   * @param options 選択肢
+   */
+  @repeatable
+  decorator byRole(role: string, options: ByRoleOptions?) for ambient;
+
+  /**
+   * ラベルの文字列で見分ける。
+   *
+   * @param text ラベルの文字列
+   * @param options 選択肢
+   */
+  @repeatable
+  decorator byLabelText(text: string, options: ByTextOptions?) for ambient;
+
+  /**
+   * placeholder の文字列で見分ける。
+   *
+   * @param text placeholder の文字列
+   * @param options 選択肢
+   */
+  @repeatable
+  decorator byPlaceholderText(text: string, options: ByTextOptions?) for ambient;
+
+  /**
+   * 中の文字列で見分ける。
+   *
+   * @param text 中の文字列
+   * @param options 選択肢
+   */
+  @repeatable
+  decorator byText(text: string, options: ByTextOptions?) for ambient;
+
+  /**
+   * alt の文字列で見分ける。
+   *
+   * @param text alt の文字列
+   * @param options 選択肢
+   */
+  @repeatable
+  decorator byAltText(text: string, options: ByTextOptions?) for ambient;
+
+  /**
+   * title の文字列で見分ける。
+   *
+   * @param text title の文字列
+   * @param options 選択肢
+   */
+  @repeatable
+  decorator byTitle(text: string, options: ByTextOptions?) for ambient;
+
+  /**
+   * data-testid で見分ける。
+   *
+   * @param id data-testid の値
+   */
+  @deprecated("not visible to users; prefer byRole or byLabelText")
+  decorator byTestId(id: string) for ambient;
+
+  /**
+   * CSS のセレクタで見分ける。
+   *
+   * @param selector CSS のセレクタ
+   */
+  @deprecated("not visible to users; prefer byRole or byLabelText")
+  decorator bySelector(selector: string) for ambient;
+
+  /**
+   * XPath で見分ける。
+   *
+   * @param path XPath
+   */
+  @deprecated("not visible to users; prefer byRole or byLabelText")
+  decorator byXPath(path: string) for ambient;
+
+  /**
+   * この要素を、container の中から探す。
+   *
+   * @param container 探す範囲の要素
+   */
+  decorator within(container: any ambient of Element) for ambient;
+
+  // ---- 要素と状態の結び付け（決定 BROWSER_ADR9） ----
+
+  /**
+   * この状態は、control の入力欄の値。利用者の入力でも、配線の組み込みの効果でも、変わる。
+   *
+   * @param control 入力欄
+   */
+  decorator valueOf(control: any ambient of Element) for state;
+
+  /**
+   * この状態は、dialog が開いているか。ブラウザ（Esc など）でも、配線の組み込みの効果でも、変わる。
+   *
+   * @param dialog ダイアログ
+   */
+  decorator openOf(dialog: any ambient of DialogElement) for state;
+
+  /** この状態は、画面の言語（"ja"、"en" など）。見分け方の選択肢 lang と比べる */
+  decorator i18n for state;
+}
