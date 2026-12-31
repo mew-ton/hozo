@@ -11,7 +11,10 @@ namespace hozo.ide.components.canvas {
   @ui.component
   export ambient DraftingSurface: ui.Semantic;
 
-  /** 枠・タブ・ノードを製図紙上でドラッグ移動するための移動ハンドラ */
+  /**
+   * 枠・タブ・ノードを製図紙上でドラッグ移動するための移動ハンドラ。
+   * 同一作図内のドラッグは座標移動とし、別の作図領域（または 2 面スプリット反対面）の境界を跨いだ瞬間に自動で「作図跨ぎ参照 D&D」へ切り替わる（元ノードは元位置に留まりゴースト＋参照線プレビューを出す：決定 WEBIDE_ADR32）。
+   */
   @ui.component
   export ambient MoveHandle: ui.Semantic;
 
@@ -63,6 +66,17 @@ namespace hozo.ide.components.canvas {
    */
   @ui.component
   export ambient ReferenceConnector: ui.Semantic;
+
+  /**
+   * 作図をまたぐ参照・連携 D&D の汎用ドロップ受口（Molecule：決定 WEBIDE_ADR32）。
+   * 各作図領域・時間軸レール・個別ノード上へ配置し、ドラッグ中は受け入れ側作図プラグインの判定結果（`ReferenceDropVerdict`）に応じて見た目だけを切り替える：
+   * - 受入可（`AcceptAsReference` / `AcceptAndLinkDraft` / `AcceptAsTransform`）：`accent` 強調枠＋スナップ点＋`ReferenceConnector` 仮プレビュー線
+   * - 受入不可（`Reject`）：不可カーソル＋ホバー時のみ短い拒否理由チップ（例：「ユースケース `fn` のみ参照可」「例外伝播経路外」）
+   * 同一ボード内作図間・フルブリード 2 面スプリット跨ぎ・左ナビアウトラインからの D&D で共通利用する。
+   * 合成構成: `@ui.component(uses: [NodeBase, ReferenceConnector, InlineDiagnosticCallout])`（未決: #396）
+   */
+  @ui.component
+  export ambient ReferenceDropTarget: ui.Semantic;
 
   /**
    * 全作図共通の核となるアイコン配線ノード骨格（`NodeBase` ラップ）。

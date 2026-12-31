@@ -123,4 +123,27 @@ namespace hozo.ide.architecture {
      */
     BrowserPersonalPrefs;
   }
+
+  /** 作図プラグイン共通契約（作図をまたぐ参照・連携 D&D の受入判定と `SpecOp[]` 変換：決定 WEBIDE_ADR32） */
+  @spec.contract
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export classify DiagramPluginContract of never {
+    /**
+     * 作図跨ぎ参照 D&D の受入可否判定（`evaluateCrossDiagramDrop` / `ReferenceDropVerdict`）。
+     *
+     * @spec.rule 汎用キャンバス層は「どの要素がどの作図へ参照可能か」というドメイン規則をハードコードせず、受け入れ側の作図プラグインへ判定を委譲する
+     * @spec.rule 同一作図内のドラッグは座標移動とし、別作図の境界を跨いだ瞬間に自動で参照・連携 D&D へ切り替えて判定を走らせる
+     * @spec.rule 受け入れ不可（`Reject`）時は作図プラグインが簡潔な拒否理由を返し、汎用 `ReferenceDropTarget` がホバー時のみ理由チップとして表示する
+     * @spec.scope 全 14 手法の作図プラグイン（`hozo.ide.core.projection`）
+     */
+    ReferenceDropValidation;
+
+    /**
+     * 作図跨ぎ参照 D&D 成立時の正本変換計画（`planCrossDiagramDrop` → `SpecOp[]` → `planSpecPatch`）。
+     *
+     * @spec.rule ドロップ確定時は対象作図プラグインが `AcceptAsReference` / `AcceptAndLinkDraft` / `AcceptAsTransform` に応じた `SpecOp[]` を組み立て、既存の `planSpecPatch` パイプラインで `.hozo` 正本へ安全に書き戻す
+     * @spec.scope 全 14 手法の作図プラグイン（`hozo.ide.core.projection`・`hozo.ide.core.patch`）
+     */
+    ReferenceDropSpecPlanning;
+  }
 }

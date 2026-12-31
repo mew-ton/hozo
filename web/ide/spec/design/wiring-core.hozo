@@ -396,4 +396,86 @@ namespace hozo.ide.core.projection {
     val proposedProj = analyzeAndProject(virtualSnap, targetBoardId);
     return diffProjections(baseProj, proposedProj);
   }
+
+  // ---- 作図をまたぐ参照・連携 D&D の作図プラグイン判定＆書き戻し配線（決定 WEBIDE_ADR32） ----
+
+  /** 受け入れ側作図プラグインの制約により参照・連携 D&D が拒否された */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export exception CrossDiagramDropRejected(reason: string);
+
+  /** 対象作図プラグインの受入規則を実行し、`ReferenceDropVerdict` の判定入力を算出する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  fn checkPluginDropRules(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    payload: CrossDiagramDragPayload,
+    target: DropTargetRef
+  ): ReferenceDropCheckInput;
+
+  /** 受け入れ側作図プラグインが返す簡潔な拒否理由文言を取得する（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  fn describeDropRejection(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    payload: CrossDiagramDragPayload,
+    target: DropTargetRef
+  ): string;
+
+  /** `AcceptAsReference` 成立時に、受け入れ側作図プラグインが参照追加の `SpecOp[]` を組み立てる（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  fn buildReferenceDropOps(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    payload: CrossDiagramDragPayload,
+    target: DropTargetRef
+  ): hozo.ide.core.patch.SpecOp[];
+
+  /** `AcceptAndLinkDraft` 成立時に、受け入れ側作図プラグインが仮ノード配置・紐づけの `SpecOp[]` を組み立てる（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  fn buildDraftLinkDropOps(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    payload: CrossDiagramDragPayload,
+    target: DropTargetRef
+  ): hozo.ide.core.patch.SpecOp[];
+
+  /** `AcceptAsTransform` 成立時に、受け入れ側作図プラグインが他手法投影・書き写しの `SpecOp[]` を組み立てる（葉） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  fn buildTransformDropOps(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    payload: CrossDiagramDragPayload,
+    target: DropTargetRef
+  ): hozo.ide.core.patch.SpecOp[];
+
+  /**
+   * ドラッグ中に汎用キャンバス（`ReferenceDropTarget`）から呼び出し、
+   * 受け入れ側作図プラグインの受入可否判定結果を取得する（ハイライト・仮参照線・拒否理由チップ表示用）。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export fn evaluateCrossDiagramDrop(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    payload: CrossDiagramDragPayload,
+    target: DropTargetRef
+  ): ReferenceDropCheckInput {
+    return checkPluginDropRules(snapshot, payload, target);
+  }
+
+  /**
+   * 作図をまたぐ参照・連携 D&D のドロップ確定時に、受け入れ側作図プラグインの判定（`ReferenceDropVerdict`）と
+   * `SpecOp[]` 変換を経て、既存の `planSpecPatch` 書き戻しパイプラインへ流す共通配線。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export fn planCrossDiagramDrop(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    payload: CrossDiagramDragPayload,
+    target: DropTargetRef
+  ): hozo.ide.core.patch.PatchPlan {
+    val check = checkPluginDropRules(snapshot, payload, target);
+    val ops = match (check by ReferenceDropVerdict) {
+      AcceptAsReference => buildReferenceDropOps(snapshot, payload, target);
+      AcceptAndLinkDraft => buildDraftLinkDropOps(snapshot, payload, target);
+      AcceptAsTransform => buildTransformDropOps(snapshot, payload, target);
+      Reject => {
+        val reason = describeDropRejection(snapshot, payload, target);
+        throw CrossDiagramDropRejected(reason);
+      };
+    };
+    return hozo.ide.core.patch.planSpecPatch(snapshot.specFiles, ops);
+  }
 }

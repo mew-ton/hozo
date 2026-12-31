@@ -443,7 +443,7 @@ namespace hozo.decisions.web_ide {
      *     - `icons.hozo`（`hozo.ide.components.icons`）: 全 58 点を引数を持たない個別アイコン Atom（`FnIcon`・`HarnessHighestIcon` 等）として定義。
      *     - `layout.hozo`（`hozo.ide.components.layout`）: 純粋なシェル・器・スロット用パーツ（`WorkspaceRail`・`NavigationDrawer`・`BoardHeaderPill`・`BrandMenuPopover`・`BoardSwitcherPopover`・`TranspileStatusButton`・`TranspileStatusPopover`・`FloatingWindow`・`SourceCodeViewer`・`DiagramPickerPopover`・`ContextDock`・`ZoomScaleFooter`・`ProposalDecisionFooter`・`CommentPin`・`CommentThreadPopover`・`ConfirmDialog`・`SettingsDialog`・`FullBleedSplitViewport` 等）。
      *     - `panels/*.hozo`（`hozo.ide.components.panels.{files,diagrams,outline,diagnostics,inspector,minimap,proposals}`）: `NavigationDrawer` および `FloatingWindow` 内側へ角丸なし・外枠なしでそのまま収まる独立ビュー群（`FileListView`・`NamespaceDiagramTreeView`・`NamespaceOutlineView`・`DiagnosticsListView`・`ElementInspectorView`・`HarnessStrengthHeader`・`MinimapView`・`PendingProposalsView` 等）を 1 パネル 1 ファイルで単体設計可能に切り出す。
-     *     - `canvas.hozo`（`hozo.ide.components.canvas`）: 全作図共通の基底パーツ（Atoms: `DraftingSurface`・`MoveHandle`・`ResizeController`・`BezierCurve`・`LineConnector`・`NodeBase`・`InlineDiagnosticCallout`・`MatrixCell`、Molecules: `Connector`〔`BezierCurve`＋`LineConnector`〕・`ReferenceConnector`〔参照線：極細点線＋白抜き丸終端〕・`IconNode`〔`NodeBase` ラップ〕・`CompartmentNode`〔ヘッダ＋行区画カード〕・`BoundaryFrame`〔内部見出し付き境界枠〕・`NamespaceFrame`〔`MoveHandle`＋`ResizeController`〕・`EditableMatrix`・`TableBoardCard`・`TableSheetOverlay`）。
+     *     - `canvas.hozo`（`hozo.ide.components.canvas`）: 全作図共通の基底パーツ（Atoms: `DraftingSurface`・`MoveHandle`・`ResizeController`・`BezierCurve`・`LineConnector`・`NodeBase`・`InlineDiagnosticCallout`・`MatrixCell`、Molecules: `Connector`〔`BezierCurve`＋`LineConnector`〕・`ReferenceConnector`〔参照線：極細点線＋白抜き丸終端〕・`ReferenceDropTarget`〔作図跨ぎ参照 D&D 共通ドロップ受口：決定 WEBIDE_ADR32〕・`IconNode`〔`NodeBase` ラップ〕・`CompartmentNode`〔ヘッダ＋行区画カード〕・`BoundaryFrame`〔内部見出し付き境界枠〕・`NamespaceFrame`〔`MoveHandle`＋`ResizeController`〕・`EditableMatrix`・`TableBoardCard`・`TableSheetOverlay`）。
      *     - `<作図種別>/*.hozo`（`wiring/`・`businessflow/`・`usecase/`・`eventstorming/`・`c4/`・`typemodeling/`・`er/` 等）: `IconNode`・`CompartmentNode`・`BoundaryFrame`・`Connector`・`ReferenceConnector` と個別アイコンを `uses` して具体化する作図種別パーツ（`WiringNode`・`WiringModeSwitch`・`TimelineAxis`・`TimelineStepNode`・`TimelineControlGateway`・`ActorNode`・`UseCaseNode`・`StickyNote`・`C4SystemNode`・`C4ContainerNode`・`C4ComponentNode`・`ModelCard`・`ClassificationCard`・`EntityCard`・`DatastoreFrame`・`ErRelationshipEdge` 等）。
      *   - **Layer 3b（`hozo.ide.ui`、`ui-canvas.hozo`）**: `hozo.ide.components.*` を `uses` で組み上げた画面固有 Organisms と ViewModel・UI 状態・描画シミュレーションを定義する。
      * - **画面シェル＆レイアウトシステム構成（決定 REPO_ADR182・WEBIDE_ADR1・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR21・WEBIDE_ADR30）**:
@@ -577,5 +577,25 @@ namespace hozo.decisions.web_ide {
     @adr.amends(Decision000.WEBIDE_ADR7, Decision000.WEBIDE_ADR27)
     @adr.accepted
     WEBIDE_ADR31;
+
+    /**
+     * 作図をまたいで他の `fn` 等の設計要素を参照・連携させる D&D（同一ボード内作図間・フルブリード 2 面スプリット跨ぎ・左ナビアウトライン→作図）は、
+     * **汎用コンポーネント／キャンバス層の境界跨ぎ自動切替 UI** と **作図プラグイン側の受入可否判定・`SpecOp[]` 変換契約** の 2 層へ分離する。
+     *
+     * - **汎用コンポーネント・キャンバス層（`canvas.hozo`・`ui-canvas.hozo`）**:
+     *   - **境界跨ぎによる移動↔参照 D&D の自動切替**: 同一作図内のドラッグは `MoveHandle` による座標移動とし、別の作図領域（または 2 面スプリットの反対面）の境界を跨いだ瞬間に自動で「参照・連携 D&D」へ切り替わる（元ノードは元位置に留まり、ゴースト＋`ReferenceConnector` 仮プレビュー線を表示）。
+     *   - **汎用ドロップ受口（`ReferenceDropTarget`）**: 各作図領域・時間軸レール・個別ノードに載せる共通 Molecule。ドラッグ中は受け入れ側作図プラグインの判定結果に従い、受入可＝`accent` ハイライト＋スナップ、不可＝不可カーソル＋ホバー時のみ短い拒否理由チップを表示する。
+     *   - **汎用ペイロード（`CrossDiagramDragPayload`）**: `fn` に限定せず全設計要素（`ElementRef`）および未昇格の仮手順・付箋・例外設計表行（`CrossDiagramDragItem`）を運べる形とし、どの種別やデコレータを許可するかは汎用層へハードコードしない。
+     * - **作図プラグイン契約層（`architecture.hozo`・`decisions-rules.hozo`・`wiring-core.hozo`）**:
+     *   - 全 14 手法の作図プラグインは `DiagramPluginContract`（`ReferenceDropValidation` / `ReferenceDropSpecPlanning`）を実装し、**受入可否判定（`evaluateCrossDiagramDrop` / DMN `ReferenceDropVerdict`：`AcceptAsReference` / `AcceptAndLinkDraft` / `AcceptAsTransform` / `Reject`）** と **確定時の正本編集変換（`planCrossDiagramDrop` → `SpecOp[]` → `planSpecPatch`）** を提供する。
+     *   - 代表的なプラグイン規則：業務フロープラグインは `@prd.usecase.of` 付き `fn` のみ `AcceptAsReference`（`read fn` / `effect fn` / 他フローは `Reject`）、ユースケース図プラグインは時間軸の未関連仮手順を `AcceptAndLinkDraft`、ワイヤリング図プラグインは例外設計表の行を到達経路内 `fn` のみ `AcceptAsTransform`、ER 図プラグインは型モデリング `model` を `AcceptAsTransform` と判定する。
+     *
+     * @adr.context 業務フロー時間軸 UI（決定 WEBIDE_ADR31）で「ユースケース図 ↔ 業務フロー時間軸の双方向 D&D 参照」を導入したことで、作図をまたぐ参照 D&D と受入可否判定が個別作図のアドホック実装ではなく汎用基盤＋作図プラグイン契約として必要であることが明確になった。既存の例外設計表×配線図 D&D（決定 WEBIDE_ADR21）・アウトライン→ボード D&D・型モデリング→ER 図変換も同一の仕組みへ統合できる。
+     * @adr.consequence 汎用キャンバス層が個別手法の言語制約を知らずに済み（`No Nails`）、新しい作図プラグインを追加しても `DiagramPluginContract` を実装するだけで他作図との安全な参照 D&D と正本書き戻しへ即参加できる。
+     * @adr.alternative 参照 D&D を通常の移動ドラッグとは別の専用ハンドルや修飾キー（`Alt` ドラッグ）のみに限定する: 同一ボード上で作図同士を直感的に繋ぐ操作の学習コストが上がる
+     * @adr.alternative 汎用キャンバス側へ「業務フローはユースケース `fn` のみ可」といった作図ごとの判定を直接書く: 作図種別が増えるたびに汎用キャンバスが肥大化し、プラグイン独立性が崩れる
+     */
+    @adr.accepted
+    WEBIDE_ADR32;
   }
 }

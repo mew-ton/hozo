@@ -5,8 +5,8 @@
 /** 業務フロー図（時間軸＋ユースケース参照）用の作図コンポーネント */
 namespace hozo.ide.components.businessflow {
   /**
-   * 業務フローの時間軸レール（`@prd.business.flow` 1 本の背骨。開始点 `●` 〜 終了点 `◎`、左→右の時系列方向、D&D ドロップ受け口を持つ）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.MoveHandle, hozo.ide.components.canvas.ResizeController, hozo.ide.components.icons.BusinessFlowIcon])`（未決: #396）
+   * 業務フローの時間軸レール（`@prd.business.flow` 1 本の背骨。開始点 `●` 〜 終了点 `◎`、左→右の時系列方向、汎用 `ReferenceDropTarget` による作図跨ぎ D&D ドロップ受口を持ち、業務フロープラグイン判定で `@prd.usecase.of` 付き `fn` のみ受入：決定 WEBIDE_ADR31・WEBIDE_ADR32）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.MoveHandle, hozo.ide.components.canvas.ResizeController, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.icons.BusinessFlowIcon])`（未決: #396）
    */
   @ui.component
   export ambient TimelineAxis: ui.Semantic;

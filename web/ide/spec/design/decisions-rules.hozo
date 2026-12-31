@@ -150,4 +150,72 @@ namespace hozo.ide.core.projection {
     /** 詳細表示：アイコン＋名前を芯にしたまま、極薄製図罫線リスト・付箋編集面・インライン表・サブ注記を展開 */
     DetailedExpanded;
   }
+
+  /** 作図をまたいでドラッグされる汎用対象（`fn` を含む全設計要素 `ElementRef` および未昇格の仮ノード・付箋・例外設計表行：決定 WEBIDE_ADR32） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export union CrossDiagramDragItem {
+    /** `.hozo` 正本上の設計要素（`fn` / `model` / `state` / `Actor` / `Boundary` 等） */
+    Element: {
+      element: hozo.ide.core.types.ElementRef;
+    };
+    /** 業務フロー時間軸上に先置きされた未関連の仮手順ノード */
+    DraftStep: {
+      flowFqn: hozo.ide.core.types.ElementFqn;
+      draftName: string;
+    };
+    /** EventStorming の未昇格付箋やボード上の自由メモ */
+    StickyNote: {
+      placementId: hozo.ide.core.types.PlacementId;
+      label: string;
+    };
+    /** Hozo 例外設計表（ユースケース軸）の 1 行（`ユースケース × 到達例外`） */
+    ExceptionPolicyRow: {
+      usecase: hozo.ide.core.types.ElementRef;
+      fault: hozo.ide.core.types.ElementRef;
+    };
+  }
+
+  /** 作図をまたぐ参照・連携 D&D の汎用ドラッグペイロード（決定 WEBIDE_ADR32） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export model CrossDiagramDragPayload {
+    /** ドラッグ元の作図種別（左ナビアウトライン等の非作図パネル起点は `none`） */
+    sourceMethod: hozo.ide.core.types.MethodKind?;
+    item: CrossDiagramDragItem;
+  }
+
+  /** ドラッグ先の作図プラグインおよび特定ドロップ受口要素（図領域全体へ落とす場合は `targetElement` が `none`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export model DropTargetRef {
+    targetMethod: hozo.ide.core.types.MethodKind;
+    targetElement: hozo.ide.core.types.ElementRef?;
+  }
+
+  /** 作図プラグイン側が算出する参照・連携 D&D の受入可否判定入力（決定 WEBIDE_ADR32） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export model ReferenceDropCheckInput {
+    payload: CrossDiagramDragPayload;
+    target: DropTargetRef;
+    /** 受け入れ側作図プラグインが「既存要素への参照作成」として受入可能と判定したか（例：`@prd.usecase.of` 付き `fn` → 業務フロー時間軸） */
+    pluginAcceptsAsReference: boolean;
+    /** 受け入れ側作図プラグインが「仮ノードの紐づけ／昇格」として受入可能と判定したか（例：時間軸の未関連仮ステップ → ユースケース図） */
+    pluginLinksDraft: boolean;
+    /** 受け入れ側作図プラグインが「他手法への投影・書き写し」として受入可能と判定したか（例：例外設計表の行 → 配線図の経路内 `fn`、型 `model` → ER 図） */
+    pluginTransformsElement: boolean;
+  }
+
+  /**
+   * 作図をまたぐ参照・連携 D&D の受入可否判定表（DMN 決定表：決定 WEBIDE_ADR32）。
+   * 汎用キャンバスは規則をハードコードせず、受け入れ側作図プラグインが算出した `ReferenceDropCheckInput` に従ってフィードバックと確定処理を切り替える。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR32)
+  export classify ReferenceDropVerdict of ReferenceDropCheckInput {
+    /** 既存設計要素への参照リンクを作成する（例：ユースケース `fn` → 業務フロー時間軸のステップ追加） */
+    AcceptAsReference;
+    /** 未関連の仮ノード・付箋を受け入れ側作図へ配置・紐づけする（例：時間軸の仮ステップ → ユースケース図） */
+    AcceptAndLinkDraft;
+    /** 別手法の対応要素へ投影・書き写しする（例：例外設計表の行 → 配線図 `fn` へ `try-catch`、型 `model` → ER 図） */
+    AcceptAsTransform;
+    /** 受け入れ側作図プラグインの制約により参照・連携不可（例：業務フロー時間軸へ `read fn` / `effect fn` / 他フローをドロップ、例外伝播経路外 `fn` へドロップ） */
+    Reject;
+  }
 }
