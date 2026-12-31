@@ -1,0 +1,17 @@
+# TypeScript のアドオン ts-sqlite のマニフェスト（Node.js だけ: node:sqlite を使う）
+name     = "ts-sqlite"
+wasm     = "plugin.wasm"
+protocol = "0.48"
+
+[[transpiler]]
+name     = "ts-sqlite"
+language = "ts"
+requires = ["ts", "db"]
+interprets = [
+  "db.table", "db.text", "db.int", "db.float",
+  "db.bool", "db.datetime", "db.date", "db.time",
+  "db.json", "db.key", "db.unique", "db.ref",
+]
+
+[transpiler.language_options]
+target = "node"

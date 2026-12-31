@@ -1,0 +1,14 @@
+// TSSQL_REQ4: union と、union を中に持つ型のフィールド。フィールドごとに一つ
+namespace app {
+  model A { n: int; }
+  model B { s: string; }
+  union AB { One: A; Two: B; }
+  model Holder { ab: AB; }
+  model Row {
+    @db.key @db.text id: string;
+    @db.json direct: AB;
+    @db.json inner: Holder[];
+    @db.json fine: A;
+  }
+  @db.table state rows: list<Row>;
+}

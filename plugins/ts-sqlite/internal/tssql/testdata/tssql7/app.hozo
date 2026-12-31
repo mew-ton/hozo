@@ -1,0 +1,10 @@
+// TSSQL_REQ7: リテラルの型のフィールドを持つ model を中に持つ型のフィールド
+namespace app {
+  model Fixed { kind: "fixed"; }
+  model Row {
+    @db.key @db.text id: string;
+    @db.json fixed: Fixed;
+    @db.json many: Fixed[];
+  }
+  @db.table state rows: list<Row>;
+}

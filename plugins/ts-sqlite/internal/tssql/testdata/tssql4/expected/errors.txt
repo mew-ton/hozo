@@ -1,0 +1,2 @@
+TSSQL_REQ4	app.Row	model app.Row のフィールド direct の型 app.AB は、どのしまい方でも列にできない（union と、union を中に持つ型。JSON での union の形を、まだ決めていない）
+TSSQL_REQ4	app.Row	model app.Row のフィールド inner の型 app.Holder[] は、どのしまい方でも列にできない（union と、union を中に持つ型。JSON での union の形を、まだ決めていない）

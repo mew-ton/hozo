@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/mew-ton/hozo/plugins/db/dbvocab"
+	"github.com/mew-ton/hozo/plugins/db/sqlite"
 	"github.com/mew-ton/hozo/plugins/go/golang"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
@@ -12,24 +13,22 @@ import (
 // 表の列格納形式（@db.text 等）の検査と CREATE TABLE 生成（GOSQL_REQ2 / GOSQL_REQ3 / GOSQL_REQ13 / GOSQL_REQ16 / GOSQL_REQ17）。
 
 type storage struct {
-	decorator string // デコレータの FQN
-	helper    string // しまい方の補助の名前（Requirement.GOSQL_REQ9（補助））
-	sqlType   string // SQLite の列の型
-	fits      string // 合うフィールドの型（診断のメッセージ用）
-	classes   []string
+	*sqlite.Storage
+	helper string // しまい方の補助の名前（Requirement.GOSQL_REQ9（補助））
 }
 
-// storages は格納形式の定義一覧（補助出力順も兼ねる: GOSQL_REQ3）。
-var storages = []*storage{
-	{decorator: "db.text", helper: "dbText", sqlType: "TEXT", fits: "string", classes: []string{"string"}},
-	{decorator: "db.int", helper: "dbInt", sqlType: "INTEGER", fits: "int、duration", classes: []string{"int", "duration"}},
-	{decorator: "db.float", helper: "dbFloat", sqlType: "REAL", fits: "float", classes: []string{"float"}},
-	{decorator: "db.bool", helper: "dbBool", sqlType: "INTEGER", fits: "boolean", classes: []string{"boolean"}},
-	{decorator: "db.datetime", helper: "dbDatetime", sqlType: "TEXT", fits: "datetime", classes: []string{"datetime"}},
-	{decorator: "db.date", helper: "dbDate", sqlType: "TEXT", fits: "date", classes: []string{"date"}},
-	{decorator: "db.time", helper: "dbTime", sqlType: "TEXT", fits: "time", classes: []string{"time"}},
-	{decorator: "db.json", helper: "dbJSON", sqlType: "TEXT", fits: "array、model（インデックスの model を含む）、unknown", classes: []string{"array", "model", "unknown"}},
-}
+// storages は、しまい方と、その補助（補助を出す順も兼ねる: GOSQL_REQ3）。
+var storages = func() []*storage {
+	helpers := map[string]string{
+		"db.text": "dbText", "db.int": "dbInt", "db.float": "dbFloat", "db.bool": "dbBool",
+		"db.datetime": "dbDatetime", "db.date": "dbDate", "db.time": "dbTime", "db.json": "dbJSON",
+	}
+	out := make([]*storage, len(sqlite.Storages))
+	for i, s := range sqlite.Storages {
+		out[i] = &storage{Storage: s, helper: helpers[s.Decorator]}
+	}
+	return out
+}()
 
 type column struct {
 	name                string   // 列の名前（= フィールドの名前）
@@ -104,117 +103,42 @@ func (e *emitter) columns(m *model, vm *dbvocab.Model) {
 			name: vc.Name, field: golang.FieldName(vc.Name), typ: vc.Type,
 			nullable: vc.Nullable, key: vc.Key, unique: vc.Unique, ref: vc.Ref, refTable: vc.RefTable, refColumn: vc.RefColumn,
 		}
-		var stores []*storage
-		for _, a := range f.Decorators {
+		found := sqlite.Of(f)
+		if len(found) == 1 {
 			for _, s := range storages {
-				if s.decorator == a.Decorator {
-					stores = append(stores, s)
+				if s.Storage == found[0] {
+					c.store = s
 				}
 			}
-		}
-		if len(stores) == 1 {
-			c.store = stores[0]
 		}
 		inner := f.Type
 		if o, ok := f.Type.(ir.OptionalType); ok {
 			inner = o.Of
 		}
-		union := e.hasUnion(inner, map[string]bool{})
+		union := sqlite.HasUnion(e.p, inner)
 		if union {
 			e.errorf(codeSQLColumn, m.decl.Name, "model %s のフィールド %s の型 %s は、どのしまい方でも列にできない（union と、union を中に持つ型。JSON での union の形を、まだ決めていない）",
 				m.decl.Name, f.Name, golang.TypeDisplay(f.Type))
 		}
 		// GOSQL_REQ21: 基底構造体がリテラル型フィールドを持たないため JSON 格納等でも表現できない
-		literal := !union && e.hasLiteralField(inner, map[string]bool{})
+		literal := !union && sqlite.HasLiteralField(e.p, inner)
 		if literal {
 			e.errorf(codeSQLLiteral, m.decl.Name, "model %s のフィールド %s の型 %s は、列にできない（リテラルの型のフィールドを持つ model を中に持つ型。JSON での、リテラルの型の形を、まだ決めていない）",
 				m.decl.Name, f.Name, golang.TypeDisplay(f.Type))
 		}
 		switch {
-		case len(stores) == 0:
+		case len(found) == 0:
 			e.errorf(codeSQLStorage, m.decl.Name, "model %s のフィールド %s が、しまい方のデコレータ（%s）を持たない（表の model のフィールドは、ちょうど一つ要る）",
-				m.decl.Name, f.Name, storageNames(storages))
-		case len(stores) > 1:
+				m.decl.Name, f.Name, sqlite.Names(sqlite.Storages))
+		case len(found) > 1:
 			e.errorf(codeSQLStorage, m.decl.Name, "model %s のフィールド %s が、しまい方のデコレータを二つ以上持つ（%s。ちょうど一つ要る）",
-				m.decl.Name, f.Name, storageNames(stores))
-		case !union && !literal && !fits(c.store, dbvocab.ClassOf(e.p, inner)):
+				m.decl.Name, f.Name, sqlite.Names(found))
+		case !union && !literal && !c.store.Fit(dbvocab.ClassOf(e.p, inner)):
 			e.errorf(codeSQLFit, m.decl.Name, "model %s のフィールド %s のしまい方 @%s が、型 %s に合わない（@%s に合う型は %s）",
-				m.decl.Name, f.Name, c.store.decorator, golang.TypeDisplay(f.Type), c.store.decorator, c.store.fits)
+				m.decl.Name, f.Name, c.store.Decorator, golang.TypeDisplay(f.Type), c.store.Decorator, c.store.Fits)
 		}
 		m.cols = append(m.cols, c)
 	}
-}
-
-func storageNames(list []*storage) string {
-	names := make([]string, len(list))
-	for i, s := range list {
-		names[i] = "@" + s.decorator
-	}
-	return strings.Join(names, " / ")
-}
-
-func fits(s *storage, class string) bool {
-	for _, c := range s.classes {
-		if c == class {
-			return true
-		}
-	}
-	return false
-}
-
-// hasLiteralField は型内にリテラル型フィールド付き model が含まれるか返す（union は GOSQL_REQ13 で先に弾くため辿らない）。
-func (e *emitter) hasLiteralField(t ir.Type, seen map[string]bool) bool {
-	switch x := t.(type) {
-	case ir.OptionalType:
-		return e.hasLiteralField(x.Of, seen)
-	case ir.ArrayType:
-		return e.hasLiteralField(x.Of, seen)
-	case ir.CaseType:
-		return e.hasLiteralField(x.Of, seen)
-	case ir.RefType:
-		if d, ok := ir.As[ir.Model](e.p.Lookup(x.Target)); ok && !seen[d.Name] {
-			seen[d.Name] = true
-			for _, f := range d.Fields {
-				if _, direct := f.Type.(ir.LiteralType); direct || e.hasLiteralField(f.Type, seen) {
-					return true
-				}
-			}
-			if d.Index != nil {
-				return e.hasLiteralField(d.Index.Value, seen)
-			}
-		}
-	}
-	return false
-}
-
-func (e *emitter) hasUnion(t ir.Type, seen map[string]bool) bool {
-	switch x := t.(type) {
-	case ir.OptionalType:
-		return e.hasUnion(x.Of, seen)
-	case ir.ArrayType:
-		return e.hasUnion(x.Of, seen)
-	case ir.CaseType:
-		return e.hasUnion(x.Of, seen)
-	case ir.RefType:
-		switch d := e.p.Lookup(x.Target).(type) {
-		case ir.Union:
-			return true
-		case ir.Model:
-			if seen[d.Name] {
-				return false
-			}
-			seen[d.Name] = true
-			for _, f := range d.Fields {
-				if e.hasUnion(f.Type, seen) {
-					return true
-				}
-			}
-			if d.Index != nil {
-				return e.hasUnion(d.Index.Key, seen) || e.hasUnion(d.Index.Value, seen)
-			}
-		}
-	}
-	return false
 }
 
 // nameHelpers は model ごとの dbArgs<Model> / dbScan<Model> 名を衝突回避付きで割り当てる。
@@ -231,7 +155,7 @@ func (e *emitter) nameHelpers() {
 	}
 }
 
-func quote(name string) string { return `"` + name + `"` }
+func quote(name string) string { return sqlite.Quote(name) }
 
 func columnList(m *model) string {
 	names := make([]string, len(m.cols))
@@ -241,47 +165,20 @@ func columnList(m *model) string {
 	return strings.Join(names, ", ")
 }
 
-func (e *emitter) hasRefs() bool {
-	for _, t := range e.tables {
+// sqlTables は、表の状態の表を、共有の規則の形にする。
+func (e *emitter) sqlTables() []sqlite.Table {
+	out := make([]sqlite.Table, len(e.tables))
+	for i, t := range e.tables {
+		out[i].Name = t.name
 		for _, c := range t.model.cols {
-			if c.ref != "" {
-				return true
-			}
+			out[i].Columns = append(out[i].Columns, sqlite.Column{Name: c.name, Store: c.store.Storage, Nullable: c.nullable,
+				Key: c.key, Unique: c.unique, RefTable: c.refTable, RefColumn: c.refColumn})
 		}
 	}
-	return false
+	return out
 }
 
+func (e *emitter) hasRefs() bool { return sqlite.HasRefs(e.sqlTables()) }
+
 // schema は全表の CREATE TABLE IF NOT EXISTS SQL を生成する（GOSQL_REQ2）。
-func (e *emitter) schema() string {
-	var b strings.Builder
-	for _, t := range e.tables {
-		keys := t.model.keys()
-		var lines []string
-		for _, c := range t.model.cols {
-			def := quote(c.name) + " " + c.store.sqlType
-			if !c.nullable {
-				def += " NOT NULL"
-			}
-			if c.key && len(keys) == 1 {
-				def += " PRIMARY KEY"
-			}
-			if c.unique {
-				def += " UNIQUE"
-			}
-			if c.ref != "" {
-				def += " REFERENCES " + quote(c.refTable) + " (" + quote(c.refColumn) + ")"
-			}
-			lines = append(lines, "  "+def)
-		}
-		if len(keys) > 1 {
-			names := make([]string, len(keys))
-			for i, k := range keys {
-				names[i] = quote(k.name)
-			}
-			lines = append(lines, "  PRIMARY KEY ("+strings.Join(names, ", ")+")")
-		}
-		b.WriteString("CREATE TABLE IF NOT EXISTS " + quote(t.name) + " (\n" + strings.Join(lines, ",\n") + "\n);\n")
-	}
-	return b.String()
-}
+func (e *emitter) schema() string { return sqlite.Schema(e.sqlTables()) }

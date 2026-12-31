@@ -1,0 +1,1 @@
+TSSQL_REQ8		1 番目の [[emit]] の [emit.options.ts-sqlite] に、知らないキー path がある（ts-sqlite にオプションはない）

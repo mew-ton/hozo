@@ -1,0 +1,4 @@
+// TSSQL_REQ9: 表の状態がない名前空間に、ts-sqlite を並べた（warning。ファイルは出さない）
+namespace app {
+  model Row { @db.key @db.text id: string; }
+}

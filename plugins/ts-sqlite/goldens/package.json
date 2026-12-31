@@ -1,0 +1,17 @@
+{
+  "name": "@hozo/ts-sqlite-goldens",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "description": "hozoc ts-sqlite の期待出力の型の検査と、node:sqlite で動かす確認",
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

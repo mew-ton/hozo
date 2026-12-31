@@ -1,0 +1,2 @@
+TSSQL_REQ5	app.Row	model app.Row のフィールド note が、しまい方のデコレータ（@db.text / @db.int / @db.float / @db.bool / @db.datetime / @db.date / @db.time / @db.json）を持たない（表の model のフィールドは、ちょうど一つ要る）
+TSSQL_REQ5	app.Row	model app.Row のフィールド doc が、しまい方のデコレータを二つ以上持つ（@db.text / @db.json。ちょうど一つ要る）

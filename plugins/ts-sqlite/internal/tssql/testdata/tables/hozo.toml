@@ -1,0 +1,11 @@
+[hozo]
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["ts", "ts-sqlite"]
+out         = "gen/shop"
+
+[[emit]]
+namespace   = "meta"
+transpilers = ["ts"]
+out         = "gen/meta"
