@@ -1,0 +1,12 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "trace"
+transpilers = ["ts"]
+out         = "gen/trace"
+
+[[emit]]
+namespace   = "desk"
+transpilers = ["ts", "ts-trace", "ts-net"]
+out         = "gen/desk"

@@ -6,6 +6,8 @@
     {"name": "shop.sweep/OK", "file": "gen/shop/tests.ts", "lines": {"start": 55, "end": 57}},
     {"name": "shop.scan/OK", "file": "gen/shop/tests.ts", "lines": {"start": 62, "end": 64}},
     {"name": "shop.wave/OK", "file": "gen/shop/tests.ts", "lines": {"start": 69, "end": 71}},
-    {"name": "shop.fetch/OK", "file": "gen/shop/tests.ts", "lines": {"start": 76, "end": 78}}
+    {"name": "shop.fetch/OK", "file": "gen/shop/tests.ts", "lines": {"start": 76, "end": 78}},
+    {"name": "shop.open@trace.traced/OK", "file": "gen/shop/tests.ts", "lines": {"start": 92, "end": 96}},
+    {"name": "shop.close@trace.traced/OK", "file": "gen/shop/tests.ts", "lines": {"start": 101, "end": 105}}
   ]
 }

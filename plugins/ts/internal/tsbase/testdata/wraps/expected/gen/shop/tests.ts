@@ -2,7 +2,7 @@
 
 import { describe, test } from "vitest";
 import * as $rt from "@hozo/runtime";
-import type { Leaves } from "./ops.js";
+import type { Leaves, Seams } from "./ops.js";
 
 export interface LeafCases {
   lookup: {
@@ -76,6 +76,33 @@ export function runLeaves(leaves: Leaves, c: LeafCases): void {
       const k = c.fetch.OK;
       const got = await leaves.fetch(...k.args);
       await k.check?.(got);
+    });
+  });
+}
+
+export interface SeamCases {
+  "trace.traced": {
+    OK: () => Seams;
+  };
+}
+
+export function runSeams(c: SeamCases): void {
+  describe("shop.open@trace.traced", () => {
+    test("OK", async () => {
+      let calls = 0;
+      await c["trace.traced"].OK().openTraceTraced(() => {
+        calls++;
+      });
+      $rt.expectCalls(1, calls);
+    });
+  });
+  describe("shop.close@trace.traced", () => {
+    test("OK", async () => {
+      let calls = 0;
+      await c["trace.traced"].OK().closeTraceTraced(() => {
+        calls++;
+      });
+      $rt.expectCalls(1, calls);
     });
   });
 }

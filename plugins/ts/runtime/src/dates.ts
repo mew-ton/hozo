@@ -112,7 +112,7 @@ export class Time {
   }
 }
 
-function stringCodec<T>(fqn: string, valid: (s: string) => boolean, make: (s: string) => T): Codec<T> {
+function stringCodec<T>(fqn: string, valid: (s: string) => boolean, make: (s: string) => T, zero: string): Codec<T> {
   return {
     fqn,
     read(v: Json, path: string) {
@@ -122,15 +122,17 @@ function stringCodec<T>(fqn: string, valid: (s: string) => boolean, make: (s: st
       return make(v);
     },
     write: (v) => JSON.stringify(String(v)),
+    zero: () => make(zero),
   };
 }
 
-export const datetime = stringCodec("datetime", isDateTime, DateTime.parse);
-export const date = stringCodec("date", isDate, Date.parse);
-export const time = stringCodec("time", isTime, Time.parse);
+export const datetime = stringCodec("datetime", isDateTime, DateTime.parse, "1970-01-01T00:00:00Z");
+export const date = stringCodec("date", isDate, Date.parse, "1970-01-01");
+export const time = stringCodec("time", isTime, Time.parse, "00:00:00");
 
 export const duration: Codec<Duration> = {
   fqn: "duration",
   read: (v, path) => new Duration(readInt64("duration", v, path)),
   write: (v) => v.nanoseconds.toString(),
+  zero: () => new Duration(0n),
 };

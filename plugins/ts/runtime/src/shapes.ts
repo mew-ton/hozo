@@ -43,6 +43,15 @@ export function model<T>(fqn: string, fields: () => Fields<NoInfer<T>>): ModelCo
       }
       return "{" + parts.join(",") + "}";
     },
+    zero() {
+      const out: Record<string, unknown> = {};
+      for (const [key, codec] of Object.entries(all())) {
+        if (!codec.optional) {
+          out[key] = codec.zero();
+        }
+      }
+      return out as T;
+    },
   };
 }
 
@@ -66,6 +75,7 @@ export function index<T>(fqn: string, kv: () => readonly [Codec<keyof NoInfer<T>
       const o = v as Record<string, unknown>;
       return "{" + Object.keys(o).map((k) => JSON.stringify(k) + ":" + value.write(o[k])).join(",") + "}";
     },
+    zero: () => ({}) as T,
   };
 }
 
@@ -81,6 +91,7 @@ export function literals<T extends Literal>(fqn: string, values: readonly NoInfe
       return found;
     },
     write: (v) => JSON.stringify(v),
+    zero: () => values[0] as T,
   };
 }
 
@@ -120,6 +131,7 @@ export function marked<T>(fqn: string, key: string, choices: () => readonly Code
       }
       return found.write(v);
     },
+    zero: () => (choices()[0] as Codec<T>).zero(),
   };
 }
 
@@ -167,6 +179,10 @@ export function union<T extends { readonly kind: string }>(fqn: string, choices:
         throw unreadable(fqn, "$", `知らない選択肢 ${v.kind}`);
       }
       return c.write((v as unknown as { value?: unknown }).value);
+    },
+    zero() {
+      const [kind, c] = Object.entries(choices() as { readonly [kind: string]: Codec<unknown> })[0] as [string, Codec<unknown>];
+      return (c.literal !== undefined ? { kind } : { kind, value: c.zero() }) as unknown as T;
     },
   };
 }
