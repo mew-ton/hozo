@@ -72,6 +72,8 @@ var expectedImports = map[string][]string{
 	"plugins/rust/internal/spec/rustbasetest":          {},
 	"plugins/rust/rustlang":                            {"plugins/language/go/ir", "plugins/language/go/plugin"},
 	"plugins/rust/rusttest":                            {"plugins/language/go/ir", "plugins/language/go/sdk", "plugins/rust/rustlang"},
+	"plugins/lean":                                     {"plugins/language/go/sdk", "plugins/lean/internal/leanbase"},
+	"plugins/lean/internal/leanbase":                   {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk"},
 	"plugins/ts":                                       {"plugins/language/go/sdk", "plugins/ts/internal/tsbase"},
 	"plugins/ts/internal/tsbase":                       {"plugins/language/go/ir", "plugins/language/go/languagevocab", "plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/ts/tslang"},
 	"plugins/ts/tslang":                                {"plugins/language/go/ir"},

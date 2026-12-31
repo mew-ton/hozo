@@ -1,0 +1,1 @@
+LEAN_REQ4		名前空間 a に印 lean.designProof があるのに、lean のオプション imports がない

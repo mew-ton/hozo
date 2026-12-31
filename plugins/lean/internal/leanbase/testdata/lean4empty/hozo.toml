@@ -1,0 +1,8 @@
+[hozo]
+sources = ["app.hozo"]
+vocabularies = ["lean"]
+
+[[emit]]
+namespace = "a"
+transpilers = ["lean"]
+out = "gen"

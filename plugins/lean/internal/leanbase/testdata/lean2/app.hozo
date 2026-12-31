@@ -1,0 +1,16 @@
+namespace a {
+  model Event { at: datetime; }
+  @lean.designProof("Proofs.x")
+  classify Late of Event { Yes; No; }
+
+  model Node { next: Node?; }
+  @lean.designProof("Proofs.y")
+  classify Tail of Node { Last; Inner; }
+
+  @lean.designProof("Proofs.z")
+  classify Remote of b.Item { Near; Far; }
+}
+
+namespace b {
+  export model Item { id: string; }
+}
