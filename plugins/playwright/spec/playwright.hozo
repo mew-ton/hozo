@@ -28,7 +28,7 @@ namespace hozo.playwright {
      * ```
      *
      * ファイルの頭と、別の名前空間の型の引き方は、ベース ts と同じ（`plugins/ts/spec/ts.hozo` の TS_REQ2）。`@playwright/test` は `$pw` で引く。
-     * N の宣言は使わない。出す名前は `Actor`、`Actors`、`Step`、`Usecases`、`runFlows` と、`$` で始まる名前。
+     * N の宣言は使わない。`ops.ts` は `$ops` で引く。出す名前は `Actor`、`Actors`、`Step`、`Usecases`、`runFlows` と、`$` で始まる名前。
      *
      * 次のものを持つフローは、コード PLAYWRIGHT-INTERNAL の診断（「まだ実装していない: …」）で断る:
      *
@@ -73,14 +73,23 @@ namespace hozo.playwright {
      * }
      *
      * export interface Usecases {
-     *   "sns.signIn"(actor: Actors["design.Actor.Author"] | Actors["design.Actor.OtherUser"], step: Step<…>): Promise<void>;
-     *   "sns.repost"(actor: Actors["design.Actor.OtherUser"], step: Step<…>, post: $sns.PostItem): Promise<void>;
+     *   "sns.repost"(
+     *     actor: Actors["design.Actor.OtherUser"],
+     *     step: Step<$sns.AccountParams>,
+     *     ...args: Parameters<$ops.SnsOps["repost"]>
+     *   ): Promise<Awaited<ReturnType<$ops.SnsOps["repost"]>>>;
+     *   "sns.signIn"(
+     *     actor: Actors["design.Actor.Author"] | Actors["design.Actor.OtherUser"],
+     *     step: Step<$sns.AccountParams | Record<string, never>>,
+     *     ...args: Parameters<$ops.SnsOps["signIn"]>
+     *   ): Promise<Awaited<ReturnType<$ops.SnsOps["signIn"]>>>;
      * }
      * ```
      *
      * - キーは、N のフローが呼ぶ操作の op の FQN。並びは、辞書順。
      * - `actor` の型は、その op の `@prd.usecase.of` のアクターのうち、`Actors` にあるものの和。`step` の `P` は、それらの `params` の型の和。
-     * - 続く引数は、op の引数（型は、ベース ts の写し方。`plugins/ts/spec/types.hozo` の TS_REQ6）。返すのは、op の戻り値の `Promise`。
+     * - 続く引数と戻り値は、N の `ops.ts` の、op の名前空間の口（`plugins/ts/spec/ops.hozo` の TS_REQ12「別の名前空間の op」）の、同じメソッドのもの。
+     *   戻り値は、同期の op でも `Promise` にする（一歩は、いつも非同期）。
      * - `with` は、呼び出しに付けた `@e2e.with` のレコード（なければ `{}`）、`expect` は、`@e2e.expect` のケースの FQN（なければ空）。
      *   `with` の項目でアクターの値を替えるか、`expect` を確かめるかは、一歩の中身が決める。
      */
