@@ -1,11 +1,11 @@
-# 言語の主張の証明。未完の証明（sorry）は warning なので、--wfail で失敗にする。証明が変わったときだけ走る。
+# 言語の主張の証明と、トランスパイラ lean の期待出力を Lean に通す確認。未完の証明（sorry）は warning なので、--wfail で失敗にする。証明か lean プラグインが変わったときだけ走る。
 name: ci__lean
 on:
   push:
     branches: [main]
-    paths: ["plugins/language/proofs/**", ".github/workflows/ci__lean.yml"]
+    paths: ["plugins/language/proofs/**", "plugins/lean/**", ".github/workflows/ci__lean.yml"]
   pull_request:
-    paths: ["plugins/language/proofs/**", ".github/workflows/ci__lean.yml"]
+    paths: ["plugins/language/proofs/**", "plugins/lean/**", ".github/workflows/ci__lean.yml"]
 concurrency:
   group: ci__lean-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -20,3 +20,6 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lake build --wfail
         working-directory: plugins/language/proofs
+      # 期待出力の確認は、版を証明と同じ lean-toolchain から選ぶ
+      - run: lake +$(cat ../../../../../language/proofs/lean-toolchain) build --wfail
+        working-directory: plugins/lean/internal/leanbase/testdata/shipping

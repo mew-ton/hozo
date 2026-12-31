@@ -132,6 +132,12 @@ make generate && git diff --exit-code
 (cd plugins/language/proofs && lake build --wfail)
 ```
 
+トランスパイラ lean の期待出力（`Spec.lean`・`Check.lean`）を、手書きの証明 `handwritten/Proofs.lean` と合わせて Lean に通す確認（版は `plugins/language/proofs/lean-toolchain`）:
+
+```bash
+(cd plugins/lean/internal/leanbase/testdata/shipping && lake +$(cat ../../../../../language/proofs/lean-toolchain) build --wfail)
+```
+
 TypeScript のランタイム（`plugins/ts/runtime`。Node.js 22 以上。`test:temporal` は Temporal を持つ Node.js で）と、ベース ts の期待出力の型の検査と、出した単体テストの枠を走らせる確認（`plugins/ts/goldens`。pnpm）:
 
 ```bash
@@ -176,7 +182,7 @@ TypeScript のランタイム（`plugins/ts/runtime`。Node.js 22 以上。`test
 - **`ci__go.yml`**: `make plugins` と `make test-go` を実行します。
 - **`ci__rust.yml`**: `rust` ジョブで `make build` / `make vet` と `make generate && git diff --exit-code`（生成物一致）、`rust-test` ジョブで `make plugins` と `make test-rust` を実行します。
 - **`ci__ts.yml`**: `plugins/ts/runtime` と `plugins/ts/goldens` の型の検査とテストを実行します。
-- **`ci__lean.yml`**: `plugins/language/proofs/` を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
+- **`ci__lean.yml`**: `plugins/language/proofs/` と、トランスパイラ lean の期待出力（`plugins/lean/internal/leanbase/testdata/shipping/`）を `lake build --wfail` で確かめます（未完の証明 `sorry` は warning なので、失敗になります）。
 - **`ci__secretlint.yml`**: `tools/secretlint/` 固定設定で全ファイルを検査します。
 - **`ci__windows.yml`**: PR では走りません。リリースの前に Actions の画面から手で 1 回走らせ、Windows で Rust のテストを実行します。
 
