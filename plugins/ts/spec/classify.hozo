@@ -104,5 +104,31 @@ namespace hozo.tsbase {
      *   そのリテラル）。
      */
     TS_REQ21;
+
+    /**
+     * 効果の入口チェック。
+     *
+     * 確かめる引数を持つ効果（契約 `language.contracts.Base.EntryCheck`）を、単位の対象の配線と calls の口は、状態ストアを直に呼ばず、
+     * `create` の中の `$checked` を通して呼ぶ。確かめる順、失敗したときに投げるもの、効果が起きないことのオーナーは、その契約。
+     *
+     * ```ts
+     * // effect fn capture(payment: Payment on Standing.Held, fee: number): effects payments.put as Standing.Settled;
+     * const $checked = {
+     *   capture(payment: Payment, fee: number): void {
+     *     const $0 = classifyStanding($deps["pay.Standing"], payment);
+     *     if ($0 !== "Held") throw new $rt.CaseError("pay.capture", "payment", "pay.Standing", ["Held"], $0);
+     *     return $deps.payments.capture(payment, fee);
+     *   },
+     * };
+     * ```
+     *
+     * - `$checked` は、状態ストアに置く効果（Ops.TS_REQ12）のうち、確かめる引数を持つものごとに一つのメソッド（状態ストアの並び、その中は
+     *   宣言順）を持つオブジェクト。`$ops` と `$calls` の後ろに作る。メソッドの形は、状態ストアの、その効果のメソッドと同じ。
+     * - メソッドの中身: 確かめる引数ごとに、判定の関数（Classify.TS_REQ19）を呼んで `const $<n>` に受け、ケースが、引数の型が言うケースの
+     *   どれでもなければ（二つ以上なら `$<n> !== "A" && $<n> !== "B"`）、`$rt.CaseError`（効果の FQN、引数の名前、分類の FQN、言った
+     *   ケースの名前、返ったケース）を投げる。すべて通れば、状態ストアの、その効果を、同じ引数で呼んで返す。
+     * - 述語は、`Deps` のキー `"<分類の FQN>"` で受け取る（Classify.TS_REQ21 の「述語の口」。キーは、`$checked` が使う分類の分も足す）。
+     */
+    TS_REQ22;
   }
 }

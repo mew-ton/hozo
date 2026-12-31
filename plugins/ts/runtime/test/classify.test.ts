@@ -53,3 +53,10 @@ test("非同期の述語は、一つずつ待ち、同じ決まりで決める",
 test("書いていない述語は、ケースの FQN を持つ Unwritten", () => {
   assert.throws(() => $rt.unwritten("a.C.A"), (e: unknown) => e instanceof $rt.Unwritten && String(e) === "Unwritten: a.C.A: まだ中身がない");
 });
+
+test("ケースの誤りは、効果・引数・分類・言ったケース・返ったケースを持ち、仕様の例外ではない", () => {
+  const e = new $rt.CaseError("pay.settle", "payment", "pay.Standing", ["Held", "Settled"], "Pending");
+  assert.deepEqual([e.effect, e.param, e.classify, e.want, e.got], ["pay.settle", "payment", "pay.Standing", ["Held", "Settled"], "Pending"]);
+  assert.equal(e.message, "pay.settle の payment: pay.Standing の Held か Settled でなく Pending");
+  assert.ok(!(e instanceof $rt.Exception));
+});
