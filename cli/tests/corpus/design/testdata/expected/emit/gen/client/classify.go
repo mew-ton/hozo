@@ -9,6 +9,20 @@ import (
 	server "github.com/mew-ton/hozo/gen/server/types"
 )
 
+// Page はページ
+type Page = inner.Page
+
+const (
+	PageOrders  = inner.PageOrders
+	PageProfile = inner.PageProfile
+	PageProduct = inner.PageProduct
+)
+
+// ClassifyPage は、状態の分類 client.Page の今のケースを返す。すべての述語を呼び、真になった数を数える。
+func ClassifyPage(ctx context.Context, s PageState) (Page, error) {
+	return inner.ClassifyPage(ctx, s)
+}
+
 // WarrantyKind は商品に適用される保証の種類。
 // ヤマダ電機の専用保証の対象となる商品は、メーカー保証があっても Yamada に分類する。
 type WarrantyKind = inner.WarrantyKind

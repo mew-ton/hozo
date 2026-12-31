@@ -45,8 +45,17 @@ namespace storefront {
 
   state problem: nullable<Problem>;
 
-  @browser.page.path
-  state location: single<browser.page.Route>;
+  @browser.location
+  state location: single<browser.Location>;
+
+  /** ページ */
+  classify Page of location {
+    @browser.page("/checkout") Checkout;
+  }
+
+  /** 注文を確定するボタン */
+  @ui.component
+  ambient placeOrderButton: ui.Semantic;
 
   export model Problem {
     reason: string;
@@ -69,7 +78,7 @@ namespace storefront {
   fn emptyVm(): CheckoutPage;
 
   /** 注文確認ページを開く（Phase 3 時点では @unavailableOnFailure 未適用で HTTP 例外がそのまま到達） */
-  @browser.page.route("/checkout")
+  @browser.onOpen(Page.Checkout)
   fn openCheckout(): CheckoutPage {
     return match (cart by list) {
       Empty    => emptyVm();
@@ -83,7 +92,8 @@ namespace storefront {
   }
 
   /** 客が注文を確定する（Phase 3 時点では境界デコレータ未適用。下流例外と HTTP outer throws が未対処のまま到達） */
-  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Ready)
+  @browser.at(Page.Checkout)
+  @ui.onClick(placeOrderButton)
   @prd.usecase.of(orderapp.prd.Actor.Customer)
   export fn onPlaceOrder(checkout: ordering.Checkout) {
     val placed = shopApi.checkout({ checkout: checkout });

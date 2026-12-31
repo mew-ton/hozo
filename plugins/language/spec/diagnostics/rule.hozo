@@ -1516,17 +1516,15 @@ namespace hozo.diagnostics {
     SYN_REQ2;
 
     /**
-     * `@browser.page.fallback` の `view` は、付けた op の出力のアームの型。
-     *
-     * 語彙に固有。プラグインの `check` が検査する。
+     * `@browser.page.fallback` の `view` は、付けた op の出力のアームの型（なくした。語彙 `browser.page` は、なくなった: 決定 BROWSER_ADR5）。
      */
+    @prd.retired
     PAGE_REQ1;
 
     /**
-     * ルートのキャッチオールの有無と、パターンの重複は、語彙のプラグインが見る。
-     *
-     * 語彙に固有。
+     * ルートのキャッチオールの有無と、パターンの重複は、語彙のプラグインが見る（なくした。語彙 `browser.page` は、なくなった: 決定 BROWSER_ADR5）。
      */
+    @prd.retired
     PAGE_REQ2;
   }
 

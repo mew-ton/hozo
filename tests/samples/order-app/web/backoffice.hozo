@@ -16,11 +16,64 @@ namespace backoffice {
   /** 操作が通らなかった理由。次の操作で消える */
   state problem: nullable<Problem>;
 
-  @browser.page.path
-  state location: single<browser.page.Route>;
+  @browser.location
+  state location: single<browser.Location>;
 
-  @browser.page.query
-  state query: single<browser.page.Query>;
+  /** ページ */
+  classify Page of location {
+    @browser.page("/login") Login;
+    @browser.page("/production") Production;
+    @browser.page("/picking") Picking;
+    @browser.page("/shipments") Shipments;
+    @browser.page("/station") Station;
+    @browser.page("/carriers") Carriers;
+  }
+
+  /**
+   * error が起きたら、ページの代わりに view を描く。
+   *
+   * @param error 受ける例外
+   * @param view  代わりに描く表示
+   */
+  decorator fn fallback(error: any exception, view: any model): catches error recovers;
+
+  // ---- 画面の部品 ----
+
+  /** 操作 onBuyLabel を始める部品 */
+  @ui.component
+  ambient buyLabelButton: ui.Semantic;
+
+  /** 操作 onFinishJob を始める部品 */
+  @ui.component
+  ambient finishJobButton: ui.Semantic;
+
+  /** 操作 onHandOver を始める部品 */
+  @ui.component
+  ambient handOverButton: ui.Semantic;
+
+  /** 操作 onLogin を始める部品 */
+  @ui.component
+  ambient loginButton: ui.Semantic;
+
+  /** 操作 onOpenStation を始める部品 */
+  @ui.component
+  ambient openStationButton: ui.Semantic;
+
+  /** 操作 onPack を始める部品 */
+  @ui.component
+  ambient packButton: ui.Semantic;
+
+  /** 操作 onPicked を始める部品 */
+  @ui.component
+  ambient pickedButton: ui.Semantic;
+
+  /** 操作 onStartJob を始める部品 */
+  @ui.component
+  ambient startJobButton: ui.Semantic;
+
+  /** 操作 onSwitchCarrier を始める部品 */
+  @ui.component
+  ambient switchCarrierButton: ui.Semantic;
 
   /** 操作が通らなかった理由（値の集合は、下の効果の名前が決める） */
   model Problem {
@@ -79,7 +132,7 @@ namespace backoffice {
   model Unavailable {}
 
   /** サーバーに届かないときは、ページの代わりに Unavailable を描く */
-  decorator unavailableOnFailure = browser.page.fallback(http.NetworkError | http.ServerError, Unavailable);
+  decorator unavailableOnFailure = fallback(http.NetworkError | http.ServerError, Unavailable);
 
   /** ログインしていない、またはその仕事の担当でないときは、ログインの画面へ移す */
   decorator staffOnly = recover(type.Unauthorized | type.Forbidden, goToLogin);
@@ -93,13 +146,14 @@ namespace backoffice {
 
   fn loginVm(problem: Problem?): LoginPage;
 
-  @browser.page.route("/login")
+  @browser.onOpen(Page.Login)
   fn openLogin(): LoginPage {
     return loginVm(problem);
   }
 
   /** ログインする */
-  @browser.page.interaction(page: openLogin, when: LoginPage.Form)
+  @browser.at(Page.Login)
+  @ui.onClick(loginButton)
   @recover(staff.InvalidCredentials, sayWrongCredentials)
   @recover(http.NetworkError | http.ServerError, sayUnknownOutcome)
   fn onLogin(loginName: string, password: staff.Password) {
@@ -140,14 +194,15 @@ namespace backoffice {
 
   @staffOnly
   @unavailableOnFailure
-  @browser.page.route("/production")
+  @browser.onOpen(Page.Production)
   fn openProduction(): ProductionPage {
     val jobs = staffApi.jobs({});
     return productionVm(jobs, problem);
   }
 
   /** 作り始めた */
-  @browser.page.interaction(page: openProduction, when: ProductionPage.Ready)
+  @browser.at(Page.Production)
+  @ui.onClick(startJobButton)
   @staffOnly
   @recover(production.NoJob | production.NotQueued, sayStale)
   @recover(http.NetworkError | http.ServerError, sayUnknownOutcome)
@@ -158,7 +213,8 @@ namespace backoffice {
   }
 
   /** 作り終えた。出来上がりを量って、入れる。ここで入れた大きさと重さが、箱と送料を決める材料になる */
-  @browser.page.interaction(page: openProduction, when: ProductionPage.Ready)
+  @browser.at(Page.Production)
+  @ui.onClick(finishJobButton)
   @staffOnly
   @recover(production.NoJob | production.NotInProduction | shipping.NoShipment | shipping.UnknownItem, sayStale)
   @recover(http.NetworkError | http.ServerError, sayUnknownOutcome)
@@ -170,7 +226,6 @@ namespace backoffice {
   }
 
   /** 出来上がりの大きさと重さを聞く */
-  @browser.page.dialog("MeasurementDialog")
   fn askMeasurement(job: production.Job): type.Measurement;
 
   /** 始めた仕事を、画面に出す（描き方は、ここでは決めない） */
@@ -192,14 +247,15 @@ namespace backoffice {
 
   @staffOnly
   @unavailableOnFailure
-  @browser.page.route("/picking")
+  @browser.onOpen(Page.Picking)
   fn openPicking(): PickingPage {
     val picks = staffApi.picks({});
     return pickingVm(picks, problem);
   }
 
   /** 棚から出して、そろえ場所に置いた */
-  @browser.page.interaction(page: openPicking, when: PickingPage.Ready)
+  @browser.at(Page.Picking)
+  @ui.onClick(pickedButton)
   @staffOnly
   @recover(inventory.NotReserved | inventory.AlreadyPicked | shipping.NoShipment | shipping.UnknownItem, sayStale)
   @recover(http.NetworkError | http.ServerError, sayUnknownOutcome)
@@ -222,14 +278,15 @@ namespace backoffice {
 
   @staffOnly
   @unavailableOnFailure
-  @browser.page.route("/shipments")
+  @browser.onOpen(Page.Shipments)
   fn openShipments(): ShipmentsPage {
     val all = staffApi.shipments({});
     return shipmentsVm(all);
   }
 
   /** 出荷一つの、梱包の台を開く */
-  @browser.page.interaction(page: openShipments, when: ShipmentsPage.Ready)
+  @browser.at(Page.Shipments)
+  @ui.onClick(openStationButton)
   fn onOpenStation(id: shipping.ShipmentId) {
     clearProblem();
     goToStation(id);
@@ -239,7 +296,7 @@ namespace backoffice {
 
   /** 梱包の台のページの query（/station?id=…） */
   model StationQuery {
-    id: shipping.ShipmentId;
+    @browser.query id: shipping.ShipmentId;
   }
 
   /**
@@ -266,8 +323,8 @@ namespace backoffice {
   fn stationVm(station: fulfilment.Station, problem: Problem?): StationPage;
 
   @staffOnly
-  @browser.page.fallback(shipping.NoShipment | carrier.NoCarrier | http.NetworkError | http.ServerError, Unavailable)
-  @browser.page.route("/station", from: query)
+  @fallback(shipping.NoShipment | carrier.NoCarrier | http.NetworkError | http.ServerError, Unavailable)
+  @browser.onOpen(Page.Station)
   fn openStation(query: StationQuery): StationPage {
     val station = staffApi.station({ id: query.id });
     return stationVm(station, problem);
@@ -285,7 +342,8 @@ namespace backoffice {
    * 梱包した: 選んだ箱の種類と、量った重さを入れる。送料が、ここで決まる。
    * 上限を超える箱を選んだときは、店が持つ額を見せて、確かめてから進む。
    */
-  @browser.page.interaction(page: openStation, when: StationPage.ChooseBox)
+  @browser.at(Page.Station)
+  @ui.onClick(packButton)
   @staffOnly
   @recover(shipping.NoShipment | shipping.NotGathered | shipping.AlreadyPacked, sayStale)
   @recover(shipping.UnknownBox | shipping.OverWeight | shipping.Undeliverable, sayRejected)
@@ -301,7 +359,6 @@ namespace backoffice {
   }
 
   /** 店が持つ額を見せて、確かめる。やめれば、梱包は記録しない */
-  @browser.page.dialog("AbsorbOverCeilingDialog")
   fn confirmAbsorb(over: type.Yen);
 
   /** 決まった送料を、画面に出す */
@@ -312,7 +369,8 @@ namespace backoffice {
    * 通らなかったときの理由は、三つに分ける: 請求できない（送り状は買っていない）、配送業者が引き受けない（請求は確定している）、
    * 届かなかった（どこまで進んだか分からない）。
    */
-  @browser.page.interaction(page: openStation, when: StationPage.ChooseCarrier)
+  @browser.at(Page.Station)
+  @ui.onClick(buyLabelButton)
   @staffOnly
   @recover(shipping.NoShipment | shipping.NotPacked | shipping.AlreadyLabelled, sayStale)
   @recover(payment.NoPayment | payment.NotSecured | psp.HoldExpired, sayCannotCharge)
@@ -329,7 +387,8 @@ namespace backoffice {
   fn printLabel(document: type.Url);
 
   /** 配送業者に渡した */
-  @browser.page.interaction(page: openStation, when: StationPage.HandOver)
+  @browser.at(Page.Station)
+  @ui.onClick(handOverButton)
   @staffOnly
   @recover(shipping.NoShipment | shipping.NotPacked | shipping.NotLabelled | shipping.AlreadyHandedOver | ordering.NoOrder, sayStale)
   @recover(http.NetworkError | http.ServerError, sayUnknownOutcome)
@@ -356,7 +415,7 @@ namespace backoffice {
 
   @staffOnly
   @unavailableOnFailure
-  @browser.page.route("/carriers")
+  @browser.onOpen(Page.Carriers)
   fn openCarriers(): CarriersPage {
     val carriers = staffApi.carriers({});
     return carriersVm(carriers, problem);
@@ -373,11 +432,11 @@ namespace backoffice {
   }
 
   /** 配送業者の名前と、契約の番号を聞く */
-  @browser.page.dialog("CarrierDialog")
   fn askCarrier(): carrier.Carrier;
 
   /** 配送業者を使う、使わないを切り替える */
-  @browser.page.interaction(page: openCarriers, when: CarriersPage.Ready)
+  @browser.at(Page.Carriers)
+  @ui.onClick(switchCarrierButton)
   @staffOnly
   @recover(carrier.UnknownCarrier, sayStale)
   @recover(http.NetworkError | http.ServerError, sayUnknownOutcome)

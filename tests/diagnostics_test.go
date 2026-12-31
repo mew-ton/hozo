@@ -124,8 +124,6 @@ func specRequirements(t *testing.T) (list []specRequirement, problems []string) 
 // notTestable は、規則の例を持たない規則と、その理由: 診断を出さないか、.hozo と hozo.toml だけでは起こせない。
 // 文法で閉じる規則は、構文エラーの例を持つので、ここに入れない。
 var notTestable = map[string]string{
-	"PAGE_REQ1":   "語彙 browser.page のプラグインが確かめる",
-	"PAGE_REQ2":   "語彙 browser.page のプラグインが確かめる",
 	"NS_REQ2":     "正規化。診断なし",
 	"EFF_REQ1":    "効果の計算。診断なし",
 	"THROWS_REQ2": "例外の計算。診断なし。REL_REQ3 の ok の例が確かめる",

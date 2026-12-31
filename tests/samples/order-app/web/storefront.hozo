@@ -1,6 +1,6 @@
 // サンプル order-app の仕様（README.md「画面」）。客の画面の名前空間 storefront（ブラウザ）。
-// 画面は、ページの op（@browser.page.route。返す union のアームが、画面の状態）と、客の操作の op（@browser.page.interaction。どのページの、どの状態で
-// できるか）で書く。描き方（部品、文言、見た目）は書かない。
+// 画面は、ページを開く op（@browser.onOpen。返す union のアームが、画面の状態）と、客の操作の op（@browser.at と @ui.onClick。どのページの、
+// どの部品で、できるか）で書く。描き方（部品の見た目、文言）は書かない。
 // カートは、ブラウザが持つ。サーバーは、注文するまで知らない。客が同意する送料の上限は、状態 offer に見えているもの。
 
 /** 客の画面。商品を選び、注文し、注文のいまを見る */
@@ -21,11 +21,71 @@ namespace storefront {
   /** 注文が通らなかった理由。次の操作で消える */
   state problem: nullable<Problem>;
 
-  @browser.page.path
-  state location: single<browser.page.Route>;
+  @browser.location
+  state location: single<browser.Location>;
 
-  @browser.page.query
-  state query: single<browser.page.Query>;
+  /** ページ */
+  classify Page of location {
+    @browser.page("/") Catalog;
+    @browser.page("/product") Product;
+    @browser.page("/cart") Cart;
+    @browser.page("/checkout") Checkout;
+    @browser.page("/order") Order;
+  }
+
+  /**
+   * error が起きたら、ページの代わりに view を描く。
+   *
+   * @param error 受ける例外
+   * @param view  代わりに描く表示
+   */
+  decorator fn fallback(error: any exception, view: any model): catches error recovers;
+
+  // ---- 画面の部品 ----
+
+  /** 操作 onAddToCart を始める部品 */
+  @ui.component
+  ambient addToCartButton: ui.Semantic;
+
+  /** 操作 onAskQuote を始める部品 */
+  @ui.component
+  ambient askQuoteButton: ui.Semantic;
+
+  /** 操作 onChangeQuantity を始める部品 */
+  @ui.component
+  ambient changeQuantityButton: ui.Semantic;
+
+  /** 操作 onDownload を始める部品 */
+  @ui.component
+  ambient downloadButton: ui.Semantic;
+
+  /** 操作 onEditContact を始める部品 */
+  @ui.component
+  ambient editContactButton: ui.Semantic;
+
+  /** 操作 onPay を始める部品 */
+  @ui.component
+  ambient payButton: ui.Semantic;
+
+  /** 操作 onPlaceOrder を始める部品 */
+  @ui.component
+  ambient placeOrderButton: ui.Semantic;
+
+  /** 操作 onProceed を始める部品 */
+  @ui.component
+  ambient proceedButton: ui.Semantic;
+
+  /** 操作 onRefresh を始める部品 */
+  @ui.component
+  ambient refreshButton: ui.Semantic;
+
+  /** 操作 onRemoveLine を始める部品 */
+  @ui.component
+  ambient removeLineButton: ui.Semantic;
+
+  /** 操作 onStartOver を始める部品 */
+  @ui.component
+  ambient startOverButton: ui.Semantic;
 
   /** 客に見せて、同意を求めている値段 */
   model Offer {
@@ -105,13 +165,13 @@ namespace storefront {
   model Unavailable {}
 
   /** サーバーに届かないときは、ページの代わりに Unavailable を描く */
-  decorator unavailableOnFailure = browser.page.fallback(http.NetworkError | http.ServerError, Unavailable);
+  decorator unavailableOnFailure = fallback(http.NetworkError | http.ServerError, Unavailable);
 
   /** カートに、もう売っていない商品がある。どの商品かは、ここまで届かない（例外の値は、表示の型に渡せない） */
   model Outdated {}
 
   /** カートの商品が売られていないときは、ページの代わりに Outdated を描く */
-  decorator outdatedOnFailure = browser.page.fallback(ordering.UnknownProduct | ordering.NotForSale, Outdated);
+  decorator outdatedOnFailure = fallback(ordering.UnknownProduct | ordering.NotForSale, Outdated);
 
   // ---- 商品の一覧 ----
 
@@ -126,7 +186,7 @@ namespace storefront {
   fn catalogVm(products: catalog.Product[]): CatalogPage;
 
   @unavailableOnFailure
-  @browser.page.route("/")
+  @browser.onOpen(Page.Catalog)
   fn openCatalog(): CatalogPage {
     val products = shopApi.products();
     return catalogVm(products);
@@ -136,7 +196,7 @@ namespace storefront {
 
   /** 商品のページの query（/product?sku=…） */
   model ProductQuery {
-    sku: type.Sku;
+    @browser.query sku: type.Sku;
   }
 
   /** 商品のページ */
@@ -151,14 +211,15 @@ namespace storefront {
   fn productVm(product: catalog.Product?): ProductPage;
 
   @unavailableOnFailure
-  @browser.page.route("/product", from: query)
+  @browser.onOpen(Page.Product)
   fn openProduct(query: ProductQuery): ProductPage {
     val product = shopApi.product({ sku: query.sku });
     return productVm(product);
   }
 
   /** カートに入れる。受注製作の商品は、作り方の希望を聞いてから入れる */
-  @browser.page.interaction(page: openProduct, when: ProductPage.Ready)
+  @browser.at(Page.Product)
+  @ui.onClick(addToCartButton)
   fn onAddToCart(product: catalog.Product, quantity: type.Quantity) {
     val line = match (product.fulfilment by catalog.Kind) {
       Made              => askRequest(product, quantity);
@@ -170,7 +231,6 @@ namespace storefront {
   }
 
   /** 作り方の希望を聞く */
-  @browser.page.dialog("MadeToOrderRequestDialog")
   fn askRequest(product: catalog.Product, quantity: type.Quantity): ordering.CartLine;
 
   /** 希望のない行を作る */
@@ -192,7 +252,7 @@ namespace storefront {
   fn emptyCartVm(): CartPage;
 
   @unavailableOnFailure
-  @browser.page.route("/cart")
+  @browser.onOpen(Page.Cart)
   fn openCart(): CartPage {
     return match (cart by list) {
       Empty    => emptyCartVm();
@@ -208,7 +268,8 @@ namespace storefront {
   }
 
   /** 個数を変える */
-  @browser.page.interaction(page: openCart, when: CartPage.Filled)
+  @browser.at(Page.Cart)
+  @ui.onClick(changeQuantityButton)
   fn onChangeQuantity(sku: type.Sku, quantity: type.Quantity) {
     changeQuantity(sku, quantity);
     forgetOffer();
@@ -216,7 +277,8 @@ namespace storefront {
   }
 
   /** 行を消す */
-  @browser.page.interaction(page: openCart, when: CartPage.Filled)
+  @browser.at(Page.Cart)
+  @ui.onClick(removeLineButton)
   fn onRemoveLine(sku: type.Sku) {
     removeLine(sku);
     forgetOffer();
@@ -224,14 +286,16 @@ namespace storefront {
   }
 
   /** 注文へ進む */
-  @browser.page.interaction(page: openCart, when: CartPage.Filled)
+  @browser.at(Page.Cart)
+  @ui.onClick(proceedButton)
   fn onProceed() {
     clearProblem();
     goToCheckout();
   }
 
   /** カートを空にして、やり直す */
-  @browser.page.interaction(page: openCart, when: CartPage.Outdated)
+  @browser.at(Page.Cart)
+  @ui.onClick(startOverButton)
   fn onStartOver() {
     emptyCart();
     forgetOffer();
@@ -261,7 +325,7 @@ namespace storefront {
   fn emptyCheckoutVm(): CheckoutPage;
 
   @unavailableOnFailure
-  @browser.page.route("/checkout")
+  @browser.onOpen(Page.Checkout)
   fn openCheckout(): CheckoutPage {
     return match (cart by list) {
       Empty    => emptyCheckoutVm();
@@ -291,7 +355,8 @@ namespace storefront {
   }
 
   /** 値段を見せてもらう。箱で送るものがあれば、届け先から、送料の見積もりと上限が出る */
-  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Entering)
+  @browser.at(Page.Checkout)
+  @ui.onClick(askQuoteButton)
   @recover(ordering.UnknownProduct | ordering.NotForSale, sayCartOutdated)
   @recover(ordering.DestinationRequired | shipping.Undeliverable | shipping.TooLarge, sayCannotDeliver)
   @recover(http.NetworkError | http.ServerError, sayTryLater)
@@ -306,7 +371,8 @@ namespace storefront {
   fn newRequestId(): type.RequestId;
 
   /** 連絡先を直す。見せている値段は捨てる */
-  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Quoted)
+  @browser.at(Page.Checkout)
+  @ui.onClick(editContactButton)
   fn onEditContact() {
     forgetOffer();
     reload();
@@ -316,7 +382,8 @@ namespace storefront {
    * 見えている値段に同意して、注文する。続きは、支払いの画面（アプリの外）。
    * 通らなかったときは、理由を出す。送料の上限が変わっていたときは、見せている値段を捨てて、取り直させる。
    */
-  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Quoted)
+  @browser.at(Page.Checkout)
+  @ui.onClick(placeOrderButton)
   @recover(ordering.UnknownProduct | ordering.NotForSale, sayCartOutdated)
   @recover(ordering.DestinationRequired | shipping.Undeliverable | shipping.TooLarge, sayCannotDeliver)
   @recover(inventory.OutOfStock, saySoldOut)
@@ -352,7 +419,7 @@ namespace storefront {
 
   /** 注文のページの query（/order?key=…） */
   model OrderQuery {
-    key: type.OrderKey;
+    @browser.query key: type.OrderKey;
   }
 
   /** 注文のページ。アームは、客ができる操作で分けてある。品目ごとの進み具合は、view の中 */
@@ -374,14 +441,15 @@ namespace storefront {
   fn orderVm(view: shopApi.OrderView?): OrderPage;
 
   @unavailableOnFailure
-  @browser.page.route("/order", from: query)
+  @browser.onOpen(Page.Order)
   fn openOrder(query: OrderQuery): OrderPage {
     val view = shopApi.status({ key: query.key });
     return orderVm(view);
   }
 
   /** 支払いの画面を開き直す */
-  @browser.page.interaction(page: openOrder, when: OrderPage.AwaitingPayment)
+  @browser.at(Page.Order)
+  @ui.onClick(payButton)
   @recover(ordering.NoOrder | ordering.OrderExpired | payment.AlreadySecured, reload)
   @recover(payment.ProviderUnavailable | http.NetworkError | http.ServerError, sayTryLater)
   fn onPay(key: type.OrderKey) {
@@ -390,13 +458,15 @@ namespace storefront {
   }
 
   /** 開き直す（同意の通知が届いたかを見る） */
-  @browser.page.interaction(page: openOrder, when: OrderPage.AwaitingPayment)
+  @browser.at(Page.Order)
+  @ui.onClick(refreshButton)
   fn onRefresh() {
     reload();
   }
 
   /** ダウンロードの行のファイルを取る */
-  @browser.page.interaction(page: openOrder, when: OrderPage.Accepted)
+  @browser.at(Page.Order)
+  @ui.onClick(downloadButton)
   @recover(ordering.NoOrder | download.NotGranted | download.GrantExpired, reload)
   @recover(download.AssetsUnavailable | http.NetworkError | http.ServerError, sayTryLater)
   fn onDownload(key: type.OrderKey, line: type.LineId) {

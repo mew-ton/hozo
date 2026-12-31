@@ -23,13 +23,13 @@ namespace   = "client"
 transpilers = ["go"]
 out         = "gen/client"
 
-# 使う型の置き場（plugins/language/spec/config.hozo「型の置き場」）: client と server が、語彙 http と browser.page の型（例外、browser.page.Route）を使う
+# 使う型の置き場（plugins/language/spec/config.hozo「型の置き場」）: client と server が、語彙 http と browser の型（例外、browser.Location）を使う
 [[emit]]
 namespace   = "http"
 transpilers = ["go"]
 out         = "gen/http"
 
 [[emit]]
-namespace   = "browser.page"
+namespace   = "browser"
 transpilers = ["go"]
-out         = "gen/page"
+out         = "gen/browser"

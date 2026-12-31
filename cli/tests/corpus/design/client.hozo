@@ -9,11 +9,36 @@ namespace client {
   @browser.localStorage
   state token: nullable<server.Token>;
 
-  @browser.page.query
-  state query: single<browser.page.Query>;
+  @browser.location
+  state location: single<browser.Location>;
 
-  @browser.page.path
-  state location: single<browser.page.Route>;
+  // 追加: ページは、場所の分類のケース（plugins/browser/spec/browser.hozo）
+  /** ページ */
+  classify Page of location {
+    @browser.page("/orders") Orders;
+    @browser.page("/profile") Profile;
+    @browser.page("/product") Product;
+  }
+
+  // 追加: ダイアログで入力を待つデコレータ（語彙 browser にはない）
+  /** ダイアログが閉じられた */
+  exception DialogClosed;
+
+  /**
+   * ダイアログで入力を待つ。
+   *
+   * @param component コンポーネントの実装の名前
+   */
+  decorator fn dialog(component: string): throws DialogClosed;
+
+  // 追加: ページの代わりに描くデコレータ（語彙 browser にはない）
+  /**
+   * error が起きたら、ページの代わりに view を描く。
+   *
+   * @param error 受ける例外
+   * @param view  代わりに描く表示
+   */
+  decorator fn fallback(error: any exception, view: any model): catches error recovers;
 
   // ---- §5.3 bind ----
 
@@ -123,9 +148,9 @@ namespace client {
     transitionToPayment();
   }
 
-  @browser.page.interaction(page: openProduct, when: ProductPage.Ready)
+  @browser.at(Page.Product)
   fn onAddToCart(item: server.Item):
-    throws browser.page.Aborted, http.NetworkError, http.ServerError
+    throws DialogClosed, http.NetworkError, http.ServerError
   {
     val line = server.addToCart({ item });
     val warranty = match (item by WarrantyKind) {
@@ -138,13 +163,13 @@ namespace client {
 
   fn chooseYamadaWarranty(item: server.Item on WarrantyKind.Yamada, line: server.CartLine)
     : server.WarrantyLine
-    throws browser.page.Aborted, http.NetworkError, http.ServerError
+    throws DialogClosed, http.NetworkError, http.ServerError
   {
     val plan = askYamadaWarranty(item);
     return server.attachWarranty({ line, plan });
   }
 
-  @browser.page.dialog("YamadaWarrantyModal")
+  @dialog("YamadaWarrantyModal")
   fn askYamadaWarranty(item: server.Item on WarrantyKind.Yamada): server.PlanId;
 
   // 追加: §10.2 の match のアームが呼ぶ op。メーカー保証は選ばないので入力を待たない
@@ -154,7 +179,7 @@ namespace client {
   // 追加: §10.2 の、二値の分類での match の例（val plan = match (item by WarrantyAvailable) { ... };）を包む op
   /** 保証プランを選ぶ。保証が付かない商品なら none */
   fn chooseWarrantyPlan(item: server.Item): server.PlanId?
-    throws browser.page.Aborted
+    throws DialogClosed
   {
     val plan = match (item by WarrantyAvailable) {
       Available   => askWarrantyPlan(item);
@@ -164,7 +189,7 @@ namespace client {
   }
 
   // 追加: chooseWarrantyPlan が呼ぶダイアログ
-  @browser.page.dialog("WarrantyPlanModal")
+  @dialog("WarrantyPlanModal")
   fn askWarrantyPlan(item: server.Item on WarrantyAvailable.Available): server.PlanId;
 
   // ---- §11.1 fetch の層 ----
@@ -184,7 +209,7 @@ namespace client {
 
   // ---- §11.2 ページとルーティング ----
 
-  model OrdersQuery { page: PosInt; status: server.OrderStatus?; }
+  model OrdersQuery { @browser.query page: PosInt; @browser.query status: server.OrderStatus?; }
 
   /** 一時的に表示できない */
   model Unavailable {}
@@ -205,8 +230,8 @@ namespace client {
     Unavailable: OrdersUnavailable;
   }
 
-  // 共通のエラー表示: 汎用の browser.page.fallback に引数を固定した別名
-  decorator unavailableOnFailure = browser.page.fallback(http.NetworkError | http.ServerError, Unavailable);
+  // 共通のエラー表示: 汎用の fallback に引数を固定した別名
+  decorator unavailableOnFailure = fallback(http.NetworkError | http.ServerError, Unavailable);
 
   fn orderPageVm(me: server.PublicUser, orders: server.OrderSummary[]): OrderPage;
 
@@ -215,8 +240,8 @@ namespace client {
 
   // このページだけ別の表示にする。fallback が吸収するので throws は書かない
   // OrdersUnavailable は OrderPage のアームの型
-  @browser.page.fallback(http.NetworkError | http.ServerError, OrdersUnavailable)
-  @browser.page.route("/orders", from: query, onInvalid: transitionToOrders)
+  @fallback(http.NetworkError | http.ServerError, OrdersUnavailable)
+  @browser.onOpen(Page.Orders)
   fn openOrders(query: OrdersQuery): OrderPage
   {
     val me     = fetchMe();
@@ -232,17 +257,17 @@ namespace client {
 
   // 共通のエラー表示を使う。Unavailable は ProfilePage のアームの型
   @unavailableOnFailure
-  @browser.page.route("/profile")
+  @browser.onOpen(Page.Profile)
   fn openProfile(): ProfilePage
   {
     val me = fetchMe();
     return profilePageVm(me);
   }
 
-  // ---- 追加: §10.2 の @browser.page.interaction(page: openProduct, when: ProductPage.Ready) が指す商品ページ ----
+  // ---- 追加: §10.2 の onAddToCart のある商品ページ ----
 
   /** 商品ページの query（/product?id=...） */
-  model ProductQuery { id: server.ItemId; }
+  model ProductQuery { @browser.query id: server.ItemId; }
 
   union ProductPage {
     Ready: { item: server.Item; };
@@ -258,7 +283,7 @@ namespace client {
   }
 
   @unavailableOnFailure
-  @browser.page.route("/product", from: query)
+  @browser.onOpen(Page.Product)
   fn openProduct(query: ProductQuery): ProductPage
   {
     val item = fetchItem(query);

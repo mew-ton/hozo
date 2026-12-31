@@ -5,7 +5,7 @@ package inner
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/gen/page"
+	"github.com/mew-ton/hozo/gen/browser"
 	server "github.com/mew-ton/hozo/gen/server/types"
 )
 
@@ -20,18 +20,11 @@ type TokenState interface {
 	RemoveToken(ctx context.Context) error
 }
 
-// QueryState は状態 client.query（single<browser.page.Query>）の単位。実装は New の引数 query に渡す。
-// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
-type QueryState interface {
-	// Get は問い合わせ（形 single で決まる）: client.query の値。
-	Get(ctx context.Context) (page.Query, error)
-}
-
-// LocationState は状態 client.location（single<browser.page.Route>）の単位。実装は New の引数 location に渡す。
+// LocationState は状態 client.location（single<browser.Location>）の単位。実装は New の引数 location に渡す。
 // メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type LocationState interface {
 	// Get は問い合わせ（形 single で決まる）: client.location の値。
-	Get(ctx context.Context) (page.Route, error)
+	Get(ctx context.Context) (browser.Location, error)
 	// TransitionToLogin は命令（効果 client.transitionToLogin、effects client.location.put）: ログイン画面へ遷移する
 	TransitionToLogin(ctx context.Context) error
 	// TransitionToForbidden は命令（効果 client.transitionToForbidden、effects client.location.put）: 権限がないことを示す画面へ遷移する
@@ -40,4 +33,15 @@ type LocationState interface {
 	TransitionToPayment(ctx context.Context) error
 	// TransitionToOrders は命令（効果 client.transitionToOrders、effects client.location.put）: 注文一覧の既定の URL に置き換える
 	TransitionToOrders(ctx context.Context) error
+}
+
+// PageState は状態の分類 client.Page（client.location を対象にした classify）の単位。実装は New の引数 page に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type PageState interface {
+	// Orders は問い合わせ: ケース Orders の述語。
+	Orders(ctx context.Context) (bool, error)
+	// Profile は問い合わせ: ケース Profile の述語。
+	Profile(ctx context.Context) (bool, error)
+	// Product は問い合わせ: ケース Product の述語。
+	Product(ctx context.Context) (bool, error)
 }

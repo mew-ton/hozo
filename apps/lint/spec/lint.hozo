@@ -28,7 +28,6 @@
  *     ケース）: IR 生成（`apps/analyzer`）が持つ（決定 LINT_ADR1）。
  *   - 診断が、設定のファイルを指す規則（`CFG_REQ1`、`CFG_REQ2`、`CFG_REQ19` のほかの `CFG_REQ*`）: 設定のツール（`apps/config`）が持つ。
  *   - 出力のファイルの重なりの規則（`CFG_REQ1`）: 出力を集めるツール（`apps/transpile`）が持つ。
- *   - プラグインが見る規則（`PAGE_REQ*`）。
  */
 namespace hozo.lint {
   /** 要求: リンターが、満たし続けること */

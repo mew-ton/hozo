@@ -1,17 +1,22 @@
 client.hozo:9:3: warning[CFG_REQ19]: @browser.localStorage を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
-client.hozo:12:3: warning[CFG_REQ19]: @browser.page.query を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
-client.hozo:15:3: warning[CFG_REQ19]: @browser.page.path を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
-client.hozo:47:3: warning[CFG_REQ19]: @valid.min を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
-client.hozo:76:3: warning[CFG_REQ19]: @client.ignoreFailure を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-client.hozo:126:3: warning[CFG_REQ19]: @browser.page.interaction を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
-client.hozo:147:3: warning[CFG_REQ19]: @browser.page.dialog を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-client.hozo:167:3: warning[CFG_REQ19]: @browser.page.dialog を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-client.hozo:218:3: warning[CFG_REQ19]: @browser.page.fallback を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-client.hozo:219:3: warning[CFG_REQ19]: @browser.page.route を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-client.hozo:234:3: warning[CFG_REQ19]: @client.unavailableOnFailure を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-client.hozo:235:3: warning[CFG_REQ19]: @browser.page.route を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-client.hozo:260:3: warning[CFG_REQ19]: @client.unavailableOnFailure を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-client.hozo:261:3: warning[CFG_REQ19]: @browser.page.route を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:12:3: warning[CFG_REQ19]: @browser.location を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:18:5: warning[CFG_REQ19]: @browser.page を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:19:5: warning[CFG_REQ19]: @browser.page を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:20:5: warning[CFG_REQ19]: @browser.page を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:72:3: warning[CFG_REQ19]: @valid.min を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:101:3: warning[CFG_REQ19]: @client.ignoreFailure を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:151:3: warning[CFG_REQ19]: @browser.at を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:172:3: warning[CFG_REQ19]: @client.dialog を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:192:3: warning[CFG_REQ19]: @client.dialog を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:212:23: warning[CFG_REQ19]: @browser.query を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:212:52: warning[CFG_REQ19]: @browser.query を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:243:3: warning[CFG_REQ19]: @client.fallback を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:244:3: warning[CFG_REQ19]: @browser.onOpen を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:259:3: warning[CFG_REQ19]: @client.unavailableOnFailure を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:260:3: warning[CFG_REQ19]: @browser.onOpen を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:270:24: warning[CFG_REQ19]: @browser.query を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
+client.hozo:285:3: warning[CFG_REQ19]: @client.unavailableOnFailure を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
+client.hozo:286:3: warning[CFG_REQ19]: @browser.onOpen を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
 server.hozo:15:3: warning[CFG_REQ19]: @valid.format を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
 server.hozo:25:3: warning[CFG_REQ19]: @valid.length を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
 server.hozo:29:3: warning[CFG_REQ19]: @valid.pattern を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
@@ -62,4 +67,4 @@ server.hozo:403:5: warning[CFG_REQ19]: @http.header を解釈するトランス�
 server.hozo:404:5: warning[CFG_REQ19]: @http.body を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
 server.hozo:405:5: warning[CFG_REQ19]: @http.body を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる。または、解釈されなくてよい印なら、デコレータの宣言に @hint を付ける
 server.hozo:415:3: warning[CFG_REQ19]: @http.post を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。デコレータの宣言に本体を書く。または、解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる
-0 errors, 64 warnings
+0 errors, 69 warnings

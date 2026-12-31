@@ -9,8 +9,17 @@ namespace storefront {
   state problem: nullable<Problem>;
 
   /** 現在の画面位置 */
-  @browser.page.path
-  state location: single<browser.page.Route>;
+  @browser.location
+  state location: single<browser.Location>;
+
+  /** ページ */
+  classify Page of location {
+    @browser.page("/checkout") Checkout;
+  }
+
+  /** 注文を確定するボタン */
+  @ui.component
+  ambient placeOrderButton: ui.Semantic;
 
   /** エラー表示用の理由モデル */
   model Problem {
@@ -34,11 +43,12 @@ namespace storefront {
   }
 
   /** 注文確認ページを開く（IFML 入場トリガ、未配線） */
-  @browser.page.route("/checkout")
+  @browser.onOpen(Page.Checkout)
   fn openCheckout(): CheckoutPage;
 
   /** 客が注文を確定する（IFML ユーザー操作、未配線） */
-  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Ready)
+  @browser.at(Page.Checkout)
+  @ui.onClick(placeOrderButton)
   @prd.usecase.of(orderapp.prd.Actor.Customer)
   export fn onPlaceOrder(checkout: ordering.Checkout);
 }
