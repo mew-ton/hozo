@@ -1,7 +1,11 @@
+PLAYWRIGHTWEB-INTERNAL	sns.named	まだ実装していない: op sns.named の、名前が step の引数
 PLAYWRIGHTWEB-INTERNAL	sns.noPattern	まだ実装していない: op sns.noPattern の、@browser.page のないページ sns.Page.Missing
-PLAYWRIGHTWEB-INTERNAL	sns.patterned	まだ実装していない: op sns.patterned の、:名前 を持つページのパターン "/item/:id"
+PLAYWRIGHTWEB-INTERNAL	sns.optionalField	まだ実装していない: @ui.at を持つフィールド sns.Note.text の型
+PLAYWRIGHTWEB-INTERNAL	sns.patterned	まだ実装していない: op sns.patterned の、ページのパターン "/item/:id" の :id に当たる @browser.path のフィールドがない
 PLAYWRIGHTWEB-INTERNAL	sns.returning	まだ実装していない: 値を返す op sns.returning
 PLAYWRIGHTWEB-INTERNAL	sns.twoEntries	まだ実装していない: 入口のデコレータを二つ以上持つ op sns.twoEntries
+PLAYWRIGHTWEB-INTERNAL	sns.twoParams	まだ実装していない: 二つ以上の引数を持つ op sns.twoParams
 PLAYWRIGHTWEB-INTERNAL	sns.typing	まだ実装していない: op sns.typing の入口 @ui.onInput
+PLAYWRIGHTWEB-INTERNAL	sns.unmarked	まだ実装していない: op sns.unmarked の引数 n の型 sns.Note に、@ui.at(sns.go) がない
 PLAYWRIGHTWEB-INTERNAL	sns.go	まだ実装していない: 要素 sns.go の @html.byRole の、選択肢 lang
-PLAYWRIGHTWEB-INTERNAL	sns.withParam	まだ実装していない: 引数を持つ op sns.withParam
+PLAYWRIGHTWEB-INTERNAL	sns.withParam	まだ実装していない: op sns.withParam の、model でない型の引数 n

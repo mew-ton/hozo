@@ -32,6 +32,26 @@ export interface Usecases {
     step: Step,
     ...args: Parameters<$ops.SnsOps["changePassword"]>
   ): Promise<Awaited<ReturnType<$ops.SnsOps["changePassword"]>>>;
+  "sns.latestItem"(
+    actor: Actors["design.Actor.Author"],
+    step: Step,
+    ...args: Parameters<$ops.SnsOps["latestItem"]>
+  ): Promise<Awaited<ReturnType<$ops.SnsOps["latestItem"]>>>;
+  "sns.latestPost"(
+    actor: Actors["design.Actor.Author"],
+    step: Step,
+    ...args: Parameters<$ops.SnsOps["latestPost"]>
+  ): Promise<Awaited<ReturnType<$ops.SnsOps["latestPost"]>>>;
+  "sns.openItem"(
+    actor: Actors["design.Actor.Author"],
+    step: Step,
+    ...args: Parameters<$ops.SnsOps["openItem"]>
+  ): Promise<Awaited<ReturnType<$ops.SnsOps["openItem"]>>>;
+  "sns.repost"(
+    actor: Actors["design.Actor.Reader"],
+    step: Step,
+    ...args: Parameters<$ops.SnsOps["repost"]>
+  ): Promise<Awaited<ReturnType<$ops.SnsOps["repost"]>>>;
   "sns.signIn"(
     actor: Actors["design.Actor.Author"] | Actors["design.Actor.Reader"],
     step: Step,
@@ -52,6 +72,10 @@ export function runFlows(u: Usecases): void {
       await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), { expect: [] });
       await u["sns.viewTimeline"]($a["design.Actor.Reader"], { expect: [] });
       await u["sns.audit"]($a["design.Actor.Author"], { expect: [] });
+      const post = await u["sns.latestPost"]($a["design.Actor.Author"], { expect: [] });
+      await u["sns.repost"]($a["design.Actor.Reader"], { expect: [] }, post);
+      const item = await u["sns.latestItem"]($a["design.Actor.Author"], { expect: [] });
+      await u["sns.openItem"]($a["design.Actor.Author"], { expect: [] }, item);
     } finally {
       await $close($a);
     }

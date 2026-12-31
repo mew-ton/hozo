@@ -1,8 +1,12 @@
 {
   "tests": [
-    {"name": "sns.signIn/OK", "file": "gen/sns/tests.ts", "lines": {"start": 25, "end": 27}},
-    {"name": "sns.changePassword/OK", "file": "gen/sns/tests.ts", "lines": {"start": 32, "end": 34}},
-    {"name": "sns.viewTimeline/OK", "file": "gen/sns/tests.ts", "lines": {"start": 39, "end": 41}},
-    {"name": "sns.audit/OK", "file": "gen/sns/tests.ts", "lines": {"start": 46, "end": 48}}
+    {"name": "sns.signIn/OK", "file": "gen/sns/tests.ts", "lines": {"start": 37, "end": 39}},
+    {"name": "sns.changePassword/OK", "file": "gen/sns/tests.ts", "lines": {"start": 44, "end": 46}},
+    {"name": "sns.viewTimeline/OK", "file": "gen/sns/tests.ts", "lines": {"start": 51, "end": 53}},
+    {"name": "sns.audit/OK", "file": "gen/sns/tests.ts", "lines": {"start": 58, "end": 60}},
+    {"name": "sns.latestPost/OK", "file": "gen/sns/tests.ts", "lines": {"start": 65, "end": 67}},
+    {"name": "sns.repost/OK", "file": "gen/sns/tests.ts", "lines": {"start": 72, "end": 74}},
+    {"name": "sns.latestItem/OK", "file": "gen/sns/tests.ts", "lines": {"start": 79, "end": 81}},
+    {"name": "sns.openItem/OK", "file": "gen/sns/tests.ts", "lines": {"start": 86, "end": 88}}
   ]
 }

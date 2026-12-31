@@ -10,6 +10,16 @@ export const webUsecases = {
     await $set($els["sns.newPasswordInput"](actor.page), $param(actor.params, "newPassword"));
     await $els["sns.saveButton"](actor.page).click();
   },
+  async "sns.openItem"(actor, step, ref) {
+    $expectNone(step);
+    await $goto(actor.page, $url("/item/" + encodeURIComponent(String(ref.id)), { tab: ref.tab }));
+  },
+  async "sns.repost"(actor, step, post) {
+    $expectNone(step);
+    await $goto(actor.page, "/");
+    const $in = $els["sns.postCard"](actor.page).filter({ has: actor.page.getByTestId("body").filter({ hasText: $exact(post.body) }) });
+    await $in.getByRole("button", { name: "Repost" }).click();
+  },
   async "sns.signIn"(actor, step) {
     $expectNone(step);
     await $goto(actor.page, "/login");
@@ -27,14 +37,27 @@ const $els = {
   "sns.emailInput": (page: $pw.Page) => page.getByLabel("Email"),
   "sns.newPasswordInput": (page: $pw.Page) => page.getByTestId("settings").locator("input[name=new-password]"),
   "sns.passwordInput": (page: $pw.Page) => page.getByLabel("Password", { exact: true }),
+  "sns.postCard": (page: $pw.Page) => page.getByRole("article"),
   "sns.saveButton": (page: $pw.Page) => page.getByTestId("settings").getByRole("button", { name: "Save" }),
   "sns.signInForm": (page: $pw.Page) => page.getByRole("form", { name: "Sign in" }),
 };
 
-async function $goto(page: $pw.Page, path: string): Promise<void> {
-  if (new URL(page.url()).pathname !== path) {
-    await page.goto(path);
+async function $goto(page: $pw.Page, url: string): Promise<void> {
+  const now = new URL(page.url());
+  if (now.pathname + now.search !== url) {
+    await page.goto(url);
   }
+}
+
+function $url(path: string, query: Record<string, unknown>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null) {
+      q.set(k, String(v));
+    }
+  }
+  const s = q.toString();
+  return s === "" ? path : `${path}?${s}`;
 }
 
 async function $set(l: $pw.Locator, value: string): Promise<void> {
@@ -73,6 +96,10 @@ function $param(params: object, name: string): string {
     throw new Error(`actor params have no ${name}`);
   }
   return String(v);
+}
+
+function $exact(v: unknown): RegExp {
+  return new RegExp(`^${String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 }
 
 function $expectNone(step: { readonly expect: readonly string[] }): void {

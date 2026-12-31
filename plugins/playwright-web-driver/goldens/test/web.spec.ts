@@ -8,6 +8,12 @@ runFlows({
   async "sns.audit"() {
     return "ok";
   },
+  async "sns.latestPost"() {
+    return { body: "hello" };
+  },
+  async "sns.latestItem"() {
+    return { id: "a b", tab: "x" };
+  },
 });
 
 test.afterAll(async ({ request }) => {
@@ -19,5 +25,8 @@ test.afterAll(async ({ request }) => {
     "POST /settings new-password=special-pass",
     "GET /",
     "GET /",
+    "POST /repost/2 ",
+    "GET /",
+    "GET /item/a%20b?tab=x",
   ]);
 });

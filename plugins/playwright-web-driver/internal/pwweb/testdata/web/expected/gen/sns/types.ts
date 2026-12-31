@@ -14,4 +14,22 @@ export const AccountParams: $rt.Codec<AccountParams> = $rt.model("sns.AccountPar
   newPassword: $rt.optional($rt.string),
 }));
 
-export type Page = "Login" | "Settings" | "Timeline";
+export type Page = "Login" | "Settings" | "Timeline" | "Item";
+
+export interface PostItem {
+  body: string;
+}
+
+export const PostItem: $rt.Codec<PostItem> = $rt.model("sns.PostItem", () => ({
+  body: $rt.string,
+}));
+
+export interface ItemRef {
+  id: string;
+  tab?: string | undefined;
+}
+
+export const ItemRef: $rt.Codec<ItemRef> = $rt.model("sns.ItemRef", () => ({
+  id: $rt.string,
+  tab: $rt.optional($rt.string),
+}));
