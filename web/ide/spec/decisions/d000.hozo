@@ -443,8 +443,8 @@ namespace hozo.decisions.web_ide {
      *     - `icons.hozo`（`hozo.ide.components.icons`）: 全 58 点を引数を持たない個別アイコン Atom（`FnIcon`・`HarnessHighestIcon` 等）として定義。
      *     - `layout.hozo`（`hozo.ide.components.layout`）: 純粋なシェル・器・スロット用パーツ（`WorkspaceRail`・`NavigationDrawer`・`BoardHeaderPill`・`BrandMenuPopover`・`BoardSwitcherPopover`・`TranspileStatusButton`・`TranspileStatusPopover`・`FloatingWindow`・`SourceCodeViewer`・`DiagramPickerPopover`・`ContextDock`・`ZoomScaleFooter`・`ProposalDecisionFooter`・`CommentPin`・`CommentThreadPopover`・`ConfirmDialog`・`SettingsDialog`・`FullBleedSplitViewport` 等）。
      *     - `panels/*.hozo`（`hozo.ide.components.panels.{files,diagrams,outline,diagnostics,inspector,minimap,proposals}`）: `NavigationDrawer` および `FloatingWindow` 内側へ角丸なし・外枠なしでそのまま収まる独立ビュー群（`FileListView`・`NamespaceDiagramTreeView`・`NamespaceOutlineView`・`DiagnosticsListView`・`ElementInspectorView`・`HarnessStrengthHeader`・`MinimapView`・`PendingProposalsView` 等）を 1 パネル 1 ファイルで単体設計可能に切り出す。
-     *     - `canvas.hozo`（`hozo.ide.components.canvas`）: 全作図共通の基底パーツ（Atoms: `DraftingSurface`・`MoveHandle`・`ResizeController`・`BezierCurve`・`LineConnector`・`NodeBase`・`InlineDiagnosticCallout`・`MatrixCell`、Molecules: `Connector`〔`BezierCurve`＋`LineConnector`〕・`IconNode`〔`NodeBase` ラップ〕・`CompartmentNode`〔ヘッダ＋行区画カード〕・`BoundaryFrame`〔内部見出し付き境界枠〕・`NamespaceFrame`〔`MoveHandle`＋`ResizeController`〕・`EditableMatrix`・`TableBoardCard`・`TableSheetOverlay`）。
-     *     - `<作図種別>/*.hozo`（`wiring/`・`swimlane/`・`usecase/`・`eventstorming/`・`c4/`・`typemodeling/`・`er/` 等）: `IconNode`・`CompartmentNode`・`BoundaryFrame`・`Connector` と個別アイコンを `uses` して具体化する作図種別パーツ（`WiringNode`・`ActorNode`・`UseCaseNode`・`SwimlaneFrame`・`StickyNote`・`C4SystemNode`・`C4ContainerNode`・`C4ComponentNode`・`ModelCard`・`ClassificationCard`・`EntityCard`・`DatastoreFrame`・`ErRelationshipEdge` 等）。
+     *     - `canvas.hozo`（`hozo.ide.components.canvas`）: 全作図共通の基底パーツ（Atoms: `DraftingSurface`・`MoveHandle`・`ResizeController`・`BezierCurve`・`LineConnector`・`NodeBase`・`InlineDiagnosticCallout`・`MatrixCell`、Molecules: `Connector`〔`BezierCurve`＋`LineConnector`〕・`ReferenceConnector`〔参照線：極細点線＋白抜き丸終端〕・`IconNode`〔`NodeBase` ラップ〕・`CompartmentNode`〔ヘッダ＋行区画カード〕・`BoundaryFrame`〔内部見出し付き境界枠〕・`NamespaceFrame`〔`MoveHandle`＋`ResizeController`〕・`EditableMatrix`・`TableBoardCard`・`TableSheetOverlay`）。
+     *     - `<作図種別>/*.hozo`（`wiring/`・`businessflow/`・`usecase/`・`eventstorming/`・`c4/`・`typemodeling/`・`er/` 等）: `IconNode`・`CompartmentNode`・`BoundaryFrame`・`Connector`・`ReferenceConnector` と個別アイコンを `uses` して具体化する作図種別パーツ（`WiringNode`・`WiringModeSwitch`・`TimelineAxis`・`TimelineStepNode`・`TimelineControlGateway`・`ActorNode`・`UseCaseNode`・`StickyNote`・`C4SystemNode`・`C4ContainerNode`・`C4ComponentNode`・`ModelCard`・`ClassificationCard`・`EntityCard`・`DatastoreFrame`・`ErRelationshipEdge` 等）。
      *   - **Layer 3b（`hozo.ide.ui`、`ui-canvas.hozo`）**: `hozo.ide.components.*` を `uses` で組み上げた画面固有 Organisms と ViewModel・UI 状態・描画シミュレーションを定義する。
      * - **画面シェル＆レイアウトシステム構成（決定 REPO_ADR182・WEBIDE_ADR1・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR21・WEBIDE_ADR30）**:
      *   - **画面状態は「通常ボード」と「AI 提案レビュー」の 2 態のみ**: 独立した手動「記述／レビュー」モードトグルは設けず、通常の製図ボード上で編集もレビュー専用図表の閲覧もシームレスに行い、AI 提案を開いたときだけ自動的に「AI 提案レビュー」状態へ移る。
@@ -556,5 +556,26 @@ namespace hozo.decisions.web_ide {
     @adr.amends(Decision000.WEBIDE_ADR29)
     @adr.accepted
     WEBIDE_ADR30;
+
+    /**
+     * 業務フロー図（`methods/businessflow.hozo`・`components/businessflow/`）は、アクター別スイムレーン描画（旧 `review.businessflow.swimlane`）を一旦廃止し、Hozo 配線図とメタファーレベルで区別される **「時間軸＋ステップ（ユースケース `fn` 参照）」構造** へ統一する。
+     *
+     * - **参照の作り方（2 通り）**:
+     *   1. ユースケース図で作ったユースケース（`@prd.usecase.of` 付き `fn`）を時間軸上へ D&D して手順を作る（`addStep`）。
+     *   2. 時間軸上へユースケース未関連の仮手順ノードを先置きする（`addDraftStep`）。ユースケース図に関連付いていない間はエラー表示（`findUnlinkedSteps`・朱赤破線）とし、後からユースケース図側へ D&D して配置・紐づけする（`linkStepToUsecase`）。
+     * - **3 レンズ（アイコンスタイル切替 `VisualMode`）連動の見せ方**:
+     *   - **作図最適（`NotationOptimal`）**: 時間軸ライン上へユースケースアイコン（`UseCaseIcon`）および制御ゲートウェイ（`match` / `for` / `disjoint` / `try-catch`）を路線図のように並べる。
+     *   - **Hozo スタイル（`HozoStyle`）**: 時間軸ライン上へステップドット（`◉`）を並べ、そこから参照先 `fn`（`FnIcon`）へ共通の **参照線コネクター（`ReferenceConnector`：極細点線＋白抜き丸終端）** を伸ばす（同一ユースケースへの複数回参照や未関連状態が言語構造のまま可視化される）。
+     *   - **ハーネス（`HarnessLevel`）**: 時間軸ライン上へ建築トラス 4 段階強度アイコンを並べて業務フロー上の弱点ステップを一直線に把握する。
+     * - **`@prd.by(Actor, lane?)` の維持**: スイムレーン描画は一旦廃止するが、手順ごとの実行アクターおよび同種複数人レーン名 `@prd.by(Actor, lane?)` は `playwright` E2E 生成および `findActorMismatches` の正本として維持し、時間軸上の各ステップの属性・詳細ラベルとして扱う。
+     *
+     * @adr.context 業務フローをスイムレーン＋`fn` 配置で描くと、名前空間枠付きの Hozo 配線図と見た目が重複して階層差が伝わらない。一方、`@prd.business.flow` の本質は実体を持たずユースケース `fn` を時系列に参照呼び出しする E2E シナリオであるため、時間軸上のドット／ステップとユースケース参照線として表す方が Hozo 配線図（1 関数の契約・内部回路）との責務分離が明快になる。
+     * @adr.consequence 業務フロー図と Hozo 配線図が一目で別物となり、トップダウン（時間軸に仮置き→ユースケース図へ D&D）とボトムアップ（ユースケース図→時間軸へ D&D）の双方の設計導線が 3 レンズ切替と一貫して成立する。
+     * @adr.alternative アクター別スイムレーンをレビュー専用ビューとして並行維持する: 当面は時間軸上の `@prd.by` 表記と参照表現で十分であり、別ビューの維持コストと概念重複が先行する（必要になった時点で再導入できる）
+     * @adr.alternative 見せ方 1（ライン上ノード）と見せ方 2（時間軸ドット `◉` ＋参照線）のどちらか片方だけに固定する: 作図としての読みやすさ（作図最適）と Hozo 言語上の参照構造の可視化（Hozo スタイル）を 3 レンズ切替で自然に両立できる
+     */
+    @adr.amends(Decision000.WEBIDE_ADR7, Decision000.WEBIDE_ADR27)
+    @adr.accepted
+    WEBIDE_ADR31;
   }
 }

@@ -1,20 +1,32 @@
-// Hozo ワイヤリング図用の UI コンポーネント（Molecules：`canvas.IconNode` と個別アイコンを `uses` して構成。決定 WEBIDE_ADR10・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR25）。
+// Hozo ワイヤリング図用の UI コンポーネント（Molecules：`canvas.IconNode`・`canvas.Connector`・`canvas.BoundaryFrame` と個別アイコンを `uses` して構成。決定 WEBIDE_ADR10・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR25）。
+// 自由空間上の回路配線として、`境界契約`（ユースケース `fn` へ直書きの `reads`/`effects`/`throws`）と `内部配線`（内部 `fn`・`read fn`・`effect fn`・`state`・`exception` への分解）の 2 モードを切り替えて編集する。
 // 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
 
 /** Hozo ワイヤリング図用の作図コンポーネント */
 namespace hozo.ide.components.wiring {
   /**
-   * Hozo ワイヤリングノード（`fn` / `read fn` / `effect fn` / `exception` ピル）。
-   * 基底 `IconNode` を利用し、`NodeRenderStyle` に応じて通常墨入れ・AI 下描き・診断エラー・ICONIX ロバストネス・建築トラスハーネス強度へ切り替わる。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ReadIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.ExceptionIcon, hozo.ide.components.icons.BoundaryIcon, hozo.ide.components.icons.ControlIcon, hozo.ide.components.icons.EntityIcon])`（未決: #396）
+   * Hozo ワイヤリングノード（`fn` / `read fn` / `effect fn` / `state` / `exception` のアイコン配線ノード）。
+   * 基底 `IconNode` を利用し、`NodeRenderStyle` に応じて 3 レンズで同型切替する：
+   * - 作図最適（`NotationOptimal`）：ICONIX ロバストネス記号（`BoundaryIcon` / `ControlIcon` / `EntityIcon`）
+   * - Hozo スタイル（`HozoStyle`）：`FnIcon` / `ReadIcon` / `EffectIcon` / `StateIcon` / `ExceptionIcon`
+   * - ハーネス（`HarnessLevel`）：建築トラス 4 段階強度アイコン
+   * 拡大倍率（`DetailedExpanded`）では `reads` / `effects` / `throws` の契約行や引数・戻り値を角丸なし極薄製図罫線リストで展開し、俯瞰倍率（`IconAndLabelOnly`）ではアイコン＋名前＋配線へ収束する。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ReadIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.ExceptionIcon, hozo.ide.components.icons.BoundaryIcon, hozo.ide.components.icons.ControlIcon, hozo.ide.components.icons.EntityIcon])`（未決: #396）
    */
   @ui.component
   export ambient WiringNode: ui.Semantic;
 
   /**
-   * Hozo ワイヤリング図の接続エッジ（関数呼出・読取・副作用・例外送出を結ぶコネクター）。
+   * Hozo ワイヤリング図の接続エッジ（関数呼出・読取・副作用・例外送出を結ぶ実線／破線ベジエコネクター）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
    */
   @ui.component
   export ambient WiringEdge: ui.Semantic;
+
+  /**
+   * Hozo ワイヤリング図固有の編集モード切替（`境界契約` / `内部配線`、`authoring.hozo_wiring.board.switchMode` に対応）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
+   */
+  @ui.component
+  export ambient WiringModeSwitch: ui.Semantic;
 }

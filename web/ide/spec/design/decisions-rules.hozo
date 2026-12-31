@@ -73,17 +73,17 @@ namespace hozo.ide.core.projection {
 
   /**
    * ボード上 1 ノードの描画スタイル分類（DMN 決定表）。
-   * AI 下描き（破線・藍紫）と診断エラー（朱赤）を確定済み表示から明確に分離し、確定済み表示は 3 レンズ（作図最適／Hozo スタイル／建築トラスハーネス強度）へ写像する（決定 REPO_ADR182・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR25）。
+   * AI 下描き（破線・藍紫）と診断エラー（朱赤）を確定済み表示から明確に分離し、確定済み表示は 3 レンズ（作図最適／Hozo スタイル／建築トラスハーネス強度）へ写像する（決定 REPO_ADR182・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR25・WEBIDE_ADR31）。
    */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR31)
   export classify NodeRenderStyle of NodeStyleInput {
-    /** 作図技法に最適なアイコン表現（ユースケースなら人＋楕円、ワイヤリングなら ICONIX ロバストネス等） */
+    /** 作図技法に最適なアイコン表現（ユースケースなら人＋楕円、業務フローなら時間軸ライン上のユースケースアイコン、ワイヤリングなら ICONIX ロバストネス等） */
     NotationOptimalInk;
-    /** Hozo スタイル表現（裏側の言語要素アイコン：`decorator` / `fn` / `read fn` / `effect fn` 等） */
+    /** Hozo スタイル表現（裏側の言語要素アイコン：`decorator` / `fn` / `read fn` / `effect fn` 等。業務フローでは時間軸ドット `◉` ＋参照線で参照先 `fn` を結ぶ） */
     HozoStyleInk;
     /** AI 未承認下描き表示（破線・藍紫 `--hozo-proposal`） */
     ProposalSketch;
-    /** 診断エラー強調表示（朱赤 `--hozo-error`、エラー・契約違反専用） */
+    /** 診断エラー強調表示（朱赤 `--hozo-error`、エラー・契約違反・未関連ステップ専用） */
     ErrorHighlighted;
     /** 建築トラスによるハーネス 4 段階強度アイコン表示（対象外要素は Hozo スタイルのまま。フォーカス時インスペクタ先頭に大アイコン＋言語化表記を併記） */
     HarnessOverlay;

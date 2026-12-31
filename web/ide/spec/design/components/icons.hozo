@@ -140,7 +140,7 @@ namespace hozo.ide.components.icons {
   @ui.component
   export ambient UmlUseCaseIcon: ui.Semantic;
 
-  /** 業務フロー／スイムレーン手法アイコン（`brand/icons/businessflow.svg`） */
+  /** 業務フロー手法アイコン（`brand/icons/businessflow.svg`） */
   @ui.component
   export ambient BusinessFlowIcon: ui.Semantic;
 

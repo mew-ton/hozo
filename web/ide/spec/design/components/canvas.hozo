@@ -57,6 +57,14 @@ namespace hozo.ide.components.canvas {
   export ambient Connector: ui.Semantic;
 
   /**
+   * 参照線コネクター（`BezierCurve` の極細点線＋白抜き丸終端スタイルと `LineConnector` を合成した Molecule）。
+   * 実体同士の呼び出し・制御線（実線）とは明確に区別し、業務フロー時間軸上のステップドット `◉` から参照先ユースケース `fn` への参照関係（Hozo レンズ時）などを示す。通常時は控えめに表示し、ホバー・選択時に強調する（決定 WEBIDE_ADR31）。
+   * 合成構成: `@ui.component(uses: [BezierCurve, LineConnector])`（未決: #396）
+   */
+  @ui.component
+  export ambient ReferenceConnector: ui.Semantic;
+
+  /**
    * 全作図共通の核となるアイコン配線ノード骨格（`NodeBase` ラップ）。
    * 文字を楕円や角丸四角の箱へ閉じ込める表現を廃し、統一製図アイコン（または建築トラスハーネス強度アイコン）＋その下に配置する名前ラベル・移動操作・インライン診断・コメントピンを標準とする。
    * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率ではアイコン＋名前＋配線のみ、拡大倍率では補助サブテキスト・バッジを展開する。必要時はボード座標を変えずに `FloatingWindow` として倍率非依存で手前へ浮かせられる（フロート機能）。
