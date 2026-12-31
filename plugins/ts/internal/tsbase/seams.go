@@ -8,15 +8,24 @@ import (
 	"github.com/mew-ton/hozo/plugins/ts/tslang"
 )
 
-// seams は、単位の対象の op o に付いた、単位のシームにあるデコレータ（Op.decorators の順。TS_REQ23）。
-func (e *emitter) seams(o *ir.Op) []string {
+// layer は、op を包む層一つ: シームか、本体のあるデコレータ（TS_REQ23、TS_REQ24）。
+type layer struct {
+	app ir.Application
+	// dec は、本体のあるデコレータの宣言。シームなら nil。
+	dec *ir.Decorator
+}
+
+// layers は、単位の対象の op o を包む層（Op.decorators の順。先のものほど外）。
+func (e *emitter) layers(o *ir.Op) []layer {
 	if !e.view.InUnit(o.Name) {
 		return nil
 	}
-	var out []string
+	var out []layer
 	for _, a := range o.Decorators {
 		if _, ok := e.view.Config.Seams[a.Decorator]; ok {
-			out = append(out, a.Decorator)
+			out = append(out, layer{app: a})
+		} else if d, ok := ir.As[ir.Decorator](e.p.Lookup(a.Decorator)); ok && d.Body != nil {
+			out = append(out, layer{app: a, dec: d})
 		}
 	}
 	return out
@@ -40,8 +49,10 @@ func (e *emitter) seamMethod(o *ir.Op, decorator string) method {
 func (e *emitter) seamsIface(m *opsModel) string {
 	var methods []method
 	for _, o := range m.ops {
-		for _, d := range e.seams(o) {
-			methods = append(methods, e.seamMethod(o, d))
+		for _, l := range e.layers(o) {
+			if l.dec == nil {
+				methods = append(methods, e.seamMethod(o, l.app.Decorator))
+			}
 		}
 	}
 	if len(methods) == 0 {
@@ -50,17 +61,28 @@ func (e *emitter) seamsIface(m *opsModel) string {
 	return iface(tslang.SeamsIface, methods)
 }
 
-// outer は、シームを持つ op o の、$ops のメソッド: シームを、先に書いたものほど外に入れ子にして、いちばん内側で $bodies の中身を呼ぶ。
-func (e *emitter) outer(o *ir.Op, seams []string) string {
-	m := e.opMethod(o)
-	args := strings.Join(m.args, ", ")
-	call := "$bodies." + m.name
-	for i := len(seams) - 1; i >= 0; i-- {
-		inner := call
-		if i < len(seams)-1 {
-			inner = "(" + args + ") => " + call
-		}
-		call = "$deps." + tslang.SeamsKey + "." + tslang.SeamMethod(o.Name, seams[i]) + "(" + strings.TrimPrefix(args+", "+inner, ", ") + ")"
+// outer は、層を持つ op o の、$ops のメソッド: いちばん外の層を呼ぶ。
+func (e *emitter) outer(o *ir.Op, ls []layer) string {
+	return "    " + e.opMethod(o).head() + " {\n      return " + e.layerCall(o, ls, 0) + ";\n    },\n"
+}
+
+// layerCall は、o の i 番目の層（i が層の数なら、中身）を、op の引数で呼ぶ式。
+func (e *emitter) layerCall(o *ir.Op, ls []layer, i int) string {
+	args := e.opMethod(o).args
+	if i < len(ls) && ls[i].dec == nil {
+		args = append(slices.Clone(args), e.layerFunc(o, ls, i+1))
+		return "$deps." + tslang.SeamsKey + "." + tslang.SeamMethod(o.Name, ls[i].app.Decorator) + "(" + strings.Join(args, ", ") + ")"
 	}
-	return "    " + m.head() + " {\n      return " + call + ";\n    },\n"
+	return e.layerFunc(o, ls, i) + "(" + strings.Join(args, ", ") + ")"
+}
+
+// layerFunc は、o の i 番目の層（i が層の数なら、中身）を、関数として渡す式。
+func (e *emitter) layerFunc(o *ir.Op, ls []layer, i int) string {
+	switch {
+	case i == len(ls):
+		return "$bodies." + lastName(o.Name)
+	case ls[i].dec != nil:
+		return "$bodies." + tslang.SeamMethod(o.Name, ls[i].app.Decorator)
+	}
+	return "(" + strings.Join(e.opMethod(o).args, ", ") + ") => " + e.layerCall(o, ls, i)
 }

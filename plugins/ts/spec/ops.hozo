@@ -46,7 +46,7 @@ namespace hozo.tsbase {
      *
      * | もの | 非同期になるとき |
      * |---|---|
-     * | op（どの名前空間のものも） | 非同期のデコレータが付いている（`Op.decorators`）。または、本体か `calls` の節が、非同期のもの（op、`read`、効果、組み込みの効果）を呼ぶか、非同期の基本状態を読む（`Op.inferred.reads`） |
+     * | op（どの名前空間のものも） | 非同期のデコレータが付いている（`Op.decorators`）。または、本体か `calls` の節か、付いた本体のあるデコレータの本体（Decorators.TS_REQ24）が、非同期のもの（op、`read`、効果、組み込みの効果）を呼ぶか、非同期の基本状態を読む（`Op.inferred.reads`） |
      * | `read`、効果 | 自分か、宛先の基本状態に、非同期のデコレータが付いている（`Read.decorators`、`Effect.decorators`、`State.decorators`） |
      * | 組み込みの効果、状態ストアの形で決まるメソッド | その基本状態に、非同期のデコレータが付いている |
      *
@@ -190,7 +190,7 @@ namespace hozo.tsbase {
      * | 4 | 別の名前空間 M の FQN。FQN の辞書順 | `<M>Ops` |
      * | 5 | `seams`（`Seams` があるとき） | `Seams`（Decorators.TS_REQ23） |
      *
-     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、シームを持つ op があれば、その後ろに `$bodies`（Decorators.TS_REQ23）を作り、calls の op があれば、その後ろに `$calls` を作り、
+     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、シームか本体のあるデコレータを持つ op があれば、その後ろに `$bodies`（Decorators.TS_REQ23、TS_REQ24）を作り、calls の op があれば、その後ろに `$calls` を作り、
      * 確かめる引数を持つ効果があれば、その後ろに `$checked`（Classify.TS_REQ22）を作って、`$ops` を返す。`create` は、`$deps` の中身を確かめない。`$ops` が `$deps` を使わなければ（N の op がないか、どの op も使わない）、`$ops` の前に `void $deps;` を置く（Wiring.TS_REQ13 の「本体が読まない引数」と同じ）。
      *
      * ### ops.ts の並び
