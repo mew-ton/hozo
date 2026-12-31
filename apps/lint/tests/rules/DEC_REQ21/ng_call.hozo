@@ -1,4 +1,4 @@
-// DEC_REQ21: 呼び出しに付けた decorator fn も、同じ。next() の後ろに文を持つ層を、never を返す op の呼び出しに付けた
+// DEC_REQ21（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。next() の後ろに文を持つ層を、never を返す op の呼び出しに付けた
 namespace a {
   exception Denied;
   fn record();

@@ -1,4 +1,4 @@
-// DEC_REQ20: 呼び出しに付けた decorator fn も、同じ。層は、呼ぶ op の名前空間で動くので、本体が、その名前空間の配線からは
+// DEC_REQ20（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。層は、呼ぶ op の名前空間で動くので、本体が、その名前空間の配線からは
 // 呼べないものに触れていれば、付けられない
 namespace a {
   fn hidden();

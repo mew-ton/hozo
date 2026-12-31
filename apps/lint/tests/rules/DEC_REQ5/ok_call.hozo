@@ -1,4 +1,4 @@
-// DEC_REQ5: 呼び出しに付けた decorator fn も、同じ。呼び出し先が、効果の後に投げる例外（e は kept）なら、吸収してよい
+// DEC_REQ5（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。呼び出し先が、効果の後に投げる例外（e は kept）なら、吸収してよい
 namespace a {
   state s: list<string>;
   effect fn e(): effects s.post;

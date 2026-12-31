@@ -1,4 +1,4 @@
-// DEC_REQ29: 呼び出しに付けた decorator fn も、同じ。数えるのは、同じ呼び出しの層だけ: ほかの呼び出しの層は、数えない
+// DEC_REQ29（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。数えるのは、同じ呼び出しの層だけ: ほかの呼び出しの層は、数えない
 namespace a {
   exception E;
   decorator fn recoverE(): catches E recovers;

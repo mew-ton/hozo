@@ -1,4 +1,4 @@
-// STATE_REQ2: 呼び出しに付けた decorator fn も、同じ。見るのは、呼ぶ op の名前空間: 呼び出し先が別の名前空間でも、層の効果が、
+// STATE_REQ2（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。見るのは、呼ぶ op の名前空間: 呼び出し先が別の名前空間でも、層の効果が、
 // 呼ぶ op の名前空間のものなら、通る
 namespace a {
   export fn work();
