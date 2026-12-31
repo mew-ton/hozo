@@ -1,0 +1,1 @@
+PLAYWRIGHT_REQ14	flows.withoutExample	フローの op flows.withoutExample が、op sns.signIn を、@e2e.with を付けて、@e2e.example のないアクター design.Actor.Reader で呼ぶ

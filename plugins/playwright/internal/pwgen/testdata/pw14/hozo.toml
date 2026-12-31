@@ -1,0 +1,13 @@
+[hozo]
+vocabularies = ["design"]
+
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ14（@e2e.with の呼び出しのアクターに @e2e.example がない）
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright"]
+out         = "gen/flows"

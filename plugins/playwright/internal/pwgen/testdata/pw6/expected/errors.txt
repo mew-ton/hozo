@@ -1,0 +1,2 @@
+PLAYWRIGHT_REQ6	flows.noActor	フローの op flows.noActor が、op sns.signIn を、@prd.by なしで呼ぶ（一歩を行うアクターが決まらない）
+PLAYWRIGHT_REQ6	flows.noActor	フローの op flows.noActor が、op sns.write を、@prd.by なしで呼ぶ（一歩を行うアクターが決まらない）

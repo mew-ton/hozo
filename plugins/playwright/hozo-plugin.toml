@@ -1,0 +1,13 @@
+# TypeScript のアドオン playwright のマニフェスト
+name     = "playwright"
+wasm     = "plugin.wasm"
+protocol = "0.47"
+
+[[transpiler]]
+name     = "playwright"
+language = "ts"
+requires = ["ts", "design"]
+interprets = [
+  "prd.business.flow", "prd.usecase.of", "prd.by",
+  "e2e.example", "e2e.with", "e2e.expect", "e2e.after",
+]

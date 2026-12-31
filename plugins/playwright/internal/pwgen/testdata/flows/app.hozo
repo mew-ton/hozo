@@ -1,0 +1,80 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+    @prd.actor.human OtherUser;
+    @prd.actor.human Guest;
+    @prd.actor.bot Clock;
+  }
+}
+
+namespace accounts {
+  @e2e.example(design.Actor.OtherUser, { nickname: "other" })
+  export model Profile {
+    nickname: string;
+  }
+}
+
+namespace sns {
+  export scalar Email extends string;
+
+  @e2e.example(design.Actor.Author, { email: "author@example.com", password: "init-pass" })
+  export model AccountParams {
+    email: Email;
+    password: string;
+    newPassword: string?;
+  }
+
+  export model PostItem {
+    body: string;
+  }
+
+  export classify FeedState of never {
+    Empty;
+    HasPosts;
+  }
+
+  @prd.usecase.of(design.Actor.Author, design.Actor.OtherUser, design.Actor.Guest)
+  export fn signIn();
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn changePassword();
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn createPost(): PostItem;
+
+  @prd.usecase.of(design.Actor.Author, design.Actor.OtherUser)
+  export fn viewTimeline();
+
+  @prd.usecase.of(design.Actor.OtherUser)
+  export fn repost(post: PostItem);
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn changePasswordAndPost(): sns.PostItem {
+    @prd.by(design.Actor.Author) sns.signIn();
+    @prd.by(design.Actor.Author)
+    @e2e.with({ newPassword: "special-pass" })
+    sns.changePassword();
+    val created = @prd.by(design.Actor.Author) sns.createPost();
+    @prd.by(design.Actor.OtherUser) sns.signIn();
+    @prd.by(design.Actor.OtherUser)
+    @e2e.expect(sns.FeedState.HasPosts)
+    sns.viewTimeline();
+    @prd.by(design.Actor.OtherUser) sns.repost(created);
+    return created;
+  }
+
+  @prd.business.flow
+  @e2e.after(changePasswordAndPost)
+  export fn verifyTimeline() {
+    @prd.by(design.Actor.Author)
+    @e2e.expect(sns.FeedState.HasPosts)
+    sns.viewTimeline();
+  }
+
+  @prd.business.flow
+  export fn signInAlone() {
+    @prd.by(design.Actor.Guest) sns.signIn();
+  }
+}

@@ -1,0 +1,29 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+    @prd.actor.human Reader;
+  }
+}
+
+namespace sns {
+  @e2e.example(design.Actor.Author, { name: "author" })
+  export model Account {
+    name: string;
+  }
+
+  @prd.usecase.of(design.Actor.Author, design.Actor.Reader)
+  export fn signIn();
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn write(): string;
+
+  export fn plain();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn callsPlain() {
+    @prd.by(design.Actor.Author) sns.plain();
+    @prd.by(design.Actor.Author) sns.plain();
+  }
+}

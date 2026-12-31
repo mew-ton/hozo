@@ -33,6 +33,7 @@ const PROJECTS: &[&str] = &[
     "plugins/l10n",
     "plugins/language",
     "plugins/lean",
+    "plugins/playwright",
     "plugins/rust",
     "plugins/rust-cli",
     "plugins/rust-design",
