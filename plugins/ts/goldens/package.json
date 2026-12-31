@@ -3,11 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "description": "hozoc ts の期待出力の型の検査と、出した単体テストの枠を走らせる確認",
+  "description": "hozoc ts の期待出力の型の検査と、期待出力を動かす確認",
   "type": "module",
   "scripts": {
     "check": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run --exclude \"test/temporal/**\"",
+    "test:temporal": "vitest run test/temporal"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
