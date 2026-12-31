@@ -478,4 +478,24 @@ namespace hozo.ide.core.projection {
     };
     return hozo.ide.core.patch.planSpecPatch(snapshot.specFiles, ops);
   }
+
+  /** 対象名前空間内の既存作図・宣言構成から `NamespacePlacementVerdict` の判定入力を算出する（葉：決定 WEBIDE_ADR33） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+  fn inspectNamespacePlacement(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    namespaceFqn: hozo.ide.core.types.ElementFqn,
+    candidateMethod: hozo.ide.core.types.MethodKind
+  ): NamespacePlacementCheckInput;
+
+  /**
+   * 同一名前空間（`NamespaceFrame`）内へ指定作図を配置できるかを、作図プラグインの排他規則（`NamespacePlacementVerdict`）で判定する。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+  export fn evaluateNamespacePlacement(
+    snapshot: hozo.ide.bridge.WorkspaceSnapshot,
+    namespaceFqn: hozo.ide.core.types.ElementFqn,
+    candidateMethod: hozo.ide.core.types.MethodKind
+  ): NamespacePlacementCheckInput {
+    return inspectNamespacePlacement(snapshot, namespaceFqn, candidateMethod);
+  }
 }

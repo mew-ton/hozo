@@ -1,14 +1,49 @@
-// イベントストーミングのユースケース（語彙方針は決定 DESIGN_ADR31、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// イベントストーミング（フルデザインレベル 9 要素：ドメインイベント・ホットスポット・タイマー・コマンド・アクター小付箋・リードモデル・ポリシー・外部システム・集約）のユースケース（語彙方針は決定 DESIGN_ADR31、フルデザインレベル 9 要素・段階非状態管理・AI 駆動進行サポート・同 `ns` 内排他は決定 WEBIDE_ADR33、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 
 namespace hozo.ide {
   /** オーサリング（イベントストーミングの編集、検索・参照、MCP 経由の起案） */
   namespace authoring.eventstorming {
     /** オーサリング（イベントストーミングのボード配置。UI 上の図形配置操作） */
     namespace board {
-      /** 起きたことを新しく作ってボードに置く */
+      /** 起きたこと（ドメインイベント）を新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
-      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
       export fn addEvent(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.Event;
+
+      /** 疑問・未解決論点（ホットスポット）を新しく作ってボードに置く（診断エラーではなく設計中の疑問メモ） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+      export fn addHotspot(
+        board: hozo.ide.authoring.board.Board,
+        note: string,
+        attachedTo: hozo.ide.authoring.DesignElement?
+      ): hozo.ide.authoring.eventstorming.Hotspot;
+
+      /** 操作の起点（コマンド）を新しく作ってボードに置く（Hozo の入口 `fn` に対応） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+      export fn addCommand(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.Command;
+
+      /** 判断材料となる参照情報（リードモデル）を新しく作ってボードに置く（Hozo の `read fn` に対応） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+      export fn addReadModel(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.ReadModel;
+
+      /** 外部システム（決済代行・通知基盤等）を新しく作ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+      export fn addExternalSystem(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.ExternalSystem;
+
+      /** コマンドとイベントの塊を整合性単位の集約（Aggregate：`state` 境界）として括ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+      export fn groupIntoAggregate(
+        board: hozo.ide.authoring.board.Board,
+        name: string,
+        commands: hozo.ide.authoring.eventstorming.Command[],
+        events: hozo.ide.authoring.eventstorming.Event[],
+        boundary: hozo.ide.authoring.uml_usecase.Boundary?
+      ): hozo.ide.authoring.eventstorming.Aggregate;
 
       /** 作成済みの起きたことをこのボードにも配置する（複数ボードへの配置を許す） */
       @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -43,19 +78,39 @@ namespace hozo.ide {
       ): hozo.ide.authoring.eventstorming.Event;
     }
 
-    /** 起きたこと */
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    /** 起きたこと（ドメインイベント：過去形、`classify` のケースに対応） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
     export ambient scalar Event;
 
-    /** 後で必ず行う反応 */
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    /** 議論中の疑問・未解決論点メモ（ホットスポット：診断エラーとは独立した注記） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export ambient scalar Hotspot;
+
+    /** 意図・操作の起点（コマンド：入口 `fn` に対応） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export ambient scalar Command;
+
+    /** 判断材料となる参照ビュー（リードモデル：`read fn` に対応） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export ambient scalar ReadModel;
+
+    /** 後で必ず行う自動反応（ポリシー：「〜が起きたら常に〜する」、反応 `fn` に対応） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
     export ambient scalar Policy;
 
-    /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり（タイマー／タイムアウト） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
     export ambient scalar Timeout;
 
-    // ---- UI 上の編集操作（Designer） ----
+    /** コマンドを受けて不変条件を守りイベントを起こす整合性単位（集約：名前空間領域に収まる `state` に対応） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export ambient scalar Aggregate;
+
+    /** 自システム外の連携先（外部システム：決済代行・外部通知等） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export ambient scalar ExternalSystem;
+
+    // ---- UI 上の編集操作（Designer：段階の `state` で縛らず常に自由に編集・追記可） ----
 
     @prd.usecase.of(hozo.ide.Actor.Designer)
     export fn renameEvent(event: Event, name: string): Event;
@@ -79,7 +134,37 @@ namespace hozo.ide {
     @prd.usecase.of(hozo.ide.Actor.Designer)
     export fn unlinkRaisingEffect(event: Event, raising: hozo.ide.authoring.DesignElement);
 
-    /** 起きたことに、後で必ず行う反応の fn を当てる */
+    /** ホットスポットの内容を編集する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn editHotspot(hotspot: Hotspot, note: string): Hotspot;
+
+    /** 議論が決着したホットスポットを解消済みにする */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn resolveHotspot(hotspot: Hotspot);
+
+    /** コマンドへ実行アクター（左下小付箋 `@prd.actor.*`）を紐づける */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn assignActorToCommand(command: Command, actor: hozo.ide.authoring.actors.Actor);
+
+    /** コマンドの判断材料となるリードモデル（`read fn`）を結ぶ */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn linkReadModelToCommand(readModel: ReadModel, command: Command);
+
+    /** コマンドが引き起こすドメインイベントを結ぶ */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn linkCommandToEvent(command: Command, event: Event);
+
+    /** 集約（コマンド＋イベントの塊）を指定の名前空間（`Boundary` = `namespace`）へ収める（同 `ns` 内のユースケース図とは排他） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn assignAggregateToNamespace(aggregate: Aggregate, boundary: hozo.ide.authoring.uml_usecase.Boundary);
+
+    /** 起きたことに、後で必ず行う反応の fn（ポリシー）を当てる */
     @prd.usecase.of(hozo.ide.Actor.Designer)
     export fn addPolicy(event: Event, reaction: hozo.ide.authoring.DesignElement): Policy;
 
@@ -107,6 +192,10 @@ namespace hozo.ide {
     export fn searchEvents(scope: hozo.ide.review.Scope, query: string): Event[];
 
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn listAggregates(scope: hozo.ide.review.Scope): Aggregate[];
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn policiesOf(event: Event): Policy[];
 
@@ -119,7 +208,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn toEvents(diagram: hozo.ide.authoring.DesignDiagram): Event[];
 
-    // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+    // ---- MCP 経由の仕様変更起案（Assistant → Proposal：AI 駆動の段階的進行・機能追加サポート） ----
 
     @prd.usecase.of(hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
@@ -132,6 +221,35 @@ namespace hozo.ide {
     @prd.usecase.of(hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn proposeRemoveEvent(event: Event): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn proposeAddHotspot(note: string, attachedTo: hozo.ide.authoring.DesignElement?): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn proposeResolveHotspot(hotspot: Hotspot): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn proposeAddCommand(name: string, actor: hozo.ide.authoring.actors.Actor?, raises: Event[]): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn proposeAddReadModel(name: string, informs: Command[]): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn proposeAddExternalSystem(name: string): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn proposeGroupIntoAggregate(
+      name: string,
+      commands: Command[],
+      events: Event[],
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?
+    ): hozo.ide.authoring.drafting.Proposal;
 
     @prd.usecase.of(hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
@@ -158,18 +276,34 @@ namespace hozo.ide {
     export fn proposeRemoveTimeout(timeout: Timeout): hozo.ide.authoring.drafting.Proposal;
   }
 
-  /** レビュー（イベントストーミングの時系列・漏れ検出） */
+  /** レビュー（イベントストーミングの時系列・構造の欠けによる進行サポート検出） */
   namespace review.eventstorming {
-    /** コマンド、起きたこと、反応を、起きる順に並べた図 */
+    /** コマンド、集約、起きたこと、反応を、起きる順に並べた図 */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn timeline(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
 
-    /** 起こす効果も、時間の決まりもない、起きたこと */
+    /** まだ未解消のまま残っている疑問・課題（ホットスポット）を探す（AI 進行サポート用） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn findOpenHotspots(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Hotspot[];
+
+    /** まだどの集約（Aggregate）・名前空間にも収まっていないドメインイベントを探す（AI 進行サポート用） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn findUnassignedEvents(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
+
+    /** 実行アクター（`@prd.actor.*`）がまだ設定されていないコマンドを探す（AI 進行サポート用） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    export fn findCommandsWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Command[];
+
+    /** 起こすコマンド・効果も、時間の決まりもない、起きたこと */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn findNeverRaised(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
 
+    /** 後続の反応（ポリシー）がまだ設定されていない起きたこと */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn findWithoutPolicy(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];

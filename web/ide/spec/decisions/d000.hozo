@@ -444,7 +444,7 @@ namespace hozo.decisions.web_ide {
      *     - `layout.hozo`（`hozo.ide.components.layout`）: 純粋なシェル・器・スロット用パーツ（`WorkspaceRail`・`NavigationDrawer`・`BoardHeaderPill`・`BrandMenuPopover`・`BoardSwitcherPopover`・`TranspileStatusButton`・`TranspileStatusPopover`・`FloatingWindow`・`SourceCodeViewer`・`DiagramPickerPopover`・`ContextDock`・`ZoomScaleFooter`・`ProposalDecisionFooter`・`CommentPin`・`CommentThreadPopover`・`ConfirmDialog`・`SettingsDialog`・`FullBleedSplitViewport` 等）。
      *     - `panels/*.hozo`（`hozo.ide.components.panels.{files,diagrams,outline,diagnostics,inspector,minimap,proposals}`）: `NavigationDrawer` および `FloatingWindow` 内側へ角丸なし・外枠なしでそのまま収まる独立ビュー群（`FileListView`・`NamespaceDiagramTreeView`・`NamespaceOutlineView`・`DiagnosticsListView`・`ElementInspectorView`・`HarnessStrengthHeader`・`MinimapView`・`PendingProposalsView` 等）を 1 パネル 1 ファイルで単体設計可能に切り出す。
      *     - `canvas.hozo`（`hozo.ide.components.canvas`）: 全作図共通の基底パーツ（Atoms: `DraftingSurface`・`MoveHandle`・`ResizeController`・`BezierCurve`・`LineConnector`・`NodeBase`・`InlineDiagnosticCallout`・`MatrixCell`、Molecules: `Connector`〔`BezierCurve`＋`LineConnector`〕・`ReferenceConnector`〔参照線：極細点線＋白抜き丸終端〕・`ReferenceDropTarget`〔作図跨ぎ参照 D&D 共通ドロップ受口：決定 WEBIDE_ADR32〕・`IconNode`〔`NodeBase` ラップ〕・`CompartmentNode`〔ヘッダ＋行区画カード〕・`BoundaryFrame`〔内部見出し付き境界枠〕・`NamespaceFrame`〔`MoveHandle`＋`ResizeController`〕・`EditableMatrix`・`TableBoardCard`・`TableSheetOverlay`）。
-     *     - `<作図種別>/*.hozo`（`wiring/`・`businessflow/`・`usecase/`・`eventstorming/`・`c4/`・`typemodeling/`・`er/` 等）: `IconNode`・`CompartmentNode`・`BoundaryFrame`・`Connector`・`ReferenceConnector` と個別アイコンを `uses` して具体化する作図種別パーツ（`WiringNode`・`WiringModeSwitch`・`TimelineAxis`・`TimelineStepNode`・`TimelineControlGateway`・`ActorNode`・`UseCaseNode`・`StickyNote`・`C4SystemNode`・`C4ContainerNode`・`C4ComponentNode`・`ModelCard`・`ClassificationCard`・`EntityCard`・`DatastoreFrame`・`ErRelationshipEdge` 等）。
+     *     - `<作図種別>/*.hozo`（`wiring/`・`businessflow/`・`usecase/`・`eventstorming/`・`c4/`・`typemodeling/`・`er/` 等）: `IconNode`・`CompartmentNode`・`BoundaryFrame`・`Connector`・`ReferenceConnector` と個別アイコンを `uses` して具体化する作図種別パーツ（`WiringNode`・`WiringModeSwitch`・`TimelineAxis`・`TimelineStepNode`・`TimelineControlGateway`・`ActorNode`・`UseCaseNode`・`StickyNote`・`AggregateFrame`・`TimeoutMarker`・`C4SystemNode`・`C4ContainerNode`・`C4ComponentNode`・`ModelCard`・`ClassificationCard`・`EntityCard`・`DatastoreFrame`・`ErRelationshipEdge` 等）。
      *   - **Layer 3b（`hozo.ide.ui`、`ui-canvas.hozo`）**: `hozo.ide.components.*` を `uses` で組み上げた画面固有 Organisms と ViewModel・UI 状態・描画シミュレーションを定義する。
      * - **画面シェル＆レイアウトシステム構成（決定 REPO_ADR182・WEBIDE_ADR1・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR21・WEBIDE_ADR30）**:
      *   - **画面状態は「通常ボード」と「AI 提案レビュー」の 2 態のみ**: 独立した手動「記述／レビュー」モードトグルは設けず、通常の製図ボード上で編集もレビュー専用図表の閲覧もシームレスに行い、AI 提案を開いたときだけ自動的に「AI 提案レビュー」状態へ移る。
@@ -597,5 +597,24 @@ namespace hozo.decisions.web_ide {
      */
     @adr.accepted
     WEBIDE_ADR32;
+
+    /**
+     * イベントストーミング図（`methods/eventstorming.hozo`・`components/eventstorming/`）は、**フルデザインレベル 9 要素**（ドメインイベント・ホットスポット・タイマー・コマンド・アクター小付箋・リードモデル・ポリシー・外部システム・集約）と本家の空間文法（左→右の時系列・アクター左下重ね・ホットスポット右上重ね・集約によるコマンド〜イベント抱き込み）を採用し、**段階を `state`（モード）で縛らず** AI 駆動の進行サポートと設計後の機能追加における再利用性を両立する。また、**同一名前空間（`NamespaceFrame`）内での作図排他ルール（`NamespacePlacementValidation`）** を明文化する。
+     *
+     * - **フルデザインレベル 9 要素と Hozo 3 レンズ対応**:
+     *   - ドメインイベント（`diagram-ochre`：`classify` ケース／`effect` が起こす）・コマンド（`diagram-cobalt`：入口 `fn`）・集約（`AggregateFrame`：`ns` に収まる `state`＋状態分類）・アクター小付箋（`diagram-slate`：`@prd.actor.*`）・リードモデル（`diagram-teal`：`read fn`）・ポリシー（`diagram-sage`：反応 `fn` ※AI 提案の藍紫と衝突回避）・タイマー（`Timeout`）・外部システム（破線枠）・ホットスポット（`warning` 琥珀＋`?` ※診断エラーの朱赤と分離）。
+     * - **段階を `state` で管理しない自由製図と AI 駆動の進行サポート**:
+     *   - `.hozo` 正本ベースでの作業はチーム同時ワークショップに限らず AI 駆動の反復や設計完了後の機能追加にも使われるため、「発散／因果／集約」といった段階モードの `state` は持たない（常に全 9 要素を自由に配置・追記・再利用可）。
+     *   - 右ウィングのツール配置はモード切替なしで本家手順の並び（`イベント・ホットスポット・タイマー ｜ コマンド・アクター・リードモデル・ポリシー・外部システム ｜ 集約・ns枠`）に整列させ、AI（MCP）は状態フラグではなく構造の欠けを機械検出する関数群（`findOpenHotspots`・`findUnassignedEvents`・`findCommandsWithoutActor`・`findNeverRaised`・`findWithoutPolicy`）と全 9 要素の `propose*` 起案で進行を支援する。
+     * - **同一名前空間（`namespace`）内の作図排他ルール（`NamespacePlacementVerdict`）**:
+     *   - イベントストーミングはユースケース図＋業務フロー図を書かない代わりにイベント駆動の入口として描き、発見した集約（コマンド→状態→イベント）を名前空間領域へ収める。よって同一 `namespace` 内で **ユースケース図 ⇄ イベントストーミング図** は排他とする。業務フロー図はユースケース図の配置を前提とし `FlowTests.Home` で操作 `ns` 内配置が禁止されるため、業務フロー図とイベントストーミング図の排他も自明に保証される。
+     *
+     * @adr.context 従来のイベントストーミング UI は要素が 4 種に絞られ、ポリシーやホットスポットの意味も本家と乖離していた。一方で本家手順をウィザード的な段階 `state` で縛ると、AI 駆動の柔軟な反復や設計完了後の機能追加による図の再利用を阻害する。また、同じ `namespace` 内へユースケース図とイベントストーミング図を混在させると入口 `fn` と集約境界の意味が二重化する。
+     * @adr.consequence 本家イベントストーミングの文法と Hozo の言語構造（`fn`/`read fn`/`effect`/`state`/`classify`/`namespace`）が 1 対 1 に噛み合い、AI の構造検出＋起案サポートを受けながら何度でも反復・再利用できるイベント駆動設計体験が成立する。
+     * @adr.alternative イベントストーミングの進行段階（Big Picture / Process Modeling / Design）を `state` で管理して操作を制限する: AI 駆動での自由な行き来や機能追加時の再利用性が損なわれる
+     * @adr.alternative 同一名前空間内にユースケース図とイベントストーミング図を無制限に同居させる: 入口 `fn`・集約境界の責務が二重化して設計意図が曖昧になる
+     */
+    @adr.accepted
+    WEBIDE_ADR33;
   }
 }
