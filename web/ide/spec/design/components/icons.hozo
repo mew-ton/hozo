@@ -1,0 +1,254 @@
+// Web IDE の統一製図アイコン群（Atoms：`export ambient` ＋ `@ui.component`、引数を持たない個別コンポーネント定義）。
+// 各アイコンの実体 SVG は `brand/icons/<id>.svg`（24×24 viewBox・2px 余白・1.5px stroke、決定 REPO_ADR182・WEBIDE_ADR18・WEBIDE_ADR25）に 1 対 1 で対応する。
+// アイコン名文字列などの引数による切替は行わず、使う側が具体的なアイコンコンポーネントを `uses` で直接参照する。
+
+/** Web IDE の統一製図アイコンコンポーネント群（全 58 点・引数なし） */
+namespace hozo.ide.components.icons {
+  // ---- 1. Hozo コア言語要素（11 点） ----
+
+  /** `namespace` 境界アイコン（`brand/icons/namespace.svg`） */
+  @ui.component
+  export ambient NamespaceIcon: ui.Semantic;
+
+  /** `model` 構造型アイコン（`brand/icons/model.svg`） */
+  @ui.component
+  export ambient ModelIcon: ui.Semantic;
+
+  /** `scalar` 値型アイコン（`brand/icons/scalar.svg`） */
+  @ui.component
+  export ambient ScalarIcon: ui.Semantic;
+
+  /** `union` 直和型アイコン（`brand/icons/union.svg`） */
+  @ui.component
+  export ambient UnionIcon: ui.Semantic;
+
+  /** `classify` 閉じた分類アイコン（`brand/icons/classify.svg`） */
+  @ui.component
+  export ambient ClassifyIcon: ui.Semantic;
+
+  /** `state` 記憶・状態アイコン（`brand/icons/state.svg`） */
+  @ui.component
+  export ambient StateIcon: ui.Semantic;
+
+  /** `fn` 配線／処理関数アイコン（`brand/icons/fn.svg`） */
+  @ui.component
+  export ambient FnIcon: ui.Semantic;
+
+  /** `read fn` 純粋読取アイコン（`brand/icons/read.svg`） */
+  @ui.component
+  export ambient ReadIcon: ui.Semantic;
+
+  /** `effect fn` 副作用アイコン（`brand/icons/effect.svg`） */
+  @ui.component
+  export ambient EffectIcon: ui.Semantic;
+
+  /** `exception` 想定例外アイコン（`brand/icons/exception.svg`） */
+  @ui.component
+  export ambient ExceptionIcon: ui.Semantic;
+
+  /** `decorator` / `@` アイコン（`brand/icons/decorator.svg`） */
+  @ui.component
+  export ambient DecoratorIcon: ui.Semantic;
+
+  // ---- 2. Hozo 配線制御構造・異常系（7 点） ----
+
+  /** `match` 網羅分岐アイコン（`brand/icons/match.svg`） */
+  @ui.component
+  export ambient MatchIcon: ui.Semantic;
+
+  /** `for` 繰り返しアイコン（`brand/icons/for.svg`） */
+  @ui.component
+  export ambient ForIcon: ui.Semantic;
+
+  /** `disjoint` 並行・独立アイコン（`brand/icons/disjoint.svg`） */
+  @ui.component
+  export ambient DisjointIcon: ui.Semantic;
+
+  /** `try-catch` 個別捕捉アイコン（`brand/icons/try-catch.svg`） */
+  @ui.component
+  export ambient TryCatchIcon: ui.Semantic;
+
+  /** `throw` 例外送出アイコン（`brand/icons/throw.svg`） */
+  @ui.component
+  export ambient ThrowIcon: ui.Semantic;
+
+  /** 呼び出し式デコレータアイコン（`brand/icons/call-decorator.svg`） */
+  @ui.component
+  export ambient CallDecoratorIcon: ui.Semantic;
+
+  /** 境界分割（`split`）アイコン（`brand/icons/boundary-split.svg`） */
+  @ui.component
+  export ambient BoundarySplitIcon: ui.Semantic;
+
+  // ---- 3. UML / ICONIX / クラシック設計記号（9 点） ----
+
+  /** 人間アクターアイコン（`brand/icons/human.svg`） */
+  @ui.component
+  export ambient HumanIcon: ui.Semantic;
+
+  /** ボットアクターアイコン（`brand/icons/bot.svg`） */
+  @ui.component
+  export ambient BotIcon: ui.Semantic;
+
+  /** AI アクターアイコン（`brand/icons/ai.svg`） */
+  @ui.component
+  export ambient AiIcon: ui.Semantic;
+
+  /** UML ユースケース楕円アイコン（`brand/icons/usecase.svg`） */
+  @ui.component
+  export ambient UseCaseIcon: ui.Semantic;
+
+  /** システム境界枠アイコン（`brand/icons/boundary-box.svg`） */
+  @ui.component
+  export ambient BoundaryBoxIcon: ui.Semantic;
+
+  /** ICONIX バウンダリアイコン（`brand/icons/boundary.svg`） */
+  @ui.component
+  export ambient BoundaryIcon: ui.Semantic;
+
+  /** ICONIX コントロールアイコン（`brand/icons/control.svg`） */
+  @ui.component
+  export ambient ControlIcon: ui.Semantic;
+
+  /** ICONIX エンティティアイコン（`brand/icons/entity.svg`） */
+  @ui.component
+  export ambient EntityIcon: ui.Semantic;
+
+  /** ER 多重度（1:N カラスの足）アイコン（`brand/icons/crowsfoot.svg`） */
+  @ui.component
+  export ambient CrowsfootIcon: ui.Semantic;
+
+  // ---- 4. 14 の設計手法スイッチャー（14 点） ----
+
+  /** 要件（Requirements）手法アイコン（`brand/icons/requirements.svg`） */
+  @ui.component
+  export ambient RequirementsIcon: ui.Semantic;
+
+  /** アクター（Actors）手法アイコン（`brand/icons/actors.svg`） */
+  @ui.component
+  export ambient ActorsIcon: ui.Semantic;
+
+  /** ADR（決定記録）手法アイコン（`brand/icons/decisions.svg`） */
+  @ui.component
+  export ambient DecisionsIcon: ui.Semantic;
+
+  /** イベントストーミング手法アイコン（`brand/icons/eventstorming.svg`） */
+  @ui.component
+  export ambient EventStormingIcon: ui.Semantic;
+
+  /** UML ユースケース図手法アイコン（`brand/icons/uml-usecase.svg`） */
+  @ui.component
+  export ambient UmlUseCaseIcon: ui.Semantic;
+
+  /** 業務フロー／スイムレーン手法アイコン（`brand/icons/businessflow.svg`） */
+  @ui.component
+  export ambient BusinessFlowIcon: ui.Semantic;
+
+  /** C4 モデル手法アイコン（`brand/icons/c4.svg`） */
+  @ui.component
+  export ambient C4Icon: ui.Semantic;
+
+  /** Hozo 型モデリング図手法アイコン（`brand/icons/type-modeling.svg`） */
+  @ui.component
+  export ambient TypeModelingIcon: ui.Semantic;
+
+  /** ER 図手法アイコン（`brand/icons/er.svg`） */
+  @ui.component
+  export ambient ErIcon: ui.Semantic;
+
+  /** 状態遷移表手法アイコン（`brand/icons/statetable.svg`） */
+  @ui.component
+  export ambient StateTableIcon: ui.Semantic;
+
+  /** DMN 決定表／DRD 手法アイコン（`brand/icons/dmn.svg`） */
+  @ui.component
+  export ambient DmnIcon: ui.Semantic;
+
+  /** IFML UI フロー手法アイコン（`brand/icons/ifml.svg`） */
+  @ui.component
+  export ambient IfmlIcon: ui.Semantic;
+
+  /** Hozo ワイヤリング図手法アイコン（`brand/icons/wiring.svg`） */
+  @ui.component
+  export ambient WiringIcon: ui.Semantic;
+
+  /** Hozo 例外設計表手法アイコン（`brand/icons/exception-table.svg`） */
+  @ui.component
+  export ambient ExceptionTableIcon: ui.Semantic;
+
+  // ---- 5. レビュー専用ビュー・見た目切替（6 点） ----
+
+  /** Read/Effect 表アイコン（`brand/icons/read-effect.svg`） */
+  @ui.component
+  export ambient ReadEffectIcon: ui.Semantic;
+
+  /** シーケンス図アイコン（`brand/icons/sequence.svg`） */
+  @ui.component
+  export ambient SequenceIcon: ui.Semantic;
+
+  /** アクティビティ図アイコン（`brand/icons/activity.svg`） */
+  @ui.component
+  export ambient ActivityIcon: ui.Semantic;
+
+  /** 分類逆算表アイコン（`brand/icons/branch-inference.svg`） */
+  @ui.component
+  export ambient BranchInferenceIcon: ui.Semantic;
+
+  /** 通常表示切替（墨入れ）アイコン（`brand/icons/standard-ink.svg`） */
+  @ui.component
+  export ambient StandardInkIcon: ui.Semantic;
+
+  /** ハーネス強度切替（建築トラス）アイコン（`brand/icons/harness-level.svg`） */
+  @ui.component
+  export ambient HarnessLevelIcon: ui.Semantic;
+
+  // ---- 6. 人と AI の協働（4 点） ----
+
+  /** AI 下描き（Proposal）アイコン（`brand/icons/sketch.svg`） */
+  @ui.component
+  export ambient SketchIcon: ui.Semantic;
+
+  /** 墨入れ承諾（Accept）アイコン（`brand/icons/ink-commit.svg`） */
+  @ui.component
+  export ambient InkCommitIcon: ui.Semantic;
+
+  /** 修正依頼（Request Revision）アイコン（`brand/icons/revision-request.svg`） */
+  @ui.component
+  export ambient RevisionRequestIcon: ui.Semantic;
+
+  /** Figma 式ピン留めコメントアイコン（`brand/icons/comment-pin.svg`） */
+  @ui.component
+  export ambient CommentPinIcon: ui.Semantic;
+
+  // ---- 7. ワークスペース・ボード固有操作（3 点） ----
+
+  /** 2 面スプリット D&D アイコン（`brand/icons/split-dnd.svg`） */
+  @ui.component
+  export ambient SplitDndIcon: ui.Semantic;
+
+  /** 2 図比較／2 版差分アイコン（`brand/icons/compare.svg`） */
+  @ui.component
+  export ambient CompareIcon: ui.Semantic;
+
+  /** ボード外要素アイコン（`brand/icons/unplaced.svg`） */
+  @ui.component
+  export ambient UnplacedIcon: ui.Semantic;
+
+  // ---- 8. ハーネス強度・建築トラス 4 段階（4 点：数字・凡例表を使わない個別アイコン） ----
+
+  /** ハーネスレベル: 最高（自動生成）建築トラスアイコン（二重枠＋クロス筋交い `×`、`brand/icons/harness-highest.svg`） */
+  @ui.component
+  export ambient HarnessHighestIcon: ui.Semantic;
+
+  /** ハーネスレベル: 高い（テスト契約）建築トラスアイコン（実線枠＋片筋交い `／`＋隅点、`brand/icons/harness-high.svg`） */
+  @ui.component
+  export ambient HarnessHighIcon: ui.Semantic;
+
+  /** ハーネスレベル: 低い（スケルトン）建築トラスアイコン（実線外枠のみ、`brand/icons/harness-low.svg`） */
+  @ui.component
+  export ambient HarnessLowIcon: ui.Semantic;
+
+  /** ハーネスレベル: 最低（注記のみ）建築トラスアイコン（破線外枠、`brand/icons/harness-lowest.svg`） */
+  @ui.component
+  export ambient HarnessLowestIcon: ui.Semantic;
+}

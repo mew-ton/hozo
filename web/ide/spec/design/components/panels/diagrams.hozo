@@ -1,0 +1,20 @@
+// 名前空間 > 作図別一覧パネル単体の UI コンポーネント（Molecules：`NavigationDrawer` 内スロットへ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR25）。
+// ネストする名前空間階層の下に、設計図・表（レビュー専用ビュー含む）を手法アイコン付きで一覧し、クリックで該当作図フォーカスまたは表オーバーレイ展開へ繋ぐ。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** 名前空間 > 作図別一覧パネル単体のコンポーネント */
+namespace hozo.ide.components.panels.diagrams {
+  /**
+   * 名前空間配下の作図・表・レビュー専用ビュー 1 件の行パーツ（手法アイコン・種別名・表バッジ・診断ドット）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.UmlUseCaseIcon, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.WiringIcon, hozo.ide.components.icons.StateTableIcon, hozo.ide.components.icons.ReadEffectIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient NamespaceDiagramRow: ui.Semantic;
+
+  /**
+   * 名前空間 > 作図別一覧パネル本体（`NavigationDrawer` の作図別一覧ビューとして差し込む独立コンポーネント）。
+   * 合成構成: `@ui.component(uses: [NamespaceDiagramRow, hozo.ide.components.icons.NamespaceIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient NamespaceDiagramTreeView: ui.Semantic;
+}

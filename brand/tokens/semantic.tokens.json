@@ -1,0 +1,131 @@
+{
+  "$description": "Hozo Layer 2 複合意味ロール（Color × Stroke Width × Stroke Style × Role Semantics）",
+  "role": {
+    "base": {
+      "$description": "地肌・器（パネル・控えめな補助枠・通常境界）",
+      "strokeWidth": {
+        "$type": "dimension",
+        "$value": "{stroke.width.hairline}"
+      },
+      "strokeStyle": {
+        "$type": "strokeStyle",
+        "$value": "{stroke.style.committed}"
+      },
+      "$extensions": {
+        "dev.hozo": {
+          "fontWeight": "400",
+          "usage": [
+            "panel",
+            "namespace-frame",
+            "secondary"
+          ]
+        }
+      }
+    },
+    "primary": {
+      "$description": "確定・主体（人が承認・墨入れした設計ノード・確定配線）",
+      "strokeWidth": {
+        "$type": "dimension",
+        "$value": "{stroke.width.committed}"
+      },
+      "strokeStyle": {
+        "$type": "strokeStyle",
+        "$value": "{stroke.style.committed}"
+      },
+      "$extensions": {
+        "dev.hozo": {
+          "fontWeight": "500-600",
+          "usage": [
+            "committed-node",
+            "connector-ink"
+          ]
+        }
+      }
+    },
+    "accent": {
+      "$description": "選択・主要操作（フォーカス枠・コネクタ両端ハンドル・主要操作）",
+      "strokeWidth": {
+        "$type": "dimension",
+        "$value": "{stroke.width.emphasis}"
+      },
+      "strokeStyle": {
+        "$type": "strokeStyle",
+        "$value": "{stroke.style.committed}"
+      },
+      "$extensions": {
+        "dev.hozo": {
+          "fontWeight": "500-600",
+          "usage": [
+            "focus-ring",
+            "connector-handle",
+            "connector-accent"
+          ]
+        }
+      }
+    },
+    "proposal": {
+      "$description": "AI 下描き・未承認提案（破線・藍紫・4 点星アイコン併用）",
+      "strokeWidth": {
+        "$type": "dimension",
+        "$value": "{stroke.width.committed}"
+      },
+      "strokeStyle": {
+        "$type": "strokeStyle",
+        "$value": "{stroke.style.proposal}"
+      },
+      "$extensions": {
+        "dev.hozo": {
+          "fontWeight": "500",
+          "icon": "ai",
+          "usage": [
+            "proposal-node",
+            "proposal-connector",
+            "proposal-diff"
+          ]
+        }
+      }
+    },
+    "warning": {
+      "$description": "注意・未接続・要確認（点線・琥珀）",
+      "strokeWidth": {
+        "$type": "dimension",
+        "$value": "{stroke.width.committed}"
+      },
+      "strokeStyle": {
+        "$type": "strokeStyle",
+        "$value": "{stroke.style.warning}"
+      },
+      "$extensions": {
+        "dev.hozo": {
+          "fontWeight": "500-600",
+          "usage": [
+            "warning-callout",
+            "connector-warning"
+          ]
+        }
+      }
+    },
+    "error": {
+      "$description": "診断エラー・契約違反・未処理例外専用（太破線・朱赤・菱形 ! 併用）",
+      "strokeWidth": {
+        "$type": "dimension",
+        "$value": "{stroke.width.emphasis}"
+      },
+      "strokeStyle": {
+        "$type": "strokeStyle",
+        "$value": "{stroke.style.proposal}"
+      },
+      "$extensions": {
+        "dev.hozo": {
+          "fontWeight": "600",
+          "icon": "exception",
+          "usage": [
+            "error-callout",
+            "connector-error",
+            "diagnostic-error"
+          ]
+        }
+      }
+    }
+  }
+}

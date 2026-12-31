@@ -1,0 +1,34 @@
+// `.hozo` ファイル一覧パネル単体の UI コンポーネント（Molecules：`NavigationDrawer` 内スロットへ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR25）。
+// ファイルの閲覧・単一 `SourceCodeViewer` 起動・新規追加・名前変更・削除（確認ダイアログ付き）をパネル単体で完結設計する。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** `.hozo` ファイル一覧パネル単体のコンポーネント */
+namespace hozo.ide.components.panels.files {
+  /**
+   * `.hozo` ファイル 1 行の表示パーツ（プロジェクトルート相対パス・ファイル単位診断エラードット・ホバー／フォーカス時アクション入口）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton, hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient FileListRow: ui.Semantic;
+
+  /**
+   * ファイル行のホバー `⋯` または右クリックから開く行コンテキストメニュー（名前変更・削除〔`ConfirmDialog` 起動〕）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton, hozo.ide.components.layout.ConfirmDialog])`（未決: #396）
+   */
+  @ui.component
+  export ambient FileRowActionMenu: ui.Semantic;
+
+  /**
+   * ファイル一覧下端の `+ 新規 .hozo ファイル` 押下で展開するインライン作成入力行（パス入力・Enter 確定・Esc キャンセル）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.TextInput, hozo.ide.components.layout.IconButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient InlineNewFileInput: ui.Semantic;
+
+  /**
+   * `.hozo` ファイル一覧パネル本体（`NavigationDrawer` のファイル一覧ビューとして差し込む独立コンポーネント）。
+   * 合成構成: `@ui.component(uses: [FileListRow, FileRowActionMenu, InlineNewFileInput, hozo.ide.components.layout.ActionButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient FileListView: ui.Semantic;
+}

@@ -1,0 +1,19 @@
+// 保留中 AI 提案一覧パネル単体の UI コンポーネント（Molecules：`FloatingWindow` へ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30）。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** 保留中 AI 提案一覧パネル単体のコンポーネント */
+namespace hozo.ide.components.panels.proposals {
+  /**
+   * 保留中 AI 提案 1 件の選択行（要約・対象要素数・状態バッジ・クリックで AI 提案レビュー状態へ遷移）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton, hozo.ide.components.icons.SketchIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient PendingProposalRow: ui.Semantic;
+
+  /**
+   * 保留中 AI 提案一覧パネル本体（`FloatingWindow` へ差し込む独立コンポーネント）。
+   * 合成構成: `@ui.component(uses: [PendingProposalRow])`（未決: #396）
+   */
+  @ui.component
+  export ambient PendingProposalsView: ui.Semantic;
+}

@@ -1,0 +1,27 @@
+// 名前空間 > アウトラインパネル単体の UI コンポーネント（Molecules：`NavigationDrawer` 内スロットへ差し込む独立ビュー。決定 UI_ADR1・WEBIDE_ADR18・WEBIDE_ADR25）。
+// 名前空間配下の `fn` / `read fn` / `effect fn`（およびフィルタによる他要素）を建築トラスハーネス強度アイコン付きで一覧し、「ボード外のみ」フィルタとボードへの D&D 配置を提供する。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** 名前空間 > アウトラインパネル単体のコンポーネント */
+namespace hozo.ide.components.panels.outline {
+  /**
+   * アウトライン上部の絞り込みバー（要素種別フィルタ・`ボード外のみ` トグル・キーワード検索）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.TextInput, hozo.ide.components.layout.IconButton, hozo.ide.components.icons.UnplacedIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient OutlineFilterBar: ui.Semantic;
+
+  /**
+   * 名前空間配下の 1 設計要素行（建築トラスハーネス強度アイコン・要素名・種別タグ・未配置 `UnplacedIcon` バッジ・エラー状態・ボードへ D&D 配置対応）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ReadIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.UnplacedIcon, hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient OutlineItemRow: ui.Semantic;
+
+  /**
+   * 名前空間 > アウトラインパネル本体（`NavigationDrawer` のアウトラインビューとして差し込む独立コンポーネント）。
+   * 合成構成: `@ui.component(uses: [OutlineFilterBar, OutlineItemRow, hozo.ide.components.icons.NamespaceIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient NamespaceOutlineView: ui.Semantic;
+}

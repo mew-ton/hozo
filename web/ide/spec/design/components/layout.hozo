@@ -1,0 +1,172 @@
+// Web IDE レイアウトシステム用の UI コンポーネントカタログ（Atoms / Molecules：`export ambient` ＋ `@ui.component`、決定 UI_ADR1・REPO_ADR182・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR25・WEBIDE_ADR29・WEBIDE_ADR30）。
+// 作図そのもののパーツは `canvas.hozo` および `components/<作図種別>/` へ分離し、本ファイルは製図紙を取り巻く静かな道具 UI（左上ブランドピル＆重要メニュー・右上トランスパイル状態アイコン・左端エッジ浮遊ナビゲーション群・フローティングウィンドウ外枠と各ウィンドウ内側コンテンツビュー・下部 3 構成コンテキストドック・ズームフッター・提案確定バー・単一ソースビューア・セッション限定コメントスレッド・確認ダイアログ・通知バナー）を定義する。
+// 画面モードは「通常ボード」と「AI 提案レビュー（`previewDiff` あり）」の 2 態のみとし、独立した「レビューモード」トグルは持たない。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、Molecules の合成構成は doc コメントへ明記する。
+
+/** Web IDE レイアウトシステム用の UI コンポーネント（Atoms / Molecules） */
+namespace hozo.ide.components.layout {
+  // ---- Atoms（葉コンポーネント） ----
+
+  /** ラベル付き操作ボタン（墨入れ承諾・修正依頼・却下・キャンセル・再読み込み・ボードへ戻る等） */
+  @ui.component
+  export ambient ActionButton: ui.Semantic;
+
+  /** アイコン単独ボタン（閉じる・エッジ最小化・Undo/Redo・ツール切替・ズーム操作・ナビゲーション種別切替等） */
+  @ui.component
+  export ambient IconButton: ui.Semantic;
+
+  /** 排他切替セグメントスイッチ（3 レンズ切替〔作図最適／Hozo スタイル／ハーネス〕、ナビゲーション種別アイコン切替、インスペクタ視点〔作図／Hozo 要素〕、AI 提案の元の設計／提案の設計／比較） */
+  @ui.component
+  export ambient SegmentedSwitch: ui.Semantic;
+
+  /** 単一行テキスト入力欄（新規 `.hozo` ファイル名・ボード検索・アウトライン絞り込み等） */
+  @ui.component
+  export ambient TextInput: ui.Semantic;
+
+  /** 複数行テキスト入力欄（AI 提案レビュー中のピン留めコメント・修正依頼・採否時返答コメント入力） */
+  @ui.component
+  export ambient TextArea: ui.Semantic;
+
+  /** システム異常（書き戻し競合・ローカルブリッジ切断・メタデータ破損等）を一時表示するバナー帯 */
+  @ui.component
+  export ambient NoticeBanner: ui.Semantic;
+
+  /**
+   * 画面右上に 1 アイコンだけ静かに配置するトランスパイル状態アイコン（正常／警告／エラー／解析中で見た目が変化）。
+   * 重たい常設警告パネルを排しつつ、現在仕様がトランスパイル可能かを一目で伝える。
+   */
+  @ui.component
+  export ambient TranspileStatusButton: ui.Semantic;
+
+  /**
+   * AI 提案レビュー中（`previewDiff` あり）にのみ出現し、キャンバス上の任意位置または特定の設計要素へピン留めする Figma 式コメントマーカー。
+   * AI の提案に対する反論・指摘専用のセッション内揮発要素であり、Git 共有は行わない。
+   */
+  @ui.component
+  export ambient CommentPin: ui.Semantic;
+
+  // ---- Molecules（シェル外枠・メニュー・オーバーレイ） ----
+
+  /**
+   * 左端フルハイト `WorkspaceRail` 最上部の `hozo` ロゴクリックで開くシステム／プロジェクトコンテキストメニュー。
+   * プロジェクトフォルダ切替・設定（`Settings`）・ワークスペース再同期などの重要操作を静かに集約する。
+   * 合成構成: `@ui.component(uses: [ActionButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient BrandMenuPopover: ui.Semantic;
+
+  /**
+   * キャンバス左上 `BoardHeaderPill` のボード名クリックで開くボード＆フォルダスイッチャーポップオーバー（検索・新規ボード・フォルダ切替）。
+   * 合成構成: `@ui.component(uses: [TextInput, ActionButton, IconButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient BoardSwitcherPopover: ui.Semantic;
+
+  /**
+   * 製図紙キャンバス左上に静かに浮かぶ現在ボード名ピル（ボード領域の軸：`BoardSwitcherPopover` の入口。プロジェクト全体の `hozo` メニューは左端 `WorkspaceRail` 側へ分離）。
+   * 合成構成: `@ui.component(uses: [BoardSwitcherPopover])`（未決: #396）
+   */
+  @ui.component
+  export ambient BoardHeaderPill: ui.Semantic;
+
+  /**
+   * 右上 `TranspileStatusButton` クリックで開くトランスパイル情報ポップオーバー（対象ファイル数・出力状態・エラー／警告件数サマリと左ナビ「診断」への導線）。
+   * 合成構成: `@ui.component(uses: [ActionButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient TranspileStatusPopover: ui.Semantic;
+
+  /**
+   * キャンバス上に浮かぶコンテキスト／補助パネル（要素インスペクタ・ミニマップ・保留中 AI 提案一覧）および、ボード上の図・ノード・表を元の座標を変えずに倍率非依存（100% スケール）で手前へ浮かせるフロート機能用の汎用フローティングウィンドウ外枠（器）。
+   * ドラッグ移動・外枠・角丸・純粋なタイトルラベルヘッダ・最小化／閉じる・クリップ領域は `FloatingWindow` 自身が担い、内側へ差し込む `components/panels/*.hozo` 配下の独立ビューやフロート表示する詳細カード／表は角丸・独立外枠を持たずそのまま収まる形で単体設計する。
+   * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.canvas.MoveHandle])`（未決: #396）
+   */
+  @ui.component
+  export ambient FloatingWindow: ui.Semantic;
+
+  /**
+   * 画面左端に常駐するフルハイト極細ワークスペースレール（プロジェクト全体・アプリ機能の軸）。
+   * 最上部に `hozo` ブランドロゴ（クリックで `BrandMenuPopover`：プロジェクト切替・設定・再同期）、区切り線の下に縦アイコン群＋ツールチップ（① `.hozo` ファイル一覧 / ② 名前空間 > 作図別一覧 / ③ 名前空間 > アウトライン / ④ 診断〔エラー時ドット付き〕）を並べ、将来の機能追加も縦方向へ自然に拡張できる。選択中ビューをアクティブ表示し、別アイコンで `NavigationDrawer` を即切替・同じアイコン再押下でドロワーを閉じる。
+   * 合成構成: `@ui.component(uses: [BrandMenuPopover, IconButton, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient WorkspaceRail: ui.Semantic;
+
+  /**
+   * 左端 `WorkspaceRail` の右隣へスライド展開するフルハイト左サイドドロワー（角丸なし・外枠は右端境界線のみ）。
+   * ヘッダは **純粋な現在のビュー名ラベル（例: `.hozo ファイル` / `名前空間 > 作図` / `名前空間 > アウトライン` / `診断`）＋閉じるボタン** のみとし（切替 UI は左端 `WorkspaceRail` に一本化）、内側スロットへ `components/panels/` 配下の角丸なしフラットビューをそのまま収める。
+   * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.panels.files.FileListView, hozo.ide.components.panels.diagrams.NamespaceDiagramTreeView, hozo.ide.components.panels.outline.NamespaceOutlineView, hozo.ide.components.panels.diagnostics.DiagnosticsListView])`（未決: #396）
+   */
+  @ui.component
+  export ambient NavigationDrawer: ui.Semantic;
+
+  /**
+   * `.hozo` ファイル選択時に中央ステージへ切り替わる単一ファイル用ソースコードビューア（「ボードへ戻る」付き、複数ファイルタブは持たない）。
+   * 合成構成: `@ui.component(uses: [ActionButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient SourceCodeViewer: ui.Semantic;
+
+  /**
+   * 中央 `+` ハブの直上に開く、ネームスペースおよび 14 手法のアイコン・グリッド図種別ピッカー。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.RequirementsIcon, hozo.ide.components.icons.ActorsIcon, hozo.ide.components.icons.DecisionsIcon, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.UmlUseCaseIcon, hozo.ide.components.icons.BusinessFlowIcon, hozo.ide.components.icons.C4Icon, hozo.ide.components.icons.TypeModelingIcon, hozo.ide.components.icons.ErIcon, hozo.ide.components.icons.StateTableIcon, hozo.ide.components.icons.DmnIcon, hozo.ide.components.icons.IfmlIcon, hozo.ide.components.icons.WiringIcon, hozo.ide.components.icons.ExceptionTableIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient DiagramPickerPopover: ui.Semantic;
+
+  /**
+   * 画面下中央の 3 構成コンテキストドック（枠を抑えた翼型レイアウト。通常ボードと AI 提案レビューで骨格を保ったまま役割のみ切り替わる）。
+   * - 左ウィング: 3 レンズ表示切替（作図最適 / Hozo スタイル / ハーネス）・基本ツール（通常ボード: 選択 `V` / パン `H` / 付箋 `S`、AI 提案レビュー: 選択 `V` / パン `H`）
+   * - 中央ハブ: 通常ボードは `+` 図を追加ボタン（`DiagramPickerPopover` 起動）、AI 提案レビュー時は Figma 式ピン留めコメントボタン（`C`）＋直上に 3 モード切替（`元の設計` / `提案の設計` / `比較`）
+   * - 右ウィング: 作図フォーカス時専用スロット（通常ボードは全操作、AI 提案レビュー時は編集を伴わない閲覧・比較・絞り込みボタンのみ残す。未選択時は非表示）
+   * 合成構成: `@ui.component(uses: [SegmentedSwitch, IconButton, DiagramPickerPopover, hozo.ide.components.icons.StandardInkIcon, hozo.ide.components.icons.HarnessLevelIcon, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ContextDock: ui.Semantic;
+
+  /**
+   * 画面右下の操作フッター（Undo / Redo ボタン、セマンティックズームの `俯瞰 / 詳細` 切替トグル、およびズーム倍率コンテキストメニュー：`100%` / `+` / `−` / `⌘0` / `⌘1`）。
+   * 倍率がしきい値（例: `75%`）を跨ぐと `俯瞰 / 詳細` トグルが自動追従し、逆にトグルを切り替えると対応する標準倍率（俯瞰 `50%` ↔ 詳細 `100%`）へジャンプする（`CanvasZoomDetailRule`）。
+   * 合成構成: `@ui.component(uses: [IconButton, SegmentedSwitch])`（未決: #396）
+   */
+  @ui.component
+  export ambient ZoomScaleFooter: ui.Semantic;
+
+  /**
+   * AI サジェスト比較時に画面右下（`ZoomScaleFooter` 直上）へ積まれる提案確定操作バー。
+   * 正本仕様（決定 WEBIDE_ADR29・WEBIDE_ADR30）に従い「キャンセル ｜ 却下 / 修正依頼 / 承諾」と任意コメント入力を提供する。
+   * 合成構成: `@ui.component(uses: [ActionButton, TextArea, hozo.ide.components.icons.InkCommitIcon, hozo.ide.components.icons.RevisionRequestIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ProposalDecisionFooter: ui.Semantic;
+
+  /**
+   * AI 提案レビュー中のピン留めコメント用 Figma 式スレッドポップオーバー（コメント一覧・新規追記・削除・要素ターゲット指定）。
+   * セッション限定の反論用であり、承諾・修正依頼・却下・キャンセル時にボード上から消去される（Git 共有しない）。
+   * 合成構成: `@ui.component(uses: [CommentPin, TextArea, ActionButton, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient CommentThreadPopover: ui.Semantic;
+
+  /**
+   * 不可逆または破棄を伴う操作の確認ダイアログ（AI 提案レビューで未送信ピン留めコメントがある状態でのキャンセル確認、`.hozo` ファイル削除確認等）。
+   * 合成構成: `@ui.component(uses: [ActionButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient ConfirmDialog: ui.Semantic;
+
+  /**
+   * 左上 `BrandMenuPopover` から開く IDE 設定（`editSettings`）ダイアログ。
+   * 合成構成: `@ui.component(uses: [SegmentedSwitch, TextInput, ActionButton, IconButton])`（未決: #396）
+   */
+  @ui.component
+  export ambient SettingsDialog: ui.Semantic;
+
+  /**
+   * 無限製図紙そのものを左右フルブリードで 2 分割する比較・連携ビューポート。
+   * AI サジェストの `比較` モード（左: 元の設計 / 右: 提案の設計）、2 図比較、および例外設計表×配線図 D&D で共用する。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.DraftingSurface])`（未決: #396）
+   */
+  @ui.component
+  export ambient FullBleedSplitViewport: ui.Semantic;
+}

@@ -25,7 +25,19 @@
   --hozo-warning: #9E6B24;
   --hozo-warning-soft: #F6ECDA;
 
-  /* Harness Levels (Always pair with level numeral 4-0) */
+  /* Diagram Notation Palette (Always pair with unified drafting icon/shape/label) */
+  --hozo-diagram-teal: #1D6F63;
+  --hozo-diagram-teal-soft: #E2F2EF;
+  --hozo-diagram-cobalt: #24588E;
+  --hozo-diagram-cobalt-soft: #E4EEF8;
+  --hozo-diagram-ochre: #9E681E;
+  --hozo-diagram-ochre-soft: #F6ECDA;
+  --hozo-diagram-sage: #4A6B42;
+  --hozo-diagram-sage-soft: #E8F0E5;
+  --hozo-diagram-slate: #52606D;
+  --hozo-diagram-slate-soft: #EAECEF;
+
+  /* Harness Strength (Always pair with structural truss icon; never rely on bare numerals) */
   --hozo-harness-4: #236B52;
   --hozo-harness-4-soft: #E3F2EC;
   --hozo-harness-3: #2B5B84;
@@ -41,6 +53,8 @@
   --hozo-stroke-hairline: 1px;
   --hozo-stroke-committed: 1.5px;
   --hozo-stroke-emphasis: 2px;
+  --hozo-stroke-dashed: 4 3;
+  --hozo-stroke-dotted: 2 3;
 
   /* Typography */
   --hozo-font-sans: "Inter", "Hiragino Sans", "Noto Sans JP", system-ui, -apple-system, sans-serif;
@@ -67,6 +81,17 @@
   --hozo-error-soft: #3A1E1C;
   --hozo-warning: #E0AA57;
   --hozo-warning-soft: #332818;
+
+  --hozo-diagram-teal: #4BBAA9;
+  --hozo-diagram-teal-soft: #17312D;
+  --hozo-diagram-cobalt: #6BA6E3;
+  --hozo-diagram-cobalt-soft: #1A2B3D;
+  --hozo-diagram-ochre: #E0AA57;
+  --hozo-diagram-ochre-soft: #332818;
+  --hozo-diagram-sage: #88B87C;
+  --hozo-diagram-sage-soft: #1E2E1C;
+  --hozo-diagram-slate: #9AA8B5;
+  --hozo-diagram-slate-soft: #252C34;
 
   --hozo-harness-4: #4EBA93;
   --hozo-harness-4-soft: #183029;
@@ -101,6 +126,17 @@
     --hozo-error-soft: #3A1E1C;
     --hozo-warning: #E0AA57;
     --hozo-warning-soft: #332818;
+
+    --hozo-diagram-teal: #4BBAA9;
+    --hozo-diagram-teal-soft: #17312D;
+    --hozo-diagram-cobalt: #6BA6E3;
+    --hozo-diagram-cobalt-soft: #1A2B3D;
+    --hozo-diagram-ochre: #E0AA57;
+    --hozo-diagram-ochre-soft: #332818;
+    --hozo-diagram-sage: #88B87C;
+    --hozo-diagram-sage-soft: #1E2E1C;
+    --hozo-diagram-slate: #9AA8B5;
+    --hozo-diagram-slate-soft: #252C34;
 
     --hozo-harness-4: #4EBA93;
     --hozo-harness-4-soft: #183029;

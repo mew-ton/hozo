@@ -2,15 +2,15 @@
 
 /** ボード・フォルダ・多対多配置のデータモデルと永続化状態 */
 namespace hozo.ide.core.board {
-  /** ボード上ノードの見た目切替モード（決定 WEBIDE_ADR17・WEBIDE_ADR18） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  /** ボード上ノードの見た目切替 3 レンズ（作図最適／Hozo スタイル／ハーネス強度：決定 WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR25） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
   export union VisualMode {
-    /** 標準表示（手法ごとの通常表現） */
-    Standard: "standard";
-    /** ICONIX ロバストネスアイコン表示（境界／制御／実体） */
-    RobustnessIcon: "robustness_icon";
-    /** ハーネスレベル数字アイコン表示（4 / 3 / 2 / 1） */
-    HarnessLevelIcon: "harness_level_icon";
+    /** 作図技法に最適なアイコン表現（ユースケース図なら人＋楕円、ワイヤリング図なら ICONIX ロバストネス〔境界／制御／実体〕、ER 図ならカラスの足等） */
+    NotationOptimal: "notation_optimal";
+    /** Hozo スタイル（裏側の Hozo 言語要素アイコン：アクター=`@` デコレータ、ユースケース=`entry fn`、ワイヤリング=`fn`/`read`/`effect`/`exception` 等） */
+    HozoStyle: "hozo_style";
+    /** 建築トラスによるハーネス 4 段階強度アイコン表示（最高／高い／低い／最低。アクター等の対象外要素は Hozo スタイルのまま、数字・凡例表なし） */
+    HarnessLevel: "harness_level";
   }
 
   /** ボード上 1 配置の指し先（`.hozo` 正本要素への FQN 参照、またはまだ仕様化していない自由付箋） */

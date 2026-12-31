@@ -92,14 +92,28 @@ namespace hozo.brand {
     SymbolMark;
 
     /**
-     * カラーシステムは「墨藍 × 製図和紙 × 檜・真鍮」を基調とし、ライト優先・ダーク両対応とする。
+     * カラー・意味ロール体系は「墨藍 × 製図和紙 × 檜・真鍮」を基調とし、ライト優先・ダーク両対応とする。
      *
      * @spec.rule ブランドアクセントに檜・真鍮を採り、赤系は診断エラー・契約違反専用として衝突を避ける
-     * @spec.rule 人と AI の責務分離（下描きと墨入れ）およびハーネスレベル・診断状態は、色だけに頼らず線種や数字と組み合わせて識別できるようにする
+     * @spec.rule 状況・役割の表現は色単体ではなく 6 複合意味ロール（`base` / `primary` / `accent` / `proposal` / `warning` / `error`：色 × 書体ウェイト × 線幅・線種 × 補助記号）で定義し、人と AI の責務分離（実線・墨藍 vs 破線・藍紫）を一目で識別できるようにする
+     * @spec.rule 作図上の概念区別は 5 色の作図共通規格パレット（`diagram-teal`〔読取・参照〕/ `diagram-cobalt`〔コマンド・入口〕/ `diagram-ochre`〔イベント・副作用〕/ `diagram-sage`〔ポリシー・集約〕/ `diagram-slate`〔アクター・中立〕）を用い、色覚多様性のため必ず統一アイコン・図形・ラベルを併用する
+     * @spec.rule ハーネス強度は数字（`4`〜`0`）と凡例表ではなく、4 段階（最高／高い／低い／最低）を視覚的に示す建築トラスの個別アイコンと色で表現し、要素フォーカス時は大きな建築トラスアイコンと「ハーネスレベル: 最高（自動生成）」等の言語化表記を必ずセットで示す
      * @spec.scope 正本トークンは W3C DTCG 2025.10 準拠の `brand/tokens/hozo.resolver.json`・`brand/tokens/*.tokens.json` に置き、Web 向け CSS 変数は `brand/tokens.css` に置く
      */
     @spec.follows(DesignPrinciple.SharedDraftingSplitResponsibility, DesignPrinciple.QuietJoineryAndDrafting)
     @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
     ColorSystem;
+
+    /**
+     * 統一製図アイコン規格（Drafting Iconography）は 24×24 viewBox・2px 余白・1.5px 均等線幅（round cap / join）を基準とし、
+     * Hozo コア言語要素・配線制御・UML/ICONIX/ER・14 手法・レビュー・協働・ボード操作および建築トラス 4 段階ハーネス強度アイコンを同一規格で揃える。
+     *
+     * @spec.rule 標準色は墨藍（`currentColor` 継承）とし、状況強調は 6 複合意味ロール、作図概念は 5 色作図パレットと組み合わせる
+     * @spec.rule ハーネス強度の 4 段階（最高＝二重枠＋クロス筋交い `×` / 高い＝実線枠＋片筋交い `／`＋隅点 / 低い＝実線外枠のみ / 最低＝破線外枠）は色抜きでも形だけで序列が読める個別 SVG として定義する
+     * @spec.scope 正本 SVG 群と目録は `brand/icons/*.svg`・`brand/icons/manifest.json` に置く
+     */
+    @spec.follows(DesignPrinciple.QuietJoineryAndDrafting, DesignPrinciple.NoNails)
+    @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR182)
+    DraftingIconography;
   }
 }

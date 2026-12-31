@@ -1,14 +1,14 @@
-// ハーネス状況（全ダイアグラム横断の「レベルの数字アイコン」見た目切替・要素詳細・ボトルネック／引き上げ余地分析・単位別統計・外部検証結果取込）の共通ユースケース（方針は決定 WEBIDE_ADR18、ロバストネスアイコン切替との同列設計は決定 WEBIDE_ADR17、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
-// ハーネス状況は専用の 1 画面に閉じ込めず、どの設計図・レビュー図の上でもノードのアイコンをハーネスレベルの数字（`4` / `3` / `2` / `1`）へ切り替えて表示できる見た目オプションと、単位別の統計・分析機能として提供する。
-// 対象は Hozo の規約上本当にハーネス（コード生成・必須テスト契約・スケルトン・実行時検証）を持ちうる要素だけに限定し、アクターや ADR 等の注記要素（レベル 1）は対象外とする。
+// ハーネス状況（全ダイアグラム横断の「建築トラスによるハーネス 4 段階強度アイコン」見た目切替・要素フォーカス先頭表示・ボトルネック／引き上げ余地分析・単位別統計・外部検証結果取込）の共通ユースケース（方針は決定 WEBIDE_ADR18、ロバストネスアイコン切替との同列設計は決定 WEBIDE_ADR17、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// ハーネス状況は専用の 1 画面に閉じ込めず、どの設計図・レビュー図の上でもノードのアイコンを建築トラスの 4 段階強度アイコン（最高／高い／低い／最低。数字と凡例表は使わない）へ切り替えて表示できる見た目オプションと、フォーカス時の先頭大アイコン＋言語化表記（例: 「ハーネスレベル: 最高（自動生成）」）、単位別の統計・分析機能として提供する。
+// 対象は Hozo の規約上本当にハーネス（コード生成・必須テスト契約・スケルトン・実行時検証）を持ちうる要素だけに限定し、アクターや ADR 等の注記要素（最低）は対象外とする。
 // Web IDE 自体は各言語のビルド・テストを実行せず、仕様から静的に計算できる項目（ハーネスレベル・実装保証の強度／設計強制の強度・診断・未反映の出力 `stale`・ボトルネック・引き上げ余地）を常時表示しつつ、CI 成果物や手元実行で採取した検証結果を取り込んで重ねる。
 
 namespace hozo.ide {
-  /** レビュー（全ダイアグラム横断のハーネスレベル数字アイコン表示・要素詳細・ボトルネック／引き上げ余地分析・単位別統計・外部検証結果取込） */
+  /** レビュー（全ダイアグラム横断の建築トラスハーネス強度アイコン表示・要素詳細・ボトルネック／引き上げ余地分析・単位別統計・外部検証結果取込） */
   namespace review.harness {
     // ---- 概念型 ----
 
-    /** ハーネスの強さのレベル（レベル 4: 自動生成 / レベル 3: テスト契約 / レベル 2: スケルトン / レベル 1: 注記のみ / レベル 0: 表現不可） */
+    /** ハーネスの強さのレベル（最高＝自動生成 / 高い＝テスト契約 / 低い＝スケルトン / 最低＝注記のみ / 表現不可） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export ambient scalar HarnessLevel;
 
@@ -16,7 +16,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export ambient scalar HarnessTarget;
 
-    /** ハーネスレベルが低い理由の分類（`Unfinished`：未配線・`unknown`・未紐づけ等の未具体化 / `MissingVocabulary`：`@db.*`・`@valid.*`・`on State` 等の語彙／制約未適用による引き上げ可能箇所 / `IntentionalManual`：純粋計算の葉や自然言語要求などレベル 3 止まりが妥当な手書き領域 / `ExpressiveLimit`：現行の Hozo や語彙で表現しきれない境界） */
+    /** ハーネスレベルが低い理由の分類（`Unfinished`：未配線・`unknown`・未紐づけ等の未具体化 / `MissingVocabulary`：`@db.*`・`@valid.*`・`on State` 等の語彙／制約未適用による引き上げ可能箇所 / `IntentionalManual`：純粋計算の葉や自然言語要求などテスト契約止まりが妥当な手書き領域 / `ExpressiveLimit`：現行の Hozo や語彙で表現しきれない境界） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export ambient scalar LowLevelReason;
 
@@ -36,11 +36,11 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export ambient scalar VerificationSnapshot;
 
-    /** 図上のノード表現を切り替えるハーネス表示オプション（例: 配線上の `fn` 等のアイコンをハーネスレベルの数字 `4` / `3` / `2` / `1` へ切り替える表示・配下の実効レベルバッジ・外部検証結果の色分け重ね。決定 WEBIDE_ADR17 のロバストネスアイコン表示と同列の見た目オプション） */
+    /** 図上のノード表現を切り替えるハーネス表示オプション（配線上の `fn` 等のアイコンを建築トラスの 4 段階強度アイコン〔最高／高い／低い／最低〕と検証状態の色分けへ切り替える表示。決定 WEBIDE_ADR17 のロバストネスアイコン表示と同列の見た目オプション） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export ambient scalar OverlayMode;
 
-    /** ハーネス対象要素 1 件の詳細（自身のレベル・配下の実効レベル・低レベルの理由分類・二つの強度〔実装保証の強度／設計強制の強度〕・未反映の出力・未実装・求められる必須テストと結果・未計測状態） */
+    /** ハーネス対象要素 1 件の詳細（先頭の大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等の表記・配下の実効レベル・低レベルの理由分類・二つの強度〔実装保証の強度／設計強制の強度〕・未反映の出力・未実装・求められる必須テストと結果・未計測状態） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export ambient scalar ElementHarness;
 
@@ -89,9 +89,9 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export fn clearVerificationSnapshot(scope: hozo.ide.review.Scope);
 
-    // ---- 図上の見た目切替（レベルの数字アイコン表示）＋要素クリック詳細 ----
+    // ---- 図上の見た目切替（建築トラスのハーネス 4 段階強度アイコン表示）＋要素フォーカス詳細 ----
 
-    /** 開いている任意の設計図で、配線上の `fn` 等のアイコンをハーネスレベルの数字（`4` / `3` / `2` / `1`）や検証状態表示へ切り替えて閲覧する */
+    /** 開いている任意の設計図で、配線上の `fn` 等のアイコンを建築トラスのハーネス 4 段階強度アイコン（最高／高い／低い／最低）や検証状態表示へ切り替えて閲覧する */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export fn overlayOnDesign(
@@ -99,7 +99,7 @@ namespace hozo.ide {
       mode: OverlayMode
     ): hozo.ide.review.ReviewDiagram;
 
-    /** 開いている任意のレビュー図で、ノードのアイコンをハーネスレベルの数字（`4` / `3` / `2` / `1`）や検証状態表示へ切り替えて閲覧する */
+    /** 開いている任意のレビュー図で、ノードのアイコンを建築トラスのハーネス 4 段階強度アイコン（最高／高い／低い／最低）や検証状態表示へ切り替えて閲覧する */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export fn overlayOnReview(
@@ -107,7 +107,7 @@ namespace hozo.ide {
       mode: OverlayMode
     ): hozo.ide.review.ReviewDiagram;
 
-    /** 図上（レベルの数字アイコン等）または統計一覧で選んだハーネス対象要素 1 件の詳細（自身のレベル・実効レベル・低レベルの理由分類・二つの強度・未反映の出力・未実装・必須テストと結果）を見る */
+    /** 図上でフォーカスしたハーネス対象要素 1 件の詳細（インスペクタ最上段の大きな建築トラスアイコン＋「ハーネスレベル: 最高（自動生成）」等の表記、実効レベル・低レベルの理由分類・二つの強度・未反映の出力・未実装・必須テストと結果）を見る */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export fn inspectElement(target: HarnessTarget): ElementHarness;

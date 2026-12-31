@@ -67,7 +67,9 @@ namespace hozo.ide.architecture {
     CoreProposal;
     /** IR からの全 14 手法プロジェクション・レビュー図／表・新規下描きノードの決定的仮配置・ハーネスレベル静的計算（`hozo.ide.core.projection`） */
     CoreProjection;
-    /** 自由製図紙キャンバス・下描き破線レイヤー・提案コメント＆採否ドロワー・表／インスペクタ／レビュー UI（`hozo.ide.ui`） */
+    /** Web IDE デザインシステム（`hozo.ide.components.{icons,layout,panels.*,canvas,<作図種別>}`：引数なし個別アイコン・シェル外枠・独立パネル単体・作図共通基底・作図種別パーツ） */
+    DesignSystem;
+    /** 全面製図紙シェル・フローティングウィンドウ群・画面下 3 構成コンテキストドック・AI 3 モード比較・表／レビュー UI（`hozo.ide.ui`） */
     UiCanvas;
     /** ローカルブリッジ通信・ファイル監視反映・個人 UI 設定永続化（`hozo.ide.bridge`） */
     BridgeClient;

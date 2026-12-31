@@ -205,6 +205,88 @@
         "$description": "診断警告の淡い面"
       }
     },
+    "diagram": {
+      "teal": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1137, 0.4353, 0.3882],
+          "hex": "#1D6F63"
+        },
+        "$description": "作図共通規格：状態読取・参照（read fn / query）— 統一アイコン併用"
+      },
+      "tealSoft": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8863, 0.949, 0.9373],
+          "hex": "#E2F2EF"
+        },
+        "$description": "作図共通規格：状態読取・参照の淡い面"
+      },
+      "cobalt": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1412, 0.3451, 0.5569],
+          "hex": "#24588E"
+        },
+        "$description": "作図共通規格：コマンド・入口（command / entry）— 統一アイコン併用"
+      },
+      "cobaltSoft": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8941, 0.9333, 0.9725],
+          "hex": "#E4EEF8"
+        },
+        "$description": "作図共通規格：コマンド・入口の淡い面"
+      },
+      "ochre": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.6196, 0.4078, 0.1176],
+          "hex": "#9E681E"
+        },
+        "$description": "作図共通規格：イベント・副作用（event / effect）— 統一アイコン併用"
+      },
+      "ochreSoft": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9647, 0.9255, 0.8549],
+          "hex": "#F6ECDA"
+        },
+        "$description": "作図共通規格：イベント・副作用の淡い面"
+      },
+      "sage": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.2902, 0.4196, 0.2588],
+          "hex": "#4A6B42"
+        },
+        "$description": "作図共通規格：ポリシー・集約（policy / aggregate）— 統一アイコン併用"
+      },
+      "sageSoft": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9098, 0.9412, 0.898],
+          "hex": "#E8F0E5"
+        },
+        "$description": "作図共通規格：ポリシー・集約の淡い面"
+      },
+      "slate": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.3216, 0.3765, 0.4275],
+          "hex": "#52606D"
+        },
+        "$description": "作図共通規格：中立・アクター（actor / entity）— 統一アイコン併用"
+      },
+      "slateSoft": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9176, 0.9255, 0.9373],
+          "hex": "#EAECEF"
+        },
+        "$description": "作図共通規格：中立・アクターの淡い面"
+      }
+    },
     "harness": {
       "level4": {
         "$value": {
@@ -216,7 +298,7 @@
           ],
           "hex": "#236B52"
         },
-        "$description": "ハーネスレベル 4（自動生成）— 数字 4 と併記"
+        "$description": "ハーネス強度：最高（自動生成）— 建築トラス強度アイコン（harness-highest）と併記"
       },
       "level4Soft": {
         "$value": {
@@ -228,7 +310,7 @@
           ],
           "hex": "#E3F2EC"
         },
-        "$description": "ハーネスレベル 4 の淡い面"
+        "$description": "ハーネス強度：最高の淡い面"
       },
       "level3": {
         "$value": {
@@ -240,7 +322,7 @@
           ],
           "hex": "#2B5B84"
         },
-        "$description": "ハーネスレベル 3（テスト契約）— 数字 3 と併記"
+        "$description": "ハーネス強度：高い（テスト契約）— 建築トラス強度アイコン（harness-high）と併記"
       },
       "level3Soft": {
         "$value": {
@@ -252,7 +334,7 @@
           ],
           "hex": "#E4EEF6"
         },
-        "$description": "ハーネスレベル 3 の淡い面"
+        "$description": "ハーネス強度：高いの淡い面"
       },
       "level2": {
         "$value": {
@@ -264,7 +346,7 @@
           ],
           "hex": "#9E6B24"
         },
-        "$description": "ハーネスレベル 2（スケルトン）— 数字 2 と併記"
+        "$description": "ハーネス強度：低い（スケルトン）— 建築トラス強度アイコン（harness-low）と併記"
       },
       "level2Soft": {
         "$value": {
@@ -276,7 +358,7 @@
           ],
           "hex": "#F6ECDA"
         },
-        "$description": "ハーネスレベル 2 の淡い面"
+        "$description": "ハーネス強度：低いの淡い面"
       },
       "level1": {
         "$value": {
@@ -288,7 +370,7 @@
           ],
           "hex": "#68707A"
         },
-        "$description": "ハーネスレベル 1（注記のみ）— 数字 1 と併記"
+        "$description": "ハーネス強度：最低（注記のみ）— 建築トラス強度アイコン（harness-lowest）と併記"
       },
       "level1Soft": {
         "$value": {
@@ -300,7 +382,7 @@
           ],
           "hex": "#ECEEEB"
         },
-        "$description": "ハーネスレベル 1 の淡い面"
+        "$description": "ハーネス強度：最低の淡い面"
       },
       "level0": {
         "$value": {
@@ -312,7 +394,7 @@
           ],
           "hex": "#9AA3AE"
         },
-        "$description": "ハーネスレベル 0（表現不可）— 数字 0 と併記"
+        "$description": "ハーネス対象外・表現不可"
       },
       "level0Soft": {
         "$value": {
@@ -324,7 +406,7 @@
           ],
           "hex": "#F2F1EC"
         },
-        "$description": "ハーネスレベル 0 の淡い面"
+        "$description": "ハーネス対象外・表現不可の淡い面"
       }
     }
   }
