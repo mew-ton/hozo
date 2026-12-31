@@ -15,6 +15,22 @@ const (
 	CallsParam  = "calls"
 )
 
+// シームの口と、Deps のキー（TS_REQ23）。
+const (
+	SeamsIface = "Seams"
+	SeamsKey   = "seams"
+)
+
+// SeamMethod は、op の FQN op に付いたデコレータの FQN decorator の、Seams のメソッドの名前（TS_REQ23）: `login` と `rate.limited` は
+// `loginRateLimited`。
+func SeamMethod(op, decorator string) string {
+	name := last(op)
+	for _, seg := range strings.Split(decorator, ".") {
+		name += upper(seg)
+	}
+	return name
+}
+
 // ParamName は、op、read、効果の引数の名前（TS_REQ3）。
 func ParamName(name string) string {
 	if reserved[name] {

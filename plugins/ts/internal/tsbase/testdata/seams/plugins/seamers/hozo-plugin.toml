@@ -1,0 +1,26 @@
+# 単体テストの入力のためのプラグイン: シームを宣言する二つのアドオンと、非同期のデコレータを宣言するアドオン。ベースの単体テストが読むのは
+# View.config だけで、起動しない。
+name     = "seamers"
+wasm     = "plugin.wasm"
+protocol = "0.47"
+
+[[transpiler]]
+name     = "ts-rate"
+language = "ts"
+requires = ["ts"]
+seams    = ["t.limited"]
+
+[[transpiler]]
+name     = "ts-trace"
+language = "ts"
+requires = ["ts"]
+seams    = ["t.traced", "t.unused"]
+
+[[transpiler]]
+name     = "ts-net"
+language = "ts"
+requires = ["ts"]
+interprets = ["t.remote"]
+
+[transpiler.language_options]
+async = ["t.remote"]

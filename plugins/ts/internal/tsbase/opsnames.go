@@ -87,4 +87,14 @@ func (e *emitter) checkOpsNames(m *opsModel) {
 		file.add(tslang.NamespaceIface(ns), "名前空間 "+ns+" の口", "")
 		keys.add(ns, "名前空間 "+ns, "")
 	}
+	seams := e.names(tslang.SeamsIface)
+	for _, o := range m.ops {
+		for _, d := range e.seams(o) {
+			if len(seams.first) == 0 {
+				file.add(tslang.SeamsIface, tslang.SeamsIface, "")
+				keys.add(tslang.SeamsKey, tslang.SeamsKey, "")
+			}
+			seams.add(tslang.SeamMethod(o.Name, d), "op "+o.Name+" の @"+d, o.Name)
+		}
+	}
 }

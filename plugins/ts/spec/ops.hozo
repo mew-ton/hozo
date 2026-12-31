@@ -188,14 +188,15 @@ namespace hozo.tsbase {
      * | 2 | 基本状態の名前と、述語で決まる状態の分類のキー（Classify.TS_REQ20）。宣言順 | `<状態>State`、`<C>State` |
      * | 3 | 単位の対象の配線が `match` に使うか、`$checked` が使う、述語で決まる値の分類と op の分類の FQN。FQN の辞書順 | `Partial<<C>Cases>`（Classify.TS_REQ21、TS_REQ22） |
      * | 4 | 別の名前空間 M の FQN。FQN の辞書順 | `<M>Ops` |
+     * | 5 | `seams`（`Seams` があるとき） | `Seams`（Decorators.TS_REQ23） |
      *
-     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、calls の op があれば、その後ろに `$calls` を作り、
+     * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、シームを持つ op があれば、その後ろに `$bodies`（Decorators.TS_REQ23）を作り、calls の op があれば、その後ろに `$calls` を作り、
      * 確かめる引数を持つ効果があれば、その後ろに `$checked`（Classify.TS_REQ22）を作って、`$ops` を返す。`create` は、`$deps` の中身を確かめない。`$ops` が `$deps` を使わなければ（N の op がないか、どの op も使わない）、`$ops` の前に `void $deps;` を置く（Wiring.TS_REQ13 の「本体が読まない引数」と同じ）。
      *
      * ### ops.ts の並び
      *
      * `Ops`、`Leaves`、calls の口、状態ストア（基本状態と、述語で決まる状態の分類の口と判定の関数を、宣言順に）、別の名前空間の口（FQN の辞書順）、
-     * `Deps`、`create` の順。
+     * `Seams`、`Deps`、`create` の順。
      *
      * 頭は、Output.TS_REQ2 の頭と同じ形。`import` は、`$rt`、`./types.js` から N の名前、別の名前空間の型の順。N の名前は、一つの
      * `import { … } from "./types.js";` に辞書順で並べ、型としてだけ使う名前には `type` を付ける（`import { type Cart, Unauthorized } from "./types.js";`）。

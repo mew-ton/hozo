@@ -1,7 +1,4 @@
-[hozo]
-plugin_dirs = ["plugins"]
-
 [[emit]]
 namespace   = "app"
-transpilers = ["ts", "ts-seam"]
+transpilers = ["ts"]
 out         = "gen"
