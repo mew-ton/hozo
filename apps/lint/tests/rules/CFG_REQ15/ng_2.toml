@@ -2,7 +2,7 @@
 # ERROR: CFG_REQ15
 [hozo]
 plugin_dirs = ["plugins"]
-vocabularies = ["browser", "db", "design", "fs", "http", "valid"]
+vocabularies = ["browser", "db", "design", "fs", "http", "ui", "valid"]
 
 [[emit]]
 namespace   = "a"

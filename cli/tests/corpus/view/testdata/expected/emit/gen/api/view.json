@@ -19,13 +19,15 @@
     "t.hozo",
     "web.hozo",
     "hozo:plugin/browser/spec/browser.hozo",
+    "hozo:plugin/browser/spec/html.hozo",
     "hozo:plugin/db/spec/db.hozo",
     "hozo:plugin/design/spec/adr.hozo",
     "hozo:plugin/design/spec/e2e.hozo",
     "hozo:plugin/design/spec/prd.hozo",
     "hozo:plugin/design/spec/spec.hozo",
     "hozo:plugin/fs/spec/fs.hozo",
-    "hozo:plugin/http/spec/http.hozo"
+    "hozo:plugin/http/spec/http.hozo",
+    "hozo:plugin/ui/spec/ui.hozo"
   ],
   "namespaces": {
     "api": [
@@ -16751,6 +16753,1580 @@
         ]
       },
       {
+        "name": "html",
+        "description": {
+          "summary": "描画した要素の語彙: 要素の型、要素の見分け方、要素と状態の結び付け",
+          "body": "描画した要素の語彙: 要素の型、要素の見分け方、要素と状態の結び付け",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "scalar",
+            "name": "html.Element",
+            "description": {
+              "summary": "要素（`HTMLElement`）",
+              "body": "要素（`HTMLElement`）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 11,
+                "col": 3
+              },
+              "end": {
+                "line": 11,
+                "col": 53
+              }
+            },
+            "uses": [
+              {
+                "decl": "ui.Semantic",
+                "namespace": "ui"
+              }
+            ],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "ui.Semantic"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.AnchorElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 12,
+                "col": 3
+              },
+              "end": {
+                "line": 12,
+                "col": 55
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.ButtonElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 13,
+                "col": 3
+              },
+              "end": {
+                "line": 13,
+                "col": 55
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.DialogElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 14,
+                "col": 3
+              },
+              "end": {
+                "line": 14,
+                "col": 55
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.DivElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 15,
+                "col": 3
+              },
+              "end": {
+                "line": 15,
+                "col": 52
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.FormElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 16,
+                "col": 3
+              },
+              "end": {
+                "line": 16,
+                "col": 53
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.HeadingElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 17,
+                "col": 3
+              },
+              "end": {
+                "line": 17,
+                "col": 56
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.ImageElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 18,
+                "col": 3
+              },
+              "end": {
+                "line": 18,
+                "col": 54
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.InputElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 19,
+                "col": 3
+              },
+              "end": {
+                "line": 19,
+                "col": 54
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.LabelElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 20,
+                "col": 3
+              },
+              "end": {
+                "line": 20,
+                "col": 54
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.LIElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 21,
+                "col": 3
+              },
+              "end": {
+                "line": 21,
+                "col": 51
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.OListElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 22,
+                "col": 3
+              },
+              "end": {
+                "line": 22,
+                "col": 54
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.OptionElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 23,
+                "col": 3
+              },
+              "end": {
+                "line": 23,
+                "col": 55
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.ParagraphElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 24,
+                "col": 3
+              },
+              "end": {
+                "line": 24,
+                "col": 58
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.SelectElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 25,
+                "col": 3
+              },
+              "end": {
+                "line": 25,
+                "col": 55
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.SpanElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 26,
+                "col": 3
+              },
+              "end": {
+                "line": 26,
+                "col": 53
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.TableCellElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 27,
+                "col": 3
+              },
+              "end": {
+                "line": 27,
+                "col": 58
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.TableElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 28,
+                "col": 3
+              },
+              "end": {
+                "line": 28,
+                "col": 54
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.TableRowElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 29,
+                "col": 3
+              },
+              "end": {
+                "line": 29,
+                "col": 57
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.TextAreaElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 30,
+                "col": 3
+              },
+              "end": {
+                "line": 30,
+                "col": 57
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "scalar",
+            "name": "html.UListElement",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 31,
+                "col": 3
+              },
+              "end": {
+                "line": 31,
+                "col": 54
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true,
+            "base": {
+              "kind": "ref",
+              "target": "html.Element"
+            }
+          },
+          {
+            "kind": "model",
+            "name": "html.ByRoleOptions",
+            "description": {
+              "summary": "byRole の選択肢",
+              "body": "byRole の選択肢",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 36,
+                "col": 3
+              },
+              "end": {
+                "line": 43,
+                "col": 4
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "fields": [
+              {
+                "name": "name",
+                "description": {
+                  "summary": "アクセシブルな名前",
+                  "body": "アクセシブルな名前",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "type": {
+                  "kind": "optional",
+                  "of": {
+                    "kind": "core",
+                    "name": "string"
+                  }
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/browser/spec/html.hozo",
+                  "start": {
+                    "line": 38,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 38,
+                    "col": 19
+                  }
+                }
+              },
+              {
+                "name": "level",
+                "description": {
+                  "summary": "見出しの段（`heading` のとき）",
+                  "body": "見出しの段（`heading` のとき）",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "type": {
+                  "kind": "optional",
+                  "of": {
+                    "kind": "core",
+                    "name": "int"
+                  }
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/browser/spec/html.hozo",
+                  "start": {
+                    "line": 40,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 40,
+                    "col": 17
+                  }
+                }
+              },
+              {
+                "name": "lang",
+                "description": {
+                  "summary": "この見分け方を使う画面の言語（`@html.i18n` の状態の値と比べる）。ないなら、どの言語でも",
+                  "body": "この見分け方を使う画面の言語（`@html.i18n` の状態の値と比べる）。ないなら、どの言語でも",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "type": {
+                  "kind": "optional",
+                  "of": {
+                    "kind": "core",
+                    "name": "string"
+                  }
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/browser/spec/html.hozo",
+                  "start": {
+                    "line": 42,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 42,
+                    "col": 19
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "model",
+            "name": "html.ByTextOptions",
+            "description": {
+              "summary": "byLabelText、byPlaceholderText、byText、byAltText、byTitle の選択肢",
+              "body": "byLabelText、byPlaceholderText、byText、byAltText、byTitle の選択肢",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 46,
+                "col": 3
+              },
+              "end": {
+                "line": 51,
+                "col": 4
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "fields": [
+              {
+                "name": "exact",
+                "description": {
+                  "summary": "文字列が全部一致するか（ない、または true なら全部。false なら部分）",
+                  "body": "文字列が全部一致するか（ない、または true なら全部。false なら部分）",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "type": {
+                  "kind": "optional",
+                  "of": {
+                    "kind": "core",
+                    "name": "boolean"
+                  }
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/browser/spec/html.hozo",
+                  "start": {
+                    "line": 48,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 48,
+                    "col": 21
+                  }
+                }
+              },
+              {
+                "name": "lang",
+                "description": {
+                  "summary": "この見分け方を使う画面の言語（`@html.i18n` の状態の値と比べる）。ないなら、どの言語でも",
+                  "body": "この見分け方を使う画面の言語（`@html.i18n` の状態の値と比べる）。ないなら、どの言語でも",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "type": {
+                  "kind": "optional",
+                  "of": {
+                    "kind": "core",
+                    "name": "string"
+                  }
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/browser/spec/html.hozo",
+                  "start": {
+                    "line": 50,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 50,
+                    "col": 19
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "decorator",
+            "name": "html.byRole",
+            "description": {
+              "summary": "WAI-ARIA の役割と、アクセシブルな名前で見分ける。",
+              "body": "WAI-ARIA の役割と、アクセシブルな名前で見分ける。",
+              "params": [
+                {
+                  "name": "role",
+                  "text": "役割（\"button\"、\"heading\" など）"
+                },
+                {
+                  "name": "options",
+                  "text": "選択肢"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 59,
+                "col": 3
+              },
+              "end": {
+                "line": 60,
+                "col": 71
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "role",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "options",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "html.ByRoleOptions"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.byLabelText",
+            "description": {
+              "summary": "ラベルの文字列で見分ける。",
+              "body": "ラベルの文字列で見分ける。",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "ラベルの文字列"
+                },
+                {
+                  "name": "options",
+                  "text": "選択肢"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 68,
+                "col": 3
+              },
+              "end": {
+                "line": 69,
+                "col": 76
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "options",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "html.ByTextOptions"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.byPlaceholderText",
+            "description": {
+              "summary": "placeholder の文字列で見分ける。",
+              "body": "placeholder の文字列で見分ける。",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "placeholder の文字列"
+                },
+                {
+                  "name": "options",
+                  "text": "選択肢"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 77,
+                "col": 3
+              },
+              "end": {
+                "line": 78,
+                "col": 82
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "options",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "html.ByTextOptions"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.byText",
+            "description": {
+              "summary": "中の文字列で見分ける。",
+              "body": "中の文字列で見分ける。",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "中の文字列"
+                },
+                {
+                  "name": "options",
+                  "text": "選択肢"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 86,
+                "col": 3
+              },
+              "end": {
+                "line": 87,
+                "col": 71
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "options",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "html.ByTextOptions"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.byAltText",
+            "description": {
+              "summary": "alt の文字列で見分ける。",
+              "body": "alt の文字列で見分ける。",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "alt の文字列"
+                },
+                {
+                  "name": "options",
+                  "text": "選択肢"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 95,
+                "col": 3
+              },
+              "end": {
+                "line": 96,
+                "col": 74
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "options",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "html.ByTextOptions"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.byTitle",
+            "description": {
+              "summary": "title の文字列で見分ける。",
+              "body": "title の文字列で見分ける。",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "title の文字列"
+                },
+                {
+                  "name": "options",
+                  "text": "選択肢"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 104,
+                "col": 3
+              },
+              "end": {
+                "line": 105,
+                "col": 72
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "options",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "html.ByTextOptions"
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.byTestId",
+            "description": {
+              "summary": "data-testid で見分ける。",
+              "body": "data-testid で見分ける。",
+              "params": [
+                {
+                  "name": "id",
+                  "text": "data-testid の値"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 112,
+                "col": 3
+              },
+              "end": {
+                "line": 113,
+                "col": 46
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "deprecated": "not visible to users; prefer byRole or byLabelText",
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.bySelector",
+            "description": {
+              "summary": "CSS のセレクタで見分ける。",
+              "body": "CSS のセレクタで見分ける。",
+              "params": [
+                {
+                  "name": "selector",
+                  "text": "CSS のセレクタ"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 120,
+                "col": 3
+              },
+              "end": {
+                "line": 121,
+                "col": 54
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "selector",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "deprecated": "not visible to users; prefer byRole or byLabelText",
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.byXPath",
+            "description": {
+              "summary": "XPath で見分ける。",
+              "body": "XPath で見分ける。",
+              "params": [
+                {
+                  "name": "path",
+                  "text": "XPath"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 128,
+                "col": 3
+              },
+              "end": {
+                "line": 129,
+                "col": 47
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "path",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "deprecated": "not visible to users; prefer byRole or byLabelText",
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.within",
+            "description": {
+              "summary": "この要素を、container の中から探す。",
+              "body": "この要素を、container の中から探す。",
+              "params": [
+                {
+                  "name": "container",
+                  "text": "探す範囲の要素"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 136,
+                "col": 3
+              },
+              "end": {
+                "line": 136,
+                "col": 67
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "container",
+                "type": {
+                  "kind": "any",
+                  "of": "ambient",
+                  "ambient": {
+                    "kind": "ref",
+                    "target": "html.Element"
+                  }
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.valueOf",
+            "description": {
+              "summary": "この状態は、control の入力欄の値。利用者の入力でも、配線の組み込みの効果でも、変わる。",
+              "body": "この状態は、control の入力欄の値。利用者の入力でも、配線の組み込みの効果でも、変わる。",
+              "params": [
+                {
+                  "name": "control",
+                  "text": "入力欄"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 145,
+                "col": 3
+              },
+              "end": {
+                "line": 145,
+                "col": 64
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "control",
+                "type": {
+                  "kind": "any",
+                  "of": "ambient",
+                  "ambient": {
+                    "kind": "ref",
+                    "target": "html.Element"
+                  }
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.openOf",
+            "description": {
+              "summary": "この状態は、dialog が開いているか。ブラウザ（Esc など）でも、配線の組み込みの効果でも、変わる。",
+              "body": "この状態は、dialog が開いているか。ブラウザ（Esc など）でも、配線の組み込みの効果でも、変わる。",
+              "params": [
+                {
+                  "name": "dialog",
+                  "text": "ダイアログ"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 152,
+                "col": 3
+              },
+              "end": {
+                "line": 152,
+                "col": 68
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "dialog",
+                "type": {
+                  "kind": "any",
+                  "of": "ambient",
+                  "ambient": {
+                    "kind": "ref",
+                    "target": "html.DialogElement"
+                  }
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "html.i18n",
+            "description": {
+              "summary": "この状態は、画面の言語（\"ja\"、\"en\" など）。見分け方の選択肢 lang と比べる",
+              "body": "この状態は、画面の言語（\"ja\"、\"en\" など）。見分け方の選択肢 lang と比べる",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/html.hozo",
+              "start": {
+                "line": 155,
+                "col": 3
+              },
+              "end": {
+                "line": 155,
+                "col": 28
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          }
+        ]
+      },
+      {
         "name": "db",
         "decls": [
           {
@@ -21849,6 +23425,1168 @@
             "decidedBy": "none"
           }
         ]
+      },
+      {
+        "name": "ui",
+        "description": {
+          "summary": "プラットフォーム非依存の UI 設計語彙（表示状態・非同期進行・イベント・描画シミュレーション）",
+          "body": "プラットフォーム非依存の UI 設計語彙（表示状態・非同期進行・イベント・描画シミュレーション）",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "scalar",
+            "name": "ui.Semantic",
+            "description": {
+              "summary": "描画結果や操作対象の意味を表す抽象型（具体のロール・要素特定はプラットフォーム語彙が継承して供給する）",
+              "body": "描画結果や操作対象の意味を表す抽象型（具体のロール・要素特定はプラットフォーム語彙が継承して供給する）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 9,
+                "col": 3
+              },
+              "end": {
+                "line": 9,
+                "col": 34
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true
+          },
+          {
+            "kind": "scalar",
+            "name": "ui.Simulate",
+            "description": {
+              "summary": "描画シミュレーション関数の戻り値型（プロダクション描画コードではなく描画結果のテストハーネスを生成する）",
+              "body": "描画シミュレーション関数の戻り値型（プロダクション描画コードではなく描画結果のテストハーネスを生成する）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 12,
+                "col": 3
+              },
+              "end": {
+                "line": 12,
+                "col": 34
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "ambient": true
+          },
+          {
+            "kind": "scalar",
+            "name": "ui.Loading",
+            "description": {
+              "summary": "非同期処理・読み込みの進行状態（設計上は Pending / Completed / Error の 3 段階とし、ready は持たない）",
+              "body": "非同期処理・読み込みの進行状態（設計上は Pending / Completed / Error の 3 段階とし、ready は持たない）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 15,
+                "col": 3
+              },
+              "end": {
+                "line": 15,
+                "col": 40
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "base": {
+              "kind": "core",
+              "name": "string"
+            }
+          },
+          {
+            "kind": "classify",
+            "name": "ui.LoadingState",
+            "description": {
+              "summary": "非同期進行状態の 3 段階分類",
+              "body": "非同期進行状態の 3 段階分類",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 18,
+                "col": 3
+              },
+              "end": {
+                "line": 25,
+                "col": 4
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "subject": {
+              "kind": "type",
+              "type": {
+                "kind": "ref",
+                "target": "ui.Loading"
+              }
+            },
+            "cases": [
+              {
+                "name": "Pending",
+                "description": {
+                  "summary": "通信中・読み込み中",
+                  "body": "通信中・読み込み中",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 20,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 20,
+                    "col": 13
+                  }
+                }
+              },
+              {
+                "name": "Completed",
+                "description": {
+                  "summary": "完了",
+                  "body": "完了",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 22,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 22,
+                    "col": 15
+                  }
+                }
+              },
+              {
+                "name": "Error",
+                "description": {
+                  "summary": "失敗",
+                  "body": "失敗",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 24,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 24,
+                    "col": 11
+                  }
+                }
+              }
+            ],
+            "decidedBy": "predicate"
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.component",
+            "description": {
+              "summary": "対象 `ambient` 値をプロダクトの UI コンポーネント（デザインシステムのパーツまたは画面上の具体化パーツ）として宣言する。\n他の UI コンポーネントを合成・具体化して使う場合は `uses` で構成要素を列挙する。",
+              "body": "対象 `ambient` 値をプロダクトの UI コンポーネント（デザインシステムのパーツまたは画面上の具体化パーツ）として宣言する。\n他の UI コンポーネントを合成・具体化して使う場合は `uses` で構成要素を列挙する。",
+              "params": [
+                {
+                  "name": "uses",
+                  "text": "このコンポーネントが内部で合成・利用する UI コンポーネント群（省略時は葉コンポーネント）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 33,
+                "col": 3
+              },
+              "end": {
+                "line": 33,
+                "col": 54
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "uses",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "array",
+                      "of": {
+                        "kind": "ref",
+                        "target": "ui.Semantic"
+                      }
+                    }
+                  ]
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "ambient"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.onLoad",
+            "description": {
+              "summary": "画面・コンポーネント読み込み時のユーザーアクション入口。",
+              "body": "画面・コンポーネント読み込み時のユーザーアクション入口。",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 38,
+                "col": 3
+              },
+              "end": {
+                "line": 39,
+                "col": 25
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.onClick",
+            "description": {
+              "summary": "指定した操作対象をクリックしたときのユーザーアクション入口。",
+              "body": "指定した操作対象をクリックしたときのユーザーアクション入口。",
+              "params": [
+                {
+                  "name": "target",
+                  "text": "クリック対象の UI 意味要素（`@ui.component` 等）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 46,
+                "col": 3
+              },
+              "end": {
+                "line": 47,
+                "col": 42
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "target",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "ui.Semantic"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.onSubmit",
+            "description": {
+              "summary": "指定したフォームを送信したときのユーザーアクション入口。",
+              "body": "指定したフォームを送信したときのユーザーアクション入口。",
+              "params": [
+                {
+                  "name": "target",
+                  "text": "送信対象のフォーム要素（`@ui.component` 等）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 54,
+                "col": 3
+              },
+              "end": {
+                "line": 55,
+                "col": 43
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "target",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "ui.Semantic"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.onInput",
+            "description": {
+              "summary": "指定した入力欄に、利用者が入力したときのユーザーアクション入口（一文字ごと）。",
+              "body": "指定した入力欄に、利用者が入力したときのユーザーアクション入口（一文字ごと）。",
+              "params": [
+                {
+                  "name": "target",
+                  "text": "入力対象の UI 意味要素"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 62,
+                "col": 3
+              },
+              "end": {
+                "line": 63,
+                "col": 42
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "target",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "ui.Semantic"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.onChange",
+            "description": {
+              "summary": "指定した入力欄の値を、利用者が確定したときのユーザーアクション入口（選択、チェック、入力欄から離れたとき）。",
+              "body": "指定した入力欄の値を、利用者が確定したときのユーザーアクション入口（選択、チェック、入力欄から離れたとき）。",
+              "params": [
+                {
+                  "name": "target",
+                  "text": "入力対象の UI 意味要素"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 70,
+                "col": 3
+              },
+              "end": {
+                "line": 71,
+                "col": 43
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "target",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "ui.Semantic"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.simulate",
+            "description": {
+              "summary": "このユーザーアクションの影響範囲となる描画シミュレーション関数を紐づける。\n`@ui.onLoad` へページ構成部品の描画シミュレーション関数群を並べることでページ設計を表現する。",
+              "body": "このユーザーアクションの影響範囲となる描画シミュレーション関数を紐づける。\n`@ui.onLoad` へページ構成部品の描画シミュレーション関数群を並べることでページ設計を表現する。",
+              "params": [
+                {
+                  "name": "view",
+                  "text": "影響範囲となる描画シミュレーション関数"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 79,
+                "col": 3
+              },
+              "end": {
+                "line": 80,
+                "col": 39
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "view",
+                "type": {
+                  "kind": "any",
+                  "of": "op"
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": true,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.async",
+            "description": {
+              "summary": "非同期処理の前後で進行状態（ui.Loading）を Pending → Completed / Error へ自動反映する。\n例外自体は捕捉せず素通りさせ、loading を Error に倒す副作用だけを持つ。",
+              "body": "非同期処理の前後で進行状態（ui.Loading）を Pending → Completed / Error へ自動反映する。\n例外自体は捕捉せず素通りさせ、loading を Error に倒す副作用だけを持つ。",
+              "params": [
+                {
+                  "name": "loading",
+                  "text": "反映先の ui.Loading 状態"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 88,
+                "col": 3
+              },
+              "end": {
+                "line": 88,
+                "col": 42
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "loading",
+                "type": {
+                  "kind": "any",
+                  "of": "state"
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.effectAfter",
+            "description": {
+              "summary": "このユーザーアクションの正常終了後に起こす状態遷移・状態更新の副作用を宣言する。\n純粋な UI 操作では関数本体を省略できる。",
+              "body": "このユーザーアクションの正常終了後に起こす状態遷移・状態更新の副作用を宣言する。\n純粋な UI 操作では関数本体を省略できる。",
+              "params": [
+                {
+                  "name": "targets",
+                  "text": "実行する効果"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 96,
+                "col": 3
+              },
+              "end": {
+                "line": 96,
+                "col": 69
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "targets",
+                "type": {
+                  "kind": "any",
+                  "of": "effect"
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [
+              {
+                "kind": "named",
+                "effect": "$param:targets"
+              }
+            ],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.at",
+            "description": {
+              "summary": "View Model のフィールド値がどの UI 意味要素へ反映されるかを示す。model に付ければ、その値一つを映す入れ物の要素（一覧の行など）。",
+              "body": "View Model のフィールド値がどの UI 意味要素へ反映されるかを示す。model に付ければ、その値一つを映す入れ物の要素（一覧の行など）。",
+              "params": [
+                {
+                  "name": "target",
+                  "text": "反映先の UI 意味要素"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 103,
+                "col": 3
+              },
+              "end": {
+                "line": 103,
+                "col": 51
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "target",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "ui.Semantic"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "field",
+              "model"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "ui.locateIn",
+            "description": {
+              "summary": "ユーザーアクションの対象を、この引数の値を映した target の要素の中に絞る（一覧の行の中のボタンなど）。",
+              "body": "ユーザーアクションの対象を、この引数の値を映した target の要素の中に絞る（一覧の行の中のボタンなど）。",
+              "params": [
+                {
+                  "name": "target",
+                  "text": "値を映した入れ物の UI 意味要素"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 110,
+                "col": 3
+              },
+              "end": {
+                "line": 110,
+                "col": 50
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "target",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "ref",
+                      "target": "ui.Semantic"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "param"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "op",
+            "name": "ui.render",
+            "description": {
+              "summary": "指定した単一の UI コンポーネント（`ui.Semantic`）の描画シミュレーション結果を返す。\n何も描画しない状態は関数ではなく `ui.Simulate?` の `none` で表す。",
+              "body": "指定した単一の UI コンポーネント（`ui.Semantic`）の描画シミュレーション結果を返す。\n何も描画しない状態は関数ではなく `ui.Simulate?` の `none` で表す。",
+              "params": [
+                {
+                  "name": "target",
+                  "text": "描画されているべき単一の UI コンポーネント"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 118,
+                "col": 3
+              },
+              "end": {
+                "line": 118,
+                "col": 48
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "implicit": false,
+            "params": [
+              {
+                "name": "target",
+                "type": {
+                  "kind": "ref",
+                  "target": "ui.Semantic"
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 118,
+                    "col": 20
+                  },
+                  "end": {
+                    "line": 118,
+                    "col": 36
+                  }
+                }
+              }
+            ],
+            "returns": {
+              "kind": "ref",
+              "target": "ui.Simulate"
+            },
+            "effects": [],
+            "reads": [],
+            "calls": [],
+            "carried": {
+              "reads": [],
+              "effects": [],
+              "calls": []
+            },
+            "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
+            "signature": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            }
+          },
+          {
+            "kind": "op",
+            "name": "ui.renderWith",
+            "description": {
+              "summary": "指定した単一の UI コンポーネント（`ui.Semantic`）へ非 null の View Model を紐づけた描画シミュレーション結果を返す。",
+              "body": "指定した単一の UI コンポーネント（`ui.Semantic`）へ非 null の View Model を紐づけた描画シミュレーション結果を返す。",
+              "params": [
+                {
+                  "name": "target",
+                  "text": "描画されているべき単一の UI コンポーネント"
+                },
+                {
+                  "name": "value",
+                  "text": "非 null の View Model 値（フィールドの `@ui.at` を辿って検証する）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 126,
+                "col": 3
+              },
+              "end": {
+                "line": 126,
+                "col": 68
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "implicit": false,
+            "params": [
+              {
+                "name": "target",
+                "type": {
+                  "kind": "ref",
+                  "target": "ui.Semantic"
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 126,
+                    "col": 24
+                  },
+                  "end": {
+                    "line": 126,
+                    "col": 40
+                  }
+                }
+              },
+              {
+                "name": "value",
+                "type": {
+                  "kind": "core",
+                  "name": "unknown"
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 126,
+                    "col": 42
+                  },
+                  "end": {
+                    "line": 126,
+                    "col": 56
+                  }
+                }
+              }
+            ],
+            "returns": {
+              "kind": "ref",
+              "target": "ui.Simulate"
+            },
+            "effects": [],
+            "reads": [],
+            "calls": [],
+            "carried": {
+              "reads": [],
+              "effects": [],
+              "calls": []
+            },
+            "throws": [],
+            "inferred": {
+              "effects": [],
+              "reads": []
+            },
+            "own": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            },
+            "signature": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "ui.contracts",
+        "description": {
+          "summary": "語彙 ui の、言語・フレームワークに依らない契約",
+          "body": "語彙 ui の、言語・フレームワークに依らない契約",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "classify",
+            "name": "ui.contracts.Harness",
+            "description": {
+              "summary": "描画結果テストハーネスと状態反映の契約（UI_REQ1〜UI_REQ4）。\n語彙 ui を実装するトランスパイラは、出力先の言語・フレームワークを問わず、この分類のケースが定める振る舞いを満たす。",
+              "body": "描画結果テストハーネスと状態反映の契約（UI_REQ1〜UI_REQ4）。\n語彙 ui を実装するトランスパイラは、出力先の言語・フレームワークを問わず、この分類のケースが定める振る舞いを満たす。",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/ui/spec/ui.hozo",
+              "start": {
+                "line": 134,
+                "col": 5
+              },
+              "end": {
+                "line": 165,
+                "col": 6
+              }
+            },
+            "uses": [],
+            "exported": false,
+            "subject": {
+              "kind": "type",
+              "type": {
+                "kind": "never"
+              }
+            },
+            "cases": [
+              {
+                "name": "UI_REQ1",
+                "description": {
+                  "summary": "描画シミュレーション関数（戻り値 `ui.Simulate` または `ui.Simulate?`）からは、プロダクション描画コードではなく描画結果のテストハーネスを生成する。",
+                  "body": "描画シミュレーション関数（戻り値 `ui.Simulate` または `ui.Simulate?`）からは、プロダクション描画コードではなく描画結果のテストハーネスを生成する。\n\n`ui.render` / `ui.renderWith` および非表示の `none` に従って、現在の対象状態に応じた単一コンポーネントの期待表示が実際の描画結果（DOM / ネイティブツリー等）に現れていること、および排他的な他状態の表示が現れていないこと（`none` の場合は対象領域のいずれも現れていないこと）を検証する。\nレイアウト・余白・色・フレームワーク固有の描画実装そのものは生成・制約しない（決定 UI_ADR1）。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 141,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 141,
+                    "col": 15
+                  }
+                }
+              },
+              {
+                "name": "UI_REQ2",
+                "description": {
+                  "summary": "`@ui.async(loading)` を付けた op は、実行開始前に `loading` を `Pending`、正常終了時に `Completed`、例外送出時に `Error` へ自動反映し、例外自体は捕捉せず呼び出し元へ素通りさせる。",
+                  "body": "`@ui.async(loading)` を付けた op は、実行開始前に `loading` を `Pending`、正常終了時に `Completed`、例外送出時に `Error` へ自動反映し、例外自体は捕捉せず呼び出し元へ素通りさせる。\n\nフレームワークあり環境では対象フレームワーク標準のリアクティブ非同期状態へ翻訳し、フレームワークなし環境では同等の前後ラッパーを生成する（決定 UI_ADR2）。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 148,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 148,
+                    "col": 15
+                  }
+                }
+              },
+              {
+                "name": "UI_REQ3",
+                "description": {
+                  "summary": "ユーザーアクション入口（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit` / `@ui.onInput` / `@ui.onChange`）では、`@ui.simulate(view)` が指す描画シミュレーション関数による検証と、`@ui.effectAfter(...targets)` の正常終了後実行を担保する。",
+                  "body": "ユーザーアクション入口（`@ui.onLoad` / `@ui.onClick` / `@ui.onSubmit` / `@ui.onInput` / `@ui.onChange`）では、`@ui.simulate(view)` が指す描画シミュレーション関数による検証と、`@ui.effectAfter(...targets)` の正常終了後実行を担保する。\n\n`@ui.simulate(view)` を持つ操作のテストハーネスは、操作前・非同期進行中（`@ui.async` 付与時）・操作後（正常終了および到達例外時）の各段階で `view` に従う描画結果を検証する。\n`@ui.effectAfter(...targets)` は本体が正常終了した後にのみ宣言順で実行し、本体が例外を送出した場合は実行しない（決定 UI_ADR3）。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 156,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 156,
+                    "col": 15
+                  }
+                }
+              },
+              {
+                "name": "UI_REQ4",
+                "description": {
+                  "summary": "`ui.renderWith` は View Model の `@ui.at(target)` が付いたフィールド（入れ子 `model`・配列要素を含む）を辿り、対応する `ui.Semantic` 要素へ値が反映されていることを検証する。",
+                  "body": "`ui.renderWith` は View Model の `@ui.at(target)` が付いたフィールド（入れ子 `model`・配列要素を含む）を辿り、対応する `ui.Semantic` 要素へ値が反映されていることを検証する。\n\n`@ui.at` の付いていないフィールドは画面へ出さない内部データとして検証対象外とする。\n`@ui.component` 要素の具体的な特定・観測手段（Web なら `html.Element extends ui.Semantic` と `@html.byRole` / `@html.byLabelText` 等）はプラットフォーム語彙の実装へ委ねる（決定 UI_ADR1、BROWSER_ADR10）。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/ui/spec/ui.hozo",
+                  "start": {
+                    "line": 164,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 164,
+                    "col": 15
+                  }
+                }
+              }
+            ],
+            "decidedBy": "none"
+          }
+        ]
       }
     ],
     "binds": [
@@ -23769,6 +26507,85 @@
             "end": {
               "line": 164,
               "col": 43
+            }
+          }
+        }
+      ],
+      "bound": []
+    },
+    "ui.render": {
+      "exceptions": [],
+      "effects": [],
+      "relations": [],
+      "successEffects": [],
+      "reads": [],
+      "pure": true,
+      "params": [
+        {
+          "name": "target",
+          "type": {
+            "kind": "ref",
+            "target": "ui.Semantic"
+          },
+          "decorators": [],
+          "span": {
+            "file": "hozo:plugin/ui/spec/ui.hozo",
+            "start": {
+              "line": 118,
+              "col": 20
+            },
+            "end": {
+              "line": 118,
+              "col": 36
+            }
+          }
+        }
+      ],
+      "bound": []
+    },
+    "ui.renderWith": {
+      "exceptions": [],
+      "effects": [],
+      "relations": [],
+      "successEffects": [],
+      "reads": [],
+      "pure": true,
+      "params": [
+        {
+          "name": "target",
+          "type": {
+            "kind": "ref",
+            "target": "ui.Semantic"
+          },
+          "decorators": [],
+          "span": {
+            "file": "hozo:plugin/ui/spec/ui.hozo",
+            "start": {
+              "line": 126,
+              "col": 24
+            },
+            "end": {
+              "line": 126,
+              "col": 40
+            }
+          }
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "core",
+            "name": "unknown"
+          },
+          "decorators": [],
+          "span": {
+            "file": "hozo:plugin/ui/spec/ui.hozo",
+            "start": {
+              "line": 126,
+              "col": 42
+            },
+            "end": {
+              "line": 126,
+              "col": 56
             }
           }
         }

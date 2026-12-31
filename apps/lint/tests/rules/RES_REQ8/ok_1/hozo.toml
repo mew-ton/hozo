@@ -1,7 +1,7 @@
 # プラグイン morevalid の語彙を読ませるために、そのトランスパイラを、単位に並べる（plugins/language/spec/vocab.hozo「読み込み」）
 [hozo]
 plugin_dirs = ["plugins"]
-vocabularies = ["browser", "db", "design", "fs", "http", "valid"]
+vocabularies = ["browser", "db", "design", "fs", "http", "ui", "valid"]
 
 [[emit]]
 namespace   = "a"

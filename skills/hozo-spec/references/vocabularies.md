@@ -103,19 +103,26 @@
 
 - **型**: `ui.Semantic`（`ambient scalar`）、`ui.Simulate`（`ambient scalar`）、`ui.Loading` + `ui.LoadingState`（`Pending` / `Completed` / `Error` の 3 段階）
 - **コンポーネント定義**: `@ui.component(uses?: Semantic[])`（`for ambient`）: 要件から設計する UI パーツを `export ambient` や画面ローカル `ambient` へ宣言する
-- **入口（`@entry`）**: `@ui.onLoad`, `@ui.onClick(target)`, `@ui.onSubmit(target)`
+- **入口（`@entry`）**: `@ui.onLoad`, `@ui.onClick(target)`, `@ui.onSubmit(target)`, `@ui.onInput(target)`, `@ui.onChange(target)`
 - **1 デコレータ 1 責務**:
   - `@ui.async(loading)`: 実行前後で `ui.Loading` 状態を `Pending` → `Completed` / `Error` へ反映（例外は捕捉せず素通り）
   - `@ui.effectAfter(...targets)`: 正常終了後のみ実行する効果
   - `@ui.simulate(view)`（`@repeatable`）: 操作前・進行中・操作後に検証する描画シミュレーション関数（`@ui.onLoad` に並べることでページ構成を表現）
-  - `@ui.at(target)`（`for field`）: View Model フィールドと `ui.Semantic` 要素の紐づけ
+  - `@ui.at(target)`（`for field, model`）: View Model フィールドと `ui.Semantic` 要素の紐づけ。model に付ければ、その値を映す入れ物の要素（一覧の行など）
+  - `@ui.locateIn(target)`（`for param`）: 操作の対象を、その引数の値を映した `target` の要素の中に絞る
 - **描画シミュレーション関数**: `ui.render(target)`, `ui.renderWith(target, value)`（非表示は `ui.Simulate?` の `none` で表し、読み込み中・エラー表現はプロダクト側の `@ui.component` として設計する）
-- ※ 現行パーサーでは `ambient` 値をデコレータ引数へ直接渡す `any ambient of T` が未実装のため、`@ui.component(uses: ...)` / `@ui.onClick` / `@ui.onSubmit` / `@ui.at` に `ambient` を渡すと `RES_REQ4` になる点に注意。
 
 ### `browser`（ブラウザ状態・ページ）
 
 - `@browser.localStorage`（`for state`）
 - `browser.page`: `@browser.page.path`, `@browser.page.query`, `@browser.page.route(path, from?, onInvalid?)`, `@browser.page.dialog(component)`（`throws Aborted`）, `@browser.page.fallback(error, view)`（`catches error recovers`）, `@browser.page.interaction(page, when)`
+
+### `html`（描画した要素。プラグイン `browser` が配り、語彙 `ui` も読む）
+
+- **要素の型**: `html.Element`（`ui.Semantic` を継ぐ `ambient scalar`）と、DOM のインターフェースに揃えた `html.ButtonElement`・`html.InputElement`・`html.DialogElement` など。画面の要素は `ambient` で宣言する
+- **見分け方**（`for ambient`、`@repeatable`）: `@html.byRole(role, { name?, level?, lang? })`, `@html.byLabelText(text, { exact?, lang? })`、`byPlaceholderText`・`byText`・`byAltText`・`byTitle` も同じ形。`@html.within(container)` で探す範囲を絞る。`byTestId`・`bySelector`・`byXPath` は `@deprecated`（warning `DEC_REQ30`）
+- **要素と状態**（`for state`）: `@html.valueOf(control)`（入力欄の値）、`@html.openOf(dialog)`（ダイアログが開いているか）、`@html.i18n`（画面の言語）
+- 操作の入口は `@ui.onClick` などで書く（`html` は入口を持たない）
 
 ### `fs`（ファイル境界注記・`@hint`）
 
