@@ -1,0 +1,225 @@
+// TypeScript のアドオン playwright 自身の要求。名前空間 hozo.playwright。**オーナーは、このファイル**: playwright が、業務フロー
+// （`@prd.business.flow`）から何を出すかと、仕様を拒否する決まりは、ここのケースの説明が言う。振る舞いを足すか変えるときは、先に、ここのケースを直す。
+//
+// フローを持つ名前空間を出力する単位に、`ts` と並べる（`transpilers = ["ts", "playwright"]`）。フローの op の呼び出しを、Playwright の
+// テストの中で、`@prd.by` のアクターが行う一歩に写す（決定 DESIGN_ADR36）。一歩の中身（画面やサーバーをどう操作するか）は、出さない:
+// 人が書くか、媒体ごとのドライバのプラグイン（まだ、ない）が出す。
+
+/**
+ * playwright が、出したコードについて、満たし続けること。
+ *
+ * ケースの説明の「N」は、出力する名前空間（フローを持つ名前空間）、「U」は、その単位。フロー、操作の op、`Calls`・`By`・`Export`・`Wiring`・
+ * `Home` は、契約 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`）。契約の `Run`（フローを、N の入口の口から呼ぶ）は満たさない:
+ * フローを、配線のコードとしてではなく、アクターの一歩の並びとして走らせる。
+ */
+namespace hozo.playwright {
+  /** 要求: 出すものと、仕様を拒否する決まり */
+  classify Requirement of never {
+    /**
+     * 出すもの。
+     *
+     * `<Dir(U, N)>/playwright.ts` を一つと、テストの対応表 `<Dir(U, N)>/hozo-tests.playwright.json`（PLAYWRIGHT_REQ5）。N にフローがなければ、
+     * どちらも出さない。人が書くのは、一歩の中身と、それを渡す一行のテストのファイル:
+     *
+     * ```ts
+     * // e2e/flows.spec.ts
+     * import { runFlows } from "../gen/flows/playwright.js";
+     * runFlows(usecases);
+     * ```
+     *
+     * ファイルの頭と、別の名前空間の型の引き方は、ベース ts と同じ（`plugins/ts/spec/ts.hozo` の TS_REQ2）。`@playwright/test` は `$pw` で引く。
+     * N の宣言は使わない。出す名前は `Actor`、`Actors`、`Step`、`Usecases`、`runFlows` と、`$` で始まる名前。
+     *
+     * 次のものを持つフローは、コード PLAYWRIGHT-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     *
+     * - 引数
+     * - 呼び出しの文、呼び出しを入れる `val`、名前を返す `return` のほかの文
+     * - 名前でない、呼び出しの引数
+     */
+    PLAYWRIGHT_REQ1;
+
+    /**
+     * アクター。
+     *
+     * ```ts
+     * // @e2e.example(design.Actor.Author, { email: "author@example.com", password: "init-pass" })
+     * // export model AccountParams { … }
+     * export interface Actor<P> {
+     *   readonly context: $pw.BrowserContext;
+     *   readonly page: $pw.Page;
+     *   params: P;
+     * }
+     *
+     * export interface Actors {
+     *   "design.Actor.Author": Actor<$sns.AccountParams>;
+     *   "design.Actor.OtherUser": Actor<undefined>;
+     * }
+     * ```
+     *
+     * - `Actors` のキーは、N のフローの `@prd.by` に書いたアクターの FQN。並びは、辞書順。
+     * - `P` は、そのアクターを一つ目の引数にした `@e2e.example` を付けた model。なければ `undefined`。
+     * - フローの初めに、アクターごとに、新しい `BrowserContext`（`baseURL` は、テストの設定の `baseURL`）と、その `Page` を作る。`params` の初めの
+     *   値は、`@e2e.example` のレコードを、model の定数（`plugins/ts/spec/types.hozo` の TS_REQ7）で読んだもの。
+     */
+    PLAYWRIGHT_REQ2;
+
+    /**
+     * 一歩の口。
+     *
+     * ```ts
+     * export interface Step<P> {
+     *   readonly with: Partial<P>;
+     *   readonly expect: readonly string[];
+     * }
+     *
+     * export interface Usecases {
+     *   "sns.signIn"(actor: Actors["design.Actor.Author"] | Actors["design.Actor.OtherUser"], step: Step<…>): Promise<void>;
+     *   "sns.repost"(actor: Actors["design.Actor.OtherUser"], step: Step<…>, post: $sns.PostItem): Promise<void>;
+     * }
+     * ```
+     *
+     * - キーは、N のフローが呼ぶ操作の op の FQN。並びは、辞書順。
+     * - `actor` の型は、その op の `@prd.usecase.of` のアクターのうち、`Actors` にあるものの和。`step` の `P` は、それらの `params` の型の和。
+     * - 続く引数は、op の引数（型は、ベース ts の写し方。`plugins/ts/spec/types.hozo` の TS_REQ6）。返すのは、op の戻り値の `Promise`。
+     * - `with` は、呼び出しに付けた `@e2e.with` のレコード（なければ `{}`）、`expect` は、`@e2e.expect` のケースの FQN（なければ空）。
+     *   `with` の項目でアクターの値を替えるか、`expect` を確かめるかは、一歩の中身が決める。
+     */
+    PLAYWRIGHT_REQ3;
+
+    /**
+     * フローを走らせる関数。
+     *
+     * ```ts
+     * export function runFlows(u: Usecases): void {
+     *   $pw.test.describe.serial("flows.changePasswordAndPost -> flows.verifyPersistedTimeline", () => {
+     *     let $a: Actors;
+     *     $pw.test.beforeAll(async ({ browser, baseURL }) => { $a = await $actors(browser, baseURL); });
+     *     $pw.test.afterAll(async () => { await $close($a); });
+     *     $pw.test("flows.changePasswordAndPost", async () => {
+     *       await u["sns.signIn"]($a["design.Actor.Author"], { with: {}, expect: [] });
+     *       const created = await u["sns.createPost"]($a["design.Actor.Author"], { with: {}, expect: [] });
+     *       await u["sns.repost"]($a["design.Actor.OtherUser"], { with: {}, expect: [] }, created);
+     *     });
+     *     $pw.test("flows.verifyPersistedTimeline", async () => {
+     *       await u["sns.viewTimeline"]($a["design.Actor.Author"], { with: {}, expect: ["sns.FeedState.HasPosts"] });
+     *     });
+     *   });
+     * }
+     * ```
+     *
+     * - フローの呼び出しは、書いた順に、`@prd.by` のアクターで、`Usecases` の一歩を呼ぶ。`val` は `const` に、`return` は書かない。
+     * - **鎖**: `@e2e.after(F)` を付けたフローは、F の後に、F のアクターを引き継いで走る。鎖一つを、`describe.serial` 一つにする（ラベルは、鎖の
+     *   フローの FQN を ` -> ` でつなぐ）。鎖の頭は、`@e2e.after` のないフロー。鎖が一つのフローだけなら、`describe.serial` で包まず、
+     *   `$pw.test` の中で、アクターを作って閉じる。
+     * - 鎖の並びは、頭のフローの宣言の順。
+     */
+    PLAYWRIGHT_REQ4;
+
+    /**
+     * テストの対応表。
+     *
+     * 形のオーナーは `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」。テスト一つは、`$pw.test(<FQN>, … => {` から `});` まで。
+     * `name` はフローの FQN、`lines` は、その本体。並びは、`playwright.ts` の行の順。
+     */
+    PLAYWRIGHT_REQ5;
+
+    /**
+     * フローの、操作の op の呼び出しは、`@prd.by` を持つ。
+     *
+     * `@prd.by` のない呼び出しがある仕様は、拒否する: 一歩を行うアクターが決まらない。拒否する誤りは、呼んだ先ごとに一つ。
+     */
+    PLAYWRIGHT_REQ6;
+
+    /**
+     * アクターの初めの値は、一つ。
+     *
+     * 同じアクターを一つ目の引数にした `@e2e.example` が、二つ以上の model にある仕様は、拒否する: `params` の型が決まらない。
+     */
+    PLAYWRIGHT_REQ7;
+
+    /**
+     * `@e2e.after` の先は、N のフローで、鎖は一本。
+     *
+     * `@e2e.after(F)` の F が N のフローでない仕様と、同じ F を `@e2e.after` に書いたフローが二つ以上ある仕様と、`@e2e.after` が輪になる仕様は、
+     * 拒否する: 引き継ぐアクターと、走らせる順が、一つに決まらない。
+     */
+    PLAYWRIGHT_REQ8;
+
+    /**
+     * フローは、`export` を持つ。
+     *
+     * 条件と理由は、契約 `prd.contracts.FlowTests.Export`。
+     */
+    PLAYWRIGHT_REQ9;
+
+    /**
+     * フローは、本体を持ち（配線）、`never` を返さない。
+     *
+     * 条件と理由は、契約 `prd.contracts.FlowTests.Wiring`。
+     */
+    PLAYWRIGHT_REQ10;
+
+    /**
+     * フローの配線が呼ぶのは、操作の op だけ。
+     *
+     * 条件は、契約 `prd.contracts.FlowTests.Calls`。
+     */
+    PLAYWRIGHT_REQ11;
+
+    /**
+     * フローを持つ名前空間は、操作の op を持たない。
+     *
+     * 条件と理由は、契約 `prd.contracts.FlowTests.Home`。
+     */
+    PLAYWRIGHT_REQ12;
+
+    /**
+     * `@prd.by` のアクターは、呼んだ op の `@prd.usecase.of` にある。
+     *
+     * 条件は、契約 `prd.contracts.FlowTests.By`。
+     */
+    PLAYWRIGHT_REQ13;
+  }
+
+  // ---- 仕様を拒否するときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
+
+  /** メッセージに、呼んだ先を示す。位置は、フローの op */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ6)
+  @error(Requirement.PLAYWRIGHT_REQ6)
+  exception CallWithoutActor;
+
+  /** メッセージに、アクターと、二つ目の model を示す。位置は、二つ目の model */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ7)
+  @error(Requirement.PLAYWRIGHT_REQ7)
+  exception DuplicateActorExample;
+
+  /** メッセージに、先のフローを示す。位置は、`@e2e.after` を付けたフロー */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ8)
+  @error(Requirement.PLAYWRIGHT_REQ8)
+  exception InvalidAfter;
+
+  /** 位置は、その op */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ9)
+  @error(Requirement.PLAYWRIGHT_REQ9)
+  exception FlowWithoutExport;
+
+  /** メッセージに、本体を持たないのか、`never` を返すのかを示す。位置は、その op */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ10)
+  @error(Requirement.PLAYWRIGHT_REQ10)
+  exception FlowWithoutWiring;
+
+  /** メッセージに、呼んだ先を示す。位置は、フローの op */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ11)
+  @error(Requirement.PLAYWRIGHT_REQ11)
+  exception FlowCallsNonUsecase;
+
+  /** メッセージに、その名前空間の、最初のフローを示す。位置は、`@prd.usecase.of` の付いた op */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ12)
+  @error(Requirement.PLAYWRIGHT_REQ12)
+  exception UsecaseBesideFlow;
+
+  /** メッセージに、呼んだ先と、アクターを示す。位置は、フローの op */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ13)
+  @error(Requirement.PLAYWRIGHT_REQ13)
+  exception ActorOutsideUsecase;
+}
