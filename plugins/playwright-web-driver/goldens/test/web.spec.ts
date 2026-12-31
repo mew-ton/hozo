@@ -28,5 +28,8 @@ test.afterAll(async ({ request }) => {
     "POST /repost/2 ",
     "GET /",
     "GET /item/a%20b?tab=x",
+    "GET /login",
+    "POST /login email=author%40example.com&password=special-pass",
+    "GET /",
   ]);
 });

@@ -9,5 +9,6 @@ PLAYWRIGHTWEB-INTERNAL	sns.twoEntries	まだ実装していない: 入口のデ�
 PLAYWRIGHTWEB-INTERNAL	sns.twoParams	まだ実装していない: 二つ以上の引数を持つ op sns.twoParams
 PLAYWRIGHTWEB-INTERNAL	sns.typing	まだ実装していない: op sns.typing の入口 @ui.onInput
 PLAYWRIGHTWEB-INTERNAL	sns.unmarked	まだ実装していない: op sns.unmarked の引数 n の型 sns.Note に、@ui.at(sns.go) がない
+PLAYWRIGHTWEB-INTERNAL	sns.updatesKept	まだ実装していない: op sns.updatesKept が読む、入力でない状態 sns.kept の @e2e.updateActorParams
 PLAYWRIGHTWEB-INTERNAL	sns.go	まだ実装していない: 要素 sns.go の @html.byRole の、選択肢 lang
 PLAYWRIGHTWEB-INTERNAL	sns.withParam	まだ実装していない: op sns.withParam の、model でない型の引数 n

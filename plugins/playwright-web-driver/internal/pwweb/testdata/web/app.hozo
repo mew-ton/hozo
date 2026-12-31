@@ -83,6 +83,7 @@ namespace sns {
 
   @html.valueOf(newPasswordInput)
   @e2e.param("newPassword")
+  @e2e.updateActorParams("password")
   state newPasswordField: string;
 
   read fn email(): string reads emailField;
@@ -160,5 +161,6 @@ namespace flows {
     @prd.by(design.Actor.Reader) sns.repost(post);
     val item = @prd.by(design.Actor.Author) sns.latestItem();
     @prd.by(design.Actor.Author) sns.openItem(item);
+    @prd.by(design.Actor.Author) sns.signIn();
   }
 }

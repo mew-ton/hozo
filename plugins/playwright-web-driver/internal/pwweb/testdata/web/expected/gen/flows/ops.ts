@@ -32,6 +32,7 @@ export function create($deps: Deps): Ops {
       $deps.sns.repost(post);
       const item: $sns.ItemRef = $deps.sns.latestItem();
       $deps.sns.openItem(item);
+      $deps.sns.signIn();
     },
   };
   return $ops;

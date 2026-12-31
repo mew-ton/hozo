@@ -19,6 +19,7 @@ export interface Actors {
 
 export interface Step {
   readonly expect: readonly string[];
+  update(name: string, value: string): void;
 }
 
 export interface Usecases {
@@ -68,14 +69,15 @@ export function runFlows(u: Usecases): void {
   $pw.test("flows.changePasswordAndView", async ({ browser, baseURL }) => {
     const $a = await $actors(browser, baseURL);
     try {
-      await u["sns.signIn"]($a["design.Actor.Author"], { expect: [] });
-      await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), { expect: [] });
-      await u["sns.viewTimeline"]($a["design.Actor.Reader"], { expect: ["sns.Feed.HasPosts"] });
-      await u["sns.audit"]($a["design.Actor.Author"], { expect: [] });
-      const post = await u["sns.latestPost"]($a["design.Actor.Author"], { expect: [] });
-      await u["sns.repost"]($a["design.Actor.Reader"], { expect: [] }, post);
-      const item = await u["sns.latestItem"]($a["design.Actor.Author"], { expect: [] });
-      await u["sns.openItem"]($a["design.Actor.Author"], { expect: [] }, item);
+      await u["sns.signIn"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+      await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), $step($a, "design.Actor.Author", $sns.AccountParams, []));
+      await u["sns.viewTimeline"]($a["design.Actor.Reader"], $step($a, "design.Actor.Reader", undefined, ["sns.Feed.HasPosts"]));
+      await u["sns.audit"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+      const post = await u["sns.latestPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+      await u["sns.repost"]($a["design.Actor.Reader"], $step($a, "design.Actor.Reader", undefined, []), post);
+      const item = await u["sns.latestItem"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+      await u["sns.openItem"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []), item);
+      await u["sns.signIn"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
     } finally {
       await $close($a);
     }
@@ -106,4 +108,18 @@ async function $close(a: Actors | undefined): Promise<void> {
 function $with<K extends string, P>(actor: Actor<K, P>, codec: $rt.Codec<P>, add: string): Actor<K, P> {
   const base = codec.write(actor.params);
   return { ...actor, params: $rt.json.parse(codec, base === "{}" ? add : `${base.slice(0, -1)},${add.slice(1)}`) };
+}
+
+function $step<K extends keyof Actors>(a: Actors, actor: K, codec: $rt.Codec<Actors[K]["params"]> | undefined, expect: readonly string[]): Step {
+  return {
+    expect,
+    update(name, value) {
+      if (codec === undefined) {
+        throw new Error(`${actor} has no @e2e.example params to update`);
+      }
+      const base = codec.write(a[actor].params);
+      const add = `{${JSON.stringify(name)}:${JSON.stringify(value)}}`;
+      a[actor] = { ...a[actor], params: $rt.json.parse(codec, base === "{}" ? add : `${base.slice(0, -1)},${add.slice(1)}`) };
+    },
+  };
 }
