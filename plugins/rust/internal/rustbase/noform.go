@@ -250,7 +250,7 @@ func (e *emitter) checkDeclName(d ir.Decl) {
 	}
 }
 
-// checkCallLayers は、op o の配線の本体の呼び出しに付けた decorator fn のうち、本体か継ぎ目を持つものを、RUST_REQ22 で断る。
+// checkCallLayers は、op o の配線の本体について、RUST_REQ22 の、呼び出しに付けた、本体か継ぎ目を持つ decorator fn を断る。
 func (e *emitter) checkCallLayers(o *ir.Op) {
 	eachCall(o.Body, func(c *ir.Call) {
 		for _, app := range c.Decorators {

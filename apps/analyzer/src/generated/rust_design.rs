@@ -2892,8 +2892,8 @@ pub trait Requirements {
     /// - `decorator fn` の、包む相手を受ける引数は、見えている名前でないので、参照にならない。
     /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req111(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req112 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ112: 呼び出しの層は、`Call` の `decorators` の適用のうち、運ぶ宣言（`Requirement.ANALYZER_REQ63`）が、`decorator fn`（`targets` が
-    /// `op` だけの宣言）のもの。書いた順。呼び出しの、例外と効果、その状態（`Requirement.ANALYZER_REQ73`）、読む state は、相手
+    /// analyzer_req112 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ112: 呼び出しの層は、`Call` の `decorators` の適用のうち、運ぶ宣言（`Requirement.ANALYZER_REQ63`）が、`decorator fn`
+    /// （`Decorator.fn` が真）のもの。書いた順。呼び出しの、例外と効果、その状態（`Requirement.ANALYZER_REQ73`）、読む state は、相手
     /// （`callee`）のものから始めて、層を、最後に書いたものから、前へ、一つずつ当てて決まる（`language.contracts.Base.DecoratorOrder`）。
     /// 層の中の相手は、呼び出しを書いた op の名前空間から見る。
     ///

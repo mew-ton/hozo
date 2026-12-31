@@ -72,11 +72,11 @@ impl<'a> Signing<'a> {
         seen: (&str, bool, bool),
         (own, inside): (&Outcome, &[String]),
     ) -> Outcome {
-        let (space, outside, cyclic) = seen;
+        let (space, outside, unwalked) = seen;
         let mut found = own.clone();
         match &carrier.body {
             Some(body) => {
-                if !cyclic {
+                if !unwalked {
                     found = self.body_outcome(&body.statements, (space, inside), own);
                 }
                 for clause in &carrier.throws {

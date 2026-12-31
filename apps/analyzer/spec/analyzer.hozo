@@ -3142,8 +3142,8 @@ namespace hozo.analyzer {
     ANALYZER_REQ111;
 
     /**
-     * 呼び出しの層は、`Call` の `decorators` の適用のうち、運ぶ宣言（`Requirement.ANALYZER_REQ63`）が、`decorator fn`（`targets` が
-     * `op` だけの宣言）のもの。書いた順。呼び出しの、例外と効果、その状態（`Requirement.ANALYZER_REQ73`）、読む state は、相手
+     * 呼び出しの層は、`Call` の `decorators` の適用のうち、運ぶ宣言（`Requirement.ANALYZER_REQ63`）が、`decorator fn`
+     * （`Decorator.fn` が真）のもの。書いた順。呼び出しの、例外と効果、その状態（`Requirement.ANALYZER_REQ73`）、読む state は、相手
      * （`callee`）のものから始めて、層を、最後に書いたものから、前へ、一つずつ当てて決まる（`language.contracts.Base.DecoratorOrder`）。
      * 層の中の相手は、呼び出しを書いた op の名前空間から見る。
      *

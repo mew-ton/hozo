@@ -5,8 +5,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/ts/tslang"
 )
 
-// checkCallLayers は、単位の対象の配線と、op を包むデコレータの本体の呼び出しに付けた decorator fn のうち、本体か継ぎ目を持つものを
-// 断る（TS_REQ1）。
+// checkCallLayers は、TS_REQ1 の、呼び出しに付けた、本体か継ぎ目を持つ decorator fn を断る。
 func (e *emitter) checkCallLayers() {
 	bodied := map[string]bool{}
 	for _, d := range e.ns.Decls {
