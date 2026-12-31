@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
@@ -43,8 +44,16 @@ func (g *generator) render(steps []step) string {
 		if s.url != "" {
 			b.WriteString("    await $goto(actor.page, " + s.url + ");\n")
 		}
+		var updates []string
 		for _, in := range s.inputs {
-			b.WriteString("    await $set(" + element(in.element) + ", $param(actor.params, " + jsString(in.param) + "));\n")
+			value := "$param(actor.params, " + jsString(in.param) + ")"
+			if in.update != "" {
+				v := "$v" + strconv.Itoa(len(updates))
+				b.WriteString("    const " + v + " = " + value + ";\n")
+				updates = append(updates, "    step.update("+jsString(in.update)+", "+v+");\n")
+				value = v
+			}
+			b.WriteString("    await $set(" + element(in.element) + ", " + value + ");\n")
 		}
 		if s.scope != "" {
 			b.WriteString("    const $in = " + s.scope + ";\n")
@@ -69,6 +78,7 @@ func (g *generator) render(steps []step) string {
 			}
 			b.WriteString("    });\n")
 		}
+		b.WriteString(strings.Join(updates, ""))
 		b.WriteString("  },\n")
 	}
 	b.WriteString("} satisfies Partial<Usecases>;\n")

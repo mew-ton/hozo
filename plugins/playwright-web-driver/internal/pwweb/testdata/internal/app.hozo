@@ -49,6 +49,15 @@ namespace sns {
   @prd.usecase.of(design.Actor.Author)
   export fn note(): Note;
 
+  @e2e.updateActorParams("x")
+  state kept: string;
+
+  read fn keptValue(): string reads kept;
+
+  @prd.usecase.of(design.Actor.Author)
+  @ui.onClick(ok)
+  export fn updatesKept(): calls keptValue;
+
   state mode: string;
 
   classify Shown of mode {
@@ -121,6 +130,7 @@ namespace flows {
     @prd.by(design.Actor.Author) sns.optionalField(n);
     @prd.by(design.Actor.Author) sns.unmarked(n);
     @prd.by(design.Actor.Author) sns.named(n);
+    @prd.by(design.Actor.Author) sns.updatesKept();
     @prd.by(design.Actor.Author) sns.twoParams(n, n);
     @prd.by(design.Actor.Author) @e2e.expect(sns.Shown.On) sns.checkWith();
     @prd.by(design.Actor.Author) @e2e.expect(sns.Shown.On) sns.checkTwice();

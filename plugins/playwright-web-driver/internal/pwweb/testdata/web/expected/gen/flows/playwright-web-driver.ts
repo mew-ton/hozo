@@ -7,8 +7,10 @@ export const webUsecases = {
   async "sns.changePassword"(actor, step) {
     $expectNone(step);
     await $goto(actor.page, "/settings");
-    await $set($els["sns.newPasswordInput"](actor.page), $param(actor.params, "newPassword"));
+    const $v0 = $param(actor.params, "newPassword");
+    await $set($els["sns.newPasswordInput"](actor.page), $v0);
     await $els["sns.saveButton"](actor.page).click();
+    step.update("password", $v0);
   },
   async "sns.openItem"(actor, step, ref) {
     $expectNone(step);

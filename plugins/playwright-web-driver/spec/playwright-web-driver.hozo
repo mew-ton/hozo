@@ -47,6 +47,7 @@ namespace hozo.playwrightweb {
      *   名前が `actor` か `step` の引数
      * - 引数の model の、URL か要素に映すフィールド（`@browser.path`、`@browser.query`、`@ui.at`）の、`string`・`int`・`boolean` でない型
      *   （省略できる型を受けるのは、`@browser.query` のフィールドだけ）
+     * - 読む状態のうち、入力（`@html.valueOf` と `@e2e.param`）でないものの `@e2e.updateActorParams`
      * - `@browser.onOpen` のページの、`@browser.page` がないことと、パターンの `:名前` に、同じ名前の `@browser.path` のフィールドがないこと
      */
     PLAYWRIGHTWEB_REQ1;
@@ -69,6 +70,9 @@ namespace hozo.playwrightweb {
      *    入口の要素は、`$in` の中で探す。F と入口の要素の Locator は、`@html.within` を C までたどったところから組む（PLAYWRIGHTWEB_REQ6）。
      * 5. 入口: `@ui.onClick(E)` は `<E>.click()`、`@ui.onSubmit(E)` は `$submit(<E>)`（フォームか、要素を含むフォームを送る。送って
      *    ページが移るなら、読み込みを待つ）、`@ui.onLoad` と `@browser.onOpen` は、何もしない。
+     *
+     * 6. 値の引き継ぎ: 入力の状態のうち `@e2e.updateActorParams(to)` も持つものは、入れた値を `const $v<番号> = $param(…)` に置き、一歩の
+     *    最後（確かめの後）に `step.update(to, $v<番号>)` で、アクターの値の項目を替える（番号は、入力の並びで 0 から）。
      *
      * `$param` は、アクターの値の項目を文字列にする。項目がなければ投げる。
      */

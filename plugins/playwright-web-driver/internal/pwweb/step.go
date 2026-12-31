@@ -46,6 +46,9 @@ func (g *generator) step(op *ir.Op) (step, bool) {
 	}
 	for _, st := range slices.Sorted(slices.Values(op.Inferred.Reads)) {
 		in, ok := g.input(st)
+		if !ok && in.update != "" {
+			g.errorf(codeInternal, op.Name, "まだ実装していない: op %s が読む、入力でない状態 %s の @%s", op.Name, st, e2eUpdate)
+		}
 		if ok && g.locator(in.element, nil) != "" {
 			s.inputs = append(s.inputs, in)
 			s.els = append(s.els, in.element)
@@ -277,6 +280,9 @@ func (g *generator) input(fqn string) (input, bool) {
 	}
 	for _, a := range applications(st.Decorators, e2eParam) {
 		in.param, _ = stringArg(a, "name")
+	}
+	for _, a := range applications(st.Decorators, e2eUpdate) {
+		in.update, _ = stringArg(a, "name")
 	}
 	return in, in.element != "" && in.param != ""
 }

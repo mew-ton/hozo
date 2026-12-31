@@ -35,6 +35,7 @@ const (
 	browserPath  = "browser.path"
 	browserQuery = "browser.query"
 	e2eExpect    = "e2e.expect"
+	e2eUpdate    = "e2e.updateActorParams"
 	uiSimulate   = "ui.simulate"
 	uiRender     = "ui.render"
 	uiRenderWith = "ui.renderWith"
@@ -75,6 +76,7 @@ type check struct {
 type input struct {
 	element string
 	param   string
+	update  string // @e2e.updateActorParams の項目。なければ空
 }
 
 type generator struct {

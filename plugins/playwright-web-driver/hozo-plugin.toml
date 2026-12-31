@@ -12,5 +12,6 @@ interprets = [
   "browser.onOpen", "browser.at", "browser.page",
   "html.byRole", "html.byLabelText", "html.byPlaceholderText", "html.byText", "html.byAltText", "html.byTitle",
   "html.byTestId", "html.bySelector", "html.byXPath", "html.within", "html.valueOf",
-  "e2e.param",
+  "e2e.param", "e2e.updateActorParams", "e2e.expect",
+  "ui.simulate", "ui.locateIn", "ui.at", "browser.path", "browser.query",
 ]

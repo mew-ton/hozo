@@ -1,4 +1,4 @@
-// 期待出力 testdata/flows の runFlows に、呼ばれた一歩を記録する Usecases を渡し、呼ぶ順、アクター、params、expect を確かめる。
+// 期待出力 testdata/flows の runFlows に、呼ばれた一歩を記録する Usecases を渡し、呼ぶ順、アクター、params、expect と、update が後の一歩に効くことを確かめる。
 import { expect, test } from "@playwright/test";
 import { runFlows, type Usecases } from "../gen/flows/playwright.js";
 
@@ -8,8 +8,9 @@ const record = (line: string): void => {
 };
 
 const usecases: Usecases = {
-  async "sns.changePassword"(a) {
+  async "sns.changePassword"(a, s) {
     record(`changePassword ${a.actor} ${a.params.newPassword ?? ""} ${a.params.password}`);
+    s.update("password", a.params.newPassword ?? "");
   },
   async "sns.createPost"(a) {
     record(`createPost ${a.actor}`);
@@ -22,7 +23,7 @@ const usecases: Usecases = {
     record(`signIn ${a.actor} ${JSON.stringify(a.params)}`);
   },
   async "sns.viewTimeline"(a, s) {
-    record(`viewTimeline ${a.actor} ${s.expect.join(",")}`);
+    record(`viewTimeline ${a.actor} ${s.expect.join(",")} ${"password" in a.params ? a.params.password : ""}`);
   },
 };
 
@@ -34,9 +35,9 @@ test.afterAll(() => {
     "changePassword design.Actor.Author special-pass init-pass",
     "createPost design.Actor.Author",
     'signIn design.Actor.OtherUser {"nickname":"other"}',
-    "viewTimeline design.Actor.OtherUser sns.FeedState.HasPosts",
+    "viewTimeline design.Actor.OtherUser sns.FeedState.HasPosts ",
     "repost design.Actor.OtherUser hi",
-    "viewTimeline design.Actor.Author sns.FeedState.HasPosts",
+    "viewTimeline design.Actor.Author sns.FeedState.HasPosts special-pass",
     "signIn design.Actor.Guest {}",
   ]);
 });

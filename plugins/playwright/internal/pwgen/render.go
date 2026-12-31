@@ -32,6 +32,22 @@ async function $close(a: Actors | undefined): Promise<void> {
 }
 `
 
+const stepHelper = `
+function $step<K extends keyof Actors>(a: Actors, actor: K, codec: $rt.Codec<Actors[K]["params"]> | undefined, expect: readonly string[]): Step {
+  return {
+    expect,
+    update(name, value) {
+      if (codec === undefined) {
+        throw new Error(` + "`${actor} has no @e2e.example params to update`" + `);
+      }
+      const base = codec.write(a[actor].params);
+      const add = ` + "`{${JSON.stringify(name)}:${JSON.stringify(value)}}`" + `;
+      a[actor] = { ...a[actor], params: $rt.json.parse(codec, base === "{}" ? add : ` + "`${base.slice(0, -1)},${add.slice(1)}`" + `) };
+    },
+  };
+}
+`
+
 const withHelper = `
 function $with<K extends string, P>(actor: Actor<K, P>, codec: $rt.Codec<P>, add: string): Actor<K, P> {
   const base = codec.write(actor.params);
@@ -63,9 +79,7 @@ func (g *generator) render(pl *plan, chains [][]*ir.Op) (string, []plugin.Requir
 		}
 	}
 	slices.Sort(models)
-	if len(models) > 0 {
-		b.WriteString("import * as $rt from \"@hozo/runtime\";\n")
-	}
+	b.WriteString("import * as $rt from \"@hozo/runtime\";\n")
 	if len(pl.usecases) > 0 {
 		b.WriteString("import type * as $ops from \"./ops.js\";\n")
 	}
@@ -85,7 +99,7 @@ func (g *generator) render(pl *plan, chains [][]*ir.Op) (string, []plugin.Requir
 		}
 		fmt.Fprintf(&b, "  %s: Actor<%s, %s>;\n", tslang.String(a), tslang.String(a), p)
 	}
-	b.WriteString("}\n\nexport interface Step {\n  readonly expect: readonly string[];\n}\n\nexport interface Usecases {\n")
+	b.WriteString("}\n\nexport interface Step {\n  readonly expect: readonly string[];\n  update(name: string, value: string): void;\n}\n\nexport interface Usecases {\n")
 	names := make([]string, 0, len(pl.usecases))
 	for n := range pl.usecases {
 		names = append(names, n)
@@ -126,6 +140,7 @@ func (g *generator) render(pl *plan, chains [][]*ir.Op) (string, []plugin.Requir
 	if len(models) > 0 {
 		b.WriteString(withHelper)
 	}
+	b.WriteString(stepHelper)
 	content := b.String()
 	file := path.Join(g.view.Config.Dir, FileName)
 	for i := range tests {
@@ -180,7 +195,11 @@ func (g *generator) renderSteps(b *bytes.Buffer, steps []step, indent string) {
 		for i, e := range s.expect {
 			expect[i] = tslang.String(e)
 		}
-		fmt.Fprintf(b, "await u[%s](%s, { expect: [%s] }", tslang.String(s.callee), actor, strings.Join(expect, ", "))
+		codec := g.codec(s.actor)
+		if codec == "" {
+			codec = "undefined"
+		}
+		fmt.Fprintf(b, "await u[%s](%s, $step($a, %s, %s, [%s])", tslang.String(s.callee), actor, tslang.String(s.actor), codec, strings.Join(expect, ", "))
 		for _, a := range s.args {
 			b.WriteString(", " + a)
 		}

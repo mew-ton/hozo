@@ -73,6 +73,7 @@ namespace hozo.playwright {
      * ```ts
      * export interface Step {
      *   readonly expect: readonly string[];
+     *   update(name: string, value: string): void;
      * }
      *
      * export interface Usecases {
@@ -94,6 +95,9 @@ namespace hozo.playwright {
      * - 続く引数と戻り値は、N の `ops.ts` の、op の名前空間の口（`plugins/ts/spec/ops.hozo` の TS_REQ12「別の名前空間の op」）の、同じメソッドのもの。
      *   戻り値は、同期の op でも `Promise` にする（一歩は、いつも非同期）。
      * - `expect` は、呼び出しに付けた `@e2e.expect` のケースの FQN（書いた順。なければ空）。確かめるかは、一歩の中身が決める。
+     * - `update` は、アクターの `params` の項目 `name` を、文字列 `value` を JSON の文字列にした値に替える（`@e2e.updateActorParams`。替えた値を、
+     *   アクターの `@e2e.example` の model の定数で読み直す）。替えるのは、`@e2e.with` で替えたものでなく、元のアクター: 後の一歩に効く。
+     *   `@e2e.example` のないアクターでは、投げる。
      */
     PLAYWRIGHT_REQ3;
 
@@ -111,18 +115,18 @@ namespace hozo.playwright {
      *       await $close($a);
      *     });
      *     $pw.test("flows.changePasswordAndPost", async () => {
-     *       await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), { expect: [] });
-     *       const created = await u["sns.createPost"]($a["design.Actor.Author"], { expect: [] });
-     *       await u["sns.repost"]($a["design.Actor.OtherUser"], { expect: [] }, created);
+     *       await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), $step($a, "design.Actor.Author", $sns.AccountParams, []));
+     *       const created = await u["sns.createPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+     *       await u["sns.repost"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []), created);
      *     });
      *     $pw.test("flows.verifyTimeline", async () => {
-     *       await u["sns.viewTimeline"]($a["design.Actor.Author"], { expect: ["sns.FeedState.HasPosts"] });
+     *       await u["sns.viewTimeline"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, ["sns.FeedState.HasPosts"]));
      *     });
      *   });
      *   $pw.test("flows.signInAlone", async ({ browser, baseURL }) => {
      *     const $a = await $actors(browser, baseURL);
      *     try {
-     *       await u["sns.signIn"]($a["design.Actor.OtherUser"], { expect: [] });
+     *       await u["sns.signIn"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []));
      *     } finally {
      *       await $close($a);
      *     }
@@ -137,7 +141,8 @@ namespace hozo.playwright {
      *   フローの FQN を ` -> ` でつなぐ）。鎖の頭は、`@e2e.after` のないフロー。鎖が一つのフローだけなら、`describe.serial` で包まず、
      *   `$pw.test` の中で、アクターを作って閉じる。
      * - 鎖の並びは、頭のフローの宣言の順。
-     * - 補う関数（`$actors`、`$actor`、`$close`、`$with`）は、`runFlows` の後ろに、この順で置く。`$close` は、アクターを作れなかったとき（`undefined`）は何もしない。
+     * - 一歩の `step` は `$step(<アクターたち>, <アクター>, <@e2e.example の model の定数か undefined>, <expect>)`。
+     * - 補う関数（`$actors`、`$actor`、`$close`、`$with`、`$step`）は、`runFlows` の後ろに、この順で置く。`$close` は、アクターを作れなかったとき（`undefined`）は何もしない。
      */
     PLAYWRIGHT_REQ4;
 
