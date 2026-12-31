@@ -1,38 +1,82 @@
-// 語彙 browser（決定 REPO_ADR118、LANG_ADR57）。**オーナーは、このファイル**: 語彙のプラグイン browser が、マニフェストの vocabulary で配る
-// （読み込みの規則は plugins/language/spec/vocab.hozo「読み込み」）。名前空間は browser と、その下の browser.page。
+// 語彙 browser（ブラウザの場所と保存。決定 BROWSER_ADR5、LANG_ADR57）。**オーナーは、このファイル**: 語彙のプラグイン browser が、
+// マニフェストの vocabulary で配る（読み込みの規則は plugins/language/spec/vocab.hozo「読み込み」）。描画した要素は、語彙 html（同じプラグイン）。
 // 語彙を実装するプラグインは、まだ、ない（plugins/language/spec/vocab.hozo「語彙の意味の実装」）。
 //
-// ## 出典
-//
-// - §4.2。出典は、グローバルの `localStorage` と、名前空間 `page`。`browser` の下に動かした（決定 LANG_ADR57、BROWSER_ADR5）
+// - **ページは、場所の分類のケース**: 利用者が、場所の状態（`@browser.location state location: browser.Location;`）と、その分類
+//   `classify Page of location { … }` を宣言し、ケースに `@browser.page(pattern)` を付ける。パターンは重ならない。`@browser.page` のない
+//   ケース（一つまで）は、どのパターンにも合わない URL（決定 BROWSER_ADR5）。遷移は、場所の状態への効果。
+//   状態は、宣言した名前空間でしか分類も書き込みもできない（CLS_REQ3、RES_REQ5）ので、場所の状態は、語彙ではなく利用者が宣言する。
+// - **履歴に積むか置き換えるか**は、設計で扱わず、トランスパイラがルーターの慣習に従う（決定 BROWSER_ADR5）。
 
-/** ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page） */
+/** ブラウザの語彙: 場所（URL）、保存、ページ、ページの入口 */
 namespace browser {
-  /** この状態をブラウザの localStorage が持つ */
+  /** URL のクエリ。名前から、値の並びを引く */
+  export model Query { [name: string]: string[]; }
+
+  /** 場所。URL のオリジンより後ろ */
+  export model Location {
+    /** パス（"/product" など） */
+    path: string;
+    query: Query;
+  }
+
+  /** この状態は、今の場所。ブラウザが持ち、書けば、そこへ移る。型は Location。単位に一つ */
+  decorator location for state;
+
+  /** このページのオリジン（"https://example.com" など） */
+  export ambient origin: string;
+
+  /** この状態を、ブラウザの localStorage が持つ */
   decorator localStorage for state;
 
-  /** ページの語彙: URL から決まる状態、ルート、ダイアログ、操作 */
-  namespace page {
-    /** ダイアログが閉じられた */
-    exception Aborted;
+  /** この状態を、ブラウザの sessionStorage が持つ */
+  decorator sessionStorage for state;
 
-    /** ルートの位置（path と params） */
-    scalar Route extends string;
+  /** この状態を、ブラウザの Cookie が持つ */
+  decorator cookie for state;
 
-    /** URL のクエリ。名前から、値の並びを引く */
-    model Query { [name: string]: string[]; }
+  /**
+   * このケースは、パスが pattern に合うページ。
+   *
+   * @param pattern パスのパターン。`:名前` は、そこの一段を名前で受ける（"/product/:sku"）
+   */
+  decorator page(pattern: string) for case;
 
-    decorator path for state;
-    decorator query for state;
-    @entry
-    decorator fn route(path: string, from: any state?, onInvalid: any effect?);
-    /**
-     * ダイアログで入力を待つ。component はコンポーネントの実装の名前（例: "YamadaWarrantyModal"）。
-     * どの実装を指すかは展開器が解決する（表層は責務外）。
-     */
-    decorator fn dialog(component: string): throws Aborted;
-    /** error を受けて、ページの VM の代わりに view のアームを描画する（URL は変わらない。view の型の規則は §11.2） */
-    decorator fn fallback(error: any exception, view: any model): catches error recovers;
-    decorator fn interaction(page: any op, when: any variant);
-  }
+  /** このフィールドは、ページのパターンの、同じ名前の `:名前` の値 */
+  decorator path for field;
+
+  /** このフィールドは、URL のクエリの、同じ名前の値。`?` でないフィールドのクエリがない URL は、そのページに合わない（決定 BROWSER_ADR5） */
+  decorator query for field;
+
+  /**
+   * ページを開いたときの入口（アプリの中の遷移、直打ち、再読み込み、戻る・進む）。op の引数は、フィールドに `@browser.path` か
+   * `@browser.query` を付けた model 一つか、なし。URL から引数を埋められないなら、その URL は、そのページに合わない。
+   *
+   * @param page ページ
+   */
+  @entry
+  decorator fn onOpen(page: any case);
+
+  /**
+   * ページを離れる前の入口。確かめ方と止め方は、設計で扱わない。
+   *
+   * @param page ページ
+   */
+  @entry
+  decorator fn onBeforeLeave(page: any case);
+
+  /**
+   * この操作の入口があるページかレイアウト。付けなければ、どのページでも。
+   *
+   * @param places ページか、レイアウトのケース
+   */
+  decorator fn at(...places: any case);
+
+  /**
+   * このレイアウトのケースは、pages を囲む。pages を書かなければ、ほかのレイアウトが囲まないページを囲む。
+   * レイアウトは、利用者が `classify Layout of never` で宣言する。
+   *
+   * @param pages 囲むページ
+   */
+  decorator layout(...pages: any case) for case of never;
 }

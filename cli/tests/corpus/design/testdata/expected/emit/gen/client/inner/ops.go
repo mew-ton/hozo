@@ -34,21 +34,21 @@ type Ops interface {
 
 	// OnAddToCart は op client.onAddToCart。
 	//
-	// Throws: http.ServerError, http.NetworkError, browser.page.Aborted
+	// Throws: http.ServerError, http.NetworkError, client.DialogClosed
 	// Reads: client.token
 	// Effects: server.addCartLine, server.attachWarrantyToLine, client.transitionToPayment
 	OnAddToCart(ctx context.Context, item server.Item) error
 
 	// ChooseYamadaWarranty は op client.chooseYamadaWarranty。
 	//
-	// Throws: browser.page.Aborted, http.ServerError, http.NetworkError
+	// Throws: client.DialogClosed, http.ServerError, http.NetworkError
 	// Reads: client.token
 	// Effects: server.attachWarrantyToLine
 	ChooseYamadaWarranty(ctx context.Context, item server.Item, line server.CartLine) (server.WarrantyLine, error)
 
 	// AskYamadaWarranty は op client.askYamadaWarranty。
 	//
-	// Throws: browser.page.Aborted
+	// Throws: client.DialogClosed
 	AskYamadaWarranty(ctx context.Context, item server.Item) (server.PlanId, error)
 
 	// ChooseStandardWarranty はメーカー保証の明細を作る
@@ -56,12 +56,12 @@ type Ops interface {
 
 	// ChooseWarrantyPlan は保証プランを選ぶ。保証が付かない商品なら none
 	//
-	// Throws: browser.page.Aborted
+	// Throws: client.DialogClosed
 	ChooseWarrantyPlan(ctx context.Context, item server.Item) (*server.PlanId, error)
 
 	// AskWarrantyPlan は op client.askWarrantyPlan。
 	//
-	// Throws: browser.page.Aborted
+	// Throws: client.DialogClosed
 	AskWarrantyPlan(ctx context.Context, item server.Item) (server.PlanId, error)
 
 	// FetchMe は op client.fetchMe。
@@ -109,7 +109,7 @@ type Ops interface {
 type Leaves interface {
 	// AskYamadaWarranty は op client.askYamadaWarranty。
 	//
-	// Throws: browser.page.Aborted
+	// Throws: client.DialogClosed
 	AskYamadaWarranty(ctx context.Context, item server.Item) (server.PlanId, error)
 
 	// ChooseStandardWarranty はメーカー保証の明細を作る
@@ -117,7 +117,7 @@ type Leaves interface {
 
 	// AskWarrantyPlan は op client.askWarrantyPlan。
 	//
-	// Throws: browser.page.Aborted
+	// Throws: client.DialogClosed
 	AskWarrantyPlan(ctx context.Context, item server.Item) (server.PlanId, error)
 
 	// OrderPageVm は op client.orderPageVm。
@@ -169,16 +169,16 @@ type ServerOps interface {
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）、別の名前空間（名前の辞書順）。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves, token TokenState, query QueryState, location LocationState, warrantyAvailable WarrantyAvailableCases, warrantyKind WarrantyKindCases, server ServerOps) Ops {
-	return &ops{leaves: leaves, token: token, query: query, location: location, warrantyAvailable: warrantyAvailable, warrantyKind: warrantyKind, server: server}
+func New(leaves Leaves, token TokenState, location LocationState, page PageState, warrantyAvailable WarrantyAvailableCases, warrantyKind WarrantyKindCases, server ServerOps) Ops {
+	return &ops{leaves: leaves, token: token, location: location, page: page, warrantyAvailable: warrantyAvailable, warrantyKind: warrantyKind, server: server}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
 type ops struct {
 	leaves            Leaves
 	token             TokenState
-	query             QueryState
 	location          LocationState
+	page              PageState
 	warrantyAvailable WarrantyAvailableCases
 	warrantyKind      WarrantyKindCases
 	server            ServerOps

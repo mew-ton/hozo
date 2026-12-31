@@ -10,6 +10,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
+// DialogClosed: ダイアログが閉じられた
+type DialogClosed struct{}
+
+func (DialogClosed) Error() string         { return "client.DialogClosed" }
+func (DialogClosed) HozoException() string { return "client.DialogClosed" }
+
+var _ runtime.Exception = DialogClosed{}
+
 // EffectTransitionToLogin はログイン画面へ遷移する
 const EffectTransitionToLogin runtime.Effect = "client.transitionToLogin"
 

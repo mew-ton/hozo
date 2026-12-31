@@ -74,8 +74,17 @@ namespace shopApi {
 }
 
 namespace storefront {
-  @browser.page.path
-  state location: single<browser.page.Route>;
+  @browser.location
+  state location: single<browser.Location>;
+
+  /** ページ */
+  classify Page of location {
+    @browser.page("/checkout") Checkout;
+  }
+
+  /** 注文を確定するボタン */
+  @ui.component
+  ambient placeOrderButton: ui.Semantic;
 
   state problem: nullable<Problem>;
 
@@ -96,11 +105,12 @@ namespace storefront {
     Ready: { problem: Problem?; };
   }
 
-  @browser.page.route("/checkout")
+  @browser.onOpen(Page.Checkout)
   fn openCheckout(): CheckoutPage;
 
   /** 客が注文を確定する（Step 2 時点では coupon.CouponExpired が未対処のまま残る） */
-  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Ready)
+  @browser.at(Page.Checkout)
+  @ui.onClick(placeOrderButton)
   @recover(ordering.OutOfStock, saySoldOut)
   @recover(http.NetworkError | http.ServerError, sayTryLater)
   export fn onPlaceOrder(checkout: ordering.Checkout) {

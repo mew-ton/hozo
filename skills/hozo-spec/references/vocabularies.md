@@ -112,10 +112,13 @@
   - `@ui.locateIn(target)`（`for param`）: 操作の対象を、その引数の値を映した `target` の要素の中に絞る
 - **描画シミュレーション関数**: `ui.render(target)`, `ui.renderWith(target, value)`（非表示は `ui.Simulate?` の `none` で表し、読み込み中・エラー表現はプロダクト側の `@ui.component` として設計する）
 
-### `browser`（ブラウザ状態・ページ）
+### `browser`（ブラウザの場所・保存・ページ）
 
-- `@browser.localStorage`（`for state`）
-- `browser.page`: `@browser.page.path`, `@browser.page.query`, `@browser.page.route(path, from?, onInvalid?)`, `@browser.page.dialog(component)`（`throws Aborted`）, `@browser.page.fallback(error, view)`（`catches error recovers`）, `@browser.page.interaction(page, when)`
+- **保存**（`for state`）: `@browser.localStorage`, `@browser.sessionStorage`, `@browser.cookie`
+- **場所とページ**: 場所の状態は利用者が宣言する（`@browser.location state location: single<browser.Location>;`）。ページはその分類のケースに `@browser.page(pattern)` を付ける（`classify Page of location { @browser.page("/product/:sku") Product; NotFound; }`。`@browser.page` のないケースは、どのパターンにも合わない URL）。遷移は場所の状態への効果
+- **入口**: `@browser.onOpen(page)`（引数は、フィールドに `@browser.path` / `@browser.query` を付けた model 一つか、なし）、`@browser.onBeforeLeave(page)`
+- **ページの所属**: 操作の入口に `@browser.at(...places)`（ページかレイアウトのケース）。レイアウトは `classify Layout of never` のケースに `@browser.layout(...pages)`（pages なしは、ほかのレイアウトが囲まないページ）
+- `browser.origin`（`ambient`）、型 `browser.Location`・`browser.Query`
 
 ### `html`（描画した要素。プラグイン `browser` が配り、語彙 `ui` も読む）
 

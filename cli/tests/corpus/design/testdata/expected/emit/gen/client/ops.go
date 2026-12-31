@@ -17,6 +17,6 @@ type ServerOps = inner.ServerOps
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）、別の名前空間（名前の辞書順）。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves, token TokenState, query QueryState, location LocationState, warrantyAvailable WarrantyAvailableCases, warrantyKind WarrantyKindCases, server ServerOps) Ops {
-	return inner.New(leaves, token, query, location, warrantyAvailable, warrantyKind, server)
+func New(leaves Leaves, token TokenState, location LocationState, page PageState, warrantyAvailable WarrantyAvailableCases, warrantyKind WarrantyKindCases, server ServerOps) Ops {
+	return inner.New(leaves, token, location, page, warrantyAvailable, warrantyKind, server)
 }

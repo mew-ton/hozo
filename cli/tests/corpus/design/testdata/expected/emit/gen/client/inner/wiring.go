@@ -59,7 +59,7 @@ func (o *ops) GoPayment(ctx context.Context, line server.CartLine, warranty *ser
 
 // OnAddToCart は op client.onAddToCart。
 //
-// Throws: http.ServerError, http.NetworkError, browser.page.Aborted
+// Throws: http.ServerError, http.NetworkError, client.DialogClosed
 // Reads: client.token
 // Effects: server.addCartLine, server.attachWarrantyToLine, client.transitionToPayment
 func (o *ops) OnAddToCart(ctx context.Context, item server.Item) error {
@@ -100,7 +100,7 @@ func (o *ops) OnAddToCart(ctx context.Context, item server.Item) error {
 
 // ChooseYamadaWarranty は op client.chooseYamadaWarranty。
 //
-// Throws: browser.page.Aborted, http.ServerError, http.NetworkError
+// Throws: client.DialogClosed, http.ServerError, http.NetworkError
 // Reads: client.token
 // Effects: server.attachWarrantyToLine
 func (o *ops) ChooseYamadaWarranty(ctx context.Context, item server.Item, line server.CartLine) (server.WarrantyLine, error) {
@@ -117,7 +117,7 @@ func (o *ops) ChooseYamadaWarranty(ctx context.Context, item server.Item, line s
 
 // ChooseWarrantyPlan は保証プランを選ぶ。保証が付かない商品なら none
 //
-// Throws: browser.page.Aborted
+// Throws: client.DialogClosed
 func (o *ops) ChooseWarrantyPlan(ctx context.Context, item server.Item) (*server.PlanId, error) {
 	// match (item by client.WarrantyAvailable)
 	var plan *server.PlanId

@@ -51,8 +51,17 @@ namespace storefront {
 
   state problem: nullable<Problem>;
 
-  @browser.page.path
-  state location: single<browser.page.Route>;
+  @browser.location
+  state location: single<browser.Location>;
+
+  /** ページ */
+  classify Page of location {
+    @browser.page("/checkout") Checkout;
+  }
+
+  /** 注文を確定するボタン */
+  @ui.component
+  ambient placeOrderButton: ui.Semantic;
 
   export model Problem {
     reason: string;
@@ -76,7 +85,15 @@ namespace storefront {
   model Unavailable {}
 
   /** 対処方針：通信障害・サーバー障害時は注文確認ページの代わりに一時利用不可画面を表示する */
-  decorator unavailableOnFailure = browser.page.fallback(http.NetworkError | http.ServerError, Unavailable);
+  decorator unavailableOnFailure = fallback(http.NetworkError | http.ServerError, Unavailable);
+
+  /**
+   * error が起きたら、ページの代わりに view を描く。
+   *
+   * @param error 受ける例外
+   * @param view  代わりに描く表示
+   */
+  decorator fn fallback(error: any exception, view: any model): catches error recovers;
 
   union CheckoutPage {
     Ready: { lines: ordering.CartLine[]; problem: Problem?; };
@@ -89,7 +106,7 @@ namespace storefront {
 
   /** 注文確認ページを開く（@unavailableOnFailure により通信障害時は Unavailable を描画） */
   @unavailableOnFailure
-  @browser.page.route("/checkout")
+  @browser.onOpen(Page.Checkout)
   fn openCheckout(): CheckoutPage {
     return match (cart by list) {
       Empty    => emptyVm();
@@ -103,7 +120,8 @@ namespace storefront {
   }
 
   /** 客が注文を確定する（全到達例外を @recover 境界デコレータで画面案内へ変換し未対処例外 0 件） */
-  @browser.page.interaction(page: openCheckout, when: CheckoutPage.Ready)
+  @browser.at(Page.Checkout)
+  @ui.onClick(placeOrderButton)
   @recover(ordering.UnknownProduct, sayCartOutdated)
   @recover(ordering.OutOfStock, saySoldOut)
   @recover(payment.ProviderUnavailable | http.NetworkError | http.ServerError, sayTryLater)

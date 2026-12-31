@@ -1,12 +1,12 @@
 {
   "version": "0.47",
-  "viewer": "browser.page",
+  "viewer": "browser",
   "config": {
     "index": 3,
     "language": "go",
     "base": "view-dump",
-    "out": "gen/page",
-    "dir": "gen/page",
+    "out": "gen/browser",
+    "dir": "gen/browser",
     "transpilers": [
       "view-dump"
     ],
@@ -45,13 +45,13 @@
         "languageOptions": {}
       }
     ],
-    "browser.page": [
+    "browser": [
       {
         "index": 3,
         "language": "go",
         "base": "view-dump",
-        "out": "gen/page",
-        "dir": "gen/page",
+        "out": "gen/browser",
+        "dir": "gen/browser",
         "transpilers": [
           "view-dump"
         ],
@@ -12755,7 +12755,7 @@
             "name": "web.location",
             "decorators": [
               {
-                "decorator": "browser.page.path",
+                "decorator": "browser.location",
                 "args": [],
                 "span": {
                   "file": "web.hozo",
@@ -12765,7 +12765,7 @@
                   },
                   "end": {
                     "line": 8,
-                    "col": 21
+                    "col": 20
                   }
                 }
               }
@@ -12778,23 +12778,23 @@
               },
               "end": {
                 "line": 9,
-                "col": 46
+                "col": 44
               }
             },
             "uses": [
               {
-                "decl": "browser.page.Route",
-                "namespace": "browser.page"
+                "decl": "browser.Location",
+                "namespace": "browser"
               }
             ],
             "type": {
               "kind": "ref",
-              "target": "browser.page.Route"
+              "target": "browser.Location"
             },
             "shape": "single",
             "element": {
               "kind": "ref",
-              "target": "browser.page.Route"
+              "target": "browser.Location"
             }
           },
           {
@@ -16273,19 +16273,19 @@
       {
         "name": "browser",
         "description": {
-          "summary": "ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page）",
-          "body": "ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page）",
+          "summary": "ブラウザの語彙: 場所（URL）、保存、ページ、ページの入口",
+          "body": "ブラウザの語彙: 場所（URL）、保存、ページ、ページの入口",
           "params": [],
           "throws": [],
           "see": []
         },
         "decls": [
           {
-            "kind": "decorator",
-            "name": "browser.localStorage",
+            "kind": "model",
+            "name": "browser.Query",
             "description": {
-              "summary": "この状態をブラウザの localStorage が持つ",
-              "body": "この状態をブラウザの localStorage が持つ",
+              "summary": "URL のクエリ。名前から、値の並びを引く",
+              "body": "URL のクエリ。名前から、値の並びを引く",
               "params": [],
               "throws": [],
               "see": []
@@ -16294,11 +16294,202 @@
             "span": {
               "file": "hozo:plugin/browser/spec/browser.hozo",
               "start": {
-                "line": 12,
+                "line": 14,
                 "col": 3
               },
               "end": {
-                "line": 12,
+                "line": 14,
+                "col": 51
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "fields": [],
+            "index": {
+              "name": "name",
+              "key": {
+                "kind": "core",
+                "name": "string"
+              },
+              "value": {
+                "kind": "array",
+                "of": {
+                  "kind": "core",
+                  "name": "string"
+                }
+              },
+              "span": {
+                "file": "hozo:plugin/browser/spec/browser.hozo",
+                "start": {
+                  "line": 14,
+                  "col": 24
+                },
+                "end": {
+                  "line": 14,
+                  "col": 49
+                }
+              }
+            }
+          },
+          {
+            "kind": "model",
+            "name": "browser.Location",
+            "description": {
+              "summary": "場所。URL のオリジンより後ろ",
+              "body": "場所。URL のオリジンより後ろ",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 17,
+                "col": 3
+              },
+              "end": {
+                "line": 21,
+                "col": 4
+              }
+            },
+            "uses": [],
+            "exported": true,
+            "fields": [
+              {
+                "name": "path",
+                "description": {
+                  "summary": "パス（\"/product\" など）",
+                  "body": "パス（\"/product\" など）",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "type": {
+                  "kind": "core",
+                  "name": "string"
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/browser/spec/browser.hozo",
+                  "start": {
+                    "line": 19,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 19,
+                    "col": 18
+                  }
+                }
+              },
+              {
+                "name": "query",
+                "type": {
+                  "kind": "ref",
+                  "target": "browser.Query"
+                },
+                "decorators": [],
+                "span": {
+                  "file": "hozo:plugin/browser/spec/browser.hozo",
+                  "start": {
+                    "line": 20,
+                    "col": 5
+                  },
+                  "end": {
+                    "line": 20,
+                    "col": 18
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.location",
+            "description": {
+              "summary": "この状態は、今の場所。ブラウザが持ち、書けば、そこへ移る。型は Location。単位に一つ",
+              "body": "この状態は、今の場所。ブラウザが持ち、書けば、そこへ移る。型は Location。単位に一つ",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 24,
+                "col": 3
+              },
+              "end": {
+                "line": 24,
+                "col": 32
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "ambient",
+            "name": "browser.origin",
+            "description": {
+              "summary": "このページのオリジン（\"https://example.com\" など）",
+              "body": "このページのオリジン（\"https://example.com\" など）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 27,
+                "col": 3
+              },
+              "end": {
+                "line": 27,
+                "col": 33
+              }
+            },
+            "exported": true,
+            "type": {
+              "kind": "core",
+              "name": "string"
+            }
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.localStorage",
+            "description": {
+              "summary": "この状態を、ブラウザの localStorage が持つ",
+              "body": "この状態を、ブラウザの localStorage が持つ",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 30,
+                "col": 3
+              },
+              "end": {
+                "line": 30,
                 "col": 36
               }
             },
@@ -16319,137 +16510,66 @@
             "reads": [],
             "effects": [],
             "implicitCalls": []
-          }
-        ]
-      },
-      {
-        "name": "browser.page",
-        "description": {
-          "summary": "ページの語彙: URL から決まる状態、ルート、ダイアログ、操作",
-          "body": "ページの語彙: URL から決まる状態、ルート、ダイアログ、操作",
-          "params": [],
-          "throws": [],
-          "see": []
-        },
-        "decls": [
-          {
-            "kind": "exception",
-            "name": "browser.page.Aborted",
-            "description": {
-              "summary": "ダイアログが閉じられた",
-              "body": "ダイアログが閉じられた",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:plugin/browser/spec/browser.hozo",
-              "start": {
-                "line": 17,
-                "col": 5
-              },
-              "end": {
-                "line": 17,
-                "col": 23
-              }
-            },
-            "uses": [],
-            "exported": false,
-            "params": []
-          },
-          {
-            "kind": "scalar",
-            "name": "browser.page.Route",
-            "description": {
-              "summary": "ルートの位置（path と params）",
-              "body": "ルートの位置（path と params）",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:plugin/browser/spec/browser.hozo",
-              "start": {
-                "line": 20,
-                "col": 5
-              },
-              "end": {
-                "line": 20,
-                "col": 33
-              }
-            },
-            "uses": [],
-            "exported": false,
-            "base": {
-              "kind": "core",
-              "name": "string"
-            }
-          },
-          {
-            "kind": "model",
-            "name": "browser.page.Query",
-            "description": {
-              "summary": "URL のクエリ。名前から、値の並びを引く",
-              "body": "URL のクエリ。名前から、値の並びを引く",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:plugin/browser/spec/browser.hozo",
-              "start": {
-                "line": 23,
-                "col": 5
-              },
-              "end": {
-                "line": 23,
-                "col": 46
-              }
-            },
-            "uses": [],
-            "exported": false,
-            "fields": [],
-            "index": {
-              "name": "name",
-              "key": {
-                "kind": "core",
-                "name": "string"
-              },
-              "value": {
-                "kind": "array",
-                "of": {
-                  "kind": "core",
-                  "name": "string"
-                }
-              },
-              "span": {
-                "file": "hozo:plugin/browser/spec/browser.hozo",
-                "start": {
-                  "line": 23,
-                  "col": 19
-                },
-                "end": {
-                  "line": 23,
-                  "col": 44
-                }
-              }
-            }
           },
           {
             "kind": "decorator",
-            "name": "browser.page.path",
+            "name": "browser.sessionStorage",
+            "description": {
+              "summary": "この状態を、ブラウザの sessionStorage が持つ",
+              "body": "この状態を、ブラウザの sessionStorage が持つ",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
             "decorators": [],
             "span": {
               "file": "hozo:plugin/browser/spec/browser.hozo",
               "start": {
-                "line": 25,
-                "col": 5
+                "line": 33,
+                "col": 3
               },
               "end": {
-                "line": 25,
+                "line": 33,
+                "col": 38
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.cookie",
+            "description": {
+              "summary": "この状態を、ブラウザの Cookie が持つ",
+              "body": "この状態を、ブラウザの Cookie が持つ",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 36,
+                "col": 3
+              },
+              "end": {
+                "line": 36,
                 "col": 30
               }
             },
@@ -16473,24 +16593,93 @@
           },
           {
             "kind": "decorator",
-            "name": "browser.page.query",
+            "name": "browser.page",
+            "description": {
+              "summary": "このケースは、パスが pattern に合うページ。",
+              "body": "このケースは、パスが pattern に合うページ。",
+              "params": [
+                {
+                  "name": "pattern",
+                  "text": "パスのパターン。`:名前` は、そこの一段を名前で受ける（\"/product/:sku\"）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
             "decorators": [],
             "span": {
               "file": "hozo:plugin/browser/spec/browser.hozo",
               "start": {
-                "line": 26,
-                "col": 5
+                "line": 43,
+                "col": 3
               },
               "end": {
-                "line": 26,
-                "col": 31
+                "line": 43,
+                "col": 44
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "pattern",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {}
+            ],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.path",
+            "description": {
+              "summary": "このフィールドは、ページのパターンの、同じ名前の `:名前` の値",
+              "body": "このフィールドは、ページのパターンの、同じ名前の `:名前` の値",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 46,
+                "col": 3
+              },
+              "end": {
+                "line": 46,
+                "col": 28
               }
             },
             "exported": false,
             "params": [],
             "fn": false,
             "targets": [
-              "state"
+              "field"
             ],
             "caseTargets": [],
             "entry": false,
@@ -16506,51 +16695,81 @@
           },
           {
             "kind": "decorator",
-            "name": "browser.page.route",
+            "name": "browser.query",
+            "description": {
+              "summary": "このフィールドは、URL のクエリの、同じ名前の値。`?` でないフィールドのクエリがない URL は、そのページに合わない（決定 BROWSER_ADR5）",
+              "body": "このフィールドは、URL のクエリの、同じ名前の値。`?` でないフィールドのクエリがない URL は、そのページに合わない（決定 BROWSER_ADR5）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
             "decorators": [],
             "span": {
               "file": "hozo:plugin/browser/spec/browser.hozo",
               "start": {
-                "line": 27,
-                "col": 5
+                "line": 49,
+                "col": 3
               },
               "end": {
-                "line": 28,
-                "col": 80
+                "line": 49,
+                "col": 29
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": false,
+            "targets": [
+              "field"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.onOpen",
+            "description": {
+              "summary": "ページを開いたときの入口（アプリの中の遷移、直打ち、再読み込み、戻る・進む）。op の引数は、フィールドに `@browser.path` か\n`@browser.query` を付けた model 一つか、なし。URL から引数を埋められないなら、その URL は、そのページに合わない。",
+              "body": "ページを開いたときの入口（アプリの中の遷移、直打ち、再読み込み、戻る・進む）。op の引数は、フィールドに `@browser.path` か\n`@browser.query` を付けた model 一つか、なし。URL から引数を埋められないなら、その URL は、そのページに合わない。",
+              "params": [
+                {
+                  "name": "page",
+                  "text": "ページ"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 57,
+                "col": 3
+              },
+              "end": {
+                "line": 58,
+                "col": 39
               }
             },
             "exported": false,
             "params": [
               {
-                "name": "path",
+                "name": "page",
                 "type": {
-                  "kind": "type",
-                  "types": [
-                    {
-                      "kind": "core",
-                      "name": "string"
-                    }
-                  ]
+                  "kind": "any",
+                  "of": "case",
+                  "case": {}
                 },
                 "optional": false,
-                "rest": false
-              },
-              {
-                "name": "from",
-                "type": {
-                  "kind": "any",
-                  "of": "state"
-                },
-                "optional": true,
-                "rest": false
-              },
-              {
-                "name": "onInvalid",
-                "type": {
-                  "kind": "any",
-                  "of": "effect"
-                },
-                "optional": true,
                 "rest": false
               }
             ],
@@ -16572,11 +16791,16 @@
           },
           {
             "kind": "decorator",
-            "name": "browser.page.dialog",
+            "name": "browser.onBeforeLeave",
             "description": {
-              "summary": "ダイアログで入力を待つ。component はコンポーネントの実装の名前（例: \"YamadaWarrantyModal\"）。\nどの実装を指すかは展開器が解決する（表層は責務外）。",
-              "body": "ダイアログで入力を待つ。component はコンポーネントの実装の名前（例: \"YamadaWarrantyModal\"）。\nどの実装を指すかは展開器が解決する（表層は責務外）。",
-              "params": [],
+              "summary": "ページを離れる前の入口。確かめ方と止め方は、設計で扱わない。",
+              "body": "ページを離れる前の入口。確かめ方と止め方は、設計で扱わない。",
+              "params": [
+                {
+                  "name": "page",
+                  "text": "ページ"
+                }
+              ],
               "throws": [],
               "see": []
             },
@@ -16584,26 +16808,22 @@
             "span": {
               "file": "hozo:plugin/browser/spec/browser.hozo",
               "start": {
-                "line": 33,
-                "col": 5
+                "line": 65,
+                "col": 3
               },
               "end": {
-                "line": 33,
-                "col": 60
+                "line": 66,
+                "col": 46
               }
             },
             "exported": false,
             "params": [
               {
-                "name": "component",
+                "name": "page",
                 "type": {
-                  "kind": "type",
-                  "types": [
-                    {
-                      "kind": "core",
-                      "name": "string"
-                    }
-                  ]
+                  "kind": "any",
+                  "of": "case",
+                  "case": {}
                 },
                 "optional": false,
                 "rest": false
@@ -16614,18 +16834,11 @@
               "op"
             ],
             "caseTargets": [],
-            "entry": false,
+            "entry": true,
             "hint": false,
             "repeatable": false,
             "fakeable": false,
-            "throws": [
-              {
-                "exceptions": [
-                  "browser.page.Aborted"
-                ],
-                "relations": []
-              }
-            ],
+            "throws": [],
             "outerThrows": [],
             "catches": [],
             "reads": [],
@@ -16634,11 +16847,16 @@
           },
           {
             "kind": "decorator",
-            "name": "browser.page.fallback",
+            "name": "browser.at",
             "description": {
-              "summary": "error を受けて、ページの VM の代わりに view のアームを描画する（URL は変わらない。view の型の規則は §11.2）",
-              "body": "error を受けて、ページの VM の代わりに view のアームを描画する（URL は変わらない。view の型の規則は §11.2）",
-              "params": [],
+              "summary": "この操作の入口があるページかレイアウト。付けなければ、どのページでも。",
+              "body": "この操作の入口があるページかレイアウト。付けなければ、どのページでも。",
+              "params": [
+                {
+                  "name": "places",
+                  "text": "ページか、レイアウトのケース"
+                }
+              ],
               "throws": [],
               "see": []
             },
@@ -16646,33 +16864,25 @@
             "span": {
               "file": "hozo:plugin/browser/spec/browser.hozo",
               "start": {
-                "line": 35,
-                "col": 5
+                "line": 73,
+                "col": 3
               },
               "end": {
-                "line": 35,
-                "col": 90
+                "line": 73,
+                "col": 40
               }
             },
             "exported": false,
             "params": [
               {
-                "name": "error",
+                "name": "places",
                 "type": {
                   "kind": "any",
-                  "of": "exception"
+                  "of": "case",
+                  "case": {}
                 },
                 "optional": false,
-                "rest": false
-              },
-              {
-                "name": "view",
-                "type": {
-                  "kind": "any",
-                  "of": "model"
-                },
-                "optional": false,
-                "rest": false
+                "rest": true
               }
             ],
             "fn": true,
@@ -16686,59 +16896,62 @@
             "fakeable": false,
             "throws": [],
             "outerThrows": [],
-            "catches": [
-              {
-                "exceptions": [
-                  "$param:error"
-                ],
-                "mode": "recovers"
-              }
-            ],
+            "catches": [],
             "reads": [],
             "effects": [],
             "implicitCalls": []
           },
           {
             "kind": "decorator",
-            "name": "browser.page.interaction",
+            "name": "browser.layout",
+            "description": {
+              "summary": "このレイアウトのケースは、pages を囲む。pages を書かなければ、ほかのレイアウトが囲まないページを囲む。\nレイアウトは、利用者が `classify Layout of never` で宣言する。",
+              "body": "このレイアウトのケースは、pages を囲む。pages を書かなければ、ほかのレイアウトが囲まないページを囲む。\nレイアウトは、利用者が `classify Layout of never` で宣言する。",
+              "params": [
+                {
+                  "name": "pages",
+                  "text": "囲むページ"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
             "decorators": [],
             "span": {
               "file": "hozo:plugin/browser/spec/browser.hozo",
               "start": {
-                "line": 36,
-                "col": 5
+                "line": 81,
+                "col": 3
               },
               "end": {
-                "line": 36,
-                "col": 63
+                "line": 81,
+                "col": 58
               }
             },
             "exported": false,
             "params": [
               {
-                "name": "page",
+                "name": "pages",
                 "type": {
                   "kind": "any",
-                  "of": "op"
+                  "of": "case",
+                  "case": {}
                 },
                 "optional": false,
-                "rest": false
-              },
-              {
-                "name": "when",
-                "type": {
-                  "kind": "any",
-                  "of": "variant"
-                },
-                "optional": false,
-                "rest": false
+                "rest": true
               }
             ],
-            "fn": true,
+            "fn": false,
             "targets": [
-              "op"
+              "case"
             ],
-            "caseTargets": [],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
             "entry": false,
             "hint": false,
             "repeatable": false,

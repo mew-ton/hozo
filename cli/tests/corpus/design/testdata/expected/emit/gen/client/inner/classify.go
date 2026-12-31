@@ -7,7 +7,56 @@ import (
 
 	"github.com/mew-ton/hozo/gen/client/types"
 	server "github.com/mew-ton/hozo/gen/server/types"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
+
+// Page はページ
+type Page int
+
+const (
+	PageOrders Page = iota
+	PageProfile
+	PageProduct
+)
+
+// ClassifyPage は、状態の分類 client.Page の今のケースを返す。すべての述語を呼び、真になった数を数える。
+func ClassifyPage(ctx context.Context, s PageState) (Page, error) {
+	var hits []string
+	var kind Page
+	var first error
+	if ok, err := s.Orders(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Orders")
+		kind = PageOrders
+	}
+	if ok, err := s.Profile(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Profile")
+		kind = PageProfile
+	}
+	if ok, err := s.Product(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Product")
+		kind = PageProduct
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "client.Page", Hits: hits}
+}
 
 // WarrantyKind は商品に適用される保証の種類。
 // ヤマダ電機の専用保証の対象となる商品は、メーカー保証があっても Yamada に分類する。

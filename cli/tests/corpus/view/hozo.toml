@@ -18,8 +18,8 @@ namespace   = "web"
 transpilers = ["view-dump"]
 out         = "gen/web"
 
-# web は語彙 browser.page の型（browser.page.Route）も使うので、browser.page にも同じ基底の単位を置く（plugins/language/spec/config.hozo「型の置き場」）
+# web は語彙 browser の型（browser.Location）も使うので、browser にも同じ基底の単位を置く（plugins/language/spec/config.hozo「型の置き場」）
 [[emit]]
-namespace   = "browser.page"
+namespace   = "browser"
 transpilers = ["view-dump"]
-out         = "gen/page"
+out         = "gen/browser"

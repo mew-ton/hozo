@@ -5,8 +5,8 @@ package clienttest
 import (
 	"context"
 
+	"github.com/mew-ton/hozo/gen/browser"
 	client "github.com/mew-ton/hozo/gen/client"
-	"github.com/mew-ton/hozo/gen/page"
 	"github.com/mew-ton/hozo/gen/server"
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
@@ -91,25 +91,10 @@ func (o tokenStateFake) RemoveToken(ctx context.Context) error {
 	return o.f.RemoveToken.Call(struct{}{}, nil)
 }
 
-// QueryStateFake は、状態 client.query の単位（client.QueryState）のにせもの。メソッドごとに、フィールド一つ。
-// 言われていないメソッドは、零値を返す。
-type QueryStateFake struct {
-	Get runtime.Fake[struct{}, page.Query]
-}
-
-// queryStateFake は、QueryStateFake を、client.QueryState にする。
-type queryStateFake struct{ f *QueryStateFake }
-
-var _ client.QueryState = queryStateFake{}
-
-func (o queryStateFake) Get(ctx context.Context) (page.Query, error) {
-	return o.f.Get.Call(struct{}{}, nil)
-}
-
 // LocationStateFake は、状態 client.location の単位（client.LocationState）のにせもの。メソッドごとに、フィールド一つ。
 // 言われていないメソッドは、零値を返す。
 type LocationStateFake struct {
-	Get                   runtime.Fake[struct{}, page.Route]
+	Get                   runtime.Fake[struct{}, browser.Location]
 	TransitionToLogin     runtime.FakeVoid[struct{}]
 	TransitionToForbidden runtime.FakeVoid[struct{}]
 	TransitionToPayment   runtime.FakeVoid[struct{}]
@@ -121,7 +106,7 @@ type locationStateFake struct{ f *LocationStateFake }
 
 var _ client.LocationState = locationStateFake{}
 
-func (o locationStateFake) Get(ctx context.Context) (page.Route, error) {
+func (o locationStateFake) Get(ctx context.Context) (browser.Location, error) {
 	return o.f.Get.Call(struct{}{}, nil)
 }
 
@@ -139,6 +124,31 @@ func (o locationStateFake) TransitionToPayment(ctx context.Context) error {
 
 func (o locationStateFake) TransitionToOrders(ctx context.Context) error {
 	return o.f.TransitionToOrders.Call(struct{}{}, nil)
+}
+
+// PageStateFake は、状態 client.Page の単位（client.PageState）のにせもの。メソッドごとに、フィールド一つ。
+// 言われていないメソッドは、零値を返す。
+type PageStateFake struct {
+	Orders  runtime.Fake[struct{}, bool]
+	Profile runtime.Fake[struct{}, bool]
+	Product runtime.Fake[struct{}, bool]
+}
+
+// pageStateFake は、PageStateFake を、client.PageState にする。
+type pageStateFake struct{ f *PageStateFake }
+
+var _ client.PageState = pageStateFake{}
+
+func (o pageStateFake) Orders(ctx context.Context) (bool, error) {
+	return o.f.Orders.Call(struct{}{}, nil)
+}
+
+func (o pageStateFake) Profile(ctx context.Context) (bool, error) {
+	return o.f.Profile.Call(struct{}{}, nil)
+}
+
+func (o pageStateFake) Product(ctx context.Context) (bool, error) {
+	return o.f.Product.Call(struct{}{}, nil)
 }
 
 // WarrantyAvailableCasesFake は、分類 client.WarrantyAvailable の述語（client.WarrantyAvailableCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -256,10 +266,10 @@ type Fakes struct {
 	Leaves LeavesFake
 	// Token は、状態 client.token の単位のにせもの。
 	Token TokenStateFake
-	// Query は、状態 client.query の単位のにせもの。
-	Query QueryStateFake
 	// Location は、状態 client.location の単位のにせもの。
 	Location LocationStateFake
+	// Page は、状態 client.Page の単位のにせもの。
+	Page PageStateFake
 	// WarrantyAvailable は、分類 client.WarrantyAvailable の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
 	WarrantyAvailable WarrantyAvailableCasesFake
 	// WarrantyKind は、分類 client.WarrantyKind の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -271,5 +281,5 @@ type Fakes struct {
 // NewOps は、にせもの f の上に、名前空間 client の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
 // 人が書いたもの（leaves、warrantyAvailable、warrantyKind）は、引数で受け取り、にせものが包む。
 func NewOps(f *Fakes, leaves client.Leaves, warrantyAvailable client.WarrantyAvailableCases, warrantyKind client.WarrantyKindCases) client.Ops {
-	return client.New(leavesFake{&f.Leaves, leaves}, tokenStateFake{&f.Token}, queryStateFake{&f.Query}, locationStateFake{&f.Location}, warrantyAvailableCasesFake{&f.WarrantyAvailable, warrantyAvailable}, warrantyKindCasesFake{&f.WarrantyKind, warrantyKind}, serverOpsFake{&f.Server})
+	return client.New(leavesFake{&f.Leaves, leaves}, tokenStateFake{&f.Token}, locationStateFake{&f.Location}, pageStateFake{&f.Page}, warrantyAvailableCasesFake{&f.WarrantyAvailable, warrantyAvailable}, warrantyKindCasesFake{&f.WarrantyKind, warrantyKind}, serverOpsFake{&f.Server})
 }

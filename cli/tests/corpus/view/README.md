@@ -6,7 +6,7 @@
 
 | パス | 役割 |
 |---|---|
-| `hozo.toml` | `api`・`web`・`browser.page`（`gen/page`）の 3 単位（すべてテスト用基底 `view-dump`） |
+| `hozo.toml` | `api`・`web`・`browser`（`gen/browser`）の 3 単位（すべてテスト用基底 `view-dump`） |
 | `t.hozo` | テスト用印語彙（`@t.entry`、出力対象外） |
 | `api.hozo` / `web.hozo` | サーバー・ブラウザ側の各構文および計算ケース |
 | `plugins/view-dump/` | 受け取った `View` を整形 JSON として `view.json` に出すテスト用基底プラグイン |

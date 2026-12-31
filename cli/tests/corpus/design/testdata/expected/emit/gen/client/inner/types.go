@@ -4,6 +4,9 @@ package inner
 
 import "github.com/mew-ton/hozo/gen/client/types"
 
+// DialogClosed: ダイアログが閉じられた
+type DialogClosed = types.DialogClosed
+
 // EffectTransitionToLogin はログイン画面へ遷移する
 const EffectTransitionToLogin = types.EffectTransitionToLogin
 

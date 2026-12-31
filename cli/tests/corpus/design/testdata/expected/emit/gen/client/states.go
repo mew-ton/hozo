@@ -8,10 +8,10 @@ import "github.com/mew-ton/hozo/gen/client/inner"
 // メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type TokenState = inner.TokenState
 
-// QueryState は状態 client.query（single<browser.page.Query>）の単位。実装は New の引数 query に渡す。
-// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
-type QueryState = inner.QueryState
-
-// LocationState は状態 client.location（single<browser.page.Route>）の単位。実装は New の引数 location に渡す。
+// LocationState は状態 client.location（single<browser.Location>）の単位。実装は New の引数 location に渡す。
 // メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type LocationState = inner.LocationState
+
+// PageState は状態の分類 client.Page（client.location を対象にした classify）の単位。実装は New の引数 page に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type PageState = inner.PageState
