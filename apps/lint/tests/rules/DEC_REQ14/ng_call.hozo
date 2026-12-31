@@ -1,4 +1,4 @@
-// DEC_REQ14: 呼び出しに付けた decorator fn も、同じ。catches の例外を、呼び出し先が投げない（warning）。同じ呼び出しの、ほかの層が足した例外は、数えない
+// DEC_REQ14（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。catches の例外を、呼び出し先が投げない（warning）。同じ呼び出しの、ほかの層が足した例外は、数えない
 namespace a {
   exception E;
   export exception F;

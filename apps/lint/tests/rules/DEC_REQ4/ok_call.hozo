@@ -1,4 +1,4 @@
-// DEC_REQ4: 呼び出しに付けた decorator fn も、同じ。値を返さない op の呼び出しには、付く
+// DEC_REQ4（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。値を返さない op の呼び出しには、付く
 namespace a {
   exception E;
   decorator fn ignoreE(): catches E ignores;

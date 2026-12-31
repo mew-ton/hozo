@@ -1,4 +1,4 @@
-// DEC_REQ21: 呼び出しに付けた decorator fn も、同じ。値を返さない op の呼び出しになら、付く
+// DEC_REQ21（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。値を返さない op の呼び出しになら、付く
 namespace a {
   fn record();
   decorator fn after(next: fn) {

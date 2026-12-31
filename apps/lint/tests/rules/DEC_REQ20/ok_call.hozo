@@ -1,4 +1,4 @@
-// DEC_REQ20: 呼び出しに付けた decorator fn も、同じ。宣言した名前空間の op の本体の呼び出しなら、呼べないものはない
+// DEC_REQ20（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。宣言した名前空間の op の本体の呼び出しなら、呼べないものはない
 namespace a {
   fn hidden();
   decorator fn usesHidden(next: fn) {

@@ -2909,8 +2909,8 @@ pub trait Requirements {
     /// - 読む state は、相手の読む state に続けて、層を前から順に、`D.body` の文の読む state、運ぶ `reads`（写したもの）の state、
     ///   `D.implicitCalls` の `callee` の読む state（`Requirement.ANALYZER_REQ70`）。
     /// - `D.body` の文を辿る間に、同じ `D` の層に、また会ったら、その `D.body` は、辿らない。
-    /// - op の本体の、層を一つ以上持つ、op の呼び出しの `Call.seen` は、層を当てる前の型: 呼び出しを書いた op の名前空間を `v` とした、
-    ///   相手の `Sig(O, v)`（`plugins/language/spec/check.hozo`「計算」）。ほかの呼び出しは、持たない。
+    /// - `Call.seen`（持つ呼び出しは、`language.ir.Call` の `seen` の言うもの）は、呼び出しを書いた op の名前空間を `v` とした、
+    ///   相手の `Sig(O, v)`（`plugins/language/spec/check.hozo`「計算」）。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.entries、hozo.analyzer.analyze
     fn analyzer_req112(&self, t: &mut hozo_runtime::testing::Suite);
 }

@@ -1,4 +1,4 @@
-// READS_REQ1: 呼び出しに付けた decorator fn も、同じ。見るのは、呼ぶ op の名前空間: 呼び出し先が別の名前空間でも、層の reads が、
+// READS_REQ1（plugins/language/spec/check.hozo「呼び出しに付けた `decorator fn` の検査」）: 呼び出しに付けた decorator fn も、同じ。見るのは、呼ぶ op の名前空間: 呼び出し先が別の名前空間でも、層の reads が、
 // 呼ぶ op の名前空間の状態なら、通る
 namespace a {
   export fn work();
