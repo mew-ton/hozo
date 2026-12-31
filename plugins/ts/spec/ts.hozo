@@ -2,7 +2,7 @@
 // 対しても何を出すかは、ここのケースの説明が言う。形を、なぜ、そう決めたかのオーナーは、決定（plugins/ts/spec/decisions/）。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。
 //
-// ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo、op と実装を受け取る口は ops.hozo、配線の本体は wiring.hozo、述語で決まる分類は classify.hozo。
+// ファイルは、段ごとに分ける: このファイルは、出力の対象と、置き場と、名前。型と JSON は types.hozo、op と実装を受け取る口は ops.hozo、配線の本体は wiring.hozo、述語で決まる分類は classify.hozo、op を包むデコレータは decorators.hozo。
 
 /**
  * TypeScript のベースのトランスパイラ ts（plugins/language/spec/config.hozo「ベースとアドオン」）が、出したコードについて、満たし続けること。
@@ -20,12 +20,12 @@ namespace hozo.tsbase {
      *
      * 出力 (U, N) に、どの宣言を出すかは、契約 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。
      * TypeScript の形を持つのは、N の model、scalar、union（`arms`）、exception（Types.TS_REQ6）と、その JSON の読み書き
-     * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）と、配線の本体（Wiring.TS_REQ13）と、述語で決まる分類と効果の入口チェック（Classify.TS_REQ19〜22）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
+     * （Types.TS_REQ7）と、op、`read`、効果、基本状態（Ops.TS_REQ12）と、配線の本体（Wiring.TS_REQ13）と、述語で決まる分類と効果の入口チェック（Classify.TS_REQ19〜22）と、シーム（Decorators.TS_REQ23）。次のものを持つ出力は、コード TS-INTERNAL の診断（「まだ実装していない: …」）で断る:
      * 当て推量で出すと、仕様と出力が、黙って離れる。
      *
      * - 単位の対象の配線の中の、`ambient` の値と、`unknown` の位置に置く `unknown` でない値
      * - 型で決まる絞り込みの `as` を持つケースのある、述語で決まる状態の分類
-     * - 単位の対象の op に付いた、単位のシームにあるデコレータと、本体のあるデコレータ
+     * - 単位の対象の op に付いた、本体のあるデコレータ
      * - `ambient` の型と値、形と本体を持つ例外
      * - 別のプロジェクトから読んだ宣言（持つか、使う）
      *

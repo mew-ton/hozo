@@ -1,0 +1,62 @@
+namespace t {
+  decorator fn limited();
+  decorator fn traced();
+  decorator fn unused();
+  decorator fn plain();
+  decorator fn remote();
+}
+
+namespace shop {
+  export model Item { id: string; }
+  export exception Closed;
+  state items: list<Item>;
+  effect fn addItem(item: Item): effects items.post;
+
+  // 配線の中身。シームを持つ op を、同じ名前空間の配線から呼ぶと、外側を通る。効果には、シームが掛からない
+  @t.limited
+  export fn buy(id: string): Item {
+    val item = find(id);
+    addItem(item);
+    return item;
+  }
+
+  // never を返す op の中身
+  @t.limited
+  export fn closed(): never throws Closed;
+
+  // 葉の中身
+  @t.limited
+  export fn notify(item: Item);
+
+  // 二つのシームの入れ子と、間のシームを持たないデコレータ
+  @t.traced
+  @t.plain
+  @t.limited
+  export fn find(id: string): Item {
+    return lookup(id);
+  }
+  export fn lookup(id: string): Item;
+
+  // 非同期の op と、引数を持たない op
+  @t.traced
+  @t.remote
+  export fn ping(): string;
+
+  // body が、引数の名前と当たる
+  @t.limited
+  export fn post(body: string, extra: string): string;
+
+  // 単位の対象でない op は、シームを持たない
+  export fn relay(): string calls far;
+
+  // シームにないデコレータだけの op
+  @t.plain
+  export fn plain(id: string): Item;
+}
+
+namespace front {
+  @t.plain
+  export fn order(id: string): shop.Item {
+    return shop.buy(id);
+  }
+}

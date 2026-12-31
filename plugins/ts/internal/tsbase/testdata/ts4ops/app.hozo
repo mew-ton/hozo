@@ -4,6 +4,8 @@ namespace store {
 
 namespace app {
   export model Deps { id: string; }
+  export model Seams { id: string; }
+  @repeatable decorator fn traced();
 
   state rows: list<string>;
   read fn get(): string[] reads rows;
@@ -11,6 +13,11 @@ namespace app {
   effect fn flip(): effects Mode as Off -> Flip;
 
   state store: single<string>;
+  state seams: single<string>;
+
+  @traced
+  @traced
+  fn twice(): string;
 
   fn find(id: string): string;
   fn lookup(key: string): string calls find, store.find;

@@ -15,7 +15,6 @@ namespace app {
   exception Late(at: datetime);
   ambient scalar Element;
 
-  decorator fn traced();
   decorator fn logged(next: fn) {
     next();
   }
@@ -56,8 +55,6 @@ namespace app {
     }
   }
 
-  @traced
-  fn watched(): string;
   @logged
   fn noted(): string;
 }

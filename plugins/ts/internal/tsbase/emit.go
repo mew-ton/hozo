@@ -221,9 +221,7 @@ func (e *emitter) checkUnitOp(o *ir.Op) {
 		e.checkWiring(o)
 	}
 	for _, a := range o.Decorators {
-		if _, seam := e.view.Config.Seams[a.Decorator]; seam {
-			e.errorf(codeInternal, o.Name, "まだ実装していない: シーム（@%s）", a.Decorator)
-		} else if d, ok := ir.As[ir.Decorator](e.p.Lookup(a.Decorator)); ok && d.Body != nil {
+		if d, ok := ir.As[ir.Decorator](e.p.Lookup(a.Decorator)); ok && d.Body != nil {
 			e.errorf(codeInternal, o.Name, "まだ実装していない: 本体のあるデコレータ（@%s）", a.Decorator)
 		}
 	}
