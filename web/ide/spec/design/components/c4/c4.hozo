@@ -5,28 +5,28 @@
 /** C4 モデル用の作図コンポーネント */
 namespace hozo.ide.components.c4 {
   /**
-   * L1 対象ソフトウェアシステムノード（3 レンズ対応：作図最適＝実線システム箱 / Hozo スタイル＝構成名前空間＋`@c4` / ハーネス＝構成境界のため対象外または内包強度サマリ）。
+   * L1 対象ソフトウェアシステムノード（文字を箱に閉じ込めずアイコン＋下に名前を置くアイコン配線。3 レンズ対応：作図最適＝システム記号 / Hozo スタイル＝`namespace`＋`@c4` / ハーネス＝建築トラス強度サマリ。拡大時のみ説明サブテキストを展開）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.C4Icon, hozo.ide.components.icons.NamespaceIcon])`（未決: #396）
    */
   @ui.component
   export ambient C4SystemNode: ui.Semantic;
 
   /**
-   * L1/L2/L3 外部システムノード（決済・外部 API・他社基盤。作図最適＝破線・薄墨の外部システム箱、AI 下描き破線とは線色・アイコンで区別）。
+   * L1/L2/L3 外部システムノード（決済・外部 API・他社基盤。破線・薄墨の外部システム記号＋下に名前を置くアイコン配線。AI 下描き破線とは線色・アイコンで区別）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.BoundaryBoxIcon])`（未決: #396）
    */
   @ui.component
   export ambient C4ExternalSystemNode: ui.Semantic;
 
   /**
-   * L2 コンテナノード（`ContainerKind` に応じてアプリ／サービス箱・データストア〔DB 円筒〕・メッセージ基盤を出し分け、割り当て済み操作／状態件数バッジを持つ）。
+   * L2 コンテナノード（`ContainerKind` に応じたアプリ／サービス記号・データストア〔DB 円筒〕記号・メッセージ基盤記号＋下に名前を置くアイコン配線。拡大時のみ割り当て済み操作／状態件数を表示）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.C4Icon])`（未決: #396）
    */
   @ui.component
   export ambient C4ContainerNode: ui.Semantic;
 
   /**
-   * L3 コンポーネントノード（`namespace` / `uml_usecase.Boundary` と連動し入れ子可能。公開 `export` 要素や配下 `fn` のハーネス強度を集約表示する）。
+   * L3 コンポーネントノード（`namespace` / `uml_usecase.Boundary` と連動するアイコン＋名前ノード。拡大時のみ公開 `export` 要素要約を表示し、俯瞰時はアイコン＋名前＋配線のみへ収束する）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.FnIcon])`（未決: #396）
    */
   @ui.component

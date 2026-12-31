@@ -57,17 +57,19 @@ namespace hozo.ide.components.canvas {
   export ambient Connector: ui.Semantic;
 
   /**
-   * 基底ノード（`NodeBase`）をラップし、統一製図アイコンまたは建築トラスハーネス強度アイコン・ラベル・移動操作・インライン診断・コメントピンを載せるアイコンノード骨格。
-   * ワイヤリングノード・アクターノード・ユースケースノード等の各作図ノードは本コンポーネントを `uses` して具体化する。
+   * 全作図共通の核となるアイコン配線ノード骨格（`NodeBase` ラップ）。
+   * 文字を楕円や角丸四角の箱へ閉じ込める表現を廃し、統一製図アイコン（または建築トラスハーネス強度アイコン）＋その下に配置する名前ラベル・移動操作・インライン診断・コメントピンを標準とする。
+   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率ではアイコン＋名前＋配線のみ、拡大倍率では補助サブテキスト・バッジを展開する。必要時はボード座標を変えずに `FloatingWindow` として倍率非依存で手前へ浮かせられる（フロート機能）。
    * 合成構成: `@ui.component(uses: [NodeBase, MoveHandle, InlineDiagnosticCallout, hozo.ide.components.layout.CommentPin, hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
    */
   @ui.component
   export ambient IconNode: ui.Semantic;
 
   /**
-   * ヘッダ帯（アイコン・名称・バッジ）と複数の行区画（フィールド・属性・状態ケース・直和メンバー等）を持つ区画カードノード骨格。
+   * `IconNode`（アイコン＋名前）を芯に、拡大倍率（`DetailedExpanded`）時のみ角丸なしの極薄製図罫線リスト（フィールド・属性・状態ケース・直和メンバー等）を展開する構造ノード骨格。
+   * 俯瞰倍率（`IconAndLabelOnly`）では元の領域を極薄アウトラインで保ったままアイコン＋名前＋配線へ収束し、情報量が多い要素はボード座標を変えずに `FloatingWindow` として倍率非依存で手前へ浮かせられる（フロート機能）。
    * Hozo 型モデリング図（`ModelCard`・`ClassificationCard`・`ExceptionCard`・`UnionCard`）および ER 図（`EntityCard`）で共通利用する。
-   * 合成構成: `@ui.component(uses: [NodeBase, MoveHandle, ResizeController, InlineDiagnosticCallout, hozo.ide.components.layout.CommentPin, hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [IconNode, ResizeController])`（未決: #396）
    */
   @ui.component
   export ambient CompartmentNode: ui.Semantic;
@@ -90,7 +92,7 @@ namespace hozo.ide.components.canvas {
 
   /**
    * 4 つの表手法（状態遷移表・DMN・IFML・例外設計表）およびレビュー表で共通利用する編集可能マトリクス骨格（例外設計表の行 D&D 対応）。
-   * 小さくまとまる表は作図と同様にボード上へ直接並置でき、大きくなりすぎる場合は `TableBoardCard` として折りたたむ。
+   * 小さくまとまる表は拡大表示時にボード上へ直接並置して編集でき、俯瞰倍率（`IconAndLabelOnly`）では極薄アウトライン＋表アイコン＋表名へ収束する。大きくなりすぎる表は `TableBoardCard` として折りたたむ。
    * 合成構成: `@ui.component(uses: [MatrixCell, MoveHandle, ResizeController])`（未決: #396）
    */
   @ui.component
@@ -99,14 +101,14 @@ namespace hozo.ide.components.canvas {
   /**
    * 大きくなりすぎる表やユーザーがたたんだ表をボード上へコンパクトに置く折りたたみカード（`NodePlacement.collapsed = true`）。
    * 設計メタファー：ブループリント（製図紙）の上へ別の表の紙を折りたたんで 1 面だけ貼っている振る舞い（見た目をスキューモーフィックに折り紙風にする必要はない）。
-   * タイトル・手法アイコン・行列サマリ・診断ドット・展開ボタンを持ち、展開時は手前に `TableSheetOverlay` として広げる。
+   * タイトル・手法アイコン・行列サマリ・診断ドット・展開ボタンを持ち、展開時は元の座標を変えずに手前へ `TableSheetOverlay`（またはフロート `FloatingWindow`）として広げる。
    * 合成構成: `@ui.component(uses: [NodeBase, MoveHandle, InlineDiagnosticCallout, hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component
   export ambient TableBoardCard: ui.Semantic;
 
   /**
-   * 大きすぎる表・たたんだ表（`TableBoardCard`）をブループリントの手前へ広げたときに開く表編集用の集中オーバーレイ。
+   * 大きすぎる表・たたんだ表（`TableBoardCard`）をブループリントの手前へ倍率非依存で広げたときに開く表編集用の集中フロート／オーバーレイ。
    * 合成構成: `@ui.component(uses: [EditableMatrix, hozo.ide.components.layout.IconButton])`（未決: #396）
    */
   @ui.component

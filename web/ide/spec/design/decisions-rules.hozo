@@ -128,4 +128,26 @@ namespace hozo.ide.core.projection {
     /** 未送信コメントがあるため `ConfirmDialog` でコメントが無効で終わることを確認する */
     ConfirmDiscardComments;
   }
+
+  /** 全作図共通のセマンティックズーム（倍率連動の詳細度切替）判定入力 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export model CanvasZoomDetailInput {
+    /** 現在のキャンバスズーム倍率が俯瞰しきい値未満（例: `< 75%`）か */
+    isOverviewZoom: boolean;
+    /** ユーザーがノード個別に折りたたみ状態（`NodePlacement.collapsed`）へしているか */
+    userCollapsed: boolean;
+  }
+
+  /**
+   * 全作図共通のセマンティックズーム詳細度ルール（DMN 決定表）。
+   * 文字を囲む楕円や角丸の四角を廃して全作図の核を「アイコン＋名前＋配線」に統一し、ズーム倍率に応じて詳細表示を自動切替する（右下 `ZoomScaleFooter` の `俯瞰 / 詳細` トグル切替時は対応倍率へジャンプする）。
+   * 俯瞰倍率では全作図・付箋・小さい表までアイコン＋名前＋配線のみを明瞭に示し（付箋・型／ER・小さい表は極薄アウトラインで領域を保持）、拡大倍率でのみ詳細（極薄製図罫線リスト・付箋編集面・インライン表・サブ注記）を展開する。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25)
+  export classify CanvasZoomDetailRule of CanvasZoomDetailInput {
+    /** 俯瞰表示：アイコン＋名前＋配線のみ（付箋・型／ER・小さい表は極薄アウトライン＋アイコン＆名前） */
+    IconAndLabelOnly;
+    /** 詳細表示：アイコン＋名前を芯にしたまま、極薄製図罫線リスト・付箋編集面・インライン表・サブ注記を展開 */
+    DetailedExpanded;
+  }
 }

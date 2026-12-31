@@ -4,7 +4,8 @@
 /** イベントストーミング図用の作図コンポーネント */
 namespace hozo.ide.components.eventstorming {
   /**
-   * 付箋カード（Command / Domain Event / Policy / Hotspot およびボード上の自由メモ、色覚多様性対応の図形＋アイコン併用）。
+   * イベントストーミング付箋ノード（Command / Domain Event / Policy / Hotspot およびボード上の自由メモ、色覚多様性対応の図形＋アイコン併用）。
+   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、拡大倍率では付箋メタファーとして本文メモを直接編集でき、俯瞰倍率では付箋のアウトラインを極薄化してその領域をアイコン＋名前＋配線のみで示す。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.ResizeController, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.ExceptionIcon, hozo.ide.components.icons.SketchIcon])`（未決: #396）
    */
   @ui.component

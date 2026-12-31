@@ -77,8 +77,8 @@ namespace hozo.ide.components.layout {
   export ambient TranspileStatusPopover: ui.Semantic;
 
   /**
-   * キャンバス上に浮かぶコンテキスト／補助パネル（要素インスペクタ・ミニマップ・保留中 AI 提案一覧）用の汎用フローティングウィンドウ外枠（器）。
-   * ドラッグ移動・外枠・角丸・純粋なタイトルラベルヘッダ・最小化／閉じる・クリップ領域は `FloatingWindow` 自身が担い、内側へ差し込む `components/panels/*.hozo` 配下の独立ビューは角丸・独立外枠を持たずそのまま収まる形で単体設計する。
+   * キャンバス上に浮かぶコンテキスト／補助パネル（要素インスペクタ・ミニマップ・保留中 AI 提案一覧）および、ボード上の図・ノード・表を元の座標を変えずに倍率非依存（100% スケール）で手前へ浮かせるフロート機能用の汎用フローティングウィンドウ外枠（器）。
+   * ドラッグ移動・外枠・角丸・純粋なタイトルラベルヘッダ・最小化／閉じる・クリップ領域は `FloatingWindow` 自身が担い、内側へ差し込む `components/panels/*.hozo` 配下の独立ビューやフロート表示する詳細カード／表は角丸・独立外枠を持たずそのまま収まる形で単体設計する。
    * 合成構成: `@ui.component(uses: [IconButton, hozo.ide.components.canvas.MoveHandle])`（未決: #396）
    */
   @ui.component
@@ -125,8 +125,9 @@ namespace hozo.ide.components.layout {
   export ambient ContextDock: ui.Semantic;
 
   /**
-   * 画面右下の操作フッター（Undo / Redo ボタンおよびズーム倍率コンテキストメニュー：`100%` / `+` / `−` / `⌘0` / `⌘1`）。
-   * 合成構成: `@ui.component(uses: [IconButton])`（未決: #396）
+   * 画面右下の操作フッター（Undo / Redo ボタン、セマンティックズームの `俯瞰 / 詳細` 切替トグル、およびズーム倍率コンテキストメニュー：`100%` / `+` / `−` / `⌘0` / `⌘1`）。
+   * 倍率がしきい値（例: `75%`）を跨ぐと `俯瞰 / 詳細` トグルが自動追従し、逆にトグルを切り替えると対応する標準倍率（俯瞰 `50%` ↔ 詳細 `100%`）へジャンプする（`CanvasZoomDetailRule`）。
+   * 合成構成: `@ui.component(uses: [IconButton, SegmentedSwitch])`（未決: #396）
    */
   @ui.component
   export ambient ZoomScaleFooter: ui.Semantic;
