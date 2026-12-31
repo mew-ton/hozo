@@ -23,25 +23,25 @@ func (requirements) GODESIGN_REQ1(t *testing.T) {
 }
 
 func (requirements) GODESIGN_REQ2(t *testing.T) {
-	t.Run("contents", outputContents)
+	t.Run("golden", func(t *testing.T) { golden(t, true) })
+	t.Run("publicNames", publicNames)
 }
 
 func (requirements) GODESIGN_REQ3(t *testing.T) {
-	t.Run("contents", flowContents)
+	t.Run("golden", func(t *testing.T) { golden(t, false) })
 	t.Run("behavior", flowBehavior)
 	t.Run("mismatch", flowMismatch)
 	t.Run("incomplete", func(t *testing.T) { incomplete(t, flowOmissions) })
 }
 
 func (requirements) GODESIGN_REQ4(t *testing.T) {
-	t.Run("contents", requirementContents)
-	t.Run("retired", requirementRetired)
+	t.Run("golden", func(t *testing.T) { golden(t, false) })
 	t.Run("behavior", requirementBehavior)
 	t.Run("incomplete", func(t *testing.T) { incomplete(t, requirementOmissions) })
 }
 
 func (requirements) GODESIGN_REQ5(t *testing.T) {
-	t.Run("contents", designContents)
+	t.Run("golden", func(t *testing.T) { golden(t, false) })
 	t.Run("warnUnreferenced", warnUnreferenced)
 }
 
@@ -70,12 +70,11 @@ func (requirements) GODESIGN_REQ14(t *testing.T) { warnUnreferenced(t) }
 // ---- 語彙 prd の、言語に依らない約束（plugins/design/spec/prd.hozo の prd.contracts.RequirementTests）
 
 func (requirements) Selection(t *testing.T) {
-	t.Run("order", requirementContents)
-	t.Run("retired", requirementRetired)
+	t.Run("golden", func(t *testing.T) { golden(t, false) })
 	t.Run("rejects", func(t *testing.T) { rejects(t, "godesign5", codeOption) })
 }
 
-func (requirements) Traces(t *testing.T)       { designContents(t) }
+func (requirements) Traces(t *testing.T)       { golden(t, false) }
 func (requirements) Empty(t *testing.T)        { warnNothing(t) }
 func (requirements) Unreferenced(t *testing.T) { warnUnreferenced(t) }
 
@@ -83,7 +82,7 @@ func (requirements) Unreferenced(t *testing.T) { warnUnreferenced(t) }
 
 func (requirements) Flows(t *testing.T) {
 	t.Run("unitTargets", unitTargets)
-	t.Run("order", flowContents)
+	t.Run("golden", func(t *testing.T) { golden(t, false) })
 }
 
 func (requirements) Run(t *testing.T) {

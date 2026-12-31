@@ -1,6 +1,7 @@
 package gohttp
 
 import (
+	"path"
 	"strings"
 	"testing"
 
@@ -52,38 +53,17 @@ func goldens(t *testing.T) {
 	}
 }
 
-// placement は「出力」と「インテグレーションテストの口」の置き場と、公開の名前: http.go は、N の入口のパッケージに一つ（内部の op を
-// 持つ名前空間でも、内側のパッケージではない）と、N のテストのパッケージに一つ。入口のパッケージの公開の名前は HandlerOption、WithInternalError、NewHandler の三つ（publicNames）。
-// テストのパッケージの公開の名前は、<Op>HTTPCases、<Op>HTTPCase、HTTPCases、RunHTTP。非公開の名前は、どちらも http で始まる。
+// placement は「出力」と「インテグレーションテストの口」の公開の名前: 入口のパッケージの公開の名前は HandlerOption、WithInternalError、
+// NewHandler の三つ（publicNames）。テストのパッケージの公開の名前は、<Op>HTTPCases、<Op>HTTPCase、HTTPCases、RunHTTP。非公開の名前は、
+// どちらも http で始まる。
 func placement(t *testing.T) {
 	_, files := emitFixture(t, "routes")
-	want := map[string]string{
-		"gen/api/http.go":               "package api\n",
-		"gen/strict/http.go":            "package strict\n",
-		"gen/bare/http.go":              "package bare\n",
-		"gen/flow/http.go":              "package flow\n",
-		"gen/flow/flowtest/http.go":     "package flowtest\n",
-		"gen/api/apitest/http.go":       "package apitest\n",
-		"gen/strict/stricttest/http.go": "package stricttest\n",
-		"gen/bare/baretest/http.go":     "package baretest\n",
-	}
-	// テストのパッケージの http.go ごとに、同じディレクトリに、テストの対応表が一つ
-	maps := []string{"gen/api/apitest/hozo-tests.go-http-server.json", "gen/strict/stricttest/hozo-tests.go-http-server.json", "gen/bare/baretest/hozo-tests.go-http-server.json",
-		"gen/flow/flowtest/hozo-tests.go-http-server.json"}
-	for _, p := range maps {
-		if files[p] == "" {
-			t.Errorf("テストの対応表 %s を出していない", p)
+	for p, content := range files {
+		if path.Base(p) != "http.go" {
+			continue
 		}
-	}
-	if len(files) != len(want)+len(maps) {
-		t.Errorf("ファイル = %v, want %d 個", sortedPaths(files), len(want)+len(maps))
-	}
-	for p, pkg := range want {
-		if !strings.Contains(files[p], "\n"+pkg) {
-			t.Errorf("%s が %q を持たない", p, strings.TrimSpace(pkg))
-		}
-		inTest := strings.HasSuffix(pkg, "test\n")
-		for _, line := range strings.Split(files[p], "\n") {
+		inTest := strings.HasSuffix(path.Dir(p), "test")
+		for _, line := range strings.Split(content, "\n") {
 			var name string
 			switch {
 			case strings.HasPrefix(line, "func ("):
@@ -131,35 +111,8 @@ func declaredHelpers(content string) []string {
 }
 
 // helpers は「補助」: 使うものだけを、決まった順で出す。どれを出すかは、経路の入力のデコレータと、単位のオプションだけで決まる。
+// 入力 locals の op を一つだけ残した出力の、補助を比べる。
 func helpers(t *testing.T) {
-	_, files := emitFixture(t, "routes")
-	for p, want := range map[string][]string{
-		// validate = false: 制約の検査の補助（httpPlace、httpValidate）はない。六つのデコレータを、すべて使う
-		"gen/api/http.go": {"httpErrorBody", "httpBadRequest", "httpViolation", "httpOption", "httpRequired", "httpDefault", "httpRequest",
-			".header", ".query", ".body", ".headerObj", ".queryObj", ".bodyObj", ".read", ".missing", ".text", ".ok",
-			"httpWriteJSON", "httpWriteResult", "httpOptions", "httpNewOptions", "httpInternal", "httpWriteError", "httpThrown"},
-		// validate = true。@http.headerObj を使わない。@http.status を持つ例外がないので、httpThrown はない。
-		// 全体の形（@http.queryObj）は、項目の形のメソッド（query）で、項目を一つずつ読む
-		"gen/strict/http.go": {"httpErrorBody", "httpBadRequest", "httpViolation", "httpPlace", "httpOption", "httpRequired", "httpDefault", "httpRequest",
-			".header", ".query", ".body", ".queryObj", ".bodyObj", ".read", ".missing", ".text", ".ok",
-			"httpValidate", "httpWriteJSON", "httpWriteResult", "httpOptions", "httpNewOptions", "httpInternal", "httpWriteError"},
-		// 入力がなく、@http.status を持つ例外もない: 失敗の本文と、応答を書く補助だけ（validate = true でも、確かめる入力がない）
-		"gen/bare/http.go": {"httpErrorBody", "httpWriteJSON", "httpWriteResult", "httpOptions", "httpNewOptions", "httpInternal", "httpWriteError"},
-	} {
-		got := declaredHelpers(files[p])
-		if strings.Join(got, " ") != strings.Join(want, " ") {
-			t.Errorf("%s の補助 = %v, want %v", p, got, want)
-		}
-	}
-	if strings.Contains(files["gen/bare/http.go"], "switch {\n\tcase httpThrown") || strings.Contains(files["gen/bare/http.go"], `"errors"`) {
-		t.Error("gen/bare/http.go: @http.status を持つ例外がないのに、例外を見分ける switch を書いた")
-	}
-	// 本文の項目（@http.body）だけを使う出力: ヘッダとクエリの値を読む text はなく、missing と、三つの httpOption はある。
-	// 本文の全体（@http.bodyObj）だけなら、項目がないときの扱いは、どれも出さない
-	_, files = emitFixture(t, "locals")
-	if got := declaredHelpers(files["gen/api/http.go"]); !contains(got, ".missing") || !contains(got, "httpOption") {
-		t.Errorf("locals の補助 = %v", got)
-	}
 	var view *ir.View
 	for _, v := range loadViews(t, "locals") {
 		if v.Viewer == "api" {
@@ -201,15 +154,6 @@ func helpers(t *testing.T) {
 			t.Errorf("%s だけの出力の補助 = %v, want %v", keep, got, want)
 		}
 	}
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 // uniform は、型に依らない形の確かめ（CONTRIBUTING.md「プラグインの統合テスト」、plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: 入力 uniforma と

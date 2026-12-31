@@ -31,7 +31,6 @@ func (requirements) RUSTVALID_REQ1(t *testing.T) {
 
 func (requirements) RUSTVALID_REQ2(t *testing.T) {
 	golden(t, "RUSTVALID_REQ2")
-	t.Run("none", none)
 }
 
 func (requirements) RUSTVALID_REQ3(t *testing.T) {

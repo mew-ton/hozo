@@ -31,7 +31,6 @@ func (requirements) GOVALID_REQ1(t *testing.T) {
 
 func (requirements) GOVALID_REQ2(t *testing.T) {
 	golden(t, "GOVALID_REQ2")
-	t.Run("placement", placement)
 	t.Run("none", none)
 	behave(t, "constraints", "TestEntryAlias")
 }
@@ -39,7 +38,7 @@ func (requirements) GOVALID_REQ2(t *testing.T) {
 func (requirements) GOVALID_REQ3(t *testing.T) { behave(t, "constraints", "TestScalarBase") }
 
 func (requirements) GOVALID_REQ4(t *testing.T) {
-	t.Run("arrayCountAndUnionText", arrayCountAndUnionText)
+	golden(t, "GOVALID_REQ4")
 	behave(t, "constraints", "TestOptional", "TestArray", "TestRecord")
 }
 

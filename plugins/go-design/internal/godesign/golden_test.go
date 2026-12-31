@@ -2,6 +2,7 @@ package godesign
 
 import (
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -18,10 +19,10 @@ var goldenFixtures = []struct {
 		"指されていない要求、op のほかの宣言からの @prd.satisfies、要求だけの単位、並べた分類のケースが、どれもなくした要求の単位、フローだけの単位、基底が、テストのパッケージを作る出力と、作らない出力"},
 }
 
-// TestGolden は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で
-// あること、同じ View から同じバイト列を返すこと、依存するトランスパイラ（基底 go）の出力と合わせてコンパイルできる
-// （一時のモジュールで go vet を通る）ことを確かめる。
-func TestGolden(t *testing.T) {
+// golden は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で
+// あること、同じ View から同じバイト列を返すことを確かめる。compile なら、依存するトランスパイラ（基底 go）の出力と合わせて
+// コンパイルできる（一時のモジュールで go vet を通る）ことも確かめる。
+func golden(t *testing.T, compile bool) {
 	for _, fx := range goldenFixtures {
 		t.Run(fx.name, func(t *testing.T) {
 			t.Parallel()
@@ -39,7 +40,9 @@ func TestGolden(t *testing.T) {
 					t.Errorf("%s が、二度目の出力で変わった", p)
 				}
 			}
-			vet(t, root, views, files)
+			if compile {
+				vet(t, root, views, files)
+			}
 		})
 	}
 }
@@ -229,61 +232,25 @@ func incomplete(t *testing.T, omissions []omission) {
 	}
 }
 
-// wantLines は、入力 flows の gen/flows/flowstest/design.go に、lines のどれもがあること。
-func wantLines(t *testing.T, lines ...string) {
-	t.Helper()
+// publicNames は、hozo.godesign.Requirement.GODESIGN_REQ2（出力）の公開の名前: <Op>FlowCase、FlowCases、RunFlows、Requirements、
+// RunRequirements だけ。非公開の名前は、ない。
+func publicNames(t *testing.T) {
 	_, files := emitFixture(t, "flows")
-	flows := files["gen/flows/flowstest/design.go"]
-	for _, line := range lines {
-		if !strings.Contains(flows, line) {
-			t.Errorf("gen/flows/flowstest/design.go に、%q がない", line)
+	for p, content := range files {
+		if path.Base(p) != "design.go" {
+			continue
 		}
-	}
-}
-
-// outputContents は、hozo.godesign.Requirement.GODESIGN_REQ2（出力）: 出すファイルと、置き場、import の名前、公開の名前。
-func outputContents(t *testing.T) {
-	_, files := emitFixture(t, "flows")
-	// 出すファイルは、go-design を並べた単位ごとに、テストのパッケージの design.go と、その、テストの対応表（act の単位は、
-	// 並べていない）
-	if got := strings.Join(sortedPaths(files), " "); got != "gen/flows/flowstest/design.go gen/flows/flowstest/hozo-tests.go-design.json "+
-		"gen/gone/gonetest/design.go gen/gone/gonetest/hozo-tests.go-design.json "+
-		"gen/k/ktest/design.go gen/k/ktest/hozo-tests.go-design.json gen/mixed/mixedtest/design.go gen/mixed/mixedtest/hozo-tests.go-design.json "+
-		"gen/reqonly/reqonlytest/design.go gen/reqonly/reqonlytest/hozo-tests.go-design.json" {
-		t.Errorf("出したファイル = %s", got)
-	}
-	wantLines(t,
-		// N の入口のパッケージは、いつも、名前を書いて import する。別の名前空間の型は、その置き場の入口のパッケージから
-		"\tflows \"example.com/app/gen/flows\"\n", "\t\"example.com/app/gen/act\"\n",
-	)
-	flows := files["gen/flows/flowstest/design.go"]
-	// 公開の名前は、<Op>FlowCase、FlowCases、RunFlows、Requirements、RunRequirements だけ。非公開の名前は、ない
-	for _, line := range strings.Split(flows, "\n") {
-		for _, prefix := range []string{"func ", "type "} {
-			rest, ok := strings.CutPrefix(line, prefix)
-			if !ok {
-				continue
-			}
-			name := rest[:strings.IndexAny(rest, "( ")]
-			if !strings.HasSuffix(name, "FlowCase") && name != "FlowCases" && name != "RunFlows" && name != "Requirements" && name != "RunRequirements" {
-				t.Errorf("gen/flows/flowstest/design.go が、文書にない名前 %s を宣言している", name)
+		for _, line := range strings.Split(content, "\n") {
+			for _, prefix := range []string{"func ", "type "} {
+				rest, ok := strings.CutPrefix(line, prefix)
+				if !ok {
+					continue
+				}
+				name := rest[:strings.IndexAny(rest, "( ")]
+				if !strings.HasSuffix(name, "FlowCase") && name != "FlowCases" && name != "RunFlows" && name != "Requirements" && name != "RunRequirements" {
+					t.Errorf("%s が、文書にない名前 %s を宣言している", p, name)
+				}
 			}
 		}
-	}
-	// 要求だけの単位: フローの口も、N の入口のパッケージの import も、ない
-	only := files["gen/reqonly/reqonlytest/design.go"]
-	for _, banned := range []string{"FlowCases", "RunFlows", "context", "example.com/app/gen/reqonly"} {
-		if strings.Contains(only, banned) {
-			t.Errorf("gen/reqonly/reqonlytest/design.go に、%q がある", banned)
-		}
-	}
-	// フローだけの単位: 要求の口は、ない。名前空間のパッケージの名前 k は、本体の局所の名前と当たるので、k2
-	kfile := files["gen/k/ktest/design.go"]
-	if strings.Contains(kfile, "Requirements") || !strings.Contains(kfile, "\tk2 \"example.com/app/gen/k\"\n") || !strings.Contains(kfile, "ops k2.Ops") {
-		t.Errorf("gen/k/ktest/design.go =\n%s", kfile)
-	}
-	// 基底が、テストのパッケージを作る出力でも、同じパッケージに出す
-	if mixed := files["gen/mixed/mixedtest/design.go"]; !strings.Contains(mixed, "\npackage mixedtest\n") {
-		t.Errorf("gen/mixed/mixedtest/design.go =\n%s", mixed)
 	}
 }

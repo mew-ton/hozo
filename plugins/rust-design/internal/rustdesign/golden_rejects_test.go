@@ -149,51 +149,21 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// flowTargets は Requirement.RUSTDESIGN_REQ1（対象）と、約束 prd.contracts.FlowTests.Flows: フローは、単位の対象の op のうち prd.business.flow の
-// 付いたもので、宣言順に、要求より先に並ぶ。フローだけの単位（solo）も、口を出す。
-func flowTargets(t *testing.T) {
-	files := emitFixture(t, "flows")
-	for p, want := range map[string][]string{
-		"src/flows/rust_design.rs": {"flows.checkout", "flows.ping", "flows.rename", "flows.branch", "flows.lookup", "design.Req.R1"},
-		"src/solo/rust_design.rs":  {"solo.once"},
-	} {
-		if got := labels(files[p]); strings.Join(got, " ") != strings.Join(want, " ") {
-			t.Errorf("%s のケース = %v, want %v", p, got, want)
-		}
-	}
-	if len(files) != 4 {
-		t.Errorf("ファイル = %v, want rust_design.rs が二つと、テストの対応表が二つ（基底だけの単位 act には、出さない）", sortedPaths(files))
-	}
-}
-
-// flowCases は Requirement.RUSTDESIGN_REQ10（E2E テストの口）の、どの入力にも言える形: <Op>FlowCase の構造体は、フローごとに一つで、最後の
-// 二つのフィールドが given と then。FlowCases のメソッドは、フローの Ops のメソッドの名前で、<Op>FlowCase を返す。
+// flowCases は Requirement.RUSTDESIGN_REQ10（E2E テストの口）の、どの入力にも言える形: <Op>FlowCase の構造体の、最後の二つのフィールドが
+// given と then。
 func flowCases(t *testing.T) {
 	files := emitFixture(t, "flows")
 	content := files["src/flows/rust_design.rs"]
 	structs := regexp.MustCompile(`(?m)^pub struct (\w+)FlowCase \{\n((?:    .*\n)*)\}$`).FindAllStringSubmatch(content, -1)
-	var got []string
+	if len(structs) == 0 {
+		t.Fatal("<Op>FlowCase がない")
+	}
 	for _, m := range structs {
-		got = append(got, m[1])
 		fields := regexp.MustCompile(`(?m)^    pub (\w+):`).FindAllStringSubmatch(m[2], -1)
 		n := len(fields)
 		if n < 2 || fields[n-2][1] != "given" || fields[n-1][1] != "then" {
 			t.Errorf("%sFlowCase の最後のフィールドが、given、then でない", m[1])
 		}
-	}
-	if want := []string{"Checkout", "Ping", "Rename", "Branch", "Lookup"}; strings.Join(got, " ") != strings.Join(want, " ") {
-		t.Errorf("<Op>FlowCase = %v, want %v", got, want)
-	}
-	var methods []string
-	for _, m := range regexp.MustCompile(`(?m)^    fn (\w+)\(&self\) -> (\w+)FlowCase;$`).FindAllStringSubmatch(content, -1) {
-		methods = append(methods, m[1]+":"+m[2])
-	}
-	if want := []string{"checkout:Checkout", "ping:Ping", "rename:Rename", "branch:Branch", "lookup:Lookup"}; strings.Join(methods, " ") != strings.Join(want, " ") {
-		t.Errorf("FlowCases のメソッド = %v, want %v", methods, want)
-	}
-	// given、then と当たる引数は、末尾に _
-	if !strings.Contains(content, "    pub given_: String,\n    pub then_: String,\n") {
-		t.Error("flows.rename の引数 given、then が、given_、then_ になっていない")
 	}
 }
 

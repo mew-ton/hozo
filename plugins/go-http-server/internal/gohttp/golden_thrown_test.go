@@ -10,34 +10,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// thrown は「補助」の httpWriteError と httpThrown、「通信の形」の「失敗の応答」: 例外ごとの行は、@http.status を持つ例外を、最初に
-// 現れた順（op の宣言順、その中は exceptions の順）に、例外の型とステータスだけで書く。引数の数も、名前も、型も、行に現れない。
-// 例外の値を応答にするところ（補助 httpThrown）は、どの出力でも同じテキストで、例外の値そのものを JSON にする（引数の名前を
-// キーにしたオブジェクト。フィールドを名指ししない）。@http.status を持たない例外は、引数を持っていても、行を持たない。
+// thrown は「補助」の httpThrown: 例外の値を応答にする補助は、型にも、仕様にも依らない。引数を持つ例外だけの出力でも、持たない
+// 例外だけの出力でも、同じテキスト。
 func thrown(t *testing.T) {
-	_, files := emitFixture(t, "routes")
-	api := files["gen/api/http.go"]
-	start, end := strings.Index(api, "func httpWriteError("), strings.Index(api, "// httpThrown は")
-	if start < 0 || end < start {
-		t.Fatal("gen/api/http.go に、httpWriteError と httpThrown がない")
-	}
-	want := `func httpWriteError(w http.ResponseWriter, r *http.Request, err error, o httpOptions) {
-	switch {
-	case httpThrown[pkgtype.Conflict](w, err, 409):
-	case httpThrown[pkgtype.Rejected](w, err, 422):
-	case httpThrown[pkgtype.NotFound](w, err, 404):
-	case httpThrown[pkgtype.Limited](w, err, 429):
-	case httpThrown[pkgtype.Gone](w, err, 410):
-	default:
-		httpInternal(w, r, err, o)
-	}
-}
-
-`
-	if got := api[start:end]; got != want {
-		t.Errorf("httpWriteError =\n%s\nwant\n%s", got, want)
-	}
-	// 補助 httpThrown は、型にも、仕様にも依らない: 引数を持つ例外だけの出力でも、持たない例外だけの出力でも、同じテキスト
 	thrown := func(content string) string {
 		i := strings.Index(content, "// httpThrown は")
 		if i < 0 {
@@ -45,79 +20,12 @@ func thrown(t *testing.T) {
 		}
 		return content[i:]
 	}
+	_, files := emitFixture(t, "routes")
 	_, a := emitFixture(t, "uniforma")
 	_, b := emitFixture(t, "uniformb")
-	if thrown(api) != thrown(a["gen/app/http.go"]) || thrown(api) != thrown(b["gen/app/http.go"]) {
+	api := thrown(files["gen/api/http.go"])
+	if api != thrown(a["gen/app/http.go"]) || api != thrown(b["gen/app/http.go"]) {
 		t.Error("補助 httpThrown のテキストが、出力によって違う")
-	}
-	for _, line := range []string{"func httpThrown[E runtime.Exception](w http.ResponseWriter, err error, status int) bool {", "body.Value = e\n"} {
-		if !strings.Contains(thrown(api), line) {
-			t.Errorf("httpThrown に、%q がない", line)
-		}
-	}
-	// 例外の構造体のフィールドを、名前で引かない（値を一つに包むフィールド Value は、もうない。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）
-	for _, banned := range []string{"FieldByName", `"Value"`, ".Field("} {
-		if strings.Contains(thrown(api), banned) {
-			t.Errorf("httpThrown が、%q を書いている（例外の値は、そのまま JSON にする）", banned)
-		}
-	}
-}
-
-// handlerLines は「入力の読み方」の二つの表: フィールドごとの一行が、デコレータと、その引数（か、フィールドの名前）だけで決まること。
-func handlerLines(t *testing.T) {
-	_, files := emitFixture(t, "routes")
-	api := files["gen/api/http.go"]
-	for _, line := range []string{
-		// 項目の形: 名前を書いたものと、省いたもの（フィールドの名前）
-		`req.header("X-Tenant", &in.Tenant, httpRequired)`, `req.header("Authorization", &in.Token)`, `req.header("trace", &in.Trace)`,
-		`req.query("n", &in.Name)`, `req.query("tag", &in.Tag)`, `req.body("memo", &in.Note)`, `req.body("item", &in.Item)`,
-		// 全体の形
-		`req.headerObj(&in.Meta)`, `req.queryObj(&in.Paging)`, `req.bodyObj(&in.Item)`,
-		// 項目がないときの扱い: 最後の引数。リテラルは、基底と同じ書き方（型への変換は書かない）
-		`req.query("dryRun", &in.DryRun, httpRequired)`, `req.body("labels", &in.Labels, httpRequired)`,
-		`req.header("Accept-Language", &in.Lang, httpDefault("en"))`, `req.body("copies", &in.Copies, httpDefault(1))`,
-		`req.body("weight", &in.Weight, httpDefault(2))`, `req.body("scale", &in.Scale, httpDefault(1.5))`,
-		`req.body("active", &in.Active, httpDefault(true))`, `req.body("timeout", &in.Timeout, httpDefault(time.Duration(30000000000)))`,
-		`req.body("wait", &in.Wait, httpDefault(time.Duration(300000000000)))`, `req.query("ratio", &in.Ratio, httpDefault(0.5))`,
-		`req.query("factor", &in.Factor, httpDefault(3))`, `req.query("owner", &in.Owner, httpDefault("nobody"))`,
-		// 入力を置く。別の名前空間の model は、その置き場の入口のパッケージから
-		"var in CreateInput\n", "var in pkgtype.Lookup\n",
-		// op を呼ぶ行の二つの形と、成功を返す行
-		"out, err := ops.Health(r.Context())\n", "out, err := ops.Create(r.Context(), in)\n",
-		"if err := ops.Replace(r.Context(), in); err != nil {\n", "if err := ops.Reset(r.Context()); err != nil {\n",
-		"httpWriteResult(w, out)\n", "httpWriteResult(w, nil)\n",
-		// / で終わるパスは、そのパスだけに合わせる
-		`mux.HandleFunc("POST /reset/{$}", `,
-	} {
-		if !strings.Contains(api, line) {
-			t.Errorf("gen/api/http.go に、%q がない", line)
-		}
-	}
-	// ハンドラは、ステータスも、型も書かない（補助の中だけ）
-	handlers := api[strings.Index(api, "func NewHandler("):strings.Index(api, "// httpErrorBody は")]
-	for _, banned := range []string{"Status", "WriteHeader", "strconv", "json.", "int64", "Validate", "== nil"} {
-		if strings.Contains(handlers, banned) {
-			t.Errorf("gen/api/http.go の NewHandler が、%q を書いている（経路ごとの行は、補助の呼び出しだけ）", banned)
-		}
-	}
-	// 制約の検査: 入力を持つすべての経路に、同じ形で。場所の一覧は、すべてのフィールドを、フィールドの順に
-	strict := files["gen/strict/http.go"]
-	for _, line := range []string{
-		`if !httpValidate(w, r, o, in, httpPlace{"token", "header.Authorization"}, httpPlace{"lines", "body.lines"}) {`,
-		`if !httpValidate(w, r, o, in, httpPlace{"page", "query.page"}, httpPlace{"name", "header.X-Name"}, httpPlace{"item", "body.item"}, httpPlace{"extra", "body.more"}) {`,
-		`if !httpValidate(w, r, o, in, httpPlace{"payload", "body"}, httpPlace{"paging", "query"}) {`,
-		// Validate を持たない入力にも、同じ行
-		`if !httpValidate(w, r, o, in, httpPlace{"id", "query.id"}) {`,
-	} {
-		if !strings.Contains(strict, line) {
-			t.Errorf("gen/strict/http.go に、%q がない", line)
-		}
-	}
-	if n := strings.Count(strict[:strings.Index(strict, "// httpErrorBody は")], "httpValidate("); n != 4 {
-		t.Errorf("gen/strict/http.go の httpValidate の呼び出しが %d 個（入力を持つ経路は四つ。入力のない経路には出さない）", n)
-	}
-	if strings.Contains(api, "httpValidate") || strings.Contains(api, "httpPlace") {
-		t.Error("gen/api/http.go（validate = false）が、制約の検査を出した")
 	}
 }
 
