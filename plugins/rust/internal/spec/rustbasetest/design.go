@@ -2104,16 +2104,17 @@ type Requirements interface {
 	//
 	// 名前空間 N が、次のどれかを持つ仕様は、拒否する（未決: #740）。形を当て推量せず、黙って落とさない。
 	//
-	// - 本体のあるデコレータを、単位の対象の op に付けている（Requirement.RUST_REQ11（本体のあるデコレータ））。
-	// - 単位の対象の op の配線の本体の呼び出しに、本体を持つ `decorator fn` か、単位のトランスパイラが継ぎ目を宣言した `decorator fn` を
-	//   付けている（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）。診断は、呼び出しのデコレータごとに、一つ。
-	//   どちらも持たない `decorator fn` は、断らず、ベースは、何も出さない（op に付けたときと同じ）。
-	// - 形と本体を持つ例外（`Exception.shape`。`plugins/language/spec/check.hozo`「例外ペイロードと本体」）。
-	// - `ambient` の値の宣言（`plugins/language/spec/grammar.hozo`「ambient」の `AmbientDecl`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
-	// - `bind` の宣言。
-	// - 配線の本体の `try { … } catch (e) { … }` のうち、Requirement.RUST_REQ8（配線の本体）の「例外を受ける文」の「形を持たない `try`」の二つ: `try` のブロックが、その外の `val` に値を入れるが、ブロックの終わりで、その `val` の代入が済んでいないもの。`try` のブロックの中で、その `try` を囲む `catch` が受けた例外の名前を使うもの。診断は、op ごとに、当たる条件ごとに、一つ。
-	// - 配線の本体の中で、型を `unknown` にそろえる式（`T[]` → `unknown[]`、`T?` → `unknown?` を含む）。
-	// - 別のプロジェクトから読んだ宣言（`project` を持つ宣言。名前空間は、プロジェクトをまたいで開いている: `plugins/language/spec/config.hozo`「別の場所の定義」）が、N にある（決定 RUST_ADR85。未決: #740）。
+	//   - 本体のあるデコレータを、単位の対象の op に付けている（Requirement.RUST_REQ11（本体のあるデコレータ））。
+	//   - 単位の対象の op の配線の本体の呼び出しに、本体を持つ `decorator fn` か、単位のトランスパイラが継ぎ目を宣言した `decorator fn` を
+	//     付けている（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）。診断は、呼び出しのデコレータごとに、一つ。
+	//     どちらも持たない `decorator fn` は、断らず、ベースは、何も出さない（op に付けたときと同じ）。
+	//   - 形と本体を持つ例外（`Exception.shape`。`plugins/language/spec/check.hozo`「例外ペイロードと本体」）。
+	//   - `ambient` の値の宣言（`plugins/language/spec/grammar.hozo`「ambient」の `AmbientDecl`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
+	//   - `bind` の宣言。
+	//   - 配線の本体の `try { … } catch (e) { … }` のうち、Requirement.RUST_REQ8（配線の本体）の「例外を受ける文」の「形を持たない `try`」の二つ: `try` のブロックが、その外の `val` に値を入れるが、ブロックの終わりで、その `val` の代入が済んでいないもの。`try` のブロックの中で、その `try` を囲む `catch` が受けた例外の名前を使うもの。診断は、op ごとに、当たる条件ごとに、一つ。
+	//   - 配線の本体の中で、型を `unknown` にそろえる式（`T[]` → `unknown[]`、`T?` → `unknown?` を含む）。
+	//   - 別のプロジェクトから読んだ宣言（`project` を持つ宣言。名前空間は、プロジェクトをまたいで開いている: `plugins/language/spec/config.hozo`「別の場所の定義」）が、N にある（決定 RUST_ADR85。未決: #740）。
+	//
 	// 指している設計: hozo.rustbase.DeclarationWithoutRustForm
 	RUST_REQ22(t *testing.T)
 	// RUST_REQ23 は、要求 hozo.rustbase.Requirement.RUST_REQ23: Rust の名前を出す位置の名前は、語を持つ。
