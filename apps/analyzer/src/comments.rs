@@ -73,7 +73,7 @@ fn commented(tree: &Tree) -> Vec<(Option<&'static str>, Option<&Token>)> {
     }
     let Tree::Union(decl) = tree else {
         let placed = sites(tree).into_iter();
-        return placed.map(|(kind, doc, _)| (Some(kind), doc)).collect();
+        return placed.map(|(kind, doc, ..)| (Some(kind), doc)).collect();
     };
     let mut found = vec![(Some("union"), decl.modifiers.doc.as_ref())];
     for member in &decl.members {
@@ -232,6 +232,7 @@ pub(crate) fn mistagged(
                 kind,
                 own: &[],
                 of: of.filter(|_| kind == "case"),
+                wraps: false,
             });
             tags.comment((file, &placed.namespace), doc, &head, site.as_ref());
         }

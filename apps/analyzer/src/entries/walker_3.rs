@@ -153,6 +153,7 @@ impl<'a> Walker<'a> {
             layers: Rc::default(),
             thrown: Rc::default(),
             wrapped: None,
+            calling: None,
         });
         self.none_expr(self.frames.len() - 1, returned, depth + 1)
     }

@@ -33,6 +33,14 @@ pub(super) fn analyzer_req72(t: &mut Suite) {
             },
         );
     t.case(
+            "本体の中の呼び出しに、層があれば、`pure` も `own.pure` も、偽。層でない適用は、問わない",
+            || {
+                let decls = "  decorator fn plain();\n  decorator traced for call;\n  fn layered(m: M): void { @plain leaf(m); }\n  fn traced(m: M): void { @traced leaf(m); }";
+                assert_eq!((pure(decls, "a.layered"), own_pure(decls, "a.layered")), (vec![false], vec![false]));
+                assert_eq!((pure(decls, "a.traced"), own_pure(decls, "a.traced")), (vec![true], vec![true]));
+            },
+        );
+    t.case(
         "デコレータを持たず、読む state も、効果もない op は、純粋。例外は、問わない",
         || {
             assert_eq!(pure("", "a.leaf"), [true]);

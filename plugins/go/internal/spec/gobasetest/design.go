@@ -2008,6 +2008,14 @@ type Requirements interface {
 	// 受け取らない（Requirement.GO_REQ4（型）の「exception」）ので、判定関数 `Classify<C>` を呼べない。見るのは、単位が出力する例外。
 	// 指している設計: hozo.gobase.JudgedMatchInExceptionBody
 	GO_REQ25(t *testing.T)
+	// GO_REQ26 は、要求 hozo.gobase.Requirement.GO_REQ26: 呼び出しに付けた `decorator fn` は、本体も、継ぎ目も、持たない。
+	//
+	// 単位の対象の配線と、単位の対象の op に付けた、本体のあるデコレータの本体の、呼び出しの前に、本体を持つ `decorator fn` か、単位の
+	// トランスパイラが継ぎ目を宣言した `decorator fn`（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）を
+	// 付けた仕様は、拒否する: ベースは、まだ、呼び出しを包む形を持たない。どちらも持たない `decorator fn` には、ベースは、何も出さない
+	// （op に付けたときと同じ。Requirement.GO_REQ7（実装を受け取る口））。
+	// 指している設計: hozo.gobase.WrappedCall
+	GO_REQ26(t *testing.T)
 	// JSON は、要求 language.contracts.Base.JSON: 値の JSON。
 	//
 	// | 型 | JSON |
@@ -2298,6 +2306,8 @@ type Requirements interface {
 	//     デコレータごと、先へ進む: 内のデコレータの、前の処理、op の中身、内のデコレータの、後の処理の順に動いて、外へ戻る。
 	//   - **外のデコレータが、包んだものを呼ばなければ、内のデコレータも、op の中身も、動かない。**
 	//   - op を、同じ名前空間の配線から呼んでも、いちばん外のデコレータから通る。
+	//   - 呼び出しの前に付けた `decorator fn`（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）は、その呼び出し一つを
+	//     包む層: 先に書いたものほど外で、どれも、呼び出し先の op に付いたデコレータより外。
 	//
 	// 指している設計: なし
 	DecoratorOrder(t *testing.T)
@@ -2331,7 +2341,7 @@ type Requirements interface {
 	// | コアマーカー `extern` の付いた op（`Op.extern`） | 何も出さない: 受け取る口も、実装を受け取る口も、中身の枠も作らない。中身は、既存のコードにある（決定 LANG_ADR444） |
 	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430） |
 	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
-	// | デコレータの適用 | 単位のシーム（`plugins/language/spec/config.hozo`「シーム」）にあるデコレータが、単位の対象の op に付いているものだけ、シームを出す。本体のあるデコレータ（`plugins/language/spec/grammar.hozo`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
+	// | デコレータの適用 | 単位のシーム（`plugins/language/spec/config.hozo`「シーム」）にあるデコレータが、単位の対象の op に付いているものだけ、シームを出す。本体のあるデコレータ（`plugins/language/spec/grammar.hozo`「デコレータの本体」）は、付いた op（呼び出しに付けたものは、その呼び出し）を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
 	//
 	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`plugins/language/spec/config.hozo`「型の定義元」）、
 	//     状態ストアの形が、`in` で変わらないようにするため（状態ストアを実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
@@ -2536,6 +2546,9 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.gobase.Requirement.GO_REQ25", func(t *testing.T) {
 		c.GO_REQ25(t)
+	})
+	t.Run("hozo.gobase.Requirement.GO_REQ26", func(t *testing.T) {
+		c.GO_REQ26(t)
 	})
 	t.Run("language.contracts.Base.JSON", func(t *testing.T) {
 		c.JSON(t)

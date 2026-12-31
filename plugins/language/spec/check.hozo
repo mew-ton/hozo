@@ -82,7 +82,8 @@ namespace hozo.check {
      * @spec.rule 運ぶ `implicit calls`（`carried.calls`）: 宣言と引数デコレータの `implicit calls` を重複保持で収集。`op` 適用時は `Sig` へ加算（`rel`/`succ` は `unknown`）、`effect fn` 適用時は相手 `throws` を `Effect.throws` へ加算し `reads`/別 `effects` 持ちは `DEC_REQ28`、`read fn` 適用時は `throws`/`effects` 持ちは `DEC_REQ28`
      * @spec.rule コメントタグ: `@hint` かつ単一 `string`/`string?` 引数（残り引数・名前付き別名不可）のデコレータのみ許可（違反 `DEC_REQ25`）。通常の適用と同等に `DEC_REQ13` 等を検査
      * @spec.rule デコレータ本体: 適用先へ展開した配線として計算する。`catches` 節不可（`DEC_REQ18`）、`try` 内 `next()` は先頭文のみで `catch` 内不可（`DEC_REQ15`）、`try` 内に `next()` を持ち `catch` が「返らない」でないものは値/`never` を返す op へ適用不可（`DEC_REQ23`）、他名前空間 op 適用時は本体内呼出が `export` op のみ（`DEC_REQ20`）、`never` op 適用時は `next()` 後続文不可（`DEC_REQ21`）。本体内呼出の `BIND_REQ4`/`Call.bound`/`disjoint` 検査は未適用（未決: #737）
-     * @spec.rule 呼び出し式デコレータ（`LANG_ADR512`）: `for call` デコレータおよび `@entry` を持たない `decorator fn` を呼び出し式の直前へ適用でき、`decorator fn` はその 1 呼び出しを `next()` と見なして呼び出し元の型計算（`throws` / `catches` / `effects` / `reads`）へ合成する（`decorator fn` の呼び出し式への適用の実装は未決: #737）
+     * @spec.rule 呼び出し式デコレータ（`LANG_ADR512`）: `for call` デコレータと、`@entry` を持たない `decorator fn` を呼び出し式の直前へ適用できる。`decorator fn` を付けられるのは op を呼ぶ呼び出しだけ（`read`・効果・`next()` の呼び出しへの適用は `DEC_REQ1`）
+     * @spec.rule 呼び出しに付けた `decorator fn`: その 1 呼び出しを包む層で、先に書いたものほど外、呼び出し先の op に付いたデコレータより外（`language.contracts.Base.DecoratorOrder`）。型の計算は、その呼び出しの `Sc` に、手順 `i` をデコレータの内側から当てたもの（本体ありは `next()` をその呼び出しとして展開、本体なしは `catches` → `throws`。`outer throws` は加えない: 層は呼ぶ側の名前空間で動く）。運ぶ `reads`/`effects`/`implicit calls` は、op に付けたときと同じ手続きで `Sc` に加える
      * @spec.rule 非推奨デコレータ: 核の印 `@deprecated("理由")` を持つデコレータを使用した箇所（別名経由の展開先・呼び出し式を含む）ごとに warning `DEC_REQ30` を返す
      */
     @spec.follows(hozo.grammar.GrammarSpec.DecoratorDeclarations, hozo.grammar.GrammarSpec.DocComments)
@@ -96,8 +97,8 @@ namespace hozo.check {
      * @spec.rule 手順 0（本体）: 葉は `Declared(O)`・`Op.carried.effects`・節 `relations`（両方指定 `REL_REQ4`）・`succ = kept`。`calls` op は `Op.calls` 各 `Sc` を連結し全 `rel`/`succ = unknown`。配線は辿る順（書いた順で `for`/`disjoint`/`match` ブロックへ進入）に呼び出し `c` の `Sc`（op=`Sig(callee, ns(O))`、効果=`Effect.throws` + `prevented`/`kept`、`read`=空、`throw X`=`{X}`）を集め、発生源 `(文 i, c)` ごとの `e` の状態を優先順 1〜6（(1) 先行必須 `c'`→`kept`、(2) `Sc.rel = kept`→`kept`、(3) 先行 `for` 閉包違い→`unknown`、(4) 共通 `for` 内→`unknown`、(5) `e ∈ Sc.effects`→`Sc.rel`、(6) その他→`prevented`）で求め全発生源一致ならその値・異なれば `unknown` とする（アームブロックのケース別算出は作業 #736）。`try { B } catch (e) { H }` は `B` の例外を `C` へ吸収して発生源から外し、`H` の `throw e` を `C`（分類アームは該当ケース例外）の発生源とし、`B`/`H` 間の先行効果は `H` が「返らない」か否かで判定（引き継ぎ改定は作業 #736）。その後、節効果・付随し効果・付随し効果の例外・`implicit calls` を加算し、`Op.throws` の `relations` を `REL_REQ3` で照合
      * @spec.rule 手順 `i = 1..n`（デコレータを内側から）: 本体ありは展開計算。本体なしは `catches`（`recovers`/`ignores` は `rel ≠ kept` の `succ` を `unknown` 化し `X` 除去、`halts h` は `X` 除去・`h` 追加・`h.throws` 加算）→ `throws`（`E` 追加・`relations` 適用）→ `outer throws`（`v = ns(O)` は飛ばし `DEC_REQ10`、境界単位は未決: #737）の順で適用
      * @spec.rule `catches` の診断（`Rule.DEC_REQ14`、`Rule.DEC_REQ29`、`Rule.DEC_REQ5`）は、手順によらず、`Op.own` と比べる
-     * @spec.rule `reads` (`R`): ベース状態 FQN の重複初出寄せ列（名前空間横断伝播）。配線は辿る順に (1) `for` 並び・`match` 対象の状態、(2) 式内 `Atom` 状態→`Call.bound` 状態→呼出先 `R`/`Read.state` の順で集め、末尾に `Op.reads`・付随し状態を追加
-     * @spec.rule `pure`: (1) `Op.decorators` 空、(2) `R` 空、(3) `F` 空、(4) 配線/`calls` で呼ぶ op がすべて純粋、の 4 条件すべてを満たすとき真（`throws`/`throw`/値・op 分類 `match` は影響しない）
+     * @spec.rule `reads` (`R`): ベース状態 FQN の重複初出寄せ列（名前空間横断伝播）。配線は辿る順に (1) `for` 並び・`match` 対象の状態、(2) 式内 `Atom` 状態→`Call.bound` 状態→呼出先 `R`/`Read.state`→呼び出しに付けた `decorator fn` の本体の `R`・運ぶ `reads`・運ぶ `implicit calls` の `R`（外の層から）の順で集め、末尾に `Op.reads`・付随し状態を追加
+     * @spec.rule `pure`: (1) `Op.decorators` 空、(2) `R` 空、(3) `F` 空、(4) 配線/`calls` で呼ぶ op がすべて純粋で、配線の呼び出しに `decorator fn` を付けていない、の 4 条件すべてを満たすとき真（`throws`/`throw`/値・op 分類 `match` は影響しない）
      */
     @spec.follows(hozo.language.IRSpec.ViewAndSplitting)
     @adr.decided(hozo.decisions.language.Decision100.LANG_ADR179)
@@ -116,7 +117,7 @@ namespace hozo.check {
      * 入口ごとの求めるケース `View.entries` の計算。
      *
      * @spec.rule 入口は見る側単位の対象 op（`View.files` 内）のうち `@entry` デコレータを持つもの（宣言順、解釈プラグイン有無は不問・未決: #737）。`Entry.normal` は非 `never` op で真。診断は出さない
-     * @spec.rule 流れの辿り方: 同名前空間の対象配線 op・通す出力がちょうど 1 つある他名前空間の非入口 op は中を辿り、葉・非対象配線・`effect`/`read`/状態・通す出力なし他名前空間 op・他名前空間入口 op を終端とする（通す出力が 2 つ以上なら `Entry.blocked` で中断・未決: #737）。デコレータは対象 op のものを外側から辿り本体ありは展開・なしは差し替え相手、循環 op は 2 度目停止
+     * @spec.rule 流れの辿り方: 同名前空間の対象配線 op・通す出力がちょうど 1 つある他名前空間の非入口 op は中を辿り、葉・非対象配線・`effect`/`read`/状態・通す出力なし他名前空間 op・他名前空間入口 op を終端とする（通す出力が 2 つ以上なら `Entry.blocked` で中断・未決: #737）。デコレータは対象 op のものを外側から辿り本体ありは展開・なしは差し替え相手、循環 op は 2 度目停止。呼び出しに付けた `decorator fn` は、その呼び出しの前に外側から辿り、本体ありは `next()` をその呼び出しとして展開、本体なしの `throws` は発生源 `decorator`（`label` は `<呼ぶ op>@<デコレータ>`、差し替えでは入れない）
      * @spec.rule 発生源 8 種（`EntrySource.kind`）: `leaf`・`effect`・`external`・`boundary`（他名前空間呼出の `outer throws`）・`decorator`（本体なしデコレータ `throws`、葉と重複時は `decorator` のみ、読む者なしは未決: #737）・`arm`（`match`/`catch` の `throw`）・`never`・`unknown`。入口まで伝わらない例外は除外。`label` は `FQN` / `<op>@<deco>` / `<op>.<case>` / `<op>.catch` 形式で命名
      * @spec.rule 入らせる方法（`EntrySource.steps`、道順で優先 1〜4）: (1) 唯一非 `throw` アーム→無操作、(2) `None`/`Empty`/`Classify.absent` 単一ケース→値の発生源（`read`/端 op/葉/単一 `return` 配線/引数/状態/単一初期化 `val`）に `verb: "none"`（入口引数・フィールド・複数発生源等は不可）、(3) 述語分類アーム→`verb: "is"`、(4) その他および `for` 内→入れない（`why` に理由）。`try`/`catch` では `catch` が投げる分を発生源とし、受けて投げない道は `Entry.caught` へ記録（`sources` と同名・同例外なら入れない）。並びは `Entry.sources` が入口例外順→発見順、`Entry.caught` が発見順、同名同例外は入れる先頭 1 件へ重複排除
      */

@@ -1721,7 +1721,8 @@ pub trait Requirements {
     /// | ほかの op | `body` を持てば、本体の文の読む state。持たなければ、`calls` の順に、相手の読む state。続けて、`decorators` の順に、本体を持つデコレータの、本体の文の読む state。節の state、付随する state |
     ///
     /// - 循環の op は、呼び出しの辺を、一つ以上辿って、自分に戻る op。op `O` から op `P` への、呼び出しの辺は、次のどれかに、
-    ///   `P` の `OpCallee` があるとき: `O` の本体の中の `Call`、`O` に付けた、本体を持つデコレータの本体の中の `Call`、`O` の
+    ///   `P` の `OpCallee` があるとき: `O` の本体の中の `Call`、`O` に付けた、本体を持つデコレータの本体の中の `Call`、それらの
+    ///   `Call` の層（`Requirement.ANALYZER_REQ112`）の本体の中の `Call`（その層の本体の中の `Call` の層も、同じ）、`O` の
     ///   `calls`、`O` の `carried.calls`。
     /// - op に付けた、本体を持つデコレータは、`decorators` の適用の運ぶ宣言（`Requirement.ANALYZER_REQ63`）のうち、`body` を
     ///   持つもの。
@@ -1747,7 +1748,7 @@ pub trait Requirements {
     /// | 書いたもの | 読む state。この順 |
     /// |---|---|
     /// | 値（`Atom`） | その値と、中の値（レコードの項目、並びの要素、`??` の値と代わりの値）の、`StateAtom` の `state` |
-    /// | `Call` | `args` の順に、その値。`bound` の順に、その `state`。`callee` の読む state |
+    /// | `Call` | `args` の順に、その値。`bound` の順に、その `state`。呼び出しの読む state（`Requirement.ANALYZER_REQ112`） |
     /// | `ThrowBody` | `args` の順に、その値 |
     /// | `Match` | `subject` が、値なら、その値。`ClassifyOwnedSubject` なら、`classify` の指す classify の `subject` が `StatesSubject` のとき、その `states`。続けて、アームの順に、その本体（`BlockBody` は、`statements`、続けて、`value`） |
     /// | `ForStmt` | `of` の値。続けて、`body` |
@@ -1803,7 +1804,7 @@ pub trait Requirements {
     ///
     /// | 書いたもの | 例外 | 効果 |
     /// |---|---|---|
-    /// | `Call` | `callee` の例外 | `callee` の効果 |
+    /// | `Call` | 呼び出しの例外（`Requirement.ANALYZER_REQ112`） | 呼び出しの効果（同） |
     /// | `exception` が空でない `ThrowBody` | その `exception` | なし |
     /// | `caught` を持つ `ThrowBody` | 投げ直す例外 | なし |
     ///
@@ -1821,9 +1822,11 @@ pub trait Requirements {
     /// - `decorators` が、空。
     /// - `signature.reads`（`Requirement.ANALYZER_REQ70`）と、`signature.effects`（`Requirement.ANALYZER_REQ71`）が、空。
     /// - 循環の op でなければ: 本体の中の `Call` と、`calls` の、`OpCallee` の指す op が、どれも `signature.pure`。
+    /// - 本体の中の `Call` が、どれも、層（`Requirement.ANALYZER_REQ112`）を持たない。
     ///
     /// `own.pure` は、`own.reads` と `own.effects` が、空で、循環の op でなければ、本体の中の `Call` と、`calls` の、
-    /// `OpCallee` の指す op が、どれも `signature.pure` のとき、真。`decorators` は、見ない。
+    /// `OpCallee` の指す op が、どれも `signature.pure` で、本体の中の `Call` が、どれも、層を持たないとき、真。`decorators` は、
+    /// 見ない。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req72(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req73 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ73: op の `signature.relations` は、`signature.exceptions` と `signature.effects`（`Requirement.ANALYZER_REQ71`）のすべての
@@ -1902,7 +1905,7 @@ pub trait Requirements {
     ///
     /// | 書いたもの | 例外の発生源 | 先へ進むときの、今の状態 |
     /// |---|---|---|
-    /// | `Call` | 相手の例外ごとに、一つ。効果ごとに、今の状態に、相手の、その例外と効果の組の状態を、続けたもの | 効果ごとに、今の状態に、相手の、成功の状態を、続けたもの。相手が、`returns` が `NeverType` の op なら、進まない |
+    /// | `Call` | 呼び出し（`Requirement.ANALYZER_REQ112`）の例外ごとに、一つ。効果ごとに、今の状態に、呼び出しの、その例外と効果の組の状態を、続けたもの | 効果ごとに、今の状態に、呼び出しの、成功の状態を、続けたもの。相手が、`returns` が `NeverType` の op なら、進まない |
     /// | `exception` が空でない `ThrowBody` | その例外で、一つ。今の状態 | 進まない |
     /// | `caught` を持つ `ThrowBody` | 辿っている受けた例外で、一つ。今の状態 | 進まない |
     /// | `Match` | アームの中のもの | アームごとに、今の状態から、その本体を辿り、進んだアームの状態を、合流。進むアームがなければ、進まない |
@@ -2346,6 +2349,8 @@ pub trait Requirements {
     /// analyzer_req86 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ86: デコレータの適用（`Requirement.ANALYZER_REQ62`）のうち、名前が、デコレータの宣言を指すのに、付けた要素に当たる宣言が、
     /// 一つもないものは、診断にする: 重要度は error、コードは `DEC_REQ1`、位置は、適用の名前（`@` の後ろ。タグも、同じ）。
     ///
+    /// - `@entry` の印のない `decorator fn` は、op と、呼び出しのうち、相手（`Call.callee`）が read、効果、包んだ
+    ///   関数のどれでもないものに、当たる。
     /// - 名前が、デコレータの宣言を指さない適用は、ここでは、診断にしない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの、`Requirement.ANALYZER_REQ62` の表の要素に付けた適用。
     /// - 診断の並びは、`Requirement.ANALYZER_REQ74` の診断の後ろ、`Requirement.ANALYZER_REQ83` の診断の前。適用を
@@ -2758,7 +2763,10 @@ pub trait Requirements {
     /// | ほか | 例外（本体がなければ、`throws` の例外。あれば、`signature.exceptions`）のうち、本体のないデコレータが足していないものごとに、`leaf`（言うことは、葉 `O` が、その例外を投げる） |
     ///
     /// 文を辿る。`for` の中は、理由 `繰り返し（for）の中にある`。`disjoint` は、アームを順に。文の式が、呼び出しなら、
-    /// op は、上のとおり。名前のある効果は、その `throws` ごとに、`effect`（言うことは、その効果が、その例外を投げる）。
+    /// まず、その層（`Requirement.ANALYZER_REQ112`。本体を辿っている層と同じデコレータのものは、除く）を、前から順に辿る: 本体があれば、本体の文を辿り、包んだ関数の呼び出しで、
+    /// 次の層（なければ、呼び出しの相手）へ進む。なければ、`throws` の例外（`$param:` で始まるものを除く）ごとに、`decorator`
+    /// （`name` は、辿っている op、`label` は、`<辿っている op>@<デコレータ>`、理由 `呼び出しに付けたデコレータは、差し替えられない`）を
+    /// 足して、次へ進む。相手の op は、上のとおり。名前のある効果は、その `throws` ごとに、`effect`（言うことは、その効果が、その例外を投げる）。
     /// `match` は、次のとおりで、アームの本体が、呼び出しでも `throw` でもなければ、辿らない。
     ///
     /// 受けた例外でない `match` のアーム。上の行が、先:
@@ -2884,6 +2892,25 @@ pub trait Requirements {
     /// - `decorator fn` の、包む相手を受ける引数は、見えている名前でないので、参照にならない。
     /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req111(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req112 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ112: 呼び出しの層は、`Call` の `decorators` の適用のうち、運ぶ宣言（`Requirement.ANALYZER_REQ63`）が、`decorator fn`
+    /// （`Decorator.fn` が真）のもの。書いた順。呼び出しの、例外と効果、その状態（`Requirement.ANALYZER_REQ73`）、読む state は、相手
+    /// （`callee`）のものから始めて、層を、最後に書いたものから、前へ、一つずつ当てて決まる（`language.contracts.Base.DecoratorOrder`）。
+    /// 層の中の相手は、呼び出しを書いた op の名前空間から見る。
+    ///
+    /// | 層の運ぶ宣言 `D` | すること。この順 |
+    /// |---|---|
+    /// | `body` を持つ | 例外と効果と状態を、`D.body` の文のもの（`ProceedCallee` は、その層を当てる前の呼び出し）に、置き換える。続けて、`D.throws` の節（`Requirement.ANALYZER_REQ71`、`Requirement.ANALYZER_REQ73` のデコレータの表の、`body` を持つ行と同じ） |
+    /// | `body` を持たない | `Requirement.ANALYZER_REQ71`、`Requirement.ANALYZER_REQ73` のデコレータの表の、`body` を持たない行 |
+    ///
+    /// - どちらも、`D.outerThrows` は、足さない: 層は、呼び出しを書いた op の名前空間で動く。
+    /// - 続けて、運ぶもの: 適用の運ぶ `effects`（`Requirement.ANALYZER_REQ63` の置き換えの表で写したもの）と、`D.implicitCalls` を、
+    ///   op の `carried.effects` と `carried.calls` と同じに当てる（`Requirement.ANALYZER_REQ73` の発生源の 1）。`Op.throws` の節の
+    ///   状態は、`unknown`。
+    /// - 読む state は、相手の読む state に続けて、層を前から順に、`D.body` の文の読む state、運ぶ `reads`（写したもの）の state、
+    ///   `D.implicitCalls` の `callee` の読む state（`Requirement.ANALYZER_REQ70`）。
+    /// - `D.body` の文を辿る間に、同じ `D` の層に、また会ったら、その `D.body` は、辿らない。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.entries、hozo.analyzer.analyze
+    fn analyzer_req112(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -3413,6 +3440,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ111", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req111(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ112", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req112(&mut t);
         t.finish();
     });
     s.finish();

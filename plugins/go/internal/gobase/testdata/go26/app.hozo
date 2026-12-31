@@ -1,0 +1,29 @@
+// GO_REQ26（plugins/go/spec/go.hozo の Requirement.GO_REQ26）: 呼び出しに付けた decorator fn が、本体か継ぎ目を持つ
+namespace a {
+  fn count();
+  /** 本体のあるデコレータ: 呼び出しには付けられない（GO_REQ26） */
+  decorator fn counted(next: fn) {
+    next();
+    count();
+  }
+  /** 継ぎ目を宣言されたデコレータ: 呼び出しには付けられない（GO_REQ26） */
+  decorator fn traced();
+  /** 本体も継ぎ目もないデコレータ: 呼び出しに付けてよい */
+  decorator fn quiet();
+  /** 同じ名前の、op に付けない宣言は、見ない */
+  decorator nested for model;
+  decorator fn nested(next: fn) {
+    next();
+  }
+  decorator fn outer(next: fn) {
+    @counted count();
+    next();
+  }
+  @outer
+  export fn work() {
+    @counted count();
+    @traced count();
+    @quiet count();
+    @nested count();
+  }
+}

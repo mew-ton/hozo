@@ -16,16 +16,17 @@ pub(super) fn applications(
         let of = classified
             .get(&order)
             .map(|classify| Classified::new(classify));
-        let site = |kind| Site {
+        let site = |kind, call| Site {
             names,
             file,
             namespace: placed.namespace.as_str(),
             kind,
             own: if kind == "call" { &[] } else { &own },
             of: of.filter(|_| kind == "case"),
+            wraps: wraps(names, &placed.namespace, &placed.tree, call),
         };
-        for (kind, _, written) in sites(&placed.tree) {
-            let site = site(kind);
+        for (kind, _, written, call) in sites(&placed.tree) {
+            let site = site(kind, call);
             for applied in written {
                 let hit = site.hit(&applied.name);
                 let declared = hit.and_then(|(name, at)| decorators.get(name.as_str())?.get(at));
@@ -35,7 +36,7 @@ pub(super) fn applications(
             }
         }
         if let Tree::Decorator(DecoratorDecl::Alias(alias)) = &placed.tree {
-            let site = site("decorator");
+            let site = site("decorator", None);
             let origin = site.origin(&alias.target.name);
             let declared = origin.and_then(|name| decorators.get(name.as_str())?.first());
             if let Some(declared) = declared {

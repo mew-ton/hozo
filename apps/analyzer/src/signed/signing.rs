@@ -35,16 +35,24 @@ impl<'a> Signing<'a> {
                 add(&mut found, name);
             }
         };
-        for body in self.bodies(op) {
+        let mut bodies = self.bodies(op);
+        let mut opened: Vec<&str> = Vec::new();
+        let mut at = 0;
+        while let Some(body) = bodies.get(at).copied() {
             statements(body, &mut |written| {
-                if let Seen::Call(Call {
-                    callee: Callee::Op(callee),
-                    ..
-                }) = written
-                {
+                let Seen::Call(call) = written else { return };
+                if let Callee::Op(callee) = &call.callee {
                     reach(&callee.op);
                 }
+                for (_, carrier) in self.layers(call) {
+                    let Some(inner) = &carrier.body else { continue };
+                    if !opened.contains(&carrier.name.as_str()) {
+                        opened.push(&carrier.name);
+                        bodies.push(&inner.statements);
+                    }
+                }
             });
+            at += 1;
         }
         let carried = op.carried.calls.iter().map(|carried| &carried.callee);
         for callee in op.calls.iter().chain(carried) {
@@ -102,8 +110,13 @@ impl<'a> Signing<'a> {
         }
     }
 
-    /// 文の読む state。
-    pub(super) fn statement_reads(&mut self, written: &[Statement], found: &mut Vec<String>) {
+    /// 文の読む state。`inside` は、本体を辿っている層の、デコレータ。
+    pub(super) fn statement_reads(
+        &mut self,
+        written: &[Statement],
+        found: &mut Vec<String>,
+        inside: &[String],
+    ) {
         let mut seen = Vec::new();
         statements(written, &mut |written| seen.push(written));
         for written in seen {
@@ -113,7 +126,7 @@ impl<'a> Signing<'a> {
                     for bound in &call.bound {
                         add(found, &bound.state);
                     }
-                    for state in self.callee_reads(&call.callee) {
+                    for state in self.call_reads(call, inside) {
                         add(found, &state);
                     }
                 }
@@ -186,16 +199,17 @@ impl<'a> Signing<'a> {
         }
     }
 
-    /// 文の例外と効果。
+    /// 文の例外と効果。`inside` は、本体を辿っている層の、デコレータ。
     pub(super) fn body_outcome(
         &mut self,
         written: &[Statement],
-        space: &str,
+        (space, inside): (&str, &[String]),
         proceed: &Outcome,
     ) -> Outcome {
         let mut flow = Flow {
             signing: self,
             space,
+            inside,
             proceed,
             effects: Outcome::default(),
             sinks: vec![Vec::new()],
@@ -210,6 +224,7 @@ impl<'a> Signing<'a> {
         let mut paths = Paths {
             signing: self,
             space,
+            inside,
             proceed,
             sinks: vec![Vec::new()],
             bound: Vec::new(),
@@ -259,7 +274,7 @@ impl<'a> Signing<'a> {
         for application in op.decorators.iter().rev() {
             if let Some(carrier) = self.known.carrier(application, &DecoratorTarget::Op) {
                 let seen = (space, outside, cyclic);
-                results.push(self.applied_outcome(application, carrier, seen, &own));
+                results.push(self.applied_outcome(application, carrier, seen, (&own, &[])));
             }
         }
         merged(&own, &results)
@@ -276,7 +291,7 @@ impl<'a> Signing<'a> {
         let mut found = Outcome::default();
         if !cyclic {
             match &op.body {
-                Some(body) => found = self.body_outcome(&body.statements, space, &none),
+                Some(body) => found = self.body_outcome(&body.statements, (space, &[]), &none),
                 None => {
                     for callee in &op.calls {
                         found.joins(&self.callee_outcome(callee, space, &none));

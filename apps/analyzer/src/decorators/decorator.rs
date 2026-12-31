@@ -58,6 +58,7 @@ pub(super) fn decorator(
                 kind: "decorator",
                 own: &[],
                 of: None,
+                wraps: false,
             };
             let (target, args) = applying.alias_target(&decl.target);
             found.alias = Some(DecoratorAlias { target, args });

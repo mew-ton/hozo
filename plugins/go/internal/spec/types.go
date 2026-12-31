@@ -86,3 +86,11 @@ func (JudgedMatchInExceptionBody) HozoException() string {
 }
 
 var _ runtime.Exception = JudgedMatchInExceptionBody{}
+
+// WrappedCall: メッセージに、デコレータと、本体を持つか、継ぎ目を宣言したトランスパイラを示す。位置は、その呼び出しを書いた op かデコレータ。呼び出しのデコレータごとに一つ
+type WrappedCall struct{}
+
+func (WrappedCall) Error() string         { return "hozo.gobase.WrappedCall" }
+func (WrappedCall) HozoException() string { return "hozo.gobase.WrappedCall" }
+
+var _ runtime.Exception = WrappedCall{}

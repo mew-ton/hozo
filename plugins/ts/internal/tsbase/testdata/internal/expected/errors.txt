@@ -1,2 +1,6 @@
 TS-INTERNAL	app.Broken	まだ実装していない: 形を持つ例外（app.Broken）
 TS-INTERNAL	app.Held	まだ実装していない: 型で決まる絞り込みの as を持つケースのある、述語で決まる状態の分類（app.Held）
+TS-INTERNAL	app.layered	まだ実装していない: 呼び出しに付けた、本体か継ぎ目を持つデコレータ @app.counted（app.layered）
+TS-INTERNAL	app.layered	まだ実装していない: 呼び出しに付けた、本体か継ぎ目を持つデコレータ @app.traced（app.layered）
+TS-INTERNAL	app.layered	まだ実装していない: 呼び出しに付けた、本体か継ぎ目を持つデコレータ @app.nested（app.layered）
+TS-INTERNAL	app.outer	まだ実装していない: 呼び出しに付けた、本体か継ぎ目を持つデコレータ @app.counted（app.outer）

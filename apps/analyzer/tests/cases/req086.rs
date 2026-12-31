@@ -13,6 +13,15 @@ pub(super) fn analyzer_req86(t: &mut Suite) {
             },
         );
     t.case(
+            "`@entry` の印のない `decorator fn` は、read、効果、包んだ関数のどれでもない相手の呼び出しに当たる。名前の指すものが決まらない相手にも",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  decorator fn audited();\n  @entry decorator fn opened();\n  decorator traced for call;\n  read fn all(): M[] reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn leaf(m: M): void;\n  fn ping(): void;\n  fn f(m: M): void {\n    @audited @traced leaf(m);\n    @audited add(m);\n    @audited rows.post(m);\n    val x = @audited all();\n    @opened leaf(m);\n    @audited nope();\n  }\n  decorator fn wrap(next: fn) { @audited next(); @audited ping(); }\n}\n"),
+                    marks(&[("RES_REQ1", "nope"), ("DEC_REQ1", "audited"), ("DEC_REQ1", "audited"), ("DEC_REQ1", "audited"), ("DEC_REQ1", "opened"), ("DEC_REQ1", "audited")]),
+                );
+            },
+        );
+    t.case(
             "同じ名前の宣言が、いくつもあれば、どの宣言も、付けた要素に当たらない適用だけを、DEC_REQ1 にする。修飾した名前の位置は、名前の全体",
             || {
                 assert_eq!(

@@ -10,6 +10,8 @@ pub(super) enum Shape {
         /// 残りの引数を除く、引数の名前。
         params: Vec<String>,
         rest: Option<String>,
+        /// op の呼び出しにも付けられる（`@entry` の印のない `decorator fn`）か。
+        calls: bool,
     },
     /// 名前付きデコレータの、`=` の後ろの適用と、書いた名前空間。
     Alias(tree::Decorator, String),
@@ -36,6 +38,10 @@ impl Decorations {
             let listed = |params: &[tree::DecoratorParam]| -> Vec<String> {
                 params.iter().map(|param| param.name.text.clone()).collect()
             };
+            let calls = match decl {
+                DecoratorDecl::Fn(decl) => !decl.marks.iter().any(|mark| mark.text == "entry"),
+                _ => false,
+            };
             let plain = |params: &[tree::DecoratorParam], rest: &Option<tree::DecoratorParam>| {
                 Shape::Plain {
                     targets: targets(tree).unwrap_or_default(),
@@ -43,6 +49,7 @@ impl Decorations {
                     namespace: namespace.to_string(),
                     params: listed(params),
                     rest: rest.as_ref().map(|param| param.name.text.clone()),
+                    calls,
                 }
             };
             let (name, shape) = match decl {

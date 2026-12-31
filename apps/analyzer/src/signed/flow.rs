@@ -16,6 +16,8 @@ pub(super) struct Flow<'s, 'a, 'g> {
     pub(super) signing: &'g mut Signing<'a>,
     /// 例外と効果を決める op の、名前空間。
     pub(super) space: &'s str,
+    /// 本体を辿っている層の、デコレータ。
+    pub(super) inside: &'s [String],
     /// 包んだ関数の、例外と効果。
     pub(super) proceed: &'s Outcome,
     pub(super) effects: Outcome,
@@ -34,7 +36,7 @@ impl<'s> Flow<'s, '_, '_> {
     pub(super) fn call(&mut self, called: &Call) {
         let found = self
             .signing
-            .callee_outcome(&called.callee, self.space, self.proceed);
+            .call_outcome(called, (self.space, self.inside), self.proceed);
         found
             .exceptions
             .iter()
@@ -152,6 +154,7 @@ impl<'s> Flow<'s, '_, '_> {
 pub(super) struct Paths<'s, 'a, 'g> {
     pub(super) signing: &'g mut Signing<'a>,
     pub(super) space: &'s str,
+    pub(super) inside: &'s [String],
     pub(super) proceed: &'s Outcome,
     /// 例外の出どころ: 例外と、そのときの状態。先頭は、文の出どころ。後ろは、囲む try の受ける例外の出どころ。
     pub(super) sinks: Vec<Vec<(String, States)>>,
@@ -172,7 +175,7 @@ impl<'s> Paths<'s, '_, '_> {
     pub(super) fn call(&mut self, called: &Call, mut now: States) -> Option<States> {
         let callee = self
             .signing
-            .callee_outcome(&called.callee, self.space, self.proceed);
+            .call_outcome(called, (self.space, self.inside), self.proceed);
         for exception in &callee.exceptions {
             let mut states = now.clone();
             for effect in &callee.effects {

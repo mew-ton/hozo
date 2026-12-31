@@ -1,4 +1,8 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
 [[emit]]
 namespace   = "app"
-transpilers = ["ts"]
+in          = ["app.hozo"]
+transpilers = ["ts", "ts-wrap"]
 out         = "gen"
