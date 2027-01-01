@@ -30,4 +30,23 @@ namespace shop {
 
   @db.table state users: list<UserRow>;
   @db.table state stocks: list<StockRow>;
+
+  exception EmailTaken;
+
+  // read: 引数の条件、@db.where のリテラル（@db.bool と、省略可能な列）、@db.latest
+  @db.find read fn userByEmail(email: Email): UserRow? reads users;
+  @db.list @db.where("active", true) read fn activeUsers(): UserRow[] reads users;
+  @db.list @db.where("nickname", "n") @db.where("age", 30) read fn namedThirty(): UserRow[] reads users;
+  @db.find @db.latest("joined") read fn newestUser(): UserRow? reads users;
+  @db.list @db.latest("age") read fn byAge(): UserRow[] reads users;
+  @db.list read fn stocksOf(owner: string): StockRow[] reads stocks;
+  // デコレータのない read は、出さない（人が書く）
+  read fn custom(): UserRow[] reads users;
+
+  // 効果: @db.conflict、二つの列のキーでの書き換え、省略可能な列での消去
+  @db.insert @db.conflict(EmailTaken) effect fn createUser(user: UserRow): throws EmailTaken effects users.post;
+  @db.update @db.conflict(EmailTaken) effect fn updateUser(user: UserRow): throws EmailTaken effects users.put;
+  @db.update effect fn updateStock(stock: StockRow): effects stocks.put;
+  @db.delete effect fn deleteStock(owner: string, sku: string): effects stocks.delete;
+  @db.delete effect fn deleteNicknamed(nickname: string?): effects users.delete;
 }

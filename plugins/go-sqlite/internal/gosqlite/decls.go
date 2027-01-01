@@ -62,7 +62,7 @@ func (e *emitter) collectReads() {
 			continue
 		}
 		r.latest = r.table.model.column(v.Latest.Name)
-		if s := r.latest.store; s != nil && s.Decorator != dbvocab.Datetime && s.Decorator != dbvocab.Date && s.Decorator != dbvocab.Time && s.Decorator != dbvocab.Int && s.Decorator != dbvocab.Float {
+		if s := r.latest.store; s != nil && !s.Orderable() {
 			r.ok = false
 			e.errorf(codeSQLLatest, decl.Name, "read %s の @db.latest の列 %q のしまい方が @%s（新しい順に並べられるのは @db.datetime / @db.date / @db.time / @db.int / @db.float の列）", decl.Name, r.latest.name, s.Decorator)
 		}

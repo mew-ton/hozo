@@ -11,6 +11,8 @@ interprets = [
   "db.table", "db.text", "db.int", "db.float",
   "db.bool", "db.datetime", "db.date", "db.time",
   "db.json", "db.key", "db.unique", "db.ref",
+  "db.find", "db.list", "db.where", "db.latest",
+  "db.insert", "db.update", "db.delete", "db.conflict",
 ]
 
 [transpiler.language_options]

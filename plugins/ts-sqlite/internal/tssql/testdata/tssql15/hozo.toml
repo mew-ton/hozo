@@ -1,0 +1,7 @@
+[hozo]
+
+# plugins/ts-sqlite の単体テストの入力: TSSQL_REQ15（db のデコレータで中身を作る効果の throws に、@db.conflict の名指ししない例外がある）
+[[emit]]
+namespace   = "app"
+transpilers = ["ts", "ts-sqlite"]
+out         = "gen/app"

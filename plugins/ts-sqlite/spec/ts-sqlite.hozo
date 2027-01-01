@@ -2,8 +2,8 @@
 // 決まりは、ここのケースの説明が言う。振る舞いを足すか変えるときは、先に、ここのケースを直す。
 //
 // 表の状態（`@db.table`）を持つ名前空間を出力する単位に、`ts` と並べる（`transpilers = ["ts", "ts-sqlite"]`）。go-sqlite
-// （`plugins/go-sqlite/spec/go-sqlite.hozo`）と同じ SQLite の表に、Node.js から行を入れ、表を空にする。go-sqlite が書いた DB を、
-// E2E のテストが、フローの前に整えるのに使う。状態ストアの実装（read と効果の中身、`@db.transaction` の継ぎ目）は、まだ出さない。
+// （`plugins/go-sqlite/spec/go-sqlite.hozo`）と同じ SQLite の表を、Node.js から読み書きする: 状態ストアの実装と、E2E のテストが、フローの
+// 前に表を整える関数。`@db.transaction` の継ぎ目は、まだ出さない。
 
 /** ts-sqlite が、出したコードについて、満たし続けること。「N」は出力する名前空間、「U」はその単位。 */
 namespace hozo.tssqlite {
@@ -32,6 +32,8 @@ namespace hozo.tssqlite {
      * export function reset(db: DatabaseSync): void { … }
      *
      * export function insertUsers(db: DatabaseSync, row: $shop.UserRow): void { … }
+     *
+     * export class UsersTable { … }
      * ```
      *
      * - `import` は、`node:sqlite` の型、使うなら `@hozo/runtime` を `$rt`、その後ろに、行の型を引く名前空間の `types.ts` を FQN の
@@ -41,7 +43,9 @@ namespace hozo.tssqlite {
      *   確かめ、効いていなければ、表を作らずにエラーを投げる（`DatabaseSync` の `enableForeignKeyConstraints` は、既定で効いている）。
      * - `reset` は、Requirement.TSSQL_REQ3。
      * - `insert<状態>` は、表の状態ごとに一つ（宣言順）。`<状態>` は、状態の名前の頭の字を大文字にしたもの。行の一つの列ごとの値は
-     *   Requirement.TSSQL_REQ2 で、`INSERT INTO "<表>" ("<列>", …) VALUES (?, …)` を、`db.prepare(…).run(…)` で実行する。
+     *   Requirement.TSSQL_REQ2 で、go-sqlite の `@db.insert` と同じ文（GOSQL_REQ6）を、`db.prepare(…).run(…)` で実行する。
+     * - `<状態>Table` は、Requirement.TSSQL_REQ10。その後ろに、行を読む関数（Requirement.TSSQL_REQ11）と、変え方の関数
+     *   （Requirement.TSSQL_REQ2）を、使うものだけ置く。
      */
     TSSQL_REQ1;
 
@@ -94,6 +98,86 @@ namespace hozo.tssqlite {
 
     /** ts-sqlite を並べた単位の名前空間は、表の状態を持つ。持たなければ、warning を一つ返し、ファイルを出さない。 */
     TSSQL_REQ9;
+
+    /**
+     * 状態ストアの実装。
+     *
+     * 表の状態ごとに（宣言順）、クラス `<状態>Table` を一つ出す。ベースの状態ストア（`plugins/ts/spec/ops.hozo` の TS_REQ12「状態ストア」）を、
+     * `db` の表の上で実装する。
+     *
+     * ```ts
+     * export class UsersTable {
+     *   readonly db: DatabaseSync;
+     *
+     *   constructor(db: DatabaseSync) {
+     *     this.db = db;
+     *   }
+     *
+     *   isEmpty(): boolean { … }
+     *   get(): $shop.UserRow[] { … }
+     *   post(value: $shop.UserRow): void { … }
+     *   findByEmail(email: $shop.Email): $shop.UserRow | undefined { … }
+     *   createUser(user: $shop.UserRow): void { … }
+     * }
+     * ```
+     *
+     * - メソッドは、この順: `isEmpty`、`get`、`post`、その状態を読む `read` のうち `@db.find` か `@db.list` を付けたもの（宣言順。
+     *   Requirement.TSSQL_REQ12）、その状態を宛先にする効果のうち `@db.insert` / `@db.update` / `@db.delete` を付けたもの（宣言順。
+     *   Requirement.TSSQL_REQ13）。どれも同期（`node:sqlite` の API が同期）。
+     * - メソッドの名前、引数、戻り値は、状態ストアの同じメソッドと同じ。
+     * - `isEmpty` は `SELECT COUNT(*) FROM "<表>"` が 0、`get` は go-sqlite の `Get`（GOSQL_REQ4）と同じ文で引いた行のすべて、`post` は
+     *   `insert<状態>`。
+     * - `implements` は書かない。db のデコレータのない `read` と効果は、出さない: 人が、このクラスを継いで書き足す。足りなければ、ベースの
+     *   `create` に渡すところで、コンパイルエラーになる（go-sqlite の GOSQL_REQ4 と同じ考え）。
+     */
+    TSSQL_REQ10;
+
+    /**
+     * 行を読む。
+     *
+     * 表から引いた行は、列の値を JSON の値にして、フィールドの名前で並べた JSON のテキストを、表の model の定数で読む（`$rt.json.parse`）。
+     * 整数の列は、`bigint` で引く（文の `setReadBigInts(true)`）。値のない列（`NULL`）は、項目ごと書かない。
+     *
+     * | しまい方 | JSON の値 |
+     * |---|---|
+     * | `@db.text`、`@db.datetime`、`@db.date`、`@db.time` | 列の文字列 |
+     * | `@db.int` | 列の整数（`duration` は、ナノ秒） |
+     * | `@db.float` | 列の数 |
+     * | `@db.bool` | 列が `1` なら `true`、ほかは `false` |
+     * | `@db.json` | 列の JSON のテキスト、そのまま |
+     *
+     * 行を読む関数は、表の状態ごとに一つ、`$read<状態>`。
+     */
+    TSSQL_REQ11;
+
+    /**
+     * read の中身。
+     *
+     * `@db.find` か `@db.list` を付けた `read` のメソッドは、go-sqlite の、その `read` のメソッドと同じ文（GOSQL_REQ5 の SQL の表）を実行する。
+     * 条件の値は、引数か `@db.where` のリテラルを、列のしまい方で変えたもの（Requirement.TSSQL_REQ2。リテラルの `@db.int` は `5n`、`@db.bool`
+     * は `1n` か `0n`）。`@db.find` は、行がなければ `undefined`。どの行を引くかのオーナーは、語彙 db の契約（`plugins/db/spec/db.hozo` の
+     * `Storage.DB_REQ1`〜`DB_REQ4`）。
+     */
+    TSSQL_REQ12;
+
+    /**
+     * 効果の中身。
+     *
+     * `@db.insert` / `@db.update` / `@db.delete` を付けた効果のメソッドは、go-sqlite の、その効果のメソッドと同じ文（GOSQL_REQ6 の SQL の表）を
+     * 実行する。行の値と条件の値は、Requirement.TSSQL_REQ2 と Requirement.TSSQL_REQ12 のとおり。
+     *
+     * - **`@db.conflict(E)`**: 文が、表の一意の制約に当たったら（投げられたエラーの文が `UNIQUE constraint failed` を含む）、`new E()` を
+     *   投げる。ほかのエラーは、そのまま投げる。
+     * - 行の遷移を持つ効果も、文は変わらない。行の遷移を確かめないことは、go-sqlite と同じ（GOSQL_REQ6 の「行の遷移を持つ効果」）。
+     * - どの行に何をするかのオーナーは、語彙 db の契約（`plugins/db/spec/db.hozo` の `Storage.DB_REQ5`〜`DB_REQ9`）。
+     */
+    TSSQL_REQ13;
+
+    /** `@db.latest` の列のしまい方は、新しい順に並べられるもの。条件は、go-sqlite の GOSQL_REQ18 と同じ。 */
+    TSSQL_REQ14;
+
+    /** `db` のデコレータで中身を作る効果の `throws` は、`@db.conflict` が名指しした例外だけ。条件は、go-sqlite の GOSQL_REQ20 と同じ。 */
+    TSSQL_REQ15;
   }
 
   // ---- 仕様を拒否するときと、warning で知らせるときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -122,6 +206,16 @@ namespace hozo.tssqlite {
   @prd.satisfies(Requirement.TSSQL_REQ8)
   @error(Requirement.TSSQL_REQ8)
   exception UnknownOption;
+
+  /** メッセージに、read と、列と、そのしまい方を示す。位置は、その read */
+  @prd.satisfies(Requirement.TSSQL_REQ14)
+  @error(Requirement.TSSQL_REQ14)
+  exception LatestColumn;
+
+  /** メッセージに、効果と、投げられない例外を示す。位置は、その効果 */
+  @prd.satisfies(Requirement.TSSQL_REQ15)
+  @error(Requirement.TSSQL_REQ15)
+  exception EffectThrows;
 
   /** 位置は、名前空間 N */
   @prd.satisfies(Requirement.TSSQL_REQ9)
