@@ -15,7 +15,7 @@ namespace hozo.ide.components.c4 {
 
   /**
    * L2 コンテナ／L3 内包枠ノード（`ContainerKind` に応じた実行・配備コンテナ枠・データストア〔DB 円筒〕記号・メッセージ基盤記号）。
-   * 全図共通のセマンティックズーム（`CanvasZoomDetailRule`）と連動し、**詳細（100%＝L3）**ではシステム境界と合わせて専用の別概念枠を作らず共通 `hozo.ide.components.canvas.NamespaceFrame`（`namespace` のネスト、余分なアイコンや件数バッジなし）として内側コンポーネント群（`C4ComponentNode`）と内部配線を展開し、**俯瞰（60%＝L2）**では極薄破線化した領域の中心へ共通 `canvas.IconNode`（コンテナアイコン＋直下コンテナ名の不可分 1 セット）をそのまま配置してアイコン接続ベジエ配線を表示する。
+   * 全図共通のセマンティックズーム（`CanvasZoomDetailRule`）と連動し、**詳細（100%＝L3）**ではシステム境界と合わせて専用の別概念枠を作らず共通 `hozo.ide.components.canvas.NamespaceFrame`（`namespace` のネスト、余分なアイコンや件数バッジなし）として内側コンポーネント群（`C4ComponentNode`）と内部配線を展開し、**俯瞰（60%＝L2）**では極薄破線化した領域の中心へ共通 `canvas.IconNode`（コンテナアイコン＋直下コンテナ名の不可分 1 セット）をそのまま配置してアイコン接続ベジエ配線を表示する。俯瞰で 1 アイコンへ圧縮されたコンテナ内部にエラーまたは警告（循環依存など）が含まれる場合は、圧縮 `IconNode` の右肩へ共通診断バッジ（エラー優先で朱赤の菱形 `!`、警告のみなら琥珀の三角 `!`）を集約表示する。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.C4Icon])`（未決: #396）
    */
   @ui.component
