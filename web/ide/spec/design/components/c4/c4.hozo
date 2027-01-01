@@ -29,8 +29,8 @@ namespace hozo.ide.components.c4 {
   export ambient C4ComponentNode: ui.Semantic;
 
   /**
-   * C4 関係エッジ（設計意図としての `Relation` 矢印に加え、実依存重ね表示時は「一致・未実装意図・未宣言依存・コンテナ境界またぎ〔API 設計候補〕・循環依存」を線種と意味ロール色で描き分ける。俯瞰 L2 ではコンテナ中心アイコン間、詳細 L3 では内部コンポーネント間へ連続して接続する）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector, hozo.ide.components.canvas.InlineDiagnosticCallout])`（未決: #396）
+   * C4 関係エッジ（設計意図としての `Relation` 矢印に加え、実依存重ね表示時は共通 `Connector` のエラー／警告表現に従い、「循環依存」「未宣言の実依存」＝朱赤破線＋中央の菱形 `!` アイコン＋直下ラベル、「未実装の意図」「境界またぎ」＝琥珀点線＋中央の三角 `!` アイコン＋直下ラベルとして描く。C4 独自の吹き出し枠は置かず、俯瞰 L2 ではコンテナ中心アイコン間、詳細 L3 では内部コンポーネント間へ連続して接続する）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
    */
   @ui.component
   export ambient C4RelationEdge: ui.Semantic;

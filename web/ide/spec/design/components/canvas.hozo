@@ -42,7 +42,14 @@ namespace hozo.ide.components.canvas {
   @ui.component
   export ambient NodeBase: ui.Semantic;
 
-  /** 診断エラー・警告を図上へ直接示すインラインコールアウト吹き出し（右上の全体警告欄ではなく図上・ファイル単位へ配置） */
+  /**
+   * 診断エラー・警告をノード単体・コネクタ単体へ直接示す共通インライン診断表現（右上の全体警告欄や別枠の箱型吹き出しをばら撒かず、対象要素自身に統合して表示する）。
+   * - **エラー（`error`）**: 朱赤（`error`）の **菱形 `!` 診断アイコン** ＋ 診断文言ラベル（破線／強調）。
+   * - **警告（`warning`）**: 琥珀（`warning`）の **三角 `!` 診断アイコン** ＋ 診断文言ラベル（点線／強調）。
+   * - **コネクタ上（`Connector`）**: ベジエ曲線の中央（`t = 0.5`）へ和紙座布団付きの診断アイコンを 1 つ置き、その直下へ診断文言をラベルとして添える（`IconNode` と同じ「アイコン＋直下ラベル」文法で俯瞰時も中央基準で逆スケール補正）。
+   * - **ノード上（`IconNode`）**: アイコン座の右肩へ診断アイコンを重ね、ノード名ラベルの直下へ診断文言を添える。
+   * - **名前空間枠上（`NamespaceFrame`）**: 枠線をエラー破線／警告点線へ切り替え、ヘッダ右端へ診断アイコン＋診断文言を添える。
+   */
   @ui.component
   export ambient InlineDiagnosticCallout: ui.Semantic;
 
@@ -53,8 +60,9 @@ namespace hozo.ide.components.canvas {
   // ---- Molecules（Atoms を `uses` で合成する作図共通パーツ） ----
 
   /**
-   * 作図共通コネクター（`BezierCurve` と `LineConnector` を合成した Molecule）。
-   * 合成構成: `@ui.component(uses: [BezierCurve, LineConnector])`（未決: #396）
+   * 作図共通コネクター（`BezierCurve` と `LineConnector` を合成した Molecule、正本 `components/bezier-connector.html`）。
+   * エラー・警告を持つコネクターは箱型吹き出しを外付けせず、**曲線中央（`t = 0.5`）へ共通の診断アイコン（朱赤の菱形 `!` / 琥珀の三角 `!`）と直下の診断文言ラベル**（`InlineDiagnosticCallout`）を一体で描画する（俯瞰時も中央基準で逆スケール補正）。
+   * 合成構成: `@ui.component(uses: [BezierCurve, LineConnector, InlineDiagnosticCallout])`（未決: #396）
    */
   @ui.component
   export ambient Connector: ui.Semantic;
@@ -79,8 +87,8 @@ namespace hozo.ide.components.canvas {
   export ambient ReferenceDropTarget: ui.Semantic;
 
   /**
-   * 全作図共通の核となるアイコン配線ノード骨格（`NodeBase` ラップ）。
-   * 文字を楕円や角丸四角の箱へ閉じ込める表現を廃し、**統一製図アイコン（または建築トラスハーネス強度アイコン）＋その直下に密着する名前ラベルの不可分 1 セット**・移動操作・インライン診断・コメントピンを標準とする。
+   * 全作図共通の核となるアイコン配線ノード骨格（`NodeBase` ラップ、正本 `components/icon-node.html`）。
+   * 文字を楕円や角丸四角の箱へ閉じ込める表現を廃し、**統一製図アイコン（または建築トラスハーネス強度アイコン）＋その直下に密着する名前ラベルの不可分 1 セット**・移動操作・インライン診断（右肩の診断アイコン＋ラベル直下の診断文言）・コメントピンを標準とする。
    * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率では **極薄化した図形の中心へこの `IconNode`（アイコン＋直下ラベルの 1 セット）をそのまま配置し、セット全体を中心に逆スケール補正**する（図形の外側下端へラベルを切り離さない）。**俯瞰時の接続線は外縁ではなく中心のアイコンへ直接接続する**（全作図共通で崩さない）。拡大倍率では補助サブテキスト・バッジを展開し、必要時はボード座標を変えずに `FloatingWindow` として倍率非依存で手前へ浮かせられる（フロート機能）。
    * 合成構成: `@ui.component(uses: [NodeBase, MoveHandle, InlineDiagnosticCallout, hozo.ide.components.layout.CommentPin, hozo.ide.components.icons.HarnessHighestIcon, hozo.ide.components.icons.HarnessHighIcon, hozo.ide.components.icons.HarnessLowIcon, hozo.ide.components.icons.HarnessLowestIcon])`（未決: #396）
    */
@@ -105,9 +113,9 @@ namespace hozo.ide.components.canvas {
   export ambient BoundaryFrame: ui.Semantic;
 
   /**
-   * 名前空間フレーム（正本 `components/namespace-frame.html`：透過和紙面＋`1px` ヘアライン枠＋等幅 `mono-sm` の名前空間名ヘッダバーのみ、ネスト可能・範囲マーキー対応。余分なヘッダアイコンや件数バッジを付けない）。
+   * 名前空間フレーム（正本 `components/namespace-frame.html`：透過和紙面＋`1px` ヘアライン枠＋等幅 `mono-sm` の名前空間名ヘッダバーのみ、ネスト可能・範囲マーキー対応。通常時は余分なヘッダアイコンや件数バッジを付けず、枠自体の警告・エラー時のみヘッダ右端へ共通診断アイコン＋文言を添える）。
    * 同一ネームスペース枠の中に複数手法の図を枠なし・非ネストで並置できるほか、C4 モデルのシステム境界・コンテナ（実行・配備境界）やイベントストーミングの囲み枠も専用枠を作らずこの `NamespaceFrame` のネストで表現する。
-   * 合成構成: `@ui.component(uses: [MoveHandle, ResizeController])`（未決: #396）
+   * 合成構成: `@ui.component(uses: [MoveHandle, ResizeController, InlineDiagnosticCallout])`（未決: #396）
    */
   @ui.component
   export ambient NamespaceFrame: ui.Semantic;
