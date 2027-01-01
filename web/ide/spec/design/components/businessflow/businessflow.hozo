@@ -17,7 +17,7 @@ namespace hozo.ide.components.businessflow {
    * - 作図最適（`NotationOptimal`）：時間軸ライン上に `UseCaseIcon`＋手順名（詳細ズーム時は `@prd.by` を下に表示）
    * - Hozo スタイル（`HozoStyle`）：時間軸ライン上にステップドット `◉` を置き、`ReferenceConnector`（参照線）で参照先 `FnIcon` と結ぶ
    * - ハーネス（`HarnessLevel`）：時間軸ライン上に建築トラス 4 段階強度アイコンを並べる
-   * ユースケース図に未関連の仮ノードは朱赤破線エラー表示となり、ユースケース図側へ D&D して配置・関連付けられる。
+   * ユースケース図に未関連の仮ノードは共通 `canvas.IconNode` の `error` 状態（朱赤アイコン＋右肩の菱形 `!` アイコン＋詳細時は直下に全文エラー文言、俯瞰時は文言非表示でアイコンのみ）で表示し、ユースケース図側へ D&D して配置・関連付けられる。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.ReferenceConnector, hozo.ide.components.icons.UseCaseIcon, hozo.ide.components.icons.FnIcon])`（未決: #396）
    */
   @ui.component
