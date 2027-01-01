@@ -98,16 +98,16 @@ namespace hozo.ide.components.canvas {
 
   /**
    * 内部見出し区画を持ち、子要素を内包・リサイズできる矩形境界枠の共通骨格。
-   * UML ユースケース図の `SystemBoundaryFrame`、C4 モデルの `C4BoundaryFrame`、ER 図の `DatastoreFrame` で共通利用する（外タブ・透過背景の名前空間境界は `NamespaceFrame` として独立維持）。
+   * UML ユースケース図の `SystemBoundaryFrame`、ER 図の `DatastoreFrame` 等で利用する（名前空間の囲み枠および C4 モデルのシステム境界・コンテナ境界・イベントストーミングの囲み枠は `NamespaceFrame` をそのまま用いる）。
    * 合成構成: `@ui.component(uses: [MoveHandle, ResizeController, InlineDiagnosticCallout, hozo.ide.components.icons.BoundaryBoxIcon])`（未決: #396）
    */
   @ui.component
   export ambient BoundaryFrame: ui.Semantic;
 
   /**
-   * 名前空間フレーム（Figma 風タブ付き・角丸なし・透過背景・ネスト可能・範囲マーキー対応）。
-   * 同一ネームスペース枠の中に複数手法の図を枠なし・非ネストで並置できる。
-   * 合成構成: `@ui.component(uses: [MoveHandle, ResizeController, hozo.ide.components.icons.NamespaceIcon])`（未決: #396）
+   * 名前空間フレーム（正本 `components/namespace-frame.html`：透過和紙面＋`1px` ヘアライン枠＋等幅 `mono-sm` の名前空間名ヘッダバーのみ、ネスト可能・範囲マーキー対応。余分なヘッダアイコンや件数バッジを付けない）。
+   * 同一ネームスペース枠の中に複数手法の図を枠なし・非ネストで並置できるほか、C4 モデルのシステム境界・コンテナ（実行・配備境界）やイベントストーミングの囲み枠も専用枠を作らずこの `NamespaceFrame` のネストで表現する。
+   * 合成構成: `@ui.component(uses: [MoveHandle, ResizeController])`（未決: #396）
    */
   @ui.component
   export ambient NamespaceFrame: ui.Semantic;

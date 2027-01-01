@@ -1,5 +1,6 @@
 // C4 モデル（俯瞰＝L2 コンテナ / 詳細＝L3 コンポーネント）用の UI コンポーネント（Molecules：決定 WEBIDE_ADR12・WEBIDE_ADR18・WEBIDE_ADR25）。
 // L1（システムコンテキスト）は一旦用意せず、図内の手動レベル切替も置かない。全図共通のセマンティックズーム（`CanvasZoomDetailRule`：`俯瞰 / 詳細`）の境界そのものを L2 / L3 とする。
+// システム境界・コンテナ（実行・配備境界）は専用の別概念枠を増やさず、全図共通の `hozo.ide.components.canvas.NamespaceFrame`（`namespace` のネスト）をそのまま再利用する。
 // アクター要素は `hozo.ide.components.usecase.ActorNode` を再利用する。
 // 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
 
@@ -13,26 +14,19 @@ namespace hozo.ide.components.c4 {
   export ambient C4ExternalSystemNode: ui.Semantic;
 
   /**
-   * L2 コンテナ／L3 内包枠ノード（`ContainerKind` に応じたアプリ／サービス枠・データストア〔DB 円筒〕記号・メッセージ基盤記号）。
-   * 全図共通のセマンティックズーム（`CanvasZoomDetailRule`）と連動し、**俯瞰（60%＝L2）**では極薄破線化したコンテナ枠の中心へ共通 `canvas.IconNode`（コンテナアイコン＋直下コンテナ名の 1 セット）をそのまま配置してアイコン接続ベジエ配線を表示し、**詳細（100%＝L3）**では同じコンテナ枠の内側が展開されて内部コンポーネント群（`C4ComponentNode`）と内部配線が現れる。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.C4Icon])`（未決: #396）
+   * L2 コンテナ／L3 内包枠ノード（`ContainerKind` に応じた実行・配備コンテナ枠・データストア〔DB 円筒〕記号・メッセージ基盤記号）。
+   * 全図共通のセマンティックズーム（`CanvasZoomDetailRule`）と連動し、**詳細（100%＝L3）**ではシステム境界と合わせて専用の別概念枠を作らず共通 `hozo.ide.components.canvas.NamespaceFrame`（`namespace` のネスト、余分なアイコンや件数バッジなし）として内側コンポーネント群（`C4ComponentNode`）と内部配線を展開し、**俯瞰（60%＝L2）**では極薄破線化した領域の中心へ共通 `canvas.IconNode`（コンテナアイコン＋直下コンテナ名の不可分 1 セット）をそのまま配置してアイコン接続ベジエ配線を表示する。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.C4Icon])`（未決: #396）
    */
   @ui.component
   export ambient C4ContainerNode: ui.Semantic;
 
   /**
-   * L3 コンポーネントノード（`namespace` / `uml_usecase.Boundary` と連動するアイコン＋名前ノード。詳細倍率＝L3 でコンテナ枠内へ展開表示され、俯瞰倍率＝L2 では親コンテナのアイコン配線へ収束する）。
+   * L3 コンポーネントノード（`namespace` / `uml_usecase.Boundary` と連動するアイコン＋名前ノード。詳細倍率＝L3 でコンテナの `NamespaceFrame` 内へ展開表示され、俯瞰倍率＝L2 では親コンテナのアイコン配線へ収束する）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.FnIcon])`（未決: #396）
    */
   @ui.component
   export ambient C4ComponentNode: ui.Semantic;
-
-  /**
-   * 対象システム境界枠（`Order Platform` 等のシステム外枠。内部へ L2 コンテナ・データストアを内包する）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.icons.C4Icon])`（未決: #396）
-   */
-  @ui.component
-  export ambient C4BoundaryFrame: ui.Semantic;
 
   /**
    * C4 関係エッジ（設計意図としての `Relation` 矢印に加え、実依存重ね表示時は「一致・未実装意図・未宣言依存・コンテナ境界またぎ〔API 設計候補〕・循環依存」を線種と意味ロール色で描き分ける。俯瞰 L2 ではコンテナ中心アイコン間、詳細 L3 では内部コンポーネント間へ連続して接続する）。
