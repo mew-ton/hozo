@@ -99,7 +99,7 @@ namespace hozo.ide.components.canvas {
 
   /**
    * `IconNode`（アイコン＋名前）を芯に、拡大倍率（`DetailedExpanded`）時のみ角丸なしの極薄製図罫線リスト（フィールド・属性・状態ケース・直和メンバー等）を展開する構造ノード骨格（正本 `components/compartment-node.html`）。
-   * キャンバス上ではとっ散らかりを防ぐため内部の型表記・バリデータ・kind タグを隠し、行名と最小限のキーアイコン（主キー・ER の FK）および問題行の診断アイコンのみを表示する。具体的な型定義・制約・説明は要素選択時のインスペクターまたは倍率非依存の `FloatingWindow`（フロート表示）内でのみ展開・編集する。
+   * キャンバス上ではとっ散らかりを防ぐため内部の型表記・バリデータ・kind タグを隠し、行名と最小限のキーアイコン（主キー・ER の FK）および問題行の診断アイコンのみを表示する。表示名は「作図最適」レンズで `@displayName`（未設定時は識別子そのまま）、「Hozo スタイル」レンズで `.hozo` の実識別子を表示する。具体的な型定義・制約・`@displayName` と識別子の対応・説明は要素選択時のインスペクターまたは倍率非依存の `FloatingWindow`（フロート表示）内でのみ展開・編集する。
    * 俯瞰倍率（`IconAndLabelOnly`）では元の領域を極薄アウトラインで保ったまま、図形中心へ `IconNode`（アイコン＋直下ラベルの 1 セット）をそのまま配置し、接続線も中心アイコンへ直接接続する。詳細表示時にカード自体または内部行にエラー・警告がある場合は、元の実線枠の色変更＋右肩の共通診断アイコン＋詳細倍率のみカード直下へ全文表示とし、俯瞰倍率では必ず中心アイコン右肩へ診断バッジ（エラー優先）を集約表示して文言は非表示とする。
    * Hozo 型モデリング図（`ModelCard`・`ClassificationCard`・`ExceptionCard`・`UnionCard`）および ER 図（`EntityCard`）で共通利用する。
    * 合成構成: `@ui.component(uses: [IconNode, ResizeController, InlineDiagnosticCallout])`（未決: #396）
