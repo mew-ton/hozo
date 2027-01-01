@@ -2,7 +2,6 @@ package gosqlite
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/mew-ton/hozo/plugins/db/dbvocab"
 	"github.com/mew-ton/hozo/plugins/db/sqlite"
@@ -157,23 +156,25 @@ func (e *emitter) nameHelpers() {
 
 func quote(name string) string { return sqlite.Quote(name) }
 
-func columnList(m *model) string {
-	names := make([]string, len(m.cols))
-	for i, c := range m.cols {
-		names[i] = quote(c.name)
+// sqlTable は、表の状態 t の表を、共有の規則の形にする。
+func sqlTable(t *table) sqlite.Table {
+	out := sqlite.Table{Name: t.name}
+	for _, c := range t.model.cols {
+		var store *sqlite.Storage
+		if c.store != nil {
+			store = c.store.Storage
+		}
+		out.Columns = append(out.Columns, sqlite.Column{Name: c.name, Store: store, Nullable: c.nullable,
+			Key: c.key, Unique: c.unique, RefTable: c.refTable, RefColumn: c.refColumn})
 	}
-	return strings.Join(names, ", ")
+	return out
 }
 
 // sqlTables は、表の状態の表を、共有の規則の形にする。
 func (e *emitter) sqlTables() []sqlite.Table {
 	out := make([]sqlite.Table, len(e.tables))
 	for i, t := range e.tables {
-		out[i].Name = t.name
-		for _, c := range t.model.cols {
-			out[i].Columns = append(out[i].Columns, sqlite.Column{Name: c.name, Store: c.store.Storage, Nullable: c.nullable,
-				Key: c.key, Unique: c.unique, RefTable: c.refTable, RefColumn: c.refColumn})
-		}
+		out[i] = sqlTable(t)
 	}
 	return out
 }

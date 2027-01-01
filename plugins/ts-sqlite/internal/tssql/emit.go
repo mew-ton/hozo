@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断コード（TSSQL_REQ4〜8、warning は TSSQL_REQ9）。
+// 診断コード（TSSQL_REQ4〜8・14・15、warning は TSSQL_REQ9）。
 const (
 	codeUnion    = "TSSQL_REQ4" // どのしまい方でも列にできない型（union を中に持つ）のフィールドがある
 	codeStorage  = "TSSQL_REQ5" // フィールドが、しまい方のデコレータを、ちょうど一つ持たない
@@ -18,6 +18,8 @@ const (
 	codeLiteral  = "TSSQL_REQ7" // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
 	codeOption   = "TSSQL_REQ8" // [emit.options.ts-sqlite] に知らないキーがある
 	codeNoTables = "TSSQL_REQ9" // warning: N に、表の状態が一つもない
+	codeLatest   = "TSSQL_REQ14" // @db.latest の列のしまい方が、新しい順に並べられない
+	codeThrows   = "TSSQL_REQ15" // db のデコレータで中身を作る効果の throws に、@db.conflict の名指ししない例外がある
 )
 
 // FileName は、出すファイルの名前（TSSQL_REQ1）。
@@ -58,6 +60,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	for _, m := range e.vocab.Models {
 		e.columns(m)
 	}
+	e.checkDecls()
 	if len(e.errs) > 0 {
 		return &plugin.TranspilerResult{Errors: e.errs}, nil
 	}
@@ -107,4 +110,41 @@ func (e *emitter) columns(m *dbvocab.Model) {
 		}
 	}
 	e.stores[m.Decl.Name] = stores
+}
+
+// checkDecls は、db のデコレータで中身を作る read と効果を検査する（TSSQL_REQ14・15）。
+func (e *emitter) checkDecls() {
+	for _, d := range e.p.Namespace(e.view.Viewer).Decls {
+		if r, ok := ir.As[ir.Read](d); ok {
+			v := e.vocab.Reads[r.Name]
+			if v == nil || v.Latest == nil {
+				continue
+			}
+			if s := e.store(v.Table.Model, v.Latest.Name); s != nil && !s.Orderable() {
+				e.errorf(codeLatest, r.Name, "read %s の @db.latest の列 %q のしまい方が @%s（新しい順に並べられるのは @db.datetime / @db.date / @db.time / @db.int / @db.float の列）",
+					r.Name, v.Latest.Name, s.Decorator)
+			}
+		}
+		if f, ok := ir.As[ir.Effect](d); ok {
+			v := e.vocab.Effects[f.Name]
+			if v == nil {
+				continue
+			}
+			for _, exc := range f.Throws {
+				if exc != v.Conflict {
+					e.errorf(codeThrows, f.Name, "効果 %s の throws の例外 %s を、ts-sqlite は投げられない（db のデコレータで中身を作る効果が投げるのは、@db.conflict が名指しした例外だけ）", f.Name, exc)
+				}
+			}
+		}
+	}
+}
+
+// store は、表の model m の列 name のしまい方（ちょうど一つでなければ nil）。
+func (e *emitter) store(m *dbvocab.Model, name string) *sqlite.Storage {
+	for i, c := range m.Columns {
+		if c.Name == name {
+			return e.stores[m.Decl.Name][i]
+		}
+	}
+	return nil
 }

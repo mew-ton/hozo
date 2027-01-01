@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"go/format"
 	"path"
-	"strconv"
 	"strings"
 
 	"github.com/mew-ton/hozo/plugins/db/dbvocab"
+	"github.com/mew-ton/hozo/plugins/db/sqlite"
 	"github.com/mew-ton/hozo/plugins/go/golang"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
@@ -202,11 +202,11 @@ func (f *fileGen) unit(u *unit) {
 	}
 
 	f.printf("// IsEmpty は形で決まる問い合わせ: 表 %s に行が一つもなければ true。\n", tbl)
-	f.printf("func (t %s) IsEmpty(ctx context.Context) (bool, error) {\n\treturn %s(ctx, t.db, `SELECT COUNT(*) FROM %s`)\n}\n\n",
-		name, f.use(helperIsEmpty), tbl)
+	f.printf("func (t %s) IsEmpty(ctx context.Context) (bool, error) {\n\treturn %s(ctx, t.db, `%s`)\n}\n\n",
+		name, f.use(helperIsEmpty), sqlite.Count(sqlTable(u.table)))
 	f.printf("// Get は形で決まる問い合わせ: 表 %s の行を、足した順にすべて引く。\n", tbl)
-	f.printf("func (t %s) Get(ctx context.Context) ([]%s, error) {\n\treturn %s(ctx, t.db, %s,\n\t\t`SELECT %s FROM %s ORDER BY rowid`)\n}\n\n",
-		name, f.goType(ir.Ref(m.decl.Name)), f.use(helperList), m.scanName, columnList(m), tbl)
+	f.printf("func (t %s) Get(ctx context.Context) ([]%s, error) {\n\treturn %s(ctx, t.db, %s,\n\t\t`%s`)\n}\n\n",
+		name, f.goType(ir.Ref(m.decl.Name)), f.use(helperList), m.scanName, sqlite.Select(sqlTable(u.table), "", false, ""))
 	for _, op := range u.builtins {
 		// 表状態は list のため直接呼べる組み込み命令は Post のみ（STATE_REQ6）
 		params, results := golang.BuiltinSignature(u.table.state, op, f.im)
@@ -233,35 +233,14 @@ func (f *fileGen) rowExec(m *model, local, query, conflict string) {
 	f.printf("\treturn %s(ctx, t.db,\n\t\t`%s`, args...)\n}\n\n", f.use(helperExec), query)
 }
 
-func insertSQL(t *table) string {
-	return "INSERT INTO " + quote(t.name) + " (" + columnList(t.model) + ") VALUES (" + placeholders(len(t.model.cols)) + ")"
-}
+func insertSQL(t *table) string { return sqlite.Insert(sqlTable(t)) }
 
-// updateSQL は列順のプレースホルダと `"c" IS ?n` で UPDATE 文を組み立てる（GOSQL_REQ7）。
-func updateSQL(t *table) string {
-	var set, where []string
-	for i, c := range t.model.cols {
-		if c.key {
-			where = append(where, quote(c.name)+" IS ?"+strconv.Itoa(i+1))
-		} else {
-			set = append(set, quote(c.name)+" = ?"+strconv.Itoa(i+1))
-		}
-	}
-	return "UPDATE " + quote(t.name) + " SET " + strings.Join(set, ", ") + " WHERE " + strings.Join(where, " AND ")
-}
-
-func placeholders(n int) string {
-	ps := make([]string, n)
-	for i := range ps {
-		ps[i] = "?" + strconv.Itoa(i+1)
-	}
-	return strings.Join(ps, ", ")
-}
+func updateSQL(t *table) string { return sqlite.Update(sqlTable(t)) }
 
 func (f *fileGen) where(conds []condition, local func(ir.OpParam) string) (sql, args, comment string) {
-	var clauses, texts []string
-	for i, c := range conds {
-		clauses = append(clauses, quote(c.column.name)+" IS ?"+strconv.Itoa(i+1))
+	var columns, texts []string
+	for _, c := range conds {
+		columns = append(columns, c.column.name)
 		if c.param != nil {
 			args += ", " + f.col(c.column, local(*c.param))
 			texts = append(texts, quote(c.column.name)+" が引数 "+c.param.Name+" と同じ")
@@ -270,10 +249,7 @@ func (f *fileGen) where(conds []condition, local func(ir.OpParam) string) (sql, 
 			texts = append(texts, quote(c.column.name)+" が "+dbvocab.LiteralText(c.literal)+" と同じ")
 		}
 	}
-	if len(clauses) > 0 {
-		sql = " WHERE " + strings.Join(clauses, " AND ")
-	}
-	return sql, args, strings.Join(texts, "で、")
+	return sqlite.Where(columns), args, strings.Join(texts, "で、")
 }
 
 // read は @db.find / @db.list のメソッドを生成する（GOSQL_REQ5 / GOSQL_REQ10）。
@@ -284,7 +260,7 @@ func (f *fileGen) read(u *unit, r *read) {
 	where, args, conds := f.where(r.conds, func(p ir.OpParam) string { return golang.LocalName(p.Name, reserved) })
 	name := golang.MethodName(decl.Name)
 
-	var clause, order, helper string
+	var clause, helper string
 	switch {
 	case r.kind == decoratorFind && r.latest != nil && conds != "":
 		clause = "表 " + tbl + " から、" + conds + "行のうち、" + quote(r.latest.name) + " がいちばん新しい行を引く。なければ nil。"
@@ -301,21 +277,17 @@ func (f *fileGen) read(u *unit, r *read) {
 	default:
 		clause = "表 " + tbl + " の行を、足した順にすべて引く。"
 	}
+	helper = f.use(helperList)
 	if r.kind == decoratorFind {
 		helper = f.use(helperGet)
-		if r.latest != nil {
-			order = " ORDER BY " + quote(r.latest.name) + " DESC, rowid DESC LIMIT 1"
-		}
-	} else {
-		helper = f.use(helperList)
-		order = " ORDER BY rowid"
-		if r.latest != nil {
-			order = " ORDER BY " + quote(r.latest.name) + " DESC, rowid DESC"
-		}
+	}
+	latest := ""
+	if r.latest != nil {
+		latest = r.latest.name
 	}
 	f.printf("// %s は read %s（%s）: %s\n", name, decl.Name, decoratorNames(r.apps), clause)
 	f.printf("func (t %s) %s(%s) %s {\n", u.goName, name, params, results)
-	f.printf("\treturn %s(ctx, t.db, %s,\n\t\t`SELECT %s FROM %s%s%s`%s)\n}\n\n", helper, m.scanName, columnList(m), tbl, where, order, args)
+	f.printf("\treturn %s(ctx, t.db, %s,\n\t\t`%s`%s)\n}\n\n", helper, m.scanName, sqlite.Select(sqlTable(r.table), where, r.kind == decoratorFind, latest), args)
 }
 
 // effect は @db.insert / @db.update / @db.delete のメソッドを生成する（GOSQL_REQ6 / GOSQL_REQ10）。
@@ -350,7 +322,7 @@ func (f *fileGen) effect(u *unit, x *effect) {
 	case decoratorDelete:
 		where, args, conds := f.where(x.conds, local)
 		f.printf("%s表 %s から、%s行を消す。行がなければ何もしない。%s", head, tbl, conds, open)
-		f.printf("\treturn %s(ctx, t.db, `DELETE FROM %s%s`%s)\n}\n\n", f.use(helperExec), tbl, where, args)
+		f.printf("\treturn %s(ctx, t.db, `%s`%s)\n}\n\n", f.use(helperExec), sqlite.Delete(sqlTable(x.table), where), args)
 	}
 }
 

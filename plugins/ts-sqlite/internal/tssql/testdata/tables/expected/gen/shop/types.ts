@@ -48,3 +48,17 @@ export const StockRow: $rt.Codec<StockRow> = $rt.model("shop.StockRow", () => ({
   sku: $rt.string,
   last: $rt.optional($meta.Tag),
 }));
+
+export class EmailTaken extends $rt.Exception {
+  constructor() {
+    super("shop.EmailTaken", {});
+  }
+}
+
+export const Effects = {
+  createUser: "shop.createUser",
+  updateUser: "shop.updateUser",
+  updateStock: "shop.updateStock",
+  deleteStock: "shop.deleteStock",
+  deleteNicknamed: "shop.deleteNicknamed",
+} as const;

@@ -1,0 +1,7 @@
+[hozo]
+
+# plugins/ts-sqlite の単体テストの入力: TSSQL_REQ14（@db.latest の列のしまい方が、新しい順に並べられない）
+[[emit]]
+namespace   = "app"
+transpilers = ["ts", "ts-sqlite"]
+out         = "gen/app"
