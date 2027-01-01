@@ -480,17 +480,17 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn findUnassignedComponents(scope: hozo.ide.review.Scope): hozo.ide.authoring.c4_model.Component[];
 
-    /** C4 上では設計意図として関係を描いているが、まだ Hozo 仕様上の実参照が存在しない関係を探す */
+    /** C4 上では設計意図として関係を描いているが、まだ詳細設計の Hozo 仕様上の参照が存在しない関係を一覧取得する（設計途中の正常状態であり、図上の警告・エラーにはしない） */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn findUnimplementedRelations(scope: hozo.ide.review.Scope): hozo.ide.authoring.c4_model.Relation[];
 
-    /** C4 上で描いていないのに、Hozo 仕様上の呼び出し・型参照で生じている想定外の依存を探す */
+    /** 詳細設計の Hozo 仕様上の呼び出し・型参照で生じているが C4 上に記載されていない依存を探す（図上では `warning` 扱い。実際の実装コードが C4／Hozo 仕様にない依存を持つ違反は実装のミスであり、アーキテクチャ依存境界テストで落とす） */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn findUndeclaredDependencies(scope: hozo.ide.review.Scope): ActualDependency[];
 
-    /** コンポーネント（`namespace`）間の循環依存を検出する */
+    /** コンポーネント（`namespace`）間の循環依存を検出する（図上では `error` 扱い） */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
     export fn findCircularDependencies(scope: hozo.ide.review.Scope): DependencyCycle[];

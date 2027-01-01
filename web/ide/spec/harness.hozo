@@ -20,7 +20,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export ambient scalar LowLevelReason;
 
-    /** Hozo テスト契約の種別（`Unit`：葉・述語単体 / `Decorator`：シームデコレータ単体 / `Integration`：エントリポイント結合 / `E2E`：業務フロー / `Requirements`：要求テストの枠） */
+    /** Hozo テスト契約の種別（`Unit`：葉・述語単体 / `Decorator`：シームデコレータ単体 / `Integration`：エントリポイント結合 / `E2E`：業務フロー / `Architecture`：C4・Hozo 仕様にない実装コードの未許可依存を落とす依存境界テスト / `Requirements`：要求テストの枠） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
     export ambient scalar TestCategory;
 
