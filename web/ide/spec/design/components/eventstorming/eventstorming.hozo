@@ -11,7 +11,7 @@ namespace hozo.ide.components.eventstorming {
    * - **上下の `+`**: **同種タイプのみ**の並列・分岐ノードを適度な `gap` を空けて隣接追加し、上流との線を自動で結ぶ（例：1 つのコマンド・集約に対し `在庫が引当てられた` / `在庫切れが発生した` の 2 ドメインイベントを上下に並べる）。
    * - **隣接表示と D&D 切り離し（ギャップ非詰め）**: 隣接状態（`gap`）のまま並んでいる間は視覚的な線を省略し、ノード移動で串団子の団子を D&D して外すと、**順序が正常ではなくなるため空いたギャップは詰めずに残し**、自動接続済みの線がそのまま現れる。
    * イベントストーミング図内のアクターは共通アイコン（`HumanIcon` / `DecoratorIcon` / `TrussLowest`）を保ちつつ、イベントストーミング専用の付箋カード表現（`diagram-slate`）として他要素と視覚的に統一する。囲み枠には既存の `canvas.NamespaceFrame` を用いる。
-   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率（`IconAndLabelOnly`）では全図共通ルールに従い、極薄破線化した付箋の中心にアイコンのみ＋付箋直下にラベルを配置し、表示対象の配線を中心アイコン同士へ直接接続する。
+   * セマンティックズーム（`CanvasZoomDetailRule`）に連動し、俯瞰倍率（`IconAndLabelOnly`）では全図共通ルールに従い、極薄破線化した付箋の中心へ共通 `canvas.IconNode`（アイコン＋直下ラベルの 1 セット）をそのまま配置し、表示対象の配線を中心アイコン同士へ直接接続する。
    * 右ウィングは全図共通の 1 つ目固定 `名前空間` ボタンに続けて無彩色 7 ボタン（ドメインイベント／コマンド／集約／ポリシー／リードモデル／アクター／外部システム）を並べる。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.ResizeController, hozo.ide.components.canvas.ReferenceDropTarget, hozo.ide.components.canvas.NamespaceFrame, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.FnIcon, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.ReadIcon, hozo.ide.components.icons.EffectIcon, hozo.ide.components.icons.ClassifyIcon, hozo.ide.components.icons.HumanIcon, hozo.ide.components.icons.DecoratorIcon, hozo.ide.components.icons.SketchIcon])`（未決: #396）
    */

@@ -14,7 +14,7 @@ namespace hozo.ide.components.c4 {
 
   /**
    * L2 コンテナ／L3 内包枠ノード（`ContainerKind` に応じたアプリ／サービス枠・データストア〔DB 円筒〕記号・メッセージ基盤記号）。
-   * 全図共通のセマンティックズーム（`CanvasZoomDetailRule`）と連動し、**俯瞰（60%＝L2）**では極薄破線化したコンテナ枠の中心にコンテナアイコンのみ＋直下にコンテナ名＋アイコン接続ベジエ配線を表示し、**詳細（100%＝L3）**では同じコンテナ枠の内側が展開されて内部コンポーネント群（`C4ComponentNode`）と内部配線が現れる。
+   * 全図共通のセマンティックズーム（`CanvasZoomDetailRule`）と連動し、**俯瞰（60%＝L2）**では極薄破線化したコンテナ枠の中心へ共通 `canvas.IconNode`（コンテナアイコン＋直下コンテナ名の 1 セット）をそのまま配置してアイコン接続ベジエ配線を表示し、**詳細（100%＝L3）**では同じコンテナ枠の内側が展開されて内部コンポーネント群（`C4ComponentNode`）と内部配線が現れる。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.C4Icon])`（未決: #396）
    */
   @ui.component
