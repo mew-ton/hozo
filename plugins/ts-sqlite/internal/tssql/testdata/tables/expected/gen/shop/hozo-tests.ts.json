@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "shop.rename/OK", "file": "gen/shop/tests.ts", "lines": {"start": 20, "end": 22}},
+    {"name": "shop.plain/OK", "file": "gen/shop/tests.ts", "lines": {"start": 27, "end": 29}},
+    {"name": "shop.register@db.transaction/OK", "file": "gen/shop/tests.ts", "lines": {"start": 43, "end": 47}},
+    {"name": "shop.rename@db.transaction/OK", "file": "gen/shop/tests.ts", "lines": {"start": 52, "end": 57}}
+  ]
+}

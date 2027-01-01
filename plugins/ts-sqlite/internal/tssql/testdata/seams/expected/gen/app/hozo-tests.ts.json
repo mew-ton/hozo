@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "app.save@trace.traced/OK", "file": "gen/app/tests.ts", "lines": {"start": 20, "end": 24}},
+    {"name": "app.save@db.transaction/OK", "file": "gen/app/tests.ts", "lines": {"start": 29, "end": 33}},
+    {"name": "app.look@trace.traced/OK", "file": "gen/app/tests.ts", "lines": {"start": 38, "end": 43}}
+  ]
+}

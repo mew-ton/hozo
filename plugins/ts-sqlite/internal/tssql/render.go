@@ -75,6 +75,9 @@ func (e *emitter) render() (string, error) {
 	for _, t := range e.vocab.Tables {
 		body.WriteString("\n" + f.class(t))
 	}
+	if len(e.list) > 0 {
+		body.WriteString("\n" + f.dbSeams())
+	}
 	for _, t := range e.vocab.Tables {
 		body.WriteString("\n" + f.args(t) + "\n" + f.reader(t))
 	}
@@ -82,6 +85,9 @@ func (e *emitter) render() (string, error) {
 		if f.helpers[h.name] {
 			body.WriteString("\n" + h.text)
 		}
+	}
+	if f.helpers["$transaction"] {
+		body.WriteString("\n" + transactionText)
 	}
 	for _, h := range helperTexts {
 		if f.helpers[h.name] {
@@ -108,6 +114,9 @@ func (e *emitter) render() (string, error) {
 			return "", err
 		}
 		head.WriteString("import * as " + tslang.Alias(ns) + " from " + tslang.String(tslang.Import(e.view.Config.Dir, home.Dir)) + ";\n")
+	}
+	if len(e.list) > 0 {
+		head.WriteString("import type { " + tslang.SeamsIface + " } from " + tslang.String("./"+strings.TrimSuffix(tslang.OpsFile, ".ts")+".js") + ";\n")
 	}
 	return head.String() + "\n" + body.String(), nil
 }

@@ -1,0 +1,13 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "app"
+transpilers = ["ts", "ts-trace", "ts-sqlite"]
+out         = "gen/app"
+in          = ["app.hozo"]
+
+[[emit]]
+namespace   = "plain"
+transpilers = ["ts", "ts-sqlite"]
+out         = "gen/plain"

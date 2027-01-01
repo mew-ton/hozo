@@ -4,6 +4,7 @@ import type { DatabaseSync, SQLInputValue, SQLOutputValue } from "node:sqlite";
 import * as $rt from "@hozo/runtime";
 import * as $meta from "../meta/types.js";
 import * as $shop from "./types.js";
+import type { Seams } from "./ops.js";
 
 export const Schema = `CREATE TABLE IF NOT EXISTS "users" (
   "id" TEXT NOT NULL PRIMARY KEY,
@@ -142,6 +143,20 @@ export class StocksTable {
   }
 }
 
+export class DbSeams {
+  readonly db: DatabaseSync;
+
+  constructor(db: DatabaseSync) {
+    this.db = db;
+  }
+
+  readonly registerDbTransaction: Seams["registerDbTransaction"] = (user, stock, body) =>
+    $transaction(this.db, () => body(user, stock));
+
+  readonly renameDbTransaction: Seams["renameDbTransaction"] = (id, body, body_) =>
+    $transaction(this.db, () => body_(id, body));
+}
+
 function $argsUsers(row: $shop.UserRow): SQLInputValue[] {
   return [
     row.id,
@@ -220,6 +235,21 @@ function $conflict(run: () => void, conflict: () => Error): void {
     }
     throw e;
   }
+}
+
+// $transaction は、run を、db の一つのトランザクションの中で呼ぶ。run が投げれば取り消して、そのまま投げる。
+// SAVEPOINT は、トランザクションの外なら始め、中なら入れ子になる: 取り消すのは、その SAVEPOINT まで。確定するのは、いちばん外側の RELEASE。
+function $transaction<R>(db: DatabaseSync, run: () => R): R {
+  db.exec('SAVEPOINT "hozo"');
+  let out: R;
+  try {
+    out = run();
+  } catch (e) {
+    db.exec('ROLLBACK TO "hozo"; RELEASE "hozo"');
+    throw e;
+  }
+  db.exec('RELEASE "hozo"');
+  return out;
 }
 
 // $datetime は、日時を、UTC で、小数部が 9 桁の RFC 3339 の文字列にする。

@@ -3,10 +3,10 @@ namespace meta {
 }
 
 namespace shop {
-  scalar Email extends string;
+  export scalar Email extends string;
 
   // しまい方の全部と、省略可能な列、キー、一意
-  model UserRow {
+  export model UserRow {
     @db.key @db.text id: string;
     @db.unique @db.text email: Email;
     @db.int age: int;
@@ -22,7 +22,7 @@ namespace shop {
   }
 
   // 参照と、二つの列のキー
-  model StockRow {
+  export model StockRow {
     @db.key @db.text @db.ref(UserRow) owner: string;
     @db.key @db.text sku: string;
     @db.json last: meta.Tag?;
@@ -31,7 +31,7 @@ namespace shop {
   @db.table state users: list<UserRow>;
   @db.table state stocks: list<StockRow>;
 
-  exception EmailTaken;
+  export exception EmailTaken;
 
   // read: 引数の条件、@db.where のリテラル（@db.bool と、省略可能な列）、@db.latest
   @db.find read fn userByEmail(email: Email): UserRow? reads users;
@@ -49,4 +49,9 @@ namespace shop {
   @db.update effect fn updateStock(stock: StockRow): effects stocks.put;
   @db.delete effect fn deleteStock(owner: string, sku: string): effects stocks.delete;
   @db.delete effect fn deleteNicknamed(nickname: string?): effects users.delete;
+
+  // @db.transaction: 配線の本体、戻り値と、引数 body を持つ葉、付けない op
+  @db.transaction export fn register(user: UserRow, stock: StockRow): throws EmailTaken { createUser(user); stocks.post(stock); }
+  @db.transaction export fn rename(id: string, body: string): UserRow?;
+  export fn plain(): UserRow[];
 }

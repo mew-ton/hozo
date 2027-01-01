@@ -1,0 +1,1 @@
+TSSQL_REQ18	app.save	op app.save に @db.transaction が付いているのに、名前空間 app に @db.table の付いた状態がない（sqlite.ts を出せない）

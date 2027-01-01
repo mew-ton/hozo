@@ -1,0 +1,23 @@
+// DbSeams に載るのは、単位の op の、ts-sqlite が宣言したシームだけ（ほかのアドオンのシームと、単位の外のファイルの op は載らない）。
+// @db.transaction の op のない名前空間 plain には、DbSeams を出さない。
+
+namespace trace {
+  decorator fn traced();
+}
+
+namespace app {
+  export model Row { @db.key @db.text id: string; }
+
+  @db.table state rows: list<Row>;
+
+  @trace.traced @db.transaction export fn save(row: Row) { rows.post(row); }
+  @trace.traced export fn look(): Row[] { return rows; }
+}
+
+namespace plain {
+  export model Row { @db.key @db.text id: string; }
+
+  @db.table state rows: list<Row>;
+
+  export fn count(): Row[] { return rows; }
+}

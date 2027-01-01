@@ -7,6 +7,7 @@ protocol = "0.48"
 name     = "ts-sqlite"
 language = "ts"
 requires = ["ts", "db"]
+seams    = ["db.transaction"]
 interprets = [
   "db.table", "db.text", "db.int", "db.float",
   "db.bool", "db.datetime", "db.date", "db.time",
