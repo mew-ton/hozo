@@ -26,7 +26,7 @@ namespace hozo.ide.components.typemodeling {
   export ambient StoreNode: ui.Semantic;
 
   /**
-   * 想定異常（`exception`）ノード（アイコン＋名前を芯に、拡大・型定義モード時のみ引数行を極薄罫線リストで展開）。
+   * 想定異常（`exception`）ノード（アイコン＋名前を芯に、拡大・型定義モード時のみ引数行を極薄罫線リストで展開。ドメイン上の想定異常であり診断エラーではないため、朱赤 `error` は使わず作図共通規格カラー `diagram-ochre` で描く）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
    */
   @ui.component
@@ -47,7 +47,7 @@ namespace hozo.ide.components.typemodeling {
   export ambient UnionCard: ui.Semantic;
 
   /**
-   * 型・概念間の関係エッジ（`extends` 継承＝白抜き三角終端、概念参照・包含＝実線＋多重度ラベル、`classify` 対象リンク＝破線）。
+   * 型・概念間の関係エッジ（`extends` 継承＝白抜き三角終端、概念参照・包含＝実線＋多重度ラベル、`classify` 対象リンク＝白抜き丸終端。型競合などの診断エラー時は元の実線を保ったまま共通 `Connector` の朱赤＋曲線中央の菱形 `!` アイコン＋詳細時全文ラベルで示す）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
    */
   @ui.component
