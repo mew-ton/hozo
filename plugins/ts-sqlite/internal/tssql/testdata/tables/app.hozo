@@ -40,7 +40,7 @@ namespace shop {
   @db.find @db.latest("joined") read fn newestUser(): UserRow? reads users;
   @db.list @db.latest("age") read fn byAge(): UserRow[] reads users;
   @db.list read fn stocksOf(owner: string): StockRow[] reads stocks;
-  // デコレータのない read は、出さない（人が書く）
+  // デコレータのない read（TSSQL_REQ10）
   read fn custom(): UserRow[] reads users;
 
   // 効果: @db.conflict、二つの列のキーでの書き換え、省略可能な列での消去
