@@ -2,7 +2,6 @@ package pwgen
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
@@ -163,56 +162,43 @@ func (g *generator) checkCalls(f *ir.Op) {
 	})
 }
 
-// chains は、@e2e.after でつないだフローの鎖を、頭のフローの宣言の順に返し、PLAYWRIGHT_REQ8 を検査する。
-func (g *generator) chains(flows []*ir.Op) [][]*ir.Op {
-	byName := map[string]*ir.Op{}
+// befores は、フローごとの @e2e.before の先（書いた順）を返し、PLAYWRIGHT_REQ18 を検査する。
+func (g *generator) befores(flows []*ir.Op) map[string][]string {
+	isFlow := map[string]bool{}
 	for _, f := range flows {
-		byName[f.Name] = f
+		isFlow[f.Name] = true
 	}
-	next := map[string]*ir.Op{}
-	rejected := map[string]bool{}
-	var heads []*ir.Op
+	out := map[string][]string{}
 	for _, f := range flows {
-		afters := applications(f.Decorators, e2eAfter)
-		if len(afters) == 0 {
-			heads = append(heads, f)
-			continue
+		for _, a := range applications(f.Decorators, e2eBefore) {
+			ref, _ := argOf(a, "flow").(ir.RefValue)
+			if !isFlow[ref.Target] {
+				g.errorf(codeBefore, f.Name, "フロー %s の @%s の先 %s は、名前空間 %s のフローでない", f.Name, e2eBefore, ref.Target, g.view.Viewer)
+				continue
+			}
+			out[f.Name] = append(out[f.Name], ref.Target)
 		}
-		ref, _ := argOf(afters[0], "flow").(ir.RefValue)
-		prev := byName[ref.Target]
-		switch {
-		case prev == nil:
-			rejected[f.Name] = true
-			g.errorf(codeAfter, f.Name, "フロー %s の @%s の先 %s は、名前空間 %s のフローでない", f.Name, e2eAfter, ref.Target, g.view.Viewer)
-		case next[prev.Name] != nil:
-			rejected[f.Name] = true
-			g.errorf(codeAfter, f.Name, "フロー %s と %s が、どちらも、%s の後に続く（鎖は一本）", next[prev.Name].Name, f.Name, prev.Name)
-		default:
-			next[prev.Name] = f
-		}
-	}
-	var chains [][]*ir.Op
-	reached := map[string]bool{}
-	for _, h := range heads {
-		var chain []*ir.Op
-		for f := h; f != nil; f = next[f.Name] {
-			chain = append(chain, f)
-			reached[f.Name] = true
-		}
-		chains = append(chains, chain)
 	}
 	for _, f := range flows {
-		if !reached[f.Name] && !rejected[f.Name] && len(applications(f.Decorators, e2eAfter)) > 0 {
-			g.errorf(codeAfter, f.Name, "フロー %s の @%s が、輪になる", f.Name, e2eAfter)
+		if reaches(out, f.Name, f.Name, map[string]bool{}) {
+			g.errorf(codeBefore, f.Name, "フロー %s の @%s をたどると、%s に戻る（輪になる）", f.Name, e2eBefore, f.Name)
 		}
 	}
-	return chains
+	return out
 }
 
-func joinNames(chain []*ir.Op) string {
-	names := make([]string, len(chain))
-	for i, f := range chain {
-		names[i] = f.Name
+// reaches は、from の @e2e.before をたどって、target に着くか。
+func reaches(befores map[string][]string, from, target string, seen map[string]bool) bool {
+	for _, next := range befores[from] {
+		if next == target {
+			return true
+		}
+		if !seen[next] {
+			seen[next] = true
+			if reaches(befores, next, target, seen) {
+				return true
+			}
+		}
 	}
-	return strings.Join(names, " -> ")
+	return false
 }

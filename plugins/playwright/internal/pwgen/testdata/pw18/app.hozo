@@ -26,33 +26,48 @@ namespace flows {
     @prd.by(design.Actor.Author) sns.signIn();
   }
 
+  // 一つの準備を、二つのフローが使い、一つのフローが二つの準備を使うのは、よい
   @prd.business.flow
-  @e2e.after(head)
+  @e2e.before(head)
   export fn left() {
     @prd.by(design.Actor.Author) sns.signIn();
   }
 
   @prd.business.flow
-  @e2e.after(head)
+  @e2e.before(head)
+  @e2e.before(left)
   export fn right() {
     @prd.by(design.Actor.Author) sns.signIn();
   }
 
   @prd.business.flow
-  @e2e.after(sns.signIn)
+  @e2e.before(sns.signIn)
   export fn notFlow() {
     @prd.by(design.Actor.Author) sns.signIn();
   }
 
   @prd.business.flow
-  @e2e.after(loopB)
+  @e2e.before(loopB)
   export fn loopA() {
     @prd.by(design.Actor.Author) sns.signIn();
   }
 
   @prd.business.flow
-  @e2e.after(loopA)
+  @e2e.before(loopA)
   export fn loopB() {
+    @prd.by(design.Actor.Author) sns.signIn();
+  }
+
+  // 輪から外れて、輪を準備に使う
+  @prd.business.flow
+  @e2e.before(loopA)
+  export fn afterLoop() {
+    @prd.by(design.Actor.Author) sns.signIn();
+  }
+
+  @prd.business.flow
+  @e2e.before(self)
+  export fn self() {
     @prd.by(design.Actor.Author) sns.signIn();
   }
 }

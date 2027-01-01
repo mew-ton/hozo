@@ -66,21 +66,19 @@ export interface Usecases {
 }
 
 export function runFlows(u: Usecases): void {
+  async function $flow$changePasswordAndView($a: Actors): Promise<void> {
+    await u["sns.signIn"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+    await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), $step($a, "design.Actor.Author", $sns.AccountParams, []));
+    await u["sns.viewTimeline"]($a["design.Actor.Reader"], $step($a, "design.Actor.Reader", undefined, ["sns.Feed.HasPosts"]));
+    await u["sns.audit"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+    const post = await u["sns.latestPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+    await u["sns.repost"]($a["design.Actor.Reader"], $step($a, "design.Actor.Reader", undefined, []), post);
+    const item = await u["sns.latestItem"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+    await u["sns.openItem"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []), item);
+    await u["sns.signIn"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+  }
   $pw.test("flows.changePasswordAndView", async ({ browser, baseURL }) => {
-    const $a = await $actors(browser, baseURL);
-    try {
-      await u["sns.signIn"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
-      await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), $step($a, "design.Actor.Author", $sns.AccountParams, []));
-      await u["sns.viewTimeline"]($a["design.Actor.Reader"], $step($a, "design.Actor.Reader", undefined, ["sns.Feed.HasPosts"]));
-      await u["sns.audit"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
-      const post = await u["sns.latestPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
-      await u["sns.repost"]($a["design.Actor.Reader"], $step($a, "design.Actor.Reader", undefined, []), post);
-      const item = await u["sns.latestItem"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
-      await u["sns.openItem"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []), item);
-      await u["sns.signIn"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
-    } finally {
-      await $close($a);
-    }
+    await $run(browser, baseURL, $flow$changePasswordAndView);
   });
 }
 
@@ -96,10 +94,16 @@ async function $actor<K extends string, P>(browser: $pw.Browser, baseURL: string
   return { actor, context, page: await context.newPage(), params };
 }
 
-async function $close(a: Actors | undefined): Promise<void> {
-  if (a === undefined) {
-    return;
+async function $run(browser: $pw.Browser, baseURL: string | undefined, flow: ($a: Actors) => Promise<void>): Promise<void> {
+  const $a = await $actors(browser, baseURL);
+  try {
+    await flow($a);
+  } finally {
+    await $close($a);
   }
+}
+
+async function $close(a: Actors): Promise<void> {
   for (const actor of Object.values(a)) {
     await actor.context.close();
   }

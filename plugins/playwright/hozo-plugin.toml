@@ -9,7 +9,7 @@ language = "ts"
 requires = ["ts", "design"]
 interprets = [
   "prd.business.flow", "prd.usecase.of", "prd.by",
-  "e2e.example", "e2e.with", "e2e.expect", "e2e.after", "e2e.seed",
+  "e2e.example", "e2e.with", "e2e.expect", "e2e.seed", "e2e.reset", "e2e.before",
 ]
 
 [transpiler.language_options]

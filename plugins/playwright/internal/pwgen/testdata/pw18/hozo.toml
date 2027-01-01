@@ -1,7 +1,7 @@
 [hozo]
 vocabularies = ["design"]
 
-# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ8（@e2e.after の先が N のフローでない、分かれる、輪になる）
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ18（@e2e.before の先が N のフローでない、輪になる）
 [[emit]]
 namespace   = "sns"
 transpilers = ["ts"]

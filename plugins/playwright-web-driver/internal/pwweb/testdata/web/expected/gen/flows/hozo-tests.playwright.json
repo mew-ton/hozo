@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "flows.changePasswordAndView", "file": "gen/flows/playwright.ts", "lines": {"start": 70, "end": 83}}
+    {"name": "flows.changePasswordAndView", "file": "gen/flows/playwright.ts", "lines": {"start": 70, "end": 78}}
   ]
 }

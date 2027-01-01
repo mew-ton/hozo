@@ -39,15 +39,13 @@ export interface Usecases {
 }
 
 export function runFlows(u: Usecases): void {
+  async function $flow$echoes($a: Actors): Promise<void> {
+    const input = await u["tools.makeInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
+    await u["tools.echo"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), input);
+    await u["tools.touch"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
+  }
   $pw.test("flows.echoes", async ({ browser, baseURL }) => {
-    const $a = await $actors(browser, baseURL);
-    try {
-      const input = await u["tools.makeInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
-      await u["tools.echo"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), input);
-      await u["tools.touch"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
-    } finally {
-      await $close($a);
-    }
+    await $run(browser, baseURL, $flow$echoes);
   });
 }
 
@@ -62,10 +60,16 @@ async function $actor<K extends string, P>(browser: $pw.Browser, baseURL: string
   return { actor, context, page: await context.newPage(), params };
 }
 
-async function $close(a: Actors | undefined): Promise<void> {
-  if (a === undefined) {
-    return;
+async function $run(browser: $pw.Browser, baseURL: string | undefined, flow: ($a: Actors) => Promise<void>): Promise<void> {
+  const $a = await $actors(browser, baseURL);
+  try {
+    await flow($a);
+  } finally {
+    await $close($a);
   }
+}
+
+async function $close(a: Actors): Promise<void> {
   for (const actor of Object.values(a)) {
     await actor.context.close();
   }

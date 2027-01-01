@@ -1,0 +1,4 @@
+PLAYWRIGHT_REQ18	flows.notFlow	フロー flows.notFlow の @e2e.before の先 sns.signIn は、名前空間 flows のフローでない
+PLAYWRIGHT_REQ18	flows.loopA	フロー flows.loopA の @e2e.before をたどると、flows.loopA に戻る（輪になる）
+PLAYWRIGHT_REQ18	flows.loopB	フロー flows.loopB の @e2e.before をたどると、flows.loopB に戻る（輪になる）
+PLAYWRIGHT_REQ18	flows.self	フロー flows.self の @e2e.before をたどると、flows.self に戻る（輪になる）

@@ -16,7 +16,7 @@ namespace e2e {
   decorator example(actor: any case of never, params: unknown) for model;
 
   /**
-   * データベースに、フローの前に入れる行。付けた model の形のレコード。
+   * データベースに入れる行。付けた model の形のレコード。入れる時は `@e2e.reset` が決める。
    *
    * @param row 行
    */
@@ -56,10 +56,16 @@ namespace e2e {
   decorator expect(...cases: any case) for call;
 
   /**
-   * このフローを、flow の後に続けて走らせ、flow のデータベースとアクターを引き継ぐ。付けないフローは、ほかのフローと独立に走る。
+   * このフローの前に、データベースを空にして、`@e2e.seed` の行を入れる。付けないフローは、データベースに触れずに走る。
+   */
+  @hint
+  decorator fn reset();
+
+  /**
+   * このフローの前に、毎回、flow を準備として走らせ、flow のデータベースとアクターを引き継ぐ。重ねて付ければ、書いた順に走らせる。
    *
    * @param flow 先に走らせるフロー
    */
-  @hint
-  decorator fn after(flow: any op);
+  @hint @repeatable
+  decorator fn before(flow: any op);
 }

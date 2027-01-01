@@ -1,5 +1,5 @@
 // 期待出力 testdata/flows の runFlows に、呼ばれた一歩を記録する Usecases を渡し、呼ぶ順、アクター、params、expect と、update が後の一歩に効くことと、
-// 各鎖の前に、データベースが @e2e.seed の行だけになることを確かめる。
+// @e2e.reset のフローの前にだけ、データベースが @e2e.seed の行だけになることと、@e2e.before の準備が毎回走ることを確かめる。
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "@playwright/test";
 import { runFlows, type Usecases } from "../gen/flows/playwright.js";
@@ -58,7 +58,14 @@ test.afterAll(() => {
     'signIn design.Actor.OtherUser {"nickname":"other"} users=u1,u2 posts=seeded,made',
     "viewTimeline design.Actor.OtherUser sns.FeedState.HasPosts ",
     "repost design.Actor.OtherUser hi",
+    'signIn design.Actor.Author {"email":"author@example.com","password":"init-pass"} users=u1,u2 posts=seeded',
+    "changePassword design.Actor.Author special-pass init-pass",
+    "createPost design.Actor.Author",
+    'signIn design.Actor.OtherUser {"nickname":"other"} users=u1,u2 posts=seeded,made',
+    "viewTimeline design.Actor.OtherUser sns.FeedState.HasPosts ",
+    "repost design.Actor.OtherUser hi",
+    "signIn design.Actor.Guest {} users=u1,u2 posts=seeded,made",
     "viewTimeline design.Actor.Author sns.FeedState.HasPosts special-pass",
-    "signIn design.Actor.Guest {} users=u1,u2 posts=seeded",
+    "signIn design.Actor.Guest {} users=u1,u2 posts=seeded,made",
   ]);
 });
