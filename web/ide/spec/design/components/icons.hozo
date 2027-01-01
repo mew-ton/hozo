@@ -42,7 +42,7 @@ namespace hozo.ide.components.icons {
   @ui.component
   export ambient EffectIcon: ui.Semantic;
 
-  /** `exception` 想定例外アイコン（`brand/icons/exception.svg`） */
+  /** `exception` 想定例外型アイコン（`brand/icons/exception.svg`：稲妻 `⚡`。診断エラーの菱形 `!` および診断警告の三角 `!` と同一シルエットにしない） */
   @ui.component
   export ambient ExceptionIcon: ui.Semantic;
 

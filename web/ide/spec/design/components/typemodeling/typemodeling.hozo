@@ -27,7 +27,7 @@ namespace hozo.ide.components.typemodeling {
   export ambient StoreNode: ui.Semantic;
 
   /**
-   * 想定異常（`exception`）ノード（アイコン＋名前を芯に、拡大時のみ引数名行を極薄罫線リストで展開。引数の型はキャンバス上では隠しインスペクター／フロートで編集する。ドメイン上の想定異常であり診断エラーではないため、朱赤 `error` は使わず作図共通規格カラー `diagram-ochre` で描く）。
+   * 想定異常（`exception`）ノード（専用の稲妻 `ExceptionIcon`＋名前を芯に、拡大時のみ引数名行を極薄罫線リストで展開。引数の型はキャンバス上では隠しインスペクター／フロートで編集する。ドメイン上の想定異常であり診断エラーではないため、診断エラーの菱形 `!` アイコンおよび朱赤 `error` は使わず、稲妻アイコン＋作図共通規格カラー `diagram-ochre` で描く）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.ExceptionIcon])`（未決: #396）
    */
   @ui.component
