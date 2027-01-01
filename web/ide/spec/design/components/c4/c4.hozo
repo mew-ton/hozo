@@ -1,60 +1,48 @@
-// C4 モデル（L1 システムコンテキスト / L2 コンテナ / L3 コンポーネント）用の UI コンポーネント（Molecules：決定 WEBIDE_ADR12・WEBIDE_ADR18・WEBIDE_ADR25）。
+// C4 モデル（俯瞰＝L2 コンテナ / 詳細＝L3 コンポーネント）用の UI コンポーネント（Molecules：決定 WEBIDE_ADR12・WEBIDE_ADR18・WEBIDE_ADR25）。
+// L1（システムコンテキスト）は一旦用意せず、図内の手動レベル切替も置かない。全図共通のセマンティックズーム（`CanvasZoomDetailRule`：`俯瞰 / 詳細`）の境界そのものを L2 / L3 とする。
 // アクター要素は `hozo.ide.components.usecase.ActorNode` を再利用する。
 // 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
 
 /** C4 モデル用の作図コンポーネント */
 namespace hozo.ide.components.c4 {
   /**
-   * L1 対象ソフトウェアシステムノード（文字を箱に閉じ込めずアイコン＋下に名前を置くアイコン配線。3 レンズ対応：作図最適＝システム記号 / Hozo スタイル＝`namespace`＋`@c4` / ハーネス＝建築トラス強度サマリ。拡大時のみ説明サブテキストを展開）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.C4Icon, hozo.ide.components.icons.NamespaceIcon])`（未決: #396）
-   */
-  @ui.component
-  export ambient C4SystemNode: ui.Semantic;
-
-  /**
-   * L1/L2/L3 外部システムノード（決済・外部 API・他社基盤。破線・薄墨の外部システム記号＋下に名前を置くアイコン配線。AI 下描き破線とは線色・アイコンで区別）。
+   * 外部システムノード（決済・メール配信・外部 API・他社基盤。破線・薄墨の外部システム記号＋下に名前を置くアイコン配線。AI 下描き破線とは線色・アイコンで区別）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.BoundaryBoxIcon])`（未決: #396）
    */
   @ui.component
   export ambient C4ExternalSystemNode: ui.Semantic;
 
   /**
-   * L2 コンテナノード（`ContainerKind` に応じたアプリ／サービス記号・データストア〔DB 円筒〕記号・メッセージ基盤記号＋下に名前を置くアイコン配線。拡大時のみ割り当て済み操作／状態件数を表示）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.C4Icon])`（未決: #396）
+   * L2 コンテナ／L3 内包枠ノード（`ContainerKind` に応じたアプリ／サービス枠・データストア〔DB 円筒〕記号・メッセージ基盤記号）。
+   * 全図共通のセマンティックズーム（`CanvasZoomDetailRule`）と連動し、**俯瞰（60%＝L2）**では極薄破線化したコンテナ枠の中心にコンテナアイコンのみ＋直下にコンテナ名＋アイコン接続ベジエ配線を表示し、**詳細（100%＝L3）**では同じコンテナ枠の内側が展開されて内部コンポーネント群（`C4ComponentNode`）と内部配線が現れる。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.icons.StateIcon, hozo.ide.components.icons.C4Icon])`（未決: #396）
    */
   @ui.component
   export ambient C4ContainerNode: ui.Semantic;
 
   /**
-   * L3 コンポーネントノード（`namespace` / `uml_usecase.Boundary` と連動するアイコン＋名前ノード。拡大時のみ公開 `export` 要素要約を表示し、俯瞰時はアイコン＋名前＋配線のみへ収束する）。
+   * L3 コンポーネントノード（`namespace` / `uml_usecase.Boundary` と連動するアイコン＋名前ノード。詳細倍率＝L3 でコンテナ枠内へ展開表示され、俯瞰倍率＝L2 では親コンテナのアイコン配線へ収束する）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.IconNode, hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.FnIcon])`（未決: #396）
    */
   @ui.component
   export ambient C4ComponentNode: ui.Semantic;
 
   /**
-   * L2 システム境界枠・L3 コンテナ境界枠（内部へコンテナ／コンポーネントを内包してドリルダウン構造を表す）。
+   * 対象システム境界枠（`Order Platform` 等のシステム外枠。内部へ L2 コンテナ・データストアを内包する）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.BoundaryFrame, hozo.ide.components.icons.C4Icon])`（未決: #396）
    */
   @ui.component
   export ambient C4BoundaryFrame: ui.Semantic;
 
   /**
-   * C4 関係エッジ（設計意図としての `Relation` 矢印に加え、実依存重ね表示時は「一致・未実装意図・未宣言依存・コンテナ境界またぎ〔API 設計候補〕・循環依存」を線種と意味ロール色で描き分ける）。
+   * C4 関係エッジ（設計意図としての `Relation` 矢印に加え、実依存重ね表示時は「一致・未実装意図・未宣言依存・コンテナ境界またぎ〔API 設計候補〕・循環依存」を線種と意味ロール色で描き分ける。俯瞰 L2 ではコンテナ中心アイコン間、詳細 L3 では内部コンポーネント間へ連続して接続する）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector, hozo.ide.components.canvas.InlineDiagnosticCallout])`（未決: #396）
    */
   @ui.component
   export ambient C4RelationEdge: ui.Semantic;
 
   /**
-   * C4 作図フォーカス時に右ウィング専用スロットへ載る詳細度レベル切替（`L1 コンテキスト` / `L2 コンテナ` / `L3 コンポーネント`、非編集の閲覧操作）。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
-   */
-  @ui.component
-  export ambient C4LevelSwitch: ui.Semantic;
-
-  /**
-   * C4 作図フォーカス時に右ウィング専用スロットへ載る「設計意図 vs 実依存」重ね表示トグル（境界またぎ・循環依存・未実装／未宣言の強調）。
+   * C4 作図フォーカス時に右ウィング専用スロットへ載る「設計意図 vs 実依存」重ね表示トグル（境界またぎ・循環依存・未実装／未宣言の強調）。右ウィングは全図共通の 1 つ目固定 `名前空間` ボタン、無彩色 5 要素ボタン（アクター／コンテナ／データストア／コンポーネント／外部システム）、およびこのトグルで構成し、手動の `L1 / L2 / L3` 切替は置かない。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton, hozo.ide.components.icons.CompareIcon])`（未決: #396）
    */
   @ui.component

@@ -176,20 +176,25 @@ namespace hozo.decisions.web_ide {
     WEBIDE_ADR11;
 
     /**
-     * C4 モデルは L1（システムコンテキスト）・L2（コンテナ）・L3（コンポーネント）を 1 手法（`methods/c4-model.hozo`、`hozo.ide.authoring.c4_model` / `hozo.ide.review.c4_model`）で扱い、L4（コード）は Hozo タイプモデリング図・Hozo ワイヤリング図へドリルダウンする。正本としては対応するアーキテクチャ構成用の `namespace`（例: `architecture`）を 1 つ持ち、その中でシステム・外部システム・コンテナ・コンポーネントとそれらの接続・関係構造を C4 設計語彙（`classify ... of never` ＋ `@c4.*` デコレータ等）で記述し、各コンテナ・コンポーネントが実装に対する設計のどの領域にあたるかを関連付ける。
+     * C4 モデルは **L1（システムコンテキスト）を一旦用意せず**、**L2（コンテナ）と L3（コンポーネント）を 1 手法・1 枚の作図（`methods/c4-model.hozo`、`hozo.ide.authoring.c4_model` / `hozo.ide.review.c4_model`）** で扱い、L4（コード）は Hozo タイプモデリング図・Hozo ワイヤリング図へドリルダウンする。同じ作図領域内に手動の `L1 / L2 / L3` 切替ボタンは置かず、**全図共通のセマンティックズーム（`俯瞰 / 詳細`）の境界そのものを `俯瞰 ＝ L2 コンテナ` / `詳細 ＝ L3 コンポーネント`** とする。正本としては対応するアーキテクチャ構成用の `namespace`（例: `architecture`）を 1 つ持ち、その中でシステム境界・外部システム・コンテナ・コンポーネントとそれらの接続・関係構造を C4 設計語彙（`classify ... of never` ＋ `@c4.*` デコレータ等）で記述し、各コンテナ・コンポーネントが実装に対する設計のどの領域にあたるかを関連付ける。
      *
+     * - **俯瞰（L2）↔ 詳細（L3）のシームレス切替と L1 省略**:
+     *   - L1 が担う「アクター・外部システムと自システムの大枠の関係」は、ユースケース図／イベントストーミング図および L2 外側のアクター・外部システム配置で十分に表現できるため独立した L1 編集図は一旦設けない（将来必要になった場合は L2 構成から自動要約ビューとして生成できる）。
+     *   - **俯瞰（60%＝L2）**では全図共通の俯瞰ルールに従い、各コンテナ枠が極薄破線＋中心コンテナアイコン＋直下コンテナ名へ収束し、コンテナ間のベジエ配線が中心アイコン同士へ直接接続する。**詳細（100%＝L3）**へ拡大すると同じコンテナ枠の内側が展開され、内部のコンポーネント（`namespace` 相当）と内部配線・外部接続が連続して編集・閲覧できる。
      * - **配置実体（`host`）と各視点の関連付けの分離**: 複数視点の異なるモデル（例: 各コンテキストの `Order`）を同じ DB エンティティとして共有する場合は、ER 図または Hozo タイプモデリング図側で複数視点モデルを型レベル集約（例: 多重 `extends` による合成）して同名フィールドの型競合をコンパイル時に検出できる形にする。C4 モデルでは、その配置実体（単独または集約済みの `model` / `state`、および実行コンテナ側の `fn` / `read fn` / `effect fn`）に対してコンテナ配置（`@c4.host` 相当）を行い、各視点側は `host` ではない別の関連付け（コンポーネント所属・設計意図としての関係矢印）で結ぶ。
      * - **言語仕様側の前提**: 現行 Hozo 言語（`plugins/language/spec/grammar.hozo`）の `model extends` は単一継承のみであるため、複数視点モデルの型レベル集約（多重 `extends` 等と同名フィールド型競合エラー検査）は言語仕様側の拡張要件として扱う。
-     * - **オーサリング**: 専用アーキテクチャ構成名前空間上で対象システム・外部システム・種別付きコンテナ（アプリ／サービス系・データストア＝1 つの DB 等）・コンポーネントおよび設計意図としての関係矢印（`Relation`）を自由に編集できる（Hozo の実依存へは直に書き戻さない）。ボード上の座標・多対多配置は決定 WEBIDE_ADR2 に従い分離管理する。
+     * - **オーサリング**: 専用アーキテクチャ構成名前空間上でシステム境界・外部システム・種別付きコンテナ（アプリ／サービス系・データストア＝1 つの DB 等）・コンポーネントおよび設計意図としての関係矢印（`Relation`）を自由に編集できる（Hozo の実依存へは直に書き戻さない）。ボード上の座標・多対多配置は決定 WEBIDE_ADR2 に従い分離管理する。
      * - **下流手法・プラグインへの接続**: データストアコンテナへ `host` 配置された集約モデル／`state` 群（`modelsInContainer` / `storesInContainer`）が ER 図と連動し、元の `fn` 配線がコンテナ境界をまたぐことになった呼び出し箇所（`findBoundaryCrossings`）が次の API 設計の対象として浮かび上がる。また、アーキテクチャ構成名前空間の C4 設計語彙は特定クラウド製品に依存しないため、下流の Terraform 等のインフラ生成プラグインへもそのまま接続できる（決定 WEBIDE_ADR9）。
-     * - **レビュー**: L1〜L3 の自動描画とドリルダウンに加え、境界またぎ箇所（`findBoundaryCrossings`）・未割り当ての `fn` / `state` / コンポーネント・意図と実依存の差分（`findUnimplementedRelations` / `findUndeclaredDependencies`）・循環依存・孤立コンポーネントを検出する。
+     * - **レビュー**: L2（俯瞰）↔ L3（詳細）の自動描画・実依存重ね表示に加え、境界またぎ箇所（`findBoundaryCrossings`）・未割り当ての `fn` / `state` / コンポーネント・意図と実依存の差分（`findUnimplementedRelations` / `findUndeclaredDependencies`）・循環依存・孤立コンポーネントを検出する。
      *
-     * @adr.context Hozo タイプモデリング図・Hozo ワイヤリング図の段階では、ユースケース `fn` から終端の副作用・`state` までが実行境界や DB 境界を決めずに一気通貫に繋がっている。C4 の段階でアーキテクチャ構成を専用の名前空間にまとめ配置先を関連付ける際、各視点の別々の `state` に直接 `@c4.host` を並べて ER 側で緩く紐づけるだけでは視点間の型競合をトランスパイル時に検知できない。配置先 `host` は型レベルで集約された実体側へ寄せ、型合成自体は ER 図／タイプモデリング図へ分離するほうが責務と静的検査の両面で整合する。
-     * @adr.consequence 論理設計を配備境界から独立させたまま、視点間の型競合をコンパイル時に検知しつつ、C4 のアーキテクチャ構成名前空間を起点に API 境界・ER 図（DB）スコープ・インフラ生成（Terraform 等）までを一貫して繋げられる。
+     * @adr.context Hozo タイプモデリング図・Hozo ワイヤリング図の段階では、ユースケース `fn` から終端の副作用・`state` までが実行境界や DB 境界を決めずに一気通貫に繋がっている。また UI 検討の結果、同じ作図領域の中で手動の `L1 / L2 / L3` 切替を行うのは不自然であり、L1（アクター・外部システム・自システムの 1 枚絵）は Hozo 上で単独設計する機会が薄く、全図共通の「俯瞰 / 詳細」セマンティックズームの境界そのものを L2（コンテナ）↔ L3（コンポーネント）へ割り当てるのが最も一貫することが明確になった。配置先 `host` は型レベルで集約された実体側へ寄せ、型合成自体は ER 図／タイプモデリング図へ分離するほうが責務と静的検査の両面で整合する。
+     * @adr.consequence 論理設計を配備境界から独立させたまま、視点間の型競合をコンパイル時に検知しつつ、手動レベル切替なしの自然なズーム操作（俯瞰＝L2 コンテナ／詳細＝L3 コンポーネント）で API 境界・ER 図（DB）スコープ・インフラ生成（Terraform 等）までを一貫して繋げられる。
+     * @adr.alternative 同じ作図領域の中に `L1 / L2 / L3` の手動切替ボタンを置く: 1 枚の図の中でスコープが切り替わる不自然さが生じ、全図共通の俯瞰／詳細ズーム規約とも二重化する
+     * @adr.alternative 独立した L1 システムコンテキスト編集図を必須で用意する: ユースケース図・イベントストーミング図および L2 外側の外部システム配置と役割が重複し、Hozo 独自の静的ハーネスも効きにくい
      * @adr.alternative 各視点の別々の `state` へそれぞれ `@c4.host(ShopDb)` を直接付け、テーブル統合は ER 図側だけで緩く紐づける: 同名フィールドの型競合がトランスパイルエラーにならず Hozo の静的ハーネスが効かない
      * @adr.alternative C4 画面上で複数視点モデルの型合成（多重 `extends`）やフィールド競合解消まで直接編集させる: C4 の責務に型詳細編集が混入し、ER 図／Hozo タイプモデリング図と責務が重複する
      * @adr.alternative C4 の構成を `.hozo` の外（IDE 独自の JSON 等）だけに保存する: Hozo の検査器や将来の Terraform 等のインフラ生成プラグインから仕様として参照・検証できない
-     * @adr.alternative L1・L2・L3 を 3 ファイル（`c4-context` / `c4-container` / `c4-component`）に分割する: 同一モデル上のズームイン・ズームアウトや階層移動が複数ファイルへ分断される
+     * @adr.alternative L2・L3 を別ファイルへ分割する: コンテナ枠とその内部コンポーネントの連続的なズーム対応が分断される
      */
     @adr.accepted
     WEBIDE_ADR12;
@@ -444,7 +449,7 @@ namespace hozo.decisions.web_ide {
      *     - `layout.hozo`（`hozo.ide.components.layout`）: 純粋なシェル・器・スロット用パーツ（`WorkspaceRail`・`NavigationDrawer`・`BoardHeaderPill`・`BrandMenuPopover`・`BoardSwitcherPopover`・`TranspileStatusButton`・`TranspileStatusPopover`・`FloatingWindow`・`SourceCodeViewer`・`DiagramPickerPopover`・`ContextDock`・`ZoomScaleFooter`・`ProposalDecisionFooter`・`CommentPin`・`CommentThreadPopover`・`ConfirmDialog`・`SettingsDialog`・`FullBleedSplitViewport` 等）。
      *     - `panels/*.hozo`（`hozo.ide.components.panels.{files,diagrams,outline,diagnostics,inspector,minimap,proposals}`）: `NavigationDrawer` および `FloatingWindow` 内側へ角丸なし・外枠なしでそのまま収まる独立ビュー群（`FileListView`・`NamespaceDiagramTreeView`・`NamespaceOutlineView`・`DiagnosticsListView`・`ElementInspectorView`・`HarnessStrengthHeader`・`MinimapView`・`PendingProposalsView` 等）を 1 パネル 1 ファイルで単体設計可能に切り出す。
      *     - `canvas.hozo`（`hozo.ide.components.canvas`）: 全作図共通の基底パーツ（Atoms: `DraftingSurface`・`MoveHandle`・`ResizeController`・`BezierCurve`・`LineConnector`・`NodeBase`・`InlineDiagnosticCallout`・`MatrixCell`、Molecules: `Connector`〔`BezierCurve`＋`LineConnector`〕・`ReferenceConnector`〔参照線：極細点線＋白抜き丸終端〕・`ReferenceDropTarget`〔作図跨ぎ参照 D&D 共通ドロップ受口：決定 WEBIDE_ADR32〕・`IconNode`〔`NodeBase` ラップ〕・`CompartmentNode`〔ヘッダ＋行区画カード〕・`BoundaryFrame`〔内部見出し付き境界枠〕・`NamespaceFrame`〔`MoveHandle`＋`ResizeController`〕・`EditableMatrix`・`TableBoardCard`・`TableSheetOverlay`）。
-     *     - `<作図種別>/*.hozo`（`wiring/`・`businessflow/`・`usecase/`・`eventstorming/`・`c4/`・`typemodeling/`・`er/` 等）: `IconNode`・`CompartmentNode`・`BoundaryFrame`・`NamespaceFrame`・`Connector`・`ReferenceConnector` と個別アイコンを `uses` して具体化する作図種別パーツ（`WiringNode`・`WiringModeSwitch`・`TimelineAxis`・`TimelineStepNode`・`TimelineControlGateway`・`ActorNode`・`UseCaseNode`・`StickyNote`・`HotspotSticky`・`EventFlowEdge`・`C4SystemNode`・`C4ContainerNode`・`C4ComponentNode`・`ModelCard`・`ClassificationCard`・`EntityCard`・`DatastoreFrame`・`ErRelationshipEdge` 等）。
+     *     - `<作図種別>/*.hozo`（`wiring/`・`businessflow/`・`usecase/`・`eventstorming/`・`c4/`・`typemodeling/`・`er/` 等）: `IconNode`・`CompartmentNode`・`BoundaryFrame`・`NamespaceFrame`・`Connector`・`ReferenceConnector` と個別アイコンを `uses` して具体化する作図種別パーツ（`WiringNode`・`WiringModeSwitch`・`TimelineAxis`・`TimelineStepNode`・`TimelineControlGateway`・`ActorNode`・`UseCaseNode`・`StickyNote`・`HotspotSticky`・`EventFlowEdge`・`C4ContainerNode`・`C4ComponentNode`・`ModelCard`・`ClassificationCard`・`EntityCard`・`DatastoreFrame`・`ErRelationshipEdge` 等）。
      *   - **Layer 3b（`hozo.ide.ui`、`ui-canvas.hozo`）**: `hozo.ide.components.*` を `uses` で組み上げた画面固有 Organisms と ViewModel・UI 状態・描画シミュレーションを定義する。
      * - **画面シェル＆レイアウトシステム構成（決定 REPO_ADR182・WEBIDE_ADR1・WEBIDE_ADR17・WEBIDE_ADR18・WEBIDE_ADR21・WEBIDE_ADR30）**:
      *   - **画面状態は「通常ボード」と「AI 提案レビュー」の 2 態のみ**: 独立した手動「記述／レビュー」モードトグルは設けず、通常の製図ボード上で編集もレビュー専用図表の閲覧もシームレスに行い、AI 提案を開いたときだけ自動的に「AI 提案レビュー」状態へ移る。
