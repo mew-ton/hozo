@@ -646,5 +646,36 @@ namespace hozo.decisions.web_ide {
      */
     @adr.accepted
     WEBIDE_ADR33;
+
+    /**
+     * DB 構造や厳密な型（`classify` / `union`）を前提にせず「どういうデータと操作が必要か」をゼロから整理する前段手法として、**OOUX（ORCA オブジェクトマップ：`methods/ooux.hozo`、`hozo.ide.authoring.ooux` / `hozo.ide.review.ooux`）** を独立した 15 番目の設計手法として採用する。
+     *
+     * - **新規設計（0 → ハーネス完成）における位置づけ**:
+     *   - **要件・アクター → 動的整理（イベントストーミング図＋ユースケース図＋業務フロー図）→ ★OOUX オブジェクトマップ → Hozo 型モデリング図 → 状態遷移表・DMN・IFML → C4 モデル＆論理 ER 図 → ワイヤリング図＋語彙設定 → 例外設計表 → ハーネス検証** の橋渡しを担う。
+     *   - イベントストーミングを併用する場合は、そこで浮かんだ集約・リードモデル・コマンドを種にして OOUX の叩き台を起こせる（`draftFromEventStorming` / `proposeDraftFromEventStorming`）。イベントストーミングを省略する軽量ルートでも、要件・ユースケースの直後から単独で書ける。
+     * - **`.hozo` 単一正本との共有と 4 帯構造（使い捨ての下書きにしない）**:
+     *   - **Object（モノ）**: `hozo_type_modeling.Model` と `.hozo` 正本を共有する初期ドラフト `model`（最初は日本語識別子＋`unknown` フィールドで書き出し、後段で英語宣言名＋`@displayName` 自動退避へ育てられる：決定 WEBIDE_ADR10・WEBIDE_ADR25）。
+     *   - **Core Content（コア情報：`@ooux.core`）** と **Metadata（区分・状態軸：`@ooux.meta`）**: 属性を 1 枠に混ぜず意図的に 2 帯へ分離し、条件付き項目メモや想定値メモを添えられるようにする。
+     *   - **Nested Objects（他オブジェクトとの関係：`@ooux.nested`）**: 参照先オブジェクト・多重度（`1` / `0..1` / `0..*` / `1..*`）・関係メモ（例: 数量・購入時単価つき／梱包後に発生）を記述する。
+     *   - **CTAs（操作）**: アクター起点の操作は `@prd.usecase.of` 付き `export fn` としてユースケース図の `Usecase`・イベントストーミング図の `Command` と正本共有し、前提条件メモ（「どの状態のとき実行できるか」）を添える。
+     * - **OOUX の 4 帯から Hozo 型モデリングへの 4 昇格シグナル（`OouxPromotionVerdict`）**:
+     *   1. 区分（Metadata）ごとに持つ Core Content の項目構造が異なる → **`union`** 昇格（例: `catalog.Fulfilment`）
+     *   2. 区分（Metadata）ごとに実行できる CTA（操作）が変わる → **ライフサイクル `classify ... of Model` ＋ 行遷移 `effect`**（例: `ordering.Standing`・`payment.Standing`）
+     *   3. `0..1` の Nested Object が存在するかどうかで次工程の CTA が解放される → **事実追加型 `classify ... of T?`**（例: `shipping.Packing of Parcel?`・`shipping.Labelling of Label?`）
+     *   4. Nested Relation に関係メモがある、または特定条件でのみ揃う属性塊がある → **中間・部分構造モデルの分離**（例: `OrderItem`・`PhysicalPart?`）
+     * - **ボード型 UI（共通キャンバス統一）**:
+     *   - 共通キャンバス上でオブジェクトごとの **4 帯縦積みカード列（`ObjectColumnCard`）** として並べる。発散時は親 `NamespaceFrame` 配下へ置き、境界が固まり次第ネストした子 `NamespaceFrame` へ移動する（イベントストーミングと同一作法）。
+     *   - **詳細（100%）**では 4 帯（コア情報 / 区分・状態 / 関係 / 操作 CTA）を極薄製図罫線で展開し（内部型は非表示）、**俯瞰（60%）**では全図共通ルールに従い極薄破線枠の中心へ共通 `IconNode`（オブジェクトアイコン＋名前）を収束させ、Nested Objects の関係線のみを結ぶ **オブジェクト関係マップ** へ自動切替する。
+     *   - 関係マトリクス表（`relationshipMatrix`）および CTA マトリクス表（`ctaMatrix`）は同一正本からのレビュー表として提供する。
+     *
+     * @adr.context DB 構造も既存コードもないゼロからの設計でいきなり Hozo 型モデリング図や論理 ER 図から始めると、「この列挙概念は `classify` か `union` か」「どこで中間モデルや 1:1 事実テーブルを切るか」を判断する材料が不足する。一方、イベントストーミングで時間軸と因果を整理した直後に OOUX（ORCA オブジェクトマップ）の 4 帯（Core Content / Metadata / Nested Objects / CTAs）を挟むことで、データ構造と操作と画面（IFML）の材料が一気に揃い、実サンプル `order-app` の 3 種混在商品（`union Fulfilment`）・ライフサイクル状態（`Standing`）・事実追加型状態（`Packing` / `Labelling`）・2 画面 UI（`storefront` / `backoffice`）まで一貫して導けることが確認できた。
+     * @adr.consequence ゼロからの設計でも PdM・設計者が日本語のまま「必要なデータと操作」を破綻なく洗い出せ、AI 起案を通じて型モデリング・状態遷移表・DMN・IFML・C4・論理 ER・配線・例外設計表・ハーネス完成まで単一正本で一気通貫に繋がる。
+     * @adr.alternative いきなり Hozo 型モデリング図のドラフト（`unknown`）だけで前段を兼ねる: Core Content と Metadata の分離や CTA 前提条件・関係メモの枠がなく、`classify` vs `union` の判断材料が欠落する
+     * @adr.alternative OOUX をボード非対応の専用スプレッドシート表のみにする: イベントストーミング図・型モデリング図・IFML との作図跨ぎ D&D や `NamespaceFrame`・AI 破線起案・俯瞰オブジェクト関係マップとの統一性が失われる
+     * @adr.alternative Event Modeling や DFD/CRUD を先に採用する: 既存のイベントストーミング・業務フロー・IFML・Read/Effect 表と役割が大きく重複し、`classify` vs `union` の切り分けにも直接効かない
+     */
+    @adr.amends(Decision000.WEBIDE_ADR5, Decision000.WEBIDE_ADR22)
+    @adr.accepted
+    WEBIDE_ADR34;
   }
 }

@@ -48,13 +48,15 @@ namespace hozo.ide {
 
     /**
      * AI（`Assistant`）が現行設計を調査して `Proposal` 起案し、`Designer` が差分比較・採択して `Stable` → `Changed` にする。
-     * 機能追加時はイベントストーミング図へ戻って新イベント・ホットスポット・仮点線から整理し、集約を名前空間へ紐づけて下流へ落とす再利用サイクルも採れる（決定 WEBIDE_ADR33）。
+     * 機能追加時はイベントストーミング図や OOUX オブジェクトマップへ戻って新イベント・オブジェクト・4 帯属性・CTA から整理し、集約・モデルを名前空間へ紐づけて下流へ落とす再利用サイクルも採れる（決定 WEBIDE_ADR33・WEBIDE_ADR34）。
      *
      * @see hozo.ide.review.diagnostics
      * @see hozo.ide.authoring.eventstorming.proposeAddEvent
      * @see hozo.ide.authoring.eventstorming.proposeAddHotspot
      * @see hozo.ide.authoring.eventstorming.assignAggregateToNamespace
      * @see hozo.ide.review.eventstorming.findUnrefinedLinks
+     * @see hozo.ide.authoring.ooux.proposeAddObject
+     * @see hozo.ide.review.ooux.findPromotionCandidates
      * @see hozo.ide.authoring.hozo_wiring.searchFunctions
      * @see hozo.ide.review.harness.inspectElement
      * @see hozo.ide.authoring.hozo_wiring.proposeWireFunction
@@ -64,7 +66,7 @@ namespace hozo.ide {
      * @see hozo.ide.authoring.drafting.acceptProposal
      */
     @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
     export fn proposeAndApplyChange() {
       currentDesign();
       applySpecChange();

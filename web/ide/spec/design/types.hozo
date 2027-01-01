@@ -132,8 +132,8 @@ namespace hozo.ide.core.types {
     Generated: 4;
   }
 
-  /** Web IDE が扱う 14 の設計手法種別 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24)
+  /** Web IDE が扱う 15 の設計手法種別 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
   export union MethodKind {
     Requirements: "requirements";
     Actors: "actors";
@@ -141,6 +141,7 @@ namespace hozo.ide.core.types {
     EventStorming: "eventstorming";
     UmlUsecase: "uml_usecase";
     BusinessFlow: "businessflow";
+    Ooux: "ooux";
     C4Model: "c4_model";
     HozoTypeModeling: "hozo_type_modeling";
     ErDiagram: "er_diagram";

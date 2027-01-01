@@ -1,0 +1,355 @@
+// OOUX（ORCA オブジェクトマップ）のユースケース（動的整理〔イベントストーミング／ユースケース図／業務フロー図〕と Hozo 型モデリング図・IFML・論理 ER 図の橋渡し、4 帯構造〔コア情報・区分/状態・関係・操作 CTA〕、`.hozo` 単一正本共有、型モデリング 4 昇格シグナルは決定 WEBIDE_ADR34、作図跨ぎ D&D は決定 WEBIDE_ADR32、系統 prefix 規則は決定 WEBIDE_ADR11、ボード配置は決定 WEBIDE_ADR2、AI 向けツールは決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// 既存の DB スキーマや厳密な型（`classify` / `union`）を決めずに、登場するモノ（Object）ごとに 4 帯（Core Content / Metadata / Nested Objects / CTAs）を日本語＋`unknown` 型のドラフトとして整理し、そのまま型モデリング図・ユースケース図・IFML へ育てる。
+
+namespace hozo.ide {
+  /** オーサリング（OOUX オブジェクトマップの編集、検索・参照、イベントストーミングからの叩き台起案、型モデリング昇格提案） */
+  namespace authoring.ooux {
+    /** オーサリング（OOUX オブジェクトマップのボード配置。UI 上の図形配置操作） */
+    namespace board {
+      /** モノ（オブジェクト：Hozo 正本では `hozo_type_modeling.Model` と共有する初期ドラフト `model`）を新しく作ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+      export fn addObject(
+        board: hozo.ide.authoring.board.Board,
+        name: string,
+        boundary: hozo.ide.authoring.uml_usecase.Boundary?
+      ): hozo.ide.authoring.ooux.Object;
+
+      /** 作成済みのオブジェクトをこのボードにも配置する（複数ボードへの多対多配置） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+      export fn placeObject(
+        board: hozo.ide.authoring.board.Board,
+        object: hozo.ide.authoring.ooux.Object
+      );
+
+      /** あるボード上のオブジェクト配置を、別のボードへ移す */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+      export fn moveObject(
+        object: hozo.ide.authoring.ooux.Object,
+        from: hozo.ide.authoring.board.Board,
+        destination: hozo.ide.authoring.board.Board
+      );
+
+      /** 指定したボードからオブジェクトの配置だけを外す（他ボードの配置と設計の正本は残る） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+      export fn removeObjectFromBoard(
+        board: hozo.ide.authoring.board.Board,
+        object: hozo.ide.authoring.ooux.Object
+      );
+
+      /** オブジェクトが配置されているボードの一覧を参照する */
+      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+      export fn boardsOfObject(object: hozo.ide.authoring.ooux.Object): hozo.ide.authoring.board.Board[];
+
+      /** どのボードにも配置されていない設計（`model` 等）を、オブジェクトとしてボードに描く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+      export fn drawFromDesign(
+        board: hozo.ide.authoring.board.Board,
+        element: hozo.ide.authoring.DesignElement
+      ): hozo.ide.authoring.ooux.Object;
+
+      /** イベントストーミング図の集約・リードモデル・コマンドを種にして、OOUX オブジェクトマップの叩き台をボードへ並べる */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+      export fn draftFromEventStorming(
+        board: hozo.ide.authoring.board.Board,
+        scope: hozo.ide.review.Scope
+      ): hozo.ide.authoring.ooux.Object[];
+    }
+
+    /** OOUX のモノ（オブジェクト：`hozo_type_modeling.Model` と `.hozo` 正本を共有。初期は日本語識別子＋`unknown` フィールドで書き出し、後から英語宣言名＋`@displayName` 退避できる） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export ambient scalar Object;
+
+    /** コア情報（Core Content：そのオブジェクト固有の中身データ。`.hozo` では `@ooux.core` 付きフィールドに対応） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export ambient scalar CoreAttribute;
+
+    /** 区分・状態軸（Metadata：分類・状態・絞り込み・条件分岐に使う軸。`.hozo` では `@ooux.meta` 付きフィールドに対応） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export ambient scalar MetadataAttribute;
+
+    /** オブジェクトが持つ属性の総称（`CoreAttribute` / `MetadataAttribute`） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export ambient scalar ObjectAttribute;
+
+    /** 他オブジェクトとの関係（Nested Objects：`.hozo` では `@ooux.nested` 付き参照フィールド＋多重度＋関係メモ〔数量・発生タイミング等〕に対応） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export ambient scalar NestedRelation;
+
+    /** 関係の多重度（`One`：1 / `ZeroOrOne`：0..1 / `ZeroOrMany`：0..* / `OneOrMany`：1..*） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export ambient scalar Cardinality;
+
+    /** オブジェクトに対するユーザー操作（CTA：アクター起点の操作は `@prd.usecase.of` 付き `export fn` としてユースケース図の `Usecase`・イベントストーミング図の `Command` と正本共有し、前提条件メモを添えられる） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export ambient scalar Cta;
+
+    // ---- UI 上の編集操作（Designer） ----
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn renameObject(object: Object, name: string): Object;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn editObjectDescription(object: Object, description: string): Object;
+
+    /** オブジェクトの正本（`model`）を削除し、すべてのボード上の配置も消す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn removeObject(object: Object);
+
+    /** 親名前空間配下で書き出したオブジェクトを、確定した子名前空間（`NamespaceFrame`）へ移動する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn assignObjectToNamespace(
+      object: Object,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary
+    ): Object;
+
+    /** コア情報（`@ooux.core`、初期型 `unknown`）をオブジェクトへ追加する（条件付き項目メモを任意で添えられる） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn addCoreAttribute(
+      object: Object,
+      name: string,
+      conditionNote: string?
+    ): CoreAttribute;
+
+    /** 区分・状態軸（`@ooux.meta`、初期型 `unknown`）をオブジェクトへ追加する（想定値リストのメモを任意で添えられる） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn addMetadataAttribute(
+      object: Object,
+      name: string,
+      valuesNote: string?
+    ): MetadataAttribute;
+
+    /** 属性の名前や条件・値メモを編集する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn editAttribute(
+      attribute: ObjectAttribute,
+      name: string?,
+      note: string?
+    ): ObjectAttribute;
+
+    /** 属性の所属帯を Core Content（`@ooux.core`）と Metadata（`@ooux.meta`）の間で切り替える */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn toggleAttributeBand(attribute: ObjectAttribute): ObjectAttribute;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn removeAttribute(attribute: ObjectAttribute);
+
+    /** 他オブジェクトとの関係（`@ooux.nested`）を追加する（多重度と関係メモ〔例: 数量・注文時単価つき／梱包後に発生〕を添えられる） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn addNestedRelation(
+      owner: Object,
+      target: Object,
+      cardinality: Cardinality,
+      relationNote: string?
+    ): NestedRelation;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn editNestedRelation(
+      relation: NestedRelation,
+      cardinality: Cardinality?,
+      relationNote: string?
+    ): NestedRelation;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn removeNestedRelation(relation: NestedRelation);
+
+    /** オブジェクトに対する操作（CTA：`@prd.usecase.of` 付き `export fn`）を新しく追加する（実行アクターと前提条件メモ〔いつ押せるか〕を添えられる） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn addCta(
+      object: Object,
+      name: string,
+      actor: hozo.ide.authoring.actors.Actor?,
+      preconditionNote: string?
+    ): Cta;
+
+    /** 既存のユースケース `fn` またはイベントストーミングのコマンドをオブジェクトの CTA として紐づける（作図跨ぎ D&D 対応：決定 WEBIDE_ADR32） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR32, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn linkUsecaseAsCta(
+      object: Object,
+      usecase: hozo.ide.authoring.uml_usecase.Usecase,
+      preconditionNote: string?
+    ): Cta;
+
+    /** CTA の前提条件メモ（「どの状態のとき実行できるか」）を編集する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn editCtaPrecondition(cta: Cta, preconditionNote: string?): Cta;
+
+    /** オブジェクトから CTA の紐づけを外す（共有正本のユースケース `fn` 自体は残る） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn unlinkCta(object: Object, cta: Cta);
+
+    // ---- 検索・参照（UI の人 ＋ MCP 経由の AI） ----
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn searchObjects(query: string, scope: hozo.ide.review.Scope): Object[];
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn nestedRelationsOf(object: Object): NestedRelation[];
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn ctasOf(object: Object): Cta[];
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn objectsReferencing(target: Object): Object[];
+
+    // ---- AI による MCP 経由の起案（`Proposal`） ----
+
+    /** イベントストーミング図の集約・リードモデル・コマンドから OOUX オブジェクトマップの初稿を一括起案する */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR33, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposeDraftFromEventStorming(
+      scope: hozo.ide.review.Scope,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposeAddObject(
+      name: string,
+      description: string,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposeAddCoreAttribute(
+      object: Object,
+      name: string,
+      conditionNote: string?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposeAddMetadataAttribute(
+      object: Object,
+      name: string,
+      valuesNote: string?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposeAddNestedRelation(
+      owner: Object,
+      target: Object,
+      cardinality: Cardinality,
+      relationNote: string?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposeAddCta(
+      object: Object,
+      name: string,
+      actor: hozo.ide.authoring.actors.Actor?,
+      preconditionNote: string?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 区分ごとに Core Content の項目構造が異なるシグナルから、型モデリング図へ `union`（および種別 `classify`）への昇格を起案する */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposePromoteToUnion(
+      object: Object,
+      discriminator: MetadataAttribute,
+      unionName: string
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 区分ごとに実行できる CTA が変わるシグナルから、型モデリング図・状態遷移表へライフサイクル `classify`（＋ `state`）への昇格を起案する */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposePromoteToLifecycleClassify(
+      object: Object,
+      statusAttr: MetadataAttribute,
+      classifyName: string
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** `0..1` Nested Object の存在有無で次工程の CTA が解放されるシグナルから、事実追加型 `classify ... of T?` への昇格を起案する */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposePromoteToPresenceClassify(
+      relation: NestedRelation,
+      classifyName: string
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 関係メモ付き `NestedRelation` や条件付き属性塊から、中間・部分構造モデル（例: `OrderItem` / `PhysicalPart`）の切り出しを起案する */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn proposeExtractNestedModel(
+      owner: Object,
+      relation: NestedRelation?,
+      extractedModelName: string
+    ): hozo.ide.authoring.drafting.Proposal;
+  }
+
+  /** レビュー（オブジェクトマップ俯瞰・関係マトリクス・CTA マトリクス・型モデリング 4 昇格シグナル検出・漏れ検出） */
+  namespace review.ooux {
+    /** OOUX の 4 帯から機械検出された型モデリング昇格候補（`Union` / `LifecycleClassify` / `PresenceClassify` / `NestedModelSplit` と根拠要素） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export ambient scalar PromotionCandidate;
+
+    /** スコープ内のオブジェクトマップ全体（俯瞰時はオブジェクト関係マップ）を見る */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn overview(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+    /** オブジェクト × オブジェクトのネスト関係・多重度を一覧する関係マトリクス表を生成する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn relationshipMatrix(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+    /** アクター × オブジェクトの実行可能操作と前提条件を一覧する CTA マトリクス表を生成する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn ctaMatrix(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+    /** OOUX の 4 帯・条件メモ・前提メモ・多重度から、型モデリング図へ昇格可能な候補（`union` / ライフサイクル `classify` / 事実追加型 `classify` / 部分モデル分離）を機械検出する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn findPromotionCandidates(scope: hozo.ide.review.Scope): PromotionCandidate[];
+
+    /** 操作（CTA）が 1 つも紐づいていないオブジェクトを探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn findObjectsWithoutCta(scope: hozo.ide.review.Scope): hozo.ide.authoring.ooux.Object[];
+
+    /** コア情報も区分・状態軸も 1 件も入っていない空のオブジェクトを探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn findObjectsWithoutAttributes(scope: hozo.ide.review.Scope): hozo.ide.authoring.ooux.Object[];
+
+    /** 他のどのオブジェクトとも関係（Nested Objects）を持たない孤立オブジェクトを探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn findOrphanObjects(scope: hozo.ide.review.Scope): hozo.ide.authoring.ooux.Object[];
+
+    /** ユースケース図／イベントストーミング図に存在するが、まだどの OOUX オブジェクトの CTA にも紐づいていない操作を探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn findUnlinkedUsecases(scope: hozo.ide.review.Scope): hozo.ide.authoring.uml_usecase.Usecase[];
+  }
+}

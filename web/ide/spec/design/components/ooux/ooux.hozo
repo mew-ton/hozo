@@ -1,0 +1,27 @@
+// OOUX（ORCA オブジェクトマップ）用の UI コンポーネント（Molecules：`canvas.CompartmentNode`・`canvas.IconNode`・`canvas.Connector` を `uses` して構成。決定 WEBIDE_ADR25・WEBIDE_ADR32・WEBIDE_ADR34）。
+// 拡大（詳細 100%）時はオブジェクトごとに 4 帯（コア情報 / 区分・状態 / 関係 / 操作 CTA）を縦積みしたクリーンな製図カード列として展開し、俯瞰（60%）時は極薄破線アウトラインの中心へ共通 `IconNode` を収束させて関係線のみを結ぶ「オブジェクト関係マップ」へ自動切替する。
+// 注: `@ui.component(uses: [...])` への `ambient` 値渡しは `any ambient of T` 待ち（未決: #396、決定 UI_ADR1）のため、合成構成は doc コメントへ明記する。
+
+/** OOUX（オブジェクトマップ）用の作図コンポーネント */
+namespace hozo.ide.components.ooux {
+  /**
+   * 4 帯縦積みオブジェクトカード列（`CompartmentNode` の 4 セクション拡張。詳細 100% でヘッダ＋「コア情報」「区分・状態」「関係」「操作 (CTA)」の 4 帯を極薄製図罫線で縦積みし、内部型は非表示・項目名と最小限の多重度／アクター表示に絞る。俯瞰 60% では極薄アウトラインの中心へ共通 `IconNode`〔オブジェクトアイコン＋名前〕を収束させ、詳細時に問題行・昇格候補がある場合は右上診断バッジへロールアップする）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.OouxObjectIcon, ObjectBandSection])`（未決: #396）
+   */
+  @ui.component
+  export ambient ObjectColumnCard: ui.Semantic;
+
+  /**
+   * オブジェクトカード内の 1 帯セクション（`Core Content` / `Metadata` / `Nested Objects` / `CTAs` のいずれか。和製図パレットの控えめな左アクセント細線＋帯ラベル＋行追加ボタンを持ち、条件メモ・関係メモ・前提条件メモの詳細は選択時インスペクターまたは `FloatingWindow` で展開する）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.IconButton, hozo.ide.components.icons.ModelIcon, hozo.ide.components.icons.ClassifyIcon, hozo.ide.components.icons.FnIcon])`（未決: #396）
+   */
+  @ui.component
+  export ambient ObjectBandSection: ui.Semantic;
+
+  /**
+   * オブジェクト間のネスト・参照関係エッジ（`Nested Objects` 帯に基づくベジエ曲線＋多重度ラベル `1` / `0..1` / `0..*` / `1..*`。詳細 100% では関係帯の該当行から接続し、俯瞰 60% では中心 `IconNode` 同士を直接結んでオブジェクト関係マップを構成する）。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.Connector])`（未決: #396）
+   */
+  @ui.component
+  export ambient ObjectNestedEdge: ui.Semantic;
+}

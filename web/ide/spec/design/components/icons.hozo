@@ -144,6 +144,14 @@ namespace hozo.ide.components.icons {
   @ui.component
   export ambient BusinessFlowIcon: ui.Semantic;
 
+  /** OOUX（オブジェクトマップ）手法アイコン（`brand/icons/ooux.svg`） */
+  @ui.component
+  export ambient OouxIcon: ui.Semantic;
+
+  /** OOUX オブジェクト（モノ）アイコン（`brand/icons/ooux-object.svg`） */
+  @ui.component
+  export ambient OouxObjectIcon: ui.Semantic;
+
   /** C4 モデル手法アイコン（`brand/icons/c4.svg`） */
   @ui.component
   export ambient C4Icon: ui.Semantic;

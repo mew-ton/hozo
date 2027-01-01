@@ -284,4 +284,35 @@ namespace hozo.ide.core.projection {
     /** 疑問メモの紐づけ（琥珀極細点線）：`Hotspot ↔ 任意要素` */
     HotspotAnnotation;
   }
+
+  /** OOUX オブジェクトマップの 4 帯から型モデリング昇格先を判定する入力（決定 WEBIDE_ADR34） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+  export model OouxPromotionSignalInput {
+    /** 区分（Metadata）の値によって持つ Core Content の項目構造そのものが変わるか */
+    variesCoreShapeByDiscriminator: boolean;
+    /** 区分（Metadata）の値によって実行できる CTA（操作）が変わるか */
+    variesAvailableCtasByStatus: boolean;
+    /** `0..1` の Nested Object が存在するかどうかで次工程の CTA が解放されるか */
+    gatesCtaByOptionalNestedPresence: boolean;
+    /** Nested Relation に関係メモ（数量・単価等）があるか、特定条件でのみ揃う属性塊があるか */
+    hasRelationAttributesOrConditionalGroup: boolean;
+  }
+
+  /**
+   * OOUX 4 帯 → Hozo 型モデリング昇格判定表（DMN 決定表：決定 WEBIDE_ADR34）。
+   * ゼロからの設計で迷いやすい `union` vs `classify` と中間モデル分離を、OOUX の 4 帯シグナルから機械判定して AI 起案へ繋ぐ。
+   */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+  export classify OouxPromotionVerdict of OouxPromotionSignalInput {
+    /** 構造分岐の和型（`union`＋種別 `classify`）へ昇格（例: `catalog.Fulfilment`） */
+    PromoteToUnion;
+    /** ライフサイクル状態分類（`classify ... of Model`＋行遷移 `effect`＋状態遷移表）へ昇格（例: `ordering.Standing`） */
+    PromoteToLifecycleClassify;
+    /** 事実追加型の存在分類（`classify ... of T?`）へ昇格（例: `shipping.Packing of Parcel?`） */
+    PromoteToPresenceClassify;
+    /** 中間・部分構造モデルへ分離（例: `ordering.Line`・`ordering.PhysicalPart?`） */
+    ExtractNestedModel;
+    /** 構造も CTA も変わらない絞り込み・通常属性のまま保持（または値分類） */
+    KeepAsPlainAttribute;
+  }
 }

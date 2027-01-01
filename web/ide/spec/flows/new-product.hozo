@@ -18,15 +18,15 @@ namespace hozo.ide {
     state design: single<ProductDesign>;
 
     /** 新規設計の成熟フェーズ（状態分類） */
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
     export classify Phase of design {
       /** 未着手（新規プロジェクト直後） */
       Blank;
-      /** Phase 1 完了：構想・要件・アクター・業務フロー・ADR が揃った状態（ハーネスレベル 1） */
+      /** Phase 1 完了：構想・要件・アクター・イベントストーミング／UC／業務フロー・OOUX オブジェクトマップ・ADR が揃った状態（ハーネスレベル 1） */
       ConceptDefined;
-      /** Phase 2a 完了：C4 境界・Hozo 型モデリング・ER 図が揃った状態（ハーネスレベル 2） */
+      /** Phase 2a 完了：OOUX から昇格した Hozo 型モデリング・状態遷移表・DMN 決定表・IFML UI フローの論理設計が揃った状態（ハーネスレベル 2〜3） */
       StructureModeled;
-      /** Phase 2b 完了：状態遷移表・DMN 決定表・IFML UI フローまで揃った状態（ハーネスレベル 2〜3） */
+      /** Phase 2b 完了：C4 配備境界・論理 ER 図（データストア単位の正規化）まで揃った状態（ハーネスレベル 3） */
       Modeled;
       /** Phase 3 完了：正常系配線と語彙境界設定が終わり、全到達例外が出揃った状態（ハーネスレベル 3〜4） */
       Wired;
@@ -62,7 +62,7 @@ namespace hozo.ide {
     // ---- フェーズ単位のユースケース（ユースケース図・業務フロー図の粒度：引数なし ＋ `design` の状態遷移 `effect`） ----
 
     /**
-     * Phase 1：構想・要件・アクター・イベントストーミング・UML ユースケース・業務フロー・ADR を整え、`Blank` → `ConceptDefined` へ進める。
+     * Phase 1：構想・要件・アクター・動的整理（イベントストーミング・UML ユースケース・業務フロー）・OOUX オブジェクトマップ（モノ・データ・関係・CTA の構造化）・ADR を整え、`Blank` → `ConceptDefined` へ進める。
      *
      * @see hozo.ide.authoring.requirements.addRequirement
      * @see hozo.ide.authoring.actors.addActor
@@ -70,33 +70,23 @@ namespace hozo.ide {
      * @see hozo.ide.authoring.uml_usecase.board.addBoundary
      * @see hozo.ide.authoring.uml_usecase.board.addUsecase
      * @see hozo.ide.authoring.businessflow.board.addFlow
+     * @see hozo.ide.authoring.ooux.board.draftFromEventStorming
+     * @see hozo.ide.authoring.ooux.board.addObject
      * @see hozo.ide.authoring.decisions.addDecision
      */
     @prd.usecase.of(hozo.ide.Actor.Designer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
     export fn defineConcept() {
       establishConcept();
     }
 
     /**
-     * Phase 2a：C4 境界・Hozo 型モデリング（概念・状態・例外）・ER 図を設計し、`ConceptDefined` → `StructureModeled` へ進める。
+     * Phase 2a：OOUX の 4 帯シグナルから Hozo 型モデリング（概念・分類・和型・状態・例外）を昇格し、状態遷移表・DMN 決定表・IFML UI フローの論理設計を整えて `ConceptDefined` → `StructureModeled` へ進める。
      *
-     * @see hozo.ide.authoring.c4_model.board.addContainer
-     * @see hozo.ide.authoring.c4_model.board.placeBoundaryAsComponent
+     * @see hozo.ide.review.ooux.findPromotionCandidates
      * @see hozo.ide.authoring.hozo_type_modeling.board.addModel
      * @see hozo.ide.authoring.hozo_type_modeling.board.addStore
      * @see hozo.ide.authoring.hozo_type_modeling.board.addException
-     * @see hozo.ide.authoring.er_diagram.board.addEntityFromModel
-     */
-    @prd.usecase.of(hozo.ide.Actor.Designer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
-    export fn modelBoundaryAndData() {
-      establishStructure();
-    }
-
-    /**
-     * Phase 2b：状態遷移表・DMN 決定表・IFML UI フローを設計し、`StructureModeled` → `Modeled` へ進める。
-     *
      * @see hozo.ide.authoring.statetable.board.addStateMachine
      * @see hozo.ide.authoring.statetable.addTransition
      * @see hozo.ide.authoring.dmn.board.addDecision
@@ -105,7 +95,20 @@ namespace hozo.ide {
      * @see hozo.ide.authoring.ifml.addNavigationFlow
      */
     @prd.usecase.of(hozo.ide.Actor.Designer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
+    export fn modelBoundaryAndData() {
+      establishStructure();
+    }
+
+    /**
+     * Phase 2b：論理設計に対して C4 配備境界（コンテナ・コンポーネント・データストア）を切り、データストア単位の論理 ER 図を整えて `StructureModeled` → `Modeled` へ進める。
+     *
+     * @see hozo.ide.authoring.c4_model.board.addContainer
+     * @see hozo.ide.authoring.c4_model.board.placeBoundaryAsComponent
+     * @see hozo.ide.authoring.er_diagram.board.addEntityFromModel
+     */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR22, hozo.decisions.web_ide.Decision000.WEBIDE_ADR34)
     export fn modelRulesAndUi() {
       establishBehaviorAndUi();
     }
