@@ -186,7 +186,7 @@ namespace hozo.decisions.design {
      *     postBody: string?;
      *   }
      *
-     *   // 初期 DB シード（@db.table 対象 model へ直書き。@e2e.reset を付けたフローの前に db.reset() + 投入）
+     *   // 初期 DB シード（@db.table 対象 model へ直書き。入れる時は @e2e.reset が決める）
      *   @e2e.seed({ id: "u_1", email: "author@example.com", name: "Author" })
      *   @e2e.seed({ id: "u_2", email: "other@example.com",  name: "Other" })
      *   export model UserRow {

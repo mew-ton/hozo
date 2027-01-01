@@ -20413,8 +20413,8 @@
             "kind": "decorator",
             "name": "e2e.seed",
             "description": {
-              "summary": "`@e2e.reset` を付けたフローの前に、データベースに入れる行。付けた model の形のレコード。",
-              "body": "`@e2e.reset` を付けたフローの前に、データベースに入れる行。付けた model の形のレコード。",
+              "summary": "データベースに入れる行。付けた model の形のレコード。入れる時は `@e2e.reset` が決める。",
+              "body": "データベースに入れる行。付けた model の形のレコード。入れる時は `@e2e.reset` が決める。",
               "params": [
                 {
                   "name": "row",
