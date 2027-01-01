@@ -1,0 +1,10 @@
+# 単体テストの入力のためのアドオン: シームを宣言する。単体テストが読むのは View.config だけで、起動しない。
+name     = "ts-trace"
+wasm     = "plugin.wasm"
+protocol = "0.48"
+
+[[transpiler]]
+name     = "ts-trace"
+language = "ts"
+requires = ["ts"]
+seams    = ["trace.traced"]

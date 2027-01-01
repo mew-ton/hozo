@@ -1,0 +1,8 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+# plugins/ts-sqlite の単体テストの入力: TSSQL_REQ17（@db.transaction の付いた op が非同期）
+[[emit]]
+namespace   = "app"
+transpilers = ["ts", "ts-net", "ts-sqlite"]
+out         = "gen/app"

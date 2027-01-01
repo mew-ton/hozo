@@ -2,8 +2,8 @@
 // 決まりは、ここのケースの説明が言う。振る舞いを足すか変えるときは、先に、ここのケースを直す。
 //
 // 表の状態（`@db.table`）を持つ名前空間を出力する単位に、`ts` と並べる（`transpilers = ["ts", "ts-sqlite"]`）。go-sqlite
-// （`plugins/go-sqlite/spec/go-sqlite.hozo`）と同じ SQLite の表を、Node.js から読み書きする: 状態ストアの実装と、E2E のテストが、フローの
-// 前に表を整える関数。`@db.transaction` の継ぎ目は、まだ出さない。
+// （`plugins/go-sqlite/spec/go-sqlite.hozo`）と同じ SQLite の表を、Node.js から読み書きする: 状態ストアの実装、`@db.transaction` の
+// 継ぎ目の実装と、E2E のテストが、フローの前に表を整える関数。
 
 /** ts-sqlite が、出したコードについて、満たし続けること。「N」は出力する名前空間、「U」はその単位。 */
 namespace hozo.tssqlite {
@@ -37,15 +37,16 @@ namespace hozo.tssqlite {
      * ```
      *
      * - `import` は、`node:sqlite` の型、使うなら `@hozo/runtime` を `$rt`、その後ろに、行の型を引く名前空間の `types.ts` を FQN の
-     *   辞書順（N も、ほかの名前空間と同じに `$<N>` で引く。名前と引き方は `plugins/ts/spec/ts.hozo` の TS_REQ2）。
+     *   辞書順（N も、ほかの名前空間と同じに `$<N>` で引く。名前と引き方は `plugins/ts/spec/ts.hozo` の TS_REQ2）、`DbSeams` を出すなら
+     *   最後に `./ops.js` の `Seams` の型。
      * - `Schema` は、go-sqlite の `Schema`（`plugins/go-sqlite/spec/go-sqlite.hozo` の Requirement.GOSQL_REQ2）と、一字も違わない。
      * - `createTables` は、GOSQL_REQ2 の `CreateTables` と同じに、`Schema` が外部キーを持てば、先に `PRAGMA foreign_keys` が効いているかを
      *   確かめ、効いていなければ、表を作らずにエラーを投げる（`DatabaseSync` の `enableForeignKeyConstraints` は、既定で効いている）。
      * - `reset` は、Requirement.TSSQL_REQ3。
      * - `insert<状態>` は、表の状態ごとに一つ（宣言順）。`<状態>` は、状態の名前の頭の字を大文字にしたもの。行の一つの列ごとの値は
      *   Requirement.TSSQL_REQ2 で、go-sqlite の `@db.insert` と同じ文（GOSQL_REQ6）を、`db.prepare(…).run(…)` で実行する。
-     * - `<状態>Table` は、Requirement.TSSQL_REQ10。その後ろに、行を読む関数（Requirement.TSSQL_REQ11）と、変え方の関数
-     *   （Requirement.TSSQL_REQ2）を、使うものだけ置く。
+     * - `<状態>Table` は、Requirement.TSSQL_REQ10。その後ろに `DbSeams`（Requirement.TSSQL_REQ16）、行を読む関数
+     *   （Requirement.TSSQL_REQ11）と、変え方の関数（Requirement.TSSQL_REQ2）を、使うものだけ置く。
      */
     TSSQL_REQ1;
 
@@ -178,6 +179,54 @@ namespace hozo.tssqlite {
 
     /** `db` のデコレータで中身を作る効果の `throws` は、`@db.conflict` が名指しした例外だけ。条件は、go-sqlite の GOSQL_REQ20 と同じ。 */
     TSSQL_REQ15;
+
+    /**
+     * トランザクション。
+     *
+     * `@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる（契約のオーナーは `plugins/db/spec/db.hozo` の
+     * `Storage.DB_REQ10`）。ベースが、その op を二層で出し（`plugins/ts/spec/decorators.hozo` の TS_REQ23「シーム」）、ts-sqlite は、
+     * シームの実装 `DbSeams` を出す:
+     *
+     * ```ts
+     * // @db.transaction export fn placeOrder(order: Order, notification: Notification) { … }
+     * export class DbSeams {
+     *   readonly db: DatabaseSync;
+     *
+     *   constructor(db: DatabaseSync) {
+     *     this.db = db;
+     *   }
+     *
+     *   readonly placeOrderDbTransaction: Seams["placeOrderDbTransaction"] = (order, notification, body) =>
+     *     $transaction(this.db, () => body(order, notification));
+     * }
+     * ```
+     *
+     * - **対象**は、ベースの `Seams` のメソッドのうち、ts-sqlite が宣言したシームのもの（並びは `Seams` のまま）。一つもなければ、
+     *   `DbSeams` も `$transaction` も出さない。
+     * - メソッドは、`Seams` の同じ名前のメソッドの型を持つプロパティ（型は `ops.ts` の `Seams` から引く）。引数の名前は `Seams` の
+     *   メソッドと同じ。`implements` は書かない: 単位に、シームを宣言したほかのトランスパイラがいれば、人が、`{ ...new DbSeams(db), … }`
+     *   のように、一つにまとめる。
+     * - 受け取った引数を、そのまま `body` に渡し、`body` の戻り値を、そのまま返す。
+     * - `$transaction(db, run)` は、`SAVEPOINT "hozo"` を置いて `run()` を呼び、成功すれば `RELEASE`、投げれば `ROLLBACK TO` と `RELEASE`
+     *   をして、そのまま投げる。SQLite の `SAVEPOINT` は、トランザクションの外なら始め、中なら入れ子になるので、入れ子でも同じ: 内側が
+     *   投げれば、内側がしたことだけが消える。確定するのは、いちばん外側の `RELEASE`。
+     */
+    TSSQL_REQ16;
+
+    /**
+     * `@db.transaction` を付けた op は、同期。
+     *
+     * 非同期の op（`plugins/ts/spec/ops.hozo` の TS_REQ11）に付けた仕様は、拒否する: `node:sqlite` の `DatabaseSync` は接続が一つなので、
+     * 中身が待つ間に、ほかの処理の文が、同じトランザクションに入る。
+     */
+    TSSQL_REQ17;
+
+    /**
+     * `@db.transaction` の付いた op を持つ名前空間は、表の状態を持つ。条件は、go-sqlite の GOSQL_REQ19 と同じ。
+     *
+     * このときは、Requirement.TSSQL_REQ9 の warning を返さない。
+     */
+    TSSQL_REQ18;
   }
 
   // ---- 仕様を拒否するときと、warning で知らせるときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -216,6 +265,16 @@ namespace hozo.tssqlite {
   @prd.satisfies(Requirement.TSSQL_REQ15)
   @error(Requirement.TSSQL_REQ15)
   exception EffectThrows;
+
+  /** メッセージに、op を示す。位置は、その op */
+  @prd.satisfies(Requirement.TSSQL_REQ17)
+  @error(Requirement.TSSQL_REQ17)
+  exception AsyncTransaction;
+
+  /** 位置は、op */
+  @prd.satisfies(Requirement.TSSQL_REQ18)
+  @error(Requirement.TSSQL_REQ18)
+  exception TransactionWithoutTable;
 
   /** 位置は、名前空間 N */
   @prd.satisfies(Requirement.TSSQL_REQ9)

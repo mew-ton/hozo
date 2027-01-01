@@ -8,18 +8,21 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/ts/tslang"
 )
 
-// 診断コード（TSSQL_REQ4〜8・14・15、warning は TSSQL_REQ9）。
+// 診断コード（TSSQL_REQ4〜8・14・15・17・18、warning は TSSQL_REQ9）。
 const (
-	codeUnion    = "TSSQL_REQ4" // どのしまい方でも列にできない型（union を中に持つ）のフィールドがある
-	codeStorage  = "TSSQL_REQ5" // フィールドが、しまい方のデコレータを、ちょうど一つ持たない
-	codeFit      = "TSSQL_REQ6" // しまい方が、フィールドの型に合わない
-	codeLiteral  = "TSSQL_REQ7" // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
-	codeOption   = "TSSQL_REQ8" // [emit.options.ts-sqlite] に知らないキーがある
-	codeNoTables = "TSSQL_REQ9" // warning: N に、表の状態が一つもない
-	codeLatest   = "TSSQL_REQ14" // @db.latest の列のしまい方が、新しい順に並べられない
-	codeThrows   = "TSSQL_REQ15" // db のデコレータで中身を作る効果の throws に、@db.conflict の名指ししない例外がある
+	codeUnion     = "TSSQL_REQ4"  // どのしまい方でも列にできない型（union を中に持つ）のフィールドがある
+	codeStorage   = "TSSQL_REQ5"  // フィールドが、しまい方のデコレータを、ちょうど一つ持たない
+	codeFit       = "TSSQL_REQ6"  // しまい方が、フィールドの型に合わない
+	codeLiteral   = "TSSQL_REQ7"  // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
+	codeOption    = "TSSQL_REQ8"  // [emit.options.ts-sqlite] に知らないキーがある
+	codeNoTables  = "TSSQL_REQ9"  // warning: N に、表の状態が一つもない
+	codeLatest    = "TSSQL_REQ14" // @db.latest の列のしまい方が、新しい順に並べられない
+	codeThrows    = "TSSQL_REQ15" // db のデコレータで中身を作る効果の throws に、@db.conflict の名指ししない例外がある
+	codeAsync     = "TSSQL_REQ17" // @db.transaction の付いた op が非同期
+	codeTxNoTable = "TSSQL_REQ18" // @db.transaction の付いた op があるのに、N に表の状態が一つもない
 )
 
 // FileName は、出すファイルの名前（TSSQL_REQ1）。
@@ -31,7 +34,9 @@ type emitter struct {
 	vocab *dbvocab.Reading
 	// stores は、表の model の FQN から、フィールドごとのしまい方（ちょうど一つでなければ nil）。
 	stores map[string][]*sqlite.Storage
-	errs   []plugin.Diagnostic
+	// list は、ts-sqlite が宣言したシーム（TSSQL_REQ16）。
+	list []seam
+	errs []plugin.Diagnostic
 }
 
 func (e *emitter) errorf(code, at, format string, args ...any) {
@@ -61,6 +66,12 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 		e.columns(m)
 	}
 	e.checkDecls()
+	e.list = e.seams()
+	async, err := tslang.AsyncOf(view)
+	if err != nil {
+		return nil, fmt.Errorf("emit: %w", err)
+	}
+	e.checkSeams(async)
 	if len(e.errs) > 0 {
 		return &plugin.TranspilerResult{Errors: e.errs}, nil
 	}

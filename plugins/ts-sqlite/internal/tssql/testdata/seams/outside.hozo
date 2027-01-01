@@ -1,0 +1,5 @@
+// 単位の外のファイル（hozo.toml の in にない）の op。
+
+namespace app {
+  @db.transaction export fn elsewhere() {}
+}

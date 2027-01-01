@@ -1,0 +1,15 @@
+// TSSQL_REQ17: @db.transaction の付いた op が非同期（非同期のデコレータを付けたものと、非同期の op を呼ぶもの）。位置は op。
+
+namespace net {
+  decorator fn get(path: string);
+}
+
+namespace app {
+  model Row { @db.key @db.text id: string; }
+
+  @db.table state rows: list<Row>;
+
+  @db.transaction @net.get("/rows") fn fetch(): Row[];
+  @db.transaction fn viaFetch() { fetch(); }
+  @db.transaction fn local(row: Row) { rows.post(row); }
+}

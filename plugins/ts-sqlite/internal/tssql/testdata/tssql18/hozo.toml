@@ -1,0 +1,7 @@
+[hozo]
+
+# plugins/ts-sqlite の単体テストの入力: TSSQL_REQ18（@db.transaction の付いた op があるのに、表の状態がない）
+[[emit]]
+namespace   = "app"
+transpilers = ["ts", "ts-sqlite"]
+out         = "gen/app"

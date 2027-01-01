@@ -20,6 +20,8 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"tssql9", codeNoTables},
 	{"tssql14", codeLatest},
 	{"tssql15", codeThrows},
+	{"tssql17", codeAsync},
+	{"tssql18", codeTxNoTable},
 }
 
 func TestRejects(t *testing.T) {

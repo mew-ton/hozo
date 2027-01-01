@@ -1,0 +1,2 @@
+TSSQL_REQ17	app.fetch	op app.fetch は非同期なので、@db.transaction を ts-sqlite は実装できない（node:sqlite の接続は一つで、中身が待つ間に、ほかの処理の文が、同じトランザクションに入る）
+TSSQL_REQ17	app.viaFetch	op app.viaFetch は非同期なので、@db.transaction を ts-sqlite は実装できない（node:sqlite の接続は一つで、中身が待つ間に、ほかの処理の文が、同じトランザクションに入る）
