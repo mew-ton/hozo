@@ -313,6 +313,10 @@ namespace hozo.ide.ui {
   export model InspectorVm {
     /** 表示先 `ui.Semantic`: `inspectorWindow`（`@ui.at(inspectorWindow)`、未決: #396） */
     target: hozo.ide.core.types.ElementRef;
+    /** 表示先 `ui.Semantic`: `inspectorWindow`（作図視点で編集する作図上の名前。宣言名未分離時は宣言名と同一、分離後は `@displayName` へ同期、`@ui.at(inspectorWindow)`、未決: #396） */
+    diagramName: string;
+    /** 表示先 `ui.Semantic`: `inspectorWindow`（Hozo 要素視点であとから設定する宣言名。未設定時は `diagramName` をそのまま宣言名とし、別名設定時に元の `diagramName` を `@displayName` へ退避する、`@ui.at(inspectorWindow)`、未決: #396） */
+    declarationName: string?;
     /** 表示先 `ui.Semantic`: `inspectorWindow`（最上段の大アイコン種別：`HarnessStrengthHeader`、`@ui.at(inspectorWindow)`、未決: #396） */
     harnessLevel: hozo.ide.core.types.HarnessLevel?;
     /** 表示先 `ui.Semantic`: `inspectorWindow`（最上段の言語化表記。例: `"ハーネスレベル: 最高（自動生成）"`、`@ui.at(inspectorWindow)`、未決: #396） */

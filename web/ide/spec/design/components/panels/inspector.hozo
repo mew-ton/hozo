@@ -21,7 +21,8 @@ namespace hozo.ide.components.panels.inspector {
   export ambient InspectorDiagnosticSection: ui.Semantic;
 
   /**
-   * インスペクタ本文の視点切替スイッチ（`作図視点`〔作図ユースケース固有項目：例 アクター名・種別・説明〕 vs `Hozo 要素`〔`decorator`/`fn`/`read fn`/`effect fn`/`model`/`state` 等の宣言種別項目〕）。
+   * インスペクタ本文の視点切替スイッチ（`作図視点`〔作図上の名前・作図ユースケース固有項目：例 ユースケース名・アクター種別・説明〕 vs `Hozo 要素`〔`fn`/`read fn`/`effect fn`/`model`/`field`/`state` 等の宣言種別と、あとから設定する宣言名〕）。
+   * 要素の初回作成時は作図上の名前がそのまま `.hozo` の宣言名として反映され、システム反映向けに AI または開発者が後から「宣言名」欄へ別識別子を設定した時点で、元の作図上の名前が自動でドキュメントコメントの `@displayName` へ移る（以後は作図名編集＝`@displayName` 更新、宣言名編集＝識別子リネームとして分離）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.SegmentedSwitch])`（未決: #396）
    */
   @ui.component
@@ -36,6 +37,7 @@ namespace hozo.ide.components.panels.inspector {
 
   /**
    * 要素インスペクタパネル本体（要素フォーカス時のみ `FloatingWindow` へ差し込む独立コンポーネント）。
+   * すべての Hozo 宣言要素に対し、`作図視点` の「作図上の名前（キャンバス直編集と同期）」と `Hozo 要素` の「宣言名（あとから設定・AI 命名対象）」の 2 欄を提供する。
    * 合成構成: `@ui.component(uses: [HarnessStrengthHeader, InspectorDiagnosticSection, InspectorPerspectiveSwitch, InspectorRelatedLinks, hozo.ide.components.layout.TextInput, hozo.ide.components.layout.TextArea])`（未決: #396）
    */
   @ui.component
