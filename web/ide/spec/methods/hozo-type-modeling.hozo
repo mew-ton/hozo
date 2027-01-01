@@ -5,14 +5,9 @@
 namespace hozo.ide {
   /** オーサリング（Hozo タイプモデリング図の編集、検索・参照、MCP 経由の起案） */
   namespace authoring.hozo_type_modeling {
-    /** オーサリング（Hozo タイプモデリング図のボード配置・モード切替。UI 上の操作） */
+    /** オーサリング（Hozo タイプモデリング図のボード配置。UI 上の図形配置操作） */
     namespace board {
-      /** ボードの表示・編集モードを切り替える（概念モード / 型定義モード） */
-      @prd.usecase.of(hozo.ide.Actor.Designer)
-      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-      export fn switchMode(board: hozo.ide.authoring.board.Board, mode: hozo.ide.authoring.hozo_type_modeling.Mode);
-
-      /** 概念（`model`）を新しく作ってボードに置く（概念モード） */
+      /** 概念（`model`）を新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addModel(
@@ -21,7 +16,7 @@ namespace hozo.ide {
         boundary: hozo.ide.authoring.uml_usecase.Boundary?
       ): hozo.ide.authoring.hozo_type_modeling.Model;
 
-      /** 概念や置き場に対する状態・見方の分類（`classify`）を新しく作ってボードに置く（概念モード） */
+      /** 概念や置き場に対する状態・見方の分類（`classify`）を新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addClassification(
@@ -31,7 +26,7 @@ namespace hozo.ide {
         boundary: hozo.ide.authoring.uml_usecase.Boundary?
       ): hozo.ide.authoring.hozo_type_modeling.Classification;
 
-      /** 概念上で起こりうる異常（`exception`）を新しく作ってボードに置く（概念モード） */
+      /** 概念上で起こりうる異常（`exception`）を新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addException(
@@ -40,7 +35,7 @@ namespace hozo.ide {
         boundary: hozo.ide.authoring.uml_usecase.Boundary?
       ): hozo.ide.authoring.hozo_type_modeling.Exception;
 
-      /** 状態（Hozo コアの `state`、特定製品・実装非依存）を新しく作ってボードに置く（概念モードから置け、Hozo ワイヤリング図の契約で参照できる） */
+      /** 状態（Hozo コアの `state`、特定製品・実装非依存）を新しく作ってボードに置く（Hozo ワイヤリング図の契約で参照できる） */
       @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addStore(
@@ -49,16 +44,7 @@ namespace hozo.ide {
         boundary: hozo.ide.authoring.uml_usecase.Boundary
       ): hozo.ide.authoring.hozo_type_modeling.Store;
 
-      /** 値型（`scalar` / `ambient scalar`）を新しく作ってボードに置く（型定義モード） */
-      @prd.usecase.of(hozo.ide.Actor.Designer)
-      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-      export fn addScalar(
-        board: hozo.ide.authoring.board.Board,
-        name: string,
-        boundary: hozo.ide.authoring.uml_usecase.Boundary?
-      ): hozo.ide.authoring.hozo_type_modeling.Scalar;
-
-      /** 和型・集合（`union`）を新しく作ってボードに置く（型定義モード） */
+      /** 和型・集合（`union`）を新しく作ってボードに置く */
       @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addUnion(
@@ -108,11 +94,7 @@ namespace hozo.ide {
       ): hozo.ide.authoring.hozo_type_modeling.ModelingElement;
     }
 
-    /** 編集モード（概念モード / 型定義モード） */
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
-    export ambient scalar Mode;
-
-    /** この図に配置・参照される設計要素（`Model` / `Classification` / `Exception` / `Store` / `Scalar` / `Union` の総称） */
+    /** この図に配置・参照される設計要素（`Model` / `Classification` / `Exception` / `Store` / `Union` 等の総称） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export ambient scalar ModelingElement;
 
@@ -120,7 +102,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export ambient scalar Model;
 
-    /** 概念の 1 項目（フィールド）。概念モードでは型を `unknown` とし説明だけを付け、型定義モードで具体的な型と制約へ直す */
+    /** 概念の 1 項目（フィールド）。初期は型未定（`unknown`）で作成でき、キャンバス上は項目名＋主キーアイコンのみ表示し、具体的な型と制約はインスペクターまたはフロート表示で編集する */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export ambient scalar Field;
 
@@ -164,7 +146,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export ambient scalar Validator;
 
-    // ---- 概念モード: 概念・状態・異常・状態の設計（UI: Designer） ----
+    // ---- キャンバス構造編集: 概念・分類・異常・状態の設計（UI: Designer） ----
 
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
@@ -282,7 +264,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn removeStore(store: Store);
 
-    // ---- 型定義モード: 型・バリデータ・識別子・一意性・公開の具体化（UI: Designer） ----
+    // ---- インスペクター／フロート詳細編集: 型・値型（scalar）・バリデータ・識別子・一意性・公開の具体化（UI: Designer） ----
 
     /** `unknown` だった項目（または既存項目）に具体的な型を設定・変更する */
     @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -318,6 +300,14 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export fn removeFieldValidator(field: Field, constraint: Validator): Field;
 
+    /** 意味を持つ値型（`scalar` / `ambient scalar`）をインスペクター／型編集から定義する（ボード上へ独立ノードとしては配置しない） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+    export fn addScalar(
+      name: string,
+      boundary: hozo.ide.authoring.uml_usecase.Boundary?
+    ): Scalar;
+
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export fn renameScalar(valueType: Scalar, name: string): Scalar;
@@ -344,9 +334,9 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export fn removeScalarValidator(valueType: Scalar, constraint: Validator): Scalar;
 
-    /** 値型の正本を削除し、すべてのボード上の配置も消す */
+    /** 値型の正本を削除する */
     @prd.usecase.of(hozo.ide.Actor.Designer)
-    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
     export fn removeScalar(valueType: Scalar);
 
     @prd.usecase.of(hozo.ide.Actor.Designer)

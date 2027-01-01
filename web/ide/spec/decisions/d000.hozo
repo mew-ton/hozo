@@ -138,9 +138,9 @@ namespace hozo.decisions.web_ide {
     /**
      * ユースケース図の次段となるコア作図は、UML クラス図や既存の一般作図手法と衝突しない Hozo 独自の 2 図構成（「Hozo タイプモデリング図 `hozo-type-modeling.hozo`」と「Hozo ワイヤリング図 `hozo-wiring.hozo`」）とし、2 図を並行して 2 段階（設計者の前段 → 開発者・AI の後段）で育てる。
      *
-     * - **Hozo タイプモデリング図（`hozo-type-modeling.hozo`）**: 概念（`model`）・状態分類（`classify`）・異常（`exception`）・Hozo コアの状態（`state`: `single` / `nullable` / `list`）・型（`scalar` / `union`）・設計上の抽象制約（識別子・一意性・値制約）を 2 モード切替で段階的に育てる。
-     *   - **概念モード（設計者向け）**: 視点（`Boundary` = `namespace`）ごとの概念と、型未定（`unknown`）＋説明だけの項目、概念間の関連、その概念が取りうる状態分類（遷移の網羅編集は `statetable` の状態遷移表と正本共有で連動）、異常、状態（`state`）をセットで描く。
-     *   - **型定義モード（開発者 / AI 向け）**: `unknown` 項目を具体的な型・`scalar`（`ambient scalar` 含む）・`union`・値制約（バリデータ）・識別子（主キー相当）・一意性・継承の上書き／引き算（`override` / `never`）・`export` 公開・異常の引数へ具体化する。
+     * - **Hozo タイプモデリング図（`hozo-type-modeling.hozo`）**: 概念（`model`）・状態分類（`classify`）・異常（`exception`）・Hozo コアの状態（`state`: `single` / `nullable` / `list`）・和型（`union`）を 1 つのクリーンなキャンバス上で構造・関係中心に描く。
+     *   - **キャンバス表現**: とっ散らかりを防ぐためカード行の内部型・バリデータ・kind 表記は隠し、行名と主キー（識別子）アイコン（＋問題行のみ診断アイコン）だけに絞る。配線されない値型（`scalar` / `ambient scalar`）ノードもキャンバス上には置かず、ボード右ウィングのモード切替トグルも設けない。
+     *   - **詳細編集（インスペクター / フロート表示）**: `unknown` 項目を具体的な型・`scalar`（`ambient scalar` 含む）・値制約（バリデータ）・識別子（主キー相当）・一意性・継承の上書き／引き算（`override` / `never`）・`export` 公開・異常の引数型へ具体化する操作は、選択時のインスペクターまたは倍率非依存の `FloatingWindow`（フロート表示）内で行う。
      *   - `read fn` / `effect fn` はここには置かず Hozo ワイヤリング図へ委譲し、個別製品・特定実装に閉じた固有概念も持ち込まない（決定 WEBIDE_ADR9）。
      *   - レビューでは、自前図の全体俯瞰・外部共有用の UML データモデル図出力および設計語彙ベースの論理 ER 図出力に加え、まだ `unknown` のまま残っている項目を機械的に検出（`findUntypedFields`）する。
      * - **Hozo ワイヤリング図（`hozo-wiring.hozo`）**: ユースケース図で作られた操作（`fn`）の契約設定から内部処理の分解・終端 `read fn` / `effect fn` の接続までを 2 モード切替で段階的に育てる。

@@ -12,8 +12,8 @@ namespace hozo.ide.components.er {
   export ambient DatastoreFrame: ui.Semantic;
 
   /**
-   * 論理 ER エンティティノード（`IconNode` を芯に、拡大時のみ角丸なしの極薄製図罫線リストで属性行〔Hozo 正本型＋`PK`/`UK`/`FK`/`IDX`/`埋込`〕と複数視点集約元タグを展開し、俯瞰時は極薄アウトライン＋アイコン＆名前へ収束）。
-   * 属性数が多いエンティティや俯瞰中に参照したいエンティティは、元の座標を変えずに `FloatingWindow` として 100% スケールで手前へ浮かせられる（フロート機能）。同名型競合（`MergeConflict`）や主キー欠如はインライン診断で強調する。
+   * 論理 ER エンティティノード（`IconNode` を芯に、拡大時のみ角丸なしの極薄製図罫線リストで属性名＋主キー／外部キーアイコン＋問題行の診断アイコンのみを展開し、俯瞰時は極薄アウトライン＋アイコン＆名前へ収束）。
+   * Hozo 正本型・UK / IDX / 埋込制約・複数視点集約元タグの詳細はキャンバス上では隠し、選択時インスペクターまたは `FloatingWindow`（フロート表示）内でのみ展開・編集する。同名型競合（`MergeConflict`）や主キー欠如は共通診断で強調する。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.canvas.CompartmentNode, hozo.ide.components.icons.ErIcon, hozo.ide.components.icons.ModelIcon])`（未決: #396）
    */
   @ui.component
