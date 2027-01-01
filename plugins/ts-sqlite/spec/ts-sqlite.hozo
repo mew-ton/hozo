@@ -97,7 +97,7 @@ namespace hozo.tssqlite {
     /** 設定 `[emit.options.ts-sqlite]` は、キーを持たない。 */
     TSSQL_REQ8;
 
-    /** ts-sqlite を並べた単位の名前空間は、表の状態を持つ。持たなければ、warning を一つ返し、ファイルを出さない。 */
+    /** ts-sqlite を並べた単位の名前空間は、表の状態を持つ。持たなければ、warning を一つ返し（error を返すときは返さない）、ファイルを出さない。 */
     TSSQL_REQ9;
 
     /**
@@ -208,8 +208,8 @@ namespace hozo.tssqlite {
      *   のように、一つにまとめる。
      * - 受け取った引数を、そのまま `body` に渡し、`body` の戻り値を、そのまま返す。
      * - `$transaction(db, run)` は、`SAVEPOINT "hozo"` を置いて `run()` を呼び、成功すれば `RELEASE`、投げれば `ROLLBACK TO` と `RELEASE`
-     *   をして、そのまま投げる。SQLite の `SAVEPOINT` は、トランザクションの外なら始め、中なら入れ子になるので、入れ子でも同じ: 内側が
-     *   投げれば、内側がしたことだけが消える。確定するのは、いちばん外側の `RELEASE`。
+     *   をして、そのまま投げる。SQLite の `SAVEPOINT` は、トランザクションの外なら始め、中なら入れ子になるので、入れ子のときの契約
+     *   （`Storage.DB_REQ10`）も、この一つで満たす。
      */
     TSSQL_REQ16;
 
@@ -223,8 +223,6 @@ namespace hozo.tssqlite {
 
     /**
      * `@db.transaction` の付いた op を持つ名前空間は、表の状態を持つ。条件は、go-sqlite の GOSQL_REQ19 と同じ。
-     *
-     * このときは、Requirement.TSSQL_REQ9 の warning を返さない。
      */
     TSSQL_REQ18;
   }

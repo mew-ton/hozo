@@ -1,5 +1,4 @@
 // TSSQL_REQ18（条件は go-sqlite の GOSQL_REQ19）: @db.transaction の付いた op があるのに、名前空間に表の状態がない。位置は op。
-// TSSQL_REQ9 の warning は返さない。
 
 namespace app {
   @db.transaction fn save();
