@@ -68,7 +68,9 @@ namespace sns {
 }
 
 namespace flows {
+  // seed の行に頼る
   @prd.business.flow
+  @e2e.reset
   export fn changePasswordAndPost(): sns.PostItem {
     @prd.by(design.Actor.Author) sns.signIn();
     @prd.by(design.Actor.Author)
@@ -84,7 +86,8 @@ namespace flows {
   }
 
   @prd.business.flow
-  @e2e.after(changePasswordAndPost)
+  @e2e.before(changePasswordAndPost)
+  @e2e.before(signInAlone)
   export fn verifyTimeline() {
     @prd.by(design.Actor.Author)
     @e2e.expect(sns.FeedState.HasPosts)

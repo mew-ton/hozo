@@ -108,54 +108,45 @@ namespace hozo.playwright {
      *
      * ```ts
      * export function runFlows(u: Usecases): void {
-     *   $pw.test.describe.serial("flows.changePasswordAndPost -> flows.verifyTimeline", () => {
-     *     let $a: Actors;
-     *     $pw.test.beforeAll(async ({ browser, baseURL }) => {
-     *       $a = await $actors(browser, baseURL);
-     *     });
-     *     $pw.test.afterAll(async () => {
-     *       await $close($a);
-     *     });
-     *     $pw.test("flows.changePasswordAndPost", async () => {
-     *       await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), $step($a, "design.Actor.Author", $sns.AccountParams, []));
-     *       const created = await u["sns.createPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
-     *       await u["sns.repost"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []), created);
-     *     });
-     *     $pw.test("flows.verifyTimeline", async () => {
-     *       await u["sns.viewTimeline"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, ["sns.FeedState.HasPosts"]));
-     *     });
+     *   $pw.test.describe.configure({ mode: "default" });
+     *   async function $flow$changePasswordAndPost($a: Actors): Promise<void> {
+     *     $seed();
+     *     await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), $step($a, "design.Actor.Author", $sns.AccountParams, []));
+     *     const created = await u["sns.createPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+     *     await u["sns.repost"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []), created);
+     *   }
+     *   async function $flow$verifyTimeline($a: Actors): Promise<void> {
+     *     await $flow$changePasswordAndPost($a);
+     *     await u["sns.viewTimeline"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, ["sns.FeedState.HasPosts"]));
+     *   }
+     *   $pw.test("flows.changePasswordAndPost", async ({ browser, baseURL }) => {
+     *     await $run(browser, baseURL, $flow$changePasswordAndPost);
      *   });
-     *   $pw.test("flows.signInAlone", async ({ browser, baseURL }) => {
-     *     const $a = await $actors(browser, baseURL);
-     *     try {
-     *       await u["sns.signIn"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []));
-     *     } finally {
-     *       await $close($a);
-     *     }
+     *   $pw.test("flows.verifyTimeline", async ({ browser, baseURL }) => {
+     *     await $run(browser, baseURL, $flow$verifyTimeline);
      *   });
      * }
      * ```
      *
+     * - フローごとに、関数 `$flow$<フローの名前>` を一つ、`$pw.test` を一つ書く。どちらも、フローの宣言の順。`$pw.test` は、新しいアクターを作り、
+     *   関数を呼んで、アクターを閉じる（`$run`）。テストどうしは、アクターを分け合わない。
+     * - 関数の中身は、次の順: `@e2e.reset` があれば `$seed();`（PLAYWRIGHT_REQ15 の `$seed` を出すときだけ）、`@e2e.before(F)` ごとに、
+     *   書いた順に `await $flow$<F>($a);`、フローの呼び出し。準備の F は、同じアクターで走り、F の `@e2e.reset` と `@e2e.before` も、F の中で行う。
      * - フローの呼び出しは、書いた順に、`@prd.by` のアクターで、`Usecases` の一歩を呼ぶ。`val` は `const` に、`return` は書かない。
      * - **`@e2e.with`**: その呼び出しにだけ、アクターの `params` の項目を、レコードの項目で替えたアクターを渡す（`$with`。レコードを JSON にした
      *   文字列を、今の `params` の JSON に重ね、アクターの `@e2e.example` の model の定数で読み直す）。空のレコードなら、替えない。
-     * - **鎖**: `@e2e.after(F)` を付けたフローは、F の後に、F のアクターを引き継いで走る。鎖一つを、`describe.serial` 一つにする（ラベルは、鎖の
-     *   フローの FQN を ` -> ` でつなぐ）。鎖の頭は、`@e2e.after` のないフロー。鎖が一つのフローだけなら、`describe.serial` で包まず、
-     *   `$pw.test` の中で、アクターを作って閉じる。
-     * - 鎖の並びは、頭のフローの宣言の順。
      * - 一歩の `step` は `$step(<アクターたち>, <アクター>, <@e2e.example の model の定数か undefined>, <expect>)`。
-     * - 補う関数（`$actors`、`$actor`、`$close`、`$with`、`$step`）は、`runFlows` の後ろに、この順で置く。`$close` は、アクターを作れなかったとき（`undefined`）は何もしない。
-     * - 行を入れるとき（PLAYWRIGHT_REQ15）は、鎖は `beforeAll` の初め、一つのフローだけの鎖は `$pw.test` の初めに `$seed();` を書く。
-     *   `runFlows` の初めに `$pw.test.describe.configure({ mode: "default" })` を書き、同じファイルのテストを並べて走らせない: どの鎖も、同じ
-     *   データベースを空にする。
+     * - 補う関数（`$actors`、`$actor`、`$run`、`$close`、`$with`、`$step`）は、`runFlows` の後ろに、この順で置く。
+     * - `$seed` を出すとき（PLAYWRIGHT_REQ15）は、`runFlows` の初めに `$pw.test.describe.configure({ mode: "default" })` を書き、同じファイルの
+     *   テストを並べて走らせない: テストが、同じデータベースを空にし合う。
      */
     PLAYWRIGHT_REQ4;
 
     /**
      * テストの対応表。
      *
-     * 形のオーナーは `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」。テスト一つは、`$pw.test(<FQN>, … => {` から `});` まで。
-     * `name` はフローの FQN、`lines` は、その本体。並びは、`playwright.ts` の行の順。
+     * 形のオーナーは `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」。テスト一つは、フローの関数 `$flow$<フローの名前>`
+     * （PLAYWRIGHT_REQ4）。`name` はフローの FQN、`lines` は、関数の本体。並びは、`playwright.ts` の行の順。
      */
     PLAYWRIGHT_REQ5;
 
@@ -176,9 +167,9 @@ namespace hozo.playwright {
     /**
      * `@e2e.after` の先は、N のフローで、鎖は一本。
      *
-     * `@e2e.after(F)` の F が N のフローでない仕様と、同じ F を `@e2e.after` に書いたフローが二つ以上ある仕様と、`@e2e.after` が輪になる仕様は、
-     * 拒否する: 引き継ぐアクターと、走らせる順が、一つに決まらない。
+     * 語彙 e2e から `@e2e.after` がなくなり、準備のフローは `@e2e.before` で書く（PLAYWRIGHT_REQ18）。
      */
+    @prd.retired
     PLAYWRIGHT_REQ8;
 
     /**
@@ -226,8 +217,8 @@ namespace hozo.playwright {
     /**
      * 行の投入。
      *
-     * 仕様のどれかの model に `@e2e.seed` があれば、各鎖の前に、データベースを空にして、その行を入れる。テストするアプリも、同じデータベースを
-     * 開く。
+     * `@e2e.reset` を付けたフローの前に（PLAYWRIGHT_REQ4）、データベースを空にして、`@e2e.seed` の行を入れる。テストするアプリも、同じ
+     * データベースを開く。`@e2e.reset` を付けたフローがないか、下の S がなければ、`$seed` も、その呼び出しも、出さない。
      *
      * ```ts
      * // namespace sns {
@@ -268,6 +259,14 @@ namespace hozo.playwright {
      * PLAYWRIGHT_REQ15 の S の型の定義元の単位が、`transpilers` に `ts-sqlite` を並べない仕様は、拒否する: 引く `sqlite.ts` がない。
      */
     PLAYWRIGHT_REQ17;
+
+    /**
+     * `@e2e.before` の先は、N のフローで、輪にならない。
+     *
+     * `@e2e.before(F)` の F が N のフローでない仕様と、`@e2e.before` をたどると自分に戻る仕様は、拒否する: 準備に走らせるフローが決まらないか、
+     * 終わらない。
+     */
+    PLAYWRIGHT_REQ18;
   }
 
   // ---- 仕様を拒否するときの例外。書き方は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
@@ -281,11 +280,6 @@ namespace hozo.playwright {
   @prd.satisfies(Requirement.PLAYWRIGHT_REQ7)
   @error(Requirement.PLAYWRIGHT_REQ7)
   exception DuplicateActorExample;
-
-  /** メッセージに、先のフローを示す。位置は、`@e2e.after` を付けたフロー */
-  @prd.satisfies(Requirement.PLAYWRIGHT_REQ8)
-  @error(Requirement.PLAYWRIGHT_REQ8)
-  exception InvalidAfter;
 
   /** 位置は、その op */
   @prd.satisfies(Requirement.PLAYWRIGHT_REQ9)
@@ -326,4 +320,9 @@ namespace hozo.playwright {
   @prd.satisfies(Requirement.PLAYWRIGHT_REQ17)
   @error(Requirement.PLAYWRIGHT_REQ17)
   exception SeedWithoutSqlite;
+
+  /** メッセージに、先のフローか、輪を示す。位置は、`@e2e.before` を付けたフロー */
+  @prd.satisfies(Requirement.PLAYWRIGHT_REQ18)
+  @error(Requirement.PLAYWRIGHT_REQ18)
+  exception InvalidBefore;
 }

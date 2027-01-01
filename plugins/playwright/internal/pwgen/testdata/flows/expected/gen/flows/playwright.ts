@@ -56,35 +56,31 @@ export interface Usecases {
 
 export function runFlows(u: Usecases): void {
   $pw.test.describe.configure({ mode: "default" });
-  $pw.test.describe.serial("flows.changePasswordAndPost -> flows.verifyTimeline", () => {
-    let $a: Actors;
-    $pw.test.beforeAll(async ({ browser, baseURL }) => {
-      $seed();
-      $a = await $actors(browser, baseURL);
-    });
-    $pw.test.afterAll(async () => {
-      await $close($a);
-    });
-    $pw.test("flows.changePasswordAndPost", async () => {
-      await u["sns.signIn"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
-      await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), $step($a, "design.Actor.Author", $sns.AccountParams, []));
-      const created = await u["sns.createPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
-      await u["sns.signIn"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []));
-      await u["sns.viewTimeline"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, ["sns.FeedState.HasPosts"]));
-      await u["sns.repost"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []), created);
-    });
-    $pw.test("flows.verifyTimeline", async () => {
-      await u["sns.viewTimeline"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, ["sns.FeedState.HasPosts"]));
-    });
+  async function $flow$changePasswordAndPost($a: Actors): Promise<void> {
+    $seed();
+    await u["sns.signIn"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+    await u["sns.changePassword"]($with($a["design.Actor.Author"], $sns.AccountParams, "{\"newPassword\":\"special-pass\"}"), $step($a, "design.Actor.Author", $sns.AccountParams, []));
+    const created = await u["sns.createPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, []));
+    await u["sns.signIn"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []));
+    await u["sns.viewTimeline"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, ["sns.FeedState.HasPosts"]));
+    await u["sns.repost"]($a["design.Actor.OtherUser"], $step($a, "design.Actor.OtherUser", $accounts.Profile, []), created);
+  }
+  async function $flow$verifyTimeline($a: Actors): Promise<void> {
+    await $flow$changePasswordAndPost($a);
+    await $flow$signInAlone($a);
+    await u["sns.viewTimeline"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", $sns.AccountParams, ["sns.FeedState.HasPosts"]));
+  }
+  async function $flow$signInAlone($a: Actors): Promise<void> {
+    await u["sns.signIn"]($a["design.Actor.Guest"], $step($a, "design.Actor.Guest", undefined, []));
+  }
+  $pw.test("flows.changePasswordAndPost", async ({ browser, baseURL }) => {
+    await $run(browser, baseURL, $flow$changePasswordAndPost);
+  });
+  $pw.test("flows.verifyTimeline", async ({ browser, baseURL }) => {
+    await $run(browser, baseURL, $flow$verifyTimeline);
   });
   $pw.test("flows.signInAlone", async ({ browser, baseURL }) => {
-    $seed();
-    const $a = await $actors(browser, baseURL);
-    try {
-      await u["sns.signIn"]($a["design.Actor.Guest"], $step($a, "design.Actor.Guest", undefined, []));
-    } finally {
-      await $close($a);
-    }
+    await $run(browser, baseURL, $flow$signInAlone);
   });
 }
 
@@ -101,10 +97,16 @@ async function $actor<K extends string, P>(browser: $pw.Browser, baseURL: string
   return { actor, context, page: await context.newPage(), params };
 }
 
-async function $close(a: Actors | undefined): Promise<void> {
-  if (a === undefined) {
-    return;
+async function $run(browser: $pw.Browser, baseURL: string | undefined, flow: ($a: Actors) => Promise<void>): Promise<void> {
+  const $a = await $actors(browser, baseURL);
+  try {
+    await flow($a);
+  } finally {
+    await $close($a);
   }
+}
+
+async function $close(a: Actors): Promise<void> {
   for (const actor of Object.values(a)) {
     await actor.context.close();
   }

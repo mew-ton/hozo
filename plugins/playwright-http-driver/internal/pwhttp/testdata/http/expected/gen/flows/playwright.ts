@@ -69,21 +69,19 @@ export interface Usecases {
 }
 
 export function runFlows(u: Usecases): void {
+  async function $flow$posts($a: Actors): Promise<void> {
+    const post = await u["api.makePostInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
+    await u["api.createPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), post);
+    const doc = await u["api.makeDocInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
+    await u["api.saveDoc"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), doc);
+    await u["api.ping"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
+    const renamed = await u["api.makeRenameInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
+    await u["api.rename"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), renamed);
+    const removed = await u["api.makeRemoveInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
+    await u["api.remove"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), removed);
+  }
   $pw.test("flows.posts", async ({ browser, baseURL }) => {
-    const $a = await $actors(browser, baseURL);
-    try {
-      const post = await u["api.makePostInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
-      await u["api.createPost"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), post);
-      const doc = await u["api.makeDocInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
-      await u["api.saveDoc"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), doc);
-      await u["api.ping"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
-      const renamed = await u["api.makeRenameInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
-      await u["api.rename"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), renamed);
-      const removed = await u["api.makeRemoveInput"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []));
-      await u["api.remove"]($a["design.Actor.Author"], $step($a, "design.Actor.Author", undefined, []), removed);
-    } finally {
-      await $close($a);
-    }
+    await $run(browser, baseURL, $flow$posts);
   });
 }
 
@@ -98,10 +96,16 @@ async function $actor<K extends string, P>(browser: $pw.Browser, baseURL: string
   return { actor, context, page: await context.newPage(), params };
 }
 
-async function $close(a: Actors | undefined): Promise<void> {
-  if (a === undefined) {
-    return;
+async function $run(browser: $pw.Browser, baseURL: string | undefined, flow: ($a: Actors) => Promise<void>): Promise<void> {
+  const $a = await $actors(browser, baseURL);
+  try {
+    await flow($a);
+  } finally {
+    await $close($a);
   }
+}
+
+async function $close(a: Actors): Promise<void> {
   for (const actor of Object.values(a)) {
     await actor.context.close();
   }

@@ -186,7 +186,7 @@ namespace hozo.decisions.design {
      *     postBody: string?;
      *   }
      *
-     *   // 初期 DB シード（@db.table 対象 model へ直書き。既定で各フロー前に自動 db.reset() + @db.ref 順投入）
+     *   // 初期 DB シード（@db.table 対象 model へ直書き。@e2e.reset を付けたフローの前に db.reset() + 投入）
      *   @e2e.seed({ id: "u_1", email: "author@example.com", name: "Author" })
      *   @e2e.seed({ id: "u_2", email: "other@example.com",  name: "Other" })
      *   export model UserRow {
@@ -243,7 +243,9 @@ namespace hozo.decisions.design {
      * }
      *
      * namespace flows {
+     *   // seed のアカウントでサインインするので、DB の状態に頼る
      *   @prd.business.flow
+     *   @e2e.reset
      *   export fn changePasswordAndPost(): sns.PostItem {
      *     @prd.by(design.Actor.Author) sns.signIn();
      *
@@ -266,9 +268,9 @@ namespace hozo.decisions.design {
      *     return created;
      *   }
      *
-     *   // 先行フローの DB・BrowserContext・actor.params を引き継ぐ鎖だけ @e2e.after で明示
+     *   // 先行フローの DB・BrowserContext・actor.params に頼るフローだけ、準備のフローを @e2e.before で明示（毎回先に走る）
      *   @prd.business.flow
-     *   @e2e.after(flows.changePasswordAndPost)
+     *   @e2e.before(flows.changePasswordAndPost)
      *   export fn verifyPersistedTimelineAndSignOut() {
      *     @prd.by(design.Actor.Author)
      *     @e2e.expect(sns.FeedState.HasPosts)
@@ -293,22 +295,22 @@ namespace hozo.decisions.design {
      * });
      *
      * // gen/e2e/flows.spec.ts
-     * test.describe.serial("flows.changePasswordAndPost -> flows.verifyPersistedTimelineAndSignOut", () => {
-     *   test("flows.changePasswordAndPost", async ({ author, otherUser }) => {
-     *     await author.does(signIn());
-     *     await author.does(changePassword({ newPassword: "special-pass" })); // author.params.password 更新
-     *     await author.does(signOut());
-     *     await author.does(signIn());                                        // 更新後 password で再ログイン
-     *     const created = await author.does(createPost());
-     *     await otherUser.does(signIn());
-     *     await otherUser.does(viewTimeline(), { expect: [FeedState.HasPosts] });
-     *     await otherUser.does(repost(created));
-     *   });
+     * test("flows.changePasswordAndPost", async ({ author, otherUser }) => {
+     *   await resetDatabase();                                              // @e2e.reset
+     *   await author.does(signIn());
+     *   await author.does(changePassword({ newPassword: "special-pass" })); // author.params.password 更新
+     *   await author.does(signOut());
+     *   await author.does(signIn());                                        // 更新後 password で再ログイン
+     *   const created = await author.does(createPost());
+     *   await otherUser.does(signIn());
+     *   await otherUser.does(viewTimeline(), { expect: [FeedState.HasPosts] });
+     *   await otherUser.does(repost(created));
+     * });
      *
-     *   test("flows.verifyPersistedTimelineAndSignOut", async ({ author }) => {
-     *     await author.does(viewTimeline(), { expect: [FeedState.HasPosts] });
-     *     await author.does(signOut());
-     *   });
+     * test("flows.verifyPersistedTimelineAndSignOut", async ({ author, otherUser }) => {
+     *   await changePasswordAndPost({ author, otherUser });                  // @e2e.before の準備（毎回走る）
+     *   await author.does(viewTimeline(), { expect: [FeedState.HasPosts] });
+     *   await author.does(signOut());
      * });
      * ```
      *
@@ -316,7 +318,7 @@ namespace hozo.decisions.design {
      *
      * - **プラグイン分割と `app` 境界**: `ts` ベース上のコアプラグイン `playwright` が `defineApp` / `defineActor` / `defineUsecase`・`test.extend` フィクスチャ・`actor.does(...)`（権限型制約・`test.step`）・`gen/` テスト本体・テスト対応表を生成する。媒体操作は `app`（`hozo.toml` の出力単位／親名前空間を正本とし、将来の `c4` 語彙とは任意連携）ごとにドライバプラグイン（`playwright-web-driver` / `playwright-http-driver` / `playwright-cli-driver` / 将来のネイティブドライバ）へ分離する。`Actor` の利用 `app` は `@prd.usecase.of` から集計し、接続先（`baseURL` 等）はプラグイン設定値・環境変数で疎結合に受ける（C4/Terraform への必須依存は持たない）。
      * - **`Actor` 単一軸と静的検査**: 文字列 `lane` は持たず、異なる登場人物（`Author` / `OtherUser`、`Guest` 等）はすべて `Actor` 分類ケースで宣言する。`@prd.by(Actor)` が呼び出し先の `@prd.usecase.of(...)` に含まれない場合は静的エラー。
-     * - **`e2e` 語彙はすべて `@hint`**: `@e2e.example` / `@e2e.seed` / `@e2e.param` / `@e2e.updateActorParams` / `@e2e.with` / `@e2e.after` / `@e2e.expect`。認証専用語彙は設けず、既定は各フロー独立（自動リセット＋一括シード＋新品コンテキスト）、引き継ぎのみ `@e2e.after` で直列化する。
+     * - **`e2e` 語彙はすべて `@hint`**: `@e2e.example` / `@e2e.seed` / `@e2e.reset` / `@e2e.before` / `@e2e.param` / `@e2e.updateActorParams` / `@e2e.with` / `@e2e.expect`。認証専用語彙は設けない。既定は各フロー独立（新品コンテキスト）で、DB には触れない: 業務フローは一般的なシナリオで、E2E は後から付ける属性なので、DB の状態に頼らず完遂するのが既定。DB の状態に頼るフローだけが、`@e2e.reset`（空にして一括シード）と `@e2e.before`（準備のフローを毎回先に走らせて引き継ぐ）で明示する。
      * - **自動検証（レベル 4）と手書き差し込み（レベル 3）の両立**: 新規アプリでは `db`・`ui`（`UI_ADR1`〜`3`、`@ui.onInput` / `@ui.onChange` / `@ui.locateIn` / `for field, model` な `@ui.at`）・`browser`/`html`（`BROWSER_ADR5`〜`10`・`WEBIDE_ADR23`）・`http`（`get`/`post`/`put`/`patch`/`delete`/`@http.path`）・`cli` から操作・待機・遷移先 `effects <状態分類> as A -> B` および `@e2e.expect(<状態分類ケース>)` の描画検証まで `gen/` へ自動生成する。既存アプリ・第 2 波媒体（`clock`/`smtp`/`webhook`/`outside`/WebSocket/MCP）・詳細な値／ゴールデン比較（`DESIGN_ADR35`）はセットアップ／`setup`／手書き `then` フックでレベル 3 として段階導入できる。既存の引数付き業務フロー契約は下流互換として当面維持する。
      *
      * @adr.context 現行の `go-design` / `rust-design` の E2E 枠はプロセス内直呼び前提であり、ブラウザ操作・複数アクターのセッション分離・Web/HTTP/CLI/ネイティブを横断する業務フロー・パスワード変更後の再ログインのような状態変化追従・一覧行の動的絞り込みを扱えなかった。また、複数アクターが呼べるユースケースの実行主語・アクター初期値と DB シードの簡潔な記述・確認ユースケースの結果検証・新規フル Hozo アプリと既存アプリ双方での導入しやすさを一貫して整理する必要があった。
@@ -328,6 +330,8 @@ namespace hozo.decisions.design {
      * @adr.alternative 状態分類のケース自体へ具体データの `@e2e.example` を置いたり、手順間成果物を `@e2e.from` デコレータで横流しする: 前者は別アクションの入力値への暗黙結合で保守が破綻し、後者は Hozo 標準の戻り値・引数による型安全なデータフローと重複する
      * @adr.alternative C4 からのインフラ語彙（Terraform 等）を E2E プラグインの必須前提とする: 既存アプリやインフラを Hozo 外で管理するプロジェクトで E2E 生成が利用できなくなる
      * @adr.alternative `actor.params` を不変とし業務フロー引数へ全ステップの入力を吸い上げる: 業務フロー引数が肥大化し、パスワード変更後の再ログインのような状態追従フローを自然に表現できない
+     * @adr.alternative 続くフローに `@e2e.after(先行フロー)` を書いて鎖にする: 先行フローが、後に続くテストを背負う形になり、「このテストは別のテストに依存する」という関係として管理できない。鎖は一本に限られ、一つの準備を複数のフローで使えない
+     * @adr.alternative 既定で各フローの前に DB を空にして一括シードする: DB の状態に頼らないフローにまで E2E の都合を持ち込み、どのフローが DB の状態に頼るかが仕様から読めない
      */
     @adr.accepted
     DESIGN_ADR36;

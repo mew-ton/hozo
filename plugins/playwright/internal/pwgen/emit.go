@@ -10,11 +10,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断コード（PLAYWRIGHT_REQ6〜14・16・17）。
+// 診断コード（PLAYWRIGHT_REQ6・7・9〜14・16〜18）。
 const (
 	codeCallActor   = "PLAYWRIGHT_REQ6"  // フローの操作の op の呼び出しに @prd.by がない
 	codeExample     = "PLAYWRIGHT_REQ7"  // 同じアクターの @e2e.example が二つ以上の model にある
-	codeAfter       = "PLAYWRIGHT_REQ8"  // @e2e.after の先が N のフローでない、分かれる、輪になる
 	codeFlowExport  = "PLAYWRIGHT_REQ9"  // フローに export がない
 	codeFlowShape   = "PLAYWRIGHT_REQ10" // フローが本体を持たないか never を返す
 	codeFlowCalls   = "PLAYWRIGHT_REQ11" // フローが操作の op でないものを呼ぶ
@@ -23,6 +22,7 @@ const (
 	codeWithExample = "PLAYWRIGHT_REQ14" // @e2e.with の呼び出しのアクターに @e2e.example がない
 	codeSeedTable   = "PLAYWRIGHT_REQ16" // @e2e.seed の model の表の状態が、ちょうど一つでない
 	codeSeedSqlite  = "PLAYWRIGHT_REQ17" // 行を入れる名前空間の型の定義元の単位に ts-sqlite がない
+	codeBefore      = "PLAYWRIGHT_REQ18" // @e2e.before の先が N のフローでないか、輪になる
 	codeInternal    = "PLAYWRIGHT-INTERNAL"
 )
 
@@ -34,7 +34,8 @@ const (
 	e2eExample   = "e2e.example"
 	e2eWith      = "e2e.with"
 	e2eExpect    = "e2e.expect"
-	e2eAfter     = "e2e.after"
+	e2eReset     = "e2e.reset"
+	e2eBefore    = "e2e.before"
 )
 
 // FileName は、出すファイルの名前（PLAYWRIGHT_REQ1）。
@@ -62,13 +63,18 @@ func Emit(view *ir.View) (*Output, error) {
 	if err != nil {
 		return nil, err
 	}
-	g.seeds = seeds
+	for _, f := range flows {
+		if has(f.Decorators, e2eReset) {
+			g.seeds = seeds
+			break
+		}
+	}
 	steps := g.steps(flows)
-	chains := g.chains(flows)
+	befores := g.befores(flows)
 	if len(g.errs) > 0 {
 		return &Output{Errors: g.errs}, nil
 	}
-	content, tests, err := g.render(steps, chains)
+	content, tests, err := g.render(steps, befores)
 	if err != nil {
 		return nil, err
 	}

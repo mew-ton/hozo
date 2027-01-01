@@ -14,7 +14,6 @@ import (
 var diagnosticFixtures = []struct{ name, code string }{
 	{"pw6", codeCallActor},
 	{"pw7", codeExample},
-	{"pw8", codeAfter},
 	{"pw9", codeFlowExport},
 	{"pw10", codeFlowShape},
 	{"pw11", codeFlowCalls},
@@ -23,6 +22,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"pw14", codeWithExample},
 	{"pw16", codeSeedTable},
 	{"pw17", codeSeedSqlite},
+	{"pw18", codeBefore},
 	{"internal", codeInternal},
 }
 

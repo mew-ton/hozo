@@ -20453,8 +20453,8 @@
             "kind": "decorator",
             "name": "e2e.seed",
             "description": {
-              "summary": "データベースに、フローの前に入れる行。付けた model の形のレコード。",
-              "body": "データベースに、フローの前に入れる行。付けた model の形のレコード。",
+              "summary": "`@e2e.reset` を付けたフローの前に、データベースに入れる行。付けた model の形のレコード。",
+              "body": "`@e2e.reset` を付けたフローの前に、データベースに入れる行。付けた model の形のレコード。",
               "params": [
                 {
                   "name": "row",
@@ -20747,10 +20747,50 @@
           },
           {
             "kind": "decorator",
-            "name": "e2e.after",
+            "name": "e2e.reset",
             "description": {
-              "summary": "このフローを、flow の後に続けて走らせ、flow のデータベースとアクターを引き継ぐ。付けないフローは、ほかのフローと独立に走る。",
-              "body": "このフローを、flow の後に続けて走らせ、flow のデータベースとアクターを引き継ぐ。付けないフローは、ほかのフローと独立に走る。",
+              "summary": "このフローの前に、データベースを空にして、`@e2e.seed` の行を入れる。付けないフローは、データベースに触れずに走る。",
+              "body": "このフローの前に、データベースを空にして、`@e2e.seed` の行を入れる。付けないフローは、データベースに触れずに走る。",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/e2e.hozo",
+              "start": {
+                "line": 61,
+                "col": 3
+              },
+              "end": {
+                "line": 62,
+                "col": 24
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "fakeable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "e2e.before",
+            "description": {
+              "summary": "このフローの前に、毎回、flow を準備として走らせ、flow のデータベースとアクターを引き継ぐ。重ねて付ければ、書いた順に走らせる。",
+              "body": "このフローの前に、毎回、flow を準備として走らせ、flow のデータベースとアクターを引き継ぐ。重ねて付ければ、書いた順に走らせる。",
               "params": [
                 {
                   "name": "flow",
@@ -20764,12 +20804,12 @@
             "span": {
               "file": "hozo:plugin/design/spec/e2e.hozo",
               "start": {
-                "line": 63,
+                "line": 69,
                 "col": 3
               },
               "end": {
-                "line": 64,
-                "col": 36
+                "line": 70,
+                "col": 37
               }
             },
             "exported": false,
@@ -20791,7 +20831,7 @@
             "caseTargets": [],
             "entry": false,
             "hint": true,
-            "repeatable": false,
+            "repeatable": true,
             "fakeable": false,
             "throws": [],
             "outerThrows": [],
