@@ -134,7 +134,7 @@ func (g *generator) flowBody(b *bytes.Buffer, pl *plan, befores map[string][]str
 	}
 }
 
-// expected は、フローが @e2e.expect で名指す分類の FQN（辞書順）。テストのファイルは、分類ごとに、ケースの名前からケースの FQN を引く定数を持つ。
+// expected は、フローが @e2e.expect で名指す分類の FQN（辞書順）。テストのファイルが、分類ごとに定数を持つ（PLAYWRIGHT_REQ4）。
 func expected(pl *plan) []string {
 	var out []string
 	for _, fs := range pl.flows {
