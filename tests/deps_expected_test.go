@@ -86,7 +86,7 @@ var expectedImports = map[string][]string{
 	"plugins/lean/internal/leanbase":                   {"plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk"},
 	"plugins/ts":                                       {"plugins/language/go/sdk", "plugins/ts/internal/tsbase"},
 	"plugins/ts/internal/tsbase":                       {"plugins/language/go/ir", "plugins/language/go/languagevocab", "plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/ts/tslang"},
-	"plugins/ts/tslang":                                {"plugins/language/go/ir"},
+	"plugins/ts/tslang":                                {"plugins/language/go/ir", "plugins/language/go/languagevocab"},
 	"plugins/ts-sqlite":                                {"plugins/language/go/sdk", "plugins/ts-sqlite/internal/tssql"},
 	"plugins/ts-sqlite/internal/tssql":                 {"plugins/db/dbvocab", "plugins/db/sqlite", "plugins/language/go/ir", "plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/ts/tslang"},
 	"plugins/valid":                                    {"plugins/language/go/plugin", "plugins/language/go/sdk", "plugins/valid/validvocab"},
