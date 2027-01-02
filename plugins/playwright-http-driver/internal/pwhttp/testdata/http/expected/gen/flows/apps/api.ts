@@ -3,7 +3,6 @@
 import type * as $pw from "@playwright/test";
 import * as $rt from "@hozo/runtime";
 import { defineApp } from "../define.js";
-import type * as $ops from "../ops.js";
 import * as $api from "../../api/types.js";
 
 export type Target = string;
@@ -23,7 +22,7 @@ export const app = defineApp<Target, Connection>({
     await connection.context.close();
   },
   usecases: {
-    async "api.createPost"(connection, actor, step, input: Parameters<$ops.ApiOps["createPost"]>[0]) {
+    async "api.createPost"(connection, actor, step, input: $api.PostInput) {
       $expectNone(step);
       const $j = $json($api.PostInput, input);
       const $res = await $send(connection, "POST", "/posts", { path: {}, query: { "draft": $j["draft"], "q": $j["keyword"] }, header: { "X-Trace": $j["trace"] }, body: { "text": $j["text"], "at": $j["stamp"] } });
@@ -45,18 +44,18 @@ export const app = defineApp<Target, Connection>({
       $expectNone(step);
       await $send(connection, "GET", "/ping", { path: {}, query: {}, header: {}, body: undefined });
     },
-    async "api.remove"(connection, actor, step, input: Parameters<$ops.ApiOps["remove"]>[0]) {
+    async "api.remove"(connection, actor, step, input: $api.RemoveInput) {
       $expectNone(step);
       const $j = $json($api.RemoveInput, input);
       const $res = await $send(connection, "DELETE", "/docs/{id}/{n}", { path: { "id": $j["id"], "n": $j["version"] }, query: {}, header: {}, body: undefined });
       return $rt.json.parse($api.Echo, $res);
     },
-    async "api.rename"(connection, actor, step, input: Parameters<$ops.ApiOps["rename"]>[0]) {
+    async "api.rename"(connection, actor, step, input: $api.RenameInput) {
       $expectNone(step);
       const $j = $json($api.RenameInput, input);
       await $send(connection, "PATCH", "/docs/{id}", { path: { "id": $j["id"] }, query: {}, header: {}, body: { "title": $j["title"] } });
     },
-    async "api.saveDoc"(connection, actor, step, input: Parameters<$ops.ApiOps["saveDoc"]>[0]) {
+    async "api.saveDoc"(connection, actor, step, input: $api.DocInput) {
       $expectNone(step);
       const $j = $json($api.DocInput, input);
       const $res = await $send(connection, "PUT", "/docs", { path: {}, query: { ...$j["filter"] }, header: { ...$j["auth"] }, body: $j["doc"] });

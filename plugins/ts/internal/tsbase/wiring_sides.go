@@ -5,6 +5,7 @@ import (
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/languagevocab"
+	"github.com/mew-ton/hozo/plugins/ts/tslang"
 )
 
 // sides は、分類 cls（標準の分類なら nil）で、対象 x を分ける側（TS_REQ17 の「側と条件」）。
@@ -58,7 +59,7 @@ func (g *body) sides(m *ir.Match, cls *ir.Classify, x string) []side {
 				l, ok := a.Type.(ir.LiteralType)
 				return ok && ir.LiteralEqual(l.Literal, ir.BooleanLiteral{Value: v})
 			})
-			out = append(out, side{cond: x + " === " + literal(ir.BooleanLiteral{Value: v}), taker: name})
+			out = append(out, side{cond: x + " === " + tslang.Literal(ir.BooleanLiteral{Value: v}), taker: name})
 		}
 		if _, optional := t.(ir.OptionalType); optional {
 			out = append(out, side{cond: x + " === undefined", taker: absent})
@@ -104,7 +105,7 @@ func (e *emitter) choiceConds(u *ir.Union, x string) []string {
 		lit, isLit := a.Type.(ir.LiteralType)
 		switch {
 		case boxed:
-			out[i] = x + ".kind === " + literal(ir.StringLiteral{Value: a.Name})
+			out[i] = x + ".kind === " + tslang.Literal(ir.StringLiteral{Value: a.Name})
 		case isLit:
 			out[i] = x + " === " + e.valueLiteral(lit.Literal)
 		default:

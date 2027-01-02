@@ -1,0 +1,25 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace sns {
+  @e2e.seed({ id: "u1" })
+  model UserRow {
+    @db.key @db.text id: string;
+  }
+
+  @db.table state users: list<UserRow>;
+
+  @prd.usecase.of(design.Actor.Author)
+  export fn resetDatabase();
+}
+
+namespace flows {
+  @prd.business.flow
+  @e2e.reset
+  export fn start() {
+    @prd.by(design.Actor.Author) sns.resetDatabase();
+  }
+}

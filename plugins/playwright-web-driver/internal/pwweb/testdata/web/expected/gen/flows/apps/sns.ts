@@ -2,7 +2,7 @@
 
 import * as $pw from "@playwright/test";
 import { defineApp } from "../define.js";
-import type * as $ops from "../ops.js";
+import type * as $sns from "../../sns/types.js";
 
 export type Target = string;
 
@@ -39,11 +39,11 @@ export const app = defineApp<Target, Connection>({
     async "sns.latestPost"() {
       throw new Error("未実装: sns.latestPost");
     },
-    async "sns.openItem"(connection, actor, step, ref: Parameters<$ops.SnsOps["openItem"]>[0]) {
+    async "sns.openItem"(connection, actor, step, ref: $sns.ItemRef) {
       $expectNone(step);
       await $goto(connection.page, $url("/item/" + encodeURIComponent(String(ref.id)), { tab: ref.tab }));
     },
-    async "sns.repost"(connection, actor, step, post: Parameters<$ops.SnsOps["repost"]>[0]) {
+    async "sns.repost"(connection, actor, step, post: $sns.PostItem) {
       $expectNone(step);
       await $goto(connection.page, "/");
       const $in = $els["sns.postCard"](connection.page).filter({ has: connection.page.getByTestId("body").filter({ hasText: $exact(post.body) }) });

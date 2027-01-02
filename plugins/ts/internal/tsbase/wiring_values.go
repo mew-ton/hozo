@@ -277,7 +277,7 @@ func (e *emitter) valueLiteral(l ir.Literal) string {
 		}
 		return "new $rt.Duration(" + strconv.FormatInt(x.Value, 10) + "n)"
 	}
-	return literal(l)
+	return tslang.Literal(l)
 }
 
 // jsNumber は、JavaScript の String(v) と同じ字。

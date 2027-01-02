@@ -30,13 +30,6 @@ func (g *generator) render(app e2eapp.App, steps []step, rest []*ir.Op) (string,
 		b.WriteString("import * as $rt from \"@hozo/runtime\";\n")
 	}
 	b.WriteString("import { defineApp } from \"../define.js\";\n")
-	typed := false
-	for _, s := range steps {
-		typed = typed || s.param != ""
-	}
-	if typed {
-		b.WriteString("import type * as $ops from \"../ops.js\";\n")
-	}
 	for _, m := range types {
 		home, err := tslang.HomeOf(g.view, m)
 		if err != nil {
@@ -59,8 +52,7 @@ func (g *generator) render(app e2eapp.App, steps []step, rest []*ir.Op) (string,
 		var w strings.Builder
 		params := []string{"connection", "actor", "step"}
 		if s.param != "" {
-			ns := namespaceOf(s.op)
-			params = append(params, s.param+": Parameters<$ops."+tslang.NamespaceIface(ns)+"["+jsString(s.op[len(ns)+1:])+"]>[0]")
+			params = append(params, s.param+": "+s.input)
 		}
 		w.WriteString("    async " + jsString(s.op) + "(" + strings.Join(params, ", ") + ") {\n")
 		w.WriteString("      $expectNone(step);\n")

@@ -45,7 +45,6 @@ const (
 // unsupportedEntries は、一歩を出さずに断る入口。
 var unsupportedEntries = []string{"ui.onInput", "ui.onChange", "browser.onBeforeLeave"}
 
-
 // Output は、出力 (U, N) の生成結果（Errors があれば Files は空）。
 type Output struct {
 	Files  []plugin.File
@@ -55,7 +54,7 @@ type Output struct {
 // step は、一歩の中身（PLAYWRIGHTWEB_REQ2）。式は、TypeScript の式。
 type step struct {
 	op      string
-	params  []string
+	params  []ir.OpParam
 	url     string // 移る先の URL の式。移らなければ空
 	inputs  []input
 	scope   string // 絞った入れ物 $in の Locator の式。絞らなければ空
@@ -79,6 +78,7 @@ type input struct {
 }
 
 type generator struct {
+	unit     *ir.View
 	p        *ir.Program
 	errs     []plugin.Diagnostic
 	seen     map[string]bool
@@ -106,7 +106,7 @@ func Emit(view *ir.View) (*Output, error) {
 		if !slices.Equal(app.Drivers, []string{e2eapp.WebDriver}) {
 			continue
 		}
-		g := &generator{p: &view.Program, locators: map[string]string{}, finders: map[string]string{}, withins: map[string]string{}, use: map[string]bool{}, expects: map[string][]expectAt{}}
+		g := &generator{unit: view, p: &view.Program, locators: map[string]string{}, finders: map[string]string{}, withins: map[string]string{}, use: map[string]bool{}, expects: map[string][]expectAt{}}
 		var steps []step
 		var rest []*ir.Op
 		for _, op := range g.usecases(view, ns) {
@@ -120,7 +120,11 @@ func Emit(view *ir.View) (*Output, error) {
 			}
 		}
 		out.Errors = append(out.Errors, g.errs...)
-		out.Files = append(out.Files, plugin.File{Path: view.Config.Dir + "/" + app.File(), Content: g.render(app, steps, rest)})
+		content, err := g.render(app, steps, rest)
+		if err != nil {
+			return nil, err
+		}
+		out.Files = append(out.Files, plugin.File{Path: view.Config.Dir + "/" + app.File(), Content: content})
 	}
 	if len(out.Errors) > 0 {
 		return &Output{Errors: out.Errors}, nil

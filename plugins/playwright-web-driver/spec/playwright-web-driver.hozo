@@ -52,10 +52,10 @@ namespace hozo.playwrightweb {
      * - 接続先 `Target` は、アプリの基底の URL（利用者が `use.apps` に書く）。接続は、アクターごとの新しい `BrowserContext` と、その `Page`。
      * - `usecases` のキーは、アプリの、N のフローが呼ぶ操作の op の FQN（辞書順）。入口のデコレータ `@ui.onClick`、`@ui.onSubmit`、`@ui.onLoad`、
      *   `@browser.onOpen` のどれかを持つ op は、一歩の中身（PLAYWRIGHTWEB_REQ2）。どれも持たない op は `throw new Error("未実装: <op の FQN>")`。
-     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、U の `ops.ts` の、op の名前空間の口の同じメソッドから
-     *   引く（`Parameters<$ops.SnsOps["repost"]>[0]`）。
+     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、その型の TypeScript の型（`plugins/ts/spec/types.hozo` の
+     *   TS_REQ6。`post: $sns.PostItem`）。
      * - 頭は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`import` は、`@playwright/test` を `$pw`、`defineApp` を
-     *   `../define.js` から、op の引数があれば `../ops.js` を `$ops`（`import type`）。
+     *   `../define.js` から、op の引数の型の名前空間の `types.ts` を FQN の辞書順（`import type`）。
      * - 要素の見つけ方 `$els`（PLAYWRIGHTWEB_REQ3）と、補う関数（`$goto`、`$url`、`$set`、`$submit`、`$param`、`$exact`、`$expect`、`$expectNone`）の
      *   うち使うものを、`app` の後ろに置く。
      *

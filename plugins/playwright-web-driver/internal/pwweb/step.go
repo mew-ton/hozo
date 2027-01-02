@@ -39,7 +39,7 @@ func (g *generator) step(op *ir.Op) (step, bool) {
 		return step{}, false
 	}
 	if param != nil {
-		s.params = []string{param.Name}
+		s.params = []ir.OpParam{*param}
 	}
 	if s.url, ok = g.url(op, entry, param, model); !ok {
 		return step{}, false

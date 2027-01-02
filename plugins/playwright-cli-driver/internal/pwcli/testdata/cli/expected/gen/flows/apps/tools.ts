@@ -3,7 +3,6 @@
 import * as $cp from "node:child_process";
 import * as $rt from "@hozo/runtime";
 import { defineApp } from "../define.js";
-import type * as $ops from "../ops.js";
 import * as $tools from "../../tools/types.js";
 
 export type Target = readonly string[];
@@ -20,7 +19,7 @@ export const app = defineApp<Target, Connection>({
   },
   async close() {},
   usecases: {
-    async "tools.echo"(connection, actor, step, input: Parameters<$ops.ToolsOps["echo"]>[0]) {
+    async "tools.echo"(connection, actor, step, input: $tools.EchoInput) {
       $expectNone(step);
       const $out = await $run(connection.program, ["echo", ...$flag("title", input.title), ...$flag("dry-run", input.dryRun), ...$flag("count", input.count), ...$flag("ratio", input.ratio), ...$flag("level", input.level), ...$flag("mode", input.mode), "--", ...$arg(input.first), ...$arg(input.rest)], { "TOOLS_TOKEN": $env(input.token) });
       return $rt.json.parse($tools.Echo, $out);

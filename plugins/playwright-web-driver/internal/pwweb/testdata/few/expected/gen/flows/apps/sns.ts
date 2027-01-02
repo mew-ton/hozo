@@ -2,7 +2,7 @@
 
 import * as $pw from "@playwright/test";
 import { defineApp } from "../define.js";
-import type * as $ops from "../ops.js";
+import type * as $sns from "../../sns/types.js";
 
 export type Target = string;
 
@@ -22,7 +22,7 @@ export const app = defineApp<Target, Connection>({
     await connection.context.close();
   },
   usecases: {
-    async "sns.act"(connection, actor, step, item: Parameters<$ops.SnsOps["act"]>[0]) {
+    async "sns.act"(connection, actor, step, item: $sns.Item) {
       $expectNone(step);
       const $in = $els["sns.card"](connection.page).filter({ has: connection.page.getByTestId("header").getByTestId("title").filter({ hasText: $exact(item.title) }) });
       await $in.getByTestId("header").getByRole("button").click();

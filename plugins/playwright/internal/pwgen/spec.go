@@ -14,7 +14,6 @@ import (
 // uses は、フローと、@e2e.before でたどった先のフローの、受け取るフィクスチャ（PLAYWRIGHT_REQ4）。
 func (g *generator) uses(pl *plan, befores map[string][]string, flow string) []string {
 	actors := map[string]bool{}
-	reset := false
 	var walk func(f string, seen map[string]bool)
 	walk = func(f string, seen map[string]bool) {
 		if seen[f] {
@@ -25,7 +24,6 @@ func (g *generator) uses(pl *plan, befores map[string][]string, flow string) []s
 			if fs.flow.Name != f {
 				continue
 			}
-			reset = reset || (len(g.seeds) > 0 && has(fs.flow.Decorators, e2eReset))
 			for _, s := range fs.steps {
 				actors[s.actor] = true
 			}
@@ -40,9 +38,6 @@ func (g *generator) uses(pl *plan, befores map[string][]string, flow string) []s
 		if actors[a] {
 			out = append(out, fixture(a))
 		}
-	}
-	if reset {
-		out = append(out, "resetDatabase")
 	}
 	return out
 }
@@ -69,6 +64,19 @@ func (g *generator) specFile(pl *plan, befores map[string][]string) (string, []p
 	slices.Sort(names)
 	if len(names) > 0 {
 		fmt.Fprintf(&b, "import { %s } from \"./usecases.js\";\n", strings.Join(names, ", "))
+	}
+	if len(g.seeds) > 0 {
+		b.WriteString("import { resetDatabase } from \"./database.js\";\n")
+	}
+	for _, c := range expected(pl) {
+		cls, _ := ir.As[ir.Classify](g.p.Lookup(c))
+		fmt.Fprintf(&b, "\nconst %s = {\n", last(c))
+		if cls != nil {
+			for _, k := range cls.Cases {
+				fmt.Fprintf(&b, "  %s: %s,\n", k.Name, tslang.String(c+"."+k.Name))
+			}
+		}
+		b.WriteString("} as const;\n")
 	}
 	if len(g.seeds) > 0 {
 		b.WriteString("\ntest.describe.configure({ mode: \"default\" });\n")
@@ -118,12 +126,26 @@ func (g *generator) flowBody(b *bytes.Buffer, pl *plan, befores map[string][]str
 		if len(s.expect) > 0 {
 			quoted := make([]string, len(s.expect))
 			for i, e := range s.expect {
-				quoted[i] = tslang.String(e)
+				quoted[i] = last(namespaceOf(e)) + "." + last(e)
 			}
 			fmt.Fprintf(b, ", { expect: [%s] }", strings.Join(quoted, ", "))
 		}
 		b.WriteString(");\n")
 	}
+}
+
+// expected は、フローが @e2e.expect で名指す分類の FQN（辞書順）。テストのファイルが、分類ごとに定数を持つ（PLAYWRIGHT_REQ4）。
+func expected(pl *plan) []string {
+	var out []string
+	for _, fs := range pl.flows {
+		for _, s := range fs.steps {
+			for _, e := range s.expect {
+				out = append(out, namespaceOf(e))
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // tsRecord は、@e2e.with のレコードを、TypeScript のオブジェクトのリテラルにする（項目の名前は、識別子なら、そのまま）。

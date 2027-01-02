@@ -1,0 +1,19 @@
+[hozo]
+vocabularies = ["design", "db"]
+
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ21（database.ts を出すとき、ユースケースの名前 resetDatabase が、database.ts の
+# resetDatabase と当たる）
+[[emit]]
+namespace   = "design"
+transpilers = ["ts"]
+out         = "gen/design"
+
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts", "ts-sqlite"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright"]
+out         = "gen/flows"

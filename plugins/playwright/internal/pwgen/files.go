@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 	"github.com/mew-ton/hozo/plugins/playwright/e2eapp"
@@ -30,10 +31,14 @@ func (g *generator) render(pl *plan, befores map[string][]string, apps []e2eapp.
 	if err != nil {
 		return nil, nil, err
 	}
+	usecases, err := g.usecasesFile(pl, apps)
+	if err != nil {
+		return nil, nil, err
+	}
 	files := []plugin.File{
 		{Path: path.Join(dir, "define.ts"), Content: header() + defineBody},
 		{Path: path.Join(dir, "actors.ts"), Content: actors},
-		{Path: path.Join(dir, "usecases.ts"), Content: g.usecasesFile(pl, apps)},
+		{Path: path.Join(dir, "usecases.ts"), Content: usecases},
 	}
 	spec := last(g.view.Viewer) + ".spec.ts"
 	content, tests := g.specFile(pl, befores)
@@ -91,9 +96,9 @@ func (g *generator) actorsFile(pl *plan, apps []e2eapp.App) (string, error) {
 		b.WriteString("import * as $rt from \"@hozo/runtime\";\n")
 	}
 	if len(g.seeds) > 0 {
-		b.WriteString("import { type Databases, resetDatabase } from \"./database.js\";\n")
+		b.WriteString("import type { Databases } from \"./database.js\";\n")
 	}
-	b.WriteString("import { type Actor, useActor } from \"./define.js\";\n")
+	b.WriteString("import { type Actor, defineActor } from \"./define.js\";\n")
 	for _, m := range models {
 		home, err := tslang.HomeOf(g.view, m)
 		if err != nil {
@@ -118,7 +123,6 @@ func (g *generator) actorsFile(pl *plan, apps []e2eapp.App) (string, error) {
 	}
 	options := "{ apps: Partial<Apps> }"
 	if len(g.seeds) > 0 {
-		b.WriteString("  resetDatabase: () => Promise<void>;\n")
 		options = "{ apps: Partial<Apps>; databases: Partial<Databases> }"
 	}
 	fmt.Fprintf(&b, "}\n\nexport const test = $pw.test.extend<Fixtures, %s>({\n  apps: [{}, { option: true, scope: \"worker\" }],\n", options)
@@ -138,35 +142,41 @@ func (g *generator) actorsFile(pl *plan, apps []e2eapp.App) (string, error) {
 		for _, app := range actorApps(pl, apps, a) {
 			used = append(used, app.Alias()+".app")
 		}
-		fmt.Fprintf(&b, "  %s: async ({ browser, apps }, use) => {\n    await useActor(browser, %s, %s, %s, [%s], apps, use);\n  },\n",
+		fmt.Fprintf(&b, "  %s: async ({ browser, apps }, use) => {\n    await defineActor(browser, %s, %s, %s, [%s], apps, use);\n  },\n",
 			fixture(a), tslang.String(a), params, codec, strings.Join(used, ", "))
-	}
-	if len(g.seeds) > 0 {
-		b.WriteString("  resetDatabase: async ({ databases }, use) => {\n    await use(async () => {\n      resetDatabase(databases);\n    });\n  },\n")
 	}
 	b.WriteString("});\n")
 	return b.String(), nil
 }
 
-func (g *generator) usecasesFile(pl *plan, apps []e2eapp.App) string {
-	var b bytes.Buffer
-	b.WriteString(header())
-	b.WriteString("import { defineUsecase, type Usecase } from \"./define.js\";\nimport type * as $ops from \"./ops.js\";\n")
-	for _, a := range apps {
-		fmt.Fprintf(&b, "import * as %s from %s;\n", a.Alias(), tslang.String("./apps/"+a.Name+".js"))
+func (g *generator) usecasesFile(pl *plan, apps []e2eapp.App) (string, error) {
+	target, _, err := tslang.TargetOf(g.view.Config)
+	if err != nil {
+		return "", err
+	}
+	refs := tslang.NewRefs(g.view, g.view.Config.Dir)
+	typeOf := func(t ir.Type, result bool, at string) string {
+		s, ok := refs.Type(t, target)
+		if result {
+			s, ok = refs.Result(t, target)
+		}
+		if !ok {
+			g.errorf(codeInternal, at, "まだ実装していない: 型 %s（%s）", ir.Text(t), at)
+		}
+		return s
 	}
 	names := make([]string, 0, len(pl.usecases))
 	for n := range pl.usecases {
 		names = append(names, n)
 	}
 	slices.Sort(names)
+	var body bytes.Buffer
 	for _, n := range names {
 		op := pl.usecases[n]
-		method := "$ops." + tslang.NamespaceIface(namespaceOf(n)) + "[" + tslang.String(last(n)) + "]"
 		var params, args []string
-		for i, p := range op.Params {
+		for _, p := range op.Params {
 			name := tslang.ParamName(p.Name)
-			params = append(params, fmt.Sprintf("%s: Parameters<%s>[%d]", name, method, i))
+			params = append(params, name+": "+typeOf(p.Type, false, n))
 			args = append(args, name)
 		}
 		params = append(params, "$with?: Readonly<Record<string, unknown>>")
@@ -176,10 +186,26 @@ func (g *generator) usecasesFile(pl *plan, apps []e2eapp.App) string {
 				union = append(union, tslang.String(a))
 			}
 		}
-		fmt.Fprintf(&b, "\nexport function %s(%s): Usecase<%s, Awaited<ReturnType<%s>>> {\n  return defineUsecase(%s.app, %s, [%s], $with);\n}\n",
-			last(n), strings.Join(params, ", "), strings.Join(union, " | "), method, appOf(apps, n).Alias(), tslang.String(n), strings.Join(args, ", "))
+		fmt.Fprintf(&body, "\nexport function %s(%s): Usecase<%s, %s> {\n  return defineUsecase(%s.app, %s, [%s], $with);\n}\n",
+			last(n), strings.Join(params, ", "), strings.Join(union, " | "), typeOf(op.Returns, true, n), appOf(apps, n).Alias(), tslang.String(n), strings.Join(args, ", "))
 	}
-	return b.String()
+	if refs.Err != nil {
+		return "", refs.Err
+	}
+	var b bytes.Buffer
+	b.WriteString(header())
+	if refs.Runtime() {
+		b.WriteString("import type * as $rt from \"@hozo/runtime\";\n")
+	}
+	b.WriteString("import { defineUsecase, type Usecase } from \"./define.js\";\n")
+	for _, a := range apps {
+		fmt.Fprintf(&b, "import * as %s from %s;\n", a.Alias(), tslang.String("./apps/"+a.Name+".js"))
+	}
+	for _, l := range refs.Imports(true) {
+		b.WriteString(l + "\n")
+	}
+	b.Write(body.Bytes())
+	return b.String(), nil
 }
 
 // placeholderApp は、どの入口も持たないアプリ（PLAYWRIGHT_REQ20）。

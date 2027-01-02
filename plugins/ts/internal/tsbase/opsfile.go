@@ -39,13 +39,12 @@ func (m method) head() string {
 }
 
 func (e *emitter) result(t ir.Type, at string) string {
-	switch t.(type) {
-	case nil:
-		return "void"
-	case ir.NeverType:
+	s, ok := tslang.Result(t, e.target, func(fqn string) string { return e.ref(fqn, at) })
+	if !ok {
+		e.errorf(codeInternal, at, "まだ実装していない: 型 %s（%s）", ir.Text(t), at)
 		return "never"
 	}
-	return e.tsType(t, at)
+	return s
 }
 
 // fnMethod は、op、read、効果の宣言の形のメソッド。

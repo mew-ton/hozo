@@ -34,6 +34,13 @@ func (g *generator) step(op *ir.Op) (step, bool) {
 			return step{}, false
 		}
 		s.param = tslang.ParamName(p.Name)
+		if r, isRef := p.Type.(ir.RefType); isRef {
+			ns := namespaceOf(r.Target)
+			s.paramType, s.paramNS = tslang.Alias(ns)+"."+tslang.DeclName(r.Target, ns), ns
+		} else {
+			g.errorf(op.Name, "まだ実装していない: op %s の、名前でない型の引数 %s", op.Name, p.Name)
+			ok = false
+		}
 		g.inputs(&s, p)
 	}
 	return s, ok

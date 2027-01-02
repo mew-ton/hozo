@@ -3,10 +3,15 @@
 import { test } from "./actors.js";
 import { audit, changePassword, latestItem, latestPost, openItem, repost, signIn, viewTimeline } from "./usecases.js";
 
+const Feed = {
+  Empty: "sns.Feed.Empty",
+  HasPosts: "sns.Feed.HasPosts",
+} as const;
+
 test("flows.changePasswordAndView", async ({ author, reader }) => {
   await author.does(signIn());
   await author.does(changePassword({ newPassword: "special-pass" }));
-  await reader.does(viewTimeline(), { expect: ["sns.Feed.HasPosts"] });
+  await reader.does(viewTimeline(), { expect: [Feed.HasPosts] });
   await author.does(audit());
   const post = await author.does(latestPost());
   await reader.does(repost(post));
