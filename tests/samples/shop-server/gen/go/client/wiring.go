@@ -57,7 +57,11 @@ func (o *ops) TryOrder(ctx context.Context, token pkgtype.Token, lines []pkgtype
 			placing = lines
 		} else {
 			// Empty
-			return NewOrderRejected(nil)
+			defaultNotice, err := o.ambient.ClientDefaultNotice(ctx)
+			if err != nil {
+				return err
+			}
+			return NewOrderRejected(defaultNotice, nil)
 		}
 		v0, err := o.Order(ctx, token, placing)
 		if err != nil {
@@ -90,7 +94,11 @@ func (o *ops) TryOrder(ctx context.Context, token pkgtype.Token, lines []pkgtype
 			}
 			outcome = Notice{Level: v1, Message: v2}
 		case pkgtype.Unauthorized: // Expired
-			return nil, NewSignInAgain()
+			defaultNotice_, err := o.ambient.ClientDefaultNotice(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return nil, NewSignInAgain(defaultNotice_)
 		default: // Other
 			return nil, caught
 		}

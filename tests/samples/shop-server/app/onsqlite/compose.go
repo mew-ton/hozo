@@ -38,6 +38,14 @@ func NewFlows(ctx context.Context, db *sql.DB, leaves server.Leaves, mailer serv
 	}
 	s := store.New(store.NewUsersTable(db), store.NewSessionsTable(db), store.NewOrdersTable(db), store.NewNotificationsTable(db),
 		store.NewDbSeams(db))
-	c := client.New(server.New(leaves, mailer, s, server.NewRateSeams(limiter)))
+	c := client.New(server.New(leaves, mailer, s, server.NewRateSeams(limiter)), notices{})
 	return flows.New(c), c, s, nil
+}
+
+// notices は、client の ambient の値。
+type notices struct{}
+
+// ClientDefaultNotice は、画面に出す、失敗の知らせの、既定の文言。
+func (notices) ClientDefaultNotice(context.Context) (string, error) {
+	return "うまくいきませんでした。もう一度お試しください。", nil
 }

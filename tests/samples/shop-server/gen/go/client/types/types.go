@@ -45,17 +45,17 @@ func (OrderRejected) HozoException() string { return "client.OrderRejected" }
 var _ runtime.Exception = OrderRejected{}
 
 // NewOrderRejected は、例外 client.OrderRejected を作る。
-func NewOrderRejected(message *string) OrderRejected {
-	v, _ := newOrderRejected(message)
+func NewOrderRejected(defaultNotice string, message *string) OrderRejected {
+	v, _ := newOrderRejected(defaultNotice, message)
 	return OrderRejected(v)
 }
 
-func newOrderRejected(message *string) (Notice, error) {
+func newOrderRejected(defaultNotice string, message *string) (Notice, error) {
 	var v0 string
 	if message != nil {
 		v0 = *message
 	} else {
-		v0 = DefaultNotice
+		v0 = defaultNotice
 	}
 	return Notice{Level: LevelError{}, Message: v0}, nil
 }
@@ -69,13 +69,13 @@ func (SignInAgain) HozoException() string { return "client.SignInAgain" }
 var _ runtime.Exception = SignInAgain{}
 
 // NewSignInAgain は、例外 client.SignInAgain を作る。
-func NewSignInAgain() SignInAgain {
-	v, _ := newSignInAgain()
+func NewSignInAgain(defaultNotice string) SignInAgain {
+	v, _ := newSignInAgain(defaultNotice)
 	return SignInAgain(v)
 }
 
-func newSignInAgain() (Notice, error) {
-	return Notice{Level: LevelWarning{}, Message: DefaultNotice}, nil
+func newSignInAgain(defaultNotice string) (Notice, error) {
+	return Notice{Level: LevelWarning{}, Message: defaultNotice}, nil
 }
 
 // 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。

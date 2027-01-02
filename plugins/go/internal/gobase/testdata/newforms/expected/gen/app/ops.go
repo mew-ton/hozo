@@ -58,15 +58,26 @@ type Leaves interface {
 	Count(ctx context.Context, n int64) error
 }
 
-// New はこの名前空間の Ops を組み立てる。引数の並びは、leaves。
+// Ambient は、配線が読む ambient の値。実装は New の引数 ambient に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type Ambient interface {
+	// AppBounds は ambient app.bounds の値。
+	AppBounds(ctx context.Context) (Limits, error)
+
+	// AppFallback は ambient app.fallback の値。
+	AppFallback(ctx context.Context) (string, error)
+}
+
+// New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、ambient。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves) Ops {
-	return &ops{leaves: leaves}
+func New(leaves Leaves, ambient Ambient) Ops {
+	return &ops{leaves: leaves, ambient: ambient}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
 type ops struct {
-	leaves Leaves
+	leaves  Leaves
+	ambient Ambient
 }
 
 func (o *ops) Send(ctx context.Context, note *string) (int64, error) {

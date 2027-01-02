@@ -101,10 +101,8 @@ namespace c.seams {
   }
 }
 
-// 公開の名前どうし: ambient の名前（人が ambient.go に書く名前）と、型の名前。形と本体を持つ例外の作る関数と、型の名前（決定 GO_ADR20）
+// 公開の名前どうし: 形と本体を持つ例外の作る関数と、型の名前（決定 GO_ADR20）
 namespace c.given {
-  model Limits { max: int; }
-  ambient limits: Limits;
   model Body { note: string; }
   model NewGone { note: string; }
   exception Gone: Body { return { note: "gone" }; }
@@ -125,4 +123,16 @@ namespace c.ports {
 }
 namespace c.portsdep {
   export fn priceOf(): int;
+}
+
+// 一つの口の中のメソッドどうし: Ambient の中の、ambient c.amb.bC と c.ambB.c（どちらも CAmbBC）
+namespace c.amb {
+  ambient bC: int;
+  fn use(a: int, b: int): int;
+  export fn sum(): int {
+    return use(bC, c.ambB.c);
+  }
+}
+namespace c.ambB {
+  export ambient c: int;
 }

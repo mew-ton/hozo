@@ -129,6 +129,11 @@ func TestFakesThrow(t *testing.T) {
 	})
 }
 
+// notices は、client の ambient の値。
+type notices struct{}
+
+func (notices) ClientDefaultNotice(context.Context) (string, error) { return "notice", nil }
+
 // TestFakesFlow は、にせものの上の、フロー: flowstest.NewOps が、flows と client の配線（本物）を、重ねる。client が呼ぶ server の op は、
 // 相手の入口で、流れの端（plugins/go/spec/go.hozo の Requirement.GO_REQ13 の「別の名前空間」）: にせものが、言った値を返し、server の中は、
 // 通らない。ログインして、注文し、一覧を見るまでが、サーバーなしで通る。
@@ -139,7 +144,7 @@ func TestFakesFlow(t *testing.T) {
 	s.PlaceOrder.Returns(pkgtype.Order{Id: "order-1", UserId: "u1"})
 	s.GetOrders.Returns([]pkgtype.Order{{Id: "order-1", UserId: "u1"}})
 
-	got, err := flowstest.NewOps(f).SignInAndOrder(context.Background(), "alice@example.com", "password123",
+	got, err := flowstest.NewOps(f, notices{}).SignInAndOrder(context.Background(), "alice@example.com", "password123",
 		[]pkgtype.OrderLine{{Item: "apple", Quantity: 2}})
 	if err != nil {
 		t.Fatalf("signInAndOrder: %v", err)
@@ -166,7 +171,7 @@ func TestFakesFlowThrow(t *testing.T) {
 	s.Login.Returns(server.LoginOk{Token: "token-1"})
 	s.PlaceOrder.Throws(pkghttp.NetworkError{})
 
-	_, err := flowstest.NewOps(f).SignInAndOrder(context.Background(), "alice@example.com", "password123",
+	_, err := flowstest.NewOps(f, notices{}).SignInAndOrder(context.Background(), "alice@example.com", "password123",
 		[]pkgtype.OrderLine{{Item: "apple", Quantity: 2}})
 	var want pkghttp.NetworkError
 	if !errors.As(err, &want) {

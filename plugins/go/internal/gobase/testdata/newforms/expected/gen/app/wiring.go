@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 
-	"example.com/app/gen/app/types"
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
@@ -21,7 +20,11 @@ func (o *ops) Lists(ctx context.Context, a string, b *string) error {
 	if b != nil {
 		v0 = *b
 	} else {
-		v0 = types.Fallback
+		fallback, err := o.ambient.AppFallback(ctx)
+		if err != nil {
+			return err
+		}
+		v0 = fallback
 	}
 	if err := o.Keep(ctx, PetNote{Value: a}, []string{a, v0}); err != nil {
 		return err
@@ -31,7 +34,11 @@ func (o *ops) Lists(ctx context.Context, a string, b *string) error {
 			return err
 		}
 	}
-	if err := o.Count(ctx, types.Bounds.Max); err != nil {
+	bounds, err := o.ambient.AppBounds(ctx)
+	if err != nil {
+		return err
+	}
+	if err := o.Count(ctx, bounds.Max); err != nil {
 		return err
 	}
 	if _, err := o.Send(ctx, b); err != nil {
@@ -111,10 +118,18 @@ func (o *ops) Fail(ctx context.Context, note *string) (int64, error) {
 	// match (note by nullable)
 	if note != nil {
 		// Some: note は string
-		return 0, NewBroken(ptr(*note))
+		fallback, err := o.ambient.AppFallback(ctx)
+		if err != nil {
+			return 0, err
+		}
+		return 0, NewBroken(fallback, ptr(*note))
 	}
 	// None
-	return 0, NewGone()
+	fallback_, err := o.ambient.AppFallback(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return 0, NewGone(fallback_)
 }
 
 func ptr[T any](v T) *T { return &v }

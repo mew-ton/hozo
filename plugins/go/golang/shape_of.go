@@ -254,6 +254,10 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	for i := range s.Deps {
 		s.Deps[i].Param = param(s.Deps[i].Param, s.Deps[i].TypeName)
 	}
+	s.Ambient = ambientReads(p, bodies)
+	if len(s.Ambient) > 0 {
+		param("ambient", "Ambient")
+	}
 	if len(s.Seams) > 0 {
 		param("seams", "Seams")
 	}

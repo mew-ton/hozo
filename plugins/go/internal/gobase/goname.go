@@ -45,7 +45,7 @@ func (e *emitter) checkGoNames() {
 			if x.Variant == ir.UnionArms {
 				declName(d)
 			}
-		case ir.Scalar, ir.Ambient, ir.State:
+		case ir.Scalar, ir.State:
 			declName(d)
 		case ir.Exception:
 			declName(d)

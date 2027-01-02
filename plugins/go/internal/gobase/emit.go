@@ -124,9 +124,9 @@ type emitter struct {
 }
 
 type fieldNames struct {
-	leaves, seams string
-	classify      map[string]string // 分類の FQN → 引数の名前
-	deps          map[string]string // 別の名前空間の FQN → 引数の名前
+	leaves, ambient, seams string
+	classify               map[string]string // 分類の FQN → 引数の名前
+	deps                   map[string]string // 別の名前空間の FQN → 引数の名前
 }
 
 func (e *emitter) errorf(code, at, format string, args ...any) {
@@ -198,6 +198,9 @@ func (e *emitter) prepare() {
 	}
 	for _, d := range e.shape.Deps {
 		e.fields.deps[d.Namespace] = next()
+	}
+	if len(e.shape.Ambient) > 0 {
+		e.fields.ambient = next()
 	}
 	if len(e.shape.Seams) > 0 {
 		e.fields.seams = next()

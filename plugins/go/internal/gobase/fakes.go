@@ -246,7 +246,7 @@ func (e *emitter) genTestFakes() *fileGen {
 	}
 	realName := map[string]string{} // TestKit の名前 → このファイルでの名前
 	params := []string{"f *Fakes"}
-	var names []string
+	var names, ambients []string
 	for _, r := range k.Reals {
 		name := r.Name
 		for taken[name] {
@@ -254,12 +254,19 @@ func (e *emitter) genTestFakes() *fileGen {
 		}
 		taken[name] = true
 		realName[r.Name] = name
-		names = append(names, name)
+		if r.Kind == golang.KitAmbient {
+			ambients = append(ambients, name)
+		} else {
+			names = append(names, name)
+		}
 		// Qualifier は import を追加するため、実際に使う名前空間に対してのみ呼ぶ
 		var typ string
-		if r.Kind == golang.KitClassify {
+		switch r.Kind {
+		case golang.KitClassify:
 			typ = f.im.Qualifier(e.declNS[r.Classify]) + e.typeName(r.Classify) + "Cases"
-		} else {
+		case golang.KitAmbient:
+			typ = f.im.Qualifier(r.Namespace) + "Ambient"
+		default:
 			typ = f.im.Qualifier(r.Namespace) + "Leaves"
 		}
 		params = append(params, name+" "+typ)
@@ -268,6 +275,9 @@ func (e *emitter) genTestFakes() *fileGen {
 	if len(names) > 0 {
 		text += "\n人が書いたもの（" + joinJa(names) + "）は、引数で受け取り、にせものが包む。"
 	}
+	if len(ambients) > 0 {
+		text += "\nambient の値（" + joinJa(ambients) + "）は、引数で受け取り、そのまま渡す。"
+	}
 	f.print(comment(text))
 	var args []string
 	own := 0 // k.Reals のうち、この出力のもの（葉、分類の述語）を、順に使う
@@ -275,6 +285,9 @@ func (e *emitter) genTestFakes() *fileGen {
 		switch p.Kind {
 		case golang.KitLeaves, golang.KitClassify:
 			args = append(args, lowerFirst(p.Fake)+"{&f."+p.Field+", "+realName[k.Reals[own].Name]+"}")
+			own++
+		case golang.KitAmbient:
+			args = append(args, realName[k.Reals[own].Name])
 			own++
 		case golang.KitUnit:
 			if !p.Unit.HasFakes() {

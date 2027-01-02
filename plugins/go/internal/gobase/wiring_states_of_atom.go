@@ -234,6 +234,11 @@ func (b *bodyGen) throwValue(t *ir.ThrowBody) string {
 		return "nil"
 	}
 	var fields, args []string
+	if x.Shape != nil && x.Body != nil {
+		for _, a := range golang.ExceptionAmbients(b.e.p, x) {
+			args = append(args, b.ambient(&ir.AmbientAtom{Ambient: a.FQN}, a.Type))
+		}
+	}
 	for _, p := range x.Params {
 		value := "nil"
 		for i := range t.Args {

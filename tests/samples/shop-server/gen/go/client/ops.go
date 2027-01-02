@@ -77,13 +77,21 @@ type ServerOps interface {
 	PlaceOrder(ctx context.Context, in server.PlaceOrderInput) (pkgtype.Order, error)
 }
 
-// New はこの名前空間の Ops を組み立てる。引数の並びは、別の名前空間（名前の辞書順）。
+// Ambient は、配線が読む ambient の値。実装は New の引数 ambient に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type Ambient interface {
+	// ClientDefaultNotice は ambient client.defaultNotice の値。
+	ClientDefaultNotice(ctx context.Context) (string, error)
+}
+
+// New はこの名前空間の Ops を組み立てる。引数の並びは、別の名前空間（名前の辞書順）、ambient。
 // 引数が nil かどうかは確かめない。
-func New(server ServerOps) Ops {
-	return &ops{server: server}
+func New(server ServerOps, ambient Ambient) Ops {
+	return &ops{server: server, ambient: ambient}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
 type ops struct {
-	server ServerOps
+	server  ServerOps
+	ambient Ambient
 }
