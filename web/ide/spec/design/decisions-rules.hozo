@@ -113,13 +113,13 @@ namespace hozo.ide.core.projection {
   /** AI 提案レビューをキャンセル・終了するときの確認要否判定入力 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export model ProposalCancelInput {
-    /** 現在のセッション内に未送信のピン留めコメントが 1 件以上残っているか */
+    /** 現在のセッション内に人が書いた未送信コメント（`authorRole == Designer`）が 1 件以上残っているか（AI の初期コメントのみは対象外） */
     hasSessionComments: boolean;
   }
 
   /**
    * AI 提案レビューのキャンセル時確認ルール（DMN 決定表）。
-   * ピン留めコメントはセッション限定の反論用であり、コメントが残っている状態でキャンセルした場合は無効破棄の確認ダイアログを出す。
+   * 人が書いた未送信コメントが残っている状態でキャンセルした場合のみ無効破棄の確認ダイアログを出す（AI が起案時に添えた初期コメントのみなら確認なしで即終了）。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export classify ProposalCancelRule of ProposalCancelInput {

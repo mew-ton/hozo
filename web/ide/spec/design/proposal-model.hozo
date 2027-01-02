@@ -139,25 +139,24 @@ namespace hozo.ide.core.proposal {
     Conflicted: "conflicted";
   }
 
-  /**
-   * AI が提案内の特定要素（または提案全体）へ添える読み取り専用の補足メモ（設計根拠・業務理由・前提等）。
-   * 座標は持たず `target`（`ElementRef?`）へ紐づけ、IDE 側が対象要素の近くに決定的に配置する。人の反論用 `ProposalComment` とは明確に分離し、承諾・却下・キャンセル時に消去される（Git 共有しない）。
-   */
+  /** 提案コメントの書き手種別（`Assistant`＝AI が起案時に添える読み取り専用の初期補足、`Designer`＝人が編集・返信・削除するレビューコメント） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
-  export model ProposalAnnotation {
-    target: hozo.ide.core.types.ElementRef?;
-    title: string?;
-    body: string;
+  export union ProposalCommentAuthor {
+    Assistant: "assistant";
+    Designer: "designer";
   }
 
   /**
-   * 人が提案に対して残すレビュー・反論コメント 1 件。
-   * `target` が `none` なら提案全体へのコメント、指定されていれば特定ノード（`ElementRef`）へのピン留めコメントとして表示する。
+   * 提案に対するコメント 1 件（AI の初期補足コメントと人の反論・返信コメントを同一スレッドモデルへ統合）。
+   * 座標は持たず、`target`（`ElementRef?`）指定時は対象要素へピン留め表示、`none` なら提案全体へのコメントとして扱う。
+   * `authorRole == Assistant` は起案時の読み取り専用コメント、`Designer` は人が編集・削除可能で既存コメントへの返信（`replyTo`）もできる。いずれもセッション限りの揮発要素（Git 共有しない）。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export model ProposalComment {
     id: hozo.ide.core.types.CommentId;
     target: hozo.ide.core.types.ElementRef?;
+    replyTo: hozo.ide.core.types.CommentId?;
+    authorRole: ProposalCommentAuthor;
     author: string;
     body: string;
     createdAt: datetime;
@@ -165,7 +164,7 @@ namespace hozo.ide.core.proposal {
 
   /**
    * AI の提案 1 件（`.hozo/local/proposals/<id>.json`、1 提案 1 ファイル・ローカル専用）。
-   * 複数択は持たず、単一の変更セット（`ops`）・AI の要素単位補足メモ（`annotations`）・人のレビューコメント（`comments`）・修正依頼（`revisionRequest`、決定 WEBIDE_ADR29）・最終返答コメント（`decisionComment`）で反復レビューする。
+   * 複数択は持たず、単一の変更セット（`ops`）とコメントスレッド（`comments`：AI の初期補足＋人の返信／新規反論）・修正依頼（`revisionRequest`、決定 WEBIDE_ADR29）・最終返答コメント（`decisionComment`）で反復レビューする。
    * 座標（`x`, `y`）は一切持たず、任意の表示先ボードヒント（`hintBoardId`）のみを保持する（決定 WEBIDE_ADR26・WEBIDE_ADR30）。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
@@ -173,8 +172,6 @@ namespace hozo.ide.core.proposal {
     id: hozo.ide.core.types.ProposalId;
     summary: string;
     rationale: string;
-    /** AI が提案内の特定要素（または全体）へ添える読み取り専用の補足メモ群（座標は持たない） */
-    annotations: ProposalAnnotation[];
     sourceMethod: hozo.ide.core.types.MethodKind?;
     /** 独立した新規追加をどのボードへ仮配置するかのヒント（座標は含めない） */
     hintBoardId: hozo.ide.core.types.BoardId?;

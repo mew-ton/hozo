@@ -39,18 +39,11 @@ namespace hozo.ide.components.layout {
   export ambient TranspileStatusButton: ui.Semantic;
 
   /**
-   * AI 提案レビュー中（`previewDiff` あり）にのみ出現し、キャンバス上の任意位置または特定の設計要素へピン留めする Figma 式コメントマーカー。
-   * 人が AI の提案へ反論・指摘を残すためのセッション内揮発要素であり、Git 共有は行わない（AI 発の読み取り専用補足ノート `ProposalAnnotationNote` と視覚的に明確に分離する）。
+   * AI 提案レビュー中（`previewDiff` あり）にのみ出現し、特定の設計要素へピン留めする統一コメントマーカー／スレッドカード（`ProposalComment`）。
+   * AI が起案時に添える読み取り専用の初期補足コメントと、人がスレッドへ返信または新規ピン留めする反論・指摘コメントを 1 つの UI へ統合し、セッション限りの揮発要素として扱う（Git 共有しない）。
    */
   @ui.component
   export ambient CommentPin: ui.Semantic;
-
-  /**
-   * AI 提案レビュー中（`previewDiff` あり）にのみ出現し、AI が提案内の特定要素（または全体）へ添えた設計根拠・業務理由・前提を表示する読み取り専用の補足ノート（`ProposalAnnotation`）。
-   * 藍紫破線枠＋`SketchIcon` で人の反論ピン（`CommentPin`）と明確に区別し、座標は持たず対象要素の近くへ決定的に配置され、承諾・却下・キャンセル時に消去される（Git 共有しない）。
-   */
-  @ui.component
-  export ambient ProposalAnnotationNote: ui.Semantic;
 
   // ---- Molecules（シェル外枠・メニュー・オーバーレイ） ----
 
