@@ -1,8 +1,8 @@
 // アドオン playwright-cli-driver 自身の要求。名前空間 hozo.playwrightcli。**オーナーは、このファイル**: playwright-cli-driver が、
 // 操作の op のコマンドラインの語彙（cli）から何を出すかは、ここのケースの説明が言う。
 //
-// フローの単位に、`playwright` と並べる（`transpilers = ["ts", "playwright", "playwright-cli-driver"]`）。playwright の一歩の口（Usecases）の
-// 中身のうち、コマンドを走らせて書けるものを出す（決定 DESIGN_ADR36 の媒体別のドライバ）。出さない一歩は、人が書く。
+// フローの単位に、`playwright` と並べる（`transpilers = ["ts", "playwright", "playwright-cli-driver"]`）。コマンドの入口を持つアプリ
+// （`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ20）の、接続と一歩の中身を出す（決定 DESIGN_ADR36 の媒体別のドライバ）。
 
 /**
  * playwright-cli-driver が、出したコードについて、満たし続けること。
@@ -16,39 +16,48 @@ namespace hozo.playwrightcli {
     /**
      * 出すもの。
      *
-     * `<Dir(U, N)>/playwright-cli-driver.ts` を一つ。中身は、走らせるプログラムを受けて一歩の中身を返す関数 `cliUsecases`。人は、
-     * プログラムを渡し、自分の一歩と合わせる:
+     * PLAYWRIGHT_REQ20 でこのドライバが出すアプリごとに、`<Dir(U, N)>/apps/<アプリ>.ts` を一つ。
      *
      * ```ts
-     * runFlows({ ...cliUsecases({ tools: ["node", "dist/cli.js"] }), ...myUsecases });
-     * ```
+     * export type Target = readonly string[];
      *
-     * ```ts
-     * export interface CliPrograms {
-     *   readonly "tools": readonly string[];
+     * export interface Connection {
+     *   readonly program: readonly string[];
      * }
      *
-     * export function cliUsecases(programs: CliPrograms) {
-     *   return {
-     *     async "tools.echo"(actor, step, input) {
+     * export const app = defineApp<Target, Connection>({
+     *   name: "tools",
+     *   connects: true,
+     *   async connect(_browser, program) {
+     *     return { program };
+     *   },
+     *   async close() {},
+     *   usecases: {
+     *     async "tools.echo"(connection, actor, step, input: Parameters<$ops.ToolsOps["echo"]>[0]) {
      *       $expectNone(step);
-     *       const $out = await $run(programs["tools"], ["echo", ...$flag("title", input.title), "--", ...$arg(input.files)], { "TOKEN": $env(input.token) });
+     *       const $out = await $run(connection.program, ["echo", ...$flag("title", input.title), "--", ...$arg(input.files)], { "TOKEN": $env(input.token) });
      *       return $rt.json.parse($tools.Echo, $out);
      *     },
-     *   } satisfies Partial<Usecases>;
-     * }
+     *     async "tools.makeInput"() {
+     *       throw new Error("未実装: tools.makeInput");
+     *     },
+     *   },
+     * });
      * ```
      *
-     * - 一歩を出すのは、N のフローが呼ぶ操作の op のうち、`@cli.command` を持つもの。キーの並びは、FQN の辞書順。
-     * - `CliPrograms` のキーは、一歩を出す op の名前空間の FQN（辞書順）。値は、その名前空間の CLI を走らせるコマンドの、プログラムと前に置く引数。
+     * - 接続先 `Target` は、アプリの CLI を走らせるコマンドの、プログラムと前に置く引数（利用者が `use.apps` に書く）。接続は、その値。
+     * - `usecases` のキーは、アプリの、N のフローが呼ぶ操作の op の FQN（辞書順）。`@cli.command` を持つ op は、一歩の中身（PLAYWRIGHTCLI_REQ2）。
+     *   持たない op は `throw new Error("未実装: <op の FQN>")`。
+     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、U の `ops.ts` の、op の名前空間の口の同じメソッドから
+     *   引く（`Parameters<$ops.ToolsOps["echo"]>[0]`）。
      * - 頭は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`import` は、`node:child_process` を `$cp`、
-     *   値を返す一歩があれば `@hozo/runtime` を `$rt` と、戻り値の型の名前空間の `types.ts` を FQN の辞書順、最後に `./playwright.js` の `Usecases`。
-     * - 補う関数（`$run`、`$flag`、`$arg`、`$env`、`$expectNone`）のうち使うものを、`cliUsecases` の後ろに置く。
-     * - 一歩が一つもなければ、何も出さない。
+     *   値を返す一歩があれば `@hozo/runtime` を `$rt`、`defineApp` を `../define.js` から、op の引数があれば `../ops.js` を `$ops`（`import type`）、
+     *   戻り値の型の名前空間の `types.ts` を FQN の辞書順。
+     * - 補う関数（`$run`、`$flag`、`$arg`、`$env`、`$expectNone`）のうち使うものを、`app` の後ろに置く。
      *
      * 次のものを持つ op は、コード PLAYWRIGHTCLI-INTERNAL の診断（「まだ実装していない: …」）で断る:
      *
-     * - 名前が `actor` か `step` の引数
+     * - 名前が `connection`、`actor`、`step` の引数
      * - `model`・`union`・`scalar` の名前でない戻り値
      */
     PLAYWRIGHTCLI_REQ1;
@@ -57,7 +66,7 @@ namespace hozo.playwrightcli {
      * 一歩の中身。
      *
      * 1. `$expectNone(step)`: `step.expect` が空でないとき投げる（コマンドの出力の確かめ方は、まだない）。
-     * 2. 走らせる: `$run(<プログラム>, <引数>, <環境変数>)`。引数は、コマンドの名前、フラグ、位置引数の順:
+     * 2. 走らせる: `$run(connection.program, <引数>, <環境変数>)`。引数は、コマンドの名前、フラグ、位置引数の順:
      *    - `@cli.flag` のフィールド `f` ごとに `...$flag(<名前>, input.f)`（フィールドの宣言の順）。`$flag` は、値があれば `--<名前>=<値>` 一つ。
      *    - `@cli.arg` のフィールドがあれば、`"--"` の後ろに、位置の順に `...$arg(input.f)`。`$arg` は、値があれば、その文字列（`array` なら、
      *      要素ごとの文字列）。

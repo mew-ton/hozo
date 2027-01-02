@@ -29,7 +29,7 @@ func (g *generator) step(op *ir.Op) (step, bool) {
 	}
 	if len(op.Params) > 0 {
 		p := op.Params[0]
-		if p.Name == "actor" || p.Name == "step" {
+		if p.Name == "connection" || p.Name == "actor" || p.Name == "step" {
 			g.errorf(op.Name, "まだ実装していない: op %s の、名前が %s の引数", op.Name, p.Name)
 			return step{}, false
 		}

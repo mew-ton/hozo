@@ -3,27 +3,29 @@ package pwcli
 import (
 	"bytes"
 	"encoding/json"
+	"path"
 	"slices"
 	"strings"
 
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/playwright/e2eapp"
 	"github.com/mew-ton/hozo/plugins/ts/tslang"
 )
 
-func (g *generator) render(steps []step) (string, error) {
-	var programs, types []string
+func (g *generator) render(app e2eapp.App, steps []step, rest []*ir.Op) (string, error) {
+	var types []string
 	g.use["run"], g.use["expectNone"] = true, true
+	typed := false
 	for _, s := range steps {
-		programs = append(programs, s.namespace)
 		if s.returns != "" {
 			types = append(types, s.returnsNS)
 		}
+		typed = typed || s.param != ""
 		g.use["flag"] = g.use["flag"] || len(s.flags) > 0
 		g.use["arg"] = g.use["arg"] || len(s.args) > 0
 		g.use["env"] = g.use["env"] || len(s.env) > 0
 	}
-	slices.Sort(programs)
-	programs = slices.Compact(programs)
 	slices.Sort(types)
 	types = slices.Compact(types)
 
@@ -33,40 +35,56 @@ func (g *generator) render(steps []step) (string, error) {
 	if len(types) > 0 {
 		b.WriteString("import * as $rt from \"@hozo/runtime\";\n")
 	}
+	b.WriteString("import { defineApp } from \"../define.js\";\n")
+	if typed {
+		b.WriteString("import type * as $ops from \"../ops.js\";\n")
+	}
 	for _, m := range types {
 		home, err := tslang.HomeOf(g.view, m)
 		if err != nil {
 			return "", err
 		}
-		b.WriteString("import * as " + tslang.Alias(m) + " from " + tslang.String(tslang.Import(g.view.Config.Dir, home.Dir)) + ";\n")
+		b.WriteString("import * as " + tslang.Alias(m) + " from " + tslang.String(tslang.Import(path.Join(g.view.Config.Dir, "apps"), home.Dir)) + ";\n")
 	}
-	b.WriteString("import type { Usecases } from \"./playwright.js\";\n\n")
-	b.WriteString("export interface CliPrograms {\n")
-	for _, p := range programs {
-		b.WriteString("  readonly " + jsString(p) + ": readonly string[];\n")
+	b.WriteString("\nexport type Target = readonly string[];\n\nexport interface Connection {\n  readonly program: readonly string[];\n}\n\n")
+	b.WriteString("export const app = defineApp<Target, Connection>({\n  name: " + jsString(app.Name) + ",\n  connects: true,\n")
+	b.WriteString("  async connect(_browser, program) {\n    return { program };\n  },\n")
+	b.WriteString("  async close() {},\n  usecases: {\n")
+	bodies := map[string]string{}
+	var order []string
+	for _, op := range rest {
+		order = append(order, op.Name)
+		bodies[op.Name] = "    async " + jsString(op.Name) + "() {\n      throw new Error(" + jsString("未実装: "+op.Name) + ");\n    },\n"
 	}
-	b.WriteString("}\n\nexport function cliUsecases(programs: CliPrograms) {\n  return {\n")
 	for _, s := range steps {
-		params := []string{"actor", "step"}
+		order = append(order, s.op)
+		var w strings.Builder
+		params := []string{"connection", "actor", "step"}
 		if s.param != "" {
-			params = append(params, s.param)
+			ns := namespaceOf(s.op)
+			params = append(params, s.param+": Parameters<$ops."+tslang.NamespaceIface(ns)+"["+jsString(s.op[len(ns)+1:])+"]>[0]")
 		}
-		b.WriteString("    async " + jsString(s.op) + "(" + strings.Join(params, ", ") + ") {\n")
-		b.WriteString("      $expectNone(step);\n")
+		w.WriteString("    async " + jsString(s.op) + "(" + strings.Join(params, ", ") + ") {\n")
+		w.WriteString("      $expectNone(step);\n")
 		argv := append([]string{jsString(s.command)}, s.flags...)
 		if len(s.args) > 0 {
 			argv = append(append(argv, `"--"`), s.args...)
 		}
-		run := "$run(programs[" + jsString(s.namespace) + "], [" + strings.Join(argv, ", ") + "], {" + envObject(s.env) + "})"
+		run := "$run(connection.program, [" + strings.Join(argv, ", ") + "], {" + envObject(s.env) + "})"
 		if s.returns == "" {
-			b.WriteString("      await " + run + ";\n")
+			w.WriteString("      await " + run + ";\n")
 		} else {
-			b.WriteString("      const $out = await " + run + ";\n")
-			b.WriteString("      return $rt.json.parse(" + s.returns + ", $out);\n")
+			w.WriteString("      const $out = await " + run + ";\n")
+			w.WriteString("      return $rt.json.parse(" + s.returns + ", $out);\n")
 		}
-		b.WriteString("    },\n")
+		w.WriteString("    },\n")
+		bodies[s.op] = w.String()
 	}
-	b.WriteString("  } satisfies Partial<Usecases>;\n}\n")
+	slices.Sort(order)
+	for _, n := range order {
+		b.WriteString(bodies[n])
+	}
+	b.WriteString("  },\n});\n")
 	for _, h := range helpers {
 		if g.use[h.name] {
 			b.WriteString("\n" + h.code)

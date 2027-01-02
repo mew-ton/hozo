@@ -2,26 +2,38 @@
 
 import * as $cp from "node:child_process";
 import * as $rt from "@hozo/runtime";
-import * as $tools from "../tools/types.js";
-import type { Usecases } from "./playwright.js";
+import { defineApp } from "../define.js";
+import type * as $ops from "../ops.js";
+import * as $tools from "../../tools/types.js";
 
-export interface CliPrograms {
-  readonly "tools": readonly string[];
+export type Target = readonly string[];
+
+export interface Connection {
+  readonly program: readonly string[];
 }
 
-export function cliUsecases(programs: CliPrograms) {
-  return {
-    async "tools.echo"(actor, step, input) {
+export const app = defineApp<Target, Connection>({
+  name: "tools",
+  connects: true,
+  async connect(_browser, program) {
+    return { program };
+  },
+  async close() {},
+  usecases: {
+    async "tools.echo"(connection, actor, step, input: Parameters<$ops.ToolsOps["echo"]>[0]) {
       $expectNone(step);
-      const $out = await $run(programs["tools"], ["echo", ...$flag("title", input.title), ...$flag("dry-run", input.dryRun), ...$flag("count", input.count), ...$flag("ratio", input.ratio), ...$flag("level", input.level), ...$flag("mode", input.mode), "--", ...$arg(input.first), ...$arg(input.rest)], { "TOOLS_TOKEN": $env(input.token) });
+      const $out = await $run(connection.program, ["echo", ...$flag("title", input.title), ...$flag("dry-run", input.dryRun), ...$flag("count", input.count), ...$flag("ratio", input.ratio), ...$flag("level", input.level), ...$flag("mode", input.mode), "--", ...$arg(input.first), ...$arg(input.rest)], { "TOOLS_TOKEN": $env(input.token) });
       return $rt.json.parse($tools.Echo, $out);
     },
-    async "tools.touch"(actor, step) {
-      $expectNone(step);
-      await $run(programs["tools"], ["touch"], {});
+    async "tools.makeInput"() {
+      throw new Error("未実装: tools.makeInput");
     },
-  } satisfies Partial<Usecases>;
-}
+    async "tools.touch"(connection, actor, step) {
+      $expectNone(step);
+      await $run(connection.program, ["touch"], {});
+    },
+  },
+});
 
 function $run(program: readonly string[], args: readonly string[], env: Readonly<Record<string, string | undefined>>): Promise<string> {
   const [file, ...pre] = program;

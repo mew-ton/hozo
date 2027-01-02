@@ -1,5 +1,5 @@
 # plugins/playwright-cli-driver の単体テストの入力: 値を返さず、フラグも位置引数も環境変数もない一歩だけなら、使わない補う関数と import を
-# 出さないこと。一歩のない単位に何も出さないこと。
+# 出さないこと。入口を持つ op を使わないアプリの単位に何も出さないこと。
 [hozo]
 vocabularies = ["cli", "design"]
 
