@@ -56,6 +56,7 @@ type Fakes struct {
 
 // NewOps は、にせもの f の上に、名前空間 app の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
 // 人が書いたもの（leaves）は、引数で受け取り、にせものが包む。
-func NewOps(f *Fakes, leaves app.Leaves) app.Ops {
-	return app.New(leavesFake{&f.Leaves, leaves})
+// ambient の値（ambient）は、引数で受け取り、そのまま渡す。
+func NewOps(f *Fakes, leaves app.Leaves, ambient app.Ambient) app.Ops {
+	return app.New(leavesFake{&f.Leaves, leaves}, ambient)
 }

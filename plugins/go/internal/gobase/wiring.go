@@ -235,6 +235,8 @@ type bodyGen struct {
 	layered int
 	wraps   []callWrap
 	catches []catchVar
+	// ambients は、例外の本体で、ambient の値の FQN から、それを受け取る引数の名前へ（例外を作る関数は、値を引数で受け取る）。
+	ambients map[string]string
 }
 
 // catchVar は catch ブロックの例外変数情報（GO_REQ8）。

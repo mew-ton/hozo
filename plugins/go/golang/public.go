@@ -1,8 +1,6 @@
 package golang
 
 import (
-	"strings"
-
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
@@ -26,7 +24,7 @@ const (
 	PublicSeams
 	PublicDep
 	PublicExceptionNew
-	// PublicAmbient は ambient.go に人が書く公開名（GO_REQ4）。
+	// PublicAmbient はインターフェース Ambient（GO_REQ7）。
 	PublicAmbient
 	// PublicCalls は calls op の口 `<Op>Calls`（GO_REQ7）。
 	PublicCalls
@@ -89,8 +87,6 @@ func PublicNames(view *ir.View) []PublicName {
 			if x.Shape != nil && x.Body != nil {
 				add("New"+typeName(name), PublicExceptionNew, name, "", "exception "+name+" の作る関数")
 			}
-		case ir.Ambient:
-			add(FieldName(name[strings.LastIndex(name, ".")+1:]), PublicAmbient, name, "", "ambient "+name+"（人が ambient.go に書く名前）")
 		case ir.Union:
 			if x.Variant != ir.UnionArms {
 				continue
@@ -144,6 +140,9 @@ func PublicNames(view *ir.View) []PublicName {
 	}
 	if len(s.Seams) > 0 {
 		add("Seams", PublicSeams, "", "", "インターフェース Seams")
+	}
+	if len(s.Ambient) > 0 {
+		add("Ambient", PublicAmbient, "", "", "インターフェース Ambient")
 	}
 	for _, d := range s.Deps {
 		add(d.TypeName, PublicDep, "", d.Namespace, "別の名前空間 "+d.Namespace+" の口")

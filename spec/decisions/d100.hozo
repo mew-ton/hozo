@@ -201,11 +201,11 @@ namespace hozo.decisions.repo {
     /**
      * サンプル（`tests/samples/<名前>/`）は単一の仕様から複数言語の出力を検証できるよう `gen/<言語>/` 構成を採り、未実装基底の代役と実ツールの LCOV を含めて機械検証する。
      *
-     * - **出力配置と手書きファイル**: 各単位の `out` は `gen/<基底名>/` 配下に統一し、人が `gen/` 配下に置くファイル（`ambient.go`、`gen/rust/lib.rs` 等）は `sample.json` の `handwritten` に明示する。Rust 単位を持つサンプルは独立したクレート（空の `[workspace]`）とし、`TestSamples` の `rust` サブテストで `RUSTFLAGS=-D warnings` の `cargo test --locked` を通す（`cargo` が無ければ失敗させ、飛ばさない）。
+     * - **出力配置と手書きファイル**: 各単位の `out` は `gen/<基底名>/` 配下に統一し、人が `gen/` 配下に置くファイル（`gen/rust/lib.rs` 等）は `sample.json` の `handwritten` に明示する。Rust 単位を持つサンプルは独立したクレート（空の `[workspace]`）とし、`TestSamples` の `rust` サブテストで `RUSTFLAGS=-D warnings` の `cargo test --locked` を通す（`cargo` が無ければ失敗させ、飛ばさない）。
      * - **未実装基底の代役**: まだ実装がない基底トランスパイラを含むサンプルでも、`TestSamples` が一時的な空プラグイン（代役）を置くことで、実装済みの他言語トランスパイラの検証を本物の `hozo.toml` のまま継続する。
      * - **実ツールのカバレッジ検証**: 基底 `rust` のカバレッジ読み取りテストは手書き LCOV だけでなく、実物の `cargo-llvm-cov` が出力した LCOV でも検証し、CI と手元の双方で必須とする（未導入なら落とす）。
      *
-     * @adr.context Go と Rust で別サンプルに分けると仕様が二重化して乖離する。また、手書きファイルを特定ファイル名（`ambient.go` 等）で例外扱いするとサンプルハーネスに特定言語の知識が漏れ、未実装基底があるだけで他言語のテストがすべて止まると開発が滞る。
+     * @adr.context Go と Rust で別サンプルに分けると仕様が二重化して乖離する。また、手書きファイルを特定ファイル名（`lib.rs` 等）で例外扱いするとサンプルハーネスに特定言語の知識が漏れ、未実装基底があるだけで他言語のテストがすべて止まると開発が滞る。
      *   さらに、手書き LCOV だけのテストでは実際の `cargo-llvm-cov` の出力形式変化を検知できない。
      * @adr.consequence 同じ仕様に対する Go と Rust の出力を並べて比較でき、未実装言語の追加中も既存言語の回帰テストが止まらない。
      * @adr.alternative 言語ごとに別サンプルを作る: 仕様が二重化し片方だけ修正される食い違いが起きる

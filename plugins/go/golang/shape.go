@@ -30,7 +30,9 @@ type Shape struct {
 	Deps []Dep
 	// Seams は Seams インターフェースのメソッド一覧（op 宣言順→デコレータ記述順）。
 	Seams []Seam
-	// New は New の引数・ops 構造体フィールド一覧（leaves→状態単位→分類→他名前空間→seams）。
+	// Ambient は Ambient インターフェースのメソッド一覧（FQN 辞書順）。
+	Ambient []AmbientRead
+	// New は New の引数・ops 構造体フィールド一覧（leaves→状態単位→分類→他名前空間→ambient→seams）。
 	New []Param
 }
 

@@ -282,10 +282,13 @@ func (b *bodyGen) coalesce(x *ir.CoalesceAtom) string {
 	return v
 }
 
+// ambient は、ambient の値を、文の前で New の引数 ambient から読んだ変数（GO_REQ7 の Ambient、GO_REQ6 の形）と、パス。例外の本体では、例外を作る関数の引数（GO_REQ4）。
 func (b *bodyGen) ambient(x *ir.AmbientAtom, _ ir.Type) string {
-	name := golang.FieldName(short(x.Ambient))
-	if b.e.layout.HasTypes && !b.f.inTypes {
-		name = b.f.im.Add(b.e.layout.TypesPath, b.e.layout.TypesName) + "." + name
+	name, ok := b.ambients[x.Ambient]
+	if !ok {
+		name = b.fresh(short(x.Ambient))
+		b.line(name + ", err := o." + b.e.fields.ambient + "." + golang.AmbientMethod(x.Ambient) + "(ctx)")
+		b.fail()
 	}
 	for _, p := range x.Path {
 		name += "." + golang.FieldName(p)

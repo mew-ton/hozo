@@ -95,36 +95,7 @@ func golden(t *testing.T, name string, compile bool) {
 		}
 	}
 	if compile {
-		writeHandwritten(t, name, root)
 		vet(t, root, files)
-	}
-}
-
-// writeHandwritten は、入力 name の、人が書いて出力先に置くファイル（testdata/<名前>/handwritten/ の下。ambient の値の ambient.go:
-// plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）を、生成したコードのモジュールの、同じ相対パスに置く。なければ、何もしない。
-func writeHandwritten(t *testing.T, name, root string) {
-	t.Helper()
-	dir := filepath.Join("testdata", name, "handwritten")
-	if _, err := os.Stat(dir); err != nil {
-		return
-	}
-	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		rel, err := filepath.Rel(dir, p)
-		if err != nil {
-			return err
-		}
-		data, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		writeFile(t, filepath.Join(root, rel), string(data))
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -138,7 +109,6 @@ func behaveOnly(t *testing.T, name, run string) {
 	t.Helper()
 	root, files := emitFixture(t, name)
 	writeFiles(t, root, files)
-	writeHandwritten(t, name, root)
 	test, err := os.ReadFile(filepath.Join("testdata", name, "behavior_test.go"))
 	if err != nil {
 		t.Fatal(err)

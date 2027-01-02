@@ -43,6 +43,7 @@ type Fakes struct {
 }
 
 // NewOps は、にせもの f の上に、名前空間 client の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
-func NewOps(f *Fakes) client.Ops {
-	return client.New(serverOpsFake{&f.Server})
+// ambient の値（ambient）は、引数で受け取り、そのまま渡す。
+func NewOps(f *Fakes, ambient client.Ambient) client.Ops {
+	return client.New(serverOpsFake{&f.Server}, ambient)
 }

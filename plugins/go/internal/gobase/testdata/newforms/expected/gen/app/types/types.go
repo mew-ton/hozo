@@ -55,17 +55,17 @@ func (Broken) HozoException() string { return "app.Broken" }
 var _ runtime.Exception = Broken{}
 
 // NewBroken は、例外 app.Broken を作る。
-func NewBroken(note *string) Broken {
-	v, _ := newBroken(note)
+func NewBroken(fallback string, note *string) Broken {
+	v, _ := newBroken(fallback, note)
 	return Broken(v)
 }
 
-func newBroken(note *string) (Body, error) {
+func newBroken(fallback string, note *string) (Body, error) {
 	var v0 string
 	if note != nil {
 		v0 = *note
 	} else {
-		v0 = Fallback
+		v0 = fallback
 	}
 	return Body{Level: LevelHigh{}, Note: v0, Tags: []string{"broken"}}, nil
 }
@@ -79,13 +79,13 @@ func (Gone) HozoException() string { return "app.Gone" }
 var _ runtime.Exception = Gone{}
 
 // NewGone は、例外 app.Gone を作る。
-func NewGone() Gone {
-	v, _ := newGone()
+func NewGone(fallback string) Gone {
+	v, _ := newGone(fallback)
 	return Gone(v)
 }
 
-func newGone() (Body, error) {
-	return Body{Level: LevelLow{}, Note: Fallback, Tags: []string{}}, nil
+func newGone(fallback string) (Body, error) {
+	return Body{Level: LevelLow{}, Note: fallback, Tags: []string{}}, nil
 }
 
 // 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。

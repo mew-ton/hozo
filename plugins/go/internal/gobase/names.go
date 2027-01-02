@@ -113,6 +113,10 @@ func (e *emitter) checkNames() {
 	for _, sm := range s.Seams {
 		seams.add(sm.Method, fmt.Sprintf("op %s の @%s", sm.Op, sm.Decorator), sm.Op)
 	}
+	ambient := e.names("インターフェース Ambient")
+	for _, a := range s.Ambient {
+		ambient.add(a.Method, "ambient "+a.FQN, a.FQN)
+	}
 	for _, d := range s.Deps {
 		methods := e.names("インターフェース " + d.TypeName)
 		for _, fqn := range d.Ops {

@@ -80,7 +80,7 @@
       ]
     }
   },
-  "handwritten": ["gen/go/client/types/ambient.go", "gen/rust/lib.rs"],
+  "handwritten": ["gen/rust/lib.rs"],
   "tests": {
     "skip": "^TestFlows$",
     "missing": ["go-design: flows.signInAndOrder"]

@@ -18,6 +18,7 @@ const (
 	KitExternal
 	KitUnit
 	KitSeams
+	KitAmbient
 )
 
 // TestKit は出力 (U, N) のフェイク構成（GO_REQ13）。
@@ -29,7 +30,7 @@ type TestKit struct {
 	// Blocked は組み立て不可の理由（空でなければ fakes.go を生成しない）。
 	Blocked string
 	Params  []KitParam
-	// Reals は NewOps が f の後に受け取る実装（自出力と透過先出力の葉・分類述語）。
+	// Reals は NewOps が f の後に受け取る実装（自出力と透過先出力の葉・分類述語・ambient の値）。
 	Reals []KitReal
 }
 
@@ -60,7 +61,7 @@ func (k *TestKit) HasFakes() bool {
 func (k *TestKit) Fakes() []KitParam {
 	var out []KitParam
 	for _, p := range k.Params {
-		if p.Kind != KitUnit {
+		if p.Kind != KitUnit && p.Kind != KitAmbient {
 			out = append(out, p)
 		}
 	}
@@ -200,6 +201,11 @@ func (b *kitBuilder) kit(ns string, cfg ir.NamespaceConfig, inUnit func(*ir.Op) 
 			k.Params = append(k.Params, kp)
 			units = append(units, through{name, sub})
 		}
+	}
+	if len(s.Ambient) > 0 {
+		name := next()
+		k.Params = append(k.Params, KitParam{Kind: KitAmbient, Param: name})
+		real(name, KitAmbient, ns, "")
 	}
 	if len(s.Seams) > 0 {
 		name := next()

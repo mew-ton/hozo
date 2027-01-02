@@ -60,7 +60,6 @@ namespace a {
   union Page { _ready: { title: string; _note: string; }; Gone: string; }
   // 例外の名前と、引数
   exception _Bad(_why: string);
-  ambient _fallback: string;
   state _3: list<string>;
   state rows: list<Row>;
   // read と効果の、名前と引数

@@ -14,6 +14,7 @@ const (
 		"実装は New の引数 %s に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。"
 	commentMissing    = "メソッドが一つでも足りない値は、渡すところでコンパイルできない。"
 	commentSeams      = "Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は New の引数 %s に渡す。\n" + commentMissing
+	commentAmbient    = "Ambient は、配線が読む ambient の値。実装は New の引数 %s に渡す。\n" + commentMissing
 	commentOps        = "ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。"
 	commentOpsChecked = "ops は New が返す非公開の構造体。フィールドは New の引数（入口の確かめを持つ状態の単位は、New が包んだもの）。メソッドは、この名前空間の op のすべて。"
 )
@@ -24,6 +25,10 @@ func (e *emitter) leavesComment() string {
 
 func (e *emitter) seamsComment() string {
 	return comment(strings.Replace(commentSeams, "%s", e.fields.seams, 1))
+}
+
+func (e *emitter) ambientComment() string {
+	return comment(strings.Replace(commentAmbient, "%s", e.fields.ambient, 1))
 }
 
 func depTypeComment(d golang.Dep) string {
@@ -44,6 +49,9 @@ func (e *emitter) newComment() string {
 	}
 	if len(e.shape.Deps) > 0 {
 		kinds = append(kinds, "別の名前空間（名前の辞書順）")
+	}
+	if len(e.shape.Ambient) > 0 {
+		kinds = append(kinds, e.fields.ambient)
 	}
 	if len(e.shape.Seams) > 0 {
 		kinds = append(kinds, e.fields.seams)
@@ -174,6 +182,19 @@ func (e *emitter) genOps() *fileGen {
 				"）。body が op の中身で、その前後に置くものを、実装が決める。")))
 			params, results := golang.SeamSignature(o, f.im, e.reserved)
 			f.printf("\t%s\n", method(seam.Method, params, results))
+		}
+		f.print("}\n\n")
+	}
+
+	if len(s.Ambient) > 0 {
+		f.print(e.ambientComment())
+		f.print("type Ambient interface {\n")
+		for i, a := range s.Ambient {
+			if i > 0 {
+				f.print("\n")
+			}
+			f.print(indent(comment(a.Method + " は ambient " + a.FQN + " の値。")))
+			f.printf("\t%s(ctx %s.Context) (%s, error)\n", a.Method, f.im.Add("context", "context"), f.goType(a.Type))
 		}
 		f.print("}\n\n")
 	}
@@ -352,6 +373,9 @@ func (e *emitter) genEntryOps() *fileGen {
 	}
 	for _, d := range s.Deps {
 		alias(depTypeComment(d), d.TypeName)
+	}
+	if len(s.Ambient) > 0 {
+		alias(e.ambientComment(), "Ambient")
 	}
 	if len(s.Seams) > 0 {
 		alias(e.seamsComment(), "Seams")

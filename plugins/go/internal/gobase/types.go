@@ -179,6 +179,21 @@ func (e *emitter) genShapedException(f *fileGen, x *ir.Exception) {
 	f.printf("func (%s) HozoException() string { return %s }\n\n", name, strconv.Quote(x.Name))
 	f.printf("var _ %s.Exception = %s{}\n\n", f.im.Add(runtimePath, "runtime"), name)
 	var params, args []string
+	taken := map[string]bool{}
+	for _, p := range x.Params {
+		taken[golang.LocalName(p.Name, e.reserved)] = true
+	}
+	ambients := map[string]string{}
+	for _, a := range golang.ExceptionAmbients(e.p, x) {
+		local := golang.LocalName(short(a.FQN), e.reserved)
+		for taken[local] {
+			local += "_"
+		}
+		taken[local] = true
+		ambients[a.FQN] = local
+		params = append(params, local+" "+f.goType(a.Type))
+		args = append(args, local)
+	}
 	for _, p := range x.Params {
 		local := golang.LocalName(p.Name, e.reserved)
 		params = append(params, local+" "+f.goType(p.Type))
@@ -189,6 +204,10 @@ func (e *emitter) genShapedException(f *fileGen, x *ir.Exception) {
 	f.printf("func New%s(%s) %s {\n\tv, _ := %s(%s)\n\treturn %s(v)\n}\n\n", name, strings.Join(params, ", "), name, inner, strings.Join(args, ", "), name)
 	o := &ir.Op{Name: x.Name, Params: x.Params, Returns: shape, Body: x.Body, Span: x.Span}
 	b := newBodyOf(e, f, golang.OpShape{FQN: x.Name, Method: inner}, o)
+	b.ambients = ambients
+	for _, local := range ambients {
+		b.taken[local] = true
+	}
 	b.block(o.Body.Statements)
 	f.printf("func %s(%s) (%s, error) {\n%s}\n\n", inner, strings.Join(params, ", "), shapeGo, b.buf.String())
 }

@@ -1,4 +1,4 @@
-GO_REQ16	c.given.limits	定義のパッケージ（gen/c/given）の名前 Limits が当たる: model c.given.Limits と ambient c.given.limits（人が ambient.go に書く名前）（直すのは仕様の名前）
+GO_REQ16	c.ambB.c	インターフェース Ambient の名前 CAmbBC が当たる: ambient c.amb.bC と ambient c.ambB.c（直すのは仕様の名前）
 GO_REQ16	c.given.Gone	定義のパッケージ（gen/c/given）の名前 NewGone が当たる: model c.given.NewGone と exception c.given.Gone の作る関数（直すのは仕様の名前）
 GO_REQ16	c.kinds.SizeBig	定義のパッケージ（gen/c/kinds）の名前 SizeBig が当たる: classify c.kinds.Size のケースの定数 SizeBig と model c.kinds.SizeBig（直すのは仕様の名前）
 GO_REQ16	c.kinds.SizeCases	定義のパッケージ（gen/c/kinds）の名前 SizeCases が当たる: classify c.kinds.Size の述語のインターフェース と model c.kinds.SizeCases（直すのは仕様の名前）

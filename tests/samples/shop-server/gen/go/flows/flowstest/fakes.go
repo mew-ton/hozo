@@ -3,6 +3,7 @@
 package flowstest
 
 import (
+	"example.com/shop-server/gen/go/client"
 	"example.com/shop-server/gen/go/client/clienttest"
 	flows "example.com/shop-server/gen/go/flows"
 )
@@ -14,6 +15,7 @@ type Fakes struct {
 }
 
 // NewOps は、にせもの f の上に、名前空間 flows の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
-func NewOps(f *Fakes) flows.Ops {
-	return flows.New(clienttest.NewOps(&f.Client))
+// ambient の値（clientAmbient）は、引数で受け取り、そのまま渡す。
+func NewOps(f *Fakes, clientAmbient client.Ambient) flows.Ops {
+	return flows.New(clienttest.NewOps(&f.Client, clientAmbient))
 }
