@@ -17,9 +17,12 @@
     "moduleDetection": "force"
   },
   "include": [
-    "gen/flows/*.ts",
+    "gen/flows/**/*.ts",
     "test",
     "playwright.config.ts",
     "copy.mjs"
+  ],
+  "exclude": [
+    "test/sns.ts"
   ]
 }
