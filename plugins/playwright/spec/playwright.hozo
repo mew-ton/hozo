@@ -54,7 +54,6 @@ namespace hozo.playwright {
      * export interface Fixtures {
      *   author: Actor<"design.Actor.Author", $sns.AccountParams>;
      *   otherUser: Actor<"design.Actor.OtherUser", Record<string, never>>;
-     *   resetDatabase: () => Promise<void>;
      * }
      *
      * export const test = $pw.test.extend<Fixtures, { apps: Partial<Apps>; databases: Partial<Databases> }>({
@@ -76,7 +75,7 @@ namespace hozo.playwright {
      * - **接続先**は、生成しない。利用者が、Playwright の設定の `use.apps`（`Apps` の項目）に書く。`apps` の既定は `{}` で、使うアプリの項目がなければ、
      *   `useActor` が投げる（接続先の型が `undefined` のアプリを除く）。アプリの `Target` の型は、アプリを出すもの（PLAYWRIGHT_REQ20）が決める。
      * - アプリ `apps/<アプリ>.ts` は `$app$<アプリの名前の . を $ に>` で引く。
-     * - `resetDatabase`・`databases`・`Databases` は、`database.ts` を出すとき（PLAYWRIGHT_REQ15）だけ。
+     * - `databases`・`Databases` は、`database.ts` を出すとき（PLAYWRIGHT_REQ15）だけ。
      */
     PLAYWRIGHT_REQ2;
 
@@ -106,10 +105,11 @@ namespace hozo.playwright {
      * // flows.spec.ts
      * import { type Fixtures, test } from "./actors.js";
      * import { changePassword, createPost, repost, signIn, viewTimeline } from "./usecases.js";
+     * import { resetDatabase } from "./database.js";
      *
      * test.describe.configure({ mode: "default" });
      *
-     * test("flows.changePasswordAndPost", async ({ author, otherUser, resetDatabase }) => {
+     * test("flows.changePasswordAndPost", async ({ author, otherUser }) => {
      *   await resetDatabase();
      *   await author.does(signIn());
      *   await author.does(changePassword({ newPassword: "special-pass" }));
@@ -118,26 +118,27 @@ namespace hozo.playwright {
      *   await otherUser.does(repost(created));
      * });
      *
-     * test("flows.verifyTimeline", async ({ author, otherUser, resetDatabase }) => {
-     *   await changePasswordAndPost({ author, otherUser, resetDatabase });
+     * test("flows.verifyTimeline", async ({ author, otherUser }) => {
+     *   await changePasswordAndPost({ author, otherUser });
      *   await author.does(viewTimeline(), { expect: ["sns.FeedState.HasPosts"] });
      * });
      *
-     * async function changePasswordAndPost({ author, otherUser, resetDatabase }: Pick<Fixtures, "author" | "otherUser" | "resetDatabase">): Promise<void> {
+     * async function changePasswordAndPost({ author, otherUser }: Pick<Fixtures, "author" | "otherUser">): Promise<void> {
      *   await resetDatabase();
      *   …
      * }
      * ```
      *
      * - フローごとに `test` を一つ、フローの宣言の順に書く。名前はフローの FQN。受け取るフィクスチャは、フローと、準備に走らせるフロー（たどった先も）の
-     *   `@prd.by` のアクター（FQN の辞書順）と、そのどれかに `@e2e.reset` があれば、最後に `resetDatabase`。テストどうしは、アクターを分け合わない。
+     *   `@prd.by` のアクター（FQN の辞書順）。テストどうしは、アクターを分け合わない。
      * - 本体は、次の順: `@e2e.reset` があれば `await resetDatabase();`、`@e2e.before(F)` ごとに書いた順に `await <F の名前>({ <アクター> });`、
      *   フローの呼び出し。
      * - フローの呼び出しは、書いた順に `await <アクター>.does(<ユースケース>(<引数>[, <@e2e.with のレコード>])[, { expect: [<ケースの FQN>, …] }]);`。
      *   `val` は `const` に、`return` は書かない。`@e2e.expect` がなければ、二つ目の引数は書かない。
      * - 準備に走らせるフロー F ごとに、同じ本体の関数 `<F の名前>` を、テストの後ろに、F の宣言の順に書く。F の `@e2e.reset` と `@e2e.before` も、
      *   F の中で行う。引数は、F の `test` と同じフィクスチャ（型は `Pick<Fixtures, …>`）。
-     * - `database.ts` を出すとき（PLAYWRIGHT_REQ15）は、`import` の後ろに `test.describe.configure({ mode: "default" });` を書く。
+     * - `database.ts` を出すとき（PLAYWRIGHT_REQ15）は、`resetDatabase` を `./database.js` から引き、`import` の後ろに
+     *   `test.describe.configure({ mode: "default" });` を書く。
      */
     PLAYWRIGHT_REQ4;
 
@@ -230,8 +231,9 @@ namespace hozo.playwright {
      *   readonly sns: string;
      * }
      *
-     * export function resetDatabase(databases: Partial<Databases>): void {
-     *   $sqlite(databases.sns, "sns", $sns$sqlite, (db) => {
+     * export async function resetDatabase(): Promise<void> {
+     *   const databases = ($pw.test.info().project.use as { readonly databases?: Partial<Databases> }).databases ?? {};
+     *   $sqlite(databases["sns"], "sns", $sns$sqlite, (db) => {
      *     $sns$sqlite.insertUsers(db, $rt.json.parse($sns.UserRow, "{\"id\":\"u1\",\"email\":\"author@example.com\"}"));
      *   });
      * }
@@ -240,7 +242,8 @@ namespace hozo.playwright {
      * - データベースは、`@e2e.seed` を付けた model の表の状態（PLAYWRIGHT_REQ16）の名前空間 S ごとに一つで、S の型の定義元の単位の ts-sqlite が出す
      *   SQLite の表（`plugins/ts-sqlite/spec/ts-sqlite.hozo`）。行のない名前空間のデータベースは、触らない。S の並びは、FQN の辞書順。
      * - ファイルのパスは、生成しない。利用者が、Playwright の設定の `use.databases`（`Databases` の項目。キーは S の FQN）に書く。`actors.ts` の
-     *   `test` は、既定が `{}` の項目 `databases` と、それを渡して `resetDatabase` を呼ぶフィクスチャ `resetDatabase` を持つ。項目がなければ、投げる。
+     *   `test` は、既定が `{}` の項目 `databases` を持つ。`resetDatabase` は、走っているテストの設定（`test.info().project.use`）から読み、
+     *   項目がなければ、投げる。
      * - 行は、S の `sqlite.ts` の `insert<状態>` に、`@e2e.seed` のレコードを JSON にした文字列を model の定数で読んだ値（`$rt.json.parse`）を渡して
      *   入れる。並びは、S の中の model の宣言の順、同じ model の中は書いた順。
      * - `$sqlite` は、ファイルを `enableForeignKeyConstraints` で開き、`createTables` と `reset` を呼び、一つのトランザクションの中で
@@ -326,7 +329,7 @@ namespace hozo.playwright {
      *
      * 次の名前が当たる仕様は、拒否する: `usecases.ts` と `actors.ts` とテストのファイルの名前が、一つに決まらない。
      *
-     * - N のフローが呼ぶ操作の op の名前（最後のセグメント）どうしと、それとフローの名前
+     * - N のフローが呼ぶ操作の op の名前（最後のセグメント）と、フローの名前と、`database.ts` を出すときの `resetDatabase` の、どの二つ
      * - アクターのフィクスチャの名前（PLAYWRIGHT_REQ2）どうしと、それと `apps`・`databases`・`resetDatabase`・Playwright のフィクスチャ
      *   （`browser`・`browserName`・`context`・`page`・`request`）
      */

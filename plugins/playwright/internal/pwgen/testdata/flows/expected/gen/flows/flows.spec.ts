@@ -2,10 +2,11 @@
 
 import { type Fixtures, test } from "./actors.js";
 import { changePassword, createPost, repost, signIn, viewTimeline } from "./usecases.js";
+import { resetDatabase } from "./database.js";
 
 test.describe.configure({ mode: "default" });
 
-test("flows.changePasswordAndPost", async ({ author, otherUser, resetDatabase }) => {
+test("flows.changePasswordAndPost", async ({ author, otherUser }) => {
   await resetDatabase();
   await author.does(signIn());
   await author.does(changePassword({ newPassword: "special-pass" }));
@@ -15,8 +16,8 @@ test("flows.changePasswordAndPost", async ({ author, otherUser, resetDatabase })
   await otherUser.does(repost(created));
 });
 
-test("flows.verifyTimeline", async ({ author, guest, otherUser, resetDatabase }) => {
-  await changePasswordAndPost({ author, otherUser, resetDatabase });
+test("flows.verifyTimeline", async ({ author, guest, otherUser }) => {
+  await changePasswordAndPost({ author, otherUser });
   await signInAlone({ guest });
   await author.does(viewTimeline(), { expect: ["sns.FeedState.HasPosts"] });
 });
@@ -25,7 +26,7 @@ test("flows.signInAlone", async ({ guest }) => {
   await guest.does(signIn());
 });
 
-async function changePasswordAndPost({ author, otherUser, resetDatabase }: Pick<Fixtures, "author" | "otherUser" | "resetDatabase">): Promise<void> {
+async function changePasswordAndPost({ author, otherUser }: Pick<Fixtures, "author" | "otherUser">): Promise<void> {
   await resetDatabase();
   await author.does(signIn());
   await author.does(changePassword({ newPassword: "special-pass" }));

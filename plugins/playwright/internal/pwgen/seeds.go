@@ -139,7 +139,7 @@ function $sqlite(file: string | undefined, name: string, tables: { createTables(
 func (g *generator) databaseFile() string {
 	var b bytes.Buffer
 	b.WriteString(header())
-	b.WriteString("import { DatabaseSync } from \"node:sqlite\";\nimport * as $rt from \"@hozo/runtime\";\n")
+	b.WriteString("import { DatabaseSync } from \"node:sqlite\";\nimport * as $pw from \"@playwright/test\";\nimport * as $rt from \"@hozo/runtime\";\n")
 	for _, s := range g.seeds {
 		fmt.Fprintf(&b, "import * as %s from %s;\n", tslang.Alias(s.namespace), tslang.String(tslang.Import(g.view.Config.Dir, s.dir)))
 		fmt.Fprintf(&b, "import * as %s from %s;\n", sqliteAlias(s.namespace), tslang.String(sqliteImport(g.view.Config.Dir, s)))
@@ -148,7 +148,8 @@ func (g *generator) databaseFile() string {
 	for _, s := range g.seeds {
 		fmt.Fprintf(&b, "  readonly %s: string;\n", tslang.String(s.namespace))
 	}
-	b.WriteString("}\n\nexport function resetDatabase(databases: Partial<Databases>): void {\n")
+	b.WriteString("}\n\nexport async function resetDatabase(): Promise<void> {\n")
+	b.WriteString("  const databases = ($pw.test.info().project.use as { readonly databases?: Partial<Databases> }).databases ?? {};\n")
 	for _, s := range g.seeds {
 		alias := sqliteAlias(s.namespace)
 		fmt.Fprintf(&b, "  $sqlite(databases[%s], %s, %s, (db) => {\n", tslang.String(s.namespace), tslang.String(s.namespace), alias)

@@ -96,7 +96,7 @@ func (g *generator) actorsFile(pl *plan, apps []e2eapp.App) (string, error) {
 		b.WriteString("import * as $rt from \"@hozo/runtime\";\n")
 	}
 	if len(g.seeds) > 0 {
-		b.WriteString("import { type Databases, resetDatabase } from \"./database.js\";\n")
+		b.WriteString("import type { Databases } from \"./database.js\";\n")
 	}
 	b.WriteString("import { type Actor, useActor } from \"./define.js\";\n")
 	for _, m := range models {
@@ -123,7 +123,6 @@ func (g *generator) actorsFile(pl *plan, apps []e2eapp.App) (string, error) {
 	}
 	options := "{ apps: Partial<Apps> }"
 	if len(g.seeds) > 0 {
-		b.WriteString("  resetDatabase: () => Promise<void>;\n")
 		options = "{ apps: Partial<Apps>; databases: Partial<Databases> }"
 	}
 	fmt.Fprintf(&b, "}\n\nexport const test = $pw.test.extend<Fixtures, %s>({\n  apps: [{}, { option: true, scope: \"worker\" }],\n", options)
@@ -145,9 +144,6 @@ func (g *generator) actorsFile(pl *plan, apps []e2eapp.App) (string, error) {
 		}
 		fmt.Fprintf(&b, "  %s: async ({ browser, apps }, use) => {\n    await useActor(browser, %s, %s, %s, [%s], apps, use);\n  },\n",
 			fixture(a), tslang.String(a), params, codec, strings.Join(used, ", "))
-	}
-	if len(g.seeds) > 0 {
-		b.WriteString("  resetDatabase: async ({ databases }, use) => {\n    await use(async () => {\n      resetDatabase(databases);\n    });\n  },\n")
 	}
 	b.WriteString("});\n")
 	return b.String(), nil

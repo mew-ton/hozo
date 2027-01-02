@@ -24,6 +24,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"pw17", codeSeedSqlite},
 	{"pw18", codeBefore},
 	{"pw21", codeNames},
+	{"pw21db", codeNames},
 	{"pw22", codeDriver},
 	{"internal", codeInternal},
 }

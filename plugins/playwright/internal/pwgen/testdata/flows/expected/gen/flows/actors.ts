@@ -2,7 +2,7 @@
 
 import * as $pw from "@playwright/test";
 import * as $rt from "@hozo/runtime";
-import { type Databases, resetDatabase } from "./database.js";
+import type { Databases } from "./database.js";
 import { type Actor, useActor } from "./define.js";
 import * as $accounts from "../accounts/types.js";
 import * as $sns from "../sns/types.js";
@@ -16,7 +16,6 @@ export interface Fixtures {
   author: Actor<"design.Actor.Author", $sns.AccountParams>;
   guest: Actor<"design.Actor.Guest", Record<string, never>>;
   otherUser: Actor<"design.Actor.OtherUser", $accounts.Profile>;
-  resetDatabase: () => Promise<void>;
 }
 
 export const test = $pw.test.extend<Fixtures, { apps: Partial<Apps>; databases: Partial<Databases> }>({
@@ -30,10 +29,5 @@ export const test = $pw.test.extend<Fixtures, { apps: Partial<Apps>; databases: 
   },
   otherUser: async ({ browser, apps }, use) => {
     await useActor(browser, "design.Actor.OtherUser", $rt.json.parse($accounts.Profile, "{\"nickname\":\"other\"}"), $accounts.Profile, [$app$sns.app], apps, use);
-  },
-  resetDatabase: async ({ databases }, use) => {
-    await use(async () => {
-      resetDatabase(databases);
-    });
   },
 });

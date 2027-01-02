@@ -14,7 +14,6 @@ import (
 // uses は、フローと、@e2e.before でたどった先のフローの、受け取るフィクスチャ（PLAYWRIGHT_REQ4）。
 func (g *generator) uses(pl *plan, befores map[string][]string, flow string) []string {
 	actors := map[string]bool{}
-	reset := false
 	var walk func(f string, seen map[string]bool)
 	walk = func(f string, seen map[string]bool) {
 		if seen[f] {
@@ -25,7 +24,6 @@ func (g *generator) uses(pl *plan, befores map[string][]string, flow string) []s
 			if fs.flow.Name != f {
 				continue
 			}
-			reset = reset || (len(g.seeds) > 0 && has(fs.flow.Decorators, e2eReset))
 			for _, s := range fs.steps {
 				actors[s.actor] = true
 			}
@@ -40,9 +38,6 @@ func (g *generator) uses(pl *plan, befores map[string][]string, flow string) []s
 		if actors[a] {
 			out = append(out, fixture(a))
 		}
-	}
-	if reset {
-		out = append(out, "resetDatabase")
 	}
 	return out
 }
@@ -71,6 +66,7 @@ func (g *generator) specFile(pl *plan, befores map[string][]string) (string, []p
 		fmt.Fprintf(&b, "import { %s } from \"./usecases.js\";\n", strings.Join(names, ", "))
 	}
 	if len(g.seeds) > 0 {
+		b.WriteString("import { resetDatabase } from \"./database.js\";\n")
 		b.WriteString("\ntest.describe.configure({ mode: \"default\" });\n")
 	}
 	line := func() int64 { return int64(bytes.Count(b.Bytes(), []byte("\n")) + 1) }

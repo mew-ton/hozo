@@ -1,0 +1,1 @@
+PLAYWRIGHT_REQ21	sns.resetDatabase	名前 resetDatabase が当たる: database.ts の resetDatabase と op sns.resetDatabase（usecases.ts とテストのファイルの名前が一つに決まらない）

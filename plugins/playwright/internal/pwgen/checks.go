@@ -13,7 +13,14 @@ var fixedFixtures = []string{"apps", "databases", "resetDatabase", "browser", "b
 // checkNames は、ユースケースの名前と、アクターのフィクスチャの名前が当たらないことを検査する（PLAYWRIGHT_REQ21）。
 func (g *generator) checkNames(pl *plan, flows []*ir.Op) {
 	seen := map[string]string{}
+	if len(g.seeds) > 0 {
+		seen["resetDatabase"] = "database.ts の resetDatabase"
+	}
 	for _, f := range flows {
+		if prev, dup := seen[last(f.Name)]; dup {
+			g.errorf(codeNames, f.Name, "名前 %s が当たる: %s とフロー %s（テストのファイルの名前が一つに決まらない）", last(f.Name), prev, f.Name)
+			continue
+		}
 		seen[last(f.Name)] = "フロー " + f.Name
 	}
 	names := make([]string, 0, len(pl.usecases))
