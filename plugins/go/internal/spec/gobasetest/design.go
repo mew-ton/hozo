@@ -509,16 +509,18 @@ type Requirements interface {
 	// ```go
 	// // Ambient は、配線が読む ambient の値。実装は New の引数 ambient に渡す。
 	// // メソッドが一つでも足りない値は、渡すところでコンパイルできない。
-	// type Ambient interface {
-	// 	// ClientDefaultNotice は ambient client.defaultNotice の値。
-	// 	ClientDefaultNotice(ctx context.Context) (string, error)
-	// }
+	//
+	//	type Ambient interface {
+	//		// ClientDefaultNotice は ambient client.defaultNotice の値。
+	//		ClientDefaultNotice(ctx context.Context) (string, error)
+	//	}
+	//
 	// ```
 	//
-	// - メソッドは、単位の対象の配線が読む `ambient` の値ごとに一つ（別の名前空間の `export ambient` と、配線が投げる、形と本体を持つ例外の本体が読む値を含む）。並びは、値の FQN の辞書順。
-	//   一つもなければ出さない。
-	// - 名前は、値の FQN のセグメントを、それぞれ頭の字を大文字にしてつないだもの（`client.defaultNotice` は `ClientDefaultNotice`）。形は
-	//   Requirement.GO_REQ6（op の形）と同じ: `ctx` を取り、値の型の Go の型と `error` を返す。
+	//   - メソッドは、単位の対象の配線が読む `ambient` の値ごとに一つ（別の名前空間の `export ambient` と、配線が投げる、形と本体を持つ例外の本体が読む値を含む）。並びは、値の FQN の辞書順。
+	//     一つもなければ出さない。
+	//   - 名前は、値の FQN のセグメントを、それぞれ頭の字を大文字にしてつないだもの（`client.defaultNotice` は `ClientDefaultNotice`）。形は
+	//     Requirement.GO_REQ6（op の形）と同じ: `ctx` を取り、値の型の Go の型と `error` を返す。
 	//
 	// ### calls の op
 	//
