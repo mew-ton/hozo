@@ -6,6 +6,7 @@ import (
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/playwright/e2eapp"
 )
 
 // 診断コード（PLAYWRIGHTWEB_REQ4〜6・8）。
@@ -44,8 +45,6 @@ const (
 // unsupportedEntries は、一歩を出さずに断る入口。
 var unsupportedEntries = []string{"ui.onInput", "ui.onChange", "browser.onBeforeLeave"}
 
-// FileName は、出すファイルの名前（PLAYWRIGHTWEB_REQ1）。
-const FileName = "playwright-web-driver.ts"
 
 // Output は、出力 (U, N) の生成結果（Errors があれば Files は空）。
 type Output struct {
@@ -96,26 +95,37 @@ type expectAt struct {
 	c    ir.CaseValue
 }
 
-// Emit は、view の名前空間のフローが呼ぶ操作の op の一歩の中身を出す。
+// Emit は、view の名前空間のフローが使うアプリのうち、画面の入口を持つものごとに、接続と一歩の中身を出す（PLAYWRIGHTWEB_REQ1）。
 func Emit(view *ir.View) (*Output, error) {
 	ns := view.Program.Namespace(view.Viewer)
 	if ns == nil {
 		return nil, fmt.Errorf("View に、名前空間 %s の Program がない", view.Viewer)
 	}
-	g := &generator{p: &view.Program, locators: map[string]string{}, finders: map[string]string{}, withins: map[string]string{}, use: map[string]bool{}, expects: map[string][]expectAt{}}
-	var steps []step
-	for _, op := range g.usecases(view, ns) {
-		if s, ok := g.step(op); ok {
-			steps = append(steps, s)
+	out := &Output{}
+	for _, app := range e2eapp.Of(view) {
+		if !slices.Equal(app.Drivers, []string{e2eapp.WebDriver}) {
+			continue
 		}
+		g := &generator{p: &view.Program, locators: map[string]string{}, finders: map[string]string{}, withins: map[string]string{}, use: map[string]bool{}, expects: map[string][]expectAt{}}
+		var steps []step
+		var rest []*ir.Op
+		for _, op := range g.usecases(view, ns) {
+			if !slices.Contains(app.Usecases, op.Name) {
+				continue
+			}
+			if s, ok := g.step(op); ok {
+				steps = append(steps, s)
+			} else {
+				rest = append(rest, op)
+			}
+		}
+		out.Errors = append(out.Errors, g.errs...)
+		out.Files = append(out.Files, plugin.File{Path: view.Config.Dir + "/" + app.File(), Content: g.render(app, steps, rest)})
 	}
-	if len(g.errs) > 0 {
-		return &Output{Errors: g.errs}, nil
+	if len(out.Errors) > 0 {
+		return &Output{Errors: out.Errors}, nil
 	}
-	if len(steps) == 0 {
-		return &Output{}, nil
-	}
-	return &Output{Files: []plugin.File{{Path: view.Config.Dir + "/" + FileName, Content: g.render(steps)}}}, nil
+	return out, nil
 }
 
 func (g *generator) errorf(code, at, format string, args ...any) {
