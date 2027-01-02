@@ -17,7 +17,7 @@
     "moduleDetection": "force"
   },
   "include": [
-    "gen/flows/*.ts",
+    "gen/flows/**/*.ts",
     "test",
     "server.mjs",
     "playwright.config.ts",

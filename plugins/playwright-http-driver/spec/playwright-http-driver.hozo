@@ -1,8 +1,8 @@
 // アドオン playwright-http-driver 自身の要求。名前空間 hozo.playwrighthttp。**オーナーは、このファイル**: playwright-http-driver が、
 // 操作の op の HTTP の語彙（http）から何を出すかは、ここのケースの説明が言う。
 //
-// フローの単位に、`playwright` と並べる（`transpilers = ["ts", "playwright", "playwright-http-driver"]`）。playwright の一歩の口（Usecases）の
-// 中身のうち、HTTP の request を送って書けるものを出す（決定 DESIGN_ADR36 の媒体別のドライバ）。出さない一歩は、人が書く。
+// フローの単位に、`playwright` と並べる（`transpilers = ["ts", "playwright", "playwright-http-driver"]`）。HTTP の入口を持つアプリ
+// （`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ20）の、接続と一歩の中身を出す（決定 DESIGN_ADR36 の媒体別のドライバ）。
 
 /**
  * playwright-http-driver が、出したコードについて、満たし続けること。
@@ -16,41 +16,52 @@ namespace hozo.playwrighthttp {
     /**
      * 出すもの。
      *
-     * `<Dir(U, N)>/playwright-http-driver.ts` を一つ。中身は、送り先を受けて一歩の中身を返す関数 `httpUsecases`。人は、送り先の URL を渡し、
-     * 自分の一歩と合わせる:
+     * PLAYWRIGHT_REQ20 でこのドライバが出すアプリごとに、`<Dir(U, N)>/apps/<アプリ>.ts` を一つ。
      *
      * ```ts
-     * runFlows({ ...httpUsecases({ api: "http://127.0.0.1:8080" }), ...myUsecases });
-     * ```
+     * export type Target = string;
      *
-     * ```ts
-     * export interface HttpBases {
-     *   readonly "api": string;
+     * export interface Connection {
+     *   readonly context: $pw.BrowserContext;
+     *   readonly base: string;
      * }
      *
-     * export function httpUsecases(bases: HttpBases) {
-     *   return {
-     *     async "api.createPost"(actor, step, input) {
+     * export const app = defineApp<Target, Connection>({
+     *   name: "api",
+     *   connects: true,
+     *   async connect(browser, base) {
+     *     return { context: await browser.newContext(), base };
+     *   },
+     *   async close(connection) {
+     *     await connection.context.close();
+     *   },
+     *   usecases: {
+     *     async "api.createPost"(connection, actor, step, input: Parameters<$ops.ApiOps["createPost"]>[0]) {
      *       $expectNone(step);
      *       const $j = $json($api.PostInput, input);
-     *       const $res = await $send(actor, bases["api"], "POST", "/posts", { path: {}, query: { "draft": $j["draft"] }, header: {}, body: { "text": $j["text"] } });
+     *       const $res = await $send(connection, "POST", "/posts", { path: {}, query: { "draft": $j["draft"] }, header: {}, body: { "text": $j["text"] } });
      *       return $rt.json.parse($api.Post, $res);
      *     },
-     *   } satisfies Partial<Usecases>;
-     * }
+     *     async "api.makePostInput"() {
+     *       throw new Error("未実装: api.makePostInput");
+     *     },
+     *   },
+     * });
      * ```
      *
-     * - 一歩を出すのは、N のフローが呼ぶ操作の op のうち、経路のデコレータ（`@http.get`・`@http.post`・`@http.put`・`@http.patch`・`@http.delete`）を
-     *   持つもの。キーの並びは、FQN の辞書順。
-     * - `HttpBases` のキーは、一歩を出す op の名前空間の FQN（辞書順）。値は、その名前空間の op の、パスの前に置く URL。
+     * - 接続先 `Target` は、パスの前に置く URL（利用者が `use.apps` に書く）。接続は、アクターごとの新しい `BrowserContext` と、その URL。
+     * - `usecases` のキーは、アプリの、N のフローが呼ぶ操作の op の FQN（辞書順）。経路のデコレータ（`@http.get`・`@http.post`・`@http.put`・
+     *   `@http.patch`・`@http.delete`）を持つ op は、一歩の中身（PLAYWRIGHTHTTP_REQ2）。持たない op は `throw new Error("未実装: <op の FQN>")`。
+     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、U の `ops.ts` の、op の名前空間の口の同じメソッドから
+     *   引く（`Parameters<$ops.ApiOps["createPost"]>[0]`）。
      * - 頭は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`import` は、`@playwright/test` を `$pw`（`import type`）、
-     *   入力か値がある一歩があれば `@hozo/runtime` を `$rt` と、入力と戻り値の型の名前空間の `types.ts` を FQN の辞書順、最後に `./playwright.js` の `Usecases`。
-     * - 補う関数（`$json`、`$send`、`$expectNone`）のうち使うものを、`httpUsecases` の後ろに置く。
-     * - 一歩が一つもなければ、何も出さない。
+     *   入力か値がある一歩があれば `@hozo/runtime` を `$rt`、`defineApp` を `../define.js` から、op の引数があれば `../ops.js` を `$ops`（`import type`）、
+     *   入力と戻り値の型の名前空間の `types.ts` を FQN の辞書順。
+     * - 補う関数（`$json`、`$send`、`$expectNone`）のうち使うものを、`app` の後ろに置く。
      *
      * 次のものを持つ op は、コード PLAYWRIGHTHTTP-INTERNAL の診断（「まだ実装していない: …」）で断る:
      *
-     * - 名前が `actor` か `step` の引数
+     * - 名前が `connection`、`actor`、`step` の引数
      * - `model`・`union`・`scalar` の名前でない戻り値
      */
     PLAYWRIGHTHTTP_REQ1;
@@ -60,13 +71,13 @@ namespace hozo.playwrighthttp {
      *
      * 1. `$expectNone(step)`: `step.expect` が空でないとき投げる（応答の確かめ方は、まだない）。
      * 2. 入力があれば、`const $j = $json(<入力の型>, input)` で、入力の JSON（`language.contracts.Base.JSON`）をオブジェクトにする。
-     * 3. 送る: `$send(actor, <送り先>, <メソッド>, <パス>, { path, query, header, body })`。`@http.get(p)` は `"GET"`、`@http.post(p)` は `"POST"`
+     * 3. 送る: `$send(connection, <メソッド>, <パス>, { path, query, header, body })`。`@http.get(p)` は `"GET"`、`@http.post(p)` は `"POST"`
      *    （`put`・`patch`・`delete` も同じ）で、パスは p。`path` と `query` と `header` は、`@http.path`・`@http.query`・`@http.header` のフィールド `f`
      *    ごとに `<名前>: $j["f"]`（フィールドの宣言の順）と、
      *    `@http.queryObj`・`@http.headerObj` のフィールドの `...$j["f"]`。`body` は、`@http.bodyObj` のフィールドがあれば `$j["f"]`、
      *    `@http.body` のフィールドがあれば、その `<名前>: $j["f"]` のオブジェクト、どちらもなければ `undefined`。名前を省いたデコレータの名前は、
      *    フィールドの名前。
-     * 4. `$send` は、アクターの `context.request`（ブラウザのコンテキストと Cookie を分け合う）で送る。パスの `{<名前>}` は、`path` のその名前の値の
+     * 4. `$send` は、接続の `context.request`（ブラウザのコンテキストと Cookie を分け合う）で、接続の URL に続けて送る。パスの `{<名前>}` は、`path` のその名前の値の
      *    `encodeURIComponent(String(値))` に置き換える。`query` と `header` の値のない項目は送らず、ほかは `String(値)`。`body` があれば、その JSON を
      *    `Content-Type: application/json` で送る。ステータスが 2xx でなければ、メソッドと、値を置き換えたパスとステータスと本文を示して投げる。
      *    2xx なら、本文を返す。

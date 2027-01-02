@@ -3,23 +3,23 @@ package pwhttp
 import (
 	"bytes"
 	"encoding/json"
+	"path"
 	"slices"
 	"strings"
 
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/playwright/e2eapp"
 	"github.com/mew-ton/hozo/plugins/ts/tslang"
 )
 
-func (g *generator) render(steps []step) (string, error) {
-	var bases, types []string
+func (g *generator) render(app e2eapp.App, steps []step, rest []*ir.Op) (string, error) {
+	var types []string
 	g.use["send"], g.use["expectNone"] = true, true
 	for _, s := range steps {
-		bases = append(bases, s.namespace)
 		types = append(types, s.types...)
 		g.use["json"] = g.use["json"] || s.input != ""
 	}
-	slices.Sort(bases)
-	bases = slices.Compact(bases)
 	slices.Sort(types)
 	types = slices.Compact(types)
 
@@ -29,40 +29,60 @@ func (g *generator) render(steps []step) (string, error) {
 	if len(types) > 0 {
 		b.WriteString("import * as $rt from \"@hozo/runtime\";\n")
 	}
+	b.WriteString("import { defineApp } from \"../define.js\";\n")
+	typed := false
+	for _, s := range steps {
+		typed = typed || s.param != ""
+	}
+	if typed {
+		b.WriteString("import type * as $ops from \"../ops.js\";\n")
+	}
 	for _, m := range types {
 		home, err := tslang.HomeOf(g.view, m)
 		if err != nil {
 			return "", err
 		}
-		b.WriteString("import * as " + tslang.Alias(m) + " from " + tslang.String(tslang.Import(g.view.Config.Dir, home.Dir)) + ";\n")
+		b.WriteString("import * as " + tslang.Alias(m) + " from " + tslang.String(tslang.Import(path.Join(g.view.Config.Dir, "apps"), home.Dir)) + ";\n")
 	}
-	b.WriteString("import type { Usecases } from \"./playwright.js\";\n\n")
-	b.WriteString("export interface HttpBases {\n")
-	for _, n := range bases {
-		b.WriteString("  readonly " + jsString(n) + ": string;\n")
+	b.WriteString("\nexport type Target = string;\n\nexport interface Connection {\n  readonly context: $pw.BrowserContext;\n  readonly base: string;\n}\n\n")
+	b.WriteString("export const app = defineApp<Target, Connection>({\n  name: " + jsString(app.Name) + ",\n  connects: true,\n")
+	b.WriteString("  async connect(browser, base) {\n    return { context: await browser.newContext(), base };\n  },\n")
+	b.WriteString("  async close(connection) {\n    await connection.context.close();\n  },\n  usecases: {\n")
+	bodies := map[string]string{}
+	var order []string
+	for _, op := range rest {
+		order = append(order, op.Name)
+		bodies[op.Name] = "    async " + jsString(op.Name) + "() {\n      throw new Error(" + jsString("未実装: "+op.Name) + ");\n    },\n"
 	}
-	b.WriteString("}\n\nexport function httpUsecases(bases: HttpBases) {\n  return {\n")
 	for _, s := range steps {
-		params := []string{"actor", "step"}
+		order = append(order, s.op)
+		var w strings.Builder
+		params := []string{"connection", "actor", "step"}
 		if s.param != "" {
-			params = append(params, s.param)
+			ns := namespaceOf(s.op)
+			params = append(params, s.param+": Parameters<$ops."+tslang.NamespaceIface(ns)+"["+jsString(s.op[len(ns)+1:])+"]>[0]")
 		}
-		b.WriteString("    async " + jsString(s.op) + "(" + strings.Join(params, ", ") + ") {\n")
-		b.WriteString("      $expectNone(step);\n")
+		w.WriteString("    async " + jsString(s.op) + "(" + strings.Join(params, ", ") + ") {\n")
+		w.WriteString("      $expectNone(step);\n")
 		if s.input != "" {
-			b.WriteString("      const $j = $json(" + s.input + ", " + s.param + ");\n")
+			w.WriteString("      const $j = $json(" + s.input + ", " + s.param + ");\n")
 		}
-		send := "$send(actor, bases[" + jsString(s.namespace) + "], " + jsString(s.method) + ", " + jsString(s.path) +
+		send := "$send(connection, " + jsString(s.method) + ", " + jsString(s.path) +
 			", { path: " + object(s.values) + ", query: " + object(s.query) + ", header: " + object(s.header) + ", body: " + s.body + " })"
 		if s.returns == "" {
-			b.WriteString("      await " + send + ";\n")
+			w.WriteString("      await " + send + ";\n")
 		} else {
-			b.WriteString("      const $res = await " + send + ";\n")
-			b.WriteString("      return $rt.json.parse(" + s.returns + ", $res);\n")
+			w.WriteString("      const $res = await " + send + ";\n")
+			w.WriteString("      return $rt.json.parse(" + s.returns + ", $res);\n")
 		}
-		b.WriteString("    },\n")
+		w.WriteString("    },\n")
+		bodies[s.op] = w.String()
 	}
-	b.WriteString("  } satisfies Partial<Usecases>;\n}\n")
+	slices.Sort(order)
+	for _, n := range order {
+		b.WriteString(bodies[n])
+	}
+	b.WriteString("  },\n});\n")
 	for _, h := range helpers {
 		if g.use[h.name] {
 			b.WriteString("\n" + h.code)
@@ -84,12 +104,12 @@ var helpers = []struct{ name, code string }{
   return JSON.parse(codec.write(value)) as Record<string, any>;
 }
 `},
-	{"send", `async function $send(actor: { readonly context: $pw.BrowserContext }, base: string, method: string, path: string, req: { readonly path: Record<string, unknown>; readonly query: Record<string, unknown>; readonly header: Record<string, unknown>; readonly body: unknown }): Promise<string> {
+	{"send", `async function $send(connection: Connection, method: string, path: string, req: { readonly path: Record<string, unknown>; readonly query: Record<string, unknown>; readonly header: Record<string, unknown>; readonly body: unknown }): Promise<string> {
   let at = path;
   for (const [k, v] of Object.entries(req.path)) {
     at = at.replace("{" + k + "}", encodeURIComponent(String(v)));
   }
-  const url = new URL(base.replace(/\/$/, "") + at);
+  const url = new URL(connection.base.replace(/\/$/, "") + at);
   for (const [k, v] of Object.entries(req.query)) {
     if (v !== undefined && v !== null) {
       url.searchParams.set(k, String(v));
@@ -101,7 +121,7 @@ var helpers = []struct{ name, code string }{
       headers[k] = String(v);
     }
   }
-  const res = await actor.context.request.fetch(url.toString(), req.body === undefined ? { method, headers } : { method, headers: { ...headers, "content-type": "application/json" }, data: JSON.stringify(req.body) });
+  const res = await connection.context.request.fetch(url.toString(), req.body === undefined ? { method, headers } : { method, headers: { ...headers, "content-type": "application/json" }, data: JSON.stringify(req.body) });
   const text = await res.text();
   if (!res.ok()) {
     throw new Error(` + "`${method} ${at} returned ${res.status()}: ${text}`" + `);
