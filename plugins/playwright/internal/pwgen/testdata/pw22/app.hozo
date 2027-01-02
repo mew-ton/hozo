@@ -1,0 +1,18 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+  }
+}
+
+namespace api {
+  @prd.usecase.of(design.Actor.Author)
+  @http.get("/ping")
+  export fn ping();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn pingOnce() {
+    @prd.by(design.Actor.Author) api.ping();
+  }
+}

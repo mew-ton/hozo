@@ -1,0 +1,18 @@
+[hozo]
+vocabularies = ["design", "http"]
+
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ22（アプリ api は http の入口を持つが、フローの単位に playwright-http-driver がない）
+[[emit]]
+namespace   = "api"
+transpilers = ["ts"]
+out         = "gen/api"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright"]
+out         = "gen/flows"
+
+[[emit]]
+namespace   = "http"
+transpilers = ["ts"]
+out         = "gen/http"

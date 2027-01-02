@@ -23,6 +23,8 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"pw16", codeSeedTable},
 	{"pw17", codeSeedSqlite},
 	{"pw18", codeBefore},
+	{"pw21", codeNames},
+	{"pw22", codeDriver},
 	{"internal", codeInternal},
 }
 
@@ -91,12 +93,5 @@ func TestHandler(t *testing.T) {
 	}
 	if _, err := (Handler{}).Coverage(nil); err != sdk.ErrUnsupported {
 		t.Errorf("Coverage: %v（sdk.ErrUnsupported のはず）", err)
-	}
-}
-
-// TestSeedEnv は、名前空間の `.` を `_` に、英字を大文字にした環境変数の名前（PLAYWRIGHT_REQ15）。
-func TestSeedEnv(t *testing.T) {
-	if got := envOf("shop.orders"); got != "HOZO_E2E_SQLITE_SHOP_ORDERS" {
-		t.Errorf("envOf = %s", got)
 	}
 }

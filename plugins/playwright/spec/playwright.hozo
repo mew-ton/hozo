@@ -48,16 +48,20 @@ namespace hozo.playwright {
      * ```ts
      * // actors.ts
      * export interface Apps {
-     *   readonly sns: $app$sns.Target;
+     *   readonly "sns": $app$sns.Target;
      * }
      *
-     * export const test = $pw.test.extend<{
-     *   author: Actor<"design.Actor.Author", $sns.AccountParams, { sns: $app$sns.Connection }>;
-     *   otherUser: Actor<"design.Actor.OtherUser", Record<string, never>, { sns: $app$sns.Connection }>;
-     * }, { apps: Partial<Apps> }>({
+     * export interface Fixtures {
+     *   author: Actor<"design.Actor.Author", $sns.AccountParams>;
+     *   otherUser: Actor<"design.Actor.OtherUser", Record<string, never>>;
+     *   resetDatabase: () => Promise<void>;
+     * }
+     *
+     * export const test = $pw.test.extend<Fixtures, { apps: Partial<Apps>; databases: Partial<Databases> }>({
      *   apps: [{}, { option: true, scope: "worker" }],
+     *   databases: [{}, { option: true, scope: "worker" }],
      *   author: async ({ browser, apps }, use) => {
-     *     await useActor(browser, "design.Actor.Author", $rt.json.parse($sns.AccountParams, "{…}"), { sns: $app$sns.app }, apps, use);
+     *     await useActor(browser, "design.Actor.Author", $rt.json.parse($sns.AccountParams, "{…}"), $sns.AccountParams, [$app$sns.app], apps, use);
      *   },
      *   …
      * });
@@ -66,11 +70,13 @@ namespace hozo.playwright {
      * - フィクスチャは、N のフローの `@prd.by` に書いたアクターごとに一つ。名前は、アクターのケースの名前の頭を小文字にしたもの。並びは、アクターの FQN の辞書順。
      * - `Actor` の二つ目の型は、そのアクターを一つ目の引数にした `@e2e.example` を付けた model。なければ `Record<string, never>`。初めの値は、`@e2e.example` の
      *   レコードを JSON にした文字列を、model の定数（`plugins/ts/spec/types.hozo` の TS_REQ7）で読んだもの。`@e2e.example` がなければ `{}`。
-     * - 三つ目の型と、`useActor` に渡すアプリは、そのアクターが使うアプリ: N のフローが呼ぶ操作の op のうち、`@prd.usecase.of` にそのアクターがあるものの
+     *   `useActor` に渡す model の定数は、`params` を替える（PLAYWRIGHT_REQ19）のに使う。`@e2e.example` がなければ `undefined`。
+     * - `useActor` に渡すアプリは、そのアクターが使うアプリ: N のフローが呼ぶ操作の op のうち、`@prd.usecase.of` にそのアクターがあるものの
      *   アプリ（PLAYWRIGHT_REQ20）。並びは、アプリの名前の辞書順。
      * - **接続先**は、生成しない。利用者が、Playwright の設定の `use.apps`（`Apps` の項目）に書く。`apps` の既定は `{}` で、使うアプリの項目がなければ、
      *   `useActor` が投げる（接続先の型が `undefined` のアプリを除く）。アプリの `Target` の型は、ドライバが決める（PLAYWRIGHT_REQ19）。
      * - アプリ `apps/<アプリ>.ts` は `$app$<アプリの名前の . を $ に>` で引く。
+     * - `resetDatabase`・`databases`・`Databases` は、`database.ts` を出すとき（PLAYWRIGHT_REQ15）だけ。
      */
     PLAYWRIGHT_REQ2;
 
@@ -79,15 +85,16 @@ namespace hozo.playwright {
      *
      * ```ts
      * // usecases.ts
-     * export const changePassword = defineUsecase<"design.Actor.Author", $app$sns.Connection, [], void>($app$sns.app, "sns.changePassword");
-     * export const repost = defineUsecase<"design.Actor.OtherUser", $app$sns.Connection, [post: $sns.PostItem], void>($app$sns.app, "sns.repost");
+     * export function repost(post: Parameters<$ops.SnsOps["repost"]>[0], $with?: Readonly<Record<string, unknown>>): Usecase<"design.Actor.OtherUser", Awaited<ReturnType<$ops.SnsOps["repost"]>>> {
+     *   return defineUsecase($app$sns.app, "sns.repost", [post], $with);
+     * }
      * ```
      *
-     * - N のフローが呼ぶ操作の op ごとに一つ。名前は、op の名前。並びは、op の FQN の辞書順。
-     * - 一つ目の型は、op の `@prd.usecase.of` のアクターのうち、N のフローの `@prd.by` にあるものの FQN の和（辞書順）。`actor.does` は、ほかのアクターでは
-     *   コンパイルできない。
-     * - 三つ目と四つ目の型は、op の引数（名前付きの組）と戻り値の型（`void` の op は `void`）。
-     * - 作ったユースケースを呼ぶ関数は、op の引数の後ろに、省ける `@e2e.with` のレコード（アクターの `params` の一部）を取る。
+     * - N のフローが呼ぶ操作の op ごとに、関数を一つ。名前は、op の名前。並びは、op の FQN の辞書順。
+     * - 引数は、op の引数（名前は、ベース ts の op の引数と同じ。`plugins/ts/spec/ops.hozo` の TS_REQ10）の後ろに、省ける `$with`（`@e2e.with` の
+     *   レコード）。型は、U の `ops.ts`（`import type` で `$ops`）の、op の名前空間の口（TS_REQ12「別の名前空間の op」）の、同じメソッドから引く。
+     * - `Usecase` の一つ目の型は、op の `@prd.usecase.of` のアクターのうち、N のフローの `@prd.by` にあるものの FQN の和（辞書順）。`actor.does` は、
+     *   ほかのアクターではコンパイルできない。二つ目の型は、同じメソッドの戻り値の型（`Awaited` を掛ける）。
      */
     PLAYWRIGHT_REQ3;
 
@@ -96,11 +103,12 @@ namespace hozo.playwright {
      *
      * ```ts
      * // flows.spec.ts
-     * import { test } from "./actors.js";
-     * import { resetDatabase } from "./database.js";
+     * import { type Fixtures, test } from "./actors.js";
      * import { changePassword, createPost, repost, signIn, viewTimeline } from "./usecases.js";
      *
-     * test("flows.changePasswordAndPost", async ({ author, otherUser }) => {
+     * test.describe.configure({ mode: "default" });
+     *
+     * test("flows.changePasswordAndPost", async ({ author, otherUser, resetDatabase }) => {
      *   await resetDatabase();
      *   await author.does(signIn());
      *   await author.does(changePassword({ newPassword: "special-pass" }));
@@ -109,25 +117,26 @@ namespace hozo.playwright {
      *   await otherUser.does(repost(created));
      * });
      *
-     * test("flows.verifyTimeline", async ({ author, otherUser }) => {
-     *   await changePasswordAndPost({ author, otherUser });
+     * test("flows.verifyTimeline", async ({ author, otherUser, resetDatabase }) => {
+     *   await changePasswordAndPost({ author, otherUser, resetDatabase });
      *   await author.does(viewTimeline(), { expect: ["sns.FeedState.HasPosts"] });
      * });
      *
-     * async function changePasswordAndPost({ author, otherUser }: { author: …; otherUser: … }): Promise<void> {
+     * async function changePasswordAndPost({ author, otherUser, resetDatabase }: Pick<Fixtures, "author" | "otherUser" | "resetDatabase">): Promise<void> {
      *   await resetDatabase();
      *   …
      * }
      * ```
      *
-     * - フローごとに `test` を一つ、フローの宣言の順に書く。名前はフローの FQN。受け取るフィクスチャは、フロー（と、準備に走らせるフロー）の `@prd.by` の
-     *   アクター。テストどうしは、アクターを分け合わない。
+     * - フローごとに `test` を一つ、フローの宣言の順に書く。名前はフローの FQN。受け取るフィクスチャは、フローと、準備に走らせるフロー（たどった先も）の
+     *   `@prd.by` のアクター（FQN の辞書順）と、そのどれかに `@e2e.reset` があれば、最後に `resetDatabase`。テストどうしは、アクターを分け合わない。
      * - 本体は、次の順: `@e2e.reset` があれば `await resetDatabase();`、`@e2e.before(F)` ごとに書いた順に `await <F の名前>({ <アクター> });`、
      *   フローの呼び出し。
      * - フローの呼び出しは、書いた順に `await <アクター>.does(<ユースケース>(<引数>[, <@e2e.with のレコード>])[, { expect: [<ケースの FQN>, …] }]);`。
      *   `val` は `const` に、`return` は書かない。`@e2e.expect` がなければ、二つ目の引数は書かない。
      * - 準備に走らせるフロー F ごとに、同じ本体の関数 `<F の名前>` を、テストの後ろに、F の宣言の順に書く。F の `@e2e.reset` と `@e2e.before` も、
-     *   F の中で行う。
+     *   F の中で行う。引数は、F の `test` と同じフィクスチャ（型は `Pick<Fixtures, …>`）。
+     * - `database.ts` を出すとき（PLAYWRIGHT_REQ15）は、`import` の後ろに `test.describe.configure({ mode: "default" });` を書く。
      */
     PLAYWRIGHT_REQ4;
 
@@ -236,8 +245,7 @@ namespace hozo.playwright {
      * - `$sqlite` は、ファイルを `enableForeignKeyConstraints` で開き、`createTables` と `reset` を呼び、一つのトランザクションの中で
      *   （`PRAGMA defer_foreign_keys = ON`: 行の並びが、参照の順でなくてよい）行を入れて、閉じる。
      * - S の `sqlite.ts` は `<S の別名>$sqlite`（`$sns$sqlite`）で引く。パスは、S の型の定義元のディレクトリの `sqlite.js`。
-     * - `resetDatabase` を使うテストのファイルは、初めに `test.describe.configure({ mode: "default" })` を書き、テストを並べて走らせない: テストが、
-     *   同じデータベースを空にし合う。
+     * - テストのファイルは、テストを並べて走らせない（PLAYWRIGHT_REQ4）: テストが、同じデータベースを空にし合う。
      */
     PLAYWRIGHT_REQ15;
 
@@ -276,26 +284,29 @@ namespace hozo.playwright {
      *
      * export interface App<T, C> {
      *   readonly name: string;
+     *   readonly connects: boolean;
      *   connect(browser: $pw.Browser, target: T): Promise<C>;
      *   close(connection: C): Promise<void>;
-     *   readonly usecases: Readonly<Record<string, (connection: C, actor: Player, step: Step, ...args: never[]) => Promise<unknown>>>;
+     *   run(usecase: string, connection: C, actor: Player, step: Step, args: readonly unknown[]): Promise<unknown>;
      * }
      *
-     * export interface Actor<K extends string, P, A> {
+     * export interface Actor<K extends string, P> {
      *   readonly actor: K;
      *   readonly params: P;
-     *   does<C, R>(usecase: Usecase<K, C, R>, options?: { readonly expect?: readonly string[] }): Promise<R>;
+     *   does<R>(usecase: Usecase<K, R>, options?: { readonly expect?: readonly string[] }): Promise<R>;
      * }
      * ```
      *
-     * - `defineApp` は、ドライバが出す `apps/<アプリ>.ts` が、アプリを作るのに使う。`T` は接続先の型（`use.apps` の項目）、`C` は接続（アクターごと）。
-     *   `usecases` は、アプリのユースケースの op の FQN から、一歩の中身へ。
+     * 中身は、どの N でも同じ（`Step`、`Player`、`App`、`defineApp`、`Usecase`、`defineUsecase`、`Actor`、`useActor`）。
+     *
+     * - `defineApp` は、`apps/<アプリ>.ts` が、アプリを作るのに使う。`T` は接続先の型（`use.apps` の項目）、`C` は接続（アクターごと）。`connects` が
+     *   `false` のアプリは、接続先を読まない。`usecases` は、アプリのユースケースの op の FQN から、一歩の中身 `(接続, アクター, Step, ...op の引数)` へ。
      * - `does` は、一歩を `test.step`（名前は op の FQN）の中で、アクターの、そのアプリの接続で行う。`expect` は、呼び出しに付けた `@e2e.expect` の
      *   ケースの FQN（書いた順）で、確かめるかは一歩の中身が決める。
      * - `Step.update` は、アクターの `params` の項目 `name` を、文字列 `value` に替える（`@e2e.updateActorParams`。替えた値を、アクターの `@e2e.example` の
      *   model の定数で読み直す）。替えるのは、`@e2e.with` で替えたものでなく、元のアクター: 後の一歩に効く。`@e2e.example` のないアクターでは、投げる。
      * - `@e2e.with` のレコードは、その一歩にだけ、アクターの `params` の項目を替える（今の `params` の JSON に重ね、model の定数で読み直す）。
-     * - `useActor` は、アクターが使うアプリごとに、`use.apps` の接続先で接続し、テストの後で閉じる。
+     * - `useActor` は、アクターが使うアプリごとに、`use.apps` の接続先で接続し、テストの後で閉じる。アクターが使わないアプリのユースケースは、投げる。
      */
     PLAYWRIGHT_REQ19;
 
@@ -312,8 +323,11 @@ namespace hozo.playwright {
     /**
      * ユースケースの名前は、当たらない。
      *
-     * N のフローが呼ぶ操作の op のうち、名前（最後のセグメント）が同じものが二つ以上あるか、フローの名前と同じものがある仕様は、拒否する:
-     * `usecases.ts` とテストのファイルの名前が、一つに決まらない。
+     * 次の名前が当たる仕様は、拒否する: `usecases.ts` と `actors.ts` とテストのファイルの名前が、一つに決まらない。
+     *
+     * - N のフローが呼ぶ操作の op の名前（最後のセグメント）どうしと、それとフローの名前
+     * - アクターのフィクスチャの名前（PLAYWRIGHT_REQ2）どうしと、それと `apps`・`databases`・`resetDatabase`・Playwright のフィクスチャ
+     *   （`browser`・`browserName`・`context`・`page`・`request`）
      */
     PLAYWRIGHT_REQ21;
 
