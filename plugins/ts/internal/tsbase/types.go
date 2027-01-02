@@ -161,16 +161,8 @@ func (e *emitter) importPath(m, at string) string {
 	return tslang.Import(e.view.Config.Dir, home.Dir)
 }
 
-// ambientRef は、ambient の値 fqn を引く名前: 宣言した名前空間の ambient.ts の値で、その import を足す（TS_REQ15）。
+// ambientRef は、ambient の値 fqn を引く式: Deps の ambient の値で、Ambient に載せる（TS_REQ12、TS_REQ15）。
 func (e *emitter) ambientRef(fqn string) string {
-	ns := e.declNS[fqn]
-	alias := tslang.Alias(ns) + "$$ambient"
-	if _, done := e.ambients[ns]; !done {
-		path := "./ambient.js"
-		if ns != e.ns.Name {
-			path = strings.TrimSuffix(e.importPath(ns, fqn), strings.TrimSuffix(tslang.TypesFile, ".ts")+".js") + "ambient.js"
-		}
-		e.ambients[ns] = path
-	}
-	return alias + "." + tslang.DeclName(fqn, ns)
+	e.ambients[fqn] = true
+	return depsAccess(tslang.AmbientKey) + "[" + tslang.String(fqn) + "]"
 }
