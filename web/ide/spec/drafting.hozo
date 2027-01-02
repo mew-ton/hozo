@@ -8,7 +8,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
     export ambient scalar Proposal;
 
-    /** 提案に対するコメント（AI が起案時に特定要素へ添える読み取り専用の初期補足コメントと、人がスレッド返信または新規ピン留めする反論・指摘コメントを 1 概念へ統合。セッション限りの揮発要素） */
+    /** 提案に対するコメント（AI が起案時に特定要素へ添える読み取り専用の補足コメントと、人がピン留めする反論・指摘コメントを 1 概念へ統合。スレッド返信は持たないセッション限りの揮発要素） */
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
     export ambient scalar ProposalComment;
 

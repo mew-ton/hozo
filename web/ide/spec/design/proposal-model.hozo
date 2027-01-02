@@ -139,7 +139,7 @@ namespace hozo.ide.core.proposal {
     Conflicted: "conflicted";
   }
 
-  /** 提案コメントの書き手種別（`Assistant`＝AI が起案時に添える読み取り専用の初期補足、`Designer`＝人が編集・返信・削除するレビューコメント） */
+  /** 提案コメントの書き手種別（`Assistant`＝AI が起案時に添える読み取り専用の補足コメント、`Designer`＝人が編集・削除するレビューコメント） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export union ProposalCommentAuthor {
     Assistant: "assistant";
@@ -147,15 +147,14 @@ namespace hozo.ide.core.proposal {
   }
 
   /**
-   * 提案に対するコメント 1 件（AI の初期補足コメントと人の反論・返信コメントを同一スレッドモデルへ統合）。
+   * 提案に対するコメント 1 件（AI の補足コメントと人の指摘・反論コメントを同一のフラットなコメントモデルへ統合）。
    * 座標は持たず、`target`（`ElementRef?`）指定時は対象要素へピン留め表示、`none` なら提案全体へのコメントとして扱う。
-   * `authorRole == Assistant` は起案時の読み取り専用コメント、`Designer` は人が編集・削除可能で既存コメントへの返信（`replyTo`）もできる。いずれもセッション限りの揮発要素（Git 共有しない）。
+   * `authorRole == Assistant` は起案時の読み取り専用コメント、`Designer` は人が編集・削除可能なコメントであり、スレッド返信は持たず `修正依頼` 時に一括で AI へ返却される（セッション限りの揮発要素・Git 共有しない）。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export model ProposalComment {
     id: hozo.ide.core.types.CommentId;
     target: hozo.ide.core.types.ElementRef?;
-    replyTo: hozo.ide.core.types.CommentId?;
     authorRole: ProposalCommentAuthor;
     author: string;
     body: string;
@@ -164,7 +163,7 @@ namespace hozo.ide.core.proposal {
 
   /**
    * AI の提案 1 件（`.hozo/local/proposals/<id>.json`、1 提案 1 ファイル・ローカル専用）。
-   * 複数択は持たず、単一の変更セット（`ops`）とコメントスレッド（`comments`：AI の初期補足＋人の返信／新規反論）・修正依頼（`revisionRequest`、決定 WEBIDE_ADR29）・最終返答コメント（`decisionComment`）で反復レビューする。
+   * 複数択は持たず、単一の変更セット（`ops`）とフラットなレビューコメント一覧（`comments`：AI の補足コメント＋人の指摘コメント）・修正依頼（`revisionRequest`、決定 WEBIDE_ADR29）・最終返答コメント（`decisionComment`）で反復レビューする。
    * 座標（`x`, `y`）は一切持たず、任意の表示先ボードヒント（`hintBoardId`）のみを保持する（決定 WEBIDE_ADR26・WEBIDE_ADR30）。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR24, hozo.decisions.web_ide.Decision000.WEBIDE_ADR26, hozo.decisions.web_ide.Decision000.WEBIDE_ADR29, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)

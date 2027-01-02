@@ -39,8 +39,8 @@ namespace hozo.ide.components.layout {
   export ambient TranspileStatusButton: ui.Semantic;
 
   /**
-   * AI 提案レビュー中（`previewDiff` あり）にのみ出現し、特定の設計要素へピン留めする統一コメントマーカー／スレッドカード（`ProposalComment`）。
-   * AI が起案時に添える読み取り専用の初期補足コメントと、人がスレッドへ返信または新規ピン留めする反論・指摘コメントを 1 つの UI へ統合し、セッション限りの揮発要素として扱う（Git 共有しない）。
+   * AI 提案レビュー中（`previewDiff` あり）にのみ出現し、特定の設計要素へピン留めする統一コメントカード（`ProposalComment`）。
+   * AI が起案時に添える読み取り専用の補足コメントと、人が中央ハブ `C` から追加する編集可能な反論・指摘コメントを 1 カード = 1 コメントの同一 UI へ統合し、スレッド返信は持たずセッション限りの揮発要素として扱う（Git 共有しない）。
    */
   @ui.component
   export ambient CommentPin: ui.Semantic;
