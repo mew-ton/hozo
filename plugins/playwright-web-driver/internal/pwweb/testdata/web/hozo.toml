@@ -12,6 +12,11 @@ transpilers = ["ts"]
 out         = "gen/ui"
 
 [[emit]]
+namespace   = "html"
+transpilers = ["ts"]
+out         = "gen/html"
+
+[[emit]]
 namespace   = "design"
 transpilers = ["ts"]
 out         = "gen/design"

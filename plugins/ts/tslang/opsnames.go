@@ -19,6 +19,9 @@ const (
 const (
 	SeamsIface = "Seams"
 	SeamsKey   = "seams"
+	// AmbientIface と AmbientKey は、配線が読む ambient の値を受け取る口と、その Deps のキー（TS_REQ12）。
+	AmbientIface = "Ambient"
+	AmbientKey   = "ambient"
 )
 
 // SeamMethod は、op の FQN op に付いたデコレータの FQN decorator の、Seams のメソッドの名前（TS_REQ23）: `login` と `rate.limited` は

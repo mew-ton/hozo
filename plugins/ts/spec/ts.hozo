@@ -31,8 +31,7 @@ namespace hozo.tsbase {
      *   `decorator fn`（`plugins/language/spec/check.hozo`「呼び出しに付けた `decorator fn`」）。本体を持つものは、Decorators.TS_REQ24 の
      *   「呼び出しに付けたとき」の形で包む。どちらも持たないものには、ベースは、何も出さない（op に付けたときと同じ）
      *
-     * `ambient` の値は、ベースは出さない。人が、その名前空間の置き場に、ファイル `ambient.ts` を置き、同じ名前の値を `export` する。
-     * 配線は、それを引く（Wiring.TS_REQ15）。ベースは、`ambient.ts` という名前のファイルを、どの置き場にも出さない。
+     * `ambient` の値は、`create` が `Deps` のキー `ambient` で受け取る（Ops.TS_REQ12 の「Ambient」）。
      */
     TS_REQ1;
 

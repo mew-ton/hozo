@@ -3,8 +3,8 @@
 import * as $rt from "@hozo/runtime";
 import { type Feed, type ItemRef, type Page, type PostItem } from "./types.js";
 import * as $browser from "../browser/types.js";
+import * as $html from "../html/types.js";
 import * as $ui from "../ui/types.js";
-import * as $sns$$ambient from "./ambient.js";
 
 export interface Ops {
   signIn(): void;
@@ -92,6 +92,11 @@ export interface UiOps {
   render(target: $ui.Semantic): $ui.Simulate;
 }
 
+export interface Ambient {
+  "sns.emptyMessage": $html.ParagraphElement;
+  "sns.postList": $html.DivElement;
+}
+
 export interface Deps {
   leaves: Partial<Leaves>;
   location: LocationState;
@@ -102,6 +107,7 @@ export interface Deps {
   feedMode: FeedModeState;
   feed: FeedState;
   ui: UiOps;
+  ambient: Ambient;
 }
 
 export function create($deps: Deps): Ops {
@@ -119,10 +125,10 @@ export function create($deps: Deps): Ops {
       // match (by sns.Feed)
       if ($0 === "Empty") {
         // Empty
-        return $deps.ui.render($sns$$ambient.emptyMessage);
+        return $deps.ui.render($deps.ambient["sns.emptyMessage"]);
       } else {
         // HasPosts
-        return $deps.ui.render($sns$$ambient.postList);
+        return $deps.ui.render($deps.ambient["sns.postList"]);
       }
     },
     viewTimeline(): void {

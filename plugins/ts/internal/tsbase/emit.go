@@ -89,8 +89,8 @@ type emitter struct {
 	declNS map[string]string
 	// imports は、いま作っているファイルが使う、別の名前空間の FQN から、import のパス。
 	imports map[string]string
-	// 配線が引く ambient の値の名前空間 → ambient.js を引く相対パス（TS_REQ15）
-	ambients map[string]string
+	// 配線が読む ambient の値の FQN（TS_REQ12 の Ambient）
+	ambients map[string]bool
 	// qualify は、N の宣言も、別の名前空間と同じに、名前空間の名前で引くか（tests.ts。TS_REQ26）。
 	qualify bool
 	// runner は、テストの道具のモジュール（TS_REQ26）。

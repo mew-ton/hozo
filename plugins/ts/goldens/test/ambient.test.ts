@@ -1,4 +1,4 @@
-// 期待出力 testdata/ambient を動かす: 配線は、人が ambient.ts に書いた値を引く。ambient の型の定数は、読み書きと零値で投げる。
+// 期待出力 testdata/ambient を動かす: 配線は、create に渡した ambient の値を引く。ambient の型の定数は、読み書きと零値で投げる。
 import { expect, test } from "vitest";
 import * as $ops from "../../internal/tsbase/testdata/ambient/expected/gen/app/ops.js";
 import * as $look from "../../internal/tsbase/testdata/ambient/expected/gen/look/types.js";
@@ -10,6 +10,7 @@ test("配線が ambient の値を引く", () => {
       press: (target) => void log.push(["press", target]),
       keep: (n, code) => void log.push(["keep", n, code]),
     },
+    ambient: { "app.button": "button", "app.limits": { max: 3 }, "look.greeting": "hello" },
   });
   ops.pressButton();
   ops.keepMax("c");

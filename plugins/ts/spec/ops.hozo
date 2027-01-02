@@ -178,6 +178,19 @@ namespace hozo.tsbase {
      * 単位の対象の配線と calls の op が呼ぶ別の名前空間 M ごとに一つ、interface `<M>Ops`。メソッドは、M の op のうち、それらが呼ぶものだけを、
      * M の宣言順に。形は、相手の宣言と、U から見た同期か非同期か（Ops.TS_REQ11）で決める。M の出力の `create` が返す `Ops` は、そのまま渡せる。
      *
+     * ### Ambient
+     *
+     * 単位の対象の配線が読む `ambient` の値を、interface `Ambient` で受け取る。キーは、その値の FQN（文字列で書く。FQN の辞書順）、型は、
+     * その値の型（Types.TS_REQ6）。読む値がなければ、`Ambient` はない。
+     *
+     * ```ts
+     * // ambient limits: Limits;（名前空間 app）、export ambient greeting: string;（名前空間 look）
+     * export interface Ambient {
+     *   "app.limits": Limits;
+     *   "look.greeting": string;
+     * }
+     * ```
+     *
      * ### Deps と create
      *
      * `Deps` のキーは、この順。当たるものがなければ、そのキーはない。一つもなければ `export interface Deps {}`。
@@ -189,6 +202,7 @@ namespace hozo.tsbase {
      * | 3 | 単位の対象の配線が `match` に使うか、`$checked` が使う、述語で決まる値の分類と op の分類の FQN。FQN の辞書順 | `Partial<<C>Cases>`（Classify.TS_REQ21、TS_REQ22） |
      * | 4 | 別の名前空間 M の FQN。FQN の辞書順 | `<M>Ops` |
      * | 5 | `seams`（`Seams` があるとき） | `Seams`（Decorators.TS_REQ23） |
+     * | 6 | `ambient`（`Ambient` があるとき） | `Ambient` |
      *
      * `create` は、`$ops` を、N の op の宣言順のメソッドを持つオブジェクトのリテラルで作り、シームか本体のあるデコレータを持つ op か、本体のある層を付けた呼び出しがあれば、その後ろに `$bodies`（Decorators.TS_REQ23、TS_REQ24）を作り、calls の op があれば、その後ろに `$calls` を作り、
      * 確かめる引数を持つ効果があれば、その後ろに `$checked`（Classify.TS_REQ22）を作って、`$ops` を返す。`create` は、`$deps` の中身を確かめない。`$ops` が `$deps` を使わなければ（N の op がないか、どの op も使わない）、`$ops` の前に `void $deps;` を置く（Wiring.TS_REQ13 の「本体が読まない引数」と同じ）。
@@ -196,7 +210,7 @@ namespace hozo.tsbase {
      * ### ops.ts の並び
      *
      * `Ops`、`Leaves`、calls の口、状態ストア（基本状態と、述語で決まる状態の分類の口と判定の関数を、宣言順に）、別の名前空間の口（FQN の辞書順）、
-     * `Seams`、`Deps`、`create` の順。
+     * `Seams`、`Ambient`、`Deps`、`create` の順。
      *
      * 頭は、Output.TS_REQ2 の頭と同じ形。`import` は、`$rt`、`./types.js` から N の名前、別の名前空間の型の順。N の名前は、一つの
      * `import { … } from "./types.js";` に辞書順で並べ、型としてだけ使う名前には `type` を付ける（`import { type Cart, Unauthorized } from "./types.js";`）。

@@ -52,7 +52,7 @@ namespace hozo.tsbase {
      * export const Semantic: $rt.Codec<Semantic> = $rt.ambient("ui.Semantic");
      * ```
      *
-     * `ambient` の型（`Scalar.ambient`）は、`extends` によらず `unknown` の別名。値は、人が `ambient.ts` に書く（Output.TS_REQ1）。
+     * `ambient` の型（`Scalar.ambient`）は、`extends` によらず `unknown` の別名。値は、`create` が受け取る（Ops.TS_REQ12 の「Ambient」）。
      * JSON の形を持たないので、定数（TS_REQ7）は、読み書きと零値で投げる `$rt.ambient`。
      *
      * ### union
