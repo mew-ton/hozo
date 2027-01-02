@@ -85,16 +85,17 @@ namespace hozo.playwright {
      *
      * ```ts
      * // usecases.ts
-     * export function repost(post: Parameters<$ops.SnsOps["repost"]>[0], $with?: Readonly<Record<string, unknown>>): Usecase<"design.Actor.OtherUser", Awaited<ReturnType<$ops.SnsOps["repost"]>>> {
+     * export function repost(post: $sns.PostItem, $with?: Readonly<Record<string, unknown>>): Usecase<"design.Actor.OtherUser", void> {
      *   return defineUsecase($app$sns.app, "sns.repost", [post], $with);
      * }
      * ```
      *
      * - N のフローが呼ぶ操作の op ごとに、関数を一つ。名前は、op の名前。並びは、op の FQN の辞書順。
      * - 引数は、op の引数（名前は、ベース ts の op の引数と同じ。`plugins/ts/spec/ops.hozo` の TS_REQ10）の後ろに、省ける `$with`（`@e2e.with` の
-     *   レコード）。型は、U の `ops.ts`（`import type` で `$ops`）の、op の名前空間の口（TS_REQ12「別の名前空間の op」）の、同じメソッドから引く。
+     *   レコード）。引数の型は、op の引数の型の TypeScript の型（`plugins/ts/spec/types.hozo` の TS_REQ6）。名前空間の宣言の型は、その名前空間の
+     *   `types.ts` を `import type` で引く。
      * - `Usecase` の一つ目の型は、op の `@prd.usecase.of` のアクターのうち、N のフローの `@prd.by` にあるものの FQN の和（辞書順）。`actor.does` は、
-     *   ほかのアクターではコンパイルできない。二つ目の型は、同じメソッドの戻り値の型（`Awaited` を掛ける）。
+     *   ほかのアクターではコンパイルできない。二つ目の型は、op の戻り値の型の TypeScript の型（返さなければ `void`）。
      */
     PLAYWRIGHT_REQ3;
 

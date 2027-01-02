@@ -81,6 +81,9 @@ func Emit(view *ir.View) (*Output, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(g.errs) > 0 {
+		return &Output{Errors: g.errs}, nil
+	}
 	return &Output{Files: append(files, sdk.TestMapFile(view.Config.Dir, TranspilerName, tests))}, nil
 }
 

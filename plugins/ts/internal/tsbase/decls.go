@@ -124,7 +124,7 @@ func (e *emitter) scalar(s *ir.Scalar) []string {
 		e.errorf(codeInternal, s.Name, "scalar %s の元の型を、コア型まで辿れない", s.Name)
 		return nil
 	}
-	typ := e.coreType(core)
+	typ := tslang.CoreType(core, e.target)
 	fqn := tslang.String(s.Name)
 	return []string{
 		"export type " + name + " = $rt.Scalar<" + typ + ", " + fqn + ">;\n",

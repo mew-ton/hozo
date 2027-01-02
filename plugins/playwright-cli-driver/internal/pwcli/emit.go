@@ -33,6 +33,8 @@ type step struct {
 	namespace string
 	command   string
 	param     string
+	paramType string   // 引数の型
+	paramNS   string   // 引数の型の名前空間
 	flags     []string // $flag(…) の式
 	args      []string // $arg(…) の式（位置の順）
 	env       []string // "<名前>": $env(…)

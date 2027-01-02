@@ -33,7 +33,7 @@ namespace hozo.playwrightcli {
      *   },
      *   async close() {},
      *   usecases: {
-     *     async "tools.echo"(connection, actor, step, input: Parameters<$ops.ToolsOps["echo"]>[0]) {
+     *     async "tools.echo"(connection, actor, step, input: $tools.EchoInput) {
      *       $expectNone(step);
      *       const $out = await $run(connection.program, ["echo", ...$flag("title", input.title), "--", ...$arg(input.files)], { "TOKEN": $env(input.token) });
      *       return $rt.json.parse($tools.Echo, $out);
@@ -48,11 +48,11 @@ namespace hozo.playwrightcli {
      * - 接続先 `Target` は、アプリの CLI を走らせるコマンドの、プログラムと前に置く引数（利用者が `use.apps` に書く）。接続は、その値。
      * - `usecases` のキーは、アプリの、N のフローが呼ぶ操作の op の FQN（辞書順）。`@cli.command` を持つ op は、一歩の中身（PLAYWRIGHTCLI_REQ2）。
      *   持たない op は `throw new Error("未実装: <op の FQN>")`。
-     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、U の `ops.ts` の、op の名前空間の口の同じメソッドから
-     *   引く（`Parameters<$ops.ToolsOps["echo"]>[0]`）。
+     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、その型の TypeScript の型（`plugins/ts/spec/types.hozo` の
+     *   TS_REQ6）。
      * - 頭は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`import` は、`node:child_process` を `$cp`、
-     *   値を返す一歩があれば `@hozo/runtime` を `$rt`、`defineApp` を `../define.js` から、op の引数があれば `../ops.js` を `$ops`（`import type`）、
-     *   戻り値の型の名前空間の `types.ts` を FQN の辞書順。
+     *   値を返す一歩があれば `@hozo/runtime` を `$rt`、`defineApp` を `../define.js` から、
+     *   入力と戻り値の型の名前空間の `types.ts` を FQN の辞書順。
      * - 補う関数（`$run`、`$flag`、`$arg`、`$env`、`$expectNone`）のうち使うものを、`app` の後ろに置く。
      *
      * 次のものを持つ op は、コード PLAYWRIGHTCLI-INTERNAL の診断（「まだ実装していない: …」）で断る:

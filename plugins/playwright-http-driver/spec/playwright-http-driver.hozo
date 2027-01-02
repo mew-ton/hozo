@@ -36,7 +36,7 @@ namespace hozo.playwrighthttp {
      *     await connection.context.close();
      *   },
      *   usecases: {
-     *     async "api.createPost"(connection, actor, step, input: Parameters<$ops.ApiOps["createPost"]>[0]) {
+     *     async "api.createPost"(connection, actor, step, input: $api.PostInput) {
      *       $expectNone(step);
      *       const $j = $json($api.PostInput, input);
      *       const $res = await $send(connection, "POST", "/posts", { path: {}, query: { "draft": $j["draft"] }, header: {}, body: { "text": $j["text"] } });
@@ -52,10 +52,10 @@ namespace hozo.playwrighthttp {
      * - 接続先 `Target` は、パスの前に置く URL（利用者が `use.apps` に書く）。接続は、アクターごとの新しい `BrowserContext` と、その URL。
      * - `usecases` のキーは、アプリの、N のフローが呼ぶ操作の op の FQN（辞書順）。経路のデコレータ（`@http.get`・`@http.post`・`@http.put`・
      *   `@http.patch`・`@http.delete`）を持つ op は、一歩の中身（PLAYWRIGHTHTTP_REQ2）。持たない op は `throw new Error("未実装: <op の FQN>")`。
-     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、U の `ops.ts` の、op の名前空間の口の同じメソッドから
-     *   引く（`Parameters<$ops.ApiOps["createPost"]>[0]`）。
+     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、その型の TypeScript の型（`plugins/ts/spec/types.hozo` の
+     *   TS_REQ6）。
      * - 頭は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`import` は、`@playwright/test` を `$pw`（`import type`）、
-     *   入力か値がある一歩があれば `@hozo/runtime` を `$rt`、`defineApp` を `../define.js` から、op の引数があれば `../ops.js` を `$ops`（`import type`）、
+     *   入力か値がある一歩があれば `@hozo/runtime` を `$rt`、`defineApp` を `../define.js` から、
      *   入力と戻り値の型の名前空間の `types.ts` を FQN の辞書順。
      * - 補う関数（`$json`、`$send`、`$expectNone`）のうち使うものを、`app` の後ろに置く。
      *
