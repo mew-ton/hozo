@@ -1,0 +1,2 @@
+PLAYWRIGHT_REQ21	sns.signIn	名前 signIn が当たる: op admin.signIn と op sns.signIn（usecases.ts とテストのファイルの名前が一つに決まらない）
+PLAYWRIGHT_REQ21	design.Actor.Page	アクターのフィクスチャの名前 page が当たる: フィクスチャ page とアクター design.Actor.Page

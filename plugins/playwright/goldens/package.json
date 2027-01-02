@@ -6,8 +6,8 @@
   "description": "hozoc playwright の期待出力の型の検査と、Playwright で走らせる確認",
   "type": "module",
   "scripts": {
-    "check": "node copy.mjs && tsc -p tsconfig.json",
-    "test": "node copy.mjs && playwright test"
+    "check": "node copy.mjs && tsc -p tsconfig.json && node copy.mjs --app && tsc -p tsconfig.json",
+    "test": "node copy.mjs --app && playwright test"
   },
   "devDependencies": {
     "@hozo/runtime": "link:../../ts/runtime",

@@ -87,7 +87,7 @@ func (g *generator) step(op *ir.Op) (step, bool) {
 			continue
 		}
 		g.use["exact"] = true
-		s.scope += ".filter({ has: actor.page" + chain + ".filter({ hasText: $exact(" + param.Name + "." + f.Name + ") }) })"
+		s.scope += ".filter({ has: connection.page" + chain + ".filter({ hasText: $exact(" + param.Name + "." + f.Name + ") }) })"
 	}
 	chain, ok := g.relative(ref.Target, container)
 	if !ok {
@@ -121,7 +121,7 @@ func (g *generator) param(op *ir.Op, entry ir.Application) (*ir.OpParam, *ir.Mod
 	case len(op.Params) > 1:
 		g.errorf(codeInternal, op.Name, "まだ実装していない: 二つ以上の引数を持つ op %s", op.Name)
 		return nil, nil, false
-	case p.Name == "actor" || p.Name == "step":
+	case p.Name == "connection" || p.Name == "actor" || p.Name == "step":
 		g.errorf(codeInternal, op.Name, "まだ実装していない: op %s の、名前が %s の引数", op.Name, p.Name)
 		return nil, nil, false
 	case model == nil:

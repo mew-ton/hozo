@@ -7,6 +7,7 @@ import (
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/playwright/e2eapp"
 )
 
 const codeInternal = "PLAYWRIGHTHTTP-INTERNAL"
@@ -27,9 +28,6 @@ const (
 	headerObj    = "http.headerObj"
 	bodyObj      = "http.bodyObj"
 )
-
-// FileName は、出すファイルの名前（PLAYWRIGHTHTTP_REQ1）。
-const FileName = "playwright-http-driver.ts"
 
 // Output は、出力 (U, N) の生成結果（Errors があれば Files は空）。
 type Output struct {
@@ -60,30 +58,41 @@ type generator struct {
 	use  map[string]bool // 使う補う関数
 }
 
-// Emit は、view の名前空間のフローが呼ぶ、経路のデコレータを持つ op の一歩の中身を出す。
+// Emit は、view の名前空間のフローが使うアプリのうち、HTTP の入口を持つものごとに、接続と一歩の中身を出す（PLAYWRIGHTHTTP_REQ1）。
 func Emit(view *ir.View) (*Output, error) {
 	ns := view.Program.Namespace(view.Viewer)
 	if ns == nil {
 		return nil, fmt.Errorf("View に、名前空間 %s の Program がない", view.Viewer)
 	}
-	g := &generator{view: view, p: &view.Program, use: map[string]bool{}}
-	var steps []step
-	for _, op := range g.usecases(view, ns) {
-		if s, ok := g.step(op); ok {
-			steps = append(steps, s)
+	out := &Output{}
+	for _, app := range e2eapp.Of(view) {
+		if !slices.Equal(app.Drivers, []string{e2eapp.HTTPDriver}) {
+			continue
 		}
+		g := &generator{view: view, p: &view.Program, use: map[string]bool{}}
+		var steps []step
+		var rest []*ir.Op
+		for _, op := range g.usecases(view, ns) {
+			if !slices.Contains(app.Usecases, op.Name) {
+				continue
+			}
+			if s, ok := g.step(op); ok {
+				steps = append(steps, s)
+			} else {
+				rest = append(rest, op)
+			}
+		}
+		out.Errors = append(out.Errors, g.errs...)
+		content, err := g.render(app, steps, rest)
+		if err != nil {
+			return nil, err
+		}
+		out.Files = append(out.Files, plugin.File{Path: view.Config.Dir + "/" + app.File(), Content: content})
 	}
-	if len(g.errs) > 0 {
-		return &Output{Errors: g.errs}, nil
+	if len(out.Errors) > 0 {
+		return &Output{Errors: out.Errors}, nil
 	}
-	if len(steps) == 0 {
-		return &Output{}, nil
-	}
-	content, err := g.render(steps)
-	if err != nil {
-		return nil, err
-	}
-	return &Output{Files: []plugin.File{{Path: view.Config.Dir + "/" + FileName, Content: content}}}, nil
+	return out, nil
 }
 
 func (g *generator) errorf(at, format string, args ...any) {

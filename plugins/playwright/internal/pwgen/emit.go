@@ -8,6 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/playwright/e2eapp"
 )
 
 // 診断コード（PLAYWRIGHT_REQ6・7・9〜14・16〜18）。
@@ -23,6 +24,8 @@ const (
 	codeSeedTable   = "PLAYWRIGHT_REQ16" // @e2e.seed の model の表の状態が、ちょうど一つでない
 	codeSeedSqlite  = "PLAYWRIGHT_REQ17" // 行を入れる名前空間の型の定義元の単位に ts-sqlite がない
 	codeBefore      = "PLAYWRIGHT_REQ18" // @e2e.before の先が N のフローでないか、輪になる
+	codeNames       = "PLAYWRIGHT_REQ21" // ユースケースの名前か、アクターのフィクスチャの名前が当たる
+	codeDriver      = "PLAYWRIGHT_REQ22" // アプリのドライバが U にない
 	codeInternal    = "PLAYWRIGHT-INTERNAL"
 )
 
@@ -38,16 +41,13 @@ const (
 	e2eBefore    = "e2e.before"
 )
 
-// FileName は、出すファイルの名前（PLAYWRIGHT_REQ1）。
-const FileName = "playwright.ts"
-
 // Output は、出力 (U, N) の生成結果（Errors があれば Files は空）。
 type Output struct {
 	Files  []plugin.File
 	Errors []plugin.Diagnostic
 }
 
-// Emit は、view の名前空間のフローから playwright.ts とテストの対応表を出す。
+// Emit は、view の名前空間のフローから、Playwright のテスト一式とテストの対応表を出す。
 func Emit(view *ir.View) (*Output, error) {
 	ns := view.Program.Namespace(view.Viewer)
 	if ns == nil {
@@ -71,17 +71,17 @@ func Emit(view *ir.View) (*Output, error) {
 	}
 	steps := g.steps(flows)
 	befores := g.befores(flows)
+	apps := e2eapp.Of(view)
+	g.checkNames(steps, flows)
+	g.checkDrivers(apps)
 	if len(g.errs) > 0 {
 		return &Output{Errors: g.errs}, nil
 	}
-	content, tests, err := g.render(steps, befores)
+	files, tests, err := g.render(steps, befores, apps)
 	if err != nil {
 		return nil, err
 	}
-	return &Output{Files: []plugin.File{
-		{Path: view.Config.Dir + "/" + FileName, Content: content},
-		sdk.TestMapFile(view.Config.Dir, TranspilerName, tests),
-	}}, nil
+	return &Output{Files: append(files, sdk.TestMapFile(view.Config.Dir, TranspilerName, tests))}, nil
 }
 
 type generator struct {

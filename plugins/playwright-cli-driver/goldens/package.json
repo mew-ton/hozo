@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "check": "node copy.mjs && tsc -p tsconfig.json",
-    "test": "node copy.mjs && playwright test"
+    "test": "node copy.mjs --app && playwright test"
   },
   "devDependencies": {
     "@hozo/runtime": "link:../../ts/runtime",

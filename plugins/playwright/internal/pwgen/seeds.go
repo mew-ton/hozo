@@ -104,11 +104,6 @@ func (g *generator) tableOf(ns *ir.Namespace, model string) (string, bool) {
 	return "", false
 }
 
-// envOf は、S のデータベースのファイルのパスを渡す環境変数の名前（PLAYWRIGHT_REQ15）。
-func envOf(namespace string) string {
-	return "HOZO_E2E_SQLITE_" + strings.ToUpper(strings.ReplaceAll(namespace, ".", "_"))
-}
-
 func sqliteAlias(namespace string) string { return tslang.Alias(namespace) + "$sqlite" }
 
 // sqliteImport は、ディレクトリ from から、S の sqlite.ts を引く相対パス。
@@ -117,10 +112,9 @@ func sqliteImport(from string, s *seedsOf) string {
 }
 
 const sqliteHelper = `
-function $sqlite(env: string, tables: { createTables(db: DatabaseSync): void; reset(db: DatabaseSync): void }, rows: (db: DatabaseSync) => void): void {
-  const file = process.env[env];
+function $sqlite(file: string | undefined, name: string, tables: { createTables(db: DatabaseSync): void; reset(db: DatabaseSync): void }, rows: (db: DatabaseSync) => void): void {
   if (file === undefined || file === "") {
-    throw new Error(` + "`${env} is not set: @e2e.seed needs the path of the SQLite database`" + `);
+    throw new Error(` + "`use.databases.${name} is not set: @e2e.seed needs the path of the SQLite database`" + `);
   }
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: true });
   try {
@@ -141,18 +135,30 @@ function $sqlite(env: string, tables: { createTables(db: DatabaseSync): void; re
 }
 `
 
-// renderSeed は、$seed と $sqlite を書く（PLAYWRIGHT_REQ15）。
-func renderSeed(b *bytes.Buffer, seeds []*seedsOf) {
-	b.WriteString("\nfunction $seed(): void {\n")
-	for _, s := range seeds {
+// databaseFile は、database.ts を作る（PLAYWRIGHT_REQ15）。
+func (g *generator) databaseFile() string {
+	var b bytes.Buffer
+	b.WriteString(header())
+	b.WriteString("import { DatabaseSync } from \"node:sqlite\";\nimport * as $rt from \"@hozo/runtime\";\n")
+	for _, s := range g.seeds {
+		fmt.Fprintf(&b, "import * as %s from %s;\n", tslang.Alias(s.namespace), tslang.String(tslang.Import(g.view.Config.Dir, s.dir)))
+		fmt.Fprintf(&b, "import * as %s from %s;\n", sqliteAlias(s.namespace), tslang.String(sqliteImport(g.view.Config.Dir, s)))
+	}
+	b.WriteString("\nexport interface Databases {\n")
+	for _, s := range g.seeds {
+		fmt.Fprintf(&b, "  readonly %s: string;\n", tslang.String(s.namespace))
+	}
+	b.WriteString("}\n\nexport function resetDatabase(databases: Partial<Databases>): void {\n")
+	for _, s := range g.seeds {
 		alias := sqliteAlias(s.namespace)
-		fmt.Fprintf(b, "  $sqlite(%s, %s, (db) => {\n", tslang.String(envOf(s.namespace)), alias)
+		fmt.Fprintf(&b, "  $sqlite(databases[%s], %s, %s, (db) => {\n", tslang.String(s.namespace), tslang.String(s.namespace), alias)
 		for _, r := range s.rows {
-			fmt.Fprintf(b, "    %s.insert%s(db, $rt.json.parse(%s.%s, %s));\n", alias, tslang.Upper(r.state[strings.LastIndex(r.state, ".")+1:]),
+			fmt.Fprintf(&b, "    %s.insert%s(db, $rt.json.parse(%s.%s, %s));\n", alias, tslang.Upper(r.state[strings.LastIndex(r.state, ".")+1:]),
 				tslang.Alias(s.namespace), tslang.DeclName(r.model, s.namespace), tslang.String(r.text))
 		}
 		b.WriteString("  });\n")
 	}
 	b.WriteString("}\n")
 	b.WriteString(sqliteHelper)
+	return b.String()
 }

@@ -1,0 +1,25 @@
+namespace design {
+  export classify Actor of never {
+    @prd.actor.human Author;
+    @prd.actor.human Page;
+  }
+}
+
+namespace sns {
+  @prd.usecase.of(design.Actor.Author, design.Actor.Page)
+  export fn signIn();
+}
+
+namespace admin {
+  @prd.usecase.of(design.Actor.Author)
+  export fn signIn();
+}
+
+namespace flows {
+  @prd.business.flow
+  export fn twice() {
+    @prd.by(design.Actor.Author) sns.signIn();
+    @prd.by(design.Actor.Page) sns.signIn();
+    @prd.by(design.Actor.Author) admin.signIn();
+  }
+}

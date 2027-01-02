@@ -27,7 +27,7 @@ func TestGolden(t *testing.T) {
 	compareTree(t, "web", tree)
 }
 
-// TestFew は、使わない補う関数と import を出さず、@e2e.param のない入力を書かず、一歩のない単位に何も出さないこと（PLAYWRIGHTWEB_REQ1・2）。
+// TestFew は、使わない補う関数と import を出さず、@e2e.param のない入力を書かず、入口を持つ op を使わないアプリの単位に何も出さないこと（PLAYWRIGHTWEB_REQ1・2）。
 func TestFew(t *testing.T) {
 	files, diags := emitViews(t, loadViews(t, "few"))
 	for _, d := range diags {

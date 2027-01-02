@@ -1,0 +1,19 @@
+[hozo]
+vocabularies = ["design"]
+
+# plugins/playwright の単体テストの入力: PLAYWRIGHT_REQ21（ユースケースの名前 signIn が二つの名前空間で当たり、アクター Page のフィクスチャの
+# 名前 page が Playwright のフィクスチャと当たる）
+[[emit]]
+namespace   = "sns"
+transpilers = ["ts"]
+out         = "gen/sns"
+
+[[emit]]
+namespace   = "admin"
+transpilers = ["ts"]
+out         = "gen/admin"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["ts", "playwright"]
+out         = "gen/flows"

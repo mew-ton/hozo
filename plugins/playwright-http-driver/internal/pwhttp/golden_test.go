@@ -27,7 +27,7 @@ func TestGolden(t *testing.T) {
 	compareTree(t, "http", tree)
 }
 
-// TestFew は、入力も値もない一歩だけなら $rt と型を引かず、一歩のない単位に何も出さないこと（PLAYWRIGHTHTTP_REQ1）。
+// TestFew は、入力も値もない一歩だけなら $rt と型を引かず、入口を持つ op を使わないアプリの単位に何も出さないこと（PLAYWRIGHTHTTP_REQ1）。
 func TestFew(t *testing.T) {
 	files, diags := emitViews(t, loadViews(t, "few"))
 	for _, d := range diags {

@@ -1,8 +1,8 @@
 // アドオン playwright-web-driver 自身の要求。名前空間 hozo.playwrightweb。**オーナーは、このファイル**: playwright-web-driver が、
 // 操作の op の画面の語彙（ui、browser、html）から何を出すかと、仕様を拒否する決まりは、ここのケースの説明が言う。
 //
-// フローの単位に、`playwright` と並べる（`transpilers = ["ts", "playwright", "playwright-web-driver"]`）。playwright の一歩の口（Usecases）の
-// 中身のうち、画面を操作して書けるものを出す（決定 DESIGN_ADR36 の媒体別のドライバ）。出さない一歩は、人が書く。
+// フローの単位に、`playwright` と並べる（`transpilers = ["ts", "playwright", "playwright-web-driver"]`）。画面の入口を持つアプリ
+// （`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ20）の、接続と一歩の中身を出す（決定 DESIGN_ADR36 の媒体別のドライバ）。
 
 /**
  * playwright-web-driver が、出したコードについて、満たし続けること。
@@ -15,36 +15,56 @@ namespace hozo.playwrightweb {
     /**
      * 出すもの。
      *
-     * `<Dir(U, N)>/playwright-web-driver.ts` を一つ。中身は、一歩の中身を集めた値 `webUsecases`。人は、自分の一歩と合わせて渡す:
+     * PLAYWRIGHT_REQ20 でこのドライバが出すアプリごとに、`<Dir(U, N)>/apps/<アプリ>.ts` を一つ。
      *
      * ```ts
-     * runFlows({ ...webUsecases, ...myUsecases });
-     * ```
+     * export type Target = string;
      *
-     * ```ts
-     * export const webUsecases = {
-     *   async "sns.changePassword"(actor, step) {
-     *     $expectNone(step);
-     *     await $goto(actor.page, "/settings");
-     *     await $set($els["sns.newPasswordInput"](actor.page), $param(actor.params, "newPassword"));
-     *     await $els["sns.saveButton"](actor.page).click();
+     * export interface Connection {
+     *   readonly context: $pw.BrowserContext;
+     *   readonly page: $pw.Page;
+     * }
+     *
+     * export const app = defineApp<Target, Connection>({
+     *   name: "sns",
+     *   connects: true,
+     *   async connect(browser, baseURL) {
+     *     const context = await browser.newContext({ baseURL });
+     *     return { context, page: await context.newPage() };
      *   },
-     * } satisfies Partial<Usecases>;
+     *   async close(connection) {
+     *     await connection.context.close();
+     *   },
+     *   usecases: {
+     *     async "sns.audit"() {
+     *       throw new Error("未実装: sns.audit");
+     *     },
+     *     async "sns.changePassword"(connection, actor, step) {
+     *       $expectNone(step);
+     *       await $goto(connection.page, "/settings");
+     *       await $set($els["sns.newPasswordInput"](connection.page), $param(actor.params, "newPassword"));
+     *       await $els["sns.saveButton"](connection.page).click();
+     *     },
+     *   },
+     * });
      * ```
      *
-     * - 一歩を出すのは、N のフローが呼ぶ操作の op のうち、入口のデコレータ `@ui.onClick`、`@ui.onSubmit`、`@ui.onLoad`、`@browser.onOpen` の
-     *   どれかを持つもの。どれも持たない op は、出さない（人が書く）。キーの並びは、FQN の辞書順。
-     * - 頭と `import` は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`Usecases` は `./playwright.js` から引く。
+     * - 接続先 `Target` は、アプリの基底の URL（利用者が `use.apps` に書く）。接続は、アクターごとの新しい `BrowserContext` と、その `Page`。
+     * - `usecases` のキーは、アプリの、N のフローが呼ぶ操作の op の FQN（辞書順）。入口のデコレータ `@ui.onClick`、`@ui.onSubmit`、`@ui.onLoad`、
+     *   `@browser.onOpen` のどれかを持つ op は、一歩の中身（PLAYWRIGHTWEB_REQ2）。どれも持たない op は `throw new Error("未実装: <op の FQN>")`。
+     * - 一歩の中身の引数は、`connection`、`actor`、`step` と、op の引数。op の引数の型は、U の `ops.ts` の、op の名前空間の口の同じメソッドから
+     *   引く（`Parameters<$ops.SnsOps["repost"]>[0]`）。
+     * - 頭は、`plugins/playwright/spec/playwright.hozo` の PLAYWRIGHT_REQ1 と同じ形。`import` は、`@playwright/test` を `$pw`、`defineApp` を
+     *   `../define.js` から、op の引数があれば `../ops.js` を `$ops`（`import type`）。
      * - 要素の見つけ方 `$els`（PLAYWRIGHTWEB_REQ3）と、補う関数（`$goto`、`$url`、`$set`、`$submit`、`$param`、`$exact`、`$expect`、`$expectNone`）の
-     *   うち使うものを、`webUsecases` の後ろに置く。
-     * - 一歩が一つもなければ、何も出さない。
+     *   うち使うものを、`app` の後ろに置く。
      *
      * 次のものを持つ op は、コード PLAYWRIGHTWEB-INTERNAL の診断（「まだ実装していない: …」）で断る:
      *
      * - 値を返すこと、入口のデコレータ二つ以上、`@ui.onInput`・`@ui.onChange`・`@browser.onBeforeLeave` の入口、`ambient` の名前でない
      *   入口の引数
      * - 引数のうち、`@browser.onOpen` の op の model 一つと、`@ui.onClick`・`@ui.onSubmit` の op の `@ui.locateIn` を持つもの一つの、ほか。
-     *   名前が `actor` か `step` の引数
+     *   名前が `connection`、`actor`、`step` の引数
      * - 引数の model の、URL か要素に映すフィールド（`@browser.path`、`@browser.query`、`@ui.at`）の、`string`・`int`・`boolean` でない型
      *   （省略できる型を受けるのは、`@browser.query` のフィールドだけ）
      * - 読む状態のうち、入力（`@html.valueOf` と `@e2e.param`）でないものの `@e2e.updateActorParams`
@@ -86,8 +106,8 @@ namespace hozo.playwrightweb {
      * ```ts
      * await $expect(step, {
      *   "sns.Feed.HasPosts": async () => {
-     *     await $pw.expect($els["sns.postList"](actor.page)).toBeVisible();
-     *     await $pw.expect($els["sns.emptyMessage"](actor.page)).toBeHidden();
+     *     await $pw.expect($els["sns.postList"](connection.page)).toBeVisible();
+     *     await $pw.expect($els["sns.emptyMessage"](connection.page)).toBeHidden();
      *   },
      * });
      * ```

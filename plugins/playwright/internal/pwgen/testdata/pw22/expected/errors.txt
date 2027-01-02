@@ -1,0 +1,1 @@
+PLAYWRIGHT_REQ22	api.ping	アプリ api の一歩を出すドライバ playwright-http-driver が、この単位の transpilers にない（足すのは playwright-http-driver）
