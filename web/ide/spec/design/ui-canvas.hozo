@@ -213,7 +213,7 @@ namespace hozo.ide.ui {
   ambient confirmDiscardCommentsDialog: ui.Semantic;
 
   /**
-   * AI サジェスト比較時に画面右下（`zoomFooter` 直上）へ表示する提案確定バー（承諾／修正依頼／却下の 3 択）。
+   * AI サジェスト比較時に画面右下（`zoomFooter` 直上）へ表示する提案確定バー（キャンセル／修正依頼／承諾の 3 択）。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ProposalDecisionFooter])`（未決: #396）
    */
   @ui.component
@@ -234,11 +234,11 @@ namespace hozo.ide.ui {
   ambient requestRevisionButton: ui.Semantic;
 
   /**
-   * AI 下描きをコメント付きで却下するボタン。
+   * AI 下描きをキャンセル（不採用確定）して閉じるボタン。
    * 合成構成: `@ui.component(uses: [hozo.ide.components.layout.ActionButton])`（未決: #396）
    */
   @ui.component
-  ambient rejectProposalButton: ui.Semantic;
+  ambient cancelProposalButton: ui.Semantic;
 
   /**
    * 大きすぎる表やたたんだ表（`TableBoardCard`）を展開したときに開く集中オーバーレイ（小さい表はボード上へ直接並置）。
@@ -1168,30 +1168,42 @@ namespace hozo.ide.ui {
   export fn closeTableSheet();
 
   /**
-   * AI 提案レビューをキャンセルする。
-   * セッション内の未送信ピン留めコメントが 0 件なら即終了し、1 件以上ある場合は確認ダイアログ（`confirmDiscardCommentsDialog`）でコメントが無効で終わることを確認する。
+   * AI 提案をキャンセル（不採用確定）する（操作対象 `@ui.onClick(cancelProposalButton)`、未決: #396）。
+   * セッション内に人が書いた未送信コメントが 0 件なら即座に提案をキャンセル（`Rejected`）して AI へ返答し、1 件以上ある場合は確認ダイアログ（`confirmDiscardCommentsDialog`）でコメント破棄を確認する。
    */
   @ui.simulate(renderCanvas)
   @ui.simulate(renderContextDock)
+  @ui.simulate(renderProposalsWindow)
   @ui.simulate(renderProposalDecisionBar)
+  @ui.simulate(renderSplitViewport)
+  @ui.simulate(renderNoticeBanner)
   @ui.simulate(renderConfirmDiscardDialog)
+  @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
+  @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
-  export fn cancelProposalReview() {
+  export fn cancelProposalReview(proposalId: hozo.ide.core.types.ProposalId) {
     val input = checkProposalSessionComments();
     match (input by hozo.ide.core.projection.ProposalCancelRule) {
-      CloseImmediately => clearPreviewDiff();
+      CloseImmediately => rejectSelectedProposal(proposalId, none);
       ConfirmDiscardComments => showConfirmDiscardDialog();
     };
   }
 
-  /** 未送信ピン留めコメントの破棄を確認して AI 提案レビューを終了する */
-  @ui.effectAfter(hideConfirmDiscardDialog, clearPreviewDiff)
+  /** 未送信ピン留めコメントの破棄を確認して AI 提案をキャンセル（不採用確定）する */
   @ui.simulate(renderCanvas)
   @ui.simulate(renderContextDock)
+  @ui.simulate(renderProposalsWindow)
   @ui.simulate(renderProposalDecisionBar)
+  @ui.simulate(renderSplitViewport)
+  @ui.simulate(renderNoticeBanner)
   @ui.simulate(renderConfirmDiscardDialog)
+  @recover(http.NetworkError | http.ServerError | hozo.ide.bridge.BridgeDisconnected, showBridgeOfflineNotice)
+  @recover(hozo.ide.bridge.BridgePermissionDenied, showPermissionDeniedNotice)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
-  export fn confirmDiscardProposalComments();
+  export fn confirmDiscardProposalComments(proposalId: hozo.ide.core.types.ProposalId) {
+    hideConfirmDiscardDialog();
+    rejectSelectedProposal(proposalId, none);
+  }
 
   /** 未送信ピン留めコメントの破棄確認ダイアログを閉じて AI 提案レビューを継続する */
   @ui.effectAfter(hideConfirmDiscardDialog)
@@ -1445,8 +1457,8 @@ namespace hozo.ide.ui {
   }
 
   /**
-   * 選択中の AI 提案を任意の最終コメント付きで却下し、下描きを消去して提案状態（`Rejected`）を更新・再解析する（操作対象 `@ui.onClick(rejectProposalButton)`、未決: #396。全到達例外対処済み）。
-   * 却下確定により MCP Tasks ポーリング経由で AI セッションへコメント付き却下が返る。
+   * 選択中の AI 提案を任意の最終コメント付きでキャンセル（不採用確定）し、下描きを消去して提案状態（`Rejected`）を更新・再解析する（`cancelProposalReview` / `confirmDiscardProposalComments` から呼ばれる。全到達例外対処済み）。
+   * キャンセル確定により MCP Tasks ポーリング経由で AI セッションへ不採用（`Rejected`）が返る。
    * 対処方針：ハッシュ競合は競合バナー、解決済み／消失時は下描き消去＋通知＋再同期する。
    */
   @ui.simulate(renderCanvas)

@@ -7,7 +7,7 @@
 namespace hozo.ide.components.layout {
   // ---- Atoms（葉コンポーネント） ----
 
-  /** ラベル付き操作ボタン（墨入れ承諾・修正依頼・却下・キャンセル・再読み込み・ボードへ戻る等） */
+  /** ラベル付き操作ボタン（墨入れ承諾・修正依頼・キャンセル・再読み込み・ボードへ戻る等） */
   @ui.component
   export ambient ActionButton: ui.Semantic;
 
@@ -134,7 +134,7 @@ namespace hozo.ide.components.layout {
 
   /**
    * AI サジェスト比較時に画面右下（`ZoomScaleFooter` 直上）へ積まれる提案確定操作バー。
-   * 正本仕様（決定 WEBIDE_ADR29・WEBIDE_ADR30）に従い「キャンセル ｜ 却下 / 修正依頼 / 承諾」と任意コメント入力を提供する。
+   * 正本仕様（決定 WEBIDE_ADR29・WEBIDE_ADR30）に従い「キャンセル / 修正依頼 / 承諾」の 3 択と任意コメント入力を提供する（「却下」は IDE 上「キャンセル」と同義のため統合）。
    * 合成構成: `@ui.component(uses: [ActionButton, TextArea, hozo.ide.components.icons.InkCommitIcon, hozo.ide.components.icons.RevisionRequestIcon])`（未決: #396）
    */
   @ui.component
@@ -142,7 +142,7 @@ namespace hozo.ide.components.layout {
 
   /**
    * AI 提案レビュー中のピン留めコメント用 Figma 式スレッドポップオーバー（コメント一覧・新規追記・削除・要素ターゲット指定）。
-   * セッション限定の反論用であり、承諾・修正依頼・却下・キャンセル時にボード上から消去される（Git 共有しない）。
+   * セッション限定の反論用であり、承諾・修正依頼・キャンセル時にボード上から消去される（Git 共有しない）。
    * 合成構成: `@ui.component(uses: [CommentPin, TextArea, ActionButton, hozo.ide.components.icons.CommentPinIcon])`（未決: #396）
    */
   @ui.component

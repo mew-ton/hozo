@@ -110,7 +110,7 @@ namespace hozo.ide.core.projection {
     CollapsedWithOverlay;
   }
 
-  /** AI 提案レビューをキャンセル・終了するときの確認要否判定入力 */
+  /** AI 提案レビューをキャンセル（不採用確定）するときの確認要否判定入力 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export model ProposalCancelInput {
     /** 現在のセッション内に人が書いた未送信コメント（`authorRole == Designer`）が 1 件以上残っているか（AI の初期コメントのみは対象外） */
@@ -119,13 +119,14 @@ namespace hozo.ide.core.projection {
 
   /**
    * AI 提案レビューのキャンセル時確認ルール（DMN 決定表）。
-   * 人が書いた未送信コメントが残っている状態でキャンセルした場合のみ無効破棄の確認ダイアログを出す（AI が起案時に添えた初期コメントのみなら確認なしで即終了）。
+   * IDE 上では「却下」を設けず「キャンセル」に統一し、キャンセル確定で提案を不採用（`Rejected`）として閉じる。
+   * 人が書いた未送信コメントが残っている場合のみ破棄確認ダイアログを出し、AI の初期コメントのみなら確認なしで即キャンセル確定する。
    */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR25, hozo.decisions.web_ide.Decision000.WEBIDE_ADR30)
   export classify ProposalCancelRule of ProposalCancelInput {
-    /** 未送信コメントがないため確認なしで即終了する */
+    /** 未送信コメントがないため確認なしで即キャンセル（不採用確定）する */
     CloseImmediately;
-    /** 未送信コメントがあるため `ConfirmDialog` でコメントが無効で終わることを確認する */
+    /** 未送信コメントがあるため `ConfirmDialog` でコメントを破棄してキャンセルすることを確認する */
     ConfirmDiscardComments;
   }
 
