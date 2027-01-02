@@ -40,10 +40,17 @@ namespace hozo.ide.components.layout {
 
   /**
    * AI 提案レビュー中（`previewDiff` あり）にのみ出現し、キャンバス上の任意位置または特定の設計要素へピン留めする Figma 式コメントマーカー。
-   * AI の提案に対する反論・指摘専用のセッション内揮発要素であり、Git 共有は行わない。
+   * 人が AI の提案へ反論・指摘を残すためのセッション内揮発要素であり、Git 共有は行わない（AI 発の読み取り専用補足ノート `ProposalAnnotationNote` と視覚的に明確に分離する）。
    */
   @ui.component
   export ambient CommentPin: ui.Semantic;
+
+  /**
+   * AI 提案レビュー中（`previewDiff` あり）にのみ出現し、AI が提案内の特定要素（または全体）へ添えた設計根拠・業務理由・前提を表示する読み取り専用の補足ノート（`ProposalAnnotation`）。
+   * 藍紫破線枠＋`SketchIcon` で人の反論ピン（`CommentPin`）と明確に区別し、座標は持たず対象要素の近くへ決定的に配置され、承諾・却下・キャンセル時に消去される（Git 共有しない）。
+   */
+  @ui.component
+  export ambient ProposalAnnotationNote: ui.Semantic;
 
   // ---- Molecules（シェル外枠・メニュー・オーバーレイ） ----
 
@@ -108,8 +115,8 @@ namespace hozo.ide.components.layout {
   export ambient SourceCodeViewer: ui.Semantic;
 
   /**
-   * 中央 `+` ハブの直上に開く、ネームスペースおよび 14 手法のアイコン・グリッド図種別ピッカー。
-   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.RequirementsIcon, hozo.ide.components.icons.ActorsIcon, hozo.ide.components.icons.DecisionsIcon, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.UmlUseCaseIcon, hozo.ide.components.icons.BusinessFlowIcon, hozo.ide.components.icons.C4Icon, hozo.ide.components.icons.TypeModelingIcon, hozo.ide.components.icons.ErIcon, hozo.ide.components.icons.StateTableIcon, hozo.ide.components.icons.DmnIcon, hozo.ide.components.icons.IfmlIcon, hozo.ide.components.icons.WiringIcon, hozo.ide.components.icons.ExceptionTableIcon])`（未決: #396）
+   * 中央 `+` ハブの直上に開く、ネームスペースおよび 15 手法のアイコン・グリッド図種別ピッカー。
+   * 合成構成: `@ui.component(uses: [hozo.ide.components.icons.NamespaceIcon, hozo.ide.components.icons.RequirementsIcon, hozo.ide.components.icons.ActorsIcon, hozo.ide.components.icons.DecisionsIcon, hozo.ide.components.icons.EventStormingIcon, hozo.ide.components.icons.UmlUseCaseIcon, hozo.ide.components.icons.BusinessFlowIcon, hozo.ide.components.icons.OouxIcon, hozo.ide.components.icons.C4Icon, hozo.ide.components.icons.TypeModelingIcon, hozo.ide.components.icons.ErIcon, hozo.ide.components.icons.StateTableIcon, hozo.ide.components.icons.DmnIcon, hozo.ide.components.icons.IfmlIcon, hozo.ide.components.icons.WiringIcon, hozo.ide.components.icons.ExceptionTableIcon])`（未決: #396）
    */
   @ui.component
   export ambient DiagramPickerPopover: ui.Semantic;
