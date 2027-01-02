@@ -2,7 +2,7 @@
 
 import * as $pw from "@playwright/test";
 import * as $rt from "@hozo/runtime";
-import { type Actor, useActor } from "./define.js";
+import { type Actor, defineActor } from "./define.js";
 import * as $sns from "../sns/types.js";
 import * as $app$sns from "./apps/sns.js";
 
@@ -18,9 +18,9 @@ export interface Fixtures {
 export const test = $pw.test.extend<Fixtures, { apps: Partial<Apps> }>({
   apps: [{}, { option: true, scope: "worker" }],
   author: async ({ browser, apps }, use) => {
-    await useActor(browser, "design.Actor.Author", $rt.json.parse($sns.AccountParams, "{\"email\":\"author@example.com\",\"password\":\"init-pass\"}"), $sns.AccountParams, [$app$sns.app], apps, use);
+    await defineActor(browser, "design.Actor.Author", $rt.json.parse($sns.AccountParams, "{\"email\":\"author@example.com\",\"password\":\"init-pass\"}"), $sns.AccountParams, [$app$sns.app], apps, use);
   },
   reader: async ({ browser, apps }, use) => {
-    await useActor(browser, "design.Actor.Reader", {}, undefined, [$app$sns.app], apps, use);
+    await defineActor(browser, "design.Actor.Reader", {}, undefined, [$app$sns.app], apps, use);
   },
 });

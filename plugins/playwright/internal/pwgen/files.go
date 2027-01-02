@@ -98,7 +98,7 @@ func (g *generator) actorsFile(pl *plan, apps []e2eapp.App) (string, error) {
 	if len(g.seeds) > 0 {
 		b.WriteString("import type { Databases } from \"./database.js\";\n")
 	}
-	b.WriteString("import { type Actor, useActor } from \"./define.js\";\n")
+	b.WriteString("import { type Actor, defineActor } from \"./define.js\";\n")
 	for _, m := range models {
 		home, err := tslang.HomeOf(g.view, m)
 		if err != nil {
@@ -142,7 +142,7 @@ func (g *generator) actorsFile(pl *plan, apps []e2eapp.App) (string, error) {
 		for _, app := range actorApps(pl, apps, a) {
 			used = append(used, app.Alias()+".app")
 		}
-		fmt.Fprintf(&b, "  %s: async ({ browser, apps }, use) => {\n    await useActor(browser, %s, %s, %s, [%s], apps, use);\n  },\n",
+		fmt.Fprintf(&b, "  %s: async ({ browser, apps }, use) => {\n    await defineActor(browser, %s, %s, %s, [%s], apps, use);\n  },\n",
 			fixture(a), tslang.String(a), params, codec, strings.Join(used, ", "))
 	}
 	b.WriteString("});\n")

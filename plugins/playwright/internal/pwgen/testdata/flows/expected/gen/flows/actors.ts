@@ -3,7 +3,7 @@
 import * as $pw from "@playwright/test";
 import * as $rt from "@hozo/runtime";
 import type { Databases } from "./database.js";
-import { type Actor, useActor } from "./define.js";
+import { type Actor, defineActor } from "./define.js";
 import * as $accounts from "../accounts/types.js";
 import * as $sns from "../sns/types.js";
 import * as $app$sns from "./apps/sns.js";
@@ -22,12 +22,12 @@ export const test = $pw.test.extend<Fixtures, { apps: Partial<Apps>; databases: 
   apps: [{}, { option: true, scope: "worker" }],
   databases: [{}, { option: true, scope: "worker" }],
   author: async ({ browser, apps }, use) => {
-    await useActor(browser, "design.Actor.Author", $rt.json.parse($sns.AccountParams, "{\"email\":\"author@example.com\",\"password\":\"init-pass\"}"), $sns.AccountParams, [$app$sns.app], apps, use);
+    await defineActor(browser, "design.Actor.Author", $rt.json.parse($sns.AccountParams, "{\"email\":\"author@example.com\",\"password\":\"init-pass\"}"), $sns.AccountParams, [$app$sns.app], apps, use);
   },
   guest: async ({ browser, apps }, use) => {
-    await useActor(browser, "design.Actor.Guest", {}, undefined, [$app$sns.app], apps, use);
+    await defineActor(browser, "design.Actor.Guest", {}, undefined, [$app$sns.app], apps, use);
   },
   otherUser: async ({ browser, apps }, use) => {
-    await useActor(browser, "design.Actor.OtherUser", $rt.json.parse($accounts.Profile, "{\"nickname\":\"other\"}"), $accounts.Profile, [$app$sns.app], apps, use);
+    await defineActor(browser, "design.Actor.OtherUser", $rt.json.parse($accounts.Profile, "{\"nickname\":\"other\"}"), $accounts.Profile, [$app$sns.app], apps, use);
   },
 });

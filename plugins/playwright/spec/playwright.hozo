@@ -60,7 +60,7 @@ namespace hozo.playwright {
      *   apps: [{}, { option: true, scope: "worker" }],
      *   databases: [{}, { option: true, scope: "worker" }],
      *   author: async ({ browser, apps }, use) => {
-     *     await useActor(browser, "design.Actor.Author", $rt.json.parse($sns.AccountParams, "{…}"), $sns.AccountParams, [$app$sns.app], apps, use);
+     *     await defineActor(browser, "design.Actor.Author", $rt.json.parse($sns.AccountParams, "{…}"), $sns.AccountParams, [$app$sns.app], apps, use);
      *   },
      *   …
      * });
@@ -69,11 +69,11 @@ namespace hozo.playwright {
      * - フィクスチャは、N のフローの `@prd.by` に書いたアクターごとに一つ。名前は、アクターのケースの名前の頭を小文字にしたもの。並びは、アクターの FQN の辞書順。
      * - `Actor` の二つ目の型は、そのアクターを一つ目の引数にした `@e2e.example` を付けた model。なければ `Record<string, never>`。初めの値は、`@e2e.example` の
      *   レコードを JSON にした文字列を、model の定数（`plugins/ts/spec/types.hozo` の TS_REQ7）で読んだもの。`@e2e.example` がなければ `{}`。
-     *   `useActor` に渡す model の定数は、`params` を替える（PLAYWRIGHT_REQ19）のに使う。`@e2e.example` がなければ `undefined`。
-     * - `useActor` に渡すアプリは、そのアクターが使うアプリ: N のフローが呼ぶ操作の op のうち、`@prd.usecase.of` にそのアクターがあるものの
+     *   `defineActor` に渡す model の定数は、`params` を替える（PLAYWRIGHT_REQ19）のに使う。`@e2e.example` がなければ `undefined`。
+     * - `defineActor` に渡すアプリは、そのアクターが使うアプリ: N のフローが呼ぶ操作の op のうち、`@prd.usecase.of` にそのアクターがあるものの
      *   アプリ（PLAYWRIGHT_REQ20）。並びは、アプリの名前の辞書順。
      * - **接続先**は、生成しない。利用者が、Playwright の設定の `use.apps`（`Apps` の項目）に書く。`apps` の既定は `{}` で、使うアプリの項目がなければ、
-     *   `useActor` が投げる（接続先の型が `undefined` のアプリを除く）。アプリの `Target` の型は、アプリを出すもの（PLAYWRIGHT_REQ20）が決める。
+     *   `defineActor` が投げる（接続先の型が `undefined` のアプリを除く）。アプリの `Target` の型は、アプリを出すもの（PLAYWRIGHT_REQ20）が決める。
      * - アプリ `apps/<アプリ>.ts` は `$app$<アプリの名前の . を $ に>` で引く。
      * - `databases`・`Databases` は、`database.ts` を出すとき（PLAYWRIGHT_REQ15）だけ。
      */
@@ -301,7 +301,7 @@ namespace hozo.playwright {
      * }
      * ```
      *
-     * 中身は、どの N でも同じ（`Step`、`Player`、`App`、`defineApp`、`Usecase`、`defineUsecase`、`Actor`、`useActor`）。
+     * 中身は、どの N でも同じ（`Step`、`Player`、`App`、`defineApp`、`Usecase`、`defineUsecase`、`Actor`、`defineActor`）。
      *
      * - `defineApp` は、`apps/<アプリ>.ts` が、アプリを作るのに使う。`T` は接続先の型（`use.apps` の項目）、`C` は接続（アクターごと）。`connects` が
      *   `false` のアプリは、接続先を読まない。`usecases` は、アプリのユースケースの op の FQN から、一歩の中身 `(接続, アクター, Step, ...op の引数)` へ。
@@ -310,7 +310,7 @@ namespace hozo.playwright {
      * - `Step.update` は、アクターの `params` の項目 `name` を、文字列 `value` に替える（`@e2e.updateActorParams`。替えた値を、アクターの `@e2e.example` の
      *   model の定数で読み直す）。替えるのは、`@e2e.with` で替えたものでなく、元のアクター: 後の一歩に効く。`@e2e.example` のないアクターでは、投げる。
      * - `@e2e.with` のレコードは、その一歩にだけ、アクターの `params` の項目を替える（今の `params` の JSON に重ね、model の定数で読み直す）。
-     * - `useActor` は、アクターが使うアプリごとに、`use.apps` の接続先で接続し、テストの後で閉じる。アクターが使わないアプリのユースケースは、投げる。
+     * - `defineActor` は、アクターが使うアプリごとに、`use.apps` の接続先で接続し、テストの後で閉じる。アクターが使わないアプリのユースケースは、投げる。
      */
     PLAYWRIGHT_REQ19;
 

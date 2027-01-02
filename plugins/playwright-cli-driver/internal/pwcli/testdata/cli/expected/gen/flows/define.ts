@@ -62,7 +62,7 @@ export interface Actor<K extends string, P> {
   does<R>(usecase: Usecase<K, R>, options?: { readonly expect?: readonly string[] }): Promise<R>;
 }
 
-export async function useActor<K extends string, P>(
+export async function defineActor<K extends string, P>(
   browser: $pw.Browser,
   actor: K,
   params: P,
