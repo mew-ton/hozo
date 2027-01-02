@@ -107,6 +107,11 @@ namespace hozo.playwright {
      * import { changePassword, createPost, repost, signIn, viewTimeline } from "./usecases.js";
      * import { resetDatabase } from "./database.js";
      *
+     * const FeedState = {
+     *   Empty: "sns.FeedState.Empty",
+     *   HasPosts: "sns.FeedState.HasPosts",
+     * } as const;
+     *
      * test.describe.configure({ mode: "default" });
      *
      * test("flows.changePasswordAndPost", async ({ author, otherUser }) => {
@@ -114,13 +119,13 @@ namespace hozo.playwright {
      *   await author.does(signIn());
      *   await author.does(changePassword({ newPassword: "special-pass" }));
      *   const created = await author.does(createPost());
-     *   await otherUser.does(viewTimeline(), { expect: ["sns.FeedState.HasPosts"] });
+     *   await otherUser.does(viewTimeline(), { expect: [FeedState.HasPosts] });
      *   await otherUser.does(repost(created));
      * });
      *
      * test("flows.verifyTimeline", async ({ author, otherUser }) => {
      *   await changePasswordAndPost({ author, otherUser });
-     *   await author.does(viewTimeline(), { expect: ["sns.FeedState.HasPosts"] });
+     *   await author.does(viewTimeline(), { expect: [FeedState.HasPosts] });
      * });
      *
      * async function changePasswordAndPost({ author, otherUser }: Pick<Fixtures, "author" | "otherUser">): Promise<void> {
@@ -133,10 +138,12 @@ namespace hozo.playwright {
      *   `@prd.by` のアクター（FQN の辞書順）。テストどうしは、アクターを分け合わない。
      * - 本体は、次の順: `@e2e.reset` があれば `await resetDatabase();`、`@e2e.before(F)` ごとに書いた順に `await <F の名前>({ <アクター> });`、
      *   フローの呼び出し。
-     * - フローの呼び出しは、書いた順に `await <アクター>.does(<ユースケース>(<引数>[, <@e2e.with のレコード>])[, { expect: [<ケースの FQN>, …] }]);`。
+     * - フローの呼び出しは、書いた順に `await <アクター>.does(<ユースケース>(<引数>[, <@e2e.with のレコード>])[, { expect: [<分類の名前>.<ケースの名前>, …] }]);`。
      *   `val` は `const` に、`return` は書かない。`@e2e.expect` がなければ、二つ目の引数は書かない。
      * - 準備に走らせるフロー F ごとに、同じ本体の関数 `<F の名前>` を、テストの後ろに、F の宣言の順に書く。F の `@e2e.reset` と `@e2e.before` も、
      *   F の中で行う。引数は、F の `test` と同じフィクスチャ（型は `Pick<Fixtures, …>`）。
+     * - `@e2e.expect` が名指す分類ごとに、ケースの名前からケースの FQN を引く定数 `<分類の名前>` を、`import` の後ろに、分類の FQN の辞書順に書く。
+     *   キーは、分類のケースの、宣言の順。
      * - `database.ts` を出すとき（PLAYWRIGHT_REQ15）は、`resetDatabase` を `./database.js` から引き、`import` の後ろに
      *   `test.describe.configure({ mode: "default" });` を書く。
      */
@@ -329,7 +336,8 @@ namespace hozo.playwright {
      *
      * 次の名前が当たる仕様は、拒否する: `usecases.ts` と `actors.ts` とテストのファイルの名前が、一つに決まらない。
      *
-     * - N のフローが呼ぶ操作の op の名前（最後のセグメント）と、フローの名前と、`database.ts` を出すときの `resetDatabase` の、どの二つ
+     * - N のフローが呼ぶ操作の op の名前（最後のセグメント）と、フローの名前と、`@e2e.expect` が名指す分類の名前と、`database.ts` を出すときの
+     *   `resetDatabase` の、どの二つ
      * - アクターのフィクスチャの名前（PLAYWRIGHT_REQ2）どうしと、それと `apps`・`databases`・`resetDatabase`・Playwright のフィクスチャ
      *   （`browser`・`browserName`・`context`・`page`・`request`）
      */

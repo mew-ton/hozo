@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "flows.changePasswordAndView", "file": "gen/flows/flows.spec.ts", "lines": {"start": 7, "end": 15}}
+    {"name": "flows.changePasswordAndView", "file": "gen/flows/flows.spec.ts", "lines": {"start": 12, "end": 20}}
   ]
 }

@@ -35,6 +35,13 @@ func (g *generator) checkNames(pl *plan, flows []*ir.Op) {
 		}
 		seen[last(n)] = "op " + n
 	}
+	for _, c := range expected(pl) {
+		if prev, dup := seen[last(c)]; dup {
+			g.errorf(codeNames, c, "名前 %s が当たる: %s と分類 %s（テストのファイルの名前が一つに決まらない）", last(c), prev, c)
+			continue
+		}
+		seen[last(c)] = "分類 " + c
+	}
 	actors := map[string]string{}
 	for _, f := range fixedFixtures {
 		actors[f] = "フィクスチャ " + f

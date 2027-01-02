@@ -6,6 +6,10 @@ namespace design {
 }
 
 namespace sns {
+  export classify twice of never {
+    Done;
+  }
+
   @prd.usecase.of(design.Actor.Author, design.Actor.Page)
   export fn signIn();
 }
@@ -19,7 +23,9 @@ namespace flows {
   @prd.business.flow
   export fn twice() {
     @prd.by(design.Actor.Author) sns.signIn();
-    @prd.by(design.Actor.Page) sns.signIn();
+    @prd.by(design.Actor.Page)
+    @e2e.expect(sns.twice.Done)
+    sns.signIn();
     @prd.by(design.Actor.Author) admin.signIn();
   }
 }

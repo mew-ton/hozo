@@ -67,6 +67,18 @@ func (g *generator) specFile(pl *plan, befores map[string][]string) (string, []p
 	}
 	if len(g.seeds) > 0 {
 		b.WriteString("import { resetDatabase } from \"./database.js\";\n")
+	}
+	for _, c := range expected(pl) {
+		cls, _ := ir.As[ir.Classify](g.p.Lookup(c))
+		fmt.Fprintf(&b, "\nconst %s = {\n", last(c))
+		if cls != nil {
+			for _, k := range cls.Cases {
+				fmt.Fprintf(&b, "  %s: %s,\n", k.Name, tslang.String(c+"."+k.Name))
+			}
+		}
+		b.WriteString("} as const;\n")
+	}
+	if len(g.seeds) > 0 {
 		b.WriteString("\ntest.describe.configure({ mode: \"default\" });\n")
 	}
 	line := func() int64 { return int64(bytes.Count(b.Bytes(), []byte("\n")) + 1) }
@@ -114,12 +126,26 @@ func (g *generator) flowBody(b *bytes.Buffer, pl *plan, befores map[string][]str
 		if len(s.expect) > 0 {
 			quoted := make([]string, len(s.expect))
 			for i, e := range s.expect {
-				quoted[i] = tslang.String(e)
+				quoted[i] = last(namespaceOf(e)) + "." + last(e)
 			}
 			fmt.Fprintf(b, ", { expect: [%s] }", strings.Join(quoted, ", "))
 		}
 		b.WriteString(");\n")
 	}
+}
+
+// expected は、フローが @e2e.expect で名指す分類の FQN（辞書順）。テストのファイルは、分類ごとに、ケースの名前からケースの FQN を引く定数を持つ。
+func expected(pl *plan) []string {
+	var out []string
+	for _, fs := range pl.flows {
+		for _, s := range fs.steps {
+			for _, e := range s.expect {
+				out = append(out, namespaceOf(e))
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // tsRecord は、@e2e.with のレコードを、TypeScript のオブジェクトのリテラルにする（項目の名前は、識別子なら、そのまま）。
