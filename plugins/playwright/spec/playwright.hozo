@@ -74,7 +74,7 @@ namespace hozo.playwright {
      * - `useActor` に渡すアプリは、そのアクターが使うアプリ: N のフローが呼ぶ操作の op のうち、`@prd.usecase.of` にそのアクターがあるものの
      *   アプリ（PLAYWRIGHT_REQ20）。並びは、アプリの名前の辞書順。
      * - **接続先**は、生成しない。利用者が、Playwright の設定の `use.apps`（`Apps` の項目）に書く。`apps` の既定は `{}` で、使うアプリの項目がなければ、
-     *   `useActor` が投げる（接続先の型が `undefined` のアプリを除く）。アプリの `Target` の型は、ドライバが決める（PLAYWRIGHT_REQ19）。
+     *   `useActor` が投げる（接続先の型が `undefined` のアプリを除く）。アプリの `Target` の型は、アプリを出すもの（PLAYWRIGHT_REQ20）が決める。
      * - アプリ `apps/<アプリ>.ts` は `$app$<アプリの名前の . を $ に>` で引く。
      * - `resetDatabase`・`databases`・`Databases` は、`database.ts` を出すとき（PLAYWRIGHT_REQ15）だけ。
      */
@@ -321,7 +321,7 @@ namespace hozo.playwright {
     PLAYWRIGHT_REQ20;
 
     /**
-     * ユースケースの名前は、当たらない。
+     * ユースケースとアクターのフィクスチャの名前は、当たらない。
      *
      * 次の名前が当たる仕様は、拒否する: `usecases.ts` と `actors.ts` とテストのファイルの名前が、一つに決まらない。
      *
